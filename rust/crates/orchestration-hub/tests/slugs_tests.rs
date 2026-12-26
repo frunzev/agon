@@ -118,7 +118,7 @@ proptest! {
 }
 
 proptest! {
-    #![proptest_config(ProptestConfig::with_cases(64))]
+    #![proptest_config(ProptestConfig::with_cases(6))]
 
     #[test]
     fn test_is_valid_branch_name_property_agrees_with_git(

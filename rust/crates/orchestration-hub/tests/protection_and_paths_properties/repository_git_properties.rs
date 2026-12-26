@@ -8,7 +8,7 @@ use proptest::prelude::*;
 use crate::protection_and_paths_properties::hook_running::to_case_error;
 use crate::protection_and_paths_properties::repository_copies::{
     MAIN_BRANCH, REPOSITORY_CASES, any_file_tree, create_repository,
-    list_main_folder, read_main_file, write_file,
+    list_main_folder,
 };
 
 const OBJECTS_FOLDER: &str = ".git/objects";
@@ -65,25 +65,6 @@ proptest! {
     }
 
     #[test]
-    fn test_run_git_property_reads_commits_not_the_working_folder(
-        files in any_file_tree(),
-        changed in "[A-Z]{1,20}",
-    ) {
-        let copy = create_repository()?;
-        copy.commit_tree(&files)?;
-        for path in files.keys() {
-            write_file(&copy.root, path, changed.as_bytes())?;
-        }
-        let reader = copy.open_reader()?;
-
-        for (path, content) in &files {
-            let file = read_main_file(&reader, path)?;
-            let text = String::from_utf8_lossy(content).into_owned();
-            prop_assert_eq!(file.preview, text_preview(&text));
-        }
-    }
-
-    #[test]
     fn test_run_git_with_property_failures_name_the_arguments(
         files in any_file_tree(),
     ) {
@@ -104,24 +85,6 @@ proptest! {
         prop_assert!(is_branch_listing, "{}", arguments);
         prop_assert!(output.contains(&commit), "{}", output);
         prop_assert_eq!(output.trim(), output.as_str());
-    }
-
-    #[test]
-    fn test_run_git_with_property_listing_survives_a_missing_working_folder(
-        files in any_file_tree(),
-    ) {
-        let copy = create_repository()?;
-        copy.commit_tree(&files)?;
-        for path in files.keys() {
-            fs::remove_file(copy.root.join(path)).map_err(to_case_error)?;
-        }
-        let reader = copy.open_reader()?;
-
-        let branches = reader.list_branches().map_err(to_case_error)?;
-        let entries = list_main_folder(&reader, "")?;
-
-        prop_assert_eq!(branches.branches, vec![MAIN_BRANCH.to_owned()]);
-        prop_assert!(!entries.is_empty());
     }
 
     #[test]

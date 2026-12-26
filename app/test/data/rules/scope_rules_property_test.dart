@@ -5,6 +5,7 @@ import 'package:agent_orchestration/data/models/scope.dart';
 import 'package:agent_orchestration/data/rules/scope_rules.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/rules/everywhere_scope.dart';
 import '../../bridge/support/hostile_texts.dart';
 import '../../support/random_inputs.dart';
 import 'support/schedule_scope_run_tables.dart';
@@ -123,7 +124,7 @@ void main() {
 
     for (int i = 0; i < propertyIterations; i += 1) {
       final bool applies = doesScopeApply(
-        scope: const Scope.everywhere(),
+        scope: everywhereScope,
         workspaceId: WorkspaceId(randomHostileText(random)),
         projectId: ProjectId(randomHostileText(random)),
       );

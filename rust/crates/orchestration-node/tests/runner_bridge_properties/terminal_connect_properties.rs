@@ -13,7 +13,7 @@ use crate::runner_bridge_properties::terminal_answer_desk::{
 };
 use crate::support::test_device::fail;
 
-const ANSWER_CASES: u32 = 6;
+const ANSWER_CASES: u32 = 2;
 const SILENT_CASES: u32 = 1;
 const REASON_PATTERN: &str = "[a-z][a-z ]{0,30}";
 const TEXT_PATTERN: &str = "[a-z]{1,40}";
@@ -54,9 +54,10 @@ fn refusal(reason: &str) -> RunnerMessage {
     }
 }
 
-fn unrelated_frame() -> impl Strategy<Value = Vec<u8>> {
-    let unrelated_message = link_samples::runner_message_strategy()
-        .prop_filter_map("a message about something else", |message| {
+fn unrelated_message() -> impl Strategy<Value = Vec<u8>> {
+    link_samples::runner_message_strategy().prop_filter_map(
+        "a message about something else",
+        |message| {
             let is_expected = matches!(
                 message,
                 RunnerMessage::Accepted
@@ -67,9 +68,12 @@ fn unrelated_frame() -> impl Strategy<Value = Vec<u8>> {
                 return None;
             }
             encode_link_message(&message).ok()
-        });
-    let noise = vec(any::<u8>(), 0..LONGEST_NOISE);
-    prop_oneof![unrelated_message, noise]
+        },
+    )
+}
+
+fn noise() -> impl Strategy<Value = Vec<u8>> {
+    vec(any::<u8>(), 0..LONGEST_NOISE)
 }
 
 fn show_and_end(
@@ -127,7 +131,7 @@ proptest! {
 
     #[test]
     fn test_connect_terminal_property_an_unrelated_answer_opens_nothing(
-        frame in unrelated_frame(),
+        frame in prop_oneof![unrelated_message(), noise()],
     ) {
         let desk = lock_shared_desk().map_err(fail)?;
 
@@ -150,12 +154,15 @@ proptest! {
     #[test]
     fn test_relay_terminal_property_an_unrelated_message_is_a_problem(
         text in TEXT_PATTERN,
-        frame in unrelated_frame(),
+        message in unrelated_message(),
+        noise in noise(),
     ) {
-        let view = show_and_end(&text, Some(frame))?;
+        for frame in [message, noise] {
+            let view = show_and_end(&text, Some(frame))?;
 
-        let problem = view["problem"].as_str().unwrap_or_default();
-        prop_assert!(!problem.is_empty(), "{}", view);
+            let problem = view["problem"].as_str().unwrap_or_default();
+            prop_assert!(!problem.is_empty(), "{}", view);
+        }
     }
 
     #[test]

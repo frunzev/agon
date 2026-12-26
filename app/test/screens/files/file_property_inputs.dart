@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:math';
 import 'dart:typed_data';
 
-import 'package:agent_orchestration/data/gallery/gallery_file_texts.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/repository_files.dart';
 import 'package:agent_orchestration/data/repository/file_repository.dart';
@@ -11,6 +10,7 @@ import 'package:agent_orchestration/data/rules/code_point_order.dart';
 import 'package:agent_orchestration/screens/files/repository_file_paths.dart';
 
 import '../../bridge/support/hostile_texts.dart';
+import '../../support/gallery/gallery_file_texts.dart';
 import '../../support/random_inputs.dart';
 
 const List<String> sampleFileExtensions = <String>[

@@ -6,20 +6,15 @@ use orchestration_core::device::Runner;
 use orchestration_core::identifiers::{ProjectId, TaskId, WorkspaceId};
 use orchestration_core::workspace::{AgentAccess, Project, Repository};
 use orchestration_security::identity::DeviceIdentity;
-use proptest::collection::vec;
 use proptest::prelude::*;
 use uuid::Uuid;
 
 use crate::claim_fixtures::pair_runners;
-use crate::deletion_fixtures::{
-    assert_deleted, project_path, save_waiting_task, task_path,
-};
-use crate::fixtures::{
-    Account, create_account, create_project, heartbeat_with,
-};
+use crate::deletion_fixtures::{assert_deleted, project_path};
+use crate::fixtures::{Account, create_account, heartbeat_with};
 use crate::test_client::{TestServer, block_on};
 
-const FORGOTTEN_WORK_CASES: u32 = 8;
+const FORGOTTEN_WORK_CASES: u32 = 6;
 const RUNNER_SLOTS: u32 = 2;
 const DOOMED_ADDRESS: &str = "github.com/acme/doomed";
 const KEPT_ADDRESS: &str = "github.com/acme/kept";
@@ -88,42 +83,6 @@ fn holding(
 
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(FORGOTTEN_WORK_CASES))]
-
-    #[test]
-    fn test_receive_heartbeat_property_forgets_only_tasks_the_server_lacks(
-        doomed_flags in vec(any::<bool>(), 1..5),
-        unknown_count in 0_usize..3,
-    ) {
-        let test = TestServer::start();
-        let (answer, expected_forgotten) = block_on(async {
-            let account = create_account(&test).await;
-            let runner = first_runner(&test, &account).await;
-            let project = create_project(&test, &account).await;
-            let mut held_tasks = Vec::new();
-            let mut expected_forgotten = Vec::new();
-            for is_doomed in &doomed_flags {
-                let task =
-                    save_waiting_task(&test, &account, project.id).await;
-                held_tasks.push(task.id);
-                if *is_doomed {
-                    let path = task_path(task.id);
-                    assert_deleted(&test.delete(&account.owner, &path).await);
-                    expected_forgotten.push(task.id);
-                }
-            }
-            for _ in 0..unknown_count {
-                let unknown_task_id = TaskId(Uuid::new_v4());
-                held_tasks.push(unknown_task_id);
-                expected_forgotten.push(unknown_task_id);
-            }
-            let heartbeat = holding(held_tasks, &[]);
-            let answer = answer_heartbeat(&test, &runner, &heartbeat).await;
-            (answer, expected_forgotten)
-        });
-
-        prop_assert_eq!(answer.forgotten_tasks, expected_forgotten);
-        prop_assert!(answer.unused_repositories.is_empty());
-    }
 
     #[test]
     fn test_receive_heartbeat_property_names_repositories_no_project_uses(

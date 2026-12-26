@@ -1,7 +1,6 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
-import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
@@ -10,6 +9,7 @@ import 'package:agent_orchestration/data/repository/device_repository.dart';
 import '../../../bridge/support/scripted_node_transport.dart';
 import '../../../screens/support/planned_refusal.dart';
 import '../../../screens/support/refusing_place_repositories.dart';
+import '../../../support/fakes.dart';
 import '../../../support/random_inputs.dart';
 import '../../node_backed/support/device_repository_rig.dart';
 import '../../node_backed/support/simulated_device_node.dart';

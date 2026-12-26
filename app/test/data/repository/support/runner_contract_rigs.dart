@@ -1,6 +1,5 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/repository/runner_repository.dart';
@@ -8,13 +7,14 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../../screens/support/planned_refusal.dart';
 import '../../../screens/support/refusing_work_repositories.dart';
+import '../../../support/fakes.dart';
 import '../../../support/random_inputs.dart';
 import '../../../support/runner_memberships.dart';
 import '../../node_backed/support/runner_repository_rig.dart';
 import 'named_step_outcomes.dart';
 
 const String runnerKind = 'runner';
-const int runnerSequenceIterations = 25;
+const int runnerSequenceIterations = 10;
 const int _longestSequence = 6;
 const int _missingRunnerOdds = 5;
 

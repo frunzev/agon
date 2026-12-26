@@ -7,7 +7,7 @@ use crate::support::command_builders::{
 };
 use crate::support::test_device::fail;
 
-const RESAVE_CASES: u32 = 4;
+const RESAVE_CASES: u32 = 2;
 const STEP_TASK_PATTERN: &str = "[A-Z][a-z ]{0,30}";
 
 fn prepared_or_panic() -> PreparedWorkspace {

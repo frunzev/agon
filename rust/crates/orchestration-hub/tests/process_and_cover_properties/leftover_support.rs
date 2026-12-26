@@ -1,7 +1,6 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use orchestration_core::identifiers::TaskId;
 use orchestration_hub::cached_clones::list_cached_repositories;
 use orchestration_hub::clone_locks::CloneLocks;
 use orchestration_hub::leftover_removal::remove_unused_clones;
@@ -24,7 +23,6 @@ const WORKTREES_FOLDER_NAME: &str = "worktrees";
 const FIRST_TASK_NUMBER: u128 = 0x7100;
 
 pub struct PlannedTask {
-    pub task_id: TaskId,
     pub plan: WorktreePlan,
 }
 
@@ -113,7 +111,7 @@ fn create_tasks(
             fs::write(repository.worktree.join(UNCOMMITTED_FILE), "work")
                 .map_err(|problem| fail_with(&problem))?;
         }
-        planned_tasks.push(PlannedTask { task_id, plan });
+        planned_tasks.push(PlannedTask { plan });
     }
     Ok(planned_tasks)
 }

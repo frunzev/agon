@@ -1,7 +1,4 @@
 import 'package:agent_orchestration/data/app_dependencies.dart';
-import 'package:agent_orchestration/data/fakes.dart';
-import 'package:agent_orchestration/data/gallery/gallery_devices.dart';
-import 'package:agent_orchestration/data/gallery/gallery_pairing.dart';
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/screens/setup/pairing_code_entry_screen.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
@@ -13,7 +10,10 @@ import 'package:flutter/material.dart' hide DataTable;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/app_harness.dart';
+import '../support/fakes.dart';
 import '../support/form_finders.dart';
+import '../support/gallery/gallery_devices.dart';
+import '../support/gallery/gallery_pairing.dart';
 import '../support/renamed_devices.dart';
 import '../support/widget_harness.dart';
 import 'gherkin/feature_model.dart';

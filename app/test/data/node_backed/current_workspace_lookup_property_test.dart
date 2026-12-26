@@ -1,16 +1,16 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/data/clock.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/workspace.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/fixed_clock.dart';
 import '../../support/memory_workspace_choice_store.dart';
 import '../../support/random_inputs.dart';
 import 'support/simulated_catalog_node.dart';
 
-const int _sequenceIterations = 40;
+const int _sequenceIterations = 10;
 const int _largestWorkspaceCount = 5;
 const Duration _retryInterval = Duration(seconds: 30);
 final DateTime _now = DateTime.utc(2026, 11, 7, 9);

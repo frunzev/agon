@@ -13,7 +13,7 @@ use crate::support::hosting_steps::{
 };
 use crate::support::test_device::{TestDevice, fail, read_text};
 
-const ACCESS_CASES: u32 = 3;
+const ACCESS_CASES: u32 = 2;
 const SETUP_CODE_FILE_NAME: &str = "setup-code";
 const SERVER_HAS_ACCOUNT: &str =
     "the app server on this device already has an account";

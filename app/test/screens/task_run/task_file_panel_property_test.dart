@@ -1,9 +1,6 @@
 import 'dart:async';
 import 'dart:math';
 
-import 'package:agent_orchestration/data/fakes.dart';
-import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
-import 'package:agent_orchestration/data/gallery/gallery_workspaces.dart';
 import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/data/models/repository_files.dart';
 import 'package:agent_orchestration/data/repository/file_repository.dart';
@@ -17,7 +14,10 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/app_harness.dart';
+import '../../support/fakes.dart';
 import '../../support/fresh_app_pumps.dart';
+import '../../support/gallery/gallery_identifiers.dart';
+import '../../support/gallery/gallery_workspaces.dart';
 import '../../support/random_inputs.dart';
 import '../support/escaped_problems.dart';
 import 'support/scripted_task_files.dart';

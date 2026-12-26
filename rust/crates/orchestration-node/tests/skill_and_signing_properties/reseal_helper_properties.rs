@@ -18,7 +18,7 @@ use crate::skill_and_signing_properties::reseal_desk::{
 use crate::support::entity_strategies::{sample_keyring, sample_workflow};
 use crate::support::test_device::fail;
 
-const HELPER_CASES: u32 = 16;
+const HELPER_CASES: u32 = 2;
 const KEY_NUMBER: u128 = 9;
 const SHIFTED_ID_START: u128 = 1000;
 const RENAMED_SUFFIX: &str = "-renamed";

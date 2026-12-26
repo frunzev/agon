@@ -7,9 +7,7 @@ use crate::rule_title_properties::rule_workspace::{
     TITLE_CASES, create_rule, list_agents_markdown_rule_lines,
     list_rule_titles, prepared_or_panic,
 };
-use crate::rule_title_strategies::{
-    RULE_WORD, blank_or_worded_title, blank_title, worded_title,
-};
+use crate::rule_title_strategies::{RULE_WORD, blank_title, worded_title};
 use crate::support::test_device::fail;
 
 const MOST_RULES: usize = 4;
@@ -52,7 +50,8 @@ fn test_create_rule_property_keeps_worded_titles_exactly() {
 #[test]
 fn test_create_rule_property_agents_markdown_lists_only_worded_rules() {
     let mut runner = TestRunner::new(Config::with_cases(TITLE_CASES));
-    let titles_strategy = vec(blank_or_worded_title(), 1..=MOST_RULES);
+    let titles_strategy =
+        vec(prop_oneof![blank_title(), worded_title()], 1..=MOST_RULES);
 
     let outcome = runner.run(&titles_strategy, |titles| {
         let prepared = prepared_or_panic();

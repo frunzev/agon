@@ -1,9 +1,6 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/data/app_dependencies.dart';
-import 'package:agent_orchestration/data/fakes.dart';
-import 'package:agent_orchestration/data/gallery/gallery_agent_catalog.dart';
-import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
 import 'package:agent_orchestration/data/models/agent_catalog.dart';
 import 'package:agent_orchestration/data/models/agent_choice.dart';
 import 'package:agent_orchestration/data/models/agent_kind.dart';
@@ -19,6 +16,9 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/app_harness.dart';
 import '../../support/chat_composer_harness.dart';
+import '../../support/fakes.dart';
+import '../../support/gallery/gallery_agent_catalog.dart';
+import '../../support/gallery/gallery_identifiers.dart';
 import '../../support/message_box_menus.dart';
 import '../../support/random_inputs.dart';
 import '../../support/run_window_harness.dart';

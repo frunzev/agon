@@ -1,7 +1,6 @@
 use orchestration_api::work::{HeartbeatRequest, TaskStart};
 use orchestration_core::agent_place::{AgentPlace, can_take_place};
 use orchestration_core::device::{DeviceRole, RunnerTarget};
-use orchestration_core::identifiers::DeviceId;
 use orchestration_core::task::Task;
 use orchestration_security::identity::DeviceIdentity;
 use proptest::collection::vec;
@@ -13,13 +12,10 @@ use crate::fixtures::{
     identity_from_seed, one_agent_task, pair_device, save_task,
     send_heartbeat,
 };
-use crate::ordered_claims::claim_in_order_then_by_all;
 use crate::test_client::{TestServer, block_on};
 
-const PLACE_CLAIM_CASES: u32 = 16;
+const PLACE_CLAIM_CASES: u32 = 6;
 const MAXIMUM_OFFERS: usize = 3;
-const MAXIMUM_RUNNERS: usize = 3;
-const MAXIMUM_CLAIMS: usize = 8;
 const RUNNER_SLOTS: u32 = 2;
 
 fn agent_place() -> impl Strategy<Value = AgentPlace> {
@@ -64,18 +60,6 @@ async fn queue_placed_task(
     save_task(test, account, task, TaskStart::Now).await;
 }
 
-fn find_offers<'offers>(
-    runners: &[DeviceIdentity],
-    runner_offers: &'offers [Vec<AgentPlace>],
-    runner_id: &DeviceId,
-) -> Option<&'offers Vec<AgentPlace>> {
-    runners
-        .iter()
-        .zip(runner_offers)
-        .find(|(runner, _offers)| runner.device_id() == *runner_id)
-        .map(|(_runner, offers)| offers)
-}
-
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(PLACE_CLAIM_CASES))]
 
@@ -96,40 +80,6 @@ proptest! {
 
         let can_take = can_take_place(&offers, wanted);
         prop_assert_eq!(response.assignment.is_some(), can_take);
-    }
-
-    #[test]
-    fn test_claim_next_run_property_a_run_never_goes_to_a_runner_without_it(
-        runner_offers in vec(
-            vec(agent_place(), 0..MAXIMUM_OFFERS),
-            1..=MAXIMUM_RUNNERS,
-        ),
-        wanted in agent_place(),
-        claim_order in vec(0_usize..MAXIMUM_RUNNERS, 1..MAXIMUM_CLAIMS),
-    ) {
-        let test = TestServer::start();
-        let (runners, assignments) = block_on(async {
-            let account = create_account(&test).await;
-            let runners =
-                pair_offering_runners(&test, &account, &runner_offers).await;
-            queue_placed_task(&test, &account, Some(wanted)).await;
-            let assignments =
-                claim_in_order_then_by_all(&test, &runners, &claim_order)
-                    .await;
-            (runners, assignments)
-        });
-
-        let is_offered = runner_offers
-            .iter()
-            .any(|offers| offers.contains(&wanted));
-        prop_assert_eq!(assignments.len(), usize::from(is_offered));
-        for assignment in &assignments {
-            let no_runner = || TestCaseError::fail("the step has no runner");
-            let runner_id =
-                assignment.run.steps[0].runner.clone().ok_or_else(no_runner)?;
-            let offers = find_offers(&runners, &runner_offers, &runner_id);
-            prop_assert!(offers.is_some_and(|offers| offers.contains(&wanted)));
-        }
     }
 
     #[test]

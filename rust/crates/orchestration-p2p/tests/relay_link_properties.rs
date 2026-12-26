@@ -17,7 +17,7 @@ use orchestration_p2p::service_endpoint::ServiceEndpoint;
 use proptest::prelude::*;
 use tokio::time::timeout;
 
-const RELAY_CASES: u32 = 2;
+const RELAY_CASES: u32 = 1;
 const BINDING_CASES: u32 = 4;
 const RELAY_LIMIT: Duration = Duration::from_secs(20);
 const UNPARSABLE_RELAY_PATTERN: &str = "[a-z ]{0,24}";

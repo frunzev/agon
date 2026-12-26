@@ -9,11 +9,7 @@ import '../../support/random_inputs.dart';
 import '../fakes/support/skill_inputs.dart';
 
 SkillChange _randomChangeFrom(Random random, SkillChangeOrigin origin) {
-  return SkillChange(
-    origin: origin,
-    savedAt: randomUtcMoment(random),
-    replacedInstructions: randomText(random),
-  );
+  return SkillChange(origin: origin, savedAt: randomUtcMoment(random));
 }
 
 AgentRunOrigin _randomAgentOrigin(Random random) {

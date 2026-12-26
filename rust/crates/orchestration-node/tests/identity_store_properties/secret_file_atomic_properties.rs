@@ -17,7 +17,7 @@ use crate::support::case_folders::list_unfinished_file_names;
 use crate::support::test_device::fail;
 
 const LONGEST_STEP_RUN: usize = 12;
-const CONCURRENT_CASE_COUNT: u32 = 6;
+const CONCURRENT_CASE_COUNT: u32 = 2;
 const CONCURRENT_ROUNDS: usize = 40;
 
 fn kind_and_two_secrets_strategy()

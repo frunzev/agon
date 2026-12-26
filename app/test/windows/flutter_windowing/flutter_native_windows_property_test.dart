@@ -40,7 +40,7 @@ NativeWindow _openRandomWindow(
   Random random, {
   ClosedWindowListener onClosed = _ignoreClosing,
 }) {
-  return const FlutterNativeWindows().openWindow(
+  return FlutterNativeWindows().openWindow(
     shape: _randomShape(random),
     onClosed: onClosed,
   );
@@ -76,7 +76,7 @@ void main() {
     for (int i = 0; i < propertyIterations; i += 1) {
       final NativeWindowShape shape = _randomShape(random);
 
-      const FlutterNativeWindows().openWindow(
+      FlutterNativeWindows().openWindow(
         shape: shape,
         onClosed: _ignoreClosing,
       );
@@ -100,7 +100,7 @@ void main() {
 
       await tester.pumpWidget(
         wrapWithView: false,
-        const FlutterNativeWindows().arrangeWindows(<Widget>[
+        FlutterNativeWindows().arrangeWindows(<Widget>[
           window.showContent(
             Text(shownText, textDirection: TextDirection.ltr),
           ),
@@ -123,7 +123,7 @@ void main() {
         for (int i = 0; i < viewCount; i += 1) SizedBox(key: ValueKey<int>(i)),
       ];
 
-      final Widget arranged = const FlutterNativeWindows().arrangeWindows(
+      final Widget arranged = FlutterNativeWindows().arrangeWindows(
         windowViews,
       );
 

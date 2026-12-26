@@ -1,6 +1,5 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/screens/projects.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/theme/app_colors.dart';
@@ -9,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/app_harness.dart';
+import '../../support/fakes.dart';
 import '../../support/random_inputs.dart';
 import '../../support/widget_harness.dart';
 

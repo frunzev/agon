@@ -1,6 +1,5 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/screens/workflows/change_settlement.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
@@ -8,6 +7,7 @@ import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/app_harness.dart';
+import '../../support/fakes.dart';
 import '../../support/random_inputs.dart';
 import '../support/refused_action_properties.dart';
 import 'random_workflow_records.dart';

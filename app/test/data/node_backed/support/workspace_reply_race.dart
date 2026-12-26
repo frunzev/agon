@@ -107,7 +107,7 @@ String _describeServerGroup(AppServerGroup group) {
     for (final AppServerMember member in group.members)
       '${member.deviceId.value}:${member.standing.name}',
   ];
-  return 'group ${group.thisDeviceStanding.name} ${group.canKeepBackup} '
+  return 'group ${group.canKeepBackup} '
       '${members.join(',')}';
 }
 

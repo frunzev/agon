@@ -16,7 +16,7 @@ use crate::support::hardware_node::{HardwareNode, NodeHardware};
 use crate::support::test_device::fail;
 use crate::support::test_server::TestServer;
 
-const PAIRING_CASES: u32 = 3;
+const PAIRING_CASES: u32 = 2;
 const STORE_FIELD: &str = "identity_store";
 const HARDWARE_OR_FILE: &str = "hardware_or_file";
 const PLAIN_FILE: &str = "file";

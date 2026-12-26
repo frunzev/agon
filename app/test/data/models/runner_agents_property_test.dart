@@ -25,16 +25,6 @@ void main() {
     }
   });
 
-  test('test_as_paused_property_keeps_the_reported_agents', () {
-    final Random random = seededRandom(91022);
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final Runner runner = decodeRunner(randomRunnerJson(random));
-
-      expect(runner.asPaused().agents, runner.agents);
-      expect(runner.asAcceptingNewRuns().agents, runner.agents);
-    }
-  });
-
   test('test_decode_runner_property_older_reports_have_no_agents', () {
     final Random random = seededRandom(91023);
     for (int i = 0; i < propertyIterations; i += 1) {

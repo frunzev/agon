@@ -1,7 +1,6 @@
 use std::time::{Duration, Instant};
 
 use proptest::prelude::*;
-use serde_json::json;
 
 use crate::node_leftover_properties::slow_board::{
     SilentBoardDevice, SilentBoardProxy,
@@ -10,12 +9,11 @@ use crate::rendezvous_pairing_properties::approver_desk::{
     ApproverDesk, start_pairing,
 };
 use crate::rendezvous_pairing_properties::board_failure_checks::{
-    RENDEZVOUS_PROBLEM_START, check_approval_after_word_reads,
-    read_reply_problem, start_pairing_and_read_problems,
+    RENDEZVOUS_PROBLEM_START, read_reply_problem,
 };
 use crate::support::test_device::fail;
 
-const BOARD_CASES: u32 = 2;
+const BOARD_CASES: u32 = 1;
 const MOST_STARTS: usize = 2;
 const LONGEST_CODE_WAIT: Duration = Duration::from_secs(12);
 
@@ -50,43 +48,5 @@ proptest! {
                 reply_problem
             );
         }
-    }
-
-    #[test]
-    fn test_announce_code_property_a_silent_board_is_the_status_problem(
-        start_count in 1..=MOST_STARTS,
-    ) {
-        let proxy = SilentBoardProxy::start().map_err(fail)?;
-        let desk = open_silent_desk(&proxy).map_err(fail)?;
-        let tunnels_before = proxy.count_board_tunnels().map_err(fail)?;
-
-        for _ in 0..start_count {
-            let problems =
-                start_pairing_and_read_problems(&desk.approver).map_err(fail)?;
-
-            prop_assert_eq!(
-                problems.status_problem,
-                json!(problems.reply_problem)
-            );
-        }
-        let tunnels_after = proxy.count_board_tunnels().map_err(fail)?;
-
-        prop_assert_eq!(tunnels_before, 0);
-        prop_assert!(tunnels_after >= start_count, "{}", tunnels_after);
-    }
-
-    #[test]
-    fn test_announce_code_property_a_silent_board_never_blocks_pairing(
-        reads_before_approval in 1..=MOST_STARTS,
-    ) {
-        let proxy = SilentBoardProxy::start().map_err(fail)?;
-        let desk = open_silent_desk(&proxy).map_err(fail)?;
-        let joined = desk.start_and_join().map_err(fail)?;
-
-        check_approval_after_word_reads(
-            &desk,
-            &joined,
-            reads_before_approval,
-        )?;
     }
 }

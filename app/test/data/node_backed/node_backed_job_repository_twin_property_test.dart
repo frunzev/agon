@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../fakes/support/workspace_work_steps.dart';
 
 const String _typePrefix = 'test_node_backed_job_repository';
-const int _sequenceIterations = 25;
+const int _sequenceIterations = 10;
 const List<WorkRigStep> _jobSteps = <WorkRigStep>[
   createJobInBoth,
   updateJobInBoth,

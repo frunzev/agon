@@ -14,7 +14,7 @@ use crate::rendezvous_pairing_properties::meddling_server::{
 use crate::support::pairing_steps::join_at_address;
 use crate::support::test_device::{TestDevice, read_text};
 
-pub const DESK_CASES: u32 = 3;
+pub const DESK_CASES: u32 = 2;
 pub const NOT_STARTED_HERE: &str =
     "this device did not show the pairing code, start again";
 pub const TRANSCRIPT_CHANGED: &str =

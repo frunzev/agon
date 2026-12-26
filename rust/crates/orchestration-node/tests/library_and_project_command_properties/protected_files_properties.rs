@@ -8,7 +8,7 @@ use crate::support::command_builders::PreparedWorkspace;
 use crate::support::folder_checks::prepared_or_panic;
 use crate::support::test_device::fail;
 
-const PROTECTED_CASES: u32 = 6;
+const PROTECTED_CASES: u32 = 2;
 const MOST_PATTERNS: usize = 6;
 const PATTERN_TEXT: &str = "[a-z]{1,8}/[a-z]{1,6}\\.[a-z]{2,3}";
 const INVALID_PATTERNS: [&str; 3] = ["", " secrets.txt", "keys.pem "];

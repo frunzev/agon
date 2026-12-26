@@ -1,10 +1,6 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/data/app_dependencies.dart';
-import 'package:agent_orchestration/data/fakes.dart';
-import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
-import 'package:agent_orchestration/data/gallery/gallery_pairing.dart';
-import 'package:agent_orchestration/data/gallery/gallery_workspaces.dart';
 import 'package:agent_orchestration/data/models/app_server_group.dart';
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
@@ -24,6 +20,10 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../../bridge/support/hostile_texts.dart';
 import '../../../bridge/support/random_moments.dart';
 import '../../../support/app_harness.dart';
+import '../../../support/fakes.dart';
+import '../../../support/gallery/gallery_identifiers.dart';
+import '../../../support/gallery/gallery_pairing.dart';
+import '../../../support/gallery/gallery_workspaces.dart';
 import '../../../support/random_device_records.dart';
 import '../../../support/random_inputs.dart';
 import '../../../support/sample_runners.dart';
@@ -120,7 +120,6 @@ AppServerGroup _randomServerGroup(Random random, List<Device> devices) {
             copy: _randomBackupCopy(random),
           ),
     ],
-    thisDeviceStanding: ThisDeviceStanding.none,
     canKeepBackup: false,
   );
 }

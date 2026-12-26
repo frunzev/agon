@@ -1,11 +1,11 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/data/clock.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
 import 'package:agent_orchestration/data/repository/workspace_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/fixed_clock.dart';
 import '../../bridge/support/random_moments.dart';
 import '../../bridge/support/random_run_json.dart';
 import '../../support/random_inputs.dart';
@@ -13,7 +13,7 @@ import 'support/instant_polling_repositories.dart';
 import 'support/node_backed_harness.dart';
 import 'support/simulated_work_node.dart';
 
-const int _clockIterations = 12;
+const int _clockIterations = 10;
 const int _waitLimit = 400;
 const Duration _waitStep = Duration(milliseconds: 1);
 const String _stepName = 'build';

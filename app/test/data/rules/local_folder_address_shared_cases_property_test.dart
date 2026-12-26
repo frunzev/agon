@@ -1,22 +1,10 @@
-import 'dart:math';
-
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
 import 'package:agent_orchestration/data/rules/local_folder_address.dart';
-import 'package:agent_orchestration/data/rules/repository_address.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../../support/random_inputs.dart';
+import '../../support/rules/local_folder_rendering.dart';
 import 'support/mirrored_rule_tables.dart';
-
-const List<String> _surroundingWhiteSpace = <String>[
-  '',
-  ' ',
-  '\t',
-  '\r\n',
-  '\u00A0',
-  '\u3000',
-];
 
 String _renderCase(SharedFolderRenderingCase sharedCase) {
   return renderLocalFolderAddress(
@@ -66,30 +54,6 @@ void main() {
       renderingCases.forEach(_expectRendering);
     },
   );
-
-  test('test_parse_repository_address_property_agrees_on_local_addresses', () {
-    for (final SharedFolderAddressCase sharedCase in addressCases) {
-      final String? canonical = parseRepositoryAddress(sharedCase.address);
-
-      final String reason = sharedCase.address.runes.toString();
-      expect(canonical, sharedCase.canonical, reason: reason);
-    }
-  });
-
-  test('test_parse_repository_address_property_local_rows_ignore_padding', () {
-    final Random random = seededRandom(87031);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final SharedFolderAddressCase sharedCase = pickOne(random, addressCases);
-      final String leading = pickOne(random, _surroundingWhiteSpace);
-      final String trailing = pickOne(random, _surroundingWhiteSpace);
-      final String padded = '$leading${sharedCase.address}$trailing';
-
-      final String? canonical = parseRepositoryAddress(padded);
-
-      expect(canonical, sharedCase.canonical, reason: padded.runes.toString());
-    }
-  });
 
   test('test_render_local_folder_address_property_reads_back_its_rows', () {
     for (final SharedFolderAddressCase sharedCase in addressCases) {

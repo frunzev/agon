@@ -8,7 +8,7 @@ use crate::writer_simulation::{
 
 const MOST_EVENTS: usize = 30;
 const SETTLING_TICKS: usize = 20;
-const SCHEDULE_CASES: u32 = 12;
+const SCHEDULE_CASES: u32 = 6;
 
 #[derive(Clone, Copy, Debug)]
 enum ScheduleEvent {

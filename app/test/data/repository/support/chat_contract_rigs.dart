@@ -1,15 +1,15 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/data/clock.dart';
-import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/conversation.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
 import 'package:agent_orchestration/data/repository/chat_repository.dart';
 
+import '../../../support/fixed_clock.dart';
 import '../../../screens/support/planned_refusal.dart';
 import '../../../screens/support/refusing_work_repositories.dart';
+import '../../../support/fakes.dart';
 import '../../../support/random_inputs.dart';
 import '../../node_backed/support/simulated_node_replies.dart';
 import '../../node_backed/support/task_repository_rig.dart';
@@ -65,7 +65,7 @@ Future<ChatContractWorld> buildEveryChatRepository(Random random) async {
 
 FakeChatRepository _buildFakeChat(TaskRepositoryRig rig, Random random) {
   return FakeChatRepository(
-    conversations: const <Conversation>[],
+    conversations: const <RunId, Conversation>{},
     taskRepository: rig.tasks,
     clock: FixedClock(randomUtcMoment(random)),
   );

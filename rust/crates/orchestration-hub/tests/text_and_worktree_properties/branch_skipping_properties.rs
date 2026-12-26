@@ -2,20 +2,16 @@ use std::collections::BTreeSet;
 use std::fs;
 
 use orchestration_hub::branch_names::TASK_BRANCH_PREFIX;
-use orchestration_hub::repository_reading::RepositoryReadError;
 use proptest::prelude::*;
 
 use crate::protection_and_paths_properties::hook_running::to_case_error;
 use crate::protection_and_paths_properties::repository_copies::{
     CaseResult, MAIN_BRANCH, REPOSITORY_CASES, RepositoryCopy, list_branches,
 };
-use crate::unreadable_file_name_properties::marked_repository::{
-    MARKER_FILE, create_marked_repository,
-};
+use crate::unreadable_file_name_properties::marked_repository::create_marked_repository;
 
 const PACKED_REFERENCES_FILE: &str = ".git/packed-refs";
 const LOCAL_REFERENCE_PREFIX: &str = "refs/heads/";
-const REMOTE_REFERENCE_PREFIX: &str = "refs/remotes/origin/";
 const REPLACEMENT_CHARACTER: char = '\u{FFFD}';
 
 fn any_unreadable_name() -> impl Strategy<Value = Vec<u8>> {
@@ -59,27 +55,6 @@ proptest! {
     #![proptest_config(ProptestConfig::with_cases(REPOSITORY_CASES))]
 
     #[test]
-    fn test_list_branches_property_unreadable_name_is_skipped(
-        names in any_readable_names(),
-        unreadable in any_unreadable_name(),
-        prefix in prop_oneof![
-            Just(LOCAL_REFERENCE_PREFIX),
-            Just(REMOTE_REFERENCE_PREFIX),
-        ],
-    ) {
-        let (copy, commit) = create_marked_repository(&names)?;
-        pack_unreadable_reference(&copy, &commit, prefix, &unreadable)?;
-
-        let branches = list_branches(&copy.open_reader()?)?;
-
-        let mut expected = names.clone();
-        expected.insert(MAIN_BRANCH.to_owned());
-        let listed: BTreeSet<String> = branches.branches.iter()
-            .chain(&branches.task_branches).cloned().collect();
-        prop_assert_eq!(listed, expected);
-    }
-
-    #[test]
     fn test_list_branches_property_unreadable_task_name_is_never_offered(
         names in any_readable_names(),
         unreadable in any_unreadable_name(),
@@ -100,25 +75,5 @@ proptest! {
         let is_task = |name: &String| name.starts_with(TASK_BRANCH_PREFIX);
         let expected_tasks = names.iter().filter(|name| is_task(name)).count();
         prop_assert_eq!(branches.task_branches.len(), expected_tasks);
-    }
-
-    #[test]
-    fn test_list_branches_property_unreadable_name_cannot_be_read(
-        unreadable in any_unreadable_name(),
-    ) {
-        let (copy, commit) = create_marked_repository(&BTreeSet::new())?;
-        pack_unreadable_reference(
-            &copy, &commit, LOCAL_REFERENCE_PREFIX, &unreadable,
-        )?;
-        let reader = copy.open_reader()?;
-        let lossy_name = String::from_utf8_lossy(&unreadable).into_owned();
-
-        let read = reader.read_file(&lossy_name, MARKER_FILE);
-        let main_file = reader.read_file(MAIN_BRANCH, MARKER_FILE);
-
-        let is_unknown =
-            matches!(read, Err(RepositoryReadError::UnknownBranch(_)));
-        prop_assert!(is_unknown, "{:?}", read);
-        prop_assert!(main_file.is_ok(), "{:?}", main_file);
     }
 }

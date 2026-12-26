@@ -1,5 +1,3 @@
-import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
-import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
@@ -8,6 +6,8 @@ import 'package:agent_orchestration/screens/tasks/task_row.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/app_harness.dart';
+import '../support/gallery/gallery_identifiers.dart';
+import '../support/gallery/gallery_moments.dart';
 import 'live_task_world.dart';
 import 'tasks_ui_world.dart';
 

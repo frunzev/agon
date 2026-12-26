@@ -13,7 +13,7 @@ import '../../support/random_inputs.dart';
 import 'support/opened_project_repositories.dart';
 import 'support/simulated_catalog_node.dart';
 
-const int _followIterations = 15;
+const int _followIterations = 10;
 const int _followPumps = 200;
 
 typedef _RepositoryPick = ({

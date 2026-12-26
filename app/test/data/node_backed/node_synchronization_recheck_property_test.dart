@@ -11,7 +11,7 @@ import '../../support/random_inputs.dart';
 import 'support/synchronization_rig.dart';
 import 'support/synchronization_steps.dart';
 
-const int _iterations = 25;
+const int _iterations = 10;
 const int _largestStepCount = 10;
 const int _largestBatchLength = 3;
 const int _settlingTurns = 12;

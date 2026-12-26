@@ -10,11 +10,11 @@ import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/library.dart';
 import 'package:agent_orchestration/data/models/pairing.dart';
 import 'package:agent_orchestration/data/models/project.dart';
-import 'package:agent_orchestration/data/models/scope.dart';
 import 'package:agent_orchestration/data/models/workspace.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/rules/everywhere_scope.dart';
 import '../../bridge/node/support/peer_relay_choices.dart';
 import '../../bridge/support/host_node_files.dart';
 import '../../bridge/support/local_orchestration_server.dart';
@@ -120,7 +120,7 @@ void main() {
           name: 'code-review',
           summary: 'Reviews a change.',
           instructions: 'Read the diff first.',
-          scope: Scope.everywhere(),
+          scope: everywhereScope,
           usage: SkillUsage.whenChosen,
           improvement: SkillImprovement.never,
         ),
@@ -136,7 +136,7 @@ void main() {
         const RuleDraft(
           title: 'Run the tests',
           details: 'Before every push.',
-          scope: Scope.everywhere(),
+          scope: everywhereScope,
         ),
       );
       await rules.turnRuleOff(rule.id);

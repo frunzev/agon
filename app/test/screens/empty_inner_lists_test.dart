@@ -1,9 +1,5 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/data/gallery/gallery_chat.dart';
-import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
-import 'package:agent_orchestration/data/gallery/gallery_runners.dart';
-import 'package:agent_orchestration/data/gallery/gallery_workspaces.dart';
 import 'package:agent_orchestration/data/models/conversation.dart';
 import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/data/models/run.dart';
@@ -16,6 +12,10 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../support/app_harness.dart';
 import '../support/chat_composer_harness.dart';
+import '../support/gallery/gallery_chat.dart';
+import '../support/gallery/gallery_identifiers.dart';
+import '../support/gallery/gallery_runners.dart';
+import '../support/gallery/gallery_workspaces.dart';
 import '../support/list_harness.dart';
 import '../support/random_inputs.dart';
 
@@ -117,12 +117,11 @@ void main() {
         route: _quietRunRoute,
         dependencies: buildDependenciesWithConversation(
           Conversation(
-            runId: GalleryRunIds.writeApiDocs1,
             messages: messages,
-            link: RunnerLink.direct,
             linkLostAt: null,
             agentActivity: AgentActivity.idle,
           ),
+          runId: GalleryRunIds.writeApiDocs1,
         ),
       );
 

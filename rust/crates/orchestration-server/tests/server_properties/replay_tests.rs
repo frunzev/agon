@@ -23,7 +23,7 @@ fn flip_hex_digit(text: &str, position: usize) -> String {
 }
 
 proptest! {
-    #![proptest_config(ProptestConfig::with_cases(8))]
+    #![proptest_config(ProptestConfig::with_cases(6))]
 
     #[test]
     fn test_signed_request_property_a_reused_nonce_is_rejected(

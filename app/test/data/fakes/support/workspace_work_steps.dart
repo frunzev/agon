@@ -1,7 +1,6 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/data/models/identifiers.dart';
-import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 
 import '../../../support/random_inputs.dart';
@@ -48,58 +47,6 @@ Future<void> deleteJobInBoth(Random random, WorkspaceWorkRig rig) async {
     fakeStep: () => rig.fakeJobs.deleteJob(fakeId),
     nodeStep: () => rig.nodeJobs.deleteJob(findNodeIdOf(rig, fakeId)),
     reason: 'delete job ${fakeId.value}',
-  );
-}
-
-Future<void> createTaskInBoth(Random random, WorkspaceWorkRig rig) async {
-  final TaskDraft draft = randomWorkDraft(random, rig.projects);
-  Task? fakeCreated;
-  Task? nodeCreated;
-
-  final bool isRefused = await expectSameRefusal(
-    fakeStep: () async => fakeCreated = await rig.fakeTasks.createTask(draft),
-    nodeStep: () async => nodeCreated = await rig.nodeTasks.createTask(draft),
-    reason: 'create task in ${draft.projectId.value}',
-  );
-  if (!isRefused) {
-    rig.nodeIdOfFakeId[fakeCreated!.id] = nodeCreated!.id;
-  }
-}
-
-Future<void> updateTaskInBoth(Random random, WorkspaceWorkRig rig) async {
-  final TaskId fakeId = pickWorkTaskId(random, rig);
-  final TaskDraft draft = randomWorkDraft(random, rig.projects);
-
-  await expectSameRefusal(
-    fakeStep: () => rig.fakeTasks.updateTask(fakeId, draft),
-    nodeStep: () => rig.nodeTasks.updateTask(findNodeIdOf(rig, fakeId), draft),
-    reason: 'update task ${fakeId.value} in ${draft.projectId.value}',
-  );
-}
-
-Future<void> startTaskInBoth(Random random, WorkspaceWorkRig rig) async {
-  final TaskId fakeId = pickWorkTaskId(random, rig);
-  Run? fakeRun;
-  Run? nodeRun;
-
-  final bool isRefused = await expectSameRefusal(
-    fakeStep: () async => fakeRun = await rig.fakeTasks.startTask(fakeId),
-    nodeStep: () async =>
-        nodeRun = await rig.nodeTasks.startTask(findNodeIdOf(rig, fakeId)),
-    reason: 'start ${fakeId.value}',
-  );
-  if (!isRefused) {
-    expectSameRunTask(rig, fakeRun!, nodeRun!);
-  }
-}
-
-Future<void> deleteTaskInBoth(Random random, WorkspaceWorkRig rig) async {
-  final TaskId fakeId = pickWorkTaskId(random, rig);
-
-  await expectSameRefusal(
-    fakeStep: () => rig.fakeTasks.deleteTask(fakeId),
-    nodeStep: () => rig.nodeTasks.deleteTask(findNodeIdOf(rig, fakeId)),
-    reason: 'delete task ${fakeId.value}',
   );
 }
 

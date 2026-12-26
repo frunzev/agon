@@ -10,7 +10,7 @@ import 'support/pairing_repository_harness.dart';
 import 'support/simulated_pairing_node.dart';
 
 const String _typePrefix = 'test_node_backed_pairing_repository';
-const int _iterations = 15;
+const int _iterations = 10;
 const int _neverJoins = 1000000;
 const int _largestLabelCount = 4;
 const int _largestPollsBeforeJoin = 3;

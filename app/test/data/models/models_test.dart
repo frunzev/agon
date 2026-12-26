@@ -1,19 +1,6 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/data/clock.dart';
-import 'package:agent_orchestration/data/gallery/gallery_approvals.dart';
-import 'package:agent_orchestration/data/gallery/gallery_chat.dart';
-import 'package:agent_orchestration/data/gallery/gallery_devices.dart';
-import 'package:agent_orchestration/data/gallery/gallery_library.dart';
-import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
-import 'package:agent_orchestration/data/gallery/gallery_runners.dart';
-import 'package:agent_orchestration/data/gallery/gallery_runs.dart';
-import 'package:agent_orchestration/data/gallery/gallery_workflows.dart';
-import 'package:agent_orchestration/data/models/approval.dart';
-import 'package:agent_orchestration/data/models/conversation.dart';
-import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
-import 'package:agent_orchestration/data/models/library.dart';
 import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
@@ -22,7 +9,10 @@ import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../../support/gallery_conversations.dart';
+import '../../support/workflow_agent_lookup.dart';
+import '../../support/gallery/gallery_moments.dart';
+import '../../support/gallery/gallery_runs.dart';
+import '../../support/gallery/gallery_workflows.dart';
 import '../../support/random_inputs.dart';
 import '../../support/run_step_status_change.dart';
 import '../../support/sample_records.dart';
@@ -50,27 +40,6 @@ void main() {
       expect(roundTripped.skills, draft.skills);
       expect(roundTripped.approvalPolicy, draft.approvalPolicy);
       expect(() => task.skills.add(sampleSkillIds.first), throwsA(anything));
-    }
-  });
-
-  test('test_with_status_property_changes_only_status', () {
-    final Random random = seededRandom(1102);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final Task task = Task.fromDraft(
-        id: const TaskId('task'),
-        draft: randomTaskDraft(random),
-        schedule: randomJobSchedule(random),
-        status: TaskStatus.toDo,
-        createdAt: galleryNow,
-      );
-      final TaskStatus status = pickOne(random, TaskStatus.values);
-      final Task changed = task.withStatus(status);
-
-      expect(changed.status, status);
-      expect(changed.id, task.id);
-      expect(changed.schedule, same(task.schedule));
-      expect(changed.title, task.title);
     }
   });
 
@@ -121,37 +90,6 @@ void main() {
     }
   });
 
-  test('test_device_copies_property_keep_identity', () {
-    final Random random = seededRandom(1106);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final Device device = pickOne(random, galleryDevices);
-      final Device revoked = device.asRevoked();
-      final Device moved = device.withWorkspaces(const <WorkspaceId>[]);
-
-      expect(revoked.revoked, isTrue);
-      expect(revoked.id, device.id);
-      expect(moved.workspaces, isEmpty);
-      expect(moved.name, device.name);
-    }
-  });
-
-  test('test_runner_and_rule_copies_property_flip_only_one_field', () {
-    final Random random = seededRandom(1107);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final Runner runner = pickOne(random, galleryRunners);
-      final Rule rule = pickOne(random, galleryRules);
-
-      expect(runner.asPaused().acceptingNewRuns, isFalse);
-      expect(runner.asAcceptingNewRuns().acceptingNewRuns, isTrue);
-      expect(runner.asPaused().labels, runner.labels);
-      expect(rule.asEnabled().enabled, isTrue);
-      expect(rule.asDisabled().enabled, isFalse);
-      expect(rule.asDisabled().title, rule.title);
-    }
-  });
-
   test('test_run_copies_property_keep_identity_and_branch', () {
     final Random random = seededRandom(1108);
 
@@ -170,31 +108,6 @@ void main() {
       expect(changed.id, run.id);
       expect(changed.worktreeBranch, run.worktreeBranch);
       expect(changed.steps.single.status, status);
-    }
-  });
-
-  test('test_conversation_and_approval_copies_property_keep_identity', () {
-    final Random random = seededRandom(1109);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final Conversation conversation = galleryConversationReconnecting;
-      final int keep = random.nextInt(conversation.messages.length);
-      final Conversation trimmed = conversation.withMessages(
-        conversation.messages.take(keep).toList(),
-      );
-      final ApprovalRequest request = pickOne(random, galleryApprovals);
-      final ApprovalRequest decided = request.withDecision(
-        SignedDecision(
-          decision: pickOne(random, ApprovalDecision.values),
-          signature: const <int>[],
-        ),
-      );
-
-      expect(trimmed.messages.length, keep);
-      expect(trimmed.link, conversation.link);
-      expect(decided.isPending, isFalse);
-      expect(request.isPending, isTrue);
-      expect(decided.id, request.id);
     }
   });
 
@@ -250,19 +163,5 @@ void main() {
       expect(changed.name, project.name);
       expect(changed.approvalPolicy, project.approvalPolicy);
     }
-  });
-
-  test('test_now_property_fixed_clock_is_stable_and_system_moves', () {
-    final Random random = seededRandom(1112);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final DateTime moment = randomUtcMoment(random);
-      final FixedClock clock = FixedClock(moment);
-      expect(clock.now(), moment);
-      expect(clock.now(), clock.now());
-    }
-    final DateTime before = DateTime.now();
-    expect(const SystemClock().now().isBefore(before), isFalse);
-    expect(galleryRunChat, isNotEmpty);
   });
 }

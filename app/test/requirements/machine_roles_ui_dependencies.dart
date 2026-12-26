@@ -1,12 +1,12 @@
 import 'package:agent_orchestration/data/app_dependencies.dart';
-import 'package:agent_orchestration/data/fakes.dart';
-import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/rules/device_roles.dart';
 
 import '../support/app_harness.dart';
+import '../support/fakes.dart';
+import '../support/gallery/gallery_moments.dart';
 import 'machine_roles_ui_world.dart';
 
 const String _machineDevicePrefix = 'scenario-machine-';

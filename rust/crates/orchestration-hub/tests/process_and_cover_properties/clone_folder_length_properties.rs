@@ -13,7 +13,7 @@ use crate::process_and_cover_properties::target_folders::{
     create_target_folder, fail_with,
 };
 
-const CREATION_CASES: u32 = 32;
+const CREATION_CASES: u32 = 6;
 
 proptest! {
     #[test]

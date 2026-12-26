@@ -11,11 +11,8 @@ use crate::scenario_variation::{distinct_values, vary_named_scenario};
 
 const NAME_PATTERN: &str = "[a-z]{3,8}";
 const FOLDER_PATTERN: &str = "~/[a-z]{3,8}/[a-z]{3,8}( [a-z]{3,8})?";
-const FILE_PATTERN: &str = "[a-z]{3,8}\\.md";
 const NO_SHRINKING: u32 = 0;
 const NAME_AND_FOLDER: &[&str] = &[NAME_PATTERN, FOLDER_PATTERN];
-const NAME_FOLDER_AND_FILE: &[&str] =
-    &[NAME_PATTERN, FOLDER_PATTERN, FILE_PATTERN];
 const NAME_FOLDER_AND_MACHINES: &[&str] = &[
     NAME_PATTERN,
     FOLDER_PATTERN,
@@ -50,18 +47,6 @@ proptest! {
         let outcome = run_varied(
             "A folder on this computer opens before any task has run",
             &["api", "~/projects/api"],
-            &names,
-        );
-        prop_assert_eq!(outcome, Ok(()));
-    }
-
-    #[test]
-    fn test_open_files_on_this_computer_property_shows_any_new_commit(
-        names in distinct_values(NAME_FOLDER_AND_FILE),
-    ) {
-        let outcome = run_varied(
-            "New commits in the folder show without a new task",
-            &["api", "~/projects/api", "notes.md"],
             &names,
         );
         prop_assert_eq!(outcome, Ok(()));

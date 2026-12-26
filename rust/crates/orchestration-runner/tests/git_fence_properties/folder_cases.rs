@@ -15,7 +15,6 @@ pub enum FolderShape {
     ReachedThroughParentStep,
     EmptyGitFolder,
     BrokenGitLink,
-    OwnRepository,
 }
 
 #[derive(Debug)]

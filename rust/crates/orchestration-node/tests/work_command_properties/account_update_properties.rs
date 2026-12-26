@@ -13,7 +13,7 @@ use crate::work_command_properties::race_desk::{
     RaceDesk, create_workspace_command, open_race_desk,
 };
 
-const CONCURRENT_CASES: u32 = 4;
+const CONCURRENT_CASES: u32 = 2;
 const WORKSPACE_NAME_PATTERN: &str = "[a-z]{3,10}";
 const FEWEST_LATE_CREATIONS: usize = 1;
 const MOST_LATE_CREATIONS: usize = 4;

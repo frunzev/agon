@@ -17,10 +17,11 @@ import '../../../support/random_inputs.dart';
 node.OpenPersonStep _rebuildNodeStep(
   OpenPersonStep openStep, {
   required WorkspaceId workspaceId,
+  required TaskId taskId,
 }) {
   return node.OpenPersonStep(
     runId: openStep.runId,
-    taskId: openStep.taskId,
+    taskId: taskId,
     workspaceId: workspaceId,
     stepName: openStep.stepName,
     question: openStep.question,
@@ -51,7 +52,6 @@ void main() {
       final OpenPersonStep openStep = mapOpenPersonStepFromNode(wireStep);
 
       expect(openStep.runId, wireStep.runId);
-      expect(openStep.taskId, wireStep.taskId);
       expect(openStep.stepName, wireStep.stepName);
       expect(openStep.question, wireStep.question);
       expect(openStep.choices, orderedEquals(wireStep.choices));
@@ -70,6 +70,7 @@ void main() {
       final node.OpenPersonStep rebuilt = _rebuildNodeStep(
         openStep,
         workspaceId: wireStep.workspaceId,
+        taskId: wireStep.taskId,
       );
 
       expect(rebuilt.toJson(), equals(wireStep.toJson()));

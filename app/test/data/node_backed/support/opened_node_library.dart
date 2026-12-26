@@ -1,9 +1,9 @@
 import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/library.dart';
-import 'package:agent_orchestration/data/models/scope.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
 
+import '../../../support/rules/everywhere_scope.dart';
 import 'identifier_ordered_records.dart';
 import 'simulated_catalog_node.dart';
 import 'simulated_node_replies.dart';
@@ -60,7 +60,7 @@ SkillDraft buildSkillDraft(String name) {
     name: name,
     summary: 'Summary',
     instructions: 'Instructions',
-    scope: const Scope.everywhere(),
+    scope: everywhereScope,
     usage: SkillUsage.automatic,
     improvement: SkillImprovement.never,
   );

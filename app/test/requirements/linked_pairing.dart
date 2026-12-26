@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:agent_orchestration/data/clock.dart';
-import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/pairing.dart';
@@ -9,6 +8,8 @@ import 'package:agent_orchestration/data/repository/pairing_repository.dart';
 import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
 import 'package:agent_orchestration/data/rules/setup_input_rules.dart';
 import 'package:flutter/foundation.dart';
+
+import '../support/fakes.dart';
 
 const Duration _linkedPairingLifetime = Duration(minutes: 5);
 const List<String> _linkedFingerprintWords = <String>[

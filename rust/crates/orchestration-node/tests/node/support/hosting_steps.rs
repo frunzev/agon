@@ -1,7 +1,5 @@
 use std::io::{Read, Write};
-use std::net::{
-    IpAddr, Ipv4Addr, SocketAddr, TcpListener, TcpStream, UdpSocket,
-};
+use std::net::{Ipv4Addr, SocketAddr, TcpListener, TcpStream};
 use std::path::PathBuf;
 use std::time::Duration;
 
@@ -20,7 +18,6 @@ const HOSTING_ROLE: &str = "client";
 const ANY_FREE_PORT: u16 = 0;
 const HOSTED_SERVER_DIRECTORY: &str = "hosted-app-server";
 const HOSTED_SERVER_RECORD: &str = "hosted-app-server.json";
-const ROUTE_PROBE_ADDRESS: &str = "192.0.2.1:9";
 const HEALTH_ANSWER_LIMIT: Duration = Duration::from_secs(10);
 
 #[derive(Debug)]
@@ -83,14 +80,6 @@ pub fn hosted_server_files(device: &TestDevice) -> [PathBuf; 2] {
         data_directory.join(HOSTED_SERVER_DIRECTORY),
         data_directory.join(HOSTED_SERVER_RECORD),
     ]
-}
-
-pub fn find_local_network_address() -> Result<IpAddr, String> {
-    let probe = UdpSocket::bind((Ipv4Addr::UNSPECIFIED, ANY_FREE_PORT))
-        .map_err(describe)?;
-    probe.connect(ROUTE_PROBE_ADDRESS).map_err(describe)?;
-    let local_address = probe.local_addr().map_err(describe)?;
-    Ok(local_address.ip())
 }
 
 pub fn read_health_answer(

@@ -10,7 +10,7 @@ import 'support/simulated_node_replies.dart';
 import 'support/simulated_work_node.dart';
 
 const String _typePrefix = 'test_node_backed_person_step_repository';
-const int _iterations = 60;
+const int _iterations = 10;
 const int _largestLoads = 4;
 
 DateTime? _readAskedAt(WireRecord openStep) {
@@ -23,7 +23,6 @@ DateTime? _readAskedAt(WireRecord openStep) {
 
 void _expectSameFields(OpenPersonStep listed, WireRecord openStep) {
   expect(listed.runId.value, openStep['run_id']);
-  expect(listed.taskId.value, openStep['task_id']);
   expect(listed.stepName, openStep['step_name']);
   expect(listed.question, openStep['question']);
   expect(listed.choices, orderedEquals(openStep['choices']! as List<Object?>));

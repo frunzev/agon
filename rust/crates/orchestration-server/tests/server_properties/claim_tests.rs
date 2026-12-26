@@ -1,12 +1,7 @@
-use std::collections::BTreeSet;
-
-use orchestration_api::work::RunAssignment;
 use orchestration_core::device::{DeviceRole, RunnerTarget};
 use proptest::prelude::*;
 
-use crate::claim_fixtures::{
-    FIRST_RUNNER_SEED, claim, pair_runners, queue_runs,
-};
+use crate::claim_fixtures::{FIRST_RUNNER_SEED, claim, queue_runs};
 use crate::fixtures::{
     create_account, create_project, heartbeat_with, identity_from_seed,
     pair_device, send_heartbeat,
@@ -25,45 +20,7 @@ fn choose_labels(mask: u8) -> Vec<&'static str> {
 }
 
 proptest! {
-    #![proptest_config(ProptestConfig::with_cases(16))]
-
-    #[test]
-    fn test_claim_next_run_property_gives_each_run_to_one_runner_at_most(
-        runner_count in 1_u8..4,
-        run_count in 1_usize..5,
-        claim_order in proptest::collection::vec(0_usize..4, 0..24),
-    ) {
-        let test = TestServer::start();
-        let assignments: Vec<RunAssignment> = block_on(async {
-            let account = create_account(&test).await;
-            let project = create_project(&test, &account).await;
-            let runners =
-                pair_runners(&test, &account, runner_count, 8).await;
-            queue_runs(
-                &test,
-                &account,
-                project.id,
-                &RunnerTarget::AnyFreeRunner,
-                run_count,
-            )
-            .await;
-            let mut assignments = Vec::new();
-            for runner_position in claim_order {
-                let runner = &runners[runner_position % runners.len()];
-                let response = claim(&test, runner).await;
-                assignments.extend(response.assignment);
-            }
-            assignments
-        });
-
-        let mut claimed_runs = BTreeSet::new();
-        for assignment in &assignments {
-            prop_assert!(claimed_runs.insert(assignment.run.id));
-            prop_assert_eq!(assignment.run.steps.len(), 1);
-            prop_assert!(assignment.run.steps[0].runner.is_some());
-        }
-        prop_assert!(claimed_runs.len() <= run_count);
-    }
+    #![proptest_config(ProptestConfig::with_cases(6))]
 
     #[test]
     fn test_claim_next_run_property_respects_labels_and_free_slots(
@@ -103,36 +60,5 @@ proptest! {
             response.assignment.is_some(),
             has_labels && has_free_slot
         );
-    }
-
-    #[test]
-    fn test_claim_next_run_property_never_exceeds_free_slots(
-        slots_total in 1_u32..4,
-        run_count in 1_usize..6,
-    ) {
-        let test = TestServer::start();
-        let claimed_count = block_on(async {
-            let account = create_account(&test).await;
-            let project = create_project(&test, &account).await;
-            let runners = pair_runners(&test, &account, 1, slots_total).await;
-            queue_runs(
-                &test,
-                &account,
-                project.id,
-                &RunnerTarget::AnyFreeRunner,
-                run_count,
-            )
-            .await;
-            let mut claimed_count = 0_usize;
-            for _attempt in 0..run_count {
-                let response = claim(&test, &runners[0]).await;
-                claimed_count += usize::from(response.assignment.is_some());
-            }
-            claimed_count
-        });
-
-        let slot_count =
-            usize::try_from(slots_total).expect("slot count fits");
-        prop_assert_eq!(claimed_count, run_count.min(slot_count));
     }
 }

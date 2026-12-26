@@ -1,9 +1,9 @@
 import 'dart:convert';
 import 'dart:math';
 
-import 'package:agent_orchestration/data/rules/person_answers.dart';
 import 'package:agent_orchestration/data/rules/unicode_white_space.dart';
 
+import '../../../support/rules/person_choice_matching.dart';
 import '../../../bridge/support/random_branching_json.dart';
 import '../../../bridge/support/random_run_json.dart';
 import '../../../bridge/support/scripted_node_transport.dart';

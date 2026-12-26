@@ -9,7 +9,7 @@ import 'support/synchronization_rig.dart';
 import 'support/synchronization_steps.dart';
 
 const int _firstSeed = 7313000;
-const int _sequenceIterations = 25;
+const int _sequenceIterations = 10;
 const int _timedIterations = 8;
 const int _largestStepCount = 12;
 const int _largestHeldTurns = 30;

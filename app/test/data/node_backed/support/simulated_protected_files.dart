@@ -1,5 +1,4 @@
-import 'package:agent_orchestration/data/rules/default_protected_patterns.dart';
-
+import '../../../support/rules/default_protected_patterns.dart';
 import 'simulated_node_replies.dart';
 
 Map<String, Object?> buildSimulatedProtectedFilesJson(List<Object?> patterns) {

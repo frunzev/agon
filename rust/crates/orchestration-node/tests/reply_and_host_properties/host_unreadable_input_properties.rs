@@ -12,7 +12,7 @@ use crate::reply_and_host_properties::host_runs::{
 };
 use crate::support::test_device::fail;
 
-const INPUT_CASES: u32 = 4;
+const INPUT_CASES: u32 = 2;
 const MOST_COMMANDS: usize = 3;
 const FAILURE_EXIT_CODE: i32 = 1;
 

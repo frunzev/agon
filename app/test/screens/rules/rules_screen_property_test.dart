@@ -1,10 +1,8 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/data/app_dependencies.dart';
-import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/library.dart';
-import 'package:agent_orchestration/data/models/scope.dart';
 import 'package:agent_orchestration/presentation/rule_text.dart';
 import 'package:agent_orchestration/screens/rules/rule_switch.dart';
 import 'package:agent_orchestration/screens/rules/rules_screen.dart';
@@ -14,6 +12,8 @@ import 'package:agent_orchestration/widgets/lists/responsive_list.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/rules/everywhere_scope.dart';
+import '../../support/fakes.dart';
 import '../../support/random_inputs.dart';
 import '../support/kept_scoped_library_wiring.dart';
 import 'rules_screen_page.dart';
@@ -154,7 +154,7 @@ void main() {
           RuleDraft(
             title: 'Added ${randomText(random)}',
             details: randomText(random),
-            scope: const Scope.everywhere(),
+            scope: everywhereScope,
           ),
         );
       }

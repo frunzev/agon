@@ -48,26 +48,4 @@ void main() {
       }
     }
   });
-
-  test('test_points_back_property_matches_a_forward_path', () {
-    final Random random = seededRandom(8105);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final Workflow workflow = randomBranchingWorkflow(random);
-      if (workflow.agents.isEmpty) {
-        continue;
-      }
-      final AgentConnection connection = AgentConnection(
-        from: pickOne(random, workflow.agents).id,
-        to: pickOne(random, workflow.agents).id,
-        condition: null,
-        roundLimit: null,
-      );
-
-      expect(
-        pointsBack(workflow, connection),
-        hasForwardPath(workflow, from: connection.to, to: connection.from),
-      );
-    }
-  });
 }

@@ -1,11 +1,5 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/data/fakes.dart';
-import 'package:agent_orchestration/data/gallery/gallery_devices.dart';
-import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
-import 'package:agent_orchestration/data/gallery/gallery_runners.dart';
-import 'package:agent_orchestration/data/gallery/gallery_runs.dart';
-import 'package:agent_orchestration/data/gallery/gallery_workflows.dart';
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/conversation.dart';
 import 'package:agent_orchestration/data/models/device.dart';
@@ -13,7 +7,6 @@ import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/person_step.dart';
 import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/data/models/run.dart';
-import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/data/repository/project_repository.dart';
@@ -31,7 +24,14 @@ import 'package:agent_orchestration/widgets/forms/select_entry.dart';
 import 'package:agent_orchestration/widgets/status_label.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/workflow_agent_lookup.dart';
 import '../../requirements/live_task_world.dart';
+import '../../support/fakes.dart';
+import '../../support/gallery/gallery_devices.dart';
+import '../../support/gallery/gallery_moments.dart';
+import '../../support/gallery/gallery_runners.dart';
+import '../../support/gallery/gallery_runs.dart';
+import '../../support/gallery/gallery_workflows.dart';
 import '../../support/random_branching_workflows.dart';
 import '../../support/random_inputs.dart';
 import '../../support/run_copies.dart';
@@ -104,9 +104,7 @@ void main() {
         run: run,
         step: step,
         conversation: Conversation(
-          runId: run.id,
           messages: const <ChatMessage>[],
-          link: RunnerLink.direct,
           linkLostAt: null,
           agentActivity: activity,
         ),

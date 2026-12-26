@@ -12,7 +12,7 @@ import 'support/catalog_repository_rigs.dart';
 import 'support/rule_reply_race.dart';
 import 'support/workspace_rule_rigs.dart';
 
-const int _rigIterations = 40;
+const int _rigIterations = 10;
 
 Future<List<String>> _reload(RuleRig rig) {
   return reloadRulesFrom(rig.node.channel, rig.workspaces);

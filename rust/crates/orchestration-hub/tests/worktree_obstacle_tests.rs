@@ -82,7 +82,7 @@ fn block_spot(
 }
 
 proptest! {
-    #![proptest_config(ProptestConfig::with_cases(8))]
+    #![proptest_config(ProptestConfig::with_cases(6))]
 
     #[test]
     fn test_create_worktrees_property_refuses_a_folder_taken_by_a_file_or_link(

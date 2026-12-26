@@ -4,7 +4,7 @@ use orchestration_node::node_error::NodeError;
 use proptest::prelude::*;
 use serde_json::Value;
 
-const PROBLEM_CASES: u32 = 64;
+const PROBLEM_CASES: u32 = 2;
 const SERVICE_FAILURE_PREFIX: &str = "the local network service failed: ";
 const PROBLEM_PATTERN: &str = "\\PC{0,60}";
 

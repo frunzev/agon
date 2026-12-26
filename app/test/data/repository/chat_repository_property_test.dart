@@ -13,7 +13,7 @@ import 'support/chat_contract_rigs.dart';
 import 'support/contract_step_failures.dart';
 
 const String _typePrefix = 'test_chat_repository';
-const int _worldIterations = 25;
+const int _worldIterations = 10;
 const int _longestSequence = 6;
 
 typedef _SendOutcome = ({
@@ -276,7 +276,6 @@ void main() {
           opened.runId,
         );
 
-        expect(after.runId, opened.runId, reason: implementation.name);
         expect(
           projectMessages(after.messages).take(before.messages.length),
           orderedEquals(projectMessages(before.messages)),

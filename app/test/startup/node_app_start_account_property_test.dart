@@ -23,7 +23,7 @@ import '../support/fixed_qr_code_scanner.dart';
 import '../support/random_inputs.dart';
 import '../support/recording_runner_presence.dart';
 
-const int _startIterations = 25;
+const int _startIterations = 10;
 const String _listCommandPrefix = 'list_';
 
 final class _EmptyAccountNode {

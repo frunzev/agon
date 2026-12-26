@@ -1,8 +1,8 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/pairing.dart';
 
+import '../../../support/fakes.dart';
 import '../../fakes/support/pairing_inputs.dart';
 import '../../repository/support/pairing_contract_rigs.dart';
 import 'node_backed_pairing_rig.dart';

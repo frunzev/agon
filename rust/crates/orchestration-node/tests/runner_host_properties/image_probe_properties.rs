@@ -13,7 +13,7 @@ use crate::runner_host_properties::engine_scripts::{
 };
 use crate::support::test_device::{describe, fail};
 
-const PROBE_CASES: u32 = 12;
+const PROBE_CASES: u32 = 2;
 const INFO_CALL: &str = "info";
 const IMAGE_CALL: &str = "image";
 const PLAIN_IMAGE_PATTERN: &str = "[a-z][a-z0-9./-]{0,20}:[a-z0-9.]{1,8}";

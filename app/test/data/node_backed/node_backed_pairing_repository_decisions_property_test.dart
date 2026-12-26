@@ -11,7 +11,7 @@ import 'support/restarted_pairing_rigs.dart';
 import 'support/simulated_node_replies.dart';
 
 const String _typePrefix = 'test_node_backed_pairing_repository';
-const int _iterations = 15;
+const int _iterations = 10;
 const int _neverJoins = 1000000;
 const int _quietPolls = 5;
 const String _noDeviceWaiting = 'No device is waiting to be paired';

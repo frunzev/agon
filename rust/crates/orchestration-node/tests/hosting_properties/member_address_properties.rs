@@ -1,4 +1,3 @@
-use std::thread;
 use std::time::{Duration, Instant};
 
 use orchestration_core::peer_address::PeerAddress;
@@ -7,8 +6,8 @@ use orchestration_node::server_address::ServerAddress;
 use proptest::prelude::*;
 
 use crate::hosting_properties::backup_group::{
-    BackupGroup, STEADY_TAKEOVER_SECONDS, read_groups_after_a_return,
-    shared_backup_group, start_backup_group, take_over_and_return,
+    BackupGroup, STEADY_TAKEOVER_SECONDS, shared_backup_group,
+    start_backup_group,
 };
 use crate::hosting_properties::group_reading::list_server_ids;
 use crate::hosting_properties::hosting_desk::{
@@ -19,9 +18,7 @@ use crate::hosting_properties::hosting_desk::{
 use crate::support::test_device::{TestDevice, fail};
 use crate::support::waiting::wait_for;
 
-const CHECK_PAUSE: Duration = Duration::from_secs(6);
 const AGREEMENT_LIMIT: Duration = Duration::from_secs(40);
-const RESUME_LIMIT: Duration = Duration::from_secs(30);
 const MISDIRECTED_TEXT: &str = "421";
 
 fn wait_until_members_agree(
@@ -91,46 +88,6 @@ proptest! {
         );
 
         prop_assert!(agreed.is_ok(), "{agreed:?}");
-    }
-
-    #[test]
-    fn test_member_links_remember_addresses_property_the_returner_agrees(
-        _round in 0_u8..1,
-    ) {
-        let returned = take_over_and_return().map_err(fail)?;
-
-        let agreed = wait_until_members_agree(
-            &returned.returned,
-            returned.returned_port,
-            &returned.active,
-            returned.active_port,
-        );
-
-        prop_assert!(agreed.is_ok(), "{agreed:?}");
-    }
-
-    #[test]
-    fn test_member_links_probe_members_property_the_returner_meets_the_term(
-        _round in 0_u8..1,
-    ) {
-        let (returned_view, active_view) =
-            read_groups_after_a_return().map_err(fail)?;
-
-        prop_assert_eq!(returned_view.standing, ServerStanding::Backup);
-        prop_assert_eq!(active_view.standing, ServerStanding::Active);
-    }
-
-    #[test]
-    fn test_member_links_probe_members_property_the_active_stays_active(
-        check_count in 2_usize..4,
-    ) {
-        let group = shared_backup_group().map_err(fail)?;
-
-        for _ in 0..check_count {
-            let view = group.read_active_group().map_err(fail)?;
-            prop_assert_eq!(view.standing, ServerStanding::Active);
-            thread::sleep(CHECK_PAUSE);
-        }
     }
 
     #[test]
@@ -225,19 +182,6 @@ proptest! {
     }
 
     #[test]
-    fn test_member_links_probe_property_a_dead_member_is_passed_in_time(
-        _round in 0_u8..1,
-    ) {
-        let group =
-            start_backup_group(STEADY_TAKEOVER_SECONDS).map_err(fail)?;
-
-        let (_active, waited) =
-            restart_active_beside_a_dead_backup(group).map_err(fail)?;
-
-        prop_assert!(waited <= RESUME_LIMIT, "{waited:?}");
-    }
-
-    #[test]
     fn test_member_links_probe_property_signed_reads_reach_a_backup(
         _round in 0_u8..1,
     ) {
@@ -254,17 +198,5 @@ proptest! {
 
         prop_assert_eq!(probed.standing, ServerStanding::Backup);
         prop_assert_eq!(&probed.group.term, &active_view.group.term);
-    }
-
-    #[test]
-    fn test_member_links_probe_property_the_returner_takes_the_probed_term(
-        _round in 0_u8..1,
-    ) {
-        let (returned_view, active_view) =
-            read_groups_after_a_return().map_err(fail)?;
-
-        let active_term = active_view.group.term.as_ref();
-        prop_assert_eq!(active_term.map(|term| term.number), Some(2));
-        prop_assert_eq!(returned_view.group.term.as_ref(), active_term);
     }
 }

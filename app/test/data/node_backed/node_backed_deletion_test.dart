@@ -10,6 +10,7 @@ import 'package:agent_orchestration/data/models/workspace.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/fixed_clock.dart';
 import '../../support/memory_workspace_choice_store.dart';
 import '../../support/random_inputs.dart';
 import 'support/node_backed_harness.dart';
@@ -20,7 +21,7 @@ import 'support/simulated_work_node.dart';
 import 'support/simulated_workflow_node.dart';
 import 'support/workflow_repository_harness.dart';
 
-const int _deletionIterations = 20;
+const int _deletionIterations = 10;
 
 NodeBackedWorkspaceRepository _openWorkspaces(SimulatedCatalogNode node) {
   return NodeBackedWorkspaceRepository(

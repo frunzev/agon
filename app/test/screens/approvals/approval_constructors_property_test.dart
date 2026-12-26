@@ -1,11 +1,6 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/data/app_dependencies.dart';
-import 'package:agent_orchestration/data/clock.dart';
-import 'package:agent_orchestration/data/fakes.dart';
-import 'package:agent_orchestration/data/gallery/gallery_devices.dart';
-import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
-import 'package:agent_orchestration/data/gallery/gallery_workflows.dart';
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/presentation/device_names.dart';
@@ -15,6 +10,11 @@ import 'package:agent_orchestration/screens/approvals/approval_review.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/fixed_clock.dart';
+import '../../support/fakes.dart';
+import '../../support/gallery/gallery_devices.dart';
+import '../../support/gallery/gallery_moments.dart';
+import '../../support/gallery/gallery_workflows.dart';
 import '../../support/random_inputs.dart';
 import 'support/approval_dialog_scene.dart';
 import 'support/random_approval_requests.dart';

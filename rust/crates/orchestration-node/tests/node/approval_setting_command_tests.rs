@@ -9,7 +9,7 @@ use crate::support::listed_workspace::read_listed_workspace;
 use crate::support::prepared_workspace_checks::check_on_prepared_workspace;
 use crate::support::test_device::{TestDevice, fail, read_text};
 
-const SETTING_CASES: u32 = 4;
+const SETTING_CASES: u32 = 2;
 const AUTO_WIRE_NAME: &str = "never_ask";
 const ASK_ME_WIRE_NAME: &str = "ask_before_risky_actions";
 

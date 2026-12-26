@@ -1,8 +1,6 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/data/app_dependencies.dart';
-import 'package:agent_orchestration/data/fakes.dart';
-import 'package:agent_orchestration/data/gallery/gallery_tasks.dart';
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/person_step.dart';
 import 'package:agent_orchestration/data/models/run.dart';
@@ -13,6 +11,8 @@ import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/fakes.dart';
+import '../../support/gallery/gallery_tasks.dart';
 import '../../support/random_inputs.dart';
 import '../support/back_link_steps.dart';
 import '../support/random_width_routes.dart';

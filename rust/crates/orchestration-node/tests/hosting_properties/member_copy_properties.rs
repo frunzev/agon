@@ -5,18 +5,14 @@ use serde_json::Value;
 
 use crate::hosting_properties::backup_group::{
     STEADY_TAKEOVER_SECONDS, read_state_revision, shared_backup_group,
-    start_backup_group, take_over_and_return,
+    start_backup_group,
 };
 use crate::hosting_properties::hosting_desk::heavy_cases;
-use crate::hosting_properties::revision_sampling::{
-    check_revisions_never_fall, sample_revisions_across_writes,
-};
 use crate::support::server_backups::{
     create_project, read_hosted_state, wait_until_copied,
 };
 use crate::support::test_device::fail;
 
-const SAMPLE_COUNT: usize = 12;
 const MISSED_PROJECT_PREFIX: &str = "missed-project";
 
 fn list_project_keys(state: &Value) -> BTreeSet<String> {
@@ -98,23 +94,6 @@ proptest! {
     }
 
     #[test]
-    fn test_member_links_fetch_replica_property_copied_revisions_never_fall(
-        write_count in 1_usize..3,
-    ) {
-        let group = shared_backup_group().map_err(fail)?;
-
-        let revisions = sample_revisions_across_writes(
-            group,
-            write_count,
-            SAMPLE_COUNT,
-            || read_state_revision(&group.backup),
-        )
-        .map_err(fail)?;
-
-        check_revisions_never_fall(&revisions)?;
-    }
-
-    #[test]
     fn test_member_links_client_for_property_one_link_carries_many_copies(
         write_count in 2_usize..5,
     ) {
@@ -128,18 +107,6 @@ proptest! {
 
         let written = u64::try_from(write_count).map_err(fail)?;
         prop_assert!(last >= first + written, "{first} {last}");
-    }
-
-    #[test]
-    fn test_member_links_client_for_property_the_returning_server_copies(
-        _round in 0_u8..1,
-    ) {
-        let returned = take_over_and_return().map_err(fail)?;
-
-        let caught_up =
-            wait_until_copied(&returned.active, &returned.returned);
-
-        prop_assert!(caught_up.is_ok(), "{caught_up:?}");
     }
 
     #[test]

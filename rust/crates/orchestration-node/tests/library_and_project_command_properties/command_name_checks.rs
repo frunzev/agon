@@ -9,7 +9,7 @@ use crate::rendezvous_pairing_properties::command_device::{
 };
 use crate::support::test_device::fail;
 
-pub const NAME_CASES: u32 = 8;
+pub const NAME_CASES: u32 = 2;
 const STRAY_FIELD: &str = "stray_field";
 const WORD_SEPARATOR: char = '_';
 

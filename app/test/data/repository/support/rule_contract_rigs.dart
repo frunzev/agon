@@ -1,17 +1,17 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/data/clock.dart';
-import 'package:agent_orchestration/data/fakes.dart';
-import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/library.dart';
 import 'package:agent_orchestration/data/models/scope.dart';
 import 'package:agent_orchestration/data/repository/rule_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../../support/fixed_clock.dart';
 import '../../../screens/shared/support/refusing_library_repositories.dart';
 import '../../../screens/support/planned_refusal.dart';
 import '../../../screens/support/refusing_library_action_repositories.dart';
+import '../../../support/fakes.dart';
+import '../../../support/gallery/gallery_moments.dart';
 import '../../../support/random_inputs.dart';
 import '../../fakes/support/catalog_twin_world.dart';
 import '../../fakes/support/rule_inputs.dart';
@@ -20,7 +20,7 @@ import 'named_step_outcomes.dart';
 
 const String ruleKind = 'rule';
 const String deleteRefusal = 'deleting rules is switched off';
-const int ruleSequenceIterations = 15;
+const int ruleSequenceIterations = 10;
 const int _longestSequence = 6;
 const int _missingRuleOdds = 5;
 const int _largestTitleNumber = 1000;

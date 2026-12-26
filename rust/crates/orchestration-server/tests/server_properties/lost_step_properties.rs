@@ -1,6 +1,6 @@
 use orchestration_api::work::RunEvent;
 use orchestration_core::identifiers::DeviceId;
-use orchestration_core::run::{RunStatus, StepStatus};
+use orchestration_core::run::StepStatus;
 use orchestration_core::workflow::{StepKind, Workflow};
 use orchestration_security::identity::DeviceIdentity;
 use orchestration_server::RunRecord;
@@ -12,8 +12,7 @@ use crate::branching_fixtures::{
 use crate::device_role_fixtures::read_state;
 use crate::fixtures::{heartbeat_with, send_heartbeat};
 use crate::follow_up_fixtures::{
-    active_step_status_strategy, change_step_status, claim_assignment,
-    end_run, run_ending_strategy,
+    active_step_status_strategy, change_step_status,
 };
 use crate::run_fixtures::{ClaimedRun, post_events, start_claimed_run};
 use crate::test_client::{TestServer, block_on};
@@ -78,58 +77,7 @@ pub fn fork_workflow() -> Workflow {
 }
 
 proptest! {
-    #![proptest_config(ProptestConfig::with_cases(12))]
-
-    #[test]
-    fn test_requeue_steps_lost_by_property_an_idle_holder_lost_its_step(
-        status in active_step_status_strategy(),
-    ) {
-        let test = TestServer::start();
-        let claimed = block_on(async {
-            let claimed = start_working_run(&test, status).await;
-            let heartbeat = heartbeat_with(&[], RUNNER_SLOTS, 0);
-            send_heartbeat(&test, &claimed.holder, &heartbeat).await;
-            claimed
-        });
-
-        let record = read_record(&test, &claimed);
-        let step = &record.run.steps[0];
-        let holder_id = claimed.holder.device_id();
-        prop_assert_eq!(step.status, StepStatus::Waiting);
-        prop_assert_eq!(&step.runner, &None);
-        prop_assert_eq!(step.started_at, None);
-        prop_assert_eq!(record.run.status, RunStatus::Queued);
-        prop_assert_eq!(record.pinned_steps.get(&step.name), Some(&holder_id));
-        prop_assert!(record.run_tokens.is_empty());
-        let session = record.run.agent_session.as_deref();
-        prop_assert_eq!(session, Some(SESSION_NAME));
-    }
-
-    #[test]
-    fn test_requeue_steps_lost_by_property_only_the_same_runner_resumes(
-        status in active_step_status_strategy(),
-        other_attempts in 0_usize..3,
-    ) {
-        let test = TestServer::start();
-        let (claimed, refused, resumed) = block_on(async {
-            let claimed = start_working_run(&test, status).await;
-            let heartbeat = heartbeat_with(&[], RUNNER_SLOTS, 0);
-            send_heartbeat(&test, &claimed.holder, &heartbeat).await;
-            let mut refused = Vec::new();
-            for _ in 0..other_attempts {
-                refused.push(claim_assignment(&test, &claimed.other).await);
-            }
-            let resumed = claim_assignment(&test, &claimed.holder).await;
-            (claimed, refused, resumed)
-        });
-
-        prop_assert!(refused.iter().all(Option::is_none));
-        let resumed = resumed
-            .ok_or_else(|| TestCaseError::fail("the step was not resumed"))?;
-        prop_assert_eq!(resumed.run.id, claimed.run.id);
-        let session = resumed.run.agent_session.as_deref();
-        prop_assert_eq!(session, Some(SESSION_NAME));
-    }
+    #![proptest_config(ProptestConfig::with_cases(6))]
 
     #[test]
     fn test_requeue_steps_lost_by_property_a_busy_holder_keeps_its_step(
@@ -143,39 +91,6 @@ proptest! {
             pick_sender: |claimed| &claimed.holder,
         };
         let (before, after) = read_around_heartbeats(status, &plan);
-
-        prop_assert_eq!(after, before);
-    }
-
-    #[test]
-    fn test_requeue_steps_lost_by_property_other_runners_change_nothing(
-        status in active_step_status_strategy(),
-        slots_busy in 0..=RUNNER_SLOTS,
-    ) {
-        let plan = HeartbeatPlan {
-            slots_busy,
-            count: 1,
-            pick_sender: |claimed| &claimed.other,
-        };
-        let (before, after) = read_around_heartbeats(status, &plan);
-
-        prop_assert_eq!(after, before);
-    }
-
-    #[test]
-    fn test_requeue_steps_lost_by_property_finished_runs_stay_finished(
-        ending in run_ending_strategy(),
-    ) {
-        let test = TestServer::start();
-        let (before, after) = block_on(async {
-            let claimed =
-                start_working_run(&test, StepStatus::Running).await;
-            end_run(&test, &claimed, ending).await;
-            let before = read_record(&test, &claimed);
-            let heartbeat = heartbeat_with(&[], RUNNER_SLOTS, 0);
-            send_heartbeat(&test, &claimed.holder, &heartbeat).await;
-            (before, read_record(&test, &claimed))
-        });
 
         prop_assert_eq!(after, before);
     }

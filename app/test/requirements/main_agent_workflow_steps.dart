@@ -1,6 +1,5 @@
 import 'package:agent_orchestration/agon/agon_item.dart';
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
-import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/screens/agon/agon_work_screen.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
@@ -8,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../support/agon_item_arguments.dart';
 import '../support/builder_harness.dart';
+import '../support/fakes.dart';
 import 'gherkin/feature_model.dart';
 import 'gherkin/step_pattern.dart';
 import 'main_agent_ui_world.dart';

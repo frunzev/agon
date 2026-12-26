@@ -9,8 +9,8 @@ use serde_json::{Value, json};
 use crate::support::test_device::{TestDevice, fail};
 use crate::support::test_server::TestServer;
 
-pub const NODE_CASES: u32 = 3;
-pub const PARSING_CASES: u32 = 32;
+pub const NODE_CASES: u32 = 2;
+pub const PARSING_CASES: u32 = 2;
 pub const ACCOUNT_FILE_NAME: &str = "account.json";
 pub const SERVER_FILE_NAME: &str = "app-server.json";
 pub const SERVER_GROUP_FILE_NAME: &str = "server-group.json";

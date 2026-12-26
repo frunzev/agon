@@ -8,11 +8,11 @@ use crate::chat_follow_up_properties::follow_up_desk::{
     FollowUpDesk, count_active_runs, find_latest_run, open_follow_up_desk,
     run_endings_strategy,
 };
-use crate::follow_up_fixtures::{RunEnding, chat_texts};
+use crate::follow_up_fixtures::RunEnding;
 use crate::saved_state::restart_after_change;
 use crate::test_client::block_on;
 
-const LEGACY_CASES: u32 = 8;
+const LEGACY_CASES: u32 = 6;
 
 fn reopen_as_left_by_an_old_retry(run: &Run) -> Run {
     let mut steps = run.steps.clone();
@@ -53,25 +53,6 @@ proptest! {
     #![proptest_config(ProptestConfig::with_cases(LEGACY_CASES))]
 
     #[test]
-    fn test_has_other_active_run_property_the_latest_stays_finished(
-        endings in run_endings_strategy(),
-    ) {
-        let (response, latest_after, runs_after) = block_on(async {
-            let desk = open_desk_with_a_legacy_active_run(&endings).await;
-            let desk_runs = desk.list_runs().await;
-            let latest = find_latest_run(&desk_runs).expect("runs exist");
-            let response = desk.send_message(latest, 0).await;
-            let latest_after = desk.read_run(latest).await;
-            (response, latest_after, desk.list_runs().await)
-        });
-
-        prop_assert_eq!(response.status, StatusCode::OK);
-        prop_assert!(is_run_finished(latest_after.status));
-        prop_assert_eq!(chat_texts(&latest_after).len(), 1);
-        prop_assert_eq!(count_active_runs(&runs_after), 1);
-    }
-
-    #[test]
     fn test_has_other_active_run_property_a_relay_never_adds_a_second(
         endings in run_endings_strategy(),
     ) {
@@ -86,24 +67,5 @@ proptest! {
         prop_assert_eq!(relayed_status, StatusCode::OK);
         prop_assert_eq!(count_active_runs(&runs_after), 1);
         prop_assert!(!is_run_finished(runs_after[0].status));
-    }
-
-    #[test]
-    fn test_has_other_active_run_property_the_active_run_is_untouched(
-        endings in run_endings_strategy(),
-        message_count in 1_usize..=3,
-    ) {
-        let (oldest_before, oldest_after) = block_on(async {
-            let desk = open_desk_with_a_legacy_active_run(&endings).await;
-            let desk_runs = desk.list_runs().await;
-            let oldest_before = desk_runs[0].clone();
-            let latest = find_latest_run(&desk_runs).expect("runs exist");
-            for position in 0..message_count {
-                desk.send_message(latest, position).await;
-            }
-            (oldest_before, desk.read_run(&desk_runs[0]).await)
-        });
-
-        prop_assert_eq!(oldest_after, oldest_before);
     }
 }

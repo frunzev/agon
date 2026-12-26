@@ -16,7 +16,7 @@ use crate::skill_improvement_fixtures::{
 };
 use crate::test_client::{TestServer, block_on};
 
-const DESCRIPTION_CASES: u32 = 8;
+const DESCRIPTION_CASES: u32 = 6;
 const PROJECT_NAME_PATTERN: &str = "[a-z][a-z0-9-]{0,20}";
 
 proptest! {

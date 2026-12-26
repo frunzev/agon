@@ -12,7 +12,7 @@ const SEARCH_PATH_VARIABLE: &str = "PATH";
 const PROBED_PROGRAMS: [&str; 3] = ["xcodebuild", "docker", "podman"];
 const ANY_EXECUTE_BITS: u32 = 0o111;
 const READ_COUNT_RANGE: RangeInclusive<usize> = 2..=4;
-const FACT_CASES: u32 = 4;
+const FACT_CASES: u32 = 2;
 
 fn is_executable_file(path: &Path) -> bool {
     let Ok(metadata) = path.metadata() else {

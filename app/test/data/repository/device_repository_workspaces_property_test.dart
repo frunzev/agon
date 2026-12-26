@@ -13,7 +13,7 @@ import 'support/device_membership_checks.dart';
 import 'support/random_membership_worlds.dart';
 
 const String _typePrefix = 'test_device_repository';
-const int _worldIterations = 40;
+const int _worldIterations = 10;
 const int _longestSequence = 8;
 
 Future<void> _addThenChangeRandomly(

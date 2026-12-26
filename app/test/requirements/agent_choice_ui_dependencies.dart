@@ -1,11 +1,11 @@
 import 'package:agent_orchestration/data/app_dependencies.dart';
-import 'package:agent_orchestration/data/fakes/fake_runner_repository.dart';
-import 'package:agent_orchestration/data/gallery/gallery_agent_catalog.dart';
 import 'package:agent_orchestration/data/models/agent_catalog.dart';
 import 'package:agent_orchestration/data/models/agent_kind.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 
 import '../support/app_harness.dart';
+import '../support/fakes/fake_runner_repository.dart';
+import '../support/gallery/gallery_agent_catalog.dart';
 
 AgentOffer findOfferNamed(String agentName) {
   return galleryAgentCatalog.offers.singleWhere(

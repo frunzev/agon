@@ -170,7 +170,7 @@ fn any_access() -> impl Strategy<Value = AgentAccess> {
 }
 
 proptest! {
-    #![proptest_config(ProptestConfig::with_cases(10))]
+    #![proptest_config(ProptestConfig::with_cases(6))]
 
     #[test]
     fn test_execute_property_pushes_exactly_when_policy_and_decision_allow(

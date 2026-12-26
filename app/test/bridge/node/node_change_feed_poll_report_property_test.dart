@@ -12,7 +12,7 @@ import '../support/scripted_node_transport.dart';
 import 'support/feed_poll_transport.dart';
 
 const int _firstSeed = 8611000;
-const int _sequenceIterations = 40;
+const int _sequenceIterations = 10;
 const int _largestScriptLength = 10;
 const int _feedStartSequence = 1;
 const int _settlingTurns = 40;

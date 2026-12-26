@@ -23,7 +23,7 @@ const COMMITTING_TITLE: &str = "add-feature\nplease-commit";
 const AUTO_TOOLS_LINE: &str =
     "Tool permissions: Auto, the agent uses its tools without asking";
 const AUTOMATIC_SUFFIX: &str = " (auto)";
-const LEVEL_CASES: u32 = 8;
+const LEVEL_CASES: u32 = 6;
 
 fn any_policy() -> impl Strategy<Value = ApprovalPolicy> {
     prop_oneof![

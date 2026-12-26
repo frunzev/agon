@@ -1,6 +1,5 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/person_step.dart';
 import 'package:agent_orchestration/data/models/run.dart';
@@ -13,6 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../data/rules/support/random_file_patches.dart';
 import '../../support/app_harness.dart';
 import '../../support/form_finders.dart';
+import '../../support/gallery/gallery_moments.dart';
 import '../../support/random_inputs.dart';
 import '../../support/run_copies.dart';
 import 'support/run_page_retry_harness.dart';

@@ -1,7 +1,5 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/data/gallery/gallery_devices.dart';
-import 'package:agent_orchestration/data/gallery/gallery_workflows.dart';
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/presentation/device_names.dart';
@@ -13,6 +11,8 @@ import 'package:agent_orchestration/widgets/code_block.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/gallery/gallery_devices.dart';
+import '../../support/gallery/gallery_workflows.dart';
 import '../../support/random_inputs.dart';
 import '../support/refused_action_properties.dart';
 import 'support/approval_dialog_scene.dart';

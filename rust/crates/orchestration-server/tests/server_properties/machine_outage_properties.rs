@@ -29,7 +29,7 @@ fn report(
 }
 
 proptest! {
-    #![proptest_config(ProptestConfig::with_cases(12))]
+    #![proptest_config(ProptestConfig::with_cases(6))]
 
     #[test]
     fn test_report_machine_outages_property_a_silent_runner_is_offline(

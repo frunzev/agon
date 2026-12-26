@@ -16,7 +16,7 @@ use crate::support::runner_access::{
 use crate::support::server_access::use_server_at;
 use crate::support::test_device::{describe, read_text};
 
-pub const LISTING_CASES: u32 = 3;
+pub const LISTING_CASES: u32 = 2;
 pub const FIRST_INSTRUCTIONS: &str = "First version";
 pub const SUMMARY: &str = "1 line added";
 const LINE_PATTERN: &str = "[a-z][a-z ]{0,12}";

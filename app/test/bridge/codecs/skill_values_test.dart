@@ -11,10 +11,7 @@ import '../support/library_wire_encoders.dart';
 import '../support/random_catalog_json.dart';
 
 const String _skillSummary = 'Build, sign and upload the iOS app';
-const String _buildInstructions = 'Build it.';
 const String _signInstructionsInJson = r'Build it.\nSign it.';
-const String _uploadInstructionsInJson = r'Build it.\nUpload it.';
-const String _shipInstructionsInJson = r'Build it.\nShip it.';
 const String _backendSkillText =
     '{"id":"3f2a1b0c-9d8e-4f7a-8b6c-5d4e3f2a1b0c",'
     '"name":"ios-release",'
@@ -27,16 +24,13 @@ const String _backendSkillText =
     '"improvement":"ask_me",'
     '"history":['
     '{"origin":{"kind":"person_edit"},'
-    '"saved_at":"2026-10-24T09:00:00.000Z",'
-    '"replaced_instructions":"$_buildInstructions"},'
+    '"saved_at":"2026-10-24T09:00:00.000Z"},'
     '{"origin":{"kind":"automatic_agent_run",'
     '"run_id":"7a6b5c4d-3e2f-4a1b-9c8d-7e6f5a4b3c2d"},'
-    '"saved_at":"2026-10-26T09:00:00.000Z",'
-    '"replaced_instructions":"$_uploadInstructionsInJson"},'
+    '"saved_at":"2026-10-26T09:00:00.000Z"},'
     '{"origin":{"kind":"approved_agent_run",'
     '"run_id":"1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d"},'
-    '"saved_at":"2026-10-29T12:00:00.000Z",'
-    '"replaced_instructions":"$_shipInstructionsInJson"}]}';
+    '"saved_at":"2026-10-29T12:00:00.000Z"}]}';
 
 void main() {
   test('test_skill_from_json_property_reads_backend_history_in_order', () {
@@ -54,7 +48,6 @@ void main() {
     final SkillChangeOrigin approved = skill.history.last.origin;
     expect(approved, isA<ApprovedAgentRun>());
     expect(skill.history.last.savedAt, DateTime.utc(2026, 10, 29, 12));
-    expect(skill.history.last.replacedInstructions, 'Build it.\nShip it.');
     expect(jsonEncode(encodeSkill(skill)), _backendSkillText);
   });
 

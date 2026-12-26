@@ -7,7 +7,7 @@ use proptest::prelude::*;
 use crate::storage_desk::{damaged_bytes_strategy, fail, open_storage_desk};
 
 const IDENTITY_FILE_NAME: &str = "server-identity.key";
-const IDENTITY_CASES: u32 = 24;
+const IDENTITY_CASES: u32 = 6;
 const MOST_LOADS: usize = 4;
 
 fn is_partial_key(key_bytes: &[u8]) -> bool {

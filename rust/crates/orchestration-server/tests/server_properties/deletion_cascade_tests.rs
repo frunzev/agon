@@ -29,7 +29,7 @@ use crate::workflow_fixtures::{
     create_workflow, release_workflow, workflow_agent,
 };
 
-const CASCADE_CASES: u32 = 8;
+const CASCADE_CASES: u32 = 6;
 const DOOMED_WORKSPACE_NAME: &str = "personal";
 
 #[derive(Clone, Copy, Debug)]

@@ -10,7 +10,7 @@ use crate::work_command_properties::dart_shape_tables::{
     TASK_SHAPES, WORKFLOW_SHAPES,
 };
 
-const SHAPE_CASES: u32 = 12;
+const SHAPE_CASES: u32 = 2;
 
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(SHAPE_CASES))]

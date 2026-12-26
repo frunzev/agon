@@ -1,11 +1,9 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/agent_login.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 
 import '../../../support/random_inputs.dart';
-import 'notification_counter.dart';
 
 const String enterKey = '\r';
 const Map<AgentPlace, String> nodeLoginCommands = <AgentPlace, String>{
@@ -24,11 +22,6 @@ const List<String> _keyCharacters = <String>[
 ];
 const List<String> _paddings = <String>['', ' ', '\t', '\n', '\r\n', '\u3000'];
 const int _longestKey = 24;
-
-typedef CountedRepository = ({
-  FakeAgentLoginRepository repository,
-  NotificationCounter notifications,
-});
 
 AgentLoginStatus randomKnownAgentLoginStatus(Random random) {
   final List<AgentCredentialKind?> credentials = <AgentCredentialKind?>[
@@ -56,13 +49,4 @@ String randomValidApiKey(Random random) {
   }
   key.write(pickOne(random, _paddings));
   return key.toString();
-}
-
-CountedRepository buildCountedRepository(AgentLoginStatus? status) {
-  final FakeAgentLoginRepository repository = FakeAgentLoginRepository(
-    status: status,
-  );
-  final NotificationCounter notifications = NotificationCounter();
-  repository.addListener(notifications.record);
-  return (repository: repository, notifications: notifications);
 }

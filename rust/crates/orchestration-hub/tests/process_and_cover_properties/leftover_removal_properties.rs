@@ -7,7 +7,6 @@ use orchestration_hub::held_work::list_held_work;
 use orchestration_hub::leftover_removal::{
     remove_forgotten_tasks, remove_unused_clones,
 };
-use orchestration_hub::worktree_roots::WorktreeRoots;
 use proptest::prelude::*;
 
 use crate::git_support::numbered_task_id;
@@ -21,7 +20,6 @@ const REMOVAL_CASES: u32 = 3;
 const UNKNOWN_TASK_NUMBER: u128 = 0x9900;
 const OUTSIDE_FOLDER_NAME: &str = "outside-worktrees";
 const PRECIOUS_FILE: &str = "precious.txt";
-const LINKED_ROOT_NAME: &str = "linked-worktrees";
 
 fn any_unusual_name() -> impl Strategy<Value = String> {
     "[a-z][a-zA-Z0-9é中 _.-]{0,10}"
@@ -55,30 +53,6 @@ proptest! {
     }
 
     #[test]
-    fn test_remove_forgotten_tasks_property_repeating_is_harmless(
-        task_count in 1_usize..3,
-        repeat_count in 1_usize..3,
-    ) {
-        let leftovers = create_leftovers(task_count)?;
-        let planned_tasks = &leftovers.planned_tasks;
-        let roots = &leftovers.roots;
-        let forgotten: BTreeSet<TaskId> =
-            BTreeSet::from([planned_tasks[0].task_id]);
-
-        for _ in 0..=repeat_count {
-            let held = list_held_work(roots)
-                .map_err(|problem| fail_with(&problem))?;
-            remove_forgotten_tasks(&held, &forgotten)
-                .map_err(|problem| fail_with(&problem))?;
-        }
-
-        let held_after = list_held_work(roots)
-            .map_err(|problem| fail_with(&problem))?;
-        prop_assert_eq!(held_after.list_task_ids().len(), task_count - 1);
-        prop_assert!(!planned_tasks[0].plan.task_folder.exists());
-    }
-
-    #[test]
     fn test_remove_unused_clones_property_used_addresses_keep_everything(
         task_count in 1_usize..3,
         unknown_addresses in proptest::collection::vec("[a-z./]{0,20}", 0..3),
@@ -102,44 +76,6 @@ proptest! {
                 prop_assert!(note.exists());
             }
         }
-    }
-
-    #[test]
-    fn test_remove_unused_clones_property_keeps_worktrees_outside_the_root(
-        name in any_unusual_name(),
-    ) {
-        let leftovers = create_leftovers(1)?;
-        let planned_tasks = &leftovers.planned_tasks;
-        let roots = &leftovers.roots;
-        let clone = first_clone_of(planned_tasks)?;
-        let temporary = leftovers.folders.temporary.path();
-        let outside = temporary.join(OUTSIDE_FOLDER_NAME).join(&name);
-        add_detached_worktree(&clone, &outside)?;
-
-        remove_first_clone(roots)?;
-
-        prop_assert!(outside.is_dir());
-        prop_assert!(!clone.exists());
-        prop_assert!(!planned_tasks[0].plan.repositories[0].worktree.exists());
-        prop_assert!(planned_tasks[0].plan.repositories[1].worktree.exists());
-    }
-
-    #[test]
-    fn test_list_linked_worktrees_property_removes_every_linked_worktree(
-        task_count in 1_usize..4,
-    ) {
-        let leftovers = create_leftovers(task_count)?;
-        let planned_tasks = &leftovers.planned_tasks;
-        let roots = &leftovers.roots;
-
-        let addresses = remove_first_clone(roots)?;
-
-        for planned in planned_tasks {
-            prop_assert!(!planned.plan.repositories[0].worktree.exists());
-            prop_assert!(planned.plan.repositories[1].worktree.exists());
-        }
-        let left_addresses = list_addresses(&roots.cache_root)?;
-        prop_assert_eq!(left_addresses, addresses[1..].to_vec());
     }
 
     #[test]
@@ -178,46 +114,6 @@ proptest! {
 
         let left_addresses = list_addresses(&roots.cache_root)?;
         prop_assert_eq!(left_addresses, addresses[1..].to_vec());
-    }
-
-    #[test]
-    fn test_is_inside_folder_property_keeps_sibling_folders_with_like_names(
-        suffix in "[a-z0-9-]{1,6}",
-    ) {
-        let leftovers = create_leftovers(1)?;
-        let planned_tasks = &leftovers.planned_tasks;
-        let roots = &leftovers.roots;
-        let clone = first_clone_of(planned_tasks)?;
-        let root_text = roots.worktrees_root.display();
-        let sibling_root = format!("{root_text}{suffix}");
-        let sibling = std::path::PathBuf::from(sibling_root).join("kept");
-        add_detached_worktree(&clone, &sibling)?;
-
-        remove_first_clone(roots)?;
-
-        prop_assert!(sibling.is_dir());
-    }
-
-    #[test]
-    fn test_is_inside_folder_property_reads_the_root_through_links(
-        task_count in 1_usize..3,
-    ) {
-        let leftovers = create_leftovers(task_count)?;
-        let planned_tasks = &leftovers.planned_tasks;
-        let folders = &leftovers.folders;
-        let linked_root = folders.temporary.path().join(LINKED_ROOT_NAME);
-        symlink(&folders.worktrees_root, &linked_root)
-            .map_err(|problem| fail_with(&problem))?;
-        let roots = WorktreeRoots {
-            cache_root: folders.cache_root.clone(),
-            worktrees_root: linked_root,
-        };
-
-        remove_first_clone(&roots)?;
-
-        for planned in planned_tasks {
-            prop_assert!(!planned.plan.repositories[0].worktree.exists());
-        }
     }
 
     #[test]

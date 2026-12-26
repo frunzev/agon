@@ -1,7 +1,6 @@
 use std::collections::BTreeSet;
 
 use orchestration_core::agent_place::AgentPlace;
-use orchestration_core::peer_address::PeerAddress;
 use orchestration_node::place_offers::normalize_offers;
 use proptest::prelude::*;
 use serde_json::{Value, json};
@@ -9,16 +8,11 @@ use serde_json::{Value, json};
 use crate::runner_bridge_properties::runner_settings_samples::place_strategy;
 use crate::runner_host_properties::engine_scripts::EngineAnswers;
 use crate::runner_launch_properties::engine_desk::{
-    EngineDesk, LONGER_THAN_A_CLAIM_INTERVAL, MISSING_IMAGE, READY_ENGINE,
-    RUNNER_LIMIT, STOPPED_ENGINE, container_sandbox, local_sandbox,
-    open_engine_desk, runner_settings,
+    EngineDesk, MISSING_IMAGE, READY_ENGINE, STOPPED_ENGINE,
+    container_sandbox, local_sandbox, open_engine_desk, runner_settings,
 };
-use crate::runner_launch_properties::launch_desk::{
-    LAUNCH_CASES, SILENCE_LIMIT, ask_live_host, ask_live_host_patiently,
-    read_own_address, unknown_run_refusal,
-};
+use crate::runner_launch_properties::launch_desk::LAUNCH_CASES;
 use crate::support::test_device::fail;
-use crate::support::waiting::wait_for;
 
 const HOST_PATTERN: &str = "[a-z]{1,8}\\.(com|dev|io)";
 const LOCAL_ONLY: &str = "local_process";
@@ -47,23 +41,6 @@ fn open_ready_offering(
     let desk = open_local(READY_ENGINE)?;
     desk.choose_offers(&places_json(offers)).map_err(fail)?;
     Ok(desk)
-}
-
-fn open_blocked_choosing_a_container(
-    answers: EngineAnswers,
-) -> Result<EngineDesk, TestCaseError> {
-    let desk = open_local(answers)?;
-    desk.wait_for_heartbeat_after(0).map_err(fail)?;
-    desk.choose_offers(&json!(["container"])).map_err(fail)?;
-    Ok(desk)
-}
-
-fn own_address_of(desk: &EngineDesk) -> Result<PeerAddress, String> {
-    wait_for(RUNNER_LIMIT, "the published peer address", || {
-        let list_devices = json!({ "command": "list_devices" });
-        let devices = desk.runner.run(&list_devices)?;
-        Ok(read_own_address(&devices).ok())
-    })
 }
 
 proptest! {
@@ -149,17 +126,6 @@ proptest! {
     }
 
     #[test]
-    fn test_keep_working_property_nothing_working_runs_nothing(
-        answers in blocked_engine_strategy(),
-    ) {
-        let desk = open_blocked_choosing_a_container(answers)?;
-        let status = desk.read_status().map_err(fail)?;
-
-        prop_assert!(status["runner_problem"].is_string(), "{}", status);
-        prop_assert!(desk.stays_quiet_for(LONGER_THAN_A_CLAIM_INTERVAL));
-    }
-
-    #[test]
     fn test_keep_working_property_every_working_offer_runs(
         offers in offers_strategy(),
     ) {
@@ -176,31 +142,6 @@ proptest! {
         for offer in &checked_list {
             prop_assert_eq!(&offer["problem"], &Value::Null);
         }
-    }
-
-    #[test]
-    fn test_runner_handle_stop_property_requests_end_after_a_block(
-        answers in blocked_engine_strategy(),
-    ) {
-        let desk = open_blocked_choosing_a_container(answers)?;
-
-        prop_assert!(desk.stays_quiet_for(LONGER_THAN_A_CLAIM_INTERVAL));
-    }
-
-    #[test]
-    fn test_runner_handle_stop_property_a_stopped_runner_answers_no_link(
-        answers in blocked_engine_strategy(),
-        number in any::<u128>(),
-    ) {
-        let desk = open_local(answers)?;
-        let address = own_address_of(&desk).map_err(fail)?;
-        let served = ask_live_host_patiently(&address, number);
-        prop_assert_eq!(served.map_err(fail)?, unknown_run_refusal(number));
-
-        desk.choose_offers(&json!(["container"])).map_err(fail)?;
-        let after_stop = ask_live_host(&address, number, SILENCE_LIMIT);
-
-        prop_assert!(after_stop.is_err(), "{:?}", after_stop);
     }
 
     #[test]

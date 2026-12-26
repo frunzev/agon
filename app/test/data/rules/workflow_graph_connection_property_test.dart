@@ -8,39 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../support/changed_workflows.dart';
 import '../../support/random_branching_workflows.dart';
 import '../../support/random_inputs.dart';
-import 'support/connection_proposals.dart';
 import 'support/proposed_branching_connections.dart';
-
-typedef _ConnectionJudge<Judgement> = Judgement Function(
-  Workflow workflow,
-  AgentConnection connection,
-);
-
-void _expectJudgementIgnoresConditionAndRounds<Judgement>({
-  required int seed,
-  required _ConnectionJudge<Judgement> judge,
-}) {
-  final Random random = seededRandom(seed);
-
-  for (int i = 0; i < propertyIterations; i += 1) {
-    final ProposedConnection? proposed = proposeRandomBranchingConnection(
-      random,
-    );
-    if (proposed == null) {
-      continue;
-    }
-    final AgentConnection plain = proposeConnection(
-      proposed.proposal.from,
-      proposed.proposal.to,
-      roundLimit: null,
-    );
-
-    expect(
-      judge(proposed.workflow, proposed.proposal),
-      judge(proposed.workflow, plain),
-    );
-  }
-}
 
 void main() {
   test('test_reaches_forward_property_every_step_reaches_itself', () {
@@ -98,28 +66,5 @@ void main() {
         expect(reachesForward(workflow, from: first, to: last), isTrue);
       }
     }
-  });
-
-  test('test_points_back_property_reversed_forward_edges_point_back', () {
-    final Random random = seededRandom(52304);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final Workflow workflow = randomBranchingWorkflow(random);
-
-      for (final AgentConnection edge in listForwardConnections(workflow)) {
-        final AgentConnection reversed = proposeConnection(
-          edge.to,
-          edge.from,
-          roundLimit: random.nextBool() ? null : 3,
-        );
-
-        expect(pointsBack(workflow, reversed), isTrue);
-        expect(pointsBack(workflow, edge), isFalse);
-      }
-    }
-  });
-
-  test('test_points_back_property_ignores_condition_and_rounds', () {
-    _expectJudgementIgnoresConditionAndRounds(seed: 52305, judge: pointsBack);
   });
 }

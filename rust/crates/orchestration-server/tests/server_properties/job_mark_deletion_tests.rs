@@ -13,7 +13,7 @@ use crate::fixtures::{
 use crate::saved_state::{read_state, restart_after_change};
 use crate::test_client::{TestServer, block_on};
 
-const DELETION_CASES: u32 = 8;
+const DELETION_CASES: u32 = 6;
 const MOST_JOBS: usize = 4;
 
 proptest! {

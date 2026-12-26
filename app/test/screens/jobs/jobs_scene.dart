@@ -2,7 +2,6 @@ import 'dart:math';
 
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/clock.dart';
-import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/schedule.dart';
 import 'package:agent_orchestration/data/models/task.dart';
@@ -12,6 +11,7 @@ import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/gallery/gallery_moments.dart';
 import '../../support/random_inputs.dart';
 import '../../support/sample_records.dart';
 import '../support/row_texts.dart';

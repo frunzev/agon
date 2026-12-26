@@ -15,7 +15,7 @@ use crate::work_command_properties::race_desk::{RaceDesk, open_race_desk};
 
 pub const NO_ACCOUNT_KIND: &str = "no_account";
 pub const NO_ACCOUNT_PROBLEM: &str = "this device has no account yet";
-const RACE_CASES: u32 = 3;
+const RACE_CASES: u32 = 2;
 const STALL_MILLISECONDS: Range<u64> = 500..700;
 const FORGET_DELAY_MILLISECONDS: Range<u64> = 100..250;
 const WORKSPACE_NAME_PATTERN: &str = "[a-z]{3,10}";

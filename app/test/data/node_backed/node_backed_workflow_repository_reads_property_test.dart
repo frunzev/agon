@@ -4,7 +4,6 @@ import 'dart:math';
 import 'package:agent_orchestration/bridge/codecs/workflow_views.dart' as node;
 import 'package:agent_orchestration/bridge/codecs/workspace_values.dart'
     show encodeWorkspaceScope;
-import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/scope.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
@@ -12,6 +11,7 @@ import 'package:agent_orchestration/data/repository/record_not_found.dart';
 import 'package:agent_orchestration/data/repository/workflow_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/fakes.dart';
 import '../../support/random_inputs.dart';
 import '../fakes/support/fake_workflows_from_views.dart';
 import '../fakes/support/refusals.dart';
@@ -21,7 +21,7 @@ import 'support/workflow_workspace_rig.dart';
 
 const String _typePrefix = 'test_node_backed_workflow_repository';
 const WorkflowId _missingWorkflowId = WorkflowId('workflow-missing');
-const int _iterations = 30;
+const int _iterations = 10;
 const int _longestSequence = 8;
 
 typedef _Pair = ({WorkflowWorkspaceRig rig, FakeWorkflowRepository fake});

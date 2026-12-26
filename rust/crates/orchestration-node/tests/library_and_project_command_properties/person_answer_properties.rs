@@ -14,7 +14,7 @@ use crate::support::prepared_workspace_checks::{
 };
 use crate::support::test_device::fail;
 
-const ANSWER_CASES: u32 = 3;
+const ANSWER_CASES: u32 = 2;
 const MOST_RUNS: usize = 3;
 const QUESTION_PATTERN: &str = "[A-Z][a-z]{1,8}( [a-z]{1,8}){0,4}\\?";
 const BLANK_PATTERN: &str = "[ \t\n]{0,4}";

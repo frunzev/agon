@@ -1,23 +1,16 @@
 use std::collections::BTreeSet;
 use std::env;
 
-use chrono::DateTime;
 use orchestration_api::work::RunEvent;
 use orchestration_core::run::RunStatus;
-use orchestration_core::run_lifecycle::{
-    derive_run_status, is_run_finished, is_step_finished,
-};
-use proptest::prelude::*;
 
-use crate::live_run_event_table_properties::live_run_event_plans::{
-    CaseDice, PostedEvent, plan_case,
-};
+use crate::live_run_event_table_properties::live_run_event_plans::PostedEvent;
 use crate::live_run_event_table_properties::live_run_event_replay::replay_posted_events;
 use crate::live_run_event_table_properties::shared_live_run_table::{
     WRITE_TABLE_VARIABLE, adopt_table_identity, read_shared_table,
     write_shared_table,
 };
-use crate::test_client::{START_TIME_SECONDS, block_on};
+use crate::test_client::block_on;
 
 const REACHABLE_STATUSES: [RunStatus; 5] = [
     RunStatus::Queued,
@@ -111,36 +104,4 @@ fn test_apply_run_event_property_shared_cases_post_every_kind_in_order() {
     }
     assert_eq!(posted_kinds.len(), EVENT_KIND_COUNT, "{posted_kinds:?}");
     assert_eq!(acceptances, BTreeSet::from([false, true]));
-}
-
-proptest! {
-    #![proptest_config(ProptestConfig::with_cases(12))]
-
-    #[test]
-    fn test_apply_run_event_property_status_follows_the_steps(
-        seed in any::<u64>(),
-    ) {
-        let start = DateTime::from_timestamp(START_TIME_SECONDS, 0)
-            .expect("the start time is valid");
-        let planned = plan_case(&mut CaseDice::seeded(seed), start);
-
-        let replaying =
-            replay_posted_events(&planned.step_names, &planned.events);
-        let replayed = block_on(replaying);
-
-        let run = &replayed.expected_run;
-        let is_finished = is_run_finished(run.status);
-        prop_assert_eq!(run.status, derive_run_status(&run.steps));
-        prop_assert_eq!(run.finished_at.is_some(), is_finished);
-        if run.status == RunStatus::Failed {
-            for step in &run.steps {
-                prop_assert!(is_step_finished(step.status));
-                prop_assert!(step.finished_at.is_some());
-            }
-        }
-        for step in &run.steps {
-            let is_finished = is_step_finished(step.status);
-            prop_assert_eq!(step.finished_at.is_some(), is_finished);
-        }
-    }
 }

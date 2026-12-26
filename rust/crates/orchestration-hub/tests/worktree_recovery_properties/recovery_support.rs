@@ -12,7 +12,6 @@ use crate::text_and_worktree_properties::worktree_folders::{CaseResult, git};
 pub type CreationAttempt = Result<PreparedWorkspace, String>;
 
 pub const RECOVERED_TASK: u128 = 0x5151_0000_0000_4000_8000_0000_0000_0051;
-pub const NEIGHBOUR_TASK: u128 = 0x6262_0000_0000_4000_8000_0000_0000_0062;
 
 pub fn commit_work(
     worktree: &Path,
@@ -34,10 +33,6 @@ pub fn read_text(path: &Path) -> CaseResult<String> {
 pub fn branch_commit(plan: &WorktreePlan, index: usize) -> CaseResult<String> {
     let cached_clone = &plan.repositories[index].cached_clone;
     git(cached_clone, &["rev-parse", &plan.branch])
-}
-
-pub fn checked_out_branch(worktree: &Path) -> CaseResult<String> {
-    git(worktree, &["symbolic-ref", "--short", "HEAD"])
 }
 
 pub fn head_commit(worktree: &Path) -> CaseResult<String> {

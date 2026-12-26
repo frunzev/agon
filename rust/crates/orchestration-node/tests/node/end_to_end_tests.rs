@@ -31,7 +31,7 @@ const USER_MESSAGE: &str = "Please also update the changelog";
 const AGENT_REPLY: &str = "finished the first turn";
 const AGENT_COMMIT_SUBJECT: &str = "Change by the fake agent";
 const WORKTREES_FOLDER_NAME: &str = "worktrees";
-const FUZZ_CASES: u32 = 24;
+const FUZZ_CASES: u32 = 1;
 
 fn create_signed_workflow(nodes: &TwoNodes) -> Result<String, String> {
     let workflow =

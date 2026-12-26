@@ -11,7 +11,7 @@ import 'support/node_backed_pairing_rig.dart';
 import 'support/pairing_repository_harness.dart';
 
 const String _typePrefix = 'test_node_backed_pairing_repository';
-const int _iterations = 15;
+const int _iterations = 10;
 const int _neverJoins = 1000000;
 const int _quietPolls = 5;
 

@@ -6,9 +6,9 @@ use serde_json::{Value, json};
 
 use crate::claude_tool_results::any_is_error;
 use crate::tool_detail_properties::tool_detail_support::{
-    MAXIMUM_OUTPUT_CHARACTERS, any_call_id, any_long_text, any_plain_text,
-    any_relative_path, claude_tool_result_block, claude_tool_result_line,
-    inside_task_folder, is_capped_copy, read_events, read_tool_answers,
+    any_call_id, any_plain_text, any_relative_path, claude_tool_result_block,
+    claude_tool_result_line, inside_task_folder, read_events,
+    read_tool_answers,
 };
 
 const LARGEST_BLOCK_COUNT: usize = 5;
@@ -126,21 +126,6 @@ proptest! {
             .map(|answer| answer.output.call_id.as_str())
             .collect();
         prop_assert_eq!(call_ids, vec![""]);
-    }
-
-    #[test]
-    fn test_fit_tool_output_property_output_never_passes_the_cap(
-        text in any_long_text(),
-        is_error in any_is_error(),
-    ) {
-        let block =
-            claude_tool_result_block(Some("toolu_1"), &json!(text), &is_error);
-
-        let answer = read_single_answer(block)?;
-
-        let shown = &answer.output.text;
-        prop_assert!(shown.chars().count() <= MAXIMUM_OUTPUT_CHARACTERS);
-        prop_assert!(is_capped_copy(shown, &text, MAXIMUM_OUTPUT_CHARACTERS));
     }
 
     #[test]

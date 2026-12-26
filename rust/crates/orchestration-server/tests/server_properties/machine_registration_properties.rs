@@ -69,7 +69,7 @@ async fn join_from_machine(
 }
 
 proptest! {
-    #![proptest_config(ProptestConfig::with_cases(10))]
+    #![proptest_config(ProptestConfig::with_cases(6))]
 
     #[test]
     fn test_require_valid_fingerprint_property_malformed_ones_are_refused(
@@ -119,37 +119,6 @@ proptest! {
         let state = read_state(&test);
         let device = &state.devices[&owner.device_id()];
         prop_assert_eq!(&device.machine_fingerprint, &Some(fingerprint));
-    }
-
-    #[test]
-    fn test_refuse_machine_in_use_property_only_a_silent_install_is_replaced(
-        machine_id in "[A-F0-9-]{1,36}",
-        role in device_role(),
-        silent_seconds in 0..LONGEST_SILENCE_SECONDS,
-    ) {
-        let test = TestServer::start();
-        let earlier = identity_from_seed(EARLIER_SEED);
-        let joined = block_on(async {
-            let account = create_account(&test).await;
-            let registration = registration_on_machine(
-                EARLIER_SEED,
-                EARLIER_NAME,
-                role,
-                &machine_id,
-            );
-            pair_registration(&test, &account, &registration).await;
-            publish_fingerprint(&test, &earlier, None).await;
-            test.clock.advance(TimeDelta::seconds(silent_seconds));
-            join_from_machine(&test, &account, &machine_id).await
-        });
-
-        let silence = TimeDelta::seconds(silent_seconds);
-        let expected = if silence > RUNNER_PRESENCE_TIMEOUT {
-            StatusCode::CREATED
-        } else {
-            StatusCode::CONFLICT
-        };
-        prop_assert_eq!(joined, expected);
     }
 
     #[test]

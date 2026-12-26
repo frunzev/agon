@@ -9,23 +9,18 @@ use serde_json::Value;
 
 use crate::hosting_properties::backup_group::BackupGroup;
 use crate::hosting_properties::hosting_desk::{
-    read_hosted_peer_address, read_own_group, use_server_within,
-    wait_until_server_standing,
+    read_hosted_peer_address, use_server_within, wait_until_server_standing,
 };
 use crate::hosting_properties::local_announcements::{
     ResolvedAnnouncement, describe_announced_address, watch_for_announcement,
 };
 use crate::support::hosting_steps::HostingDevice;
-use crate::support::server_backups::{
-    create_project, read_hosted_state, wait_until_copied,
-};
+use crate::support::server_backups::{create_project, wait_until_copied};
 use crate::support::test_device::TestDevice;
 use crate::support::waiting::wait_for;
 
-pub const WATCH_PERIOD: Duration = Duration::from_secs(25);
 const REACH_LIMIT: Duration = Duration::from_secs(150);
 const REACH_DESCRIPTION: &str = "the moved server to answer a client";
-pub const WATCHED_TAKEOVER_SECONDS: u64 = 10;
 const PROJECT_PREFIX: &str = "kept-across-a-restart";
 const NO_IPV4_PORT: &str = "the hosted peer address has no IPv4 address";
 const ADDRESS_LIMIT: Duration = Duration::from_secs(30);
@@ -45,7 +40,6 @@ pub struct RestartedServer {
 #[derive(Debug)]
 pub struct RestartedGroup {
     pub active: RestartedServer,
-    pub active_port: u16,
     pub backup: TestDevice,
     pub workspace_id: String,
 }
@@ -125,7 +119,6 @@ pub fn restart_the_active(
     wait_until_server_standing(&active.device, port, ServerStanding::Active)?;
     Ok(RestartedGroup {
         active,
-        active_port: port,
         backup,
         workspace_id,
     })
@@ -162,15 +155,5 @@ impl RestartedGroup {
 
     pub fn wait_until_the_backup_caught_up(&self) -> Result<Value, String> {
         wait_until_copied(&self.active.device, &self.backup)
-    }
-
-    pub fn read_active_standing(&self) -> Result<ServerStanding, String> {
-        let view = read_own_group(&self.active.device, self.active_port)?;
-        Ok(view.standing)
-    }
-
-    pub fn read_active_projects(&self) -> Result<String, String> {
-        let state = read_hosted_state(&self.active.device)?;
-        Ok(state["projects"].to_string())
     }
 }

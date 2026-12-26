@@ -7,7 +7,6 @@ import 'package:agent_orchestration/bridge/codecs/workspace_values.dart'
 import 'package:agent_orchestration/bridge/commands/deletion_commands.dart';
 import 'package:agent_orchestration/bridge/commands/project_commands.dart';
 import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
-import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/data/models/workspace.dart';
@@ -18,6 +17,7 @@ import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
 import 'package:agent_orchestration/data/repository/project_lookups.dart';
 import 'package:agent_orchestration/data/repository/project_repository.dart';
 import 'package:agent_orchestration/data/repository/workspace_repository.dart';
+import 'package:agent_orchestration/data/rules/record_lists.dart';
 import 'package:agent_orchestration/data/rules/trimmed_names.dart';
 
 const Set<node.ChangeArea> _projectAreas = <node.ChangeArea>{

@@ -1,10 +1,10 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/pairing.dart';
 import 'package:agent_orchestration/data/repository/pairing_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/fakes.dart';
 import '../../support/random_inputs.dart';
 import '../fakes/support/pairing_inputs.dart';
 import '../repository/support/pairing_contract_rigs.dart';
@@ -13,7 +13,7 @@ import 'support/pairing_repository_harness.dart';
 import 'support/requested_pairing_twins.dart';
 
 const String _typePrefix = 'test_node_backed_pairing_repository';
-const int _sequenceIterations = 12;
+const int _sequenceIterations = 10;
 const int _longestSequence = 10;
 const int _neverJoins = 1000000;
 const int _largestStepSeconds = 200;

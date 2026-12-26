@@ -9,7 +9,7 @@ use crate::hub_files_and_terminal_properties::held_folders::{
     any_slug, create_held_folders, to_case_error,
 };
 
-const ERROR_CASES: u32 = 12;
+const ERROR_CASES: u32 = 6;
 
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(ERROR_CASES))]

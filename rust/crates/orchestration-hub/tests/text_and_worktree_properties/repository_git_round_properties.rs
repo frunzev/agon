@@ -25,7 +25,7 @@ const LOG_FILE_NAME: &str = "git-calls.log";
 const TASK_FOLDER_NAME: &str = "task";
 const BRANCH_NAME: &str = "task/round";
 const MOST_REPOSITORIES: usize = 5;
-const ROUND_CASES: u32 = 16;
+const ROUND_CASES: u32 = 6;
 
 fn record_command(
     log: &Path,
@@ -109,21 +109,6 @@ fn check_out(worktree: &Path) -> Result<PathBuf, TestCaseError> {
 
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(ROUND_CASES))]
-
-    #[test]
-    fn test_run_git_for_each_repository_property_visits_every_one_in_order(
-        repository_count in 1..=MOST_REPOSITORIES,
-    ) {
-        let folder = create_target_folder()?;
-        let exit_codes = vec![SUCCEEDED_CODE; repository_count];
-        let plan = plan_rounds(folder.path(), &exit_codes);
-
-        delete_task_branches(&plan, &CloneLocks::default())
-            .map_err(|problem| fail_with(&problem))?;
-
-        let called = read_called_repositories(folder.path())?;
-        prop_assert_eq!(called, list_repository_names(&plan));
-    }
 
     #[test]
     fn test_run_git_for_each_repository_property_stops_at_the_first_failure(

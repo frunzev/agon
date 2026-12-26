@@ -1,7 +1,7 @@
-import 'package:agent_orchestration/data/rules/default_protected_patterns.dart';
-import 'package:agent_orchestration/data/rules/protected_patterns.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/rules/protected_patterns.dart';
+import '../support/rules/default_protected_patterns.dart';
 import '../screens/settings/support/protected_files_section_harness.dart';
 import 'gherkin/feature_model.dart';
 import 'gherkin/scenario_running.dart';

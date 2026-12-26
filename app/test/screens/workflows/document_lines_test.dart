@@ -1,10 +1,10 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/data/gallery/gallery_workflows.dart';
 import 'package:agent_orchestration/screens/workflows.dart';
 import 'package:agent_orchestration/widgets/code_block.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/gallery/gallery_workflows.dart';
 import '../../support/random_inputs.dart';
 
 const int _markerWidth = 2;

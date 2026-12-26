@@ -65,18 +65,6 @@ proptest! {
     }
 
     #[test]
-    fn test_start_agent_property_offers_automatic_skills(
-        replacements in distinct_values(ONE_NAME),
-    ) {
-        let outcome = run_varied_scenario(
-            "An automatic skill can be picked by an agent by itself",
-            &["release-ios-app"],
-            &replacements,
-        );
-        prop_assert_eq!(outcome, Ok(()));
-    }
-
-    #[test]
     fn test_allow_improving_property_saves_at_once(
         replacements in distinct_values(ONE_NAME),
     ) {

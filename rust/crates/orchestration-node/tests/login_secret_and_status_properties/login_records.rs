@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 use crate::support::login_runner::LoginRunner;
 use crate::support::test_device::fail;
 
-pub const LOGIN_RUNNER_CASES: u32 = 3;
+pub const LOGIN_RUNNER_CASES: u32 = 2;
 pub const STOPPED_PROBLEM: &str = "the login was stopped";
 pub const FAILED_STATE: &str = "failed";
 pub const CLAUDE_LOGIN_FIELD: &str = "claude_login";

@@ -16,7 +16,7 @@ use crate::skill_and_signing_properties::unreadable_skill_desk::check_unreadable
 use crate::support::runner_access::ClaimedRun;
 use crate::support::test_device::{TestDevice, describe, fail};
 
-const DAMAGE_CASES: u32 = 8;
+const DAMAGE_CASES: u32 = 2;
 const PANIC_TEXT: &str = "panicked";
 
 fn run_host_without_a_log(

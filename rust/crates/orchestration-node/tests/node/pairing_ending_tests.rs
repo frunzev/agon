@@ -8,7 +8,7 @@ use crate::support::pairing_steps::{
 };
 use crate::support::test_device::{TestDevice, fail, read_text};
 
-const CANCEL_CASES: u32 = 4;
+const CANCEL_CASES: u32 = 2;
 const UNKNOWN_SESSION_ERROR: &str =
     "the app server answered 404: the pairing session was not found";
 const CODE_FIELDS: [&str; 2] = ["/code", "/display_code"];

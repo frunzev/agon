@@ -16,7 +16,7 @@ use crate::support::runner_access::test_runtime;
 use crate::support::test_device::{TestDevice, fail};
 use crate::support::test_server::TestServer;
 
-const SESSION_CASES: u32 = 3;
+const SESSION_CASES: u32 = 2;
 const MOST_CALLS: usize = 5;
 const MOST_DAMAGED_BYTES: usize = 120;
 const WORKSPACE_NAME: &str = "acme";

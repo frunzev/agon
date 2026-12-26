@@ -1,8 +1,6 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/data/app_dependencies.dart';
-import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
-import 'package:agent_orchestration/data/gallery/gallery_run_logs.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/rules/run_lifecycle.dart';
 import 'package:agent_orchestration/screens/chat/chat_composer.dart';
@@ -15,6 +13,8 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/app_harness.dart';
+import '../support/gallery/gallery_identifiers.dart';
+import '../support/gallery/gallery_run_logs.dart';
 import '../support/person_step_dependencies.dart';
 import '../support/random_inputs.dart';
 import '../support/recording_native_windows.dart';

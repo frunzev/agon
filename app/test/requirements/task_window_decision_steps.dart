@@ -1,6 +1,4 @@
 import 'package:agent_orchestration/data/app_dependencies.dart';
-import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
-import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
@@ -11,6 +9,8 @@ import 'package:agent_orchestration/widgets/app_button.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/app_harness.dart';
+import '../support/gallery/gallery_identifiers.dart';
+import '../support/gallery/gallery_moments.dart';
 import 'gherkin/feature_model.dart';
 import 'gherkin/step_pattern.dart';
 import 'live_task_world.dart';

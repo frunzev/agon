@@ -23,13 +23,8 @@ final class AutomaticAgentRun extends AgentRunOrigin {
 }
 
 final class SkillChange {
-  const SkillChange({
-    required this.origin,
-    required this.savedAt,
-    required this.replacedInstructions,
-  });
+  const SkillChange({required this.origin, required this.savedAt});
 
   final SkillChangeOrigin origin;
   final DateTime savedAt;
-  final String replacedInstructions;
 }

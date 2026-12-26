@@ -3,7 +3,9 @@ use std::time::Duration;
 use orchestration_node::server_address::ServerAddress;
 use serde_json::{Value, json};
 
-use crate::support::code_join_retries::ask_until_a_server_answers;
+use crate::support::code_join_retries::{
+    ask_until_a_server_answers, ask_until_the_board_answers,
+};
 use crate::support::hosting_steps::{NO_SERVER_ACCEPTED_CODE, read_status};
 use crate::support::pairing_steps::{
     check_join_is_approved, join_on_local_network, start_pairing_or_panic,
@@ -48,7 +50,8 @@ fn test_join_with_code_property_the_code_alone_joins_from_another_network() {
     let (session, code) = start_published_pairing_or_panic(&workspace.device);
     let starting_status = read_status(&workspace.device);
 
-    let joined = join_on_local_network(&joining, &code);
+    let joined =
+        ask_until_the_board_answers(|| join_on_local_network(&joining, &code));
     assert!(joined.is_ok(), "{joined:?}");
     check_join_is_approved(
         &workspace.device,
@@ -57,7 +60,7 @@ fn test_join_with_code_property_the_code_alone_joins_from_another_network() {
         &workspace.account,
     );
     let joined_status = read_status(&joining);
-    let record_after_use = look_up_code(&code);
+    let record_after_use = ask_until_the_board_answers(|| look_up_code(&code));
 
     let rendezvous_problem =
         starting_status.map(|status| status["rendezvous_problem"].clone());
@@ -78,7 +81,9 @@ fn test_join_with_code_property_a_wrong_code_finds_no_server() {
         panic!("a code is generated");
     };
 
-    let joined = join_on_local_network(&joining, &unissued_code);
+    let joined = ask_until_the_board_answers(|| {
+        join_on_local_network(&joining, &unissued_code)
+    });
 
     assert_eq!(joined, Err(NO_SERVER_ACCEPTED_CODE.to_owned()));
 }
@@ -95,7 +100,7 @@ fn test_cancel_pairing_property_the_published_record_is_withdrawn() {
         "command": "cancel_pairing",
         "code": session["code"],
     }));
-    let record_after = look_up_code(&code);
+    let record_after = ask_until_the_board_answers(|| look_up_code(&code));
 
     let expected = ServerAddress::Web(workspace.server.address.clone());
     assert_eq!(record_before, Ok(expected));
@@ -110,7 +115,7 @@ fn test_start_pairing_property_a_local_only_device_publishes_nothing() {
     let workspace = start_reachable_workspace();
     let (session, code) = start_pairing_or_panic(&workspace.device);
 
-    let record = look_up_code(&code);
+    let record = ask_until_the_board_answers(|| look_up_code(&code));
 
     assert_eq!(record, Err(NO_SERVER_ACCEPTED_CODE.to_owned()));
     assert_eq!(session.get("rendezvous_problem"), Some(&Value::Null));

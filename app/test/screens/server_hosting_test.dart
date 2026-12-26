@@ -1,6 +1,5 @@
 import 'dart:io';
 
-import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/rules/setup_input_rules.dart';
 import 'package:agent_orchestration/screens/setup.dart';
@@ -11,6 +10,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/app_harness.dart';
+import '../support/fakes.dart';
 import '../support/form_finders.dart';
 import '../support/recording_pairing_repository.dart';
 

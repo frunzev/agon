@@ -2,9 +2,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::io::Write;
 use std::process::{Command, Stdio};
 
-use orchestration_core::repository_files::{
-    FilePreview, RepositoryEntry, RepositoryEntryKind,
-};
+use orchestration_core::repository_files::{FilePreview, RepositoryEntry};
 use orchestration_hub::repository_reading::RepositoryReader;
 use proptest::prelude::*;
 
@@ -13,20 +11,13 @@ use crate::protection_and_paths_properties::repository_copies::{
     CaseResult, MAIN_BRANCH, RepositoryCopy, create_repository,
 };
 
-pub type RawTree = BTreeMap<Vec<u8>, RawNode>;
+pub type RawTree = BTreeMap<Vec<u8>, Vec<u8>>;
 
-#[derive(Clone, Debug)]
-pub enum RawNode {
-    File(Vec<u8>),
-    Folder(RawTree),
-}
-
-pub const RAW_TREE_CASES: u32 = 8;
+pub const RAW_TREE_CASES: u32 = 6;
 
 const GIT_PROGRAM: &str = "git";
 const CEILING_VARIABLE: &str = "GIT_CEILING_DIRECTORIES";
 const FILE_LINE_START: &[u8] = b"100644 blob ";
-const FOLDER_LINE_START: &[u8] = b"040000 tree ";
 const NAME_SEPARATOR: u8 = b'\t';
 const ENTRY_END: u8 = 0;
 const COMMIT_MESSAGE: &str = "Store raw names";
@@ -64,19 +55,11 @@ fn run_git_with_input(
 
 fn write_tree(copy: &RepositoryCopy, tree: &RawTree) -> CaseResult<String> {
     let mut listing = Vec::new();
-    for (name, node) in tree {
-        let (line_start, object) = match node {
-            RawNode::File(content) => {
-                let arguments = ["hash-object", "-w", "--stdin"];
-                let blob = run_git_with_input(copy, &arguments, content)?;
-                (FILE_LINE_START, blob)
-            }
-            RawNode::Folder(inner_tree) => {
-                (FOLDER_LINE_START, write_tree(copy, inner_tree)?)
-            }
-        };
-        listing.extend_from_slice(line_start);
-        listing.extend_from_slice(object.as_bytes());
+    for (name, content) in tree {
+        let arguments = ["hash-object", "-w", "--stdin"];
+        let blob = run_git_with_input(copy, &arguments, content)?;
+        listing.extend_from_slice(FILE_LINE_START);
+        listing.extend_from_slice(blob.as_bytes());
         listing.push(NAME_SEPARATOR);
         listing.extend_from_slice(name);
         listing.push(ENTRY_END);
@@ -98,7 +81,7 @@ pub fn commit_raw_tree(tree: &RawTree) -> CaseResult<RepositoryCopy> {
 pub fn files_named(names: &BTreeSet<Vec<u8>>, content: &[u8]) -> RawTree {
     let mut tree = RawTree::new();
     for name in names {
-        tree.insert(name.clone(), RawNode::File(content.to_vec()));
+        tree.insert(name.clone(), content.to_vec());
     }
     tree
 }
@@ -107,7 +90,7 @@ pub fn readable_files(names: &BTreeSet<String>) -> RawTree {
     let mut tree = RawTree::new();
     for name in names {
         let content = name.as_bytes().to_vec();
-        tree.insert(name.clone().into_bytes(), RawNode::File(content));
+        tree.insert(name.clone().into_bytes(), content);
     }
     tree
 }
@@ -135,10 +118,6 @@ pub fn read_main_text(
         return Err(to_case_error(format!("{path} is not text")));
     };
     Ok(text)
-}
-
-pub fn is_folder(entry: &RepositoryEntry) -> bool {
-    entry.kind == RepositoryEntryKind::Folder
 }
 
 pub fn any_unreadable_name() -> impl Strategy<Value = Vec<u8>> {

@@ -1,5 +1,3 @@
-import 'package:agent_orchestration/data/fakes.dart';
-import 'package:agent_orchestration/data/gallery/gallery_pairing.dart';
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/theme/app_palettes.dart';
@@ -9,6 +7,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/app_harness.dart';
+import '../support/fakes.dart';
+import '../support/gallery/gallery_pairing.dart';
 import '../support/shown_text_metrics.dart';
 
 const Map<String, AppRoute> _setupTextOpenings = <String, AppRoute>{

@@ -17,7 +17,7 @@ const HEARTBEAT_LIMIT: Duration = Duration::from_secs(20);
 const QUIET_PERIOD: Duration = Duration::from_secs(1);
 const LONGER_THAN_A_CLAIM_INTERVAL: Duration = Duration::from_secs(7);
 const RELATIVE_DATA_DIRECTORY: &str = "relative-runner-data";
-const SLOT_CASES: u32 = 8;
+const SLOT_CASES: u32 = 1;
 
 fn runner_settings(slot_capacity: u32) -> Value {
     json!({

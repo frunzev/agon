@@ -193,14 +193,4 @@ final class Task {
       approvalPolicy: approvalPolicy,
     );
   }
-
-  Task withStatus(TaskStatus nextStatus) {
-    return Task.fromDraft(
-      id: id,
-      draft: toDraft(),
-      schedule: schedule,
-      status: nextStatus,
-      createdAt: createdAt,
-    );
-  }
 }

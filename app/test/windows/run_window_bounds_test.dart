@@ -1,7 +1,5 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/data/fakes.dart';
-import 'package:agent_orchestration/data/gallery/gallery_runs.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/presentation/agent_login_text.dart';
 import 'package:agent_orchestration/screens/task_run/run_page_header.dart';
@@ -15,6 +13,8 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/app_harness.dart';
+import '../support/fakes.dart';
+import '../support/gallery/gallery_runs.dart';
 import '../support/random_inputs.dart';
 import '../support/recording_native_windows.dart';
 import '../support/run_window_harness.dart';

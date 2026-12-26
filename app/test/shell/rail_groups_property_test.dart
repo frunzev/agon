@@ -1,4 +1,3 @@
-import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
 import 'package:agent_orchestration/shell/side_rail.dart';
@@ -8,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/app_harness.dart';
+import '../support/fakes.dart';
 
 void main() {
   test('test_rail_groups_property_every_page_section_shows_once', () {

@@ -1,7 +1,5 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/data/gallery/gallery_agent_catalog.dart';
-import 'package:agent_orchestration/data/gallery/gallery_devices.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/presentation/agent_choice_text.dart';
@@ -11,6 +9,8 @@ import 'package:agent_orchestration/screens/workflow_builder/canvas_geometry.dar
 import 'package:agent_orchestration/screens/workflow_builder/diagram_nodes.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/gallery/gallery_agent_catalog.dart';
+import '../../support/gallery/gallery_devices.dart';
 import '../../support/random_inputs.dart';
 import '../../support/unknown_device_names.dart';
 import 'support/random_diagram_layouts.dart';

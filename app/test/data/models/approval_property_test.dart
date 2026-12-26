@@ -119,19 +119,6 @@ void main() {
     ),
   );
 
-  testModelCopyProperties(
-    ModelCopy<ApprovalRequest, SignedDecision>(
-      testNamePrefix: 'test_with_decision_property',
-      seed: 690431,
-      randomModel: _randomRequest,
-      randomChange: _randomSignedDecision,
-      applyChange: (ApprovalRequest request, SignedDecision decision) =>
-          request.withDecision(decision),
-      readChangedField: (ApprovalRequest request) => request.decision,
-      readOtherFields: _readRequestFieldsBesidesDecision,
-    ),
-  );
-
   test('test_is_pending_property_true_exactly_without_a_decision', () {
     final Random random = seededRandom(690441);
 
@@ -139,20 +126,6 @@ void main() {
       final ApprovalRequest request = _randomRequest(random);
 
       expect(request.isPending, request.decision == null);
-    }
-  });
-
-  test('test_is_pending_property_false_after_any_decision', () {
-    final Random random = seededRandom(690442);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final ApprovalRequest request = _randomRequest(random);
-
-      final ApprovalRequest decided = request.withDecision(
-        _randomSignedDecision(random),
-      );
-
-      expect(decided.isPending, isFalse);
     }
   });
 

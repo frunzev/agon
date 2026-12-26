@@ -13,6 +13,7 @@ import 'package:agent_orchestration/widgets/label_chip.dart';
 import 'package:agent_orchestration/widgets/page_header.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/rules/everywhere_scope.dart';
 import '../../support/app_harness.dart';
 import '../../support/form_finders.dart';
 import '../../support/random_inputs.dart';
@@ -172,11 +173,7 @@ void main() {
 
       await page.dependencies.ruleRepository.updateRule(
         page.rule.id,
-        RuleDraft(
-          title: title,
-          details: details,
-          scope: const Scope.everywhere(),
-        ),
+        RuleDraft(title: title, details: details, scope: everywhereScope),
       );
       await tester.pump();
 
@@ -211,11 +208,7 @@ void main() {
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final _DetailPage page = await _openRandomRule(tester, random);
 
-      for (final String term in <String>[
-        'Applies to',
-        'Status',
-        'Added',
-      ]) {
+      for (final String term in <String>['Applies to', 'Status', 'Added']) {
         expect(find.text(term), findsOneWidget, reason: term);
       }
       expect(find.text(page.rule.enabled ? 'On' : 'Off'), findsOneWidget);

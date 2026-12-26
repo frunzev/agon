@@ -27,7 +27,7 @@ const NOT_PAIRED_PROBLEM: &str =
 const REVOKED_PROBLEM: &str =
     "the app server answered 403: the device has been revoked";
 const LONGEST_STORED_FILE: usize = 64;
-const FORGETTING_CASES: u32 = 12;
+const FORGETTING_CASES: u32 = 2;
 
 type StoredFile = Option<Vec<u8>>;
 

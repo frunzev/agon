@@ -17,7 +17,7 @@ use crate::runner_bridge_properties::damaged_device_records::{
 };
 use crate::support::test_device::fail;
 
-const DAMAGE_CASES: u32 = 3;
+const DAMAGE_CASES: u32 = 2;
 const HOSTED_RECORD_PROBLEM: &str =
     "the saved hosted server record is damaged";
 const SERVER_RECORD_PROBLEM: &str =

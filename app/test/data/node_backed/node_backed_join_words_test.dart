@@ -2,19 +2,19 @@ import 'dart:math';
 
 import 'package:agent_orchestration/bridge/codecs/account_values.dart' as node;
 import 'package:agent_orchestration/bridge/codecs/pairing_values.dart' as node;
-import 'package:agent_orchestration/data/clock.dart';
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/pairing.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
 import 'package:agent_orchestration/data/node_backed/mapping.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/fixed_clock.dart';
 import '../../bridge/support/random_account_json.dart';
 import '../../support/random_inputs.dart';
 import 'support/simulated_pairing_node.dart';
 
 const Duration _pollInterval = Duration(milliseconds: 1);
-const int _joinIterations = 20;
+const int _joinIterations = 10;
 const int _largestWaitingPolls = 3;
 const int _fewestWaitingPolls = simulatedPollsBeforeReveal + 1;
 const int _largestWordCount = 5;

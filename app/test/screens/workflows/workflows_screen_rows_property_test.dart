@@ -1,7 +1,5 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
-import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/scope.dart';
@@ -13,6 +11,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../data/fakes/support/task_inputs.dart';
 import '../../data/fakes/support/workflow_usage_inputs.dart';
+import '../../support/gallery/gallery_identifiers.dart';
+import '../../support/gallery/gallery_moments.dart';
 import '../../support/random_inputs.dart';
 import '../../support/sample_records.dart';
 import '../support/random_page_windows.dart';

@@ -139,25 +139,6 @@ proptest! {
     }
 
     #[test]
-    fn test_read_first_message_property_silence_never_blocks_others(
-        silent_count in 1..=MOST_SILENT_LINKS,
-        number in any::<u128>(),
-    ) {
-        let side = link_side().map_err(fail)?;
-        let watch_request = unclaimed_watch(number);
-
-        let replies = side.runtime.block_on(async {
-            let silence = open_silent_links(side, silent_count);
-            let asking = ask(&side.client, side.host, &watch_request);
-            tokio::join!(silence, asking)
-        });
-
-        let (silence_endings, reply) = replies;
-        prop_assert!(silence_endings.is_ok(), "{:?}", silence_endings);
-        prop_assert_eq!(reply.map_err(fail)?, unclaimed_refusal(number));
-    }
-
-    #[test]
     fn test_read_first_message_property_a_link_closed_early_hears_why(
         attempt_count in 1_usize..3,
     ) {

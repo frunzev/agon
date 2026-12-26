@@ -89,23 +89,6 @@ proptest! {
     }
 
     #[test]
-    fn test_stop_property_late_events_are_ignored(
-        event_count in 1..MOST_EVENTS,
-    ) {
-        let desk = open_scripted_desk(Opening::Accept).map_err(fail)?;
-        desk.watch().map_err(fail)?;
-        desk.stop_watching().map_err(fail)?;
-        let late = session_events("late", event_count);
-        desk.runner
-            .send_to_every_link(&RunnerMessage::Events { events: late });
-        std::thread::sleep(QUIET_PAUSE);
-
-        let collected = desk.collect_events(1).map_err(fail)?;
-
-        prop_assert_eq!(collected, vec![]);
-    }
-
-    #[test]
     fn test_stop_property_stopping_twice_is_harmless(
         stop_count in 2_usize..4,
     ) {

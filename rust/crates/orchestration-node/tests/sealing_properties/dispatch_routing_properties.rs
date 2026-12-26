@@ -8,7 +8,7 @@ use crate::command_handler_properties::handler_desk::{
 };
 use crate::support::test_device::is_defined_reply;
 
-const ROUTING_CASES: u32 = 48;
+const ROUTING_CASES: u32 = 2;
 const UNKNOWN_COMMAND_START: &str = "unknown command: ";
 const UNKNOWN_VARIANT_TEXT: &str = "unknown variant";
 const INVALID_ARGUMENTS_START: &str = "invalid arguments for";

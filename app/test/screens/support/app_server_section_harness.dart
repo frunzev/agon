@@ -1,10 +1,5 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/data/clock.dart';
-import 'package:agent_orchestration/data/fakes.dart';
-import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
-import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
-import 'package:agent_orchestration/data/gallery/gallery_workspaces.dart';
 import 'package:agent_orchestration/data/models/app_server_group.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/workspace.dart';
@@ -14,7 +9,12 @@ import 'package:agent_orchestration/screens/settings/machine_backup_switch.dart'
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/fixed_clock.dart';
 import '../../bridge/support/node_json_primitives.dart';
+import '../../support/fakes.dart';
+import '../../support/gallery/gallery_identifiers.dart';
+import '../../support/gallery/gallery_moments.dart';
+import '../../support/gallery/gallery_workspaces.dart';
 import '../../support/random_inputs.dart';
 import '../../support/runner_pages.dart';
 import 'runner_settings_screen_checks.dart';
@@ -61,7 +61,6 @@ AppServerGroup randomAppServerGroup(Random random) {
 
   return AppServerGroup(
     members: members,
-    thisDeviceStanding: standing,
     canKeepBackup: members.isNotEmpty && random.nextBool(),
     requestedBackups: <DeviceId>{
       for (final DeviceId deviceId in _otherServerDeviceIds)

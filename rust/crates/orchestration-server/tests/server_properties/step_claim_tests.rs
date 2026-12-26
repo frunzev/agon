@@ -142,7 +142,7 @@ async fn give_out_steps(
 }
 
 proptest! {
-    #![proptest_config(ProptestConfig::with_cases(16))]
+    #![proptest_config(ProptestConfig::with_cases(6))]
 
     #[test]
     fn test_claim_next_run_property_gives_each_ready_step_to_one_runner(

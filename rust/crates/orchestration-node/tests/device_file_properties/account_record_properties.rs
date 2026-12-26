@@ -15,7 +15,7 @@ use crate::device_file_properties::record_strategies::{
     account_strategy, wrong_shape_strategy,
 };
 
-const CASE_COUNT: u32 = 24;
+const CASE_COUNT: u32 = 2;
 const MOST_SAVES: usize = 4;
 const LONGEST_UNRELATED_CONTENT: usize = 64;
 

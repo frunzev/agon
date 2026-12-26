@@ -7,10 +7,8 @@ import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/models/scope.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/data/rules/workflow_graph.dart';
-import 'package:agent_orchestration/data/rules/workflow_problems.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../../support/changed_workflows.dart';
 import '../../support/random_inputs.dart';
 import '../../support/rearranged_workflows.dart';
 import 'support/workflow_run_planning.dart';
@@ -29,7 +27,6 @@ class _SharedGraphCase {
     required this.description,
     required this.workflow,
     required this.order,
-    required this.isValid,
     required this.runSteps,
     required this.reachedFromFirst,
   });
@@ -37,7 +34,6 @@ class _SharedGraphCase {
   final String description;
   final Workflow workflow;
   final List<String> order;
-  final bool isValid;
   final List<String>? runSteps;
   final Set<String> reachedFromFirst;
 }
@@ -123,7 +119,6 @@ _SharedGraphCase _readSharedCase(Object? entry) {
       signature: null,
     ),
     order: _readNames(fields['order']),
-    isValid: fields['is_valid']! as bool,
     runSteps: fields['run_steps'] == null
         ? null
         : _readNames(fields['run_steps']),
@@ -161,18 +156,6 @@ void main() {
       final List<String> names = _listOrderedNames(sharedCase.workflow);
 
       expect(names, sharedCase.order, reason: sharedCase.description);
-    }
-  });
-
-  test('test_describe_workflow_problem_property_agrees_with_the_table', () {
-    for (final _SharedGraphCase sharedCase in sharedCases) {
-      final String? problem = describeWorkflowProblem(sharedCase.workflow);
-
-      expect(
-        problem == null,
-        sharedCase.isValid,
-        reason: '${sharedCase.description}: $problem',
-      );
     }
   });
 
@@ -224,29 +207,6 @@ void main() {
       );
 
       expect(names, runSteps, reason: sharedCase.description);
-    }
-  });
-
-  test('test_order_agents_property_shared_table_ignores_storage_order', () {
-    final Random random = seededRandom(61873);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final _SharedGraphCase sharedCase = pickOne(random, sharedCases);
-      final Workflow workflow = sharedCase.workflow;
-      final List<WorkflowAgent> shuffled = List<WorkflowAgent>.of(
-        workflow.agents,
-      );
-      shuffled.shuffle(random);
-      final Workflow reordered = workflow.withGraph(
-        agents: shuffled,
-        connections: workflow.connections,
-      );
-
-      final List<String> names = _listOrderedNames(reordered);
-      final String? problem = describeWorkflowProblem(reordered);
-
-      expect(names, sharedCase.order, reason: sharedCase.description);
-      expect(problem == null, sharedCase.isValid);
     }
   });
 }

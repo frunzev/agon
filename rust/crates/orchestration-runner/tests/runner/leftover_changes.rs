@@ -99,28 +99,9 @@ pub fn leave_changes(
     Ok(changed_files)
 }
 
-pub fn commit_subjects(worktree: &Path) -> TestResult<Vec<String>> {
-    let subjects = run_git(worktree, &["log", "--format=%s"])?;
-    Ok(subjects.lines().map(ToString::to_string).collect())
-}
-
-pub fn commit_count(worktree: &Path) -> TestResult<u64> {
-    let count = run_git(worktree, &["rev-list", "--count", "HEAD"])?;
-    Ok(count.parse()?)
-}
-
 pub fn files_in_last_commit(worktree: &Path) -> TestResult<BTreeSet<String>> {
     let arguments = ["show", "--name-only", "--format=", "HEAD"];
     Ok(listed_files(&run_git(worktree, &arguments)?))
-}
-
-pub fn remaining_changes(worktree: &Path) -> TestResult<BTreeSet<String>> {
-    let tracked = run_git(worktree, &["diff", "HEAD", "--name-only"])?;
-    let untracked_arguments = ["ls-files", "--others", "--exclude-standard"];
-    let untracked = run_git(worktree, &untracked_arguments)?;
-    let mut remaining = listed_files(&tracked);
-    remaining.extend(listed_files(&untracked));
-    Ok(remaining)
 }
 
 pub fn committed_agents_file(worktree: &Path) -> TestResult<Option<String>> {

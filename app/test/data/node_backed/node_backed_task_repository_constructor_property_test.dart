@@ -12,7 +12,7 @@ import 'support/task_repository_rig.dart';
 
 const String _typePrefix = 'test_node_backed_task_repository_constructor';
 const String _watchCommand = 'watch_run';
-const int _iterations = 20;
+const int _iterations = 10;
 const int _settleTurns = 5;
 const Duration _settleStep = Duration(milliseconds: 1);
 

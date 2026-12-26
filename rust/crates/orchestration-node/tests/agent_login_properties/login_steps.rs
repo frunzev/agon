@@ -18,7 +18,6 @@ pub const FAILED_STATE: &str = "failed";
 pub const CREDENTIAL_KIND_FIELD: &str = "container_credential";
 pub const CLAUDE_LOGIN_FIELD: &str = "claude_login";
 pub const API_KEY_NAME: &str = "api_key";
-pub const LOGGED_IN_RECORD_NAME: &str = "logged-in";
 pub const TYPED_CODE_FILE_NAME: &str = "login-code";
 pub const LOGIN_CASES: u32 = 2;
 

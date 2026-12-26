@@ -49,14 +49,12 @@ final class AppServerMember {
 final class AppServerGroup {
   AppServerGroup({
     required List<AppServerMember> members,
-    required this.thisDeviceStanding,
     required this.canKeepBackup,
     Set<DeviceId> requestedBackups = const <DeviceId>{},
   }) : members = List<AppServerMember>.unmodifiable(members),
        requestedBackups = Set<DeviceId>.unmodifiable(requestedBackups);
 
   final List<AppServerMember> members;
-  final ThisDeviceStanding thisDeviceStanding;
   final bool canKeepBackup;
   final Set<DeviceId> requestedBackups;
 }

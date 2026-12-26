@@ -2,7 +2,6 @@ import 'dart:math';
 
 import 'package:agent_orchestration/agon/agon_shown_page.dart';
 import 'package:agent_orchestration/data/app_dependencies.dart';
-import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/agon_placement.dart';
 import 'package:agent_orchestration/screens/agon/agon_chat_view.dart';
 import 'package:agent_orchestration/screens/agon/agon_frame.dart';
@@ -15,6 +14,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/app_harness.dart';
+import '../../support/fakes.dart';
 import '../../support/random_inputs.dart';
 import '../../support/scripted_agon.dart';
 import '../shared/support/deletion_review_harness.dart';

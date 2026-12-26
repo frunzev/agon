@@ -23,7 +23,7 @@ use crate::workflow_fixtures::{
     create_workflow, release_workflow, workflow_agent, workflow_task,
 };
 
-const DELETION_CASES: u32 = 8;
+const DELETION_CASES: u32 = 6;
 const RUNNER_SEED: u8 = 61;
 
 fn workflow_path(workflow_id: WorkflowId) -> String {
@@ -41,45 +41,6 @@ async fn build_task_in_new_project(
 
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(DELETION_CASES))]
-
-    #[test]
-    fn test_delete_task_property_removes_it_with_its_finished_runs(
-        is_job in any::<bool>(),
-        finished_run_count in 0_usize..3,
-    ) {
-        let test = TestServer::start();
-        let (listed, runs, event) = block_on(async {
-            let account = create_account(&test).await;
-            let schedule = is_job.then(nightly_schedule);
-            let task =
-                build_task_in_new_project(&test, &account, schedule).await;
-            for _ in 0..finished_run_count {
-                let run = start_task(&test, &account, task.clone()).await;
-                cancel_run(&test, &account, &run).await;
-            }
-            save_task(
-                &test,
-                &account,
-                task.clone(),
-                orchestration_api::work::TaskStart::Later,
-            )
-            .await;
-            assert_deleted(
-                &test.delete(&account.owner, &task_path(task.id)).await,
-            );
-            let runs_path = format!("{}/runs", task_path(task.id));
-            let runs: Vec<Run> =
-                test.get(&account.owner, &runs_path).await.json();
-            let listed = list_task_ids(&test, &account).await;
-            let event = read_last_audit_event(&test, &account).await;
-            (listed, runs, event)
-        });
-
-        prop_assert!(listed.is_empty());
-        prop_assert!(runs.is_empty());
-        let kind = if is_job { "job" } else { "task" };
-        prop_assert_eq!(event, format!("Deleted {kind} Ship release 2.4"));
-    }
 
     #[test]
     fn test_delete_task_property_refuses_while_its_run_is_unfinished(

@@ -1,13 +1,13 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/data/appearance_setting.dart';
-import 'package:agent_orchestration/data/fakes/fake_appearance_store.dart';
 import 'package:agent_orchestration/data/models/appearance.dart';
 import 'package:agent_orchestration/screens/settings/appearance_section.dart';
 import 'package:agent_orchestration/widgets/forms/select_field.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/fakes/fake_appearance_store.dart';
 import '../../support/random_inputs.dart';
 import '../../support/widget_harness.dart';
 

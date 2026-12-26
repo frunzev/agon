@@ -1,11 +1,5 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/data/clock.dart';
-import 'package:agent_orchestration/data/fakes.dart';
-import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
-import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
-import 'package:agent_orchestration/data/gallery/gallery_runs.dart';
-import 'package:agent_orchestration/data/gallery/gallery_tasks.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/person_step.dart';
 import 'package:agent_orchestration/data/models/run.dart';
@@ -14,8 +8,14 @@ import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/presentation/doer_text.dart';
 import 'package:agent_orchestration/screens/shared/person_step_questions.dart';
 
+import '../../../support/fixed_clock.dart';
 import '../../../bridge/support/hostile_texts.dart';
 import '../../../data/fakes/support/workflow_usage_inputs.dart';
+import '../../../support/fakes.dart';
+import '../../../support/gallery/gallery_identifiers.dart';
+import '../../../support/gallery/gallery_moments.dart';
+import '../../../support/gallery/gallery_runs.dart';
+import '../../../support/gallery/gallery_tasks.dart';
 import '../../../support/person_step_dependencies.dart';
 import '../../../support/random_inputs.dart';
 import '../../../support/workflow_repositories.dart';
@@ -79,7 +79,6 @@ OpenPersonStep randomQuestionOn(Random random, Run run) {
   ];
   return OpenPersonStep(
     runId: run.id,
-    taskId: run.taskId,
     stepName: pickOne(random, stepNames),
     question: randomHostileText(random),
     choices: randomHostileTexts(random),
@@ -94,7 +93,6 @@ OpenPersonStep randomQuestionWithIdentity(
 }) {
   return OpenPersonStep(
     runId: runId,
-    taskId: TaskId(randomHostileText(random)),
     stepName: stepName,
     question: randomHostileText(random),
     choices: randomHostileTexts(random),

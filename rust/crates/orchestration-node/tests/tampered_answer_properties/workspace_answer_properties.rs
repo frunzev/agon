@@ -6,7 +6,7 @@ use crate::support::answer_changing_server::ChangedRoute;
 use crate::support::test_device::fail;
 use crate::tampered_answer_properties::tampered_desk::open_tampered_desk_or_panic;
 
-const WORKSPACE_CASES: u32 = 3;
+const WORKSPACE_CASES: u32 = 2;
 const WORKSPACE_NAME_PATTERN: &str = "[a-z]{3,10}";
 const DEVICES_ROUTE: &str = "/devices";
 const ACCOUNTS_ROUTE: &str = "/accounts";

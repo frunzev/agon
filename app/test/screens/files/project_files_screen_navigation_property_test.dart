@@ -1,6 +1,5 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/repository_files.dart';
 import 'package:agent_orchestration/screens/files/file_tree_view.dart';
 import 'package:agent_orchestration/screens/files/no_runner_view.dart';
@@ -12,6 +11,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../bridge/support/hostile_texts.dart';
+import '../../support/fakes.dart';
 import '../../support/random_inputs.dart';
 import 'file_property_inputs.dart';
 import 'files_screen_pumps.dart';

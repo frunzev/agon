@@ -1,4 +1,3 @@
-import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
 import 'package:agent_orchestration/data/models/library.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
@@ -7,6 +6,7 @@ import 'package:agent_orchestration/widgets/lead_text.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/gallery/gallery_identifiers.dart';
 import '../support/shown_text_lines.dart';
 import '../support/widget_harness.dart';
 import 'appearance_fact_places.dart';

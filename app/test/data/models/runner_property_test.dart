@@ -47,22 +47,6 @@ Runner _buildRunner(ModelFieldValues fieldValues) {
   );
 }
 
-ModelFieldValues _readFieldsBesidesAcceptingNewRuns(Runner runner) {
-  return <Object?>[
-    runner.deviceId,
-    runner.labels,
-    runner.slotsTotal,
-    runner.slotsBusy,
-    runner.link,
-    runner.online,
-    runner.offers,
-    runner.allowedHosts,
-  ];
-}
-
-Runner _randomRunner(Random random) =>
-    _buildRunner(_randomRunnerFields(random));
-
 Runner _runnerWithList(Random random, int listIndex, List<Object?> list) {
   final ModelFieldValues fieldValues = _randomRunnerFields(random);
   return _buildRunner(<Object?>[
@@ -131,31 +115,6 @@ void main() {
       construct: (Random random, List<String> allowedHosts) =>
           _runnerWithList(random, _allowedHostsFieldIndex, allowedHosts),
       readList: (Runner runner) => runner.allowedHosts,
-    ),
-  );
-
-  testModelCopyProperties(
-    ModelCopy<Runner, bool>(
-      testNamePrefix: 'test_as_paused_property',
-      seed: 692041,
-      randomModel: _randomRunner,
-      randomChange: (Random random) => false,
-      applyChange: (Runner runner, bool accepting) => runner.asPaused(),
-      readChangedField: (Runner runner) => runner.acceptingNewRuns,
-      readOtherFields: _readFieldsBesidesAcceptingNewRuns,
-    ),
-  );
-
-  testModelCopyProperties(
-    ModelCopy<Runner, bool>(
-      testNamePrefix: 'test_as_accepting_new_runs_property',
-      seed: 692051,
-      randomModel: _randomRunner,
-      randomChange: (Random random) => true,
-      applyChange: (Runner runner, bool accepting) =>
-          runner.asAcceptingNewRuns(),
-      readChangedField: (Runner runner) => runner.acceptingNewRuns,
-      readOtherFields: _readFieldsBesidesAcceptingNewRuns,
     ),
   );
 }

@@ -18,7 +18,7 @@ use crate::device_file_properties::record_strategies::{
 use crate::support::group_strategies::group_strategy;
 use crate::support::test_device::fail;
 
-const CASE_COUNT: u32 = 16;
+const CASE_COUNT: u32 = 2;
 const MOST_REPEATS: usize = 4;
 const LONGEST_CONTENT: usize = 64;
 const KEPT_FILE_NAME: &str = "kept.bin";

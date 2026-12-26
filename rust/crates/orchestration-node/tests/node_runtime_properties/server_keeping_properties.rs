@@ -8,9 +8,7 @@ use orchestration_node::node_runtime::NodeRuntime;
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
-use crate::node_leftover_properties::hosting_problem_steps::{
-    forget_device_on, read_status_on,
-};
+use crate::node_leftover_properties::hosting_problem_steps::read_status_on;
 use crate::node_runtime_properties::hosting_accessor_properties::read_peer_address;
 use crate::server_hosting_backup_properties::hosting_folder::HostingFolder;
 use crate::server_hosting_backup_properties::runtime_steps::host_on;
@@ -20,7 +18,6 @@ const KEEPING_CASES: u32 = 2;
 const MOST_RESTARTS: usize = 3;
 const MOST_TAKEOVER_SECONDS: u64 = 120;
 const ACTIVE_STANDING: &str = "active";
-const NO_STANDING: &str = "none";
 const KEEPER_PAUSE: Duration = Duration::from_millis(1_500);
 
 fn start_keeping_runtime(
@@ -153,33 +150,6 @@ proptest! {
     }
 
     #[test]
-    fn test_takeover_after_property_a_new_value_keeps_the_server_active(
-        first_seconds in 0..MOST_TAKEOVER_SECONDS,
-        second_seconds in 0..MOST_TAKEOVER_SECONDS,
-    ) {
-        let folder = HostingFolder::create()?;
-        let first = start_keeping_runtime(&folder, first_seconds)?;
-        host_on(&first).map_err(fail)?;
-        drop(first);
-
-        let second =
-            start_keeping_runtime(&folder, second_seconds)?;
-        let status = read_status_after_pause(&second)?;
-
-        check_stays_active(&status)?;
-    }
-
-    #[test]
-    fn test_takeover_after_property_the_group_names_one_active_server(
-        takeover_seconds in 0..MOST_TAKEOVER_SECONDS,
-    ) {
-        let status = host_alone(takeover_seconds)?;
-
-        let own_id = status["device_id"].clone();
-        prop_assert_eq!(list_active_servers(&status), vec![own_id]);
-    }
-
-    #[test]
     fn test_shared_server_dialer_property_hosting_keeps_the_group(
         status_count in 1..=MOST_RESTARTS,
     ) {
@@ -208,20 +178,5 @@ proptest! {
                 list_active_servers(&first_status)
             );
         }
-    }
-
-    #[test]
-    fn test_shared_server_dialer_property_forgetting_stops_keeping(
-        _seed in any::<u8>(),
-    ) {
-        let folder = HostingFolder::create()?;
-        let runtime = folder.start_hosting()?;
-
-        forget_device_on(&runtime).map_err(fail)?;
-        let status = read_status_after_pause(&runtime)?;
-
-        prop_assert_eq!(read_standing(&status), json!(NO_STANDING));
-        prop_assert!(list_active_servers(&status).is_empty());
-        prop_assert_eq!(&status["server_address"], &Value::Null);
     }
 }

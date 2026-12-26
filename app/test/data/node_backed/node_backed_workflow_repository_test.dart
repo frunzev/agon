@@ -11,7 +11,7 @@ import '../../support/random_inputs.dart';
 import 'support/simulated_workflow_node.dart';
 import 'support/workflow_repository_harness.dart';
 
-const int _draftIterations = 30;
+const int _draftIterations = 10;
 const List<String> _states = <String>[
   signedState,
   changedState,

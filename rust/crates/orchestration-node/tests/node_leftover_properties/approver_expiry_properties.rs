@@ -17,7 +17,7 @@ use crate::rendezvous_pairing_properties::approver_desk::{
 use crate::support::pairing_steps::join_at_address;
 use crate::support::test_device::{TestDevice, fail, read_text};
 
-const EXPIRY_CASES: u32 = 3;
+const EXPIRY_CASES: u32 = 2;
 const EXPIRY_MARGIN: Duration = Duration::from_millis(300);
 const MOST_CODES: usize = 3;
 const WORD_COUNT: usize = 4;

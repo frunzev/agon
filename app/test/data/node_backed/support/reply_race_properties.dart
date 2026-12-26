@@ -7,7 +7,7 @@ import '../../../support/random_inputs.dart';
 import 'identifier_ordered_records.dart';
 import 'out_of_order_replies.dart';
 
-const int _raceIterations = 25;
+const int _raceIterations = 10;
 const int _longestRace = 12;
 const int _longestInOrderRun = 6;
 

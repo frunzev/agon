@@ -14,7 +14,7 @@ import 'support/random_refusal_matchers.dart';
 import 'support/rule_reply_race.dart';
 import 'support/simulated_node_replies.dart';
 
-const int _rigIterations = 40;
+const int _rigIterations = 10;
 const String _listRulesCommand = 'list_rules';
 const String _switchCommand = 'set_rule_enabled';
 

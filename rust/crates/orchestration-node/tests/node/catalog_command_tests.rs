@@ -10,7 +10,7 @@ use crate::support::prepared_workspace_checks::check_on_prepared_workspace;
 use crate::support::reachable_workspace::start_reachable_workspace;
 use crate::support::test_device::{TestDevice, fail, read_text};
 
-const UPDATE_CASES: u32 = 6;
+const UPDATE_CASES: u32 = 2;
 const CONCURRENT_COMMANDS: usize = 24;
 
 fn update_command(

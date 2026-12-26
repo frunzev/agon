@@ -1,8 +1,5 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/data/gallery/gallery_devices.dart';
-import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
-import 'package:agent_orchestration/data/gallery/gallery_workflows.dart';
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/person_step.dart';
@@ -16,7 +13,11 @@ import 'package:agent_orchestration/screens/approvals/approval_text.dart';
 import 'package:agent_orchestration/screens/tasks/task_line_text.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/record_changes.dart';
 import '../../requirements/gherkin/random_features.dart';
+import '../../support/gallery/gallery_devices.dart';
+import '../../support/gallery/gallery_moments.dart';
+import '../../support/gallery/gallery_workflows.dart';
 import '../../support/random_inputs.dart';
 import '../approvals/support/random_approval_requests.dart';
 import 'random_listed_tasks.dart';

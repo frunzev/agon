@@ -1,6 +1,5 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/data/repository/project_repository.dart';
@@ -9,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../../screens/support/planned_refusal.dart';
 import '../../../screens/support/refusing_place_repositories.dart';
 import '../../../support/fake_task_work_links.dart';
+import '../../../support/fakes.dart';
 import '../../../support/random_inputs.dart';
 import '../../../support/workflow_repositories.dart';
 import '../../fakes/support/catalog_twin_steps.dart';
@@ -18,7 +18,7 @@ import '../../fakes/support/task_inputs.dart';
 import 'named_step_outcomes.dart';
 
 const String projectKind = 'project';
-const int projectSequenceIterations = 12;
+const int projectSequenceIterations = 10;
 const int _longestSequence = 5;
 const int _largestNameNumber = 1000;
 

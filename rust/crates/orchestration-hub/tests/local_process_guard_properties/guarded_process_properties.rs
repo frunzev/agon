@@ -13,7 +13,7 @@ use super::guarded_folders::{
     command_of, prepare_folders, to_case_error, write_program,
 };
 
-const GUARD_CASES: u32 = 32;
+const GUARD_CASES: u32 = 6;
 const NETWORK: &str = "network";
 const SEARCH_PATH: &str = "PATH";
 

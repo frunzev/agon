@@ -1,7 +1,5 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/data/gallery/gallery_devices.dart';
-import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
 import 'package:agent_orchestration/data/models/app_server_group.dart';
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
@@ -12,6 +10,8 @@ import 'package:agent_orchestration/presentation/device_text.dart';
 import 'package:agent_orchestration/presentation/time_phrases.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/gallery/gallery_devices.dart';
+import '../support/gallery/gallery_moments.dart';
 import '../support/random_inputs.dart';
 
 const String _unreachableText = "Not syncing: can't reach the app server";
@@ -174,7 +174,6 @@ void main() {
       ];
       final AppServerGroup group = AppServerGroup(
         members: members,
-        thisDeviceStanding: ThisDeviceStanding.none,
         canKeepBackup: random.nextBool(),
       );
       final Device device = pickOne(random, galleryDevices);

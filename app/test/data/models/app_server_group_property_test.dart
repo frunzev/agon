@@ -49,10 +49,7 @@ List<AppServerMember> _randomMembers(Random random) {
   return members;
 }
 
-AppServerGroup _groupWith({
-  required node.ServerStanding standing,
-  required node.ThisDeviceStanding thisDevice,
-}) {
+AppServerGroup _groupWith({required node.ServerStanding standing}) {
   final node.AppServersView view = node.AppServersView(
     servers: <node.AppServerView>[
       node.AppServerView(
@@ -61,28 +58,15 @@ AppServerGroup _groupWith({
         copy: null,
       ),
     ],
-    thisDevice: thisDevice,
+    thisDevice: node.ThisDeviceStanding.none,
     canKeepBackup: true,
   );
   return mapAppServerGroupFromNode(view);
 }
 
 ServerStanding _mapServerStandingThroughGroup(node.ServerStanding standing) {
-  final AppServerGroup group = _groupWith(
-    standing: standing,
-    thisDevice: node.ThisDeviceStanding.none,
-  );
+  final AppServerGroup group = _groupWith(standing: standing);
   return group.members.single.standing;
-}
-
-ThisDeviceStanding _mapThisDeviceStandingThroughGroup(
-  node.ThisDeviceStanding standing,
-) {
-  final AppServerGroup group = _groupWith(
-    standing: node.ServerStanding.active,
-    thisDevice: standing,
-  );
-  return group.thisDeviceStanding;
 }
 
 void main() {
@@ -133,17 +117,14 @@ void main() {
       seed: 690221,
       randomFieldValues: (Random random) => <Object?>[
         _randomMembers(random),
-        pickOne(random, ThisDeviceStanding.values),
         random.nextBool(),
       ],
       construct: (ModelFieldValues fieldValues) => AppServerGroup(
         members: fieldValues[0]! as List<AppServerMember>,
-        thisDeviceStanding: fieldValues[1]! as ThisDeviceStanding,
-        canKeepBackup: fieldValues[2]! as bool,
+        canKeepBackup: fieldValues[1]! as bool,
       ),
       readFieldValues: (AppServerGroup group) => <Object?>[
         group.members,
-        group.thisDeviceStanding,
         group.canKeepBackup,
       ],
     ),
@@ -155,11 +136,7 @@ void main() {
       seed: 690231,
       buildElement: _randomMember,
       construct: (Random random, List<AppServerMember> members) =>
-          AppServerGroup(
-            members: members,
-            thisDeviceStanding: pickOne(random, ThisDeviceStanding.values),
-            canKeepBackup: random.nextBool(),
-          ),
+          AppServerGroup(members: members, canKeepBackup: random.nextBool()),
       readList: (AppServerGroup group) => group.members,
     ),
   );
@@ -170,15 +147,6 @@ void main() {
       choices: ServerStanding.values,
       nodeChoices: node.ServerStanding.values,
       mapFromNode: _mapServerStandingThroughGroup,
-    ),
-  );
-
-  testNodeEnumMappingProperties(
-    const NodeEnumMapping<ThisDeviceStanding, node.ThisDeviceStanding>(
-      testNamePrefix: 'test_this_device_standing_values_property',
-      choices: ThisDeviceStanding.values,
-      nodeChoices: node.ThisDeviceStanding.values,
-      mapFromNode: _mapThisDeviceStandingThroughGroup,
     ),
   );
 }

@@ -80,15 +80,6 @@ ModelFieldValues _readDraftPartOfTask(Task task) {
   ];
 }
 
-ModelFieldValues _readTaskFieldsBesidesStatus(Task task) {
-  return <Object?>[
-    task.id,
-    ..._readDraftPartOfTask(task),
-    task.schedule,
-    task.createdAt,
-  ];
-}
-
 Task _buildTaskWithSkills(Random random, List<SkillId> skills) {
   final ModelFieldValues fieldValues = _randomTaskFields(random);
   fieldValues[_skillsField] = skills;
@@ -238,16 +229,4 @@ void main() {
       expect(_readTaskFields(task), taskFieldsBefore);
     }
   });
-
-  testModelCopyProperties(
-    ModelCopy<Task, TaskStatus>(
-      testNamePrefix: 'test_task_with_status_property',
-      seed: 703481,
-      randomModel: _randomTask,
-      randomChange: (Random random) => pickOne(random, TaskStatus.values),
-      applyChange: (Task task, TaskStatus status) => task.withStatus(status),
-      readChangedField: (Task task) => task.status,
-      readOtherFields: _readTaskFieldsBesidesStatus,
-    ),
-  );
 }

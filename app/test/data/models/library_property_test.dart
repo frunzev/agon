@@ -22,7 +22,6 @@ SkillChange _randomSkillChange(Random random) {
       AutomaticAgentRun(randomRunId(random)),
     ]),
     savedAt: randomPreciseMoment(random),
-    replacedInstructions: randomHostileText(random),
   );
 }
 

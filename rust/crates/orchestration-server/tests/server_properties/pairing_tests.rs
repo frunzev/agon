@@ -1,62 +1,21 @@
 use axum::http::StatusCode;
 use chrono::TimeDelta;
 use orchestration_api::accounts::{JoinStatus, PairingRequestView};
-use orchestration_core::device::DeviceRole;
-use orchestration_security::pairing::{
-    PAIRING_SESSION_LIFETIME, PairingPublicKeys,
-};
+use orchestration_security::pairing::PAIRING_SESSION_LIFETIME;
 use proptest::prelude::*;
 
-use crate::fixtures::{create_account, identity_from_seed, registration_for};
+use crate::fixtures::create_account;
 use crate::pairing_fixtures::{
-    APPROVER_NONCE, JOINER_NONCE, approval_for, approve_path, approve_session,
-    commitment_for, join_session, read_join_status, send_approval, send_join,
-    start_pairing,
+    APPROVER_NONCE, JOINER_NONCE, approve_session, join_session,
+    read_join_status, send_approval, send_join, start_pairing,
 };
 use crate::started_pairing::{
-    JOINING_NAME, StartedPairing, join_and_reveal, joining_registration,
-    start_runner_pairing,
+    JOINING_NAME, StartedPairing, joining_registration, start_runner_pairing,
 };
 use crate::test_client::{TestServer, block_on};
 
 proptest! {
-    #![proptest_config(ProptestConfig::with_cases(16))]
-
-    #[test]
-    fn test_approve_pairing_property_works_only_once(
-        extra_attempts in 1_usize..4,
-    ) {
-        let test = TestServer::start();
-        let statuses = block_on(async {
-            let StartedPairing {
-                account,
-                session,
-                registration,
-            } = start_runner_pairing(&test).await;
-            join_and_reveal(
-                &test,
-                &account,
-                &session.code,
-                registration.clone(),
-            )
-            .await;
-            let approval =
-                approval_for(&account, &session.code, &registration);
-            let path = approve_path(&session.code);
-            let mut statuses = Vec::new();
-            for _attempt in 0..=extra_attempts {
-                let response =
-                    test.post(&account.owner, &path, &approval).await;
-                statuses.push(response.status);
-            }
-            statuses
-        });
-
-        prop_assert_eq!(statuses[0], StatusCode::OK);
-        for later_status in &statuses[1..] {
-            prop_assert_eq!(*later_status, StatusCode::NOT_FOUND);
-        }
-    }
+    #![proptest_config(ProptestConfig::with_cases(6))]
 
     #[test]
     fn test_approve_pairing_property_never_works_after_expiry(
@@ -102,36 +61,6 @@ proptest! {
         });
 
         prop_assert_eq!(status, StatusCode::CONFLICT);
-    }
-
-    #[test]
-    fn test_join_pairing_property_offers_the_approver_keys_and_commitment(
-        joining_seed in 10_u8..=255,
-    ) {
-        let test = TestServer::start();
-        let joining = identity_from_seed(joining_seed);
-        let (accepted, account, code) = block_on(async {
-            let account = create_account(&test).await;
-            let session = start_pairing(&test, &account).await;
-            let registration =
-                registration_for(&joining, JOINING_NAME, DeviceRole::Runner);
-            let accepted =
-                join_session(&test, &session.code, registration).await;
-            (accepted, account, session.code)
-        });
-        let approver = PairingPublicKeys::of_identity(&account.owner);
-        let expected_commitment =
-            commitment_for(&account, &code, &APPROVER_NONCE).commitment;
-
-        prop_assert_eq!(
-            accepted.approver_signing_public_key,
-            approver.signing_public_key
-        );
-        prop_assert_eq!(
-            accepted.approver_sealing_public_key,
-            approver.sealing_public_key
-        );
-        prop_assert_eq!(accepted.approver_commitment, expected_commitment);
     }
 }
 

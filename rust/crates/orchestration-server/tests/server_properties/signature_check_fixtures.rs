@@ -1,13 +1,12 @@
 use std::fs;
 
 use axum::http::StatusCode;
-use orchestration_api::accounts::{RevokeDeviceRequest, revocation_statement};
 use orchestration_api::catalog::{
     SaveWorkflowRequest, SignWorkflowRequest, WorkflowListing,
 };
-use orchestration_api::routes::{DEVICES, TASKS, WORKFLOWS};
+use orchestration_api::routes::{TASKS, WORKFLOWS};
 use orchestration_api::work::TaskStart;
-use orchestration_core::device::{Device, DeviceRole, RunnerTarget};
+use orchestration_core::device::{DeviceRole, RunnerTarget};
 use orchestration_core::identifiers::WorkflowId;
 use orchestration_core::workflow::{Workflow, WorkflowAgent};
 use orchestration_core::workflow_document::render_workflow_document;
@@ -32,13 +31,11 @@ const STATE_FILE_NAME: &str = "state.json";
 const LEGACY_DOCUMENT_LINE: &str = "legacy_format: true\n";
 const SIGNATURE_PATH_END: &str = "/signature";
 const DISCARD_PATH_END: &str = "/discard";
-const REVOKE_PATH_END: &str = "/revoke";
 const RUNS_PATH_END: &str = "/runs";
 const RENAMED_STEP_INDEX: usize = 1;
 
 pub struct SignerDevice {
     pub identity: DeviceIdentity,
-    pub device: Device,
 }
 
 pub fn is_new_step_name(step_name: &str) -> bool {
@@ -80,32 +77,9 @@ pub async fn pair_signer(
     account: &Account,
 ) -> SignerDevice {
     let identity = identity_from_seed(SIGNER_SEED);
-    let device =
-        pair_device(test, account, &identity, SIGNER_NAME, DeviceRole::Client)
-            .await;
-    SignerDevice { identity, device }
-}
-
-async fn revoke(test: &TestServer, account: &Account, device: &Device) {
-    let request = RevokeDeviceRequest {
-        approval_signature: account
-            .owner
-            .sign(&revocation_statement(&device.id)),
-    };
-    let path = format!("{DEVICES}/{}{REVOKE_PATH_END}", device.id.0);
-    let response = test.post(&account.owner, &path, &request).await;
-    assert_eq!(response.status, StatusCode::OK, "{response:?}");
-}
-
-pub async fn sign_on_revoked_device(
-    test: &TestServer,
-    account: &Account,
-) -> Workflow {
-    let created = create_sample_workflow(test, account).await;
-    let signing_device = pair_signer(test, account).await;
-    let signed = sign_as(test, &signing_device.identity, &created).await;
-    revoke(test, account, &signing_device.device).await;
-    signed
+    pair_device(test, account, &identity, SIGNER_NAME, DeviceRole::Client)
+        .await;
+    SignerDevice { identity }
 }
 
 pub async fn rename_second_step(

@@ -2,10 +2,10 @@ import 'dart:math';
 
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/project.dart';
-import 'package:agent_orchestration/data/rules/local_folder_address.dart';
 import 'package:agent_orchestration/data/rules/task_file_place.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/rules/local_folder_rendering.dart';
 import '../../support/random_inputs.dart';
 import '../../support/random_repository_addresses.dart';
 import 'support/random_local_folders.dart';

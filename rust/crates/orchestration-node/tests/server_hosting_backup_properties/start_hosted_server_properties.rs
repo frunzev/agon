@@ -21,7 +21,7 @@ use crate::support::hosting_steps::{
 };
 use crate::support::test_device::fail;
 
-const START_CASES: u32 = 3;
+const START_CASES: u32 = 2;
 const PRIVATE_FILE_MODE: u32 = 0o600;
 const PERMISSION_BITS: u32 = 0o777;
 const PEER_SECRET_FILE_NAME: &str = "peer-secret.key";

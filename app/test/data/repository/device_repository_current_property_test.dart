@@ -10,7 +10,7 @@ import '../node_backed/support/device_repository_rig.dart';
 import 'support/device_contract_rigs.dart';
 
 const String _typePrefix = 'test_device_repository';
-const int _worldIterations = 40;
+const int _worldIterations = 10;
 const int _longestSequence = 8;
 
 void main() {

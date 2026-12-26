@@ -4,7 +4,6 @@ import 'dart:math';
 import 'package:agent_orchestration/agon/agon_shown_page.dart';
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
 import 'package:agent_orchestration/data/app_dependencies.dart';
-import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/project.dart';
@@ -17,6 +16,7 @@ import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/fakes.dart';
 import '../support/random_inputs.dart';
 import '../support/sample_records.dart';
 

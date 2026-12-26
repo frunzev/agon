@@ -1,11 +1,11 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/data/gallery/gallery_runners.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/models/workspace.dart';
 import 'package:agent_orchestration/presentation/runner_text.dart';
 
+import 'gallery/gallery_runners.dart';
 import 'random_inputs.dart';
 
 Runner randomRunner(Random random) {
@@ -33,21 +33,6 @@ List<Runner> randomRunners(Random random) {
     for (int index = 0; index < random.nextInt(6); index += 1)
       randomRunner(random),
   ];
-}
-
-Runner randomRunnerForDevice(Random random, DeviceId deviceId) {
-  final Runner shape = randomRunner(random);
-  return Runner(
-    deviceId: deviceId,
-    labels: shape.labels,
-    slotsTotal: shape.slotsTotal,
-    slotsBusy: shape.slotsBusy,
-    link: shape.link,
-    online: shape.online,
-    acceptingNewRuns: shape.acceptingNewRuns,
-    offers: shape.offers,
-    allowedHosts: shape.allowedHosts,
-  );
 }
 
 typedef RunnerInReach = ({Runner runner, RunnerReach reach});

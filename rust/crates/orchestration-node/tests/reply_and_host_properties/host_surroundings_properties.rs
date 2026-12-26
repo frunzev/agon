@@ -12,7 +12,7 @@ use crate::reply_and_host_properties::host_runs::{
 use crate::support::local_app_server::create_account_command;
 use crate::support::test_device::{UNREACHABLE_SERVER_ADDRESS, fail};
 
-const SURROUNDING_CASES: u32 = 3;
+const SURROUNDING_CASES: u32 = 2;
 const SEARCH_PATH_VARIABLE: &str = "PATH";
 const IDENTITY_FILE_NAMES: [&str; 2] =
     ["device-identity.key", "device-identity.sealed"];

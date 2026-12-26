@@ -1,7 +1,4 @@
 import 'package:agent_orchestration/data/app_dependencies.dart';
-import 'package:agent_orchestration/data/fakes.dart';
-import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
-import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
 import 'package:agent_orchestration/data/models/agent_kind.dart';
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/conversation.dart';
@@ -11,14 +8,16 @@ import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/repository/person_step_repository.dart';
-import 'package:agent_orchestration/data/rules/agent_kind_label.dart';
-import 'package:agent_orchestration/data/rules/run_lifecycle.dart';
 import 'package:agent_orchestration/data/rules/run_step_progress.dart';
 import 'package:flutter/foundation.dart';
 
+import '../support/rules/agent_kind_label.dart';
+import '../support/rules/run_changes.dart';
 import '../support/answering_task_repository.dart';
 import '../support/app_harness.dart';
-import '../support/arriving_approval_repository.dart';
+import '../support/fakes.dart';
+import '../support/gallery/gallery_identifiers.dart';
+import '../support/gallery/gallery_moments.dart';
 import '../support/run_copies.dart';
 
 const ProjectId _scenarioProject = GalleryProjectIds.acmeApp;
@@ -110,7 +109,6 @@ OpenPersonStep buildLiveQuestion(
 }) {
   return OpenPersonStep(
     runId: identifyLiveRun(title),
-    taskId: TaskId('task-$title'),
     stepName: stepName ?? _defaultAgentStep,
     question: question,
     choices: choices,
@@ -137,7 +135,9 @@ final class LiveTasks {
   LiveTasks(this.base);
 
   final AppDependencies base;
-  final ArrivingApprovalRepository approvals = ArrivingApprovalRepository();
+  final FakeApprovalRepository approvals = FakeApprovalRepository(
+    approvals: const <ApprovalRequest>[],
+  );
   final ArrivingPersonStepRepository questions =
       ArrivingPersonStepRepository();
 
@@ -162,7 +162,7 @@ final class LiveTasks {
       approvalRepository: approvals,
       personStepRepository: questions,
       chatRepository: FakeChatRepository(
-        conversations: const <Conversation>[],
+        conversations: const <RunId, Conversation>{},
         taskRepository: taskRepository,
         clock: base.clock,
       ),

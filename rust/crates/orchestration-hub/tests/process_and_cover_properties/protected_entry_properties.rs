@@ -16,7 +16,7 @@ use crate::process_and_cover_properties::process_support::{
 };
 use crate::process_and_cover_properties::target_folders::fail_with;
 
-const COVER_CASES: u32 = 16;
+const COVER_CASES: u32 = 6;
 const OUTSIDE_FOLDER_NAME: &str = "outside";
 const LINK_NAME: &str = "linked";
 const LOOP_NAME: &str = "loop";

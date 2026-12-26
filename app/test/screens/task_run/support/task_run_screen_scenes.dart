@@ -1,12 +1,6 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/data/app_dependencies.dart';
-import 'package:agent_orchestration/data/fakes.dart';
-import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
-import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
-import 'package:agent_orchestration/data/gallery/gallery_runs.dart';
-import 'package:agent_orchestration/data/gallery/gallery_tasks.dart';
-import 'package:agent_orchestration/data/gallery/gallery_workflows.dart';
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/person_step.dart';
@@ -16,6 +10,12 @@ import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/presentation/doer_text.dart';
 
 import '../../../support/app_harness.dart';
+import '../../../support/fakes.dart';
+import '../../../support/gallery/gallery_identifiers.dart';
+import '../../../support/gallery/gallery_moments.dart';
+import '../../../support/gallery/gallery_runs.dart';
+import '../../../support/gallery/gallery_tasks.dart';
+import '../../../support/gallery/gallery_workflows.dart';
 import '../../../support/random_inputs.dart';
 import 'random_shown_runs.dart';
 

@@ -1,11 +1,11 @@
 import 'dart:convert';
 import 'dart:math';
 
-import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/repository_files.dart';
 import 'package:agent_orchestration/data/models/requirement_review.dart';
 import 'package:agent_orchestration/screens/requirements/requirement_scenarios.dart';
 
+import '../../../support/fakes.dart';
 import '../../../support/random_inputs.dart';
 
 const String metadataPath = 'requirements/metadata.json';

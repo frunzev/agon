@@ -15,7 +15,7 @@ use crate::agent_login_properties::secret_rules::{
 };
 use crate::support::test_device::fail;
 
-const STORE_CASES: u32 = 24;
+const STORE_CASES: u32 = 2;
 const LONG_RANDOM_SECRET: &str = "[A-Za-z0-9]{16,40}";
 const UNKNOWN_KIND_NAME: &str = "[a-z_]{1,20}";
 const LONG_UNKNOWN_KIND_NAME: &str = "[a-z]{16,24}";

@@ -68,20 +68,6 @@ ModelFieldValues _readDeviceFields(Device device) {
   ];
 }
 
-ModelFieldValues _readDeviceFieldsBesides(Device device, int skippedIndex) {
-  final ModelFieldValues allFields = _readDeviceFields(device);
-  final ModelFieldValues keptFields = <Object?>[];
-  for (int i = 0; i < allFields.length; i += 1) {
-    if (i != skippedIndex) {
-      keptFields.add(allFields[i]);
-    }
-  }
-  return keptFields;
-}
-
-Device _randomDevice(Random random) =>
-    _buildDevice(_randomDeviceFields(random));
-
 Device _deviceWithList(Random random, int listIndex, List<Object?> list) {
   final ModelFieldValues fieldValues = _randomDeviceFields(random);
   return _buildDevice(<Object?>[
@@ -149,33 +135,6 @@ void main() {
       construct: (Random random, List<WorkspaceId> workspaces) =>
           _deviceWithList(random, _workspacesFieldIndex, workspaces),
       readList: (Device device) => device.workspaces,
-    ),
-  );
-
-  testModelCopyProperties(
-    ModelCopy<Device, List<WorkspaceId>>(
-      testNamePrefix: 'test_with_workspaces_property',
-      seed: 690641,
-      randomModel: _randomDevice,
-      randomChange: randomWorkspaceIds,
-      applyChange: (Device device, List<WorkspaceId> workspaces) =>
-          device.withWorkspaces(workspaces),
-      readChangedField: (Device device) => device.workspaces,
-      readOtherFields: (Device device) =>
-          _readDeviceFieldsBesides(device, _workspacesFieldIndex),
-    ),
-  );
-
-  testModelCopyProperties(
-    ModelCopy<Device, bool>(
-      testNamePrefix: 'test_as_revoked_property',
-      seed: 690651,
-      randomModel: _randomDevice,
-      randomChange: (Random random) => true,
-      applyChange: (Device device, bool revoked) => device.asRevoked(),
-      readChangedField: (Device device) => device.revoked,
-      readOtherFields: (Device device) =>
-          _readDeviceFieldsBesides(device, _revokedFieldIndex),
     ),
   );
 }

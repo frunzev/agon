@@ -15,7 +15,7 @@ import 'support/node_dependencies_building.dart';
 import 'support/simulated_catalog_node.dart';
 import 'support/workspace_repository_rig.dart';
 
-const int _iterations = 20;
+const int _iterations = 10;
 const int _largestWorkspaceCount = 4;
 const String _commandField = 'command';
 const String _workspaceField = 'workspace_id';

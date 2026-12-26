@@ -1,6 +1,6 @@
 import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
-import 'package:agent_orchestration/data/rules/default_protected_patterns.dart';
 
+import '../../../support/rules/default_protected_patterns.dart';
 import 'simulated_node_replies.dart';
 import 'simulated_protected_files.dart';
 

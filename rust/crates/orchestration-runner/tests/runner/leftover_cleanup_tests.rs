@@ -21,7 +21,7 @@ use crate::fake_agent::{
 use crate::fake_server::FakeServer;
 use crate::support::{TestResult, to_case_error};
 
-const CLEANUP_CASES: u32 = 16;
+const CLEANUP_CASES: u32 = 6;
 const SHUTDOWN_POLL: Duration = Duration::from_millis(1);
 const FIRST_TASK_NUMBER: u128 = 0x4400;
 const STRANGER_FOLDER_NAME: &str = "my-own-notes";

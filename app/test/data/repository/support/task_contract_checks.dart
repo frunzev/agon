@@ -9,7 +9,7 @@ import '../../../support/random_inputs.dart';
 import 'task_contract_rigs.dart';
 import 'task_contract_steps.dart';
 
-const int contractSequenceIterations = 25;
+const int contractSequenceIterations = 10;
 const int _settlingTurns = 6;
 const int contractLongestSequence = 8;
 

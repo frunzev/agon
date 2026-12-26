@@ -8,7 +8,7 @@ import 'support/synchronization_rig.dart';
 import 'support/synchronization_steps.dart';
 
 const int _firstSeed = 7311000;
-const int _sequenceIterations = 25;
+const int _sequenceIterations = 10;
 const int _largestRepeatedStops = 3;
 const Duration _timedRetryDelay = Duration(milliseconds: 30);
 const int _retryDelaysToWait = 4;

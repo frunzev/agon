@@ -10,7 +10,6 @@ use tempfile::TempDir;
 use crate::folder_cases::{FolderCase, FolderFiles, FolderShape};
 
 pub const GUARD_WORK_SUBJECT: &str = "Guard work";
-pub const NESTED_START_SUBJECT: &str = "Nested start";
 pub const FENCE_CASES: u32 = 6;
 
 const CASE_ROOT: &str = env!("CARGO_TARGET_TMPDIR");
@@ -89,7 +88,7 @@ impl OuterGuard {
 
         guard.start_guard_repository()?;
         guard.leave_guard_changes()?;
-        guard.shape_chosen_folder(
+        Self::shape_chosen_folder(
             &chosen_folder,
             &folder.files,
             folder.shape,
@@ -118,14 +117,6 @@ impl OuterGuard {
             changes,
             origin_references,
         })
-    }
-
-    pub fn list_subjects(
-        &self,
-        folder: &Path,
-    ) -> Result<Vec<String>, TestCaseError> {
-        let subjects = self.run_git(folder, &["log", "--format=%s"])?;
-        Ok(subjects.lines().map(ToString::to_string).collect())
     }
 
     fn run_git(
@@ -188,7 +179,6 @@ impl OuterGuard {
     }
 
     fn shape_chosen_folder(
-        &self,
         chosen_folder: &Path,
         files: &FolderFiles,
         shape: FolderShape,
@@ -210,25 +200,6 @@ impl OuterGuard {
             FolderShape::BrokenGitLink => {
                 fs::write(git_folder, BROKEN_GIT_LINK).map_err(fail)
             }
-            FolderShape::OwnRepository => {
-                self.start_nested_repository(chosen_folder)
-            }
         }
-    }
-
-    fn start_nested_repository(
-        &self,
-        chosen_folder: &Path,
-    ) -> Result<(), TestCaseError> {
-        self.run_git(chosen_folder, &["init", "--quiet"])?;
-        let commit_arguments = [
-            "commit",
-            "--quiet",
-            "--allow-empty",
-            "-m",
-            NESTED_START_SUBJECT,
-        ];
-        self.run_git(chosen_folder, &commit_arguments)?;
-        Ok(())
     }
 }

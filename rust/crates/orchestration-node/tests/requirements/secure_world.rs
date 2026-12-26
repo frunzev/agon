@@ -53,13 +53,6 @@ pub fn pair_named_runner(
 }
 
 impl SecureWorld {
-    pub fn printing_github_token(github_token: String) -> Self {
-        Self {
-            github_token: Some(github_token),
-            ..Self::default()
-        }
-    }
-
     pub fn fleet(&mut self) -> Result<&mut Fleet, String> {
         self.fleet.get_or_start(Fleet::start)
     }

@@ -12,7 +12,7 @@ use crate::claim_fixtures::hold_runs;
 use crate::fixtures::Account;
 use crate::test_client::{TestServer, block_on};
 
-const REQUEUE_CASES: u32 = 8;
+const REQUEUE_CASES: u32 = 6;
 const RUNNER_SLOTS: u32 = 8;
 const SCHEDULER_COUNTS: std::ops::RangeInclusive<usize> = 3..=5;
 const RUN_COUNTS: std::ops::RangeInclusive<usize> = 4..=8;

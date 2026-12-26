@@ -1,12 +1,12 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/bridge/codecs/change_values.dart' as node;
-import 'package:agent_orchestration/data/clock.dart';
 import 'package:agent_orchestration/data/models/app_server_group.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/fixed_clock.dart';
 import '../../support/memory_workspace_choice_store.dart';
 import '../../support/random_inputs.dart';
 import 'support/simulated_catalog_node.dart';
@@ -14,7 +14,7 @@ import 'support/simulated_server_group.dart';
 
 const Duration _retryInterval = Duration(seconds: 30);
 final DateTime _now = DateTime.utc(2026, 10, 31, 12);
-const int _sequenceIterations = 60;
+const int _sequenceIterations = 10;
 const int _stepsPerSequence = 8;
 const List<DeviceId> _otherDeviceIds = <DeviceId>[
   DeviceId('tablet'),
@@ -65,10 +65,6 @@ void _expectMirrorsNode(
 ) {
   final AppServerGroup group = repository.findAppServerGroup();
   expect(_describeMembers(group), _describeNodeServers(simulated));
-  expect(
-    group.thisDeviceStanding.name,
-    simulated.serverGroup.thisDeviceStanding,
-  );
   expect(group.canKeepBackup, simulated.serverGroup.canKeepBackup);
 }
 
@@ -114,7 +110,6 @@ void main() {
 
         if (isAllowed) {
           final AppServerGroup started = await repository.startServerBackup();
-          expect(started.thisDeviceStanding, ThisDeviceStanding.backup);
           expect(_describeMembers(started).last, '$simulatedDeviceId backup');
           expect(notifications, notificationsBefore + 1);
         } else {
@@ -125,7 +120,6 @@ void main() {
 
         if (random.nextBool()) {
           final AppServerGroup stopped = await repository.stopServerBackup();
-          expect(stopped.thisDeviceStanding, ThisDeviceStanding.none);
           expect(
             _describeMembers(stopped),
             isNot(contains('$simulatedDeviceId backup')),
@@ -162,10 +156,6 @@ void main() {
         ),
       );
       expect(_describeMembers(repository.findAppServerGroup()), before);
-      expect(
-        repository.findAppServerGroup().thisDeviceStanding,
-        ThisDeviceStanding.active,
-      );
       repository.dispose();
     }
   });

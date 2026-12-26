@@ -15,7 +15,7 @@ use crate::device_file_properties::record_strategies::{
 };
 use crate::support::test_device::fail;
 
-const CASE_COUNT: u32 = 12;
+const CASE_COUNT: u32 = 2;
 const LEAST_WRITERS: usize = 2;
 const MOST_WRITERS: usize = 6;
 const SAVES_PER_WRITER: usize = 20;

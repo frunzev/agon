@@ -2,8 +2,6 @@ import 'dart:math';
 
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/clock.dart';
-import 'package:agent_orchestration/data/fakes.dart';
-import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/screens/workflows.dart';
@@ -15,7 +13,10 @@ import 'package:agent_orchestration/widgets/mixed_text.dart';
 import 'package:agent_orchestration/widgets/page_header.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/fixed_clock.dart';
 import '../../support/app_harness.dart';
+import '../../support/fakes.dart';
+import '../../support/gallery/gallery_moments.dart';
 import '../../support/random_inputs.dart';
 import 'random_workflow_records.dart';
 import 'workflow_change_scene.dart';

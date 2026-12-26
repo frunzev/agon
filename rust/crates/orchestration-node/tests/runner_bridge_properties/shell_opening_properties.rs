@@ -9,7 +9,7 @@ use tempfile::TempDir;
 use uuid::Uuid;
 
 use crate::runner_bridge_properties::shell_desk::{
-    FIRST_RUN_NUMBER, ShellDesk, rerun_with_shell,
+    FIRST_RUN_NUMBER, ShellDesk, rerun_with_shell, rerun_without_shell,
 };
 use crate::support::test_device::{describe, fail};
 use crate::support::test_rerun::is_rerun;
@@ -18,7 +18,11 @@ const SHELL_TEST_NAME: &str = concat!(
     "runner_bridge_properties::shell_opening_properties::",
     "test_refuse_shell_property_a_shell_that_cannot_start_says_why",
 );
-const PLACE_CASES: u32 = 8;
+const FALLBACK_TEST_NAME: &str = concat!(
+    "runner_bridge_properties::shell_opening_properties::",
+    "test_describe_local_shell_property_an_unnamed_shell_still_opens",
+);
+const PLACE_CASES: u32 = 1;
 const PLAIN_FILE_NAME: &str = "plain-file";
 const MISSING_FILE_NAME: &str = "missing-file";
 const NOT_STARTED_START: &str = "the shell did not start: ";
@@ -32,6 +36,13 @@ fn read_refusal(
         RunnerMessage::Refused { reason } => Ok(reason),
         answer => Err(format!("the terminal was not refused: {answer:?}")),
     }
+}
+
+fn list_shell_places(desk: &ShellDesk) -> [TerminalPlace; 2] {
+    [
+        TerminalPlace::HomeFolder,
+        desk.place_of_run(FIRST_RUN_NUMBER),
+    ]
 }
 
 fn check_folder_is_gone(
@@ -48,8 +59,7 @@ fn test_refuse_shell_property_a_shell_that_cannot_start_says_why()
 -> Result<(), String> {
     if is_rerun() {
         let desk = ShellDesk::start()?;
-        let run_place = desk.place_of_run(FIRST_RUN_NUMBER);
-        for place in [TerminalPlace::HomeFolder, run_place] {
+        for place in list_shell_places(&desk) {
             let refusal = read_refusal(&desk, place)?;
             let reason = refusal.strip_prefix(NOT_STARTED_START);
             assert!(reason.is_some_and(|reason| !reason.is_empty()));
@@ -65,6 +75,22 @@ fn test_refuse_shell_property_a_shell_that_cannot_start_says_why()
         rerun_with_shell(home.path(), &shell, SHELL_TEST_NAME)?;
     }
     Ok(())
+}
+
+#[test]
+fn test_describe_local_shell_property_an_unnamed_shell_still_opens()
+-> Result<(), String> {
+    if is_rerun() {
+        let desk = ShellDesk::start()?;
+        for place in list_shell_places(&desk) {
+            let answer = desk.read_opening_answer(place)?;
+            assert_eq!(answer, RunnerMessage::Accepted);
+        }
+        return Ok(());
+    }
+
+    let home = TempDir::new().map_err(describe)?;
+    rerun_without_shell(home.path(), FALLBACK_TEST_NAME).map(|_output| ())
 }
 
 #[test]

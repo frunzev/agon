@@ -8,7 +8,7 @@ use proptest::prelude::*;
 
 const WAITING_OUTPUT_LIMIT: usize = 64;
 const MISSING_PROGRAM_FOLDER: &str = "/nonexistent";
-const SPAWN_CASES: u32 = 8;
+const SPAWN_CASES: u32 = 6;
 const SMALL_SIZE: TerminalSize = TerminalSize {
     columns: 80,
     rows: 24,

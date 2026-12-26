@@ -1,3 +1,5 @@
+use std::panic::catch_unwind;
+
 use orchestration_requirements::feature_model::{
     DataTable, Feature, Rule, Scenario, Step, StepKind,
 };
@@ -66,7 +68,31 @@ fn feature_of(scenarios: Vec<Scenario>) -> Feature {
     }
 }
 
+fn panic_instead_of_creating() -> RecordingWorld {
+    panic!("the world cannot be created")
+}
+
 proptest! {
+    #[test]
+    fn test_run_side_by_side_property_a_panic_reaches_the_caller(
+        scenario_count in 1..=LARGEST_SCENARIO_COUNT,
+    ) {
+        let texts = recording_texts(&[1]);
+        let scenario = scenario_of("S", &[RUN_TAG], &texts);
+        let feature = feature_of(vec![scenario; scenario_count]);
+
+        let running = catch_unwind(|| {
+            run_tagged_scenarios(
+                &feature,
+                RUN_TAG,
+                STEPS,
+                panic_instead_of_creating,
+            )
+        });
+
+        prop_assert!(running.is_err());
+    }
+
     #[test]
     fn test_run_scenario_property_runs_every_step_in_order(
         numbers in vec(any::<u64>(), 1..=LARGEST_STEP_COUNT),

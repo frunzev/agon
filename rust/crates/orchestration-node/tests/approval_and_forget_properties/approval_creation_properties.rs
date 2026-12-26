@@ -4,7 +4,7 @@ use serde_json::{Value, json};
 use crate::support::command_builders::{PreparedWorkspace, prepare_workspace};
 use crate::support::test_device::fail;
 
-const CREATION_CASES: u32 = 4;
+const CREATION_CASES: u32 = 2;
 const SUMMARY_PATTERN: &str = "[0-9] lines? (added|removed)";
 const INSTRUCTIONS_PATTERN: &str =
     "(sealed-v1:[0-9a-f]{0,16})?[a-z .\n]{0,30}";

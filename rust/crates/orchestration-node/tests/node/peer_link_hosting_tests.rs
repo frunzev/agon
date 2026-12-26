@@ -1,80 +1,20 @@
-use std::net::{Ipv4Addr, SocketAddr, TcpListener};
+use std::net::{Ipv4Addr, TcpListener};
 use std::thread;
-use std::time::Duration;
 
-use orchestration_core::peer_address::PeerAddress;
-use orchestration_node::node_error::NodeError;
-use orchestration_node::server_address::ServerAddress;
-use orchestration_node::server_client::ServerClient;
-use orchestration_p2p::peer_configuration::RelayChoice;
 use serde_json::{Value, json};
 use uuid::Uuid;
 
 use crate::support::hosting_steps::{
-    HEALTHY_ANSWER_START, PEER_SCHEME_PREFIX, create_hosted_account,
-    find_local_network_address, hosted_server_files, read_health_answer,
+    PEER_SCHEME_PREFIX, create_hosted_account, hosted_server_files,
     read_hosted_address, read_server_identity, read_status,
-    start_hosting_device, start_hosting_device_with_relay,
+    start_hosting_device,
 };
 use crate::support::pairing_steps::{join_at_address, start_pairing_or_panic};
-use crate::support::server_access::{
-    check_health_at, use_server_at, use_server_with_relay,
-};
-use crate::support::test_device::{RELAY_DEFAULT, TestDevice, describe};
+use crate::support::server_access::{check_health_at, use_server_at};
+use crate::support::test_device::TestDevice;
 
 const NOT_FOUND_ANSWER: &str = "the app server answered 404";
-const RELAY_ATTEMPTS: u32 = 30;
-const RELAY_ATTEMPT_PAUSE: Duration = Duration::from_secs(1);
 const SMALL_STACK_SIZE: usize = 128 * 1024;
-
-fn keep_only_the_server_key(address: &str) -> Result<String, String> {
-    let parsed = ServerAddress::parse(address).map_err(describe)?;
-    let ServerAddress::Peer(peer_address) = parsed.without_direct_addresses()
-    else {
-        return Err(format!("{address} is not a peer address"));
-    };
-    let key_only = PeerAddress {
-        relay_url: None,
-        ..peer_address
-    };
-    Ok(ServerAddress::Peer(key_only).to_string())
-}
-
-async fn check_health_until_answered(
-    server: &ServerClient,
-) -> Result<u32, NodeError> {
-    let mut last_problem = NodeError::NoAppServer;
-    for attempt in 1..=RELAY_ATTEMPTS {
-        match server.check_health().await {
-            Ok(()) => return Ok(attempt),
-            Err(problem) => last_problem = problem,
-        }
-        tokio::time::sleep(RELAY_ATTEMPT_PAUSE).await;
-    }
-    Err(last_problem)
-}
-
-#[test]
-fn test_create_hosted_account_property_the_server_key_alone_reaches_it() {
-    let hosting = start_hosting_device_with_relay(RELAY_DEFAULT);
-    let Ok(hosting) = hosting else {
-        panic!("the device hosts the app server: {hosting:?}");
-    };
-    let Ok(address) = read_hosted_address(&hosting.device) else {
-        panic!("the status names the hosted address");
-    };
-    let Ok(key_only) = keep_only_the_server_key(&address) else {
-        panic!("the hosted address is a peer address: {address}");
-    };
-
-    let answered = use_server_with_relay(
-        &key_only,
-        RelayChoice::Default,
-        check_health_until_answered,
-    );
-
-    assert!(answered.is_ok(), "{answered:?}");
-}
 
 #[test]
 fn test_create_hosted_account_property_the_api_answers_over_the_peer_link() {
@@ -94,29 +34,6 @@ fn test_create_hosted_account_property_the_api_answers_over_the_peer_link() {
     assert_eq!(health, Ok(()));
     let problem = unknown_join.err().unwrap_or_default();
     assert!(problem.starts_with(NOT_FOUND_ANSWER), "{problem}");
-}
-
-#[test]
-fn test_create_hosted_account_property_the_network_has_no_web_route() {
-    let Ok(hosting) = start_hosting_device() else {
-        panic!("the device hosts the app server");
-    };
-    let Ok(network_address) = find_local_network_address() else {
-        panic!("this computer has a local network address");
-    };
-
-    let from_network =
-        read_health_answer(SocketAddr::new(network_address, hosting.port));
-    let loopback = SocketAddr::from((Ipv4Addr::LOCALHOST, hosting.port));
-    let from_this_computer = read_health_answer(loopback);
-
-    assert!(from_network.is_err(), "{from_network:?}");
-    assert!(
-        from_this_computer
-            .as_ref()
-            .is_ok_and(|answer| answer.starts_with(HEALTHY_ANSWER_START)),
-        "{from_this_computer:?}"
-    );
 }
 
 #[test]

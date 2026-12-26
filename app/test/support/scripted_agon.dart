@@ -2,10 +2,10 @@ import 'dart:convert';
 
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
 import 'package:agent_orchestration/data/app_dependencies.dart';
-import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/agon_action.dart';
 
 import 'app_harness.dart';
+import 'fakes.dart';
 
 const String finishedAgonAnswer = 'All done.';
 

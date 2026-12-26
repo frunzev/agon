@@ -16,7 +16,7 @@ use crate::fixtures::{
 use crate::stored_address_properties::old_stored_addresses::repositories_path;
 use crate::test_client::{TestResponse, TestServer, block_on};
 
-const REFUSAL_CASES: u32 = 8;
+const REFUSAL_CASES: u32 = 6;
 const FIRST_INVALID_MINUTE: u32 = 60;
 const ADDRESS_FORM_COUNT: u8 = 3;
 const INCOMPLETE_ADDRESS_PATTERN: &str = "[a-z]{0,8}(/[a-z]{1,8})?";

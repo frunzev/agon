@@ -4,10 +4,10 @@ import 'package:agent_orchestration/bridge/codecs/change_values.dart' as node;
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/library.dart';
 import 'package:agent_orchestration/data/models/project.dart';
-import 'package:agent_orchestration/data/models/scope.dart';
 import 'package:agent_orchestration/data/models/workspace.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/rules/everywhere_scope.dart';
 import '../../support/random_inputs.dart';
 import 'support/held_reply_race.dart';
 import 'support/simulated_catalog_node.dart';
@@ -137,7 +137,7 @@ void main() {
           RuleDraft(
             title: 'Rule $i',
             details: 'Details $i',
-            scope: const Scope.everywhere(),
+            scope: everywhereScope,
           ),
         ),
         fetchedArea: node.ChangeArea.rules,
@@ -169,7 +169,7 @@ void main() {
             name: 'skill-$i',
             summary: 'Summary $i',
             instructions: 'Instructions $i',
-            scope: const Scope.everywhere(),
+            scope: everywhereScope,
             usage: SkillUsage.automatic,
             improvement: SkillImprovement.never,
           ),

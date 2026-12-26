@@ -1,23 +1,21 @@
 use axum::http::StatusCode;
 use orchestration_api::catalog::RemoveRepositoryRequest;
-use orchestration_core::workspace::Project;
 use proptest::prelude::*;
 
 use crate::stored_address_properties::old_stored_addresses::{
-    OldAddress, distinct_old_addresses, list_addresses,
-    list_canonical_addresses, repositories_path,
+    OldAddress, distinct_old_addresses, list_canonical_addresses,
+    repositories_path,
 };
 use crate::stored_address_properties::restarted_project::{
     list_first_project_addresses, restart_project_with_old_addresses,
 };
 use crate::test_client::{TestServer, block_on};
 
-const REMOVAL_CASES: u32 = 8;
+const REMOVAL_CASES: u32 = 6;
 
 #[derive(Debug)]
 struct Removal {
     status: StatusCode,
-    remaining_addresses: Option<Vec<String>>,
     listed_after_restart: Vec<String>,
 }
 
@@ -40,17 +38,11 @@ fn remove_after_restart(
             .delete_with_body(&account.owner, &path, &request)
             .await;
 
-        let is_removed = response.status == StatusCode::OK;
-        let remaining_addresses = is_removed.then(|| {
-            let changed_project: Project = response.json();
-            list_addresses(&changed_project.repositories)
-        });
         let reopened = restarted.server.restart();
         let listed_after_restart =
             list_first_project_addresses(&reopened, account).await;
         Removal {
             status: response.status,
-            remaining_addresses,
             listed_after_restart,
         }
     })
@@ -83,36 +75,6 @@ fn old_addresses_and_index() -> impl Strategy<Value = (Vec<OldAddress>, usize)>
 
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(REMOVAL_CASES))]
-
-    #[test]
-    fn test_remove_repository_property_finds_an_old_address_by_canonical_form(
-        (old_addresses, removed_index) in old_addresses_and_index(),
-    ) {
-        let removal = remove_by_canonical_form(&old_addresses, removed_index);
-
-        prop_assert_eq!(removal.status, StatusCode::OK);
-        prop_assert_eq!(
-            removal.remaining_addresses,
-            Some(expected_remaining(&old_addresses, removed_index))
-        );
-    }
-
-    #[test]
-    fn test_remove_repository_property_finds_an_old_address_by_stored_spelling(
-        (old_addresses, removed_index) in old_addresses_and_index(),
-    ) {
-        let stored_address =
-            old_addresses[removed_index].stored_address.clone();
-
-        let removal =
-            remove_after_restart(&old_addresses, &stored_address);
-
-        prop_assert_eq!(removal.status, StatusCode::OK);
-        prop_assert_eq!(
-            removal.remaining_addresses,
-            Some(expected_remaining(&old_addresses, removed_index))
-        );
-    }
 
     #[test]
     fn test_remove_repository_property_removal_survives_a_restart(

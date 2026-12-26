@@ -1,12 +1,10 @@
+import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/app.dart';
 import 'package:agent_orchestration/background/runner_presence.dart';
 import 'package:agent_orchestration/background/system_notifications.dart';
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/appearance_setting.dart';
 import 'package:agent_orchestration/data/clock.dart';
-import 'package:agent_orchestration/data/fakes.dart';
-import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
-import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/conversation.dart';
 import 'package:agent_orchestration/data/models/run.dart';
@@ -34,11 +32,15 @@ import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_notice_card.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/theme/layout_density.dart';
-import 'package:agent_orchestration/windows/run_window_opener.dart';
 import 'package:agent_orchestration/widgets/app_icon_button.dart';
+import 'package:agent_orchestration/windows/run_window_opener.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'fixed_clock.dart';
+import 'fakes.dart';
+import 'gallery/gallery_identifiers.dart';
+import 'gallery/gallery_moments.dart';
 import 'widget_harness.dart';
 
 const Size phoneSize = Size(phoneWidth, phoneHeight);
@@ -68,7 +70,7 @@ ChatRepository _chooseChatRepository({
     return base.chatRepository;
   }
   return FakeChatRepository(
-    conversations: const <Conversation>[],
+    conversations: const <RunId, Conversation>{},
     taskRepository: taskRepository,
     clock: base.clock,
   );
@@ -154,14 +156,17 @@ AppDependencies buildDependenciesWithoutTasks() {
   );
 }
 
-AppDependencies buildDependenciesWithConversation(Conversation conversation) {
+AppDependencies buildDependenciesWithConversation(
+  Conversation conversation, {
+  required RunId runId,
+}) {
   final AppDependencies base = buildGalleryDependencies();
   final Clock clock = FixedClock(galleryNow);
 
   return replaceRepositories(
     base,
     chatRepository: FakeChatRepository(
-      conversations: <Conversation>[conversation],
+      conversations: <RunId, Conversation>{runId: conversation},
       taskRepository: base.taskRepository,
       clock: clock,
     ),

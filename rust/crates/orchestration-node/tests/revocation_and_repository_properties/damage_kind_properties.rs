@@ -14,7 +14,7 @@ use crate::revocation_and_repository_properties::damaged_hosting_steps::{
 };
 use crate::support::test_device::fail;
 
-const DAMAGE_CASES: u32 = 4;
+const DAMAGE_CASES: u32 = 2;
 const FAILED_PREFIX: &str = "the app server on this device failed: ";
 const DAMAGED_TEXT: &str = "damaged";
 const SERVER_FILE_NAMES: [&str; 2] = [SERVER_KEY_FILE_NAME, STATE_FILE_NAME];

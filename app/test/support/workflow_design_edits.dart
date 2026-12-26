@@ -2,7 +2,6 @@ import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
-import 'package:flutter/foundation.dart';
 
 import 'changed_workflows.dart';
 
@@ -108,25 +107,4 @@ Workflow addAgent(Workflow workflow, WorkflowAgent agent) {
     agents: <WorkflowAgent>[...workflow.agents, agent],
     connections: workflow.connections,
   );
-}
-
-Workflow replaceAgent(Workflow workflow, WorkflowAgent replacement) {
-  workflow.findAgent(replacement.id);
-
-  final List<WorkflowAgent> agents = <WorkflowAgent>[];
-  for (final WorkflowAgent agent in workflow.agents) {
-    if (agent.id == replacement.id) {
-      agents.add(replacement);
-    } else {
-      agents.add(agent);
-    }
-  }
-
-  return workflow.withGraph(agents: agents, connections: workflow.connections);
-}
-
-bool hasSameDesign(Workflow first, Workflow second) {
-  return first.name == second.name &&
-      listEquals(first.agents, second.agents) &&
-      listEquals(first.connections, second.connections);
 }

@@ -13,7 +13,7 @@ use crate::support::runner_access::test_runtime;
 use crate::support::test_device::fail;
 use crate::support::test_server::TestServer;
 
-const ROUTE_CASES: u32 = 8;
+const ROUTE_CASES: u32 = 2;
 const UNUSABLE_RELAY_PATTERN: &str = "[a-z]{1,8} [a-z]{1,8}";
 
 proptest! {

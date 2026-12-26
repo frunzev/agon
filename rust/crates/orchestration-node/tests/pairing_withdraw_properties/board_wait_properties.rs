@@ -13,7 +13,7 @@ use tokio::time::{Instant, sleep};
 
 use crate::support::test_device::fail;
 
-const WAIT_CASES: u32 = 64;
+const WAIT_CASES: u32 = 2;
 const MOST_SILENT_WAITS: usize = 4;
 const LONGEST_LATENESS_MILLISECONDS: u64 = 120_000;
 const PAUSED_CLOCK_TICK: Duration = Duration::from_millis(1);

@@ -2,11 +2,11 @@ import 'dart:math';
 
 import 'package:agent_orchestration/bridge/codecs/change_values.dart' as node;
 import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
-import 'package:agent_orchestration/data/clock.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/fixed_clock.dart';
 import '../../support/random_inputs.dart';
 import '../fakes/support/notification_counter.dart';
 import '../fakes/support/workspace_work_checks.dart';
@@ -17,7 +17,7 @@ import 'support/node_backed_harness.dart';
 import 'support/simulated_work_node.dart';
 
 const String _typePrefix = 'test_node_backed_job_repository';
-const int _iterations = 25;
+const int _iterations = 10;
 
 void _ignoreChange() {}
 

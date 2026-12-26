@@ -15,16 +15,6 @@ final class Workspace {
   final String appServerAddress;
   final List<String> protectedFiles;
   final ApprovalPolicy approvalPolicy;
-
-  Workspace withApprovalPolicy(ApprovalPolicy nextApprovalPolicy) {
-    return Workspace(
-      id: id,
-      name: name,
-      appServerAddress: appServerAddress,
-      protectedFiles: protectedFiles,
-      approvalPolicy: nextApprovalPolicy,
-    );
-  }
 }
 
 enum AppServerState { online, unreachable }

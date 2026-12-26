@@ -2,9 +2,9 @@ import 'dart:math';
 
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/library.dart';
-import 'package:agent_orchestration/data/models/scope.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'rules/everywhere_scope.dart';
 import 'people_facing_refusal_matchers.dart';
 import 'random_inputs.dart';
 import 'rule_title_white_space_table.dart';
@@ -19,7 +19,7 @@ RuleDraft randomExoticRuleDraft(
   return RuleDraft(
     title: table.randomExoticTitle(random),
     details: table.randomExoticTitle(random),
-    scope: const Scope.everywhere(),
+    scope: everywhereScope,
   );
 }
 
@@ -58,7 +58,7 @@ Future<void> checkRefusesSharedBlankTitles({
     final RuleDraft draft = RuleDraft(
       title: sharedCase.title,
       details: sharedCase.details,
-      scope: const Scope.everywhere(),
+      scope: everywhereScope,
     );
     final String reason = sharedCase.title.runes.toString();
 

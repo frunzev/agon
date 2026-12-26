@@ -1,7 +1,6 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/data/app_dependencies.dart';
-import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/agent_catalog.dart';
 import 'package:agent_orchestration/data/models/agent_choice.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
@@ -11,6 +10,7 @@ import 'package:agent_orchestration/screens/workflows/workflow_step_panel.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/fakes.dart';
 import '../../support/form_field_menus.dart';
 import '../../support/random_branching_workflows.dart';
 import '../../support/random_inputs.dart';

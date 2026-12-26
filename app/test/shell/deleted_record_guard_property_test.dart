@@ -1,7 +1,6 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/data/app_dependencies.dart';
-import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/library.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
@@ -11,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../screens/support/random_page_windows.dart';
 import '../support/app_harness.dart';
+import '../support/fakes.dart';
 import '../support/random_inputs.dart';
 import '../support/route_stacks.dart';
 import 'record_deletion_cases.dart';

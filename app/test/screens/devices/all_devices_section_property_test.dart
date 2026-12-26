@@ -1,7 +1,6 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/data/app_dependencies.dart';
-import 'package:agent_orchestration/data/gallery/gallery_workspaces.dart';
 import 'package:agent_orchestration/data/models/app_server_group.dart';
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
@@ -11,6 +10,7 @@ import 'package:agent_orchestration/presentation/device_text.dart';
 import 'package:agent_orchestration/screens/devices/change_device_role_dialog.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/gallery/gallery_workspaces.dart';
 import '../../support/random_inputs.dart';
 import 'support/random_devices_checks.dart';
 import 'support/random_devices_page.dart';

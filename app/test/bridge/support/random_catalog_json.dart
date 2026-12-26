@@ -162,7 +162,6 @@ Map<String, Object?> randomSkillChangeJson(Random random) {
   return <String, Object?>{
     'origin': randomSkillChangeOriginJson(random),
     'saved_at': randomMomentText(random),
-    'replaced_instructions': randomText(random),
   };
 }
 

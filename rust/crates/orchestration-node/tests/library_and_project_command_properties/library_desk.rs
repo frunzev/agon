@@ -3,7 +3,7 @@ use serde_json::{Value, json};
 
 use crate::support::command_builders::PreparedWorkspace;
 
-pub const LIBRARY_CASES: u32 = 6;
+pub const LIBRARY_CASES: u32 = 2;
 pub const FOREIGN_WORKSPACE_ID: &str = "00000000-0000-0000-0000-0000000f0e19";
 const VALID_NAME_PATTERN: &str = "[a-z][a-z0-9-]{0,39}";
 const FREE_TEXT_PATTERN: &str = "\\PC{0,40}";

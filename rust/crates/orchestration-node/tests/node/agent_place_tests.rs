@@ -14,7 +14,7 @@ use crate::support::waiting::wait_for;
 
 const HEARTBEAT_LIMIT: Duration = Duration::from_secs(20);
 const LONGER_THAN_A_CLAIM_INTERVAL: Duration = Duration::from_secs(7);
-const PARSING_CASES: u32 = 24;
+const PARSING_CASES: u32 = 1;
 const NOT_A_RUNNER: &str = "this device cannot run tasks";
 const NO_OFFERS: &str = "a runner offers at least one place for agents to run";
 const STOPPED_PROBLEM: &str =

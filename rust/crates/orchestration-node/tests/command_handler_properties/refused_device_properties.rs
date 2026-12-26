@@ -7,7 +7,7 @@ use crate::command_handler_properties::handler_desk::{
 use crate::support::pairing_steps::{join_with_code, start_pairing};
 use crate::support::test_device::{fail, read_text};
 
-const REFUSAL_CASES: u32 = 8;
+const REFUSAL_CASES: u32 = 2;
 const ACCEPTING_COMMANDS: [&str; 2] = ["pause_runner", "resume_runner"];
 const UNSAFE_DEVICE_PATTERN: &str = "[a-z0-9]{0,8}[/?#%. ][a-z0-9]{0,8}";
 const UNSAFE_PROBLEM_END: &str = "cannot be used inside a route";

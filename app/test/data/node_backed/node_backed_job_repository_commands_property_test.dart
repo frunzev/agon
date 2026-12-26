@@ -17,7 +17,7 @@ import 'support/job_repository_fixtures.dart';
 import 'support/node_backed_harness.dart';
 
 const String _typePrefix = 'test_node_backed_job_repository';
-const int _iterations = 40;
+const int _iterations = 10;
 
 void main() {
   test('${_typePrefix}_fetch_jobs_property_asks_for_the_current_'

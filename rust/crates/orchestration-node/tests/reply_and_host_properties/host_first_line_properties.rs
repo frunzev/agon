@@ -16,7 +16,7 @@ use crate::support::test_device::{fail, is_defined_reply};
 const MISSING_CONFIGURATION: &str =
     "the first input line must be the node configuration";
 const FAILURE_EXIT_CODE: i32 = 1;
-const HOST_CASES: u32 = 6;
+const HOST_CASES: u32 = 2;
 const LATER_COMMAND_LIMIT: usize = 3;
 const ERROR_FIELD: &str = "error";
 const DATA_DIRECTORY_FIELD: &str = "data_directory";

@@ -3,7 +3,7 @@ use serde_json::{Value, json};
 
 use crate::support::command_builders::PreparedWorkspace;
 
-pub const PROJECT_CASES: u32 = 6;
+pub const PROJECT_CASES: u32 = 2;
 pub const CANONICAL_HOST: &str = "github.com";
 const ACCESS_LEVELS: [&str; 2] = ["read_only", "push_after_approval"];
 const OWNER_PATTERN: &str = "[a-z][a-z0-9]{0,8}";

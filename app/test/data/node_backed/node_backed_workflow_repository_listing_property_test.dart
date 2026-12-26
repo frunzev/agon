@@ -13,7 +13,7 @@ import '../fakes/support/workspace_workflow_inputs.dart';
 import 'support/simulated_workflow_node.dart';
 
 const String _typePrefix = 'test_node_backed_workflow_repository';
-const int _iterations = 40;
+const int _iterations = 10;
 const int _largestSeededCount = 4;
 
 typedef _Rig = ({

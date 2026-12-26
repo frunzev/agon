@@ -1,16 +1,17 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/data/clock.dart';
-import 'package:agent_orchestration/data/gallery/gallery_pairing.dart';
 import 'package:agent_orchestration/data/models/pairing.dart';
 import 'package:agent_orchestration/data/repository/pairing_lookups.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/fixed_clock.dart';
+import '../../support/gallery/gallery_pairing.dart';
 import '../../support/random_inputs.dart';
 
 const int _largestOffsetSeconds = 600;
 
-final class _ShownPairing with PairingLookups {
+final class _ShownPairing extends Fake with PairingLookups {
   _ShownPairing({
     required this.pairingClock,
     required this.shownSession,

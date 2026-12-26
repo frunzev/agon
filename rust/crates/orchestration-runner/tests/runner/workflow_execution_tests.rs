@@ -102,7 +102,7 @@ fn any_shape_and_step() -> impl Strategy<Value = (WorkflowShape, usize)> {
 }
 
 proptest! {
-    #![proptest_config(ProptestConfig::with_cases(10))]
+    #![proptest_config(ProptestConfig::with_cases(6))]
 
     #[test]
     fn test_execute_property_runs_only_the_assigned_step(

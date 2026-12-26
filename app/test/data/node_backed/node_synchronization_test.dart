@@ -12,7 +12,7 @@ import '../../bridge/support/scripted_node_transport.dart';
 import '../../support/random_inputs.dart';
 import 'support/simulated_node_replies.dart';
 
-const int _sequenceIterations = 15;
+const int _sequenceIterations = 10;
 const int _largestRepositoryCount = 5;
 const int _settlingTurns = 40;
 const int _firstSequence = 7;

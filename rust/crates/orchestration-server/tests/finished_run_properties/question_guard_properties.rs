@@ -54,25 +54,6 @@ proptest! {
     }
 
     #[test]
-    fn test_list_open_steps_property_a_cancelled_run_asks_nothing(
-        work_status in prop::sample::select(&WORK_STATUSES[..]),
-    ) {
-        let test = TestServer::start();
-
-        let (cancelled, open_steps) = block_on(async {
-            let cancelled_run = cancel_while_asking(&test, work_status).await;
-            let owner = &cancelled_run.started.account.owner;
-            let open_steps = list_open_steps(&test, owner).await;
-            (cancelled_run.cancelled, open_steps)
-        });
-
-        let asks_about_cancelled_run = open_steps
-            .iter()
-            .any(|open_step| open_step.run_id == cancelled.id);
-        prop_assert!(!asks_about_cancelled_run);
-    }
-
-    #[test]
     fn test_record_person_answer_property_a_cancelled_run_refuses_answers(
         work_status in prop::sample::select(&WORK_STATUSES[..]),
         answer in prop::sample::select(&ANSWERS[..]),

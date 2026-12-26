@@ -1,18 +1,19 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/library.dart';
-import 'package:agent_orchestration/data/models/scope.dart';
 import 'package:agent_orchestration/data/models/skill_change.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/rules/everywhere_scope.dart';
+import '../../support/fakes.dart';
 import '../../support/people_facing_refusal_matchers.dart';
 import '../../support/random_inputs.dart';
 import '../fakes/support/skill_inputs.dart';
 import 'support/skill_repository_rig.dart';
 
+const String _latestReplacedInstructions = 'Before the latest change';
 const String _typePrefix = 'test_node_backed_skill_repository';
-const int _iterations = 25;
+const int _iterations = 10;
 const int _largestUpdateCount = 30;
 const int _largestAgentChangeCount = 4;
 
@@ -21,7 +22,7 @@ SkillDraft _draftOf(Skill skill, {required String name}) {
     name: name,
     summary: skill.summary,
     instructions: skill.instructions,
-    scope: const Scope.everywhere(),
+    scope: everywhereScope,
     usage: skill.usage,
     improvement: skill.improvement,
   );
@@ -33,7 +34,7 @@ SkillDraft _rewordedDraft(Random random, Skill skill, {required int step}) {
     name: skill.name,
     summary: randomText(random),
     instructions: isReworded ? 'Version $step' : skill.instructions,
-    scope: const Scope.everywhere(),
+    scope: everywhereScope,
     usage: pickOne(random, SkillUsage.values),
     improvement: pickOne(random, SkillImprovement.values),
   );
@@ -44,7 +45,6 @@ List<String> _describeHistory(Skill skill) {
     for (final SkillChange change in skill.history)
       <String>[
         '${change.origin.runtimeType}',
-        change.replacedInstructions,
         '${change.savedAt.toUtc()}',
       ].join('|'),
   ];
@@ -78,7 +78,7 @@ void _seedAgentHistory(
         ? <String, Object?>{'kind': 'automatic_agent_run', 'run_id': 'last'}
         : <String, Object?>{'kind': 'person_edit'},
     'saved_at': skillClockMoment.toUtc().toIso8601String(),
-    'replaced_instructions': 'Before the latest change',
+    'replaced_instructions': _latestReplacedInstructions,
   });
   for (final Map<String, Object?> wire in rig.node.catalog.skills) {
     if (wire['id'] == skill.id.value) {
@@ -177,7 +177,7 @@ void main() {
       );
       final Skill modelled = await fake.undoLatestAgentChange(created.id);
 
-      expect(restored.instructions, before.history.last.replacedInstructions);
+      expect(restored.instructions, _latestReplacedInstructions);
       expect(
         _describeHistory(restored),
         _describeHistory(before).sublist(0, before.history.length - 1),

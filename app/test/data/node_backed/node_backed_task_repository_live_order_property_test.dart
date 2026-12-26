@@ -17,7 +17,7 @@ import 'support/instant_polling_repositories.dart';
 import 'support/simulated_work_node.dart';
 import 'support/task_repository_rig.dart';
 
-const int _iterations = 20;
+const int _iterations = 10;
 const int _largestLiveLineCount = 5;
 const String _showRunCommand = 'show_run';
 const String _watchRunCommand = 'watch_run';

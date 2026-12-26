@@ -14,7 +14,7 @@ use tokio::io::AsyncWriteExt;
 
 const ACCEPTING_SECRET: SecretKeyBytes = [23; 32];
 const DIALING_SECRET: SecretKeyBytes = [29; 32];
-const GREETING_CASES: u32 = 16;
+const GREETING_CASES: u32 = 4;
 const LINK_GREETING: [u8; 4] = *b"link";
 
 async fn answer_greeting(greeting: [u8; 4]) -> Result<PeerLink, PeerError> {

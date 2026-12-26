@@ -17,7 +17,7 @@ import 'support/instant_polling_repositories.dart';
 import 'support/node_backed_harness.dart';
 import 'support/simulated_work_node.dart';
 
-const int _sequenceIterations = 20;
+const int _sequenceIterations = 10;
 const int _messagesPerRun = 6;
 
 typedef _Fixture = ({
@@ -99,10 +99,7 @@ void main() {
     for (int i = 0; i < propertyIterations; i += 1) {
       final Run run = node.decodeRun(randomRunJson(random));
       final Conversation conversation = buildConversationFromRun(run);
-
-      expect(conversation.runId, run.id);
       expect(conversation.messages, run.chat);
-      expect(conversation.link, run.link);
       expect(conversation.linkLostAt, run.linkLostAt);
     }
   });

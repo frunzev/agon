@@ -1,10 +1,5 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/data/gallery/gallery_devices.dart';
-import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
-import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
-import 'package:agent_orchestration/data/gallery/gallery_workflows.dart';
-import 'package:agent_orchestration/data/gallery/gallery_workspaces.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/scope.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
@@ -15,6 +10,11 @@ import 'package:agent_orchestration/widgets/lists/row_lead.dart';
 import 'package:agent_orchestration/widgets/status_label.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/gallery/gallery_devices.dart';
+import '../../support/gallery/gallery_identifiers.dart';
+import '../../support/gallery/gallery_moments.dart';
+import '../../support/gallery/gallery_workflows.dart';
+import '../../support/gallery/gallery_workspaces.dart';
 import '../../support/random_inputs.dart';
 import '../../support/random_workflows.dart';
 

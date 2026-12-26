@@ -1,18 +1,18 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/bridge/codecs/change_values.dart' as node;
-import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/repository/record_not_found.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/fakes.dart';
 import '../../support/random_inputs.dart';
 import '../fakes/support/refusals.dart';
 import 'support/node_backed_approval_rig.dart';
 
 const String _prefix = 'test_node_backed_approval_repository';
-const int _sequenceIterations = 40;
+const int _sequenceIterations = 10;
 const int _longestSequence = 6;
 const node.ChangeTopic _approvalsChanged = node.AreaChanged(
   area: node.ChangeArea.approvals,

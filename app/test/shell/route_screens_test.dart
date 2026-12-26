@@ -1,8 +1,4 @@
 import 'package:agent_orchestration/data/app_dependencies.dart';
-import 'package:agent_orchestration/data/fakes.dart';
-import 'package:agent_orchestration/data/gallery/gallery_files.dart';
-import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
-import 'package:agent_orchestration/data/gallery/gallery_pairing.dart';
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/repository_files.dart';
@@ -12,6 +8,11 @@ import 'package:agent_orchestration/shell/app_section.dart';
 import 'package:agent_orchestration/shell/route_screens.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../support/fakes.dart';
+import '../support/gallery/gallery_files.dart';
+import '../support/gallery/gallery_identifiers.dart';
+import '../support/gallery/gallery_pairing.dart';
 
 const ProjectFilesRoute _galleryFilesRoute = ProjectFilesRoute(
   projectId: GalleryProjectIds.acmeApp,

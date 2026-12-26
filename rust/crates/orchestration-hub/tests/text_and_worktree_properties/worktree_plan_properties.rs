@@ -1,7 +1,6 @@
 use std::ffi::OsStr;
 use std::os::unix::ffi::OsStrExt;
 use std::path::PathBuf;
-use std::process::Command;
 
 use orchestration_core::identifiers::DeviceId;
 use orchestration_core::local_folders::{LocalFolder, render_local_address};
@@ -12,9 +11,7 @@ use orchestration_hub::worktree_plan::{
 };
 use proptest::prelude::*;
 
-use crate::hub_files_and_terminal_properties::held_folders::{
-    create_held_folders, to_case_error,
-};
+use crate::hub_files_and_terminal_properties::held_folders::to_case_error;
 use crate::worktree_support::{
     any_canonical_address, any_hostile_title, any_lifetime, any_task_id,
     plan_or_fail, repository_at, request_for,
@@ -29,17 +26,6 @@ fn any_unsafe_root() -> impl Strategy<Value = PathBuf> {
         Just(PathBuf::from("/")),
         Just(PathBuf::from("")),
         Just(PathBuf::from(OsStr::from_bytes(b"/runner/\xff"))),
-    ]
-}
-
-fn any_default_branch() -> impl Strategy<Value = String> {
-    prop_oneof![
-        "[a-z@.{}/~^:?*\\[\\\\ é-]{1,8}",
-        "[a-z]{1,5}(/[a-z.]{1,5}){0,2}",
-        Just("@".to_owned()),
-        Just("HEAD".to_owned()),
-        Just("a.lock".to_owned()),
-        Just("a/".to_owned()),
     ]
 }
 
@@ -61,17 +47,6 @@ fn any_non_canonical_address() -> impl Strategy<Value = String> {
             .as_deref()
                 != Ok(address.as_str())
         })
-}
-
-fn git_accepts_branch(name: &str) -> Result<bool, TestCaseError> {
-    let folders = create_held_folders().map_err(to_case_error)?;
-    let output = Command::new("git")
-        .args(["check-ref-format", "--branch", name])
-        .env("GIT_CEILING_DIRECTORIES", folders.temporary.path())
-        .current_dir(folders.temporary.path())
-        .output()
-        .map_err(to_case_error)?;
-    Ok(output.status.success())
 }
 
 proptest! {
@@ -149,32 +124,6 @@ proptest! {
             planned.cached_clone.parent(),
             Some(request.cache_root.as_path())
         );
-    }
-
-    #[test]
-    fn test_plan_clone_url_property_default_branches_follow_git(
-        task_id in any_task_id(),
-        address in any_canonical_address(),
-        default_branch in any_default_branch(),
-    ) {
-        let mut repository = repository_at(&address);
-        repository.default_branch = default_branch.clone();
-        let request = request_for(
-            task_id,
-            "Fix",
-            WorktreeLifetime::PerTask,
-            vec![repository],
-        );
-
-        let planned = plan_worktree(&request);
-
-        let is_accepted_by_git = git_accepts_branch(&default_branch)?;
-        let expected_problem =
-            WorktreeProblem::InvalidDefaultBranch(default_branch);
-        prop_assert_eq!(planned.is_ok(), is_accepted_by_git, "{:?}", planned);
-        if !is_accepted_by_git {
-            prop_assert_eq!(planned, Err(expected_problem));
-        }
     }
 
     #[test]

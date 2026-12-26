@@ -1,7 +1,5 @@
 import 'package:agent_orchestration/agon/agon_item.dart';
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
-import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
-import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/diff_line.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
@@ -18,6 +16,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../support/agon_item_arguments.dart';
 import '../support/app_harness.dart';
+import '../support/gallery/gallery_identifiers.dart';
+import '../support/gallery/gallery_moments.dart';
 import '../support/list_harness.dart';
 import 'gherkin/feature_model.dart';
 import 'gherkin/step_pattern.dart';

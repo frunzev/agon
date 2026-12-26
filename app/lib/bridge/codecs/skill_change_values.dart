@@ -29,10 +29,5 @@ SkillChange decodeSkillChange(Object? json) {
   return SkillChange(
     origin: readField(fields, 'origin', decodeSkillChangeOrigin),
     savedAt: readField(fields, 'saved_at', decodeMoment),
-    replacedInstructions: readField(
-      fields,
-      'replaced_instructions',
-      decodeText,
-    ),
   );
 }

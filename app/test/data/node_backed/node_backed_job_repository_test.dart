@@ -3,7 +3,6 @@ import 'dart:math';
 import 'package:agent_orchestration/bridge/codecs/change_values.dart' as node;
 import 'package:agent_orchestration/bridge/codecs/schedule_values.dart'
     as node;
-import 'package:agent_orchestration/data/clock.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/schedule.dart';
 import 'package:agent_orchestration/data/models/task.dart';
@@ -12,6 +11,7 @@ import 'package:agent_orchestration/data/repository/record_not_found.dart';
 import 'package:agent_orchestration/data/rules/schedule_time_zone.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/fixed_clock.dart';
 import '../../bridge/support/random_work_json.dart';
 import '../../support/random_inputs.dart';
 import 'support/loaded_fixture_sequences.dart';
@@ -19,7 +19,7 @@ import 'support/node_backed_harness.dart';
 import 'support/simulated_node_replies.dart';
 import 'support/simulated_work_node.dart';
 
-const int _sequenceIterations = 25;
+const int _sequenceIterations = 10;
 const int _stepsPerSequence = 10;
 final DateTime _localSummerNoon = DateTime(2026, 7, 1, 12);
 

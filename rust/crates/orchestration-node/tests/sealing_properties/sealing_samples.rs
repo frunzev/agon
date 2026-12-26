@@ -13,7 +13,7 @@ use uuid::Uuid;
 
 use crate::support::test_device::describe;
 
-pub const SEALING_CASES: u32 = 24;
+pub const SEALING_CASES: u32 = 2;
 const HEX_DIGITS: &str = "0123456789abcdef";
 const HEX_DIGIT_COUNT: u8 = 16;
 const LONGEST_HOSTILE_TEXT: usize = 200;

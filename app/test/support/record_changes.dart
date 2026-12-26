@@ -1,0 +1,140 @@
+import 'package:agent_orchestration/data/models/approval.dart';
+import 'package:agent_orchestration/data/models/conversation.dart';
+import 'package:agent_orchestration/data/models/device.dart';
+import 'package:agent_orchestration/data/models/identifiers.dart';
+import 'package:agent_orchestration/data/models/run.dart';
+import 'package:agent_orchestration/data/models/runner.dart';
+import 'package:agent_orchestration/data/models/task.dart';
+import 'package:agent_orchestration/data/models/workspace.dart';
+
+extension ApprovalRequestChanges on ApprovalRequest {
+  ApprovalRequest withDecision(SignedDecision signedDecision) {
+    return ApprovalRequest(
+      id: id,
+      runId: runId,
+      action: action,
+      requestedBy: requestedBy,
+      requestedAt: requestedAt,
+      decision: signedDecision,
+    );
+  }
+}
+
+extension ConversationChanges on Conversation {
+  Conversation withMessages(List<ChatMessage> nextMessages) {
+    return Conversation(
+      messages: nextMessages,
+      linkLostAt: linkLostAt,
+      agentActivity: agentActivity,
+    );
+  }
+}
+
+extension DeviceChanges on Device {
+  Device withWorkspaces(List<WorkspaceId> nextWorkspaces) {
+    return Device(
+      id: id,
+      name: name,
+      role: role,
+      kind: kind,
+      keyKind: keyKind,
+      signingPublicKey: signingPublicKey,
+      sealingPublicKey: sealingPublicKey,
+      workspaces: nextWorkspaces,
+      pairedAt: pairedAt,
+      approvedBy: approvedBy,
+      lastSeen: lastSeen,
+      revoked: revoked,
+    );
+  }
+
+  Device withRole(DeviceRole nextRole) {
+    return Device(
+      id: id,
+      name: name,
+      role: nextRole,
+      kind: kind,
+      keyKind: keyKind,
+      signingPublicKey: signingPublicKey,
+      sealingPublicKey: sealingPublicKey,
+      workspaces: workspaces,
+      pairedAt: pairedAt,
+      approvedBy: approvedBy,
+      lastSeen: lastSeen,
+      revoked: revoked,
+    );
+  }
+
+  Device asRevoked() {
+    return Device(
+      id: id,
+      name: name,
+      role: role,
+      kind: kind,
+      keyKind: keyKind,
+      signingPublicKey: signingPublicKey,
+      sealingPublicKey: sealingPublicKey,
+      workspaces: workspaces,
+      pairedAt: pairedAt,
+      approvedBy: approvedBy,
+      lastSeen: lastSeen,
+      revoked: true,
+    );
+  }
+}
+
+extension RunnerChanges on Runner {
+  Runner asPaused() {
+    return Runner(
+      deviceId: deviceId,
+      labels: labels,
+      slotsTotal: slotsTotal,
+      slotsBusy: slotsBusy,
+      link: link,
+      online: online,
+      acceptingNewRuns: false,
+      offers: offers,
+      allowedHosts: allowedHosts,
+      agents: agents,
+    );
+  }
+
+  Runner asAcceptingNewRuns() {
+    return Runner(
+      deviceId: deviceId,
+      labels: labels,
+      slotsTotal: slotsTotal,
+      slotsBusy: slotsBusy,
+      link: link,
+      online: online,
+      acceptingNewRuns: true,
+      offers: offers,
+      allowedHosts: allowedHosts,
+      agents: agents,
+    );
+  }
+}
+
+extension TaskChanges on Task {
+  Task withStatus(TaskStatus nextStatus) {
+    return Task.fromDraft(
+      id: id,
+      draft: toDraft(),
+      schedule: schedule,
+      status: nextStatus,
+      createdAt: createdAt,
+    );
+  }
+}
+
+extension WorkspaceChanges on Workspace {
+  Workspace withApprovalPolicy(ApprovalPolicy nextApprovalPolicy) {
+    return Workspace(
+      id: id,
+      name: name,
+      appServerAddress: appServerAddress,
+      protectedFiles: protectedFiles,
+      approvalPolicy: nextApprovalPolicy,
+    );
+  }
+}

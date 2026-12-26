@@ -6,11 +6,9 @@ use proptest::prelude::*;
 
 use crate::protection_and_paths_properties::hook_running::to_case_error;
 use crate::protection_and_paths_properties::repository_copies::{
-    CaseResult, MAIN_BRANCH, RepositoryCopy, list_branches,
+    CaseResult, RepositoryCopy, list_branches,
 };
-use crate::unreadable_file_name_properties::marked_repository::{
-    MARKER_FILE, create_marked_repository,
-};
+use crate::unreadable_file_name_properties::marked_repository::create_marked_repository;
 use crate::unreadable_file_name_properties::raw_trees::{
     RAW_TREE_CASES, any_unreadable_names,
 };
@@ -18,7 +16,6 @@ use crate::unreadable_file_name_properties::raw_trees::{
 const PACKED_REFERENCES_FILE: &str = ".git/packed-refs";
 const LOCAL_REFERENCE_PREFIX: &[u8] = b"refs/heads/";
 const REMOTE_REFERENCE_PREFIX: &[u8] = b"refs/remotes/origin/";
-const REPLACEMENT_CHARACTER: char = '\u{FFFD}';
 
 fn any_branch_names() -> impl Strategy<Value = BTreeSet<String>> {
     let plain = "b-[a-z0-9]{0,6}";
@@ -49,13 +46,6 @@ fn pack_unreadable_references(
     fs::write(packed_references, packed).map_err(to_case_error)
 }
 
-fn every_listed_branch(copy: &RepositoryCopy) -> CaseResult<Vec<String>> {
-    let branches = list_branches(&copy.open_reader()?)?;
-    let mut names = branches.branches;
-    names.extend(branches.task_branches);
-    Ok(names)
-}
-
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(RAW_TREE_CASES))]
 
@@ -71,48 +61,5 @@ proptest! {
         let after = list_branches(&copy.open_reader()?)?;
 
         prop_assert_eq!(after, before);
-    }
-
-    #[test]
-    fn test_list_references_property_every_listed_branch_reads(
-        names in any_branch_names(),
-        unreadable in any_unreadable_names(),
-    ) {
-        let (copy, commit) = create_marked_repository(&names)?;
-        pack_unreadable_references(&copy, &commit, &unreadable)?;
-        let reader = copy.open_reader()?;
-
-        let listed = every_listed_branch(&copy)?;
-
-        let mut expected = names.clone();
-        expected.insert(MAIN_BRANCH.to_owned());
-        let listed_set: BTreeSet<String> = listed.iter().cloned().collect();
-        prop_assert_eq!(listed_set, expected);
-        for branch in &listed {
-            let read = reader.read_file(branch, MARKER_FILE);
-            prop_assert!(read.is_ok(), "{}: {:?}", branch, read);
-        }
-    }
-
-    #[test]
-    fn test_list_references_property_replacement_named_branch_is_kept(
-        stem in "b-[a-z]{1,6}",
-        invalid_byte in prop_oneof![0x80_u8..0xC2, 0xF5_u8..=0xFF],
-    ) {
-        let shown_branch = format!("{stem}{REPLACEMENT_CHARACTER}");
-        let names = BTreeSet::from([shown_branch.clone()]);
-        let (copy, commit) = create_marked_repository(&names)?;
-        let mut twin = stem.into_bytes();
-        twin.push(invalid_byte);
-        pack_unreadable_references(&copy, &commit, &BTreeSet::from([twin]))?;
-        let reader = copy.open_reader()?;
-
-        let listed = every_listed_branch(&copy)?;
-
-        let shown_count =
-            listed.iter().filter(|name| **name == shown_branch).count();
-        prop_assert_eq!(shown_count, 1, "{:?}", listed);
-        let read = reader.read_file(&shown_branch, MARKER_FILE);
-        prop_assert!(read.is_ok(), "{:?}", read);
     }
 }

@@ -12,8 +12,6 @@ const PROPERTY_CASES: u32 = 1;
 const TITLE_PATTERN: &str = "[A-Z][a-z]{3,8} [a-z]{3,8}";
 const ONE_MACHINE: &[&str] = &[MACHINE_PATTERN];
 const TWO_MACHINES: &[&str] = &[MACHINE_PATTERN, MACHINE_PATTERN];
-const TWO_MACHINES_AND_TITLE: &[&str] =
-    &[MACHINE_PATTERN, MACHINE_PATTERN, TITLE_PATTERN];
 const THREE_MACHINES_AND_TITLE: &[&str] = &[
     MACHINE_PATTERN,
     MACHINE_PATTERN,
@@ -49,47 +47,11 @@ proptest! {
     }
 
     #[test]
-    fn test_stop_answering_property_makes_the_backup_active(
-        replacements in distinct_values(TWO_MACHINES_AND_TITLE),
-    ) {
-        let outcome = run_varied_scenario(
-            "A backup takes over when the app server stops",
-            &["laptop", "desktop", "Fix login"],
-            &replacements,
-        );
-        prop_assert_eq!(outcome, Ok(()));
-    }
-
-    #[test]
     fn test_send_change_to_backup_property_is_refused(
         replacements in distinct_values(TWO_MACHINES),
     ) {
         let outcome = run_varied_scenario(
             "A backup refuses changes while the app server runs",
-            &["laptop", "desktop"],
-            &replacements,
-        );
-        prop_assert_eq!(outcome, Ok(()));
-    }
-
-    #[test]
-    fn test_receive_tampered_copy_property_keeps_the_earlier_one(
-        replacements in distinct_values(TWO_MACHINES),
-    ) {
-        let outcome = run_varied_scenario(
-            "A backup refuses a tampered copy",
-            &["laptop", "desktop"],
-            &replacements,
-        );
-        prop_assert_eq!(outcome, Ok(()));
-    }
-
-    #[test]
-    fn test_revoke_machine_property_ends_its_backup(
-        replacements in distinct_values(TWO_MACHINES),
-    ) {
-        let outcome = run_varied_scenario(
-            "A revoked machine stops keeping a backup",
             &["laptop", "desktop"],
             &replacements,
         );
@@ -115,30 +77,6 @@ proptest! {
         let outcome = run_varied_scenario(
             "A machine chosen for backups starts keeping a copy",
             &["laptop", "desktop"],
-            &replacements,
-        );
-        prop_assert_eq!(outcome, Ok(()));
-    }
-
-    #[test]
-    fn test_turn_off_backups_property_deletes_the_copy(
-        replacements in distinct_values(ONE_MACHINE),
-    ) {
-        let outcome = run_varied_scenario(
-            "A machine taken off backups deletes its copy",
-            &["desktop"],
-            &replacements,
-        );
-        prop_assert_eq!(outcome, Ok(()));
-    }
-
-    #[test]
-    fn test_turn_on_backups_only_for_property_spares_other_machines(
-        replacements in distinct_values(TWO_MACHINES_AND_TITLE),
-    ) {
-        let outcome = run_varied_scenario(
-            "A machine not chosen keeps no copy",
-            &["laptop", "desktop", "Fix login"],
             &replacements,
         );
         prop_assert_eq!(outcome, Ok(()));

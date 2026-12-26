@@ -1,8 +1,5 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/data/gallery/gallery_approvals.dart';
-import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
-import 'package:agent_orchestration/data/gallery/gallery_workflows.dart';
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
@@ -11,6 +8,9 @@ import 'package:agent_orchestration/screens/chat/tool_step_view.dart';
 import 'package:agent_orchestration/widgets/mixed_text.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/gallery/gallery_approvals.dart';
+import '../support/gallery/gallery_moments.dart';
+import '../support/gallery/gallery_workflows.dart';
 import '../support/random_inputs.dart';
 
 String joinSegments(List<TextSegment> segments) {

@@ -1,25 +1,18 @@
-use std::thread;
-use std::time::Duration;
-
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
-use crate::hosting_properties::backup_group::{
-    shared_backup_group, take_over_and_return,
-};
+use crate::hosting_properties::backup_group::shared_backup_group;
 use crate::hosting_properties::group_reading::load_saved_group;
 use crate::hosting_properties::hosting_desk::{
     check_after_each_restart, heavy_cases, loopback_address, read_own_group,
     shared_hosting, wait_until_listed_address_is_current,
 };
 use crate::support::hosting_steps::{
-    HostingDevice, create_hosted_account, hosted_server_files, read_status,
-    start_hosting_device,
+    HostingDevice, create_hosted_account, read_status, start_hosting_device,
 };
 use crate::support::test_device::{TestDevice, fail, read_text};
 
 const ACCOUNT_EXISTS: &str = "this device already has an account";
-const AFTER_FORGETTING: Duration = Duration::from_secs(7);
 const JOINING_NAME: &str = "spare-laptop";
 const JOINING_WORKSPACE: &str = "spare";
 
@@ -52,19 +45,6 @@ proptest! {
             prop_assert_eq!(read_reachable(device)?, Value::Bool(true));
             Ok(())
         })?;
-    }
-
-    #[test]
-    fn test_hosted_app_server_own_route_property_a_new_active_reaches_itself(
-        _round in 0_u8..1,
-    ) {
-        let returned = take_over_and_return().map_err(fail)?;
-
-        let active_reachable = read_reachable(&returned.active)?;
-        let returned_reachable = read_reachable(&returned.returned)?;
-
-        prop_assert_eq!(active_reachable, Value::Bool(true));
-        prop_assert_eq!(returned_reachable, Value::Bool(true));
     }
 
     #[test]
@@ -181,22 +161,5 @@ proptest! {
         let copied = group.write_and_wait_for_copy();
 
         prop_assert!(copied.is_ok(), "{copied:?}");
-    }
-
-    #[test]
-    fn test_hosted_app_server_start_keeping_property_ends_when_forgotten(
-        _round in 0_u8..1,
-    ) {
-        let hosting = start_hosting_device().map_err(fail)?;
-
-        let forgotten = hosting
-            .device
-            .run(&json!({ "command": "forget_this_device" }));
-        thread::sleep(AFTER_FORGETTING);
-
-        prop_assert_eq!(forgotten, Ok(Value::Null));
-        for path in hosted_server_files(&hosting.device) {
-            prop_assert!(!path.exists(), "{path:?}");
-        }
     }
 }

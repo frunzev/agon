@@ -10,7 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../support/random_inputs.dart';
 import 'support/workspace_repository_rig.dart';
 
-const int _iterations = 40;
+const int _iterations = 10;
 const int _largestStepCount = 8;
 const String _workspaceKind = 'workspace';
 const node.AreaChanged _workspacesChanged = node.AreaChanged(

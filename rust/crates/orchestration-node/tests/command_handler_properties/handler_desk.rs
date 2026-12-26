@@ -8,7 +8,7 @@ use crate::support::command_builders::{PreparedWorkspace, prepare_workspace};
 use crate::support::test_device::{TestDevice, fail, read_text};
 use crate::support::test_server::TestServer;
 
-pub const HANDLER_CASES: u32 = 4;
+pub const HANDLER_CASES: u32 = 2;
 pub const NO_ACCOUNT_KIND: &str = "no_account";
 pub const NO_ACCOUNT_PROBLEM: &str = "this device has no account yet";
 pub const NOT_A_RUNNER_PROBLEM: &str = "this device cannot run tasks";

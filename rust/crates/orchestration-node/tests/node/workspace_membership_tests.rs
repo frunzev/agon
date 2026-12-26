@@ -9,7 +9,7 @@ use crate::support::command_builders::{
 use crate::support::pairing_steps::pair_into_workspace;
 use crate::support::test_device::{TestDevice, fail, read_text};
 
-const WORKSPACE_CASES: u32 = 3;
+const WORKSPACE_CASES: u32 = 2;
 const WORKSPACE_NAME_PATTERN: &str = "[a-z][a-z0-9-]{0,20}";
 const SEALED_DETAILS: &str = "details only workspace members can read";
 

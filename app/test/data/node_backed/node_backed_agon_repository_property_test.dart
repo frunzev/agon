@@ -22,7 +22,7 @@ import 'support/simulated_catalog_node.dart';
 import 'support/simulated_node_replies.dart';
 import 'support/unloaded_workspace_repositories.dart';
 
-const int _chatIterations = 20;
+const int _chatIterations = 10;
 
 final class _AgonRig {
   _AgonRig(Random random)

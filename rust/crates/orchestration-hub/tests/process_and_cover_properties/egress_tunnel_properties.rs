@@ -1,11 +1,13 @@
 use std::io;
 use std::net::Ipv4Addr;
 use std::sync::PoisonError;
+use std::time::Duration;
 
 use orchestration_hub::egress_proxy::EgressProxy;
 use proptest::prelude::*;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpListener;
+use tokio::time::sleep;
 use tokio::try_join;
 
 use crate::process_and_cover_properties::egress_proxy_support::{
@@ -14,6 +16,20 @@ use crate::process_and_cover_properties::egress_proxy_support::{
 };
 
 const TUNNEL_OPENED: &str = "HTTP/1.1 200 Connection Established\r\n\r\n";
+
+const TAKEN_PORT_PAUSE: Duration = Duration::from_millis(20);
+
+async fn open_site_once_the_port_is_free() -> io::Result<TcpListener> {
+    let site_address = (Ipv4Addr::UNSPECIFIED, ENCRYPTED_WEB_PORT);
+    loop {
+        match TcpListener::bind(site_address).await {
+            Err(problem) if problem.kind() == io::ErrorKind::AddrInUse => {
+                sleep(TAKEN_PORT_PAUSE).await;
+            }
+            opened => return opened,
+        }
+    }
+}
 
 fn any_sent_text() -> impl Strategy<Value = String> {
     "[ -~é中\r\n]{0,3000}"
@@ -45,8 +61,7 @@ proptest! {
         let request = write_request(LOCAL_SITE, header_count) + &message;
 
         let (answer, heard_message) = run_within_limit(async {
-            let site_address = (Ipv4Addr::UNSPECIFIED, ENCRYPTED_WEB_PORT);
-            let site = TcpListener::bind(site_address).await?;
+            let site = open_site_once_the_port_is_free().await?;
             let proxy = EgressProxy::start(&[LOCAL_SITE.to_owned()]).await?;
             try_join!(
                 ask_proxy(&proxy, request.as_bytes()),

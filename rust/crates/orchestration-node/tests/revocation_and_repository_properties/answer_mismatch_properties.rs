@@ -12,7 +12,7 @@ use crate::revocation_and_repository_properties::file_question_steps::{
 };
 use crate::support::test_device::fail;
 
-const MISMATCH_CASES: u32 = 6;
+const MISMATCH_CASES: u32 = 2;
 
 fn ask_confused_runner(
     kind: FileCommandKind,

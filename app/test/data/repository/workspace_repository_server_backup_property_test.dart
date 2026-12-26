@@ -4,6 +4,7 @@ import 'package:agent_orchestration/data/models/app_server_group.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/rules/device_standing.dart';
 import '../../support/random_inputs.dart';
 import '../node_backed/support/simulated_catalog_node.dart';
 import 'support/workspace_contract_checks.dart';
@@ -39,12 +40,12 @@ bool _canStartBackup(AppServerGroup group) {
     (AppServerMember member) => member.standing == ServerStanding.active,
   );
   return group.canKeepBackup &&
-      group.thisDeviceStanding == ThisDeviceStanding.none &&
+      findDeviceStanding(group, _thisDevice) == null &&
       hasActiveServer;
 }
 
 bool _canStopBackup(AppServerGroup group) {
-  return group.thisDeviceStanding == ThisDeviceStanding.backup;
+  return findDeviceStanding(group, _thisDevice) == ServerStanding.backup;
 }
 
 List<String> _describeOtherMembers(AppServerGroup group) {
@@ -61,7 +62,7 @@ Future<void> _expectServerActionFollowsRule(
   int seed, {
   required WorkspaceContractAction action,
   required _BackupRule isAllowed,
-  required ThisDeviceStanding standingAfter,
+  required ServerStanding? standingAfter,
 }) async {
   final Random random = seededRandom(seed);
   int allowedCount = 0;
@@ -86,7 +87,7 @@ Future<void> _expectServerActionFollowsRule(
     expect(after.canKeepBackup, before.canKeepBackup);
     if (isExpectedAllowed) {
       allowedCount += 1;
-      expect(after.thisDeviceStanding, standingAfter);
+      expect(findDeviceStanding(after, _thisDevice), standingAfter);
     } else {
       refusedCount += 1;
       expect(describeAppServerGroup(after), describeAppServerGroup(before));
@@ -100,33 +101,6 @@ void main() {
   test('${_typePrefix}_find_app_server_group_property_every_implementation_'
       'reports_the_same_group', () async {
     await expectWorkspaceAgreementOn(86507, _serverActions);
-  });
-
-  test('${_typePrefix}_find_app_server_group_property_this_device_member_'
-      'matches_its_standing', () async {
-    final Random random = seededRandom(86508);
-    for (int i = 0; i < _backupIterations; i += 1) {
-      final WorkspaceContractWorld world =
-          await openWorkspaceWorldAfterRandomSteps(
-            random,
-            actions: _serverActions,
-          );
-
-      for (final ContractWorkspaceImplementation implementation
-          in world.implementations) {
-        final AppServerGroup group = implementation.repository
-            .findAppServerGroup();
-        final List<String> ownStandings = <String>[
-          for (final AppServerMember member in group.members)
-            if (member.deviceId == _thisDevice) member.standing.name,
-        ];
-        final List<String> expected =
-            group.thisDeviceStanding == ThisDeviceStanding.none
-            ? <String>[]
-            : <String>[group.thisDeviceStanding.name];
-        expect(ownStandings, expected, reason: implementation.name);
-      }
-    }
   });
 
   test('${_typePrefix}_find_app_server_group_property_workspace_changes_'
@@ -162,7 +136,7 @@ void main() {
       86511,
       action: WorkspaceContractAction.startServerBackup,
       isAllowed: _canStartBackup,
-      standingAfter: ThisDeviceStanding.backup,
+      standingAfter: ServerStanding.backup,
     );
   });
 
@@ -203,7 +177,7 @@ void main() {
       86514,
       action: WorkspaceContractAction.stopServerBackup,
       isAllowed: _canStopBackup,
-      standingAfter: ThisDeviceStanding.none,
+      standingAfter: null,
     );
   });
 

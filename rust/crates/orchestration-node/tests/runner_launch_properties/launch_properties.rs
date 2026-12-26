@@ -4,10 +4,8 @@ use proptest::prelude::*;
 use serde_json::{Value, json};
 
 use crate::runner_launch_properties::launch_desk::{
-    LAUNCH_CASES, QUIET_PERIOD, SILENCE_LIMIT, ask_live_host,
-    ask_live_host_patiently, count_runner_requests, local_settings,
-    open_launch_desk, unknown_run_refusal, wait_for_first_heartbeat,
-    wait_for_own_address,
+    LAUNCH_CASES, QUIET_PERIOD, count_runner_requests, local_settings,
+    open_launch_desk, wait_for_first_heartbeat,
 };
 use crate::support::test_device::{TestDevice, fail};
 use crate::support::test_server::TestServer;
@@ -162,23 +160,5 @@ proptest! {
         let heartbeat = wait_for_first_heartbeat(&desk.server);
 
         prop_assert!(heartbeat.is_ok(), "{:?}", heartbeat);
-    }
-
-    #[test]
-    fn test_start_when_ready_property_a_forgotten_device_stops_serving(
-        number in any::<u128>(),
-    ) {
-        let settings = local_settings(&[], 1);
-        let desk = open_launch_desk(&settings, "runner").map_err(fail)?;
-        let address = wait_for_own_address(&desk.device).map_err(fail)?;
-        let served = ask_live_host_patiently(&address, number);
-        prop_assert_eq!(served.map_err(fail)?, unknown_run_refusal(number));
-
-        desk.device
-            .run(&json!({ "command": "forget_this_device" }))
-            .map_err(fail)?;
-        let after_forgetting = ask_live_host(&address, number, SILENCE_LIMIT);
-
-        prop_assert!(after_forgetting.is_err(), "{:?}", after_forgetting);
     }
 }

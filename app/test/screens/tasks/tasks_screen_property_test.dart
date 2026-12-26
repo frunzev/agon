@@ -1,7 +1,6 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/data/app_dependencies.dart';
-import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/listed_tasks.dart';
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/run.dart';
@@ -14,6 +13,7 @@ import 'package:agent_orchestration/screens/tasks/task_row_builder.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/app_harness.dart';
+import '../../support/fakes.dart';
 import '../../support/random_inputs.dart';
 import 'opened_random_tasks_pages.dart';
 import 'random_listed_tasks.dart';

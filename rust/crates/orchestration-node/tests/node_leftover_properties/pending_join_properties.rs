@@ -11,7 +11,7 @@ use crate::support::pairing_steps::{
 use crate::support::test_device::{TestDevice, fail, read_text};
 use crate::support::test_server::TestServer;
 
-const PENDING_JOIN_CASES: u32 = 3;
+const PENDING_JOIN_CASES: u32 = 2;
 const PENDING_JOIN_FILE_NAME: &str = "pending-join.json";
 const NO_PENDING_JOIN: &str = "no pairing request from this device is waiting";
 const APPROVER_WORKSPACE: &str = "acme";

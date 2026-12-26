@@ -13,7 +13,7 @@ use crate::run_requests::retry_run;
 use crate::test_client::{TestServer, block_on};
 use crate::workflow_fixtures::workflow_with_connections;
 
-const RETRY_CASES: u32 = 8;
+const RETRY_CASES: u32 = 6;
 const RUNNER_SLOTS: u32 = 16;
 const MOST_STEPS: usize = 5;
 

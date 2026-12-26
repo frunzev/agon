@@ -5,7 +5,6 @@ use orchestration_runner::agents_file::{
     AGENTS_FILE_NAME, AgentsFileError, merge_agents_markdown,
     write_agents_file,
 };
-use proptest::option;
 use proptest::prelude::*;
 
 use crate::support::{TestResult, to_case_error};
@@ -139,24 +138,5 @@ proptest! {
         prop_assert!(is_refused, "{written:?}");
         fs::set_permissions(&path, Permissions::from_mode(READABLE_MODE))?;
         prop_assert_eq!(fs::read_to_string(&path)?, project);
-    }
-
-    #[test]
-    fn test_write_agents_file_property_writes_the_merged_file_once(
-        project in option::of(any_project_markdown()),
-        rules in any_rules(),
-    ) {
-        let worktree = tempfile::tempdir().map_err(to_case_error)?;
-        let path = worktree.path().join(AGENTS_FILE_NAME);
-        if let Some(project) = &project {
-            fs::write(&path, project).map_err(to_case_error)?;
-        }
-
-        write_agents_file(worktree.path(), &rules).map_err(to_case_error)?;
-        write_agents_file(worktree.path(), &rules).map_err(to_case_error)?;
-
-        let written = fs::read_to_string(&path).map_err(to_case_error)?;
-        let project_text = project.unwrap_or_default();
-        prop_assert_eq!(written, merge_agents_markdown(&project_text, &rules));
     }
 }

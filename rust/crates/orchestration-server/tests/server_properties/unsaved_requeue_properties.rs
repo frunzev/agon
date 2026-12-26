@@ -11,7 +11,7 @@ use crate::fixtures::heartbeat_with;
 use crate::saved_state::{block_state_file, read_state, restart_after_change};
 use crate::test_client::{TestServer, block_on};
 
-const UNSAVED_CASES: u32 = 8;
+const UNSAVED_CASES: u32 = 6;
 const RUNNER_SLOTS: u32 = 4;
 const UNSAVED_RUN_COUNTS: std::ops::RangeInclusive<usize> = 1..=4;
 

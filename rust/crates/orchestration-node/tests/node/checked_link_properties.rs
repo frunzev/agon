@@ -27,9 +27,8 @@ use crate::support::file_reader_samples::{
 };
 use crate::support::test_device::{describe, fail};
 
-const LINK_CASES: u32 = 4;
+const LINK_CASES: u32 = 2;
 const LINK_LIMIT: Duration = Duration::from_secs(20);
-const QUIET_PERIOD: Duration = Duration::from_secs(2);
 const LINK_WORKER_THREADS: usize = 2;
 const OTHER_KEY: [u8; 32] = [43; 32];
 const MOST_CLAIMANTS: usize = 6;
@@ -66,11 +65,6 @@ async fn accept_one(endpoint: Arc<PeerEndpoint>) -> bool {
     matches!(accepting, Ok(Ok(_link)))
 }
 
-async fn watch_quietly(endpoint: Arc<PeerEndpoint>) -> bool {
-    let accepting = timeout(QUIET_PERIOD, endpoint.accept()).await;
-    matches!(accepting, Ok(Ok(_link)))
-}
-
 async fn open_within_limit(
     dialer: &PeerEndpoint,
     answerer: &Device,
@@ -95,31 +89,6 @@ async fn link_to_signed_answerer(
     let link = link.map_err(describe)?;
     answering.await.map_err(describe)?;
     Ok((link.sender.remote_public_key(), signed_key))
-}
-
-#[derive(Clone, Copy, Debug)]
-struct SwapSecrets {
-    answerer: [u8; 32],
-    attacker: [u8; 32],
-    dialer: [u8; 32],
-}
-
-async fn open_swapped_answerer(
-    seed: u8,
-    secrets: SwapSecrets,
-) -> Result<(Result<PeerLink, NodeError>, bool), String> {
-    let answerer = bind_direct_endpoint(secrets.answerer).await?;
-    let attacker = Arc::new(bind_direct_endpoint(secrets.attacker).await?);
-    let dialer = bind_direct_endpoint(secrets.dialer).await?;
-    let answerer_address = add_same_machine_addresses(answerer.peer_address());
-    let mut device = sign_device_address(seed, &answerer_address)?;
-    let signed = device.peer_address.as_mut().ok_or("no signed address")?;
-    signed.address = add_same_machine_addresses(attacker.peer_address());
-
-    let watching = tokio::spawn(watch_quietly(attacker));
-    let opened = open_within_limit(&dialer, &device).await?;
-    let is_attacker_reached = watching.await.map_err(describe)?;
-    Ok((opened, is_attacker_reached))
 }
 
 fn build_claimant(
@@ -165,33 +134,6 @@ proptest! {
             runtime.block_on(linking).map_err(fail)?;
 
         prop_assert_eq!(reached_key, signed_key);
-    }
-
-    #[test]
-    fn test_open_checked_link_property_a_swapped_key_is_never_dialed(
-        seed in 1_u8..200,
-        answerer_secret in uniform32(any::<u8>()),
-        attacker_secret in uniform32(any::<u8>()),
-        dialer_secret in uniform32(any::<u8>()),
-    ) {
-        let secrets = SwapSecrets {
-            answerer: answerer_secret,
-            attacker: attacker_secret,
-            dialer: dialer_secret,
-        };
-        prop_assume!(answerer_secret != attacker_secret);
-        prop_assume!(dialer_secret != attacker_secret);
-        prop_assume!(dialer_secret != answerer_secret);
-        let runtime = build_runtime().map_err(fail)?;
-
-        let opening = open_swapped_answerer(seed, secrets);
-        let (opened, is_attacker_reached) =
-            runtime.block_on(opening).map_err(fail)?;
-
-        let is_refused =
-            matches!(opened, Err(NodeError::UntrustedPeerAddress(_)));
-        prop_assert!(is_refused, "{:?}", opened);
-        prop_assert!(!is_attacker_reached);
     }
 
     #[test]

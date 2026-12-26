@@ -1,7 +1,5 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
-import 'package:agent_orchestration/data/gallery/gallery_workspaces.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/library.dart';
 import 'package:agent_orchestration/data/models/project.dart';
@@ -9,6 +7,9 @@ import 'package:agent_orchestration/data/models/scope.dart';
 import 'package:agent_orchestration/screens/projects.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/rules/everywhere_scope.dart';
+import '../../support/gallery/gallery_moments.dart';
+import '../../support/gallery/gallery_workspaces.dart';
 import '../../support/random_inputs.dart';
 import '../../support/random_nowhere_scopes.dart';
 import '../../support/sample_scopes.dart';
@@ -57,7 +58,7 @@ void main() {
         id: RuleId('everywhere-$i'),
         title: 'everywhere',
         details: '',
-        scope: const Scope.everywhere(),
+        scope: everywhereScope,
         enabled: random.nextBool(),
         addedAt: galleryNow,
       );

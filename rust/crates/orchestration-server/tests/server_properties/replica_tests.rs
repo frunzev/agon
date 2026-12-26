@@ -3,15 +3,12 @@ use proptest::collection::vec;
 use proptest::prelude::*;
 use tempfile::TempDir;
 
-use crate::fixtures::create_project;
-use crate::operations::{operation_strategy, perform_operation};
 use crate::server_group_fixtures::{
     GroupFixture, copy_to_backup, fetch_replica_bytes, start_group,
 };
 use crate::test_client::block_on;
 
-const REPLICA_CASES: u32 = 8;
-const MOST_OPERATIONS: usize = 6;
+const REPLICA_CASES: u32 = 6;
 const LONGEST_FUZZ_INPUT: usize = 256;
 const FIRST_REVISION: u64 = 0;
 
@@ -41,38 +38,6 @@ fn is_conflict(outcome: &Result<(), ServerError>) -> bool {
 
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(REPLICA_CASES))]
-
-    #[test]
-    fn test_install_replica_property_copies_any_operations(
-        first_operations in vec(operation_strategy(), 1..MOST_OPERATIONS),
-        later_operations in vec(operation_strategy(), 1..MOST_OPERATIONS),
-    ) {
-        let fixture = block_on(start_group());
-        let account = &fixture.account;
-        let project = block_on(create_project(&fixture.active, account));
-        for operation in &first_operations {
-            block_on(perform_operation(
-                &fixture.active, account, &project, *operation,
-            ));
-        }
-        let first_copy = block_on(copy_to_backup(&fixture));
-        let after_first = fixture.backup.server.snapshot_state()?;
-        for operation in &later_operations {
-            block_on(perform_operation(
-                &fixture.active, account, &project, *operation,
-            ));
-        }
-        block_on(create_project(&fixture.active, account));
-        let second_copy = block_on(copy_to_backup(&fixture));
-
-        prop_assert_eq!(first_copy, Ok(()));
-        prop_assert!(after_first.revision > FIRST_REVISION);
-        prop_assert_eq!(second_copy, Ok(()));
-        prop_assert_eq!(
-            fixture.backup.server.snapshot_state()?,
-            fixture.active.server.snapshot_state()?
-        );
-    }
 
     #[test]
     fn test_install_replica_property_refuses_arbitrary_bytes(

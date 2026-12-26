@@ -4,7 +4,6 @@ import 'dart:io';
 const String _fixtureFolder =
     '../rust/crates/orchestration-core/tests/fixtures/';
 const String _namingCasesFile = 'naming_cases.json';
-const String _answerCasesFile = 'person_answer_cases.json';
 const String _folderCasesFile = 'local_folder_address_cases.json';
 
 typedef JsonObject = Map<String, Object?>;
@@ -14,20 +13,6 @@ final class SharedNamingCase {
 
   final String name;
   final String? problem;
-}
-
-final class SharedAnswerCase {
-  const SharedAnswerCase({
-    required this.answer,
-    required this.choices,
-    required this.choice,
-    required this.isBlank,
-  });
-
-  final String answer;
-  final List<String> choices;
-  final String? choice;
-  final bool isBlank;
 }
 
 final class SharedFolderAddressCase {
@@ -87,29 +72,12 @@ List<JsonObject> _readCaseList(String fileName) {
   return _readObjects(_readFixture(fileName));
 }
 
-List<String> _readTexts(JsonObject entry, String field) {
-  final List<Object?> texts = _readField<List<Object?>>(entry, field);
-  return <String>[for (final Object? text in texts) text! as String];
-}
-
 List<SharedNamingCase> readSharedNamingCases() {
   return <SharedNamingCase>[
     for (final JsonObject entry in _readCaseList(_namingCasesFile))
       SharedNamingCase(
         name: _readField<String>(entry, 'name'),
         problem: _readField<String?>(entry, 'problem'),
-      ),
-  ];
-}
-
-List<SharedAnswerCase> readSharedAnswerCases() {
-  return <SharedAnswerCase>[
-    for (final JsonObject entry in _readCaseList(_answerCasesFile))
-      SharedAnswerCase(
-        answer: _readField<String>(entry, 'answer'),
-        choices: _readTexts(entry, 'choices'),
-        choice: _readField<String?>(entry, 'choice'),
-        isBlank: _readField<bool>(entry, 'is_blank'),
       ),
   ];
 }

@@ -18,7 +18,6 @@ use crate::support::test_device::{StoppedDevice, TestDevice, read_text};
 pub const STEADY_TAKEOVER_SECONDS: u64 = 3600;
 pub const READY_TAKEOVER_SECONDS: u64 = TAKEOVER_SECONDS;
 pub const TAKEOVER_LIMIT: Duration = Duration::from_secs(60);
-pub const RETURN_LIMIT: Duration = Duration::from_secs(120);
 const BACKUP_NAME: &str = "studio-mac";
 const PROJECT_PREFIX: &str = "kept-project";
 const MISSING_REVISION: &str = "the saved state has no revision";
@@ -102,11 +101,6 @@ impl BackupGroup {
         wait_until_copied(&self.hosting.device, &self.backup)
     }
 
-    pub fn revoke_the_backup(&self) -> Result<(), String> {
-        let identity = self.backup.load_identity()?;
-        revoke_device(&self.hosting.device, &identity.device_id().0)
-    }
-
     pub fn restart_the_backup(self) -> Result<Self, String> {
         let backup = self.backup.stop_and_start_again()?;
         Ok(Self { backup, ..self })
@@ -119,72 +113,28 @@ impl BackupGroup {
             hosting,
             backup,
             backup_port,
-            workspace_id,
             ..
         } = self;
-        let HostingDevice { device, port, .. } = hosting;
-        let stopped = device.stop();
-        let took_over =
-            wait_until_standing(&backup, "active", TAKEOVER_LIMIT)?;
+        let stopped = hosting.device.stop();
+        wait_until_standing(&backup, "active", TAKEOVER_LIMIT)?;
         Ok(TakenOverGroup {
-            stopped,
+            _stopped: stopped,
             backup,
             backup_port,
-            active_port: port,
-            workspace_id,
-            took_over,
         })
     }
 }
 
 #[derive(Debug)]
 pub struct TakenOverGroup {
-    pub stopped: StoppedDevice,
+    _stopped: StoppedDevice,
     pub backup: TestDevice,
     pub backup_port: u16,
-    pub active_port: u16,
-    pub workspace_id: String,
-    pub took_over: Value,
-}
-
-#[derive(Debug)]
-pub struct ReturnedGroup {
-    pub returned: TestDevice,
-    pub returned_port: u16,
-    pub active: TestDevice,
-    pub active_port: u16,
-    pub workspace_id: String,
-}
-
-impl TakenOverGroup {
-    pub fn return_the_old_active(self) -> Result<ReturnedGroup, String> {
-        let returned = self.stopped.start_again()?;
-        wait_until_standing(&returned, "backup", RETURN_LIMIT)?;
-        Ok(ReturnedGroup {
-            returned,
-            returned_port: self.active_port,
-            active: self.backup,
-            active_port: self.backup_port,
-            workspace_id: self.workspace_id,
-        })
-    }
 }
 
 pub fn start_and_take_over() -> Result<TakenOverGroup, String> {
     let group = start_backup_group(READY_TAKEOVER_SECONDS)?;
     group.stop_active_and_wait_for_takeover()
-}
-
-pub fn take_over_and_return() -> Result<ReturnedGroup, String> {
-    start_and_take_over()?.return_the_old_active()
-}
-
-pub fn read_groups_after_a_return()
--> Result<(ServerGroupView, ServerGroupView), String> {
-    let group = take_over_and_return()?;
-    let returned_view = read_own_group(&group.returned, group.returned_port)?;
-    let active_view = read_own_group(&group.active, group.active_port)?;
-    Ok((returned_view, active_view))
 }
 
 pub fn revoke_device(

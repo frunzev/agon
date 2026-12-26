@@ -5,7 +5,7 @@ use crate::rendezvous_pairing_properties::approver_desk::{
     open_desk_or_panic, read_request,
 };
 
-const OPENING_CASES: u32 = 3;
+const OPENING_CASES: u32 = 2;
 const UNREADABLE_CODE_PATTERN: &str = "[a-z]{1,4}";
 
 #[test]

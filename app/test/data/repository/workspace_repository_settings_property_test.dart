@@ -2,9 +2,9 @@ import 'dart:math';
 
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/workspace.dart';
-import 'package:agent_orchestration/data/rules/protected_patterns.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/rules/protected_patterns.dart';
 import '../../support/random_inputs.dart';
 import '../fakes/support/workspace_inputs.dart';
 import 'support/workspace_contract_checks.dart';

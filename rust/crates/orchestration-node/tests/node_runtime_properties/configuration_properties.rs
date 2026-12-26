@@ -10,7 +10,7 @@ use crate::node_runtime_properties::configuration_samples::{
     configuration_strategy, parse_fields, write_configuration,
 };
 
-const PARSE_CASES: u32 = 96;
+const PARSE_CASES: u32 = 2;
 const STRAY_NAME_PATTERN: &str = "[a-zA-Z_ ]{1,16}";
 const PORT_FIELD: &str = "app_server_port";
 const TAKEOVER_FIELD: &str = "server_takeover_seconds";

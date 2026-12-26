@@ -11,7 +11,7 @@ void runSeveralWindows({
   required NodeStartup startup,
   required ProblemMessenger problemMessenger,
 }) {
-  const FlutterNativeWindows nativeWindows = FlutterNativeWindows();
+  final FlutterNativeWindows nativeWindows = FlutterNativeWindows();
   final AppWindowList windowList = AppWindowList(nativeWindows: nativeWindows);
   listenToWindowMenu(windowList);
   windowList.openStartingWindow();

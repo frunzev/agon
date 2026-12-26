@@ -1,13 +1,13 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/data/app_dependencies.dart';
-import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/app_harness.dart';
 import '../support/chat_composer_harness.dart';
+import '../support/gallery/gallery_identifiers.dart';
 import '../support/gallery_conversations.dart';
 import '../support/random_inputs.dart';
 
@@ -36,6 +36,7 @@ void main() {
     final Random random = seededRandom(2701);
     final AppDependencies dependencies = buildDependenciesWithConversation(
       galleryConversationReplying,
+      runId: GalleryRunIds.release42,
     );
     await pumpApp(
       tester,

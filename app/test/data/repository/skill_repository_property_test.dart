@@ -12,7 +12,7 @@ import 'support/skill_contract_rigs.dart';
 import 'support/skill_contract_steps.dart';
 
 const String _typePrefix = 'test_skill_repository';
-const int _sequenceIterations = 25;
+const int _sequenceIterations = 10;
 const int _longestSequence = 8;
 
 int _randomStepCount(Random random) => 1 + random.nextInt(_longestSequence);

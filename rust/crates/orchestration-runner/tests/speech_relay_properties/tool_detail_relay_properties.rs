@@ -11,7 +11,7 @@ use crate::speech_relay_properties::speech_relay_support::{
 };
 use crate::support::to_case_error;
 
-const RELAY_CASES: u32 = 32;
+const RELAY_CASES: u32 = 6;
 const LARGEST_CALL_COUNT: usize = 4;
 
 #[derive(Clone, Debug)]

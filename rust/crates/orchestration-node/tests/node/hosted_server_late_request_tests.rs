@@ -2,6 +2,7 @@ use std::fs;
 use std::io::{Read, Write};
 use std::net::{Ipv4Addr, TcpStream};
 use std::path::PathBuf;
+use std::time::Duration;
 
 use chrono::Utc;
 use orchestration_api::accounts::PublishPeerAddressRequest;
@@ -20,11 +21,14 @@ use crate::support::hosting_steps::{
     read_hosted_address, read_server_identity, start_hosting_device,
 };
 use crate::support::test_device::{TestDevice, describe};
+use crate::support::waiting::wait_for;
 
 const CONTINUE_ANSWER: &str = "HTTP/1.1 100 Continue\r\n\r\n";
 const SUCCESS_ANSWER_START: &str = "HTTP/1.1 2";
 const STATE_FILE_NAME: &str = "state.json";
 const PUT_METHOD: &str = "PUT";
+const TAKEN_PORT: &str = "Address already in use";
+const PORT_LIMIT: Duration = Duration::from_secs(60);
 
 #[derive(Debug)]
 struct HeldRequest {
@@ -122,6 +126,15 @@ fn hold_a_request(hosting: &HostingDevice) -> HeldRequest {
     held
 }
 
+fn host_once_the_port_is_free(device: &TestDevice) -> Result<Value, String> {
+    wait_for(PORT_LIMIT, "a free port", || {
+        match create_hosted_account(device) {
+            Err(problem) if problem.contains(TAKEN_PORT) => Ok(None),
+            hosted => hosted.map(Some),
+        }
+    })
+}
+
 fn forget(device: &TestDevice) -> Result<Value, String> {
     device.run(&json!({ "command": "forget_this_device" }))
 }
@@ -161,7 +174,7 @@ fn test_hosted_app_server_stop_property_hosting_again_skips_late_requests() {
 
     let forgotten = forget(&hosting.device);
     let late_answer = held.finish();
-    let hosted_again = create_hosted_account(&hosting.device);
+    let hosted_again = host_once_the_port_is_free(&hosting.device);
     let address_after = read_hosted_address(&hosting.device);
 
     assert_eq!(forgotten, Ok(Value::Null));

@@ -1,6 +1,5 @@
 import 'package:agent_orchestration/agon/agon_item.dart';
 import 'package:agent_orchestration/data/app_dependencies.dart';
-import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
 import 'package:agent_orchestration/data/models/library.dart';
 import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/data/models/task.dart';
@@ -17,6 +16,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../support/agon_item_arguments.dart';
 import '../support/app_harness.dart';
+import '../support/gallery/gallery_identifiers.dart';
 import '../support/list_harness.dart';
 import 'gherkin/feature_model.dart' hide Rule;
 import 'gherkin/step_pattern.dart';

@@ -67,17 +67,6 @@ ServerStanding _mapStandingThroughGroup(node.ServerStanding standing) {
   return mapAppServerGroupFromNode(view).members.single.standing;
 }
 
-ThisDeviceStanding _mapThisDeviceThroughGroup(
-  node.ThisDeviceStanding standing,
-) {
-  final node.AppServersView view = node.AppServersView(
-    servers: const <node.AppServerView>[],
-    thisDevice: standing,
-    canKeepBackup: false,
-  );
-  return mapAppServerGroupFromNode(view).thisDeviceStanding;
-}
-
 List<Object?> _describeNodeCopy(node.BackupCopyView? copy) {
   if (copy == null) {
     return const <Object?>[];
@@ -99,15 +88,6 @@ void main() {
       choices: ServerStanding.values,
       nodeChoices: node.ServerStanding.values,
       mapFromNode: _mapStandingThroughGroup,
-    ),
-  );
-
-  testNodeEnumMappingProperties(
-    const NodeEnumMapping<ThisDeviceStanding, node.ThisDeviceStanding>(
-      testNamePrefix: 'test_map_this_device_standing_from_node_property',
-      choices: ThisDeviceStanding.values,
-      nodeChoices: node.ThisDeviceStanding.values,
-      mapFromNode: _mapThisDeviceThroughGroup,
     ),
   );
 
@@ -197,7 +177,6 @@ void main() {
             <Object?>[server.deviceId, server.standing.name],
         ],
       );
-      expect(group.thisDeviceStanding.name, view.thisDevice.name);
       expect(group.canKeepBackup, view.canKeepBackup);
     }
   });

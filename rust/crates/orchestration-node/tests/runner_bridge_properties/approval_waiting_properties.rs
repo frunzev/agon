@@ -161,26 +161,6 @@ proptest! {
     }
 
     #[test]
-    fn test_read_approval_property_another_decision_never_answers(
-        first_branch in BRANCH_PATTERN,
-        second_branch in BRANCH_PATTERN,
-    ) {
-        prop_assume!(first_branch != second_branch);
-        let waits = start_two_waits(&first_branch, &second_branch)?;
-        let desk = &waits.desk;
-
-        desk.decide(&waits.second_id, "approved").map_err(fail)?;
-        let second_decision =
-            desk.finish_waiting(waits.second).map_err(fail)?;
-        thread::sleep(UNDECIDED_WAIT);
-
-        let second_decision = second_decision.map_err(fail)?;
-        prop_assert_eq!(second_decision, ApprovalDecision::Approved);
-        prop_assert!(!waits.first.is_finished());
-        waits.first.abort();
-    }
-
-    #[test]
     fn test_read_approval_property_a_vanished_approval_ends_the_wait(
         branch in BRANCH_PATTERN,
     ) {

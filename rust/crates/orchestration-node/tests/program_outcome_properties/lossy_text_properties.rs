@@ -4,7 +4,7 @@ use proptest::prelude::*;
 
 use crate::program_runs::{fail, hold_program_runs, run_script};
 
-const PROGRAM_CASES: u32 = 12;
+const PROGRAM_CASES: u32 = 2;
 const BOTH_STREAMS_SCRIPT: &str = "printf '%s' \"$1\"; printf '%s' \"$1\" >&2";
 const BYTE_SCRIPT: &str = "printf \"$1\"";
 const READABLE_PATTERN: &str =

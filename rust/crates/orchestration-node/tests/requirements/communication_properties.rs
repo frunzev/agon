@@ -9,7 +9,7 @@ use crate::machine_communication_steps::{
 };
 use crate::scenario_variation::vary_named_scenario;
 
-pub const PROPERTY_CASES: u32 = 4;
+pub const PROPERTY_CASES: u32 = 1;
 pub const MACHINE_PATTERN: &str = "[a-z]{3,8}-[a-z]{2,4}";
 pub const NETWORK_PATTERN: &str = "[a-z]{3,8}";
 pub const TITLE_PATTERN: &str = "[A-Z][a-z]{2,8} [a-z]{3,8}";

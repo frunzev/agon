@@ -1,7 +1,6 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/data/app_dependencies.dart';
-import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/models/schedule.dart';
@@ -9,6 +8,7 @@ import 'package:agent_orchestration/presentation/agent_place_text.dart';
 import 'package:agent_orchestration/presentation/work_fields.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/fakes.dart';
 import '../support/random_inputs.dart';
 import '../support/random_schedules.dart';
 import '../support/sample_records.dart';

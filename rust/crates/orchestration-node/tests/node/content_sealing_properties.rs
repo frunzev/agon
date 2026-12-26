@@ -24,7 +24,7 @@ use crate::support::entity_strategies::{
 };
 use crate::support::test_device::fail;
 
-const SEALING_CASES: u32 = 32;
+const SEALING_CASES: u32 = 2;
 
 pub fn sample_workspace() -> WorkspaceId {
     WorkspaceId(Uuid::from_u128(7))

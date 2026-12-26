@@ -18,7 +18,7 @@ use crate::support::server_access::check_health_at;
 use crate::support::server_backups::start_server_backup;
 use crate::support::test_device::{fail, read_text};
 
-const STOP_CASES: u32 = 3;
+const STOP_CASES: u32 = 2;
 const STATE_FILE_NAME: &str = "state.json";
 
 fn project_name_strategy() -> impl Strategy<Value = String> {

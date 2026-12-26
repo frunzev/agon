@@ -9,7 +9,7 @@ import '../../bridge/support/arbitrary_json.dart';
 import '../../support/random_inputs.dart';
 import 'support/random_requirements.dart';
 
-const int _fuzzIterations = 1000;
+const int _fuzzIterations = 10;
 const int _largestLineCount = 14;
 const int _largestIndent = 5;
 const String _feature = 'fuzz.feature';

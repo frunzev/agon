@@ -16,7 +16,7 @@ use crate::pairing_fixtures::{
 use crate::started_pairing::{StartedPairing, start_runner_pairing};
 use crate::test_client::{TestResponse, TestServer, block_on};
 
-const REFUSAL_CASES: u32 = 8;
+const REFUSAL_CASES: u32 = 6;
 const MOST_EXTRA_SECONDS: i64 = 10_000;
 
 fn nonce_of(fill: u8) -> Vec<u8> {

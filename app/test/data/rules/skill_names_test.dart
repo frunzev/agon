@@ -1,10 +1,10 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/data/gallery/gallery_library.dart';
 import 'package:agent_orchestration/data/models/library.dart';
 import 'package:agent_orchestration/data/rules/skill_names.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/gallery/gallery_library.dart';
 import '../../support/random_inputs.dart';
 
 void main() {

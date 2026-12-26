@@ -16,7 +16,7 @@ use crate::node_runtime_properties::watch_desk::{
 };
 use crate::support::test_device::fail;
 
-const TRUST_CASES: u32 = 3;
+const TRUST_CASES: u32 = 2;
 const MOST_LISTINGS: usize = 6;
 
 fn tampering_strategy() -> impl Strategy<Value = Forgery> {

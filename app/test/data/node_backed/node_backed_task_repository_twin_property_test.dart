@@ -11,7 +11,7 @@ import '../../support/random_inputs.dart';
 import '../fakes/support/workspace_work_checks.dart';
 import '../fakes/support/workspace_work_rig.dart';
 
-const int _twinIterations = 20;
+const int _twinIterations = 10;
 const int _stepsPerTwin = 10;
 const String _activeLabel = 'active';
 

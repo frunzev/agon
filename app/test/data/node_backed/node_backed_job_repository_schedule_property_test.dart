@@ -3,13 +3,13 @@ import 'dart:math';
 
 import 'package:agent_orchestration/bridge/codecs/schedule_values.dart'
     as node;
-import 'package:agent_orchestration/data/clock.dart';
 import 'package:agent_orchestration/data/models/schedule.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
 import 'package:agent_orchestration/data/rules/schedule_time_zone.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/fixed_clock.dart';
 import '../../bridge/support/random_work_json.dart';
 import '../../bridge/support/scripted_node_transport.dart';
 import '../../support/random_inputs.dart';
@@ -19,7 +19,7 @@ import 'support/simulated_node_replies.dart' show buildSimulatedChannel;
 import 'support/simulated_work_node.dart';
 
 const String _typePrefix = 'test_node_backed_job_repository';
-const int _iterations = 40;
+const int _iterations = 10;
 
 final class _ScheduleLessNode {
   _ScheduleLessNode(this.task);

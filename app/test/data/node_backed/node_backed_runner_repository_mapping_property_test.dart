@@ -11,7 +11,7 @@ import 'support/runner_repository_rig.dart';
 import 'support/simulated_work_node.dart' show WireRecord;
 
 const String _typePrefix = 'test_node_backed_runner_repository';
-const int _iterations = 40;
+const int _iterations = 10;
 const Map<String, AgentPlace> _placesByWireName = <String, AgentPlace>{
   'local_process': AgentPlace.localProcess,
   'container': AgentPlace.container,

@@ -1,8 +1,6 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/data/app_dependencies.dart';
-import 'package:agent_orchestration/data/fakes.dart';
-import 'package:agent_orchestration/data/gallery/gallery_pairing.dart';
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/pairing.dart';
 import 'package:agent_orchestration/presentation/device_names.dart';
@@ -13,6 +11,8 @@ import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/app_harness.dart';
+import '../../support/fakes.dart';
+import '../../support/gallery/gallery_pairing.dart';
 import '../../support/random_inputs.dart';
 import '../../support/sample_scopes.dart';
 import '../support/refused_action_properties.dart';

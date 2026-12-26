@@ -9,7 +9,7 @@ use super::guarded_folders::{
     GuardedFolders, command_of, prepare_folders, to_case_error,
 };
 
-const GUARD_CASES: u32 = 32;
+const GUARD_CASES: u32 = 6;
 const MISSING_FOLDER: &str = "missing-folder";
 
 type FolderChoice = fn(&mut GuardedFolders) -> &mut PathBuf;

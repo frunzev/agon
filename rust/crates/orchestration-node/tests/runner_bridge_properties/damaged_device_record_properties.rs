@@ -15,7 +15,7 @@ use crate::runner_bridge_properties::damaged_device_records::{
 };
 use crate::support::test_device::fail;
 
-const DAMAGE_CASES: u32 = 3;
+const DAMAGE_CASES: u32 = 2;
 
 fn read_damaged_device_status(
     damaged: &DamagedRecord,

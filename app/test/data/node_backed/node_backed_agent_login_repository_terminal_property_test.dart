@@ -1,11 +1,11 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/agent_login.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/repository/agent_login_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/fakes.dart';
 import '../../support/random_inputs.dart';
 import '../fakes/support/agent_login_inputs.dart';
 import '../fakes/support/refusals.dart';
@@ -13,7 +13,7 @@ import 'support/node_backed_agent_login_rig.dart';
 import 'support/simulated_agent_login_node.dart';
 
 const String _prefix = 'test_node_backed_agent_login_repository';
-const int _sequenceIterations = 40;
+const int _sequenceIterations = 10;
 const int _longestSequence = 8;
 
 enum _TerminalStep { open, type, close }

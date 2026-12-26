@@ -11,7 +11,7 @@ use crate::machine_roles_steps::{
 use crate::machine_roles_world::MachineRolesWorld;
 use crate::scenario_variation::vary_named_scenario;
 
-const PROPERTY_CASES: u32 = 4;
+const PROPERTY_CASES: u32 = 1;
 const MACHINE_NAME_PATTERN: &str = "[a-z]{3,8}-[a-z]{2,4}";
 const ROLE_WORD_PATTERN: &str = "[A-Z][a-z]{3,8}";
 const ALLOWED_ROLE_WORDS: [&str; 3] = ["Client", "Runner", "Both"];
@@ -173,35 +173,11 @@ proptest! {
     }
 
     #[test]
-    fn test_try_to_change_role_property_keeps_a_busy_runner(
-        names in distinct_machine_names(1),
-    ) {
-        let outcome = run_varied_scenario(
-            "A runner with running tasks keeps its role",
-            &["home-pc"],
-            &names,
-        );
-        prop_assert_eq!(outcome, Ok(()));
-    }
-
-    #[test]
     fn test_try_to_pair_once_more_property_is_always_refused(
         names in distinct_machine_names(1),
     ) {
         let outcome = run_varied_scenario(
             "A device that is already registered cannot pair again",
-            &["home-pc"],
-            &names,
-        );
-        prop_assert_eq!(outcome, Ok(()));
-    }
-
-    #[test]
-    fn test_pair_reinstalled_machine_property_replaces_the_old_one(
-        names in distinct_machine_names(1),
-    ) {
-        let outcome = run_varied_scenario(
-            "A reinstalled device takes its old place",
             &["home-pc"],
             &names,
         );

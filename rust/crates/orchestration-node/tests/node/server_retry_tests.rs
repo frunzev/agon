@@ -9,7 +9,7 @@ use crate::support::test_device::{TestDevice, fail};
 use crate::support::test_server::TestServer;
 use crate::support::waiting::wait_for;
 
-const AVAILABILITY_CASES: u32 = 3;
+const AVAILABILITY_CASES: u32 = 2;
 const MOST_SWITCHES: usize = 4;
 const REACHABILITY_LIMIT: Duration = Duration::from_secs(20);
 const DEVICE_NAME: &str = "air-laptop";

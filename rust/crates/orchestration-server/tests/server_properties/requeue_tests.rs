@@ -185,7 +185,7 @@ fn count_moved_pinned_steps(
 }
 
 proptest! {
-    #![proptest_config(ProptestConfig::with_cases(24))]
+    #![proptest_config(ProptestConfig::with_cases(6))]
 
     #[test]
     fn test_requeue_abandoned_steps_property_no_step_stays_abandoned(

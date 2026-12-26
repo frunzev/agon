@@ -9,7 +9,7 @@ use crate::support::command_builders::{
 };
 use crate::support::test_device::{fail, read_text};
 
-const CATALOG_CASES: u32 = 4;
+const CATALOG_CASES: u32 = 2;
 const MOST_TOGGLES: usize = 5;
 const SIGNED_TASK: &str = "Plan the release";
 const NAME_PATTERN: &str = "[a-z][a-z0-9]{0,10}";

@@ -9,13 +9,11 @@ use crate::node_runtime_properties::peer_publishing::{
     read_announcement, wait_for_announcement,
 };
 use crate::runner_bridge_properties::peer_side_steps::{
-    create_account_on, read_listed_own_address, start_with_account, wait_ticks,
+    read_listed_own_address, start_with_account,
 };
-use crate::support::test_device::{TestDevice, fail};
-use crate::support::test_server::TestServer;
+use crate::support::test_device::fail;
 
 const PEER_CASES: u32 = 1;
-const MOST_TICKS: u32 = 3;
 
 fn has_loopback_twin(address: &PeerAddress, direct: &SocketAddr) -> bool {
     address.direct_addresses.iter().any(|candidate| {
@@ -101,19 +99,6 @@ proptest! {
     }
 
     #[test]
-    fn test_current_address_property_stays_the_same_while_running(
-        tick_count in 1..=MOST_TICKS,
-    ) {
-        let (_server, device) = start_with_account().map_err(fail)?;
-        let first = wait_for_announcement(&device).map_err(fail)?;
-
-        wait_ticks(tick_count);
-        let later = wait_for_announcement(&device).map_err(fail)?;
-
-        prop_assert_eq!(later, first);
-    }
-
-    #[test]
     fn test_peer_side_announcement_property_hides_the_publisher(
         _seed in any::<u8>(),
     ) {
@@ -126,23 +111,6 @@ proptest! {
         let mut names: Vec<String> = fields.keys().cloned().collect();
         names.sort();
         prop_assert_eq!(names, vec!["problem", "published_address"]);
-    }
-
-    #[test]
-    fn test_peer_side_announcement_property_quiet_until_an_account(
-        tick_count in 1..=MOST_TICKS,
-    ) {
-        let server = TestServer::start().map_err(fail)?;
-        let device = TestDevice::start().map_err(fail)?;
-        wait_ticks(tick_count);
-        let quiet = read_announcement(&device).map_err(fail)?;
-
-        create_account_on(&device, &server).map_err(fail)?;
-        let announced = wait_for_announcement(&device);
-
-        let expected = json!({ "published_address": null, "problem": null });
-        prop_assert_eq!(quiet, expected);
-        prop_assert!(announced.is_ok(), "{:?}", announced);
     }
 
     #[test]

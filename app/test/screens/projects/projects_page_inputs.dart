@@ -1,7 +1,6 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/data/app_dependencies.dart';
-import 'package:agent_orchestration/data/gallery/gallery_workspaces.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/data/models/workspace.dart';
@@ -15,6 +14,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../bridge/support/hostile_texts.dart';
 import '../../support/app_harness.dart';
+import '../../support/gallery/gallery_workspaces.dart';
 import '../../support/list_harness.dart';
 import '../../support/random_inputs.dart';
 import '../support/random_page_windows.dart';

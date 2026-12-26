@@ -1,5 +1,3 @@
-import 'package:agent_orchestration/data/fakes.dart';
-import 'package:agent_orchestration/data/gallery/gallery_agent_catalog.dart';
 import 'package:agent_orchestration/data/models/agent_catalog.dart';
 import 'package:agent_orchestration/data/models/agon_placement.dart';
 import 'package:agent_orchestration/screens/chat/message_box_selects.dart';
@@ -8,6 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../support/app_harness.dart';
 import '../support/chat_composer_harness.dart';
+import '../support/fakes.dart';
+import '../support/gallery/gallery_agent_catalog.dart';
 import '../support/message_box_menus.dart';
 import 'agent_choice_steps.dart';
 import 'gherkin/feature_model.dart';

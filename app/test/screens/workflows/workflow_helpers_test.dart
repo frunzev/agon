@@ -1,9 +1,3 @@
-import 'package:agent_orchestration/data/gallery/gallery_devices.dart';
-import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
-import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
-import 'package:agent_orchestration/data/gallery/gallery_runs.dart';
-import 'package:agent_orchestration/data/gallery/gallery_tasks.dart';
-import 'package:agent_orchestration/data/gallery/gallery_workflows.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
@@ -12,6 +6,13 @@ import 'package:agent_orchestration/screens/workflows.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../../support/gallery/gallery_devices.dart';
+import '../../support/gallery/gallery_identifiers.dart';
+import '../../support/gallery/gallery_moments.dart';
+import '../../support/gallery/gallery_runs.dart';
+import '../../support/gallery/gallery_tasks.dart';
+import '../../support/gallery/gallery_workflows.dart';
 
 final DeviceNames _deviceNames = DeviceNames(galleryDevices);
 final Workflow _pipeline = galleryWorkflows[2];

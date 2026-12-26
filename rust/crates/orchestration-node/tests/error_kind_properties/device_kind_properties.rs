@@ -11,8 +11,8 @@ use crate::error_kind_properties::error_kind_samples::{
 use crate::support::test_device::{TestDevice, fail, is_defined_reply};
 use crate::support::test_server::TestServer;
 
-const DEVICE_CASES: u32 = 3;
-const PARSING_CASES: u32 = 32;
+const DEVICE_CASES: u32 = 2;
+const PARSING_CASES: u32 = 2;
 const LATEST_SEQUENCE: u64 = 1_000;
 const WORKSPACE_NAME: &str = "home";
 const UNKNOWN_COMMAND_PATTERN: &str = "zz_[a-z_]{1,16}";

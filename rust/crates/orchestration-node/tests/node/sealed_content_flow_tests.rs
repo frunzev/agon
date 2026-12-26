@@ -8,7 +8,7 @@ use crate::support::command_builders::{
 use crate::support::entity_strategies::secret_text_strategy;
 use crate::support::test_device::{fail, read_text};
 
-const FLOW_CASES: u32 = 6;
+const FLOW_CASES: u32 = 2;
 const SUCCESS_STATUS_START: u16 = 200;
 const SUCCESS_STATUS_END: u16 = 300;
 

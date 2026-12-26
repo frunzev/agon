@@ -1,7 +1,4 @@
 import 'package:agent_orchestration/data/app_dependencies.dart';
-import 'package:agent_orchestration/data/fakes.dart';
-import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
-import 'package:agent_orchestration/data/gallery/gallery_pairing.dart';
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/pairing.dart';
@@ -9,6 +6,9 @@ import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/models/workspace.dart';
 
 import '../support/app_harness.dart';
+import '../support/fakes.dart';
+import '../support/gallery/gallery_moments.dart';
+import '../support/gallery/gallery_pairing.dart';
 import 'machine_roles_ui_world.dart';
 
 DeviceId identifyListedDevice(String name) => DeviceId('listed-$name');

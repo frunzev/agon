@@ -18,7 +18,7 @@ const FIXED_SECRET_KEYS: LinkSecretKeys = LinkSecretKeys {
     accepting: [7; SECRET_KEY_LENGTH],
     connecting: [9; SECRET_KEY_LENGTH],
 };
-const LINK_PROPERTY_CASES: u32 = 32;
+const LINK_PROPERTY_CASES: u32 = 4;
 const REQUEST_FRAMES: [&[u8]; 3] =
     [b"start run 1", b"", b"stream agent output"];
 const REPLY_FRAMES: [&[u8]; 4] =

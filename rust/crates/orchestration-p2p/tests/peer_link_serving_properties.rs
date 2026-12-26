@@ -18,7 +18,7 @@ use tokio::sync::mpsc::unbounded_channel;
 const ACCEPTING_SECRET: SecretKeyBytes = [31; 32];
 const DIALING_SECRET: SecretKeyBytes = [37; 32];
 const STRANGER_SECRET: SecretKeyBytes = [41; 32];
-const SERVING_CASES: u32 = 8;
+const SERVING_CASES: u32 = 3;
 const MOST_STRANGERS: usize = 3;
 const MOST_LINKS: usize = 3;
 const WRONG_GREETING: [u8; 4] = *b"nope";

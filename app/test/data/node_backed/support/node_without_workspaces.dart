@@ -1,9 +1,9 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
-import 'package:agent_orchestration/data/clock.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
 
+import '../../../support/fixed_clock.dart';
 import '../../../support/memory_workspace_choice_store.dart';
 import 'simulated_node_replies.dart';
 import 'simulated_work_node.dart';

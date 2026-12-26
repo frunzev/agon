@@ -1,5 +1,4 @@
 use axum::http::StatusCode;
-use chrono::TimeDelta;
 use orchestration_api::accounts::{RevokeDeviceRequest, revocation_statement};
 use orchestration_api::routes::{HEALTH, SERVER_GROUP};
 use orchestration_api::server_group::ServerGroupView;
@@ -10,15 +9,14 @@ use proptest::prelude::*;
 
 use crate::fixtures::{create_account, identity_from_seed, pair_device};
 use crate::server_group_fixtures::{
-    BACKUP_ENDPOINT_FILL, FOUNDING_TERM_NUMBER, found_group_on, join_group,
-    member_for, replica_path, start_group,
+    FOUNDING_TERM_NUMBER, found_group_on, join_group, member_for,
+    replica_path, start_group,
 };
 use crate::test_client::{TestServer, block_on};
 
 const FIRST_CLIENT_SEED: u8 = 60;
 const RUNNER_SEED: u8 = 80;
 const STRANGER_SEED: u8 = 90;
-const MOST_EXTRA_BACKUPS: u8 = 3;
 const GROUP_CASES: u32 = 6;
 
 fn read_group(test: &TestServer, account_owner_seed: u8) -> ServerGroupView {
@@ -28,51 +26,6 @@ fn read_group(test: &TestServer, account_owner_seed: u8) -> ServerGroupView {
 
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(GROUP_CASES))]
-
-    #[test]
-    fn test_register_member_property_adds_backups_in_join_order(
-        extra_backups in 1..=MOST_EXTRA_BACKUPS,
-    ) {
-        let fixture = block_on(start_group());
-        let mut expected_order = vec![fixture.backup.server.device_id()];
-        let mut extra_servers = Vec::new();
-        for offset in 0..extra_backups {
-            let device = identity_from_seed(FIRST_CLIENT_SEED + offset);
-            let name = format!("client-{offset}");
-            block_on(pair_device(
-                &fixture.active,
-                &fixture.account,
-                &device,
-                &name,
-                DeviceRole::Client,
-            ));
-            fixture.active.clock.advance(TimeDelta::seconds(1));
-            let server = TestServer::start();
-            let fill = BACKUP_ENDPOINT_FILL + 1 + offset;
-            let member =
-                member_for(&device, &server, fill, fixture.active.now());
-            let joined =
-                block_on(join_group(&fixture.active, &device, member));
-            prop_assert_eq!(joined.status, StatusCode::OK);
-            expected_order.push(server.server.device_id());
-            extra_servers.push(server);
-        }
-
-        let view = read_group(&fixture.active, crate::fixtures::OWNER_SEED);
-        let backup_order: Vec<_> = view
-            .group
-            .backups_in_order()
-            .into_iter()
-            .map(|member| member.membership.server_id.clone())
-            .collect();
-
-        prop_assert_eq!(backup_order, expected_order);
-        prop_assert_eq!(view.standing, ServerStanding::Active);
-        prop_assert_eq!(
-            view.group.active_server_id(),
-            Some(&fixture.active.server.device_id())
-        );
-    }
 
     #[test]
     fn test_register_member_property_a_moved_server_keeps_one_membership(

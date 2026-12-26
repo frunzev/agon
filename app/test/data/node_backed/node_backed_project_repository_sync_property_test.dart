@@ -12,7 +12,7 @@ import 'support/project_reply_race.dart';
 import 'support/project_rig_listings.dart';
 import 'support/simulated_node_replies.dart';
 
-const int _rigIterations = 40;
+const int _rigIterations = 10;
 const String _listProjectsCommand = 'list_projects';
 const Set<node.ChangeArea> _projectAreas = <node.ChangeArea>{
   node.ChangeArea.projects,

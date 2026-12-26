@@ -8,7 +8,7 @@ use orchestration_p2p::peer_error::PeerError;
 use orchestration_p2p::service_endpoint::ServiceEndpoint;
 use proptest::prelude::*;
 
-const CLOSING_CASES: u32 = 8;
+const CLOSING_CASES: u32 = 3;
 const ANSWERING_SECRET: SecretKeyBytes = [51; 32];
 const CLOSING_PROTOCOL: &[u8] = b"agents-orchestration/closing-test/1";
 

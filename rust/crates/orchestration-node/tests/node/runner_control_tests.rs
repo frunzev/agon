@@ -20,7 +20,7 @@ use crate::support::test_device::{describe, fail};
 use crate::support::two_nodes::{TwoNodes, start_two_nodes_or_panic};
 use crate::support::waiting::wait_for;
 
-const TOGGLE_CASES: u32 = 4;
+const TOGGLE_CASES: u32 = 1;
 const MOST_TOGGLES: usize = 5;
 const FLOW_LIMIT: Duration = Duration::from_secs(120);
 const FAIL_ONCE_DETAILS: &str = "Fail once and then plan the change";

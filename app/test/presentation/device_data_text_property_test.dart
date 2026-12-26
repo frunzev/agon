@@ -1,6 +1,5 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
 import 'package:agent_orchestration/data/models/app_server_group.dart';
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
@@ -8,6 +7,7 @@ import 'package:agent_orchestration/presentation/device_data_text.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../bridge/support/node_json_primitives.dart';
+import '../support/gallery/gallery_moments.dart';
 import '../support/random_inputs.dart';
 
 const int _largestMemberCount = 6;
@@ -47,11 +47,7 @@ List<AppServerMember> _randomMembers(Random random, List<DeviceId> ids) {
 }
 
 AppServerGroup _groupOf(List<AppServerMember> members) {
-  return AppServerGroup(
-    members: members,
-    thisDeviceStanding: ThisDeviceStanding.none,
-    canKeepBackup: false,
-  );
+  return AppServerGroup(members: members, canKeepBackup: false);
 }
 
 AppServerMember? _randomOptionalMember(Random random) {

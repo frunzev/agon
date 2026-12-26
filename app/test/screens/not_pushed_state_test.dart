@@ -1,7 +1,5 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/data/gallery/gallery_devices.dart';
-import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/rules/kept_branches.dart';
 import 'package:agent_orchestration/presentation/device_names.dart';
@@ -11,6 +9,8 @@ import 'package:agent_orchestration/widgets/mixed_text.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/app_harness.dart';
+import '../support/gallery/gallery_devices.dart';
+import '../support/gallery/gallery_identifiers.dart';
 import '../support/random_inputs.dart';
 import '../support/widget_harness.dart';
 

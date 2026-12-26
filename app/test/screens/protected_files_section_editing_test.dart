@@ -1,11 +1,11 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/data/fakes.dart';
-import 'package:agent_orchestration/data/gallery/gallery_workspaces.dart';
 import 'package:agent_orchestration/screens/settings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/fakes.dart';
+import '../support/gallery/gallery_workspaces.dart';
 import '../support/protected_files_repositories.dart';
 import '../support/random_inputs.dart';
 import '../support/server_group_repositories.dart';

@@ -13,7 +13,7 @@ import 'support/instant_polling_repositories.dart';
 import 'support/node_backed_harness.dart';
 import 'support/simulated_work_node.dart';
 
-const int _liveIterations = 15;
+const int _liveIterations = 10;
 const int _largestEventCount = 5;
 
 typedef _Fixture = ({

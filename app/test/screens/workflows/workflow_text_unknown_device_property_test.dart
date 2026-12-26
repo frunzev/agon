@@ -1,14 +1,14 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
-import 'package:agent_orchestration/data/gallery/gallery_workflows.dart';
-import 'package:agent_orchestration/data/gallery/gallery_workspaces.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/presentation/device_names.dart';
 import 'package:agent_orchestration/screens/workflows/workflow_text.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/gallery/gallery_moments.dart';
+import '../../support/gallery/gallery_workflows.dart';
+import '../../support/gallery/gallery_workspaces.dart';
 import '../../support/random_inputs.dart';
 import '../../support/unknown_device_names.dart';
 

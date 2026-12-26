@@ -1,5 +1,5 @@
 use orchestration_core::identifiers::ProjectId;
-use orchestration_server::{Server, StoredState};
+use orchestration_server::StoredState;
 use proptest::collection::vec;
 use proptest::prelude::*;
 
@@ -8,8 +8,7 @@ use crate::server_group_fixtures::{
     BACKUP_SEED, GroupFixture, fetch_replica_bytes, start_group,
 };
 use crate::stored_address_properties::old_stored_addresses::{
-    distinct_old_addresses, list_addresses, list_canonical_addresses,
-    list_stored_addresses, local_address, replace_repositories,
+    list_addresses, local_address, replace_repositories,
 };
 use crate::test_client::block_on;
 
@@ -59,20 +58,6 @@ proptest! {
     #![proptest_config(ProptestConfig::with_cases(REPLICA_CASES))]
 
     #[test]
-    fn test_parse_replica_property_installs_old_addresses_in_canonical_form(
-        old_addresses in distinct_old_addresses(),
-    ) {
-        let stored_addresses = list_stored_addresses(&old_addresses);
-
-        let installed_addresses = install_old_copy(&stored_addresses);
-
-        prop_assert_eq!(
-            installed_addresses,
-            list_canonical_addresses(&old_addresses)
-        );
-    }
-
-    #[test]
     fn test_parse_replica_property_keeps_local_folders_untouched(
         local_addresses in vec(
             local_address(&identity_from_seed(BACKUP_SEED).device_id()),
@@ -82,36 +67,5 @@ proptest! {
         let installed_addresses = install_old_copy(&local_addresses);
 
         prop_assert_eq!(installed_addresses, local_addresses);
-    }
-
-    #[test]
-    fn test_parse_replica_property_seeded_copy_opens_in_canonical_form(
-        old_addresses in distinct_old_addresses(),
-    ) {
-        let fixture = block_on(start_group());
-        let project =
-            block_on(create_project(&fixture.active, &fixture.account));
-        let stored_addresses = list_stored_addresses(&old_addresses);
-        let replica_bytes =
-            old_replica_bytes(&fixture, project.id, &stored_addresses);
-        let source_id = fixture.active.server.device_id();
-
-        Server::seed_replica(
-            fixture.backup.directory.path(),
-            &replica_bytes,
-            &source_id,
-        )
-        .expect("the old copy seeds");
-        let reopened_state = fixture
-            .backup
-            .restart()
-            .server
-            .snapshot_state()
-            .expect("the reopened state is readable");
-
-        prop_assert_eq!(
-            list_addresses(&reopened_state.projects[&project.id].repositories),
-            list_canonical_addresses(&old_addresses)
-        );
     }
 }

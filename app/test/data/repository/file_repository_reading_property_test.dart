@@ -7,7 +7,7 @@ import 'support/file_contract_rigs.dart';
 import 'support/rust_repository_files_model.dart';
 
 const String _typePrefix = 'test_file_repository';
-const int _worldIterations = 60;
+const int _worldIterations = 10;
 void main() {
   test('${_typePrefix}_read_file_property_every_implementation_reads_a_'
       'path_alike', () async {

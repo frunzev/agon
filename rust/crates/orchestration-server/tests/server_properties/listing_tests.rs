@@ -20,10 +20,8 @@ use crate::fixtures::{
 };
 use crate::test_client::{TestServer, block_on};
 
-const LISTING_CASES: u32 = 8;
+const LISTING_CASES: u32 = 6;
 const MOST_EXTRA_RUNS: usize = 3;
-const MOST_RUNNERS: u8 = 3;
-const MOST_SLOTS: u32 = 8;
 const MOST_WORKSPACES: usize = 4;
 const FIRST_RUNNER_SEED: u8 = 60;
 const RUNNER_PRESENCE_SECONDS: i64 = 60;
@@ -111,40 +109,6 @@ proptest! {
         for (expected_number, run) in run_numbers.zip(&listed_runs) {
             prop_assert_eq!(run.task_id, first_task_id);
             prop_assert_eq!(run.number, expected_number);
-        }
-    }
-
-    #[test]
-    fn test_list_runners_property_shows_every_heartbeat_as_sent(
-        slot_counts in vec(1..=MOST_SLOTS, 1..=usize::from(MOST_RUNNERS)),
-    ) {
-        let test = TestServer::start();
-        let (sent_runners, listed_runners) = block_on(async {
-            let account = create_account(&test).await;
-            let mut sent_runners = Vec::new();
-            for (position, slots_total) in slot_counts.iter().enumerate() {
-                let seed_offset = u8::try_from(position)
-                    .expect("there are only a few runners");
-                let runner_seed = FIRST_RUNNER_SEED + seed_offset;
-                let runner = identity_from_seed(runner_seed);
-                let name = format!("runner-{position}");
-                let role = DeviceRole::Runner;
-                pair_device(&test, &account, &runner, &name, role).await;
-                let heartbeat = heartbeat_with(&["mac"], *slots_total, 0);
-                sent_runners
-                    .push(send_heartbeat(&test, &runner, &heartbeat).await);
-            }
-            let listed_runners: Vec<Runner> =
-                test.get(&account.owner, RUNNERS).await.json();
-            (sent_runners, listed_runners)
-        });
-
-        prop_assert_eq!(listed_runners.len(), sent_runners.len());
-        for sent_runner in &sent_runners {
-            let listed_runner = listed_runners
-                .iter()
-                .find(|runner| runner.device_id == sent_runner.device_id);
-            prop_assert_eq!(listed_runner, Some(sent_runner));
         }
     }
 

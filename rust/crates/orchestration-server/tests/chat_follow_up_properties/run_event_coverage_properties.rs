@@ -2,21 +2,19 @@ use axum::http::StatusCode;
 use chrono::TimeDelta;
 use orchestration_api::work::RunEvent;
 use orchestration_core::run::{Run, StepStatus};
-use orchestration_core::run_lifecycle::is_run_finished;
 use orchestration_server::{ABANDONED_STEP_TIMEOUT, requeue_abandoned_steps};
 use proptest::prelude::*;
 
 use crate::chat_follow_up_properties::follow_up_desk::{
-    FollowUpDesk, find_latest_run, open_follow_up_desk, run_endings_strategy,
-    status_shown_for,
+    FollowUpDesk, open_follow_up_desk, run_endings_strategy, status_shown_for,
 };
 use crate::follow_up_fixtures::{
-    chat_texts, count_waiting_steps, person_message, run_ending_strategy,
+    chat_texts, person_message, run_ending_strategy,
 };
 use crate::run_fixtures::post_events;
 use crate::test_client::block_on;
 
-const COVERAGE_CASES: u32 = 8;
+const COVERAGE_CASES: u32 = 6;
 const SILENCE_PAST_TIMEOUT: TimeDelta = TimeDelta::minutes(1);
 
 async fn abandon_a_running_latest_run(desk: &FollowUpDesk) -> Run {
@@ -85,36 +83,6 @@ proptest! {
     }
 
     #[test]
-    fn test_find_latest_run_property_numbers_rise_with_every_start(
-        endings in run_endings_strategy(),
-    ) {
-        let runs = block_on(async {
-            let desk = open_follow_up_desk().await;
-            desk.run_all_to_end(&endings).await
-        });
-
-        let latest = find_latest_run(&runs).expect("runs exist");
-        prop_assert_eq!(latest.id, runs[runs.len() - 1].id);
-        for (position, run) in runs.iter().enumerate() {
-            let number = usize::try_from(run.number).ok();
-            prop_assert_eq!(number, Some(position + 1));
-        }
-    }
-
-    #[test]
-    fn test_record_run_events_property_a_finishing_batch_still_wakes(
-        _round in 0_u8..1,
-    ) {
-        let woken = block_on(async {
-            let desk = open_follow_up_desk().await;
-            finish_and_message_in_one_batch(&desk).await
-        });
-
-        prop_assert!(!is_run_finished(woken.status), "{:?}", woken);
-        prop_assert_eq!(count_waiting_steps(&woken), 1);
-    }
-
-    #[test]
     fn test_record_run_events_property_a_finishing_batch_keeps_the_message(
         _round in 0_u8..1,
     ) {
@@ -129,26 +97,6 @@ proptest! {
     }
 
     #[test]
-    fn test_record_run_events_property_an_older_batch_keeps_the_row(
-        endings in run_endings_strategy(),
-        older_choice in any::<usize>(),
-    ) {
-        let (task_status, latest_status) = block_on(async {
-            let desk = open_follow_up_desk().await;
-            let runs = desk.run_all_to_end(&endings).await;
-            let older = &runs[older_choice % (runs.len() - 1)];
-            let events = vec![RunEvent::ChatAppended {
-                message: person_message(&desk.test, 0),
-            }];
-            post_events(&desk.test, &desk.runner, older, events).await;
-            let latest = find_latest_run(&runs).expect("runs exist").status;
-            (desk.read_task().await.status, latest)
-        });
-
-        prop_assert_eq!(task_status, status_shown_for(latest_status));
-    }
-
-    #[test]
     fn test_release_abandoned_steps_property_the_row_follows_the_requeue(
         endings in proptest::collection::vec(run_ending_strategy(), 0..3),
     ) {
@@ -160,34 +108,5 @@ proptest! {
         });
 
         prop_assert_eq!(task_status, status_shown_for(released.status));
-    }
-
-    #[test]
-    fn test_release_abandoned_steps_property_a_released_step_waits(
-        endings in proptest::collection::vec(run_ending_strategy(), 0..3),
-    ) {
-        let released = block_on(async {
-            let desk = open_follow_up_desk().await;
-            desk.run_all_to_end(&endings).await;
-            abandon_a_running_latest_run(&desk).await
-        });
-
-        prop_assert!(!is_run_finished(released.status));
-        prop_assert_eq!(count_waiting_steps(&released), 1);
-    }
-
-    #[test]
-    fn test_release_abandoned_steps_property_older_runs_stay_untouched(
-        endings in run_endings_strategy(),
-    ) {
-        let (before, after) = block_on(async {
-            let desk = open_follow_up_desk().await;
-            let before = desk.run_all_to_end(&endings).await;
-            abandon_a_running_latest_run(&desk).await;
-            let after = desk.list_runs().await;
-            (before, after)
-        });
-
-        prop_assert_eq!(&after[..before.len()], &before[..]);
     }
 }

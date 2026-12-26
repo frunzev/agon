@@ -10,7 +10,7 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpStream;
 use tokio::time::timeout;
 
-pub const PROXY_CASES: u32 = 12;
+pub const PROXY_CASES: u32 = 6;
 pub const LOCAL_SITE: &str = "127.0.0.1";
 pub const ENCRYPTED_WEB_PORT: u16 = 443;
 pub static LOCAL_SITE_PORT: Mutex<()> = Mutex::new(());

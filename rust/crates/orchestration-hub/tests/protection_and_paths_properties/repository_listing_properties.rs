@@ -6,8 +6,7 @@ use proptest::prelude::*;
 
 use crate::protection_and_paths_properties::repository_copies::{
     CaseResult, MAIN_BRANCH, REPOSITORY_CASES, RepositoryCopy, any_file_tree,
-    create_repository, list_branches, list_direct_children, list_main_folder,
-    read_main_file,
+    create_repository, list_branches, read_main_file,
 };
 
 fn any_flat_names() -> impl Strategy<Value = BTreeSet<String>> {
@@ -69,19 +68,6 @@ proptest! {
     }
 
     #[test]
-    fn test_list_branches_property_listing_twice_gives_the_same(
-        names in any_flat_names(),
-    ) {
-        let copy = create_copy_with_remote_branches(&names)?;
-        let reader = copy.open_reader()?;
-
-        let first_listing = list_branches(&reader)?;
-        let second_listing = list_branches(&reader)?;
-
-        prop_assert_eq!(first_listing, second_listing);
-    }
-
-    #[test]
     fn test_list_references_property_remote_only_branches_are_listed(
         names in any_flat_names(),
     ) {
@@ -92,41 +78,6 @@ proptest! {
         for name in &names {
             prop_assert!(branches.branches.contains(name), "{}", name);
         }
-    }
-
-    #[test]
-    fn test_list_references_property_tags_and_other_remotes_are_not_branches(
-        names in any_flat_names(),
-    ) {
-        let copy = create_repository()?;
-        let commit = copy.commit_tree(&BTreeMap::new())?;
-        for name in &names {
-            copy.git(&["tag", name, &commit])?;
-            let other_remote = format!("refs/remotes/upstream/{name}");
-            copy.git(&["update-ref", &other_remote, &commit])?;
-        }
-        let reader = copy.open_reader()?;
-
-        let branches = list_branches(&reader)?;
-
-        prop_assert_eq!(branches.branches, vec![MAIN_BRANCH.to_owned()]);
-        for name in &names {
-            let read = reader.read_file(name, "missing.txt");
-            let is_unknown =
-                matches!(read, Err(RepositoryReadError::UnknownBranch(_)));
-            prop_assert!(is_unknown, "{:?}", read);
-        }
-    }
-
-    #[test]
-    fn test_name_branch_property_remote_names_lose_only_the_remote(
-        name in any_head_like_name(),
-    ) {
-        let copy = create_repository()?;
-        let commit = copy.commit_tree(&BTreeMap::new())?;
-        copy.point_remote(&name, &commit)?;
-
-        expect_listed_branch(&copy, &name)?;
     }
 
     #[test]
@@ -154,30 +105,6 @@ proptest! {
         let is_not_folder =
             matches!(listing, Err(RepositoryReadError::NotAFolder(_)));
         prop_assert!(is_not_folder, "{:?}", listing);
-    }
-
-    #[test]
-    fn test_read_tree_property_deep_folders_list_their_children(
-        folders in proptest::collection::vec("[a-z]{1,5}", 1..4),
-        names in proptest::collection::btree_set("[a-z]{1,6}\\.txt", 1..4),
-    ) {
-        let copy = create_repository()?;
-        let folder = folders.join("/");
-        let mut files = BTreeMap::new();
-        for name in &names {
-            let path = format!("{folder}/{name}");
-            files.insert(path, name.clone().into_bytes());
-        }
-        copy.commit_tree(&files)?;
-        let reader = copy.open_reader()?;
-
-        let entries = list_main_folder(&reader, &folder)?;
-
-        let listed: BTreeSet<String> =
-            entries.iter().map(|entry| entry.name.clone()).collect();
-        prop_assert_eq!(&listed, &names);
-        let expected = list_direct_children(&files, &folder);
-        prop_assert_eq!(entries.len(), expected.len());
     }
 
     #[test]

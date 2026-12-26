@@ -1,11 +1,11 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/person_step.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 
+import '../../../support/fakes.dart';
 import '../../../support/random_inputs.dart';
 import '../../../support/workflow_repositories.dart';
 import '../../node_backed/support/node_backed_harness.dart';
@@ -30,11 +30,12 @@ FakeTaskRepository buildRunsAskingSteps(
   final Map<TaskId, Task> tasks = <TaskId, Task>{};
   final Map<RunId, Run> runs = <RunId, Run>{};
   for (final OpenPersonStep openStep in openSteps) {
-    tasks[openStep.taskId] ??= _buildAskingTask(random, openStep.taskId);
+    final TaskId taskId = TaskId('task-of-${openStep.runId.value}');
+    tasks[taskId] ??= _buildAskingTask(random, taskId);
     runs[openStep.runId] ??= buildSeededRun(
       random,
       runId: openStep.runId.value,
-      taskId: openStep.taskId,
+      taskId: taskId,
       number: runs.length + 1,
       status: _runningStatus,
     );

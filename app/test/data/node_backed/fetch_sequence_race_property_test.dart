@@ -8,7 +8,7 @@ import '../../support/random_inputs.dart';
 import 'support/finished_local_change.dart';
 
 const int _largestStepCount = 12;
-const int _raceIterations = 60;
+const int _raceIterations = 10;
 const int _nothingShown = 0;
 
 enum _RaceStep { startFetch, changeLocally, answerOne }

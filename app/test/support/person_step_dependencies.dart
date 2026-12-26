@@ -1,14 +1,14 @@
 import 'package:agent_orchestration/data/app_dependencies.dart';
-import 'package:agent_orchestration/data/fakes.dart';
-import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
-import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
-import 'package:agent_orchestration/data/gallery/gallery_runs.dart';
-import 'package:agent_orchestration/data/gallery/gallery_tasks.dart';
 import 'package:agent_orchestration/data/models/person_step.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 
 import 'app_harness.dart';
+import 'fakes.dart';
+import 'gallery/gallery_identifiers.dart';
+import 'gallery/gallery_moments.dart';
+import 'gallery/gallery_runs.dart';
+import 'gallery/gallery_tasks.dart';
 
 const String questionStepName = 'train';
 const String questionText = 'Ship the 2.4 build?';
@@ -17,7 +17,6 @@ const List<String> questionChoices = <String>['approved', 'changes'];
 
 final OpenPersonStep galleryOpenQuestion = OpenPersonStep(
   runId: GalleryRunIds.release42,
-  taskId: GalleryTaskIds.shipRelease24,
   stepName: questionStepName,
   question: questionText,
   choices: questionChoices,

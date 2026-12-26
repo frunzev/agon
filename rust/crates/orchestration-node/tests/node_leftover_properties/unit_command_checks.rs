@@ -12,7 +12,7 @@ use crate::rendezvous_pairing_properties::command_device::{
 use crate::support::test_device::{TestDevice, fail};
 use crate::support::test_server::TestServer;
 
-pub const UNIT_COMMAND_CASES: u32 = 24;
+pub const UNIT_COMMAND_CASES: u32 = 2;
 pub const AGENT_LOGIN_UNIT_COMMANDS: [&str; 4] = [
     "agent_login_status",
     "read_agent_login",

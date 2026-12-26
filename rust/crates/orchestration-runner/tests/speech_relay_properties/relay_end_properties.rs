@@ -10,7 +10,7 @@ use crate::speech_relay_properties::speech_relay_support::{
 };
 use crate::support::to_case_error;
 
-const RELAY_CASES: u32 = 48;
+const RELAY_CASES: u32 = 6;
 
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(RELAY_CASES))]

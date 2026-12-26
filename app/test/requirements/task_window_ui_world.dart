@@ -1,21 +1,21 @@
 import 'package:agent_orchestration/data/app_dependencies.dart';
-import 'package:agent_orchestration/data/fakes.dart';
-import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/models/tool_activity.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/data/rules/agent_conversation.dart';
-import 'package:agent_orchestration/data/rules/agent_kind_label.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/rules/agent_kind_label.dart';
 import '../screens/support/planned_refusal.dart';
 import '../screens/support/refusing_work_repositories.dart';
 import '../screens/task_run/support/run_page_header_pages.dart';
 import '../support/app_harness.dart';
+import '../support/fakes.dart';
+import '../support/gallery/gallery_moments.dart';
 import '../support/run_copies.dart';
 import '../support/watched_terminals.dart';
 import 'live_task_world.dart';

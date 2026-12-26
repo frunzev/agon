@@ -1,6 +1,5 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
 import 'package:agent_orchestration/data/models/requirement_review.dart';
 import 'package:agent_orchestration/screens/agon/agon_message_box.dart';
 import 'package:agent_orchestration/screens/requirements/project_requirements_screen.dart';
@@ -13,6 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/app_harness.dart';
 import '../../support/form_finders.dart';
+import '../../support/gallery/gallery_identifiers.dart';
 import '../../support/random_inputs.dart';
 import 'support/requirement_board_steps.dart';
 import 'support/requirements_screen_rig.dart';

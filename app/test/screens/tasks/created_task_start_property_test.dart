@@ -1,6 +1,5 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/data/gallery/gallery_tasks.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/task.dart';
@@ -9,6 +8,7 @@ import 'package:agent_orchestration/presentation/problem_text.dart';
 import 'package:agent_orchestration/screens/tasks/created_task_start.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/gallery/gallery_tasks.dart';
 import '../../support/random_inputs.dart';
 import '../../support/sample_records.dart';
 import '../../support/task_repositories.dart';

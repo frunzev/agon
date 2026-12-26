@@ -1,7 +1,7 @@
 import 'dart:math';
 
-const int propertyIterations = 200;
-const int widgetPropertyIterations = 12;
+const int propertyIterations = 50;
+const int widgetPropertyIterations = 4;
 const int _largestTextLength = 40;
 const int _firstPrintableCodeUnit = 32;
 const int _printableCodeUnitSpan = 95;

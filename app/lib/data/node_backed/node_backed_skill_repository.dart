@@ -4,7 +4,6 @@ import 'package:agent_orchestration/bridge/codecs/change_values.dart' as node;
 import 'package:agent_orchestration/bridge/codecs/library_values.dart' as node;
 import 'package:agent_orchestration/bridge/commands/library_commands.dart';
 import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
-import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/library.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
@@ -12,6 +11,7 @@ import 'package:agent_orchestration/data/node_backed/mapping/skill_content_mappi
 import 'package:agent_orchestration/data/node_backed/workspace_listing.dart';
 import 'package:agent_orchestration/data/repository/skill_repository.dart';
 import 'package:agent_orchestration/data/repository/workspace_repository.dart';
+import 'package:agent_orchestration/data/rules/record_lists.dart';
 import 'package:agent_orchestration/data/rules/skill_records.dart';
 
 const Set<node.ChangeArea> _skillAreas = <node.ChangeArea>{

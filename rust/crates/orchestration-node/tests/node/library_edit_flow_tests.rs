@@ -9,7 +9,7 @@ use crate::support::command_builders::{
 use crate::support::entity_strategies::secret_text_strategy;
 use crate::support::test_device::{fail, read_text};
 
-const EDIT_CASES: u32 = 4;
+const EDIT_CASES: u32 = 2;
 const SKILL_NAME_PATTERN: &str = "[a-z][a-z0-9-]{0,20}";
 const RULE_TITLE_PATTERN: &str = "[A-Z][a-z ]{0,30}";
 const FIRST_SECRET: &str = "the first instructions nobody else reads";

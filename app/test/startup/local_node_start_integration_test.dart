@@ -4,7 +4,6 @@ import 'dart:math';
 
 import 'package:agent_orchestration/background/channel_presence.dart';
 import 'package:agent_orchestration/presentation/problem_text.dart';
-import 'package:agent_orchestration/startup/app_startup_choice.dart';
 import 'package:agent_orchestration/startup/first_setup_route.dart';
 import 'package:agent_orchestration/startup/node_app_start.dart';
 import 'package:agent_orchestration/startup/node_startup.dart';
@@ -20,7 +19,6 @@ import '../support/random_inputs.dart';
 
 const int _startIterations = 3;
 const Duration _stageCheckInterval = Duration(milliseconds: 20);
-const String _realNodeAppData = 'node';
 const Timeout _startTimeout = Timeout(Duration(minutes: 3));
 const MethodChannel _presenceChannel = MethodChannel(
   runnerPresenceChannelName,
@@ -42,6 +40,13 @@ Future<StartedApp> _waitUntilStarted(NodeStartup startup) async {
     fail('the node did not start: ${stage.problem}');
   }
   return (stage as StartupFinished).started;
+}
+
+NodeStartup _buildNodeStartup() {
+  return NodeStartup(
+    startApp: startNodeApp,
+    startAppAsNewDevice: startNodeAppAsNewDevice,
+  );
 }
 
 void main() {
@@ -77,15 +82,13 @@ void main() {
   });
 
   test(
-    'test_choose_startup_property_a_device_without_an_account_opens_setup',
+    'test_start_node_app_property_a_device_without_an_account_opens_setup',
     () async {
       DynamicLibrary.open(bundledLibraryPath());
       for (int i = 0; i < _startIterations; i += 1) {
         debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
         presenceCalls.clear();
-        final NodeStartup startup = chooseStartup(
-          appDataChoice: _realNodeAppData,
-        );
+        final NodeStartup startup = _buildNodeStartup();
 
         startup.start();
         final StartedApp firstStart = await _waitUntilStarted(startup);
@@ -114,7 +117,7 @@ void main() {
   );
 
   test(
-    'test_choose_startup_property_an_unusable_folder_explains_itself',
+    'test_start_node_app_property_an_unusable_folder_explains_itself',
     () async {
       DynamicLibrary.open(bundledLibraryPath());
       final Random random = seededRandom(95232);
@@ -126,9 +129,7 @@ void main() {
           _supportFolderChannel,
           (MethodCall _) async => blockingFile.path,
         );
-        final NodeStartup startup = chooseStartup(
-          appDataChoice: _realNodeAppData,
-        );
+        final NodeStartup startup = _buildNodeStartup();
 
         startup.start();
         final StartupStage stage = await _waitUntilSettled(startup);

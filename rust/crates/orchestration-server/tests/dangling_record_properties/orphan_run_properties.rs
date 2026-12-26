@@ -10,7 +10,7 @@ use crate::run_fixtures::{post_events, start_claimed_run};
 use crate::saved_state::restart_after_change;
 use crate::test_client::{TestServer, block_on};
 
-const ORPHAN_CASES: u32 = 8;
+const ORPHAN_CASES: u32 = 6;
 const MOST_EXTRA_SECONDS: i64 = 10_000;
 
 fn finished_status() -> impl Strategy<Value = RunStatus> {

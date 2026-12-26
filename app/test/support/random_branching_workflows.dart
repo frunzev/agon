@@ -16,12 +16,6 @@ const List<String> sampleOutcomes = <String>[
 ];
 const int mostRoundsInATest = 10;
 
-List<String> randomOutcomeChoices(Random random) {
-  final List<String> choices = List<String>.of(sampleOutcomes);
-  choices.shuffle(random);
-  return choices.sublist(0, random.nextInt(choices.length + 1));
-}
-
 bool hasForwardPath(
   Workflow workflow, {
   required WorkflowAgentId from,

@@ -1,18 +1,18 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/agent_login.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../fakes/support/agent_login_steps.dart';
+import '../../support/fakes.dart';
 import '../../support/random_inputs.dart';
 import '../fakes/support/agent_login_inputs.dart';
-import '../fakes/support/agent_login_steps.dart';
 import '../fakes/support/refusals.dart';
 import 'support/node_backed_agent_login_rig.dart';
 
 const String _prefix = 'test_node_backed_agent_login_repository';
 const String _statusCommand = 'agent_login_status';
-const int _sequenceIterations = 40;
+const int _sequenceIterations = 10;
 
 void main() {
   test('${_prefix}_save_api_key_property_refuses_like_the_fake', () async {

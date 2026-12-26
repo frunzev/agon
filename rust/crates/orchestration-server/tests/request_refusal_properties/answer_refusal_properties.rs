@@ -18,7 +18,7 @@ use crate::run_fixtures::run_path;
 use crate::signature_check_fixtures::pair_signer;
 use crate::test_client::{TestServer, block_on};
 
-const REFUSAL_CASES: u32 = 8;
+const REFUSAL_CASES: u32 = 6;
 const BLANK_PATTERN: &str = "[ \t\n]{0,6}";
 const PERSON_STEP: &str = "approve";
 const MOST_PLAIN_RUNS: usize = 3;

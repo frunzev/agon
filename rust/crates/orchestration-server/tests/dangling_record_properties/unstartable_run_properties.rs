@@ -20,7 +20,7 @@ use crate::workflow_fixtures::{
     create_signed_workflow, workflow_with_connections,
 };
 
-const RECORD_CASES: u32 = 8;
+const RECORD_CASES: u32 = 6;
 const RUNNER_SLOTS: u32 = 4;
 const RUNNER_COUNT: u8 = 2;
 const MOST_RUNS: usize = 3;

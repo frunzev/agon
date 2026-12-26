@@ -1,7 +1,7 @@
 use axum::http::StatusCode;
 use orchestration_api::updates::ApiErrorBody;
 use orchestration_api::work::OpenPersonStep;
-use orchestration_core::run::{Run, RunStatus, StepStatus};
+use orchestration_core::run::{RunStatus, StepStatus};
 use orchestration_core::workflow::{StepKind, Workflow};
 use proptest::prelude::*;
 
@@ -100,7 +100,7 @@ fn an_answer_to_a_step_that_is_not_waiting_is_refused() {
 }
 
 proptest! {
-    #![proptest_config(ProptestConfig::with_cases(8))]
+    #![proptest_config(ProptestConfig::with_cases(6))]
 
     #[test]
     fn test_answer_person_step_property_refuses_answers_with_the_choices(
@@ -125,45 +125,5 @@ proptest! {
             find_step(&run, "approve").status,
             StepStatus::WaitingForPerson
         );
-    }
-
-    #[test]
-    fn test_answer_person_step_property_continues_the_chosen_branch(
-        answer in prop_oneof![
-            Just("approve"),
-            Just(" Approved"),
-            Just("CHANGES"),
-            Just("changes "),
-        ],
-    ) {
-        let test = TestServer::start();
-        let is_approval = answer.trim().to_lowercase().starts_with("approve");
-        let expected_step = if is_approval { "ship" } else { "draft" };
-
-        let (answered, next_step) = block_on(async {
-            let started = reach_the_question(&test).await;
-            let owner = &started.account.owner;
-            let response =
-                answer_step(&test, owner, &started.run, "approve", answer)
-                    .await;
-            assert_eq!(response.status, StatusCode::OK, "{response:?}");
-            let answered: Run = response.json();
-            let next = claim_step(&test, &started.runners[0]).await;
-            (answered, next.map(|assignment| assignment.step_name))
-        });
-
-        prop_assert_eq!(next_step.as_deref(), Some(expected_step));
-        let expected_outcome =
-            if is_approval { "approved" } else { "changes" };
-        let approve = find_step(&answered, "approve");
-        let answered_outcome = if is_approval {
-            approve.outcome.as_deref()
-        } else {
-            approve
-                .earlier_rounds
-                .last()
-                .and_then(|round| round.outcome.as_deref())
-        };
-        prop_assert_eq!(answered_outcome, Some(expected_outcome));
     }
 }

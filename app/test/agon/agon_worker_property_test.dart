@@ -6,13 +6,13 @@ import 'package:agent_orchestration/agon/agon_note.dart';
 import 'package:agent_orchestration/agon/agon_worker.dart';
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
 import 'package:agent_orchestration/data/app_dependencies.dart';
-import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/agon_action.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/app_harness.dart';
+import '../support/fakes.dart';
 import '../support/random_inputs.dart';
 import 'support/agon_worker_rig.dart';
 

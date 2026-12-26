@@ -1,14 +1,14 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/data/fakes.dart';
-import 'package:agent_orchestration/data/gallery/gallery_runs.dart';
-import 'package:agent_orchestration/data/gallery/gallery_tasks.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/screens/runners/running_steps.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/fakes.dart';
+import '../../support/gallery/gallery_runs.dart';
+import '../../support/gallery/gallery_tasks.dart';
 import '../../support/random_inputs.dart';
 import '../support/random_running_steps.dart';
 

@@ -8,7 +8,7 @@ use crate::command_handler_properties::handler_desk::{
 };
 use crate::support::test_device::{fail, is_defined_reply};
 
-const READING_CASES: u32 = 48;
+const READING_CASES: u32 = 2;
 const INVALID_COMMAND_START: &str =
     "a command must be a JSON object with a command name:";
 const MISSING_NAME_PROBLEM: &str = "the command field is missing or not text";

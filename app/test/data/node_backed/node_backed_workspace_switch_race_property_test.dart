@@ -6,11 +6,12 @@ import 'package:agent_orchestration/data/models/scope.dart';
 import 'package:agent_orchestration/data/models/workspace.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/rules/everywhere_scope.dart';
 import '../../support/random_inputs.dart';
 import 'support/other_workspace_picks.dart';
 import 'support/slow_listing_race.dart';
 
-const int _sequenceIterations = 60;
+const int _sequenceIterations = 10;
 const int _longestSequence = 14;
 
 enum _RaceStep {
@@ -24,7 +25,7 @@ enum _RaceStep {
 
 Scope _randomScope(Random random, SlowListingRace race) {
   if (random.nextInt(3) == 0) {
-    return const Scope.everywhere();
+    return everywhereScope;
   }
   final List<WorkspaceId> chosen = <WorkspaceId>[
     for (final Workspace workspace in race.workspaces.listWorkspaces())

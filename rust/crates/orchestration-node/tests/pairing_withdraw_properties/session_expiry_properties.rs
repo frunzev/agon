@@ -13,7 +13,7 @@ use crate::rendezvous_pairing_properties::command_device::CommandDevice;
 use crate::support::pairing_steps::join_at_address;
 use crate::support::test_device::{TestDevice, fail, read_text};
 
-const EXPIRY_CASES: u32 = 3;
+const EXPIRY_CASES: u32 = 1;
 const MOST_SECONDS_PAST_EXPIRY: i64 = 3_600;
 const EXPIRED_SESSION_MESSAGE: &str = "the pairing session has expired";
 

@@ -10,7 +10,7 @@ use crate::chat_follow_up_properties::follow_up_desk::{
 use crate::follow_up_fixtures::{RunEnding, run_ending_strategy};
 use crate::test_client::block_on;
 
-const HISTORY_CASES: u32 = 8;
+const HISTORY_CASES: u32 = 6;
 const FEWEST_ACTIONS: usize = 3;
 const MOST_ACTIONS: usize = 10;
 

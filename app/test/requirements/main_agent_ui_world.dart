@@ -2,7 +2,6 @@ import 'package:agent_orchestration/agon/agon_item.dart';
 import 'package:agent_orchestration/agon/agon_item_lookup.dart';
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
 import 'package:agent_orchestration/data/app_dependencies.dart';
-import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/screens/agon/agon_message_box.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
@@ -13,6 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../support/agon_item_arguments.dart';
 import '../support/app_harness.dart';
 import '../support/chat_composer_harness.dart';
+import '../support/fakes.dart';
 import '../support/scripted_agon.dart';
 import 'gherkin/scenario_running.dart';
 

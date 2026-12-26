@@ -1,11 +1,11 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
-import 'package:agent_orchestration/data/gallery/gallery_workspaces.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/scope.dart';
 import 'package:agent_orchestration/presentation/scope_catalog.dart';
 
+import 'gallery/gallery_identifiers.dart';
+import 'gallery/gallery_workspaces.dart';
 import 'sample_records.dart';
 
 final ScopeCatalog galleryCatalog = ScopeCatalog(

@@ -6,6 +6,7 @@ import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/fixed_clock.dart';
 import '../../bridge/support/hostile_texts.dart';
 import '../../support/random_inputs.dart';
 import 'files_screen_pumps.dart';

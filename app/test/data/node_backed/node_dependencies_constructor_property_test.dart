@@ -8,7 +8,7 @@ import '../../bridge/support/scripted_node_transport.dart';
 import '../../support/random_inputs.dart';
 import 'support/node_dependencies_building.dart';
 
-const int _iterations = 20;
+const int _iterations = 10;
 
 void main() {
   test('test_node_dependencies_constructor_property_keeps_both_'

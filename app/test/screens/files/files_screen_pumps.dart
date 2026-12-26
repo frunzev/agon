@@ -1,6 +1,5 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/data/clock.dart';
 import 'package:agent_orchestration/data/repository/file_repository.dart';
 import 'package:agent_orchestration/screens/files/file_pickers.dart';
 import 'package:agent_orchestration/screens/files/file_tree_view.dart';
@@ -13,6 +12,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/fixed_clock.dart';
 import '../../support/random_inputs.dart';
 import '../../support/route_stacks.dart';
 import '../../support/widget_harness.dart';

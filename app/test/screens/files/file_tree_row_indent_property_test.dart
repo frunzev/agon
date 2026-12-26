@@ -10,8 +10,7 @@ import '../../support/random_inputs.dart';
 import '../../support/widget_harness.dart';
 import 'file_tree_row_inputs.dart';
 
-const double _markerIconAndGaps =
-    (AppSizes.iconSmall + AppSpacing.space2) * 2;
+const double _markerIconAndGaps = (AppSizes.iconSmall + AppSpacing.space2) * 2;
 const int _shallowestDesignDepths = 6;
 
 FileTreeRow _rowAtDepth(int depth, FolderState state) {

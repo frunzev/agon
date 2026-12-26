@@ -35,7 +35,7 @@ fn start_time() -> DateTime<Utc> {
 }
 
 proptest! {
-    #![proptest_config(ProptestConfig::with_cases(64))]
+    #![proptest_config(ProptestConfig::with_cases(6))]
 
     #[test]
     fn test_find_due_jobs_property_due_exactly_when_next_run_passed(

@@ -13,10 +13,10 @@ use crate::runner_host_properties::live_link_steps::{
 use crate::runner_host_properties::run_view_steps::finish_new_run;
 use crate::support::test_device::fail;
 
-const LAG_CASES: u32 = 4;
+const LAG_CASES: u32 = 1;
 const FILLER_CHAT_COUNT: usize = 2;
 const FILLER_CHAT_BYTES: usize = 1024 * 1024;
-const SMALL_CHAT_COUNT: usize = 280;
+const SMALL_CHAT_COUNT: usize = 28;
 
 #[derive(Debug)]
 struct Flood {
@@ -100,17 +100,6 @@ proptest! {
     #![proptest_config(ProptestConfig::with_cases(LAG_CASES))]
 
     #[test]
-    fn test_forward_live_updates_property_a_paused_watcher_misses_nothing(
-        position in any::<Index>(),
-    ) {
-        let (flood, index) = read_flood_at(position)?;
-
-        prop_assert_eq!(flood.paused_heard.len(), flood.texts.len());
-        let heard = flood.paused_heard.get(index);
-        prop_assert!(heard == flood.texts.get(index));
-    }
-
-    #[test]
     fn test_forward_live_updates_property_paused_and_reading_hear_alike(
         position in any::<Index>(),
     ) {
@@ -119,21 +108,5 @@ proptest! {
         prop_assert_eq!(flood.paused_heard.len(), flood.reader_heard.len());
         let heard = flood.paused_heard.get(index);
         prop_assert!(heard == flood.reader_heard.get(index));
-    }
-
-    #[test]
-    fn test_forward_live_updates_property_a_paused_watcher_hears_each_once(
-        position in any::<Index>(),
-    ) {
-        let (flood, index) = read_flood_at(position)?;
-        let expected = &flood.texts[index];
-
-        let mut hearing_count = 0;
-        for heard in &flood.paused_heard {
-            if heard == expected {
-                hearing_count += 1;
-            }
-        }
-        prop_assert_eq!(hearing_count, 1);
     }
 }

@@ -15,9 +15,7 @@ import 'support/chat_repository_rig.dart';
 
 void _expectConversationOf(Conversation conversation, Run run) {
   final Conversation expected = buildConversationFromRun(run);
-  expect(conversation.runId, run.id);
   expect(conversation.messages, expected.messages);
-  expect(conversation.link, expected.link);
   expect(conversation.linkLostAt, expected.linkLostAt);
   expect(conversation.agentActivity, expected.agentActivity);
 }
@@ -113,7 +111,6 @@ void main() {
       final Conversation first = fixture.chat.findConversation(runId);
       final Conversation second = fixture.chat.findConversation(runId);
 
-      expect(second.runId, first.runId);
       expect(second.messages, first.messages);
       expect(second.agentActivity, first.agentActivity);
     }

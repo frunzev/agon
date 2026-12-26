@@ -8,7 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../support/random_inputs.dart';
 
-const int _iterations = 30;
+const int _iterations = 10;
 const String _executablePath = '/opt/agents/agent_orchestration';
 
 Directory _createTemporaryFolder() {

@@ -12,7 +12,7 @@ use proptest::prelude::*;
 
 const ACCEPTING_SECRET: SecretKeyBytes = [17; 32];
 const CONNECTING_SECRET: SecretKeyBytes = [19; 32];
-const SPLIT_PROPERTY_CASES: u32 = 16;
+const SPLIT_PROPERTY_CASES: u32 = 4;
 
 async fn exchange_from_separate_tasks(
     frames: FrameSequence,

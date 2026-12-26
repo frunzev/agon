@@ -1,6 +1,5 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/library.dart';
 import 'package:agent_orchestration/data/models/skill_change.dart';
@@ -8,6 +7,7 @@ import 'package:agent_orchestration/presentation/skill_history_text.dart';
 import 'package:agent_orchestration/presentation/time_phrases.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/gallery/gallery_moments.dart';
 import '../support/random_inputs.dart';
 import '../support/random_skill_change_origins.dart';
 
@@ -20,7 +20,6 @@ List<SkillChange> _randomHistory(Random random) {
       SkillChange(
         origin: randomSkillChangeOrigin(random),
         savedAt: galleryDaysAgo(count - i),
-        replacedInstructions: randomText(random),
       ),
   ];
 }

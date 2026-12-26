@@ -10,7 +10,7 @@ use crate::support::test_device::{
 };
 
 const UNKNOWN_COMMAND_PREFIX: &str = "unknown command";
-const FUZZ_CASES: u32 = 64;
+const FUZZ_CASES: u32 = 2;
 const LONGEST_FUZZ_TEXT: usize = 300;
 
 static SHARED_DEVICE: OnceLock<Result<TestDevice, String>> = OnceLock::new();

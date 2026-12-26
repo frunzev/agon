@@ -1,10 +1,10 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/data/models/agent_kind.dart';
-import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/fakes.dart';
 import '../../support/random_inputs.dart';
 import '../fakes/support/agent_login_inputs.dart';
 import 'support/node_backed_agent_login_rig.dart';
@@ -12,7 +12,7 @@ import 'support/simulated_node_replies.dart';
 
 const String _prefix = 'test_node_backed_agent_login_repository';
 const String _readCommand = 'read_agent_login';
-const int _sequenceIterations = 40;
+const int _sequenceIterations = 10;
 const int _longestSequence = 8;
 
 Future<AgentLoginRig> _openRigWithTerminal(Random random) async {

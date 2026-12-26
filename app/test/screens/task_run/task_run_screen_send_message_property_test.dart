@@ -1,11 +1,9 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/presentation/message_box_notes.dart';
 import 'package:agent_orchestration/data/app_dependencies.dart';
-import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
-import 'package:agent_orchestration/data/gallery/gallery_run_logs.dart';
 import 'package:agent_orchestration/data/models/conversation.dart';
 import 'package:agent_orchestration/data/models/run.dart';
+import 'package:agent_orchestration/presentation/message_box_notes.dart';
 import 'package:agent_orchestration/screens/chat/chat_composer.dart';
 import 'package:agent_orchestration/screens/chat/conversation_view.dart';
 import 'package:agent_orchestration/screens/task_run/step_conversation_entries.dart';
@@ -15,6 +13,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/app_harness.dart';
 import '../../support/chat_composer_harness.dart';
+import '../../support/gallery/gallery_identifiers.dart';
+import '../../support/gallery/gallery_run_logs.dart';
 import '../../support/gallery_conversations.dart';
 import '../../support/random_inputs.dart';
 import '../../support/run_step_choosing.dart';
@@ -44,6 +44,7 @@ Future<_RunPage> _openRunPage(WidgetTester tester, Random random) async {
       galleryConversationReconnecting,
       galleryConversationReplying,
     ]),
+    runId: GalleryRunIds.release42,
   );
   final PlannedRefusal refusal = PlannedRefusal();
   final RefusingChatRepository chatRepository = RefusingChatRepository(

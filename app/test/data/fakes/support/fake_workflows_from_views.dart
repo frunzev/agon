@@ -1,9 +1,9 @@
 import 'package:agent_orchestration/bridge/codecs/workflow_views.dart' as node;
-import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/data/node_backed/mapping.dart';
 import 'package:agent_orchestration/data/repository/workspace_repository.dart';
 
+import '../../../support/fakes.dart';
 import 'workflow_inputs.dart';
 
 FakeWorkflowRepository buildFakeWorkflowsFromViews(

@@ -7,7 +7,7 @@ use serde_json::Value;
 use crate::support::hosting_steps::read_status;
 use crate::support::test_device::{TestDevice, fail};
 
-const RECORD_CASES: u32 = 3;
+const RECORD_CASES: u32 = 2;
 const RECORD_FILE_NAMES: [&str; 3] =
     ["account.json", "server-group.json", "pending-join.json"];
 

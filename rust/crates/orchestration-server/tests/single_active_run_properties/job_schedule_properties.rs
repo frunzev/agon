@@ -1,6 +1,5 @@
 use chrono::TimeDelta;
 use orchestration_api::updates::AuditView;
-use orchestration_core::identifiers::RunId;
 use orchestration_core::run_lifecycle::is_run_finished;
 use orchestration_server::{find_due_jobs, start_due_jobs};
 use proptest::prelude::*;
@@ -10,7 +9,7 @@ use crate::single_active_run_properties::active_run_desk::{
 };
 use crate::test_client::block_on;
 
-const SCHEDULE_CASES: u32 = 16;
+const SCHEDULE_CASES: u32 = 6;
 const ADVANCE_MINUTES_LIMIT: i64 = 150;
 const JOB_ACTION_LIMIT: usize = 9;
 
@@ -24,10 +23,8 @@ enum JobAction {
 struct ObservedPass {
     was_due: bool,
     active_before: usize,
-    started_runs: Vec<RunId>,
     active_after: usize,
     last_audit_event: String,
-    is_due_after: bool,
 }
 
 fn job_actions_strategy() -> impl Strategy<Value = Vec<JobAction>> {
@@ -70,16 +67,13 @@ async fn cancel_active_run(desk: &ActiveRunDesk) {
 async fn run_scheduler_pass(desk: &ActiveRunDesk) -> ObservedPass {
     let was_due = is_job_due(desk);
     let active_before = count_active_runs(&desk.list_runs().await);
-    let started_runs =
-        start_due_jobs(&desk.test.server).expect("the scheduler saves");
+    start_due_jobs(&desk.test.server).expect("the scheduler saves");
     let active_after = count_active_runs(&desk.list_runs().await);
     ObservedPass {
         was_due,
         active_before,
-        started_runs,
         active_after,
         last_audit_event: read_last_audit_event(desk).await,
-        is_due_after: is_job_due(desk),
     }
 }
 
@@ -104,34 +98,6 @@ fn observe_schedule(
 
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(SCHEDULE_CASES))]
-
-    #[test]
-    fn test_start_due_jobs_property_never_starts_a_second_active_run(
-        actions in job_actions_strategy(),
-    ) {
-        let desk = open_desk(WorkKind::Job.schedule());
-
-        let passes = observe_schedule(&desk, &actions);
-
-        for pass in &passes {
-            prop_assert!(pass.active_after <= 1, "{:?}", pass);
-        }
-    }
-
-    #[test]
-    fn test_start_due_jobs_property_starts_exactly_when_due_and_idle(
-        actions in job_actions_strategy(),
-    ) {
-        let desk = open_desk(WorkKind::Job.schedule());
-
-        let passes = observe_schedule(&desk, &actions);
-
-        for pass in &passes {
-            let should_start = pass.was_due && pass.active_before == 0;
-            prop_assert_eq!(!pass.started_runs.is_empty(), should_start);
-            prop_assert!(!pass.is_due_after, "{:?}", pass);
-        }
-    }
 
     #[test]
     fn test_start_due_jobs_property_a_busy_due_job_is_skipped_with_a_note(

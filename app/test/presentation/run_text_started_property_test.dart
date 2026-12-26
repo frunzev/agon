@@ -1,11 +1,11 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/data/gallery/gallery_runs.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/presentation/run_text.dart';
 import 'package:agent_orchestration/presentation/time_phrases.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/gallery/gallery_runs.dart';
 import '../support/random_inputs.dart';
 
 const List<RunStatus> _activeStatuses = <RunStatus>[

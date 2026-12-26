@@ -16,7 +16,7 @@ use crate::protection_and_paths_properties::hook_running::to_case_error;
 pub type CaseResult<T> = Result<T, TestCaseError>;
 pub type FileTree = BTreeMap<String, Vec<u8>>;
 
-pub const REPOSITORY_CASES: u32 = 12;
+pub const REPOSITORY_CASES: u32 = 6;
 pub const MAIN_BRANCH: &str = "main";
 
 const TARGET_TEMPORARY_FOLDER: &str = env!("CARGO_TARGET_TMPDIR");
@@ -144,30 +144,4 @@ pub fn any_file_tree() -> impl Strategy<Value = FileTree> {
             })
         },
     )
-}
-
-pub fn list_direct_children(
-    files: &FileTree,
-    folder: &str,
-) -> BTreeMap<String, bool> {
-    let prefix = if folder.is_empty() {
-        String::new()
-    } else {
-        format!("{folder}/")
-    };
-    let mut children = BTreeMap::new();
-    for path in files.keys() {
-        let Some(inside) = path.strip_prefix(&prefix) else {
-            continue;
-        };
-        match inside.split_once('/') {
-            Some((child_folder, _)) => {
-                children.insert(child_folder.to_owned(), true);
-            }
-            None => {
-                children.insert(inside.to_owned(), false);
-            }
-        }
-    }
-    children
 }

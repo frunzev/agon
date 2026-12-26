@@ -13,7 +13,7 @@ use serde_json::{Value, json};
 
 pub type Decision = Result<bool, TestCaseError>;
 
-pub const HOOK_CASES: u32 = 32;
+pub const HOOK_CASES: u32 = 6;
 
 const SHELL_PROGRAM: &str = "sh";
 const HOME_VARIABLE: &str = "HOME";

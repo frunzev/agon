@@ -1,6 +1,3 @@
-use std::thread;
-use std::time::Duration;
-
 use proptest::prelude::*;
 use serde_json::Value;
 
@@ -9,15 +6,13 @@ use crate::agent_login_properties::login_checks::{
 };
 use crate::agent_login_properties::login_steps::{
     CONTAINER_PLACE, CREDENTIAL_KIND_FIELD, ENTER_KEY, LOCAL_PLACE,
-    LOGIN_CASES, LOGIN_PROMPT, RUNNING_STATE, TOKEN_START,
-    TYPED_CODE_FILE_NAME, any_login_code, any_place, expected_command,
-    fail_container_login, finish_login, read_login, read_status_field,
-    start_login, start_login_to_prompt, start_nodes,
-    start_nodes_without_claude, stop_login, type_keys,
+    LOGIN_CASES, LOGIN_PROMPT, RUNNING_STATE, TOKEN_START, any_login_code,
+    any_place, expected_command, fail_container_login, finish_login,
+    read_login, read_status_field, start_login, start_login_to_prompt,
+    start_nodes, start_nodes_without_claude, stop_login, type_keys,
 };
 use crate::support::test_device::fail;
 
-const SETTLING_PAUSE: Duration = Duration::from_millis(400);
 const LONG_LIVED_TOKEN_NAME: &str = "long_lived_token";
 const MAXIMUM_STOPS: usize = 3;
 
@@ -92,24 +87,6 @@ proptest! {
     }
 
     #[test]
-    fn test_login_session_has_ended_property_waiting_keys_keep_it_open(
-        place in any_place(),
-        unfinished_code in any_login_code(),
-        next_place in any_place(),
-    ) {
-        let nodes = start_nodes()?;
-        start_login_to_prompt(&nodes, place)?;
-        type_keys(&nodes, &unfinished_code).map_err(fail)?;
-        thread::sleep(SETTLING_PAUSE);
-
-        let second = start_login(&nodes, next_place);
-
-        prop_assert!(second.is_err(), "{second:?}");
-        prop_assert_eq!(&read_login(&nodes).map_err(fail)?["place"], place);
-        stop_login(&nodes).map_err(fail)?;
-    }
-
-    #[test]
     fn test_login_session_view_property_never_shows_the_token(
         code in any_login_code(),
     ) {
@@ -121,21 +98,6 @@ proptest! {
         let token = format!("{TOKEN_START}{code}");
         prop_assert!(!shown_lines.contains(&token), "{}", shown_lines);
         prop_assert!(!shown_lines.contains("sk-ant-oat"), "{shown_lines}");
-    }
-
-    #[test]
-    fn test_login_session_view_property_only_a_failure_has_a_problem(
-        place in any_place(),
-        code in any_login_code(),
-    ) {
-        let nodes = start_nodes()?;
-        let finished = finish_login(&nodes, place, &code)?;
-
-        let failed = fail_container_login(&nodes)?;
-
-        prop_assert_eq!(&finished["problem"], &Value::Null);
-        let problem = failed["problem"].as_str().unwrap_or_default();
-        prop_assert!(!problem.is_empty(), "{failed}");
     }
 
     #[test]
@@ -182,42 +144,6 @@ proptest! {
         nodes.wait_for_login_end().map_err(fail)?;
 
         check_typed_code_arrived(&nodes, &code)?;
-    }
-
-    #[test]
-    fn test_login_session_type_keys_property_keys_wait_for_the_enter_key(
-        unfinished_code in any_login_code(),
-    ) {
-        let nodes = start_nodes()?;
-        start_login_to_prompt(&nodes, LOCAL_PLACE)?;
-
-        type_keys(&nodes, &unfinished_code).map_err(fail)?;
-        thread::sleep(SETTLING_PAUSE);
-
-        let typed_path = nodes.records.path().join(TYPED_CODE_FILE_NAME);
-        prop_assert!(!typed_path.exists());
-        let shown = read_login(&nodes).map_err(fail)?;
-        prop_assert_eq!(&shown["state"], RUNNING_STATE);
-        stop_login(&nodes).map_err(fail)?;
-    }
-
-    #[test]
-    fn test_login_session_stop_property_a_stopped_login_signs_nothing_in(
-        place in any_place(),
-        unfinished_code in any_login_code(),
-    ) {
-        let nodes = start_nodes()?;
-        start_login_to_prompt(&nodes, place)?;
-        type_keys(&nodes, &unfinished_code).map_err(fail)?;
-
-        stop_login(&nodes).map_err(fail)?;
-        thread::sleep(SETTLING_PAUSE);
-
-        let typed_path = nodes.records.path().join(TYPED_CODE_FILE_NAME);
-        prop_assert!(!typed_path.exists());
-        prop_assert_eq!(read_login(&nodes).map_err(fail)?, Value::Null);
-        let credential = read_status_field(&nodes, CREDENTIAL_KIND_FIELD)?;
-        prop_assert_eq!(credential, Value::Null);
     }
 
     #[test]

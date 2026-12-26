@@ -1,12 +1,12 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/background/runner_role_follower.dart';
-import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/rules/device_roles.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../data/fakes/support/device_inputs.dart';
+import '../support/fakes.dart';
 import '../support/random_inputs.dart';
 import '../support/recording_runner_presence.dart';
 

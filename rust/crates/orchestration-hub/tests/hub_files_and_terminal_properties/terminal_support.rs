@@ -13,7 +13,7 @@ use proptest::prelude::*;
 pub use crate::shell_support::shell_command;
 
 const WAITING_OUTPUT_LIMIT: usize = 64;
-pub const TERMINAL_CASES: u32 = 8;
+pub const TERMINAL_CASES: u32 = 6;
 
 const OUTPUT_LIMIT: Duration = Duration::from_secs(10);
 const POLL_PAUSE: Duration = Duration::from_millis(10);

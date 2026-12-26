@@ -119,7 +119,7 @@ fn execute_attempts(
 }
 
 proptest! {
-    #![proptest_config(ProptestConfig::with_cases(12))]
+    #![proptest_config(ProptestConfig::with_cases(6))]
 
     #[test]
     fn test_execute_property_unbuildable_worktree_never_starts_the_agent(

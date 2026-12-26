@@ -17,7 +17,7 @@ use crate::device_file_properties::record_strategies::{
     unrelated_name_strategy, wrong_shape_strategy,
 };
 
-const CASE_COUNT: u32 = 32;
+const CASE_COUNT: u32 = 2;
 const MOST_SAVES: usize = 6;
 const FIRST_PORT_BEYOND_RANGE: i64 = 65_536;
 

@@ -2,7 +2,6 @@ use std::sync::{LazyLock, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
 use orchestration_api::work::RunEvent;
-use orchestration_core::device::RunnerLink;
 use orchestration_core::identifiers::RunId;
 use orchestration_node::live_link_messages::{
     ClientMessage, RunnerMessage, decode_link_message, encode_link_message,
@@ -189,27 +188,6 @@ pub fn has_chat(message: &RunnerMessage, text: &str) -> bool {
     texts.iter().any(|known| known == text)
 }
 
-pub fn is_direct_link_change(message: &RunnerMessage) -> bool {
-    let RunnerMessage::Events { events } = message else {
-        return false;
-    };
-    let direct = RunEvent::LinkChanged {
-        link: RunnerLink::Direct,
-    };
-    events.contains(&direct)
-}
-
-pub async fn wait_for_direct_link_change(
-    link: &mut PeerLink,
-) -> Result<(), String> {
-    loop {
-        let message = receive_message(link).await?;
-        if is_direct_link_change(&message) {
-            return Ok(());
-        }
-    }
-}
-
 pub async fn wait_for_chat(
     link: &mut PeerLink,
     text: &str,
@@ -222,24 +200,5 @@ pub async fn wait_for_chat(
         if is_found {
             return Ok(received);
         }
-    }
-}
-
-pub async fn collect_for(
-    link: &mut PeerLink,
-    period: Duration,
-) -> Result<Vec<RunnerMessage>, String> {
-    let deadline = Instant::now() + period;
-    let mut received = Vec::new();
-    loop {
-        let remaining = deadline.saturating_duration_since(Instant::now());
-        let receiving = link.receiver.receive_frame();
-        let Ok(frame) = timeout(remaining, receiving).await else {
-            return Ok(received);
-        };
-        let Some(frame) = frame.map_err(describe)? else {
-            return Ok(received);
-        };
-        received.push(decode_link_message(&frame).map_err(describe)?);
     }
 }

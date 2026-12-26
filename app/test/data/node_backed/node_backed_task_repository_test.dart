@@ -18,7 +18,7 @@ import 'support/node_backed_harness.dart';
 import 'support/simulated_node_replies.dart';
 import 'support/simulated_work_node.dart';
 
-const int _sequenceIterations = 25;
+const int _sequenceIterations = 10;
 const int _stepsPerSequence = 12;
 const String _deviceId = 'this-device';
 

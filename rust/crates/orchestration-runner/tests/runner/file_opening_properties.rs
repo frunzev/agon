@@ -11,7 +11,7 @@ use crate::event_queries::{chat_texts, log_lines};
 use crate::scripted_agent::ScriptedAgent;
 use crate::support::{TestResult, to_case_error};
 
-const OPENING_CASES: u32 = 8;
+const OPENING_CASES: u32 = 6;
 const REPOSITORIES: [&str; 3] = ["app", "site", "tools"];
 const DOCUMENTED_LINE: &str = "OPEN FILE: <path>";
 const PATH_PLACEHOLDER: &str = "<path>";

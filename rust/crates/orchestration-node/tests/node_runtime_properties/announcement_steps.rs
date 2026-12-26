@@ -2,7 +2,6 @@ use std::thread;
 use std::time::Duration;
 
 use orchestration_api::routes::DEVICE_PEER_ADDRESS;
-use orchestration_p2p::peer_address::PeerAddress;
 use serde_json::{Value, json};
 
 use crate::node_runtime_properties::peer_publishing::{
@@ -16,13 +15,6 @@ pub const ANNOUNCE_TICK: Duration = Duration::from_millis(1_100);
 pub const PROBLEM_LIMIT: Duration = Duration::from_secs(20);
 const PUT_METHOD: &str = "PUT";
 const WORKSPACE_NAME: &str = "acme";
-
-pub struct ListedAnnouncement {
-    pub server: TestServer,
-    pub device: TestDevice,
-    pub announced: PeerAddress,
-    pub listed: Value,
-}
 
 pub fn count_publishing(server: &TestServer) -> usize {
     let mut publishing_count = 0;
@@ -68,22 +60,6 @@ pub fn wait_for_problem(device: &TestDevice) -> Result<String, String> {
     wait_for(PROBLEM_LIMIT, "an announcement problem", || {
         let announcement = read_announcement(device)?;
         Ok(announcement["problem"].as_str().map(str::to_owned))
-    })
-}
-
-pub fn announce_and_list_after(
-    tick_count: u32,
-) -> Result<ListedAnnouncement, String> {
-    let (server, device) = start_with_account()?;
-    let announced = wait_for_announcement(&device)?;
-    wait_ticks(tick_count);
-
-    let listed = read_listed_own_address(&device)?;
-    Ok(ListedAnnouncement {
-        server,
-        device,
-        announced,
-        listed,
     })
 }
 

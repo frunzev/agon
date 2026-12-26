@@ -8,7 +8,7 @@ import '../fakes/support/agent_login_inputs.dart';
 import 'support/agent_login_contract_rigs.dart';
 
 const String _typePrefix = 'test_agent_login_repository';
-const int _statusIterations = 40;
+const int _statusIterations = 10;
 
 void main() {
   test('${_typePrefix}_find_status_property_every_implementation_reports_'

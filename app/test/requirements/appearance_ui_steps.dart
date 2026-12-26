@@ -1,4 +1,3 @@
-import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
 import 'package:agent_orchestration/data/models/appearance.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
@@ -7,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../screens/task_run/support/run_page_retry_harness.dart';
 import '../support/app_harness.dart';
+import '../support/gallery/gallery_identifiers.dart';
 import '../support/icon_only_buttons.dart';
 import '../support/shown_text_colors.dart';
 import 'appearance_choice_steps.dart';

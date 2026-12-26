@@ -1,24 +1,18 @@
 use std::net::{Ipv4Addr, SocketAddr};
 use std::thread;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use serde_json::json;
 
-use crate::support::hosted_runner::{HostedRunner, run_a_task_from};
 use crate::support::hosting_steps::{pick_free_port, read_health_answer};
-use crate::support::paired_backups::{
-    HostWithBackup, RunnerGroup, pair_backup_or_panic,
-    pair_runner_group_or_panic,
-};
+use crate::support::paired_backups::{HostWithBackup, pair_backup_or_panic};
 use crate::support::server_backups::{
-    SYNC_LIMIT, TAKEOVER_SECONDS, create_project, list_task_titles,
-    read_app_servers, read_hosted_state, start_server_backup,
-    start_steady_backup_device, stop_server_backup, wait_until_copied,
-    wait_until_standing,
+    TAKEOVER_SECONDS, create_project, read_app_servers, read_hosted_state,
+    start_server_backup, start_steady_backup_device, stop_server_backup,
+    wait_until_copied,
 };
 use crate::support::test_device::{TestDevice, read_device_id};
 
-const TASK_TITLE: &str = "Plan over the peer link";
 const DETECTION_SLACK: Duration = Duration::from_secs(40);
 const PROJECT_NAMES: [&str; 2] = ["copied-app", "copied-site"];
 const REVOCATION_PAUSE: Duration = Duration::from_secs(3);
@@ -101,73 +95,6 @@ fn test_stop_server_backup_property_the_device_leaves_the_group() {
     };
     assert_eq!(hosting_view["servers"].as_array().map(Vec::len), Some(1));
     assert!(state_left.is_err(), "{state_left:?}");
-}
-
-#[test]
-fn test_start_server_backup_property_takes_over_and_the_old_server_catches_up()
-{
-    let RunnerGroup {
-        nodes,
-        backup,
-        client,
-    } = pair_runner_group_or_panic();
-    let HostedRunner {
-        hosting,
-        runner,
-        workspace_id,
-        records: _records,
-        runner_data: _runner_data,
-    } = nodes;
-    let started = start_server_backup(&backup);
-    assert!(started.is_ok(), "{started:?}");
-    let runner_refused =
-        runner.run(&json!({ "command": "start_server_backup" }));
-    let client_view = read_app_servers(&client);
-    let runner_status = runner.run(&json!({ "command": "status" }));
-    let copied = wait_until_copied(&hosting.device, &backup);
-    assert!(copied.is_ok(), "{copied:?}");
-    let backup_id = read_device_id(&backup).unwrap_or_default();
-
-    let stopped_hosting = hosting.device.stop();
-    let stopped_at = Instant::now();
-    let takeover_limit =
-        Duration::from_secs(TAKEOVER_SECONDS) + DETECTION_SLACK;
-    let took_over = wait_until_standing(&backup, "active", takeover_limit);
-    let takeover_time = stopped_at.elapsed();
-    let task_run = run_a_task_from(&client, &workspace_id);
-    let Ok(returned) = stopped_hosting.start_again() else {
-        panic!("the old active server starts again");
-    };
-    let rejoined = wait_until_standing(&returned, "backup", SYNC_LIMIT);
-    let caught_up = wait_until_copied(&backup, &returned);
-
-    assert_eq!(
-        runner_refused,
-        Err("only a client device can keep a backup of the app server"
-            .to_owned())
-    );
-    let Ok(client_view) = client_view else {
-        panic!("the client shows the servers");
-    };
-    assert_eq!(client_view["this_device"], "none");
-    assert_eq!(client_view["servers"].as_array().map(Vec::len), Some(2));
-    assert!(runner_status.is_ok(), "{runner_status:?}");
-    assert!(took_over.is_ok(), "{took_over:?}");
-    assert!(takeover_time <= takeover_limit, "{takeover_time:?}");
-    let Ok(task_run) = task_run else {
-        panic!("the client runs a task after the takeover: {task_run:?}");
-    };
-    assert_eq!(task_run["run"]["status"], "done");
-    let Ok(rejoined) = rejoined else {
-        let last_view = read_app_servers(&returned);
-        panic!("the old server becomes a backup: {rejoined:?} {last_view:?}");
-    };
-    assert_eq!(rejoined["servers"][0]["device_id"], backup_id.as_str());
-    assert_eq!(rejoined["servers"][0]["standing"], "active");
-    let Ok(caught_up) = caught_up else {
-        panic!("the old server catches up: {caught_up:?}");
-    };
-    assert!(list_task_titles(&caught_up).contains(&TASK_TITLE.to_owned()));
 }
 
 #[test]

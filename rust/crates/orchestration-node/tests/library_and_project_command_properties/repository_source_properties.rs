@@ -9,7 +9,7 @@ use crate::support::git_origin::LOCAL_REPOSITORY_ADDRESS;
 use crate::support::pairing_steps::pair_into_workspace;
 use crate::support::test_device::{TestDevice, fail};
 
-const SOURCE_CASES: u32 = 3;
+const SOURCE_CASES: u32 = 2;
 const LAPTOP_NAME: &str = "air-laptop";
 const OTHER_ADDRESS: &str = "local.test/acme/other";
 const GIT_SETTINGS_FILE: &str = ".git/config";

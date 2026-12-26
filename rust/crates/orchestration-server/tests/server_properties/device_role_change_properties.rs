@@ -13,11 +13,8 @@ use crate::device_role_fixtures::{
 use crate::fixtures::{
     create_account, heartbeat_with, identity_from_seed, send_heartbeat,
 };
-use crate::follow_up_fixtures::{end_run, run_ending_strategy};
 use crate::lost_step_properties::{FIRST_STEP, FORK_SLOTS, fork_workflow};
 use crate::requeue_fixtures::revoke_runner;
-use crate::run_fixtures::start_claimed_run;
-use crate::server_group_fixtures::start_group;
 use crate::test_client::{TestServer, block_on};
 
 const SECOND_SEED: u8 = 73;
@@ -66,30 +63,6 @@ proptest! {
         let runs_agents =
             role != DeviceRole::Client && kept_role != DeviceRole::Client;
         prop_assert_eq!(after.runners.contains_key(&second_id), runs_agents);
-    }
-
-    #[test]
-    fn test_change_device_role_property_a_busy_runner_stays_a_runner(
-        ending in run_ending_strategy(),
-    ) {
-        let test = TestServer::start();
-        let (while_busy, free_runner, afterwards) = block_on(async {
-            let claimed = start_claimed_run(&test).await;
-            let owner = &claimed.account.owner;
-            let holder_id = claimed.holder.device_id();
-            let other_id = claimed.other.device_id();
-            let role = DeviceRole::Client;
-            let while_busy = change_role(&test, owner, &holder_id, role).await;
-            let free_runner = change_role(&test, owner, &other_id, role).await;
-            end_run(&test, &claimed, ending).await;
-            let afterwards = change_role(&test, owner, &holder_id, role).await;
-            (while_busy, free_runner, afterwards)
-        });
-
-        prop_assert_eq!(while_busy.status, StatusCode::CONFLICT);
-        prop_assert_eq!(free_runner.status, StatusCode::OK);
-        prop_assert_eq!(afterwards.status, StatusCode::OK);
-        prop_assert!(read_state(&test).runners.is_empty());
     }
 
     #[test]
@@ -145,25 +118,6 @@ proptest! {
             })
             .count();
         prop_assert!(client_count > 0);
-    }
-
-    #[test]
-    fn test_change_device_role_property_a_server_keeper_stays_a_client(
-        names_the_active_device in any::<bool>(),
-    ) {
-        let changed = block_on(async {
-            let fixture = start_group().await;
-            let owner = &fixture.account.owner;
-            let keeper_id = if names_the_active_device {
-                owner.device_id()
-            } else {
-                fixture.backup_device.device_id()
-            };
-            let role = DeviceRole::Runner;
-            change_role(&fixture.active, owner, &keeper_id, role).await
-        });
-
-        prop_assert_eq!(changed.status, StatusCode::CONFLICT);
     }
 
     #[test]

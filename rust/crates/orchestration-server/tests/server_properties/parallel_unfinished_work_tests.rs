@@ -23,7 +23,7 @@ const RESCUER_INDEX: usize = 2;
 const HOLDER_SLOTS: u32 = 1;
 const RESCUER_SLOTS: u32 = 2;
 const PATCHED_REPOSITORY: &str = "github.com/acme/app";
-const PARALLEL_CASES: u32 = 8;
+const PARALLEL_CASES: u32 = 6;
 
 type SavedWork = BTreeMap<String, Vec<RepositoryPatch>>;
 

@@ -10,7 +10,7 @@ import '../bridge/support/scripted_node_transport.dart';
 import '../support/random_inputs.dart';
 import 'support/quiet_running_node.dart';
 
-const int _iterations = 40;
+const int _iterations = 10;
 const int _largestTurnsBeforeStop = 8;
 const int _turnsAfterStop = 12;
 

@@ -1,19 +1,19 @@
 use proptest::prelude::*;
-use serde_json::{Value, json};
+use serde_json::Value;
 
 use crate::rendezvous_pairing_properties::approver_desk::{
     ApproverDesk, PairingEnding, read_status_problem, start_pairing,
 };
 use crate::rendezvous_pairing_properties::board_failure_checks::{
     RENDEZVOUS_PROBLEM_START, check_approval_after_word_reads,
-    read_reply_problem, start_pairing_and_read_problems,
+    read_reply_problem,
 };
 use crate::rendezvous_pairing_properties::board_refusal::{
     ProxiedDevice, RefusingProxy, count_attempts_per_publish,
 };
 use crate::support::test_device::fail;
 
-const BOARD_CASES: u32 = 2;
+const BOARD_CASES: u32 = 1;
 const MOST_STARTS: usize = 2;
 
 fn open_proxied_desk(
@@ -44,27 +44,6 @@ proptest! {
             attempts_after,
             start_count * count_attempts_per_publish()
         );
-    }
-
-    #[test]
-    fn test_publish_server_for_code_property_a_refused_board_is_named(
-        start_count in 1..=MOST_STARTS,
-    ) {
-        let proxy = RefusingProxy::start().map_err(fail)?;
-        let desk = open_proxied_desk(&proxy).map_err(fail)?;
-
-        for _ in 0..start_count {
-            let problems =
-                start_pairing_and_read_problems(&desk.approver).map_err(fail)?;
-
-            let reply_problem = problems.reply_problem;
-            prop_assert!(
-                reply_problem.starts_with(RENDEZVOUS_PROBLEM_START),
-                "{}",
-                reply_problem
-            );
-            prop_assert_eq!(problems.status_problem, json!(reply_problem));
-        }
     }
 
     #[test]

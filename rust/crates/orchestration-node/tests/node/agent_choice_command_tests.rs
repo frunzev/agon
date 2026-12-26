@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 use crate::support::agon_desk::{AgonDesk, open_desk_or_panic};
 use crate::support::test_device::{TestDevice, fail, read_text};
 
-const CHOICE_CASES: u32 = 12;
+const CHOICE_CASES: u32 = 2;
 const MESSAGE: &str = "what is running?";
 
 fn list_offered_choices() -> Vec<Value> {

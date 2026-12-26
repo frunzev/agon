@@ -40,10 +40,17 @@ typedef SkillStep = Future<Skill?> Function(SkillRepository repository);
 
 typedef SkillOutcome = ({String name, Object? failure, String? returned});
 
+Map<String, Object?> _randomNodeSkillChange(Random random) {
+  return <String, Object?>{
+    ...randomSkillChangeJson(random),
+    'replaced_instructions': randomText(random),
+  };
+}
+
 Future<SkillContractWorld> openSkillContractWorld(Random random) async {
   final SkillRig rig = await openSkillRig(random);
   for (final Map<String, Object?> skill in rig.node.catalog.skills) {
-    skill['history'] = randomListOf(random, randomSkillChangeJson);
+    skill['history'] = randomListOf(random, _randomNodeSkillChange);
   }
   await rig.skills.load();
 
@@ -87,7 +94,7 @@ String _describeOrigin(SkillChangeOrigin origin) {
 String _describeChange(SkillChange change) {
   final String origin = _describeOrigin(change.origin);
   final String savedAt = change.savedAt.toUtc().toIso8601String();
-  return '$origin $savedAt ${change.replacedInstructions}';
+  return '$origin $savedAt';
 }
 
 String describeSkillContent(Skill skill) {

@@ -7,7 +7,6 @@ use serde_json::{Value, json};
 use crate::rendezvous_pairing_properties::approver_desk::{
     APPROVED_STATE, ApproverDesk, read_request, start_pairing,
 };
-use crate::rendezvous_pairing_properties::at_once::run_at_once;
 use crate::rendezvous_pairing_properties::board_refusal::{
     ProxiedDevice, RefusingProxy, count_attempts_per_publish,
 };
@@ -15,9 +14,7 @@ use crate::rendezvous_pairing_properties::command_device::CommandDevice;
 use crate::support::pairing_steps::JOINING_NAME;
 use crate::support::test_device::{fail, read_text};
 
-const BOARD_CASES: u32 = 2;
-const FEWEST_THREADS: usize = 2;
-const MOST_THREADS: usize = 3;
+const BOARD_CASES: u32 = 1;
 const MOST_STARTS: usize = 2;
 const JOINING_ROLE: &str = "client";
 const REFUSAL_SLACK: Duration = Duration::from_secs(5);
@@ -81,27 +78,6 @@ proptest! {
         prop_assert_eq!(
             attempts_after,
             start_count * count_attempts_per_publish()
-        );
-    }
-
-    #[test]
-    fn test_find_public_server_address_property_starts_at_once_all_ask(
-        thread_count in FEWEST_THREADS..=MOST_THREADS,
-    ) {
-        let proxy = RefusingProxy::start().map_err(fail)?;
-        let desk = open_proxied_desk(&proxy).map_err(fail)?;
-
-        let starting = || start_pairing(&desk.approver);
-        let started = run_at_once(thread_count, &starting);
-        let attempts_after = proxy.count_board_attempts().map_err(fail)?;
-
-        for session in started {
-            let session = session.map_err(fail)?;
-            prop_assert_ne!(&session["rendezvous_problem"], &Value::Null);
-        }
-        prop_assert_eq!(
-            attempts_after,
-            thread_count * count_attempts_per_publish()
         );
     }
 

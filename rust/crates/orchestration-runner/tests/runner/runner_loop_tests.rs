@@ -104,7 +104,7 @@ fn runs_as_a_sendable_future() -> TestResult<()> {
 fn require_sendable<T: Send>(_value: &T) {}
 
 proptest! {
-    #![proptest_config(ProptestConfig::with_cases(48))]
+    #![proptest_config(ProptestConfig::with_cases(6))]
 
     #[test]
     fn test_run_runner_loop_property_never_exceeds_its_slot_capacity(

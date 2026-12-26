@@ -1,8 +1,6 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/data/app_dependencies.dart';
-import 'package:agent_orchestration/data/fakes.dart';
-import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
 import 'package:agent_orchestration/data/models/agent_catalog.dart';
 import 'package:agent_orchestration/data/models/agent_kind.dart';
 import 'package:agent_orchestration/data/models/approval.dart';
@@ -23,7 +21,9 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../requirements/gherkin/random_features.dart';
 import '../../support/app_harness.dart';
+import '../../support/fakes.dart';
 import '../../support/form_field_menus.dart';
+import '../../support/gallery/gallery_identifiers.dart';
 import '../../support/random_inputs.dart';
 import '../../support/random_runnable_offers.dart';
 import '../../support/widget_harness.dart';

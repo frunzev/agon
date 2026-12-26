@@ -1,6 +1,4 @@
 import 'package:agent_orchestration/data/app_dependencies.dart';
-import 'package:agent_orchestration/data/fakes.dart';
-import 'package:agent_orchestration/data/gallery/gallery_approvals.dart';
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/repository/approval_repository.dart';
 import 'package:agent_orchestration/screens/approvals/approval_dialog.dart';
@@ -10,7 +8,8 @@ import 'package:agent_orchestration/shell/app_section.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/app_harness.dart';
-import '../../support/arriving_approval_repository.dart';
+import '../../support/fakes.dart';
+import '../../support/gallery/gallery_approvals.dart';
 import '../../support/gallery_approval_requests.dart';
 import '../../support/list_harness.dart';
 import '../support/refused_action_properties.dart';
@@ -60,14 +59,16 @@ RefusedActionCase _buildApprovalsScreenCase({
 
 RefusedActionCase _buildRunPromptCase() {
   final ApprovalRequest pushRequest = galleryApprovals.first;
-  late ArrivingApprovalRepository arrivingApprovals;
+  late FakeApprovalRepository arrivingApprovals;
 
   return RefusedActionCase(
     functionName: 'review_next_approval',
     actionLabel: approveDecisionLabel,
     openPage: (tester, {required size, required refusal}) async {
       final AppDependencies gallery = buildGalleryDependencies();
-      arrivingApprovals = ArrivingApprovalRepository();
+      arrivingApprovals = FakeApprovalRepository(
+        approvals: const <ApprovalRequest>[],
+      );
       await pumpApp(
         tester,
         size: size,

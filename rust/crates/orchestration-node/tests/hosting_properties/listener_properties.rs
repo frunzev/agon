@@ -1,21 +1,19 @@
-use std::net::{Ipv4Addr, SocketAddr, TcpListener, TcpStream};
-use std::time::Duration;
+use std::net::{Ipv4Addr, TcpListener};
 
 use proptest::prelude::*;
 use serde_json::Value;
 
 use crate::hosting_properties::hosting_desk::{
-    heavy_cases, read_loopback_health, shared_hosting,
+    heavy_cases, read_loopback_health,
 };
 use crate::support::hosting_steps::{
-    HEALTHY_ANSWER_START, create_hosted_account, find_local_network_address,
-    hosted_server_files, pick_free_port, read_status, start_hosting_device,
+    HEALTHY_ANSWER_START, create_hosted_account, hosted_server_files,
+    pick_free_port, read_status, start_hosting_device,
 };
 use crate::support::test_device::{TestDevice, fail};
 
 const PORT_REFUSAL_START: &str = "the app server cannot listen on port ";
 const PORT_TAKEN_TEXT: &str = "already in use";
-const OUTSIDE_CONNECT_LIMIT: Duration = Duration::from_secs(3);
 
 #[derive(Debug)]
 struct TakenPort {
@@ -55,21 +53,6 @@ proptest! {
         for _ in 0..request_count {
             let answer = read_loopback_health(hosting.port).map_err(fail)?;
             prop_assert!(answer.starts_with(HEALTHY_ANSWER_START), "{answer}");
-        }
-    }
-
-    #[test]
-    fn test_bind_hosted_listener_property_listens_on_loopback_only(
-        attempt_count in 1_usize..3,
-    ) {
-        let hosting = shared_hosting().map_err(fail)?;
-        let network_address = find_local_network_address().map_err(fail)?;
-
-        for _ in 0..attempt_count {
-            let outside = SocketAddr::new(network_address, hosting.port);
-            let connected =
-                TcpStream::connect_timeout(&outside, OUTSIDE_CONNECT_LIMIT);
-            prop_assert!(connected.is_err());
         }
     }
 

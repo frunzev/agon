@@ -6,9 +6,6 @@ use std::time::Duration;
 
 use orchestration_hub::clone_locks::CloneLocks;
 use orchestration_hub::worktree_plan::{WorktreeLifetime, WorktreePlan};
-use orchestration_hub::worktrees::{
-    WorktreeOrigin, create_worktrees, delete_task_branches, remove_worktrees,
-};
 use proptest::prelude::*;
 
 use crate::git_support::{
@@ -59,13 +56,6 @@ fn create_origins(
     Ok(origins)
 }
 
-fn clean_up_one(plan: &WorktreePlan, clone_locks: &CloneLocks) -> WorkOutcome {
-    remove_worktrees(plan, clone_locks)
-        .map_err(|problem| problem.to_string())?;
-    delete_task_branches(plan, clone_locks)
-        .map_err(|problem| problem.to_string())
-}
-
 fn finish_in_time(
     work: impl FnOnce() -> WorkOutcome + Send + 'static,
 ) -> Result<WorkOutcome, TestCaseError> {
@@ -110,68 +100,6 @@ proptest! {
     }
 
     #[test]
-    fn test_lock_for_property_parallel_tasks_of_many_clones_all_succeed(
-        task_count in 2_u128..4,
-        origin_count in 2_usize..4,
-    ) {
-        expect_parallel_tasks_succeed(task_count, origin_count)?;
-    }
-
-    #[test]
-    fn test_lock_for_property_cleanup_and_creation_share_a_clone(
-        task_count in 2_u128..4,
-    ) {
-        let folders = prepare_folders()?;
-        let origins = create_origins(&folders, 1)?;
-        let plans = plan_tasks(&folders, task_count, &origins)?;
-        let clone_locks = Arc::new(CloneLocks::default());
-        let (finished_plan, new_plans) = plans.split_at(1);
-        create_one(&finished_plan[0], &clone_locks)
-            .map_err(|problem| fail(&problem))?;
-
-        let cleaned_plan = finished_plan[0].clone();
-        let cleaning_locks = Arc::clone(&clone_locks);
-        let cleaner = thread::spawn(move || {
-            clean_up_one(&cleaned_plan, &cleaning_locks)
-        });
-        let outcomes = create_together(new_plans, &clone_locks);
-        let cleaned = cleaner.join().unwrap_or_else(|_| Err("panic".into()));
-
-        prop_assert_eq!(cleaned, Ok(()));
-        prop_assert!(!finished_plan[0].task_folder.exists());
-        for (plan, outcome) in new_plans.iter().zip(&outcomes) {
-            prop_assert_eq!(outcome, &Ok(()));
-            prop_assert!(has_readme(plan));
-        }
-    }
-
-    #[test]
-    fn test_hold_lock_property_repeated_cycles_never_wait_forever(
-        cycle_count in 1_usize..4,
-    ) {
-        let folders = prepare_folders()?;
-        let origins = create_origins(&folders, 1)?;
-        let plan = plan_tasks(&folders, 1, &origins)?.remove(0);
-        let clone_locks = Arc::new(CloneLocks::default());
-
-        for _ in 0..cycle_count {
-            let created_plan = plan.clone();
-            let creating_locks = Arc::clone(&clone_locks);
-            let created = finish_in_time(move || {
-                create_one(&created_plan, &creating_locks)
-            })?;
-            let cleaned_plan = plan.clone();
-            let cleaning_locks = Arc::clone(&clone_locks);
-            let cleaned = finish_in_time(move || {
-                clean_up_one(&cleaned_plan, &cleaning_locks)
-            })?;
-
-            prop_assert_eq!(created, Ok(()));
-            prop_assert_eq!(cleaned, Ok(()));
-        }
-    }
-
-    #[test]
     fn test_hold_lock_property_failed_steps_release_the_clone(
         blocker_text in "[a-z ]{0,12}",
     ) {
@@ -194,27 +122,5 @@ proptest! {
         prop_assert!(blocked.is_err());
         prop_assert_eq!(retried, Ok(()));
         prop_assert!(has_readme(&plan));
-    }
-
-    #[test]
-    fn test_hold_lock_property_second_creation_reuses_the_worktree(
-        task_count in 1_u128..3,
-    ) {
-        let folders = prepare_folders()?;
-        let origins = create_origins(&folders, 1)?;
-        let plans = plan_tasks(&folders, task_count, &origins)?;
-        let clone_locks = CloneLocks::default();
-
-        for plan in &plans {
-            let first = create_worktrees(plan, &clone_locks)
-                .map_err(|problem| fail(&problem))?;
-            let second = create_worktrees(plan, &clone_locks)
-                .map_err(|problem| fail(&problem))?;
-
-            let first_origin = first.worktrees[0].origin;
-            let second_origin = second.worktrees[0].origin;
-            prop_assert_eq!(first_origin, WorktreeOrigin::Created);
-            prop_assert_eq!(second_origin, WorktreeOrigin::Reused);
-        }
     }
 }

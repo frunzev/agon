@@ -13,7 +13,7 @@ use crate::reply_and_host_properties::host_runs::{
 use crate::support::test_device::{fail, is_defined_reply};
 
 const SUCCESS_EXIT_CODE: i32 = 0;
-const HOST_CASES: u32 = 6;
+const HOST_CASES: u32 = 2;
 const COMMAND_LINE_LIMIT: usize = 4;
 const SUCCESS_FIELD: &str = "ok";
 const ERROR_FIELD: &str = "error";

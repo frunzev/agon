@@ -5,7 +5,6 @@ import 'dart:ui';
 import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/problem_messenger.dart';
-import 'package:agent_orchestration/startup/app_startup_choice.dart';
 import 'package:agent_orchestration/startup/node_app_start.dart';
 import 'package:agent_orchestration/startup/node_startup.dart';
 import 'package:agent_orchestration/startup/single_window_app.dart';
@@ -16,6 +15,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/app_harness.dart';
+import 'support/gallery_startup.dart';
 import 'support/main_wiring_harness.dart';
 import 'support/random_inputs.dart';
 import 'support/widget_harness.dart';
@@ -40,7 +40,7 @@ void main() {
     useViewSize(tester, desktopSize);
     await pumpStartedGate(
       tester,
-      startup: chooseStartup(appDataChoice: galleryAppData),
+      startup: buildGalleryStartup(),
       messengerKey: messengerKey,
     );
 
@@ -94,7 +94,7 @@ void main() {
 
   test('test_choose_startup_property_gallery_start_opens_tasks', () async {
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final NodeStartup startup = chooseStartup(appDataChoice: galleryAppData);
+      final NodeStartup startup = buildGalleryStartup();
 
       startup.start();
       await pumpEventQueue();
@@ -106,7 +106,7 @@ void main() {
 
   test('test_choose_startup_property_setting_up_again_opens_tasks', () async {
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final NodeStartup startup = chooseStartup(appDataChoice: galleryAppData);
+      final NodeStartup startup = buildGalleryStartup();
       startup.start();
       await pumpEventQueue();
       final StartedApp firstStart = readStartedApp(startup);
@@ -124,7 +124,7 @@ void main() {
     final Random random = seededRandom(91703);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final NodeStartup startup = chooseStartup(appDataChoice: galleryAppData);
+      final NodeStartup startup = buildGalleryStartup();
       final int restartCount = 1 + random.nextInt(_largestRestartCount);
 
       for (int restart = 0; restart < restartCount; restart += 1) {

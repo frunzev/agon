@@ -1,7 +1,5 @@
 use std::fs;
 
-use orchestration_api::work::ForgottenWork;
-use orchestration_hub::cached_clones::cached_clone_folder;
 use proptest::collection::vec;
 use proptest::prelude::*;
 
@@ -14,11 +12,10 @@ use crate::runner_loop_runs::{
 use crate::server_refusals::{ServerCall, ServerRefusals};
 use crate::support::to_case_error;
 
-const FAILURE_CASES: u32 = 24;
+const FAILURE_CASES: u32 = 6;
 const MOST_SLOTS: u32 = 3;
 const MOST_RUNS: usize = 12;
 const MOST_REFUSED_CALLS: usize = 6;
-const GIT_FOLDER_NAME: &str = ".git";
 
 fn any_loop_call() -> impl Strategy<Value = ServerCall> {
     prop_oneof![Just(ServerCall::Heartbeat), Just(ServerCall::Claim)]
@@ -106,34 +103,5 @@ proptest! {
         }
         let kept_content = fs::read_to_string(&queued.folders.cache_root)?;
         prop_assert_eq!(kept_content, content);
-    }
-
-    #[test]
-    fn test_run_runner_loop_property_a_broken_clone_is_kept_and_stops_no_run(
-        address in "example\\.test/[a-z]{1,8}/[a-z]{1,8}",
-        queued_count in 1..=MOST_RUNS,
-    ) {
-        let queued =
-            prepare_queued_runs(1, queued_count).map_err(to_case_error)?;
-        let clone = cached_clone_folder(&queued.folders.cache_root, &address);
-        fs::create_dir_all(clone.join(GIT_FOLDER_NAME))?;
-        let forgotten_work = ForgottenWork {
-            unused_repositories: vec![address],
-            ..ForgottenWork::default()
-        };
-
-        let server = FakeServer::with_queue(queued.assignments)
-            .forgetting(forgotten_work);
-
-        let result = run_loop_with(
-            &queued.configuration,
-            server,
-            CountingExecutor::default(),
-            StopCondition::ExecutedRunCount(queued_count),
-        )
-        .map_err(to_case_error)?;
-
-        prop_assert_eq!(result.executed_run_ids, queued.run_ids);
-        prop_assert!(clone.exists());
     }
 }

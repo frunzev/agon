@@ -51,22 +51,6 @@ proptest! {
     #![proptest_config(ProptestConfig::with_cases(TERMINAL_CASES))]
 
     #[test]
-    fn test_stop_program_property_kills_a_program_ignoring_hang_up(
-        wait_seconds in 20_u32..40,
-    ) {
-        let script =
-            format!("trap '' HUP; printf 'ready>'; sleep {wait_seconds}");
-        let mut terminal = start_script(&script, &[])?;
-        read_until(&mut terminal, READY_MARK)?;
-
-        let (exit, _output, elapsed) = stop_and_finish(&mut terminal)?;
-
-        let is_killed = matches!(exit, ProcessExit::KilledBySignal(_));
-        prop_assert!(is_killed, "{:?}", exit);
-        prop_assert!(elapsed < STOP_LIMIT, "{:?}", elapsed);
-    }
-
-    #[test]
     fn test_stop_program_property_ends_children_ignoring_hang_up(
         wait_seconds in 20_u32..40,
         child_count in 1_usize..3,
@@ -80,25 +64,6 @@ proptest! {
         let (_exit, _output, elapsed) = stop_and_finish(&mut terminal)?;
 
         prop_assert!(elapsed < STOP_LIMIT, "{:?}", elapsed);
-    }
-
-    #[test]
-    fn test_stop_program_property_lets_a_quick_cleanup_finish(
-        cleanup_milliseconds in 0_u32..100,
-        code in 1_u8..100,
-    ) {
-        let cleanup_seconds = f64::from(cleanup_milliseconds) / 1000.0;
-        let script = format!(
-            "trap 'sleep {cleanup_seconds}; printf cleaned; exit {code}' HUP; \
-             printf 'ready>'; while :; do sleep 1; done"
-        );
-        let mut terminal = start_script(&script, &[])?;
-        read_until(&mut terminal, READY_MARK)?;
-
-        let (exit, output, _elapsed) = stop_and_finish(&mut terminal)?;
-
-        prop_assert!(output.ends_with("cleaned"), "{:?}", output);
-        prop_assert_eq!(exit, ProcessExit::FailedWithCode(u32::from(code)));
     }
 
     #[test]

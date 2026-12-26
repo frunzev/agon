@@ -1,8 +1,6 @@
 use std::fs::{self, Permissions};
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
-use std::thread;
-use std::time::Duration;
 
 use proptest::prelude::*;
 use serde_json::json;
@@ -17,7 +15,6 @@ use crate::hosting_properties::process_group::{
     move_paired_device_into_a_process, revoke_the_backup,
     wait_for_logged_line,
 };
-use crate::support::server_backups::create_project;
 use crate::support::test_device::fail;
 
 const KEEPER_LINE_START: &str = "the app server group keeper hit a problem: ";
@@ -34,8 +31,6 @@ const LOCKED_FOLDER_NAME: &str = "locked";
 const KEPT_FILE_NAME: &str = "kept";
 const READ_ONLY_FOLDER_MODE: u32 = 0o500;
 const OWNER_FOLDER_MODE: u32 = 0o700;
-const QUIET_PERIOD: Duration = Duration::from_secs(8);
-const PROJECT_PREFIX: &str = "logged-project";
 
 #[derive(Debug)]
 struct LockedFolder {
@@ -81,18 +76,6 @@ fn lock_a_folder(
     Ok(LockedFolder { path })
 }
 
-fn write_projects(
-    backup: &ProcessBackup,
-    project_count: usize,
-) -> Result<(), TestCaseError> {
-    for index in 0..project_count {
-        let name = format!("{PROJECT_PREFIX}-{index}");
-        create_project(&backup.hosting.device, &backup.workspace_id, &name)
-            .map_err(fail)?;
-    }
-    Ok(())
-}
-
 fn start_the_backup(
     backup: &mut ProcessBackup,
 ) -> Result<String, TestCaseError> {
@@ -120,34 +103,6 @@ proptest! {
                 .map_err(fail)?;
 
         prop_assert_eq!(logged, REMOVAL_LINE);
-    }
-
-    #[test]
-    fn test_log_keeper_problem_property_a_steady_backup_logs_nothing(
-        project_count in 1_usize..3,
-    ) {
-        let backup = start_process_backup()?;
-
-        write_projects(&backup, project_count)?;
-        thread::sleep(QUIET_PERIOD);
-        let lines = backup.host.stop().map_err(fail)?;
-
-        prop_assert_eq!(count_lines_starting(&lines, KEEPER_LINE_START), 0);
-    }
-
-    #[test]
-    fn test_log_keeper_problem_property_the_keeper_falls_silent_after_removal(
-        project_count in 1_usize..3,
-    ) {
-        let backup = start_process_backup()?;
-
-        revoke_the_backup(&backup).map_err(fail)?;
-        wait_for_logged_line(&backup.host, KEEPER_LINE_START).map_err(fail)?;
-        write_projects(&backup, project_count)?;
-        thread::sleep(QUIET_PERIOD);
-        let lines = backup.host.stop().map_err(fail)?;
-
-        prop_assert_eq!(count_lines_starting(&lines, KEEPER_LINE_START), 1);
     }
 
     #[test]

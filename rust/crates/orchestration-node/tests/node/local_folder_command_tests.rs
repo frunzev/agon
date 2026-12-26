@@ -8,7 +8,7 @@ use crate::support::git_folders::create_named_git_folder;
 use crate::support::prepared_workspace_checks::check_on_prepared_workspace;
 use crate::support::test_device::{fail, read_text};
 
-const FOLDER_CASES: u32 = 6;
+const FOLDER_CASES: u32 = 2;
 const FOLDER_NAME_PATTERN: &str = "[a-z][a-z0-9]{0,8}";
 const OTHER_DEVICE: &str = "77b1e0";
 

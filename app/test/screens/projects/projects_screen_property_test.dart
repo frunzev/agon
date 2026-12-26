@@ -1,15 +1,16 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/data/app_dependencies.dart';
-import 'package:agent_orchestration/data/gallery/gallery_workspaces.dart';
 import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/data/models/workspace.dart';
 import 'package:agent_orchestration/screens/projects.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
+import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/app_harness.dart';
+import '../../support/gallery/gallery_workspaces.dart';
 import '../../support/list_harness.dart';
 import '../../support/random_inputs.dart';
 import 'projects_page_inputs.dart';
@@ -147,15 +148,16 @@ void main() {
     final Random random = seededRandom(1062307);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final ProjectsPage page = await openProjectsPage(tester, random);
+      final ProjectsPage page = await openProjectsPageListing(
+        tester,
+        random,
+        projects: i.isEven ? <Project>[] : randomWorkspaceProjects(random),
+      );
       final bool isEmpty = listCurrentProjects(page).isEmpty;
 
       final Matcher shown = isEmpty ? findsOneWidget : findsNothing;
       expect(find.text('No projects yet'), shown);
-      expect(
-        find.text('Add a project with the repos its tasks should work on.'),
-        shown,
-      );
+      expect(find.text('Tell Agon which repos a project should hold.'), shown);
     }
   });
 
@@ -172,6 +174,28 @@ void main() {
         hasProjects ? findsOneWidget : findsNothing,
       );
       expect(find.text('Projects'), findsWidgets);
+    }
+  });
+
+  testWidgets('test_projects_screen_build_heading_property_a_phone_opens_'
+      'the_workspace_switcher', (WidgetTester tester) async {
+    final Random random = seededRandom(1062309);
+
+    for (int i = 0; i < widgetPropertyIterations; i += 1) {
+      await tester.pumpWidget(const SizedBox.shrink());
+      final AppNavigation navigation = await pumpApp(
+        tester,
+        size: phoneSize,
+        route: projectsSectionRoute,
+        dependencies: buildDependenciesWithProjects(
+          randomWorkspaceProjects(random),
+        ),
+      );
+
+      await tester.tap(find.byType(WorkspaceLinkButton));
+      await tester.pump();
+
+      expect(navigation.currentRoute, const WorkspaceSwitcherRoute());
     }
   });
 }

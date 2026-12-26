@@ -1,5 +1,4 @@
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
-import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/screens/tasks/task_group_section.dart';
@@ -9,6 +8,7 @@ import 'package:agent_orchestration/shell/app_section.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/fakes.dart';
 import 'live_task_world.dart';
 import 'main_agent_ui_world.dart';
 

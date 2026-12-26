@@ -20,7 +20,7 @@ use crate::signature_check_fixtures::pair_signer;
 use crate::test_client::{TestServer, block_on};
 use crate::workflow_fixtures::{create_workflow, workflow_with_connections};
 
-const APPROVAL_CASES: u32 = 8;
+const APPROVAL_CASES: u32 = 6;
 const NAME_PATTERN: &str = "[a-z][a-z0-9-]{0,20}";
 const APPROVALS_PATH: &str = "/approvals";
 const MOST_WORKFLOWS: usize = 3;

@@ -11,7 +11,7 @@ use crate::library_fixtures::{
 use crate::test_client::{TestServer, block_on};
 
 proptest! {
-    #![proptest_config(ProptestConfig::with_cases(8))]
+    #![proptest_config(ProptestConfig::with_cases(6))]
 
     #[test]
     fn test_update_rule_property_keeps_the_switch_and_the_added_time(

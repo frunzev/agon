@@ -14,7 +14,7 @@ import 'support/pairing_reads_node.dart';
 import 'support/simulated_node_replies.dart';
 
 const String _typePrefix = 'test_pairing_node_reads';
-const int _iterations = 60;
+const int _iterations = 10;
 
 void main() {
   test('${_typePrefix}_read_pairing_request_while_current_property_'

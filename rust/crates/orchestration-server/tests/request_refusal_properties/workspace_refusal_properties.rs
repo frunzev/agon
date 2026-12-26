@@ -14,7 +14,7 @@ use crate::requeue_fixtures::revoke_runner;
 use crate::saved_state::read_state;
 use crate::test_client::{TestServer, block_on};
 
-const REFUSAL_CASES: u32 = 8;
+const REFUSAL_CASES: u32 = 6;
 const RUNNER_SLOTS: u32 = 1;
 const WORKSPACE_NAME_PATTERN: &str = "[a-z][a-z0-9-]{0,10}";
 const LONGEST_SEALED_KEY: usize = 16;

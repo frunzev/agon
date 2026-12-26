@@ -1,8 +1,9 @@
-import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
-import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/diff_line.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
+
+import 'gallery/gallery_identifiers.dart';
+import 'gallery/gallery_moments.dart';
 
 const ApprovalId _runReleaseTestsApprovalId = ApprovalId(
   'approval-run-release-tests',

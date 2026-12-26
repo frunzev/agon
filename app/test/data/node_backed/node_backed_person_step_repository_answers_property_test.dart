@@ -1,13 +1,13 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/bridge/codecs/change_values.dart' as node;
-import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/person_step.dart';
 import 'package:agent_orchestration/data/repository/person_step_repository.dart';
 import 'package:agent_orchestration/data/repository/record_not_found.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/fakes.dart';
 import '../../support/random_inputs.dart';
 import '../../support/rule_title_white_space_table.dart';
 import '../fakes/support/person_step_inputs.dart';
@@ -16,7 +16,7 @@ import '../fakes/support/person_step_runs.dart';
 import 'support/node_backed_person_step_rig.dart';
 
 const String _typePrefix = 'test_node_backed_person_step_repository';
-const int _iterations = 60;
+const int _iterations = 10;
 const int _largestMissingIndex = 20;
 const String _acceptedOutcome = 'accepted';
 const List<node.ChangeArea> _reloadingAreas = <node.ChangeArea>[

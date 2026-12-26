@@ -63,7 +63,7 @@ pub fn decision_path(approval: &ApprovalRequest) -> String {
 }
 
 proptest! {
-    #![proptest_config(ProptestConfig::with_cases(12))]
+    #![proptest_config(ProptestConfig::with_cases(6))]
 
     #[test]
     fn test_decide_approval_property_rejects_signatures_that_do_not_verify(

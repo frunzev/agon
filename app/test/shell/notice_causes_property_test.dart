@@ -1,7 +1,6 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/data/app_dependencies.dart';
-import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
@@ -19,6 +18,7 @@ import 'package:agent_orchestration/shell/notice_causes.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../requirements/live_task_world.dart';
+import '../support/fakes.dart';
 import '../support/random_inputs.dart';
 
 Set<DeviceId> _pickDevices(Random random, List<Device> devices) {

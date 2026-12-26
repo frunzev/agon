@@ -20,7 +20,7 @@ pub use crate::property_failure::fail;
 use crate::runtime_commands::run_on_runtime;
 use crate::runtime_configuration::configure_runtime_node;
 
-pub const PUBLISH_CASES: u32 = 4;
+pub const PUBLISH_CASES: u32 = 2;
 pub const RENDEZVOUS_PROBLEM_FIELD: &str = "rendezvous_problem";
 pub const NO_PEER_ENDPOINT: &str = "this node has no peer endpoint";
 const MAXIMUM_ACTIONS: usize = 5;

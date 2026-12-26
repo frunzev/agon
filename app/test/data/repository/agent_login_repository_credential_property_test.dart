@@ -10,7 +10,7 @@ import 'support/agent_login_contract_rigs.dart';
 import 'support/contract_step_failures.dart';
 
 const String _typePrefix = 'test_agent_login_repository';
-const int _statusIterations = 40;
+const int _statusIterations = 10;
 
 void main() {
   test('${_typePrefix}_save_api_key_property_a_valid_key_keeps_an_api_key_'

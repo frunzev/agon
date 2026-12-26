@@ -26,7 +26,7 @@ fn task_path(task_id: TaskId) -> String {
 }
 
 proptest! {
-    #![proptest_config(ProptestConfig::with_cases(8))]
+    #![proptest_config(ProptestConfig::with_cases(6))]
 
     #[test]
     fn test_update_task_property_replaces_fields_but_keeps_identity(

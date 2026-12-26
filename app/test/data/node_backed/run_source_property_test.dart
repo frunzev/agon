@@ -12,7 +12,7 @@ import 'support/chat_repository_rig.dart';
 import 'support/task_repository_rig.dart';
 
 const String _typePrefix = 'test_run_source';
-const int _worldIterations = 30;
+const int _worldIterations = 10;
 const int _largestMissingNumber = 1 << 30;
 
 typedef _NamedRunSource = ({

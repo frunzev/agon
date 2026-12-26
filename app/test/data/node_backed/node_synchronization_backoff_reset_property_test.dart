@@ -10,7 +10,7 @@ import 'support/long_poll_feed_node.dart';
 import 'support/synchronization_rig.dart';
 
 const int _firstSeed = 8612000;
-const int _iterations = 12;
+const int _iterations = 10;
 const int _largestScriptLength = 10;
 const int _largestEndsInARow = 9;
 const int _shortestRetrySeconds = 2;

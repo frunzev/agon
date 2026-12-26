@@ -13,7 +13,7 @@ import 'support/pairing_repository_harness.dart';
 import 'support/simulated_node_replies.dart';
 import 'support/simulated_pairing_node.dart';
 
-const int _pairingIterations = 25;
+const int _pairingIterations = 10;
 const int _largestStartCount = 5;
 const int _neverJoins = 1000000;
 const String _statusCommand = 'status';

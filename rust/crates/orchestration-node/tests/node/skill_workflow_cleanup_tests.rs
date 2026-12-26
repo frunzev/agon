@@ -8,7 +8,7 @@ use crate::support::entity_strategies::secret_text_strategy;
 use crate::support::prepared_workspace_checks::check_on_prepared_workspace;
 use crate::support::test_device::fail;
 
-const CLEANUP_CASES: u32 = 3;
+const CLEANUP_CASES: u32 = 2;
 const WORKFLOW_TASK: &str = "plan the release";
 const CHANGED_TASK: &str = "plan the release, then tell me";
 

@@ -10,7 +10,7 @@ use crate::machine_setup_run_properties::setup_run::{
 use crate::support::test_device::{UNREACHABLE_SERVER_ADDRESS, fail};
 use crate::support::test_server::TestServer;
 
-const REFUSAL_CASES: u32 = 6;
+const REFUSAL_CASES: u32 = 2;
 const CODE_PATTERN: &str = "[0-9A-HJKMNP-TV-Z]{3}-[0-9A-HJKMNP-TV-Z]{3}";
 const FAILURE_START: &str = "setup failed: ";
 const UNREADABLE_START: &str =

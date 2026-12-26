@@ -8,7 +8,7 @@ use crate::support::folder_checks::prepared_or_panic;
 use crate::support::listed_workspace::read_listed_workspace;
 use crate::support::test_device::{TestDevice, fail};
 
-const PROTECTED_FILES_CASES: u32 = 4;
+const PROTECTED_FILES_CASES: u32 = 2;
 
 fn default_patterns() -> Value {
     json!(DEFAULT_PROTECTED_PATTERNS.to_vec())

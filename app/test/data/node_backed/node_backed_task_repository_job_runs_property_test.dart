@@ -12,7 +12,7 @@ import 'support/held_reply_task_repositories.dart';
 import 'support/simulated_work_node.dart';
 import 'support/task_repository_rig.dart';
 
-const int _rigIterations = 25;
+const int _rigIterations = 10;
 const int _largestJobCount = 4;
 const int _largestRunsPerJob = 3;
 

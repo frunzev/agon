@@ -1,7 +1,5 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
-import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/person_step.dart';
@@ -12,12 +10,13 @@ import 'package:agent_orchestration/data/rules/task_groups.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../screens/tasks/random_listed_tasks.dart';
+import '../../support/gallery/gallery_identifiers.dart';
+import '../../support/gallery/gallery_moments.dart';
 import '../../support/random_inputs.dart';
 
 OpenPersonStep _askAbout(Run run) {
   return OpenPersonStep(
     runId: run.id,
-    taskId: run.taskId,
     stepName: 'review',
     question: 'Which one?',
     choices: const <String>[],

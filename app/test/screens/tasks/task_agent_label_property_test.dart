@@ -1,6 +1,5 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/data/gallery/gallery_agent_catalog.dart';
 import 'package:agent_orchestration/data/models/agent_catalog.dart';
 import 'package:agent_orchestration/data/models/agent_choice.dart';
 import 'package:agent_orchestration/screens/tasks/task_agent.dart';
@@ -8,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../bridge/support/random_agent_choice_json.dart';
 import '../../support/fresh_app_pumps.dart';
+import '../../support/gallery/gallery_agent_catalog.dart';
 import '../../support/random_inputs.dart';
 
 typedef _LabelCase = ({

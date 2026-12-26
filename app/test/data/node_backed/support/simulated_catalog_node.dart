@@ -1,7 +1,7 @@
 import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
 import 'package:agent_orchestration/bridge/node/node_command_failure.dart';
-import 'package:agent_orchestration/data/rules/default_protected_patterns.dart';
 
+import '../../../support/rules/default_protected_patterns.dart';
 import 'simulated_deletions.dart';
 import 'simulated_library_edits.dart';
 import 'simulated_node_replies.dart';

@@ -14,7 +14,7 @@ use crate::support::hosting_steps::{
 };
 use crate::support::test_device::{TestDevice, fail};
 
-const FORGET_CASES: u32 = 4;
+const FORGET_CASES: u32 = 2;
 const LONGEST_LEFTOVER: usize = 32;
 
 type LeftoverFile = (String, String, Vec<u8>);

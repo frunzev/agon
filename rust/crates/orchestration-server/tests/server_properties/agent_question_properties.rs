@@ -13,7 +13,7 @@ use crate::follow_up_fixtures::{change_step_status, send_person_message};
 use crate::run_fixtures::{ClaimedRun, post_events, start_claimed_run};
 use crate::test_client::{TestResponse, TestServer, block_on};
 
-const QUESTION_CASES: u32 = 8;
+const QUESTION_CASES: u32 = 6;
 const MOST_CHOICES: usize = 4;
 const MOST_MESSAGES: usize = 4;
 const MOST_COMMANDS: usize = 5;

@@ -13,8 +13,10 @@ use crate::support::hosting_steps::PEER_SCHEME_PREFIX;
 use crate::support::public_board_turn::wait_for_public_board_turn;
 use crate::support::rendezvous_lookup::look_up_code;
 use crate::support::test_device::{RELAY_DEFAULT, RELAY_DISABLED, read_text};
+use crate::support::waiting::wait_for;
 
 const PLAN_PROMPT_RECORD: &str = "plan-prompt.txt";
+const PUBLISHING_LIMIT: Duration = Duration::from_secs(60);
 const RECORD_ATTEMPTS: u32 = 30;
 const RECORD_ATTEMPT_PAUSE: Duration = Duration::from_secs(1);
 
@@ -23,6 +25,14 @@ fn start_or_panic(peer_relay: &str) -> HostedRunner {
         Ok(nodes) => nodes,
         Err(problem) => panic!("the host and the runner start: {problem}"),
     }
+}
+
+fn start_published_pairing(nodes: &HostedRunner) -> Result<Value, String> {
+    wait_for(PUBLISHING_LIMIT, "a published code", || {
+        let session = start_host_pairing(nodes)?;
+        let is_published = session["rendezvous_problem"].is_null();
+        Ok(is_published.then_some(session))
+    })
 }
 
 fn look_up_until_published(code: &str) -> Result<ServerAddress, String> {
@@ -84,14 +94,12 @@ fn a_runner_with_only_the_published_record_works_over_the_peer_link() {
     let _board_turn = wait_for_public_board_turn();
 
     let nodes = start_or_panic(RELAY_DEFAULT);
-    let Ok(session) = start_host_pairing(&nodes) else {
-        panic!("pairing starts");
+    let Ok(session) = start_published_pairing(&nodes) else {
+        panic!("pairing starts and its code is published");
     };
     let Ok(code) = read_text(&session, "/display_code") else {
         panic!("the session shows a code");
     };
-    let board_problem = session.get("rendezvous_problem");
-    assert_eq!(board_problem, Some(&Value::Null), "the public board");
 
     let published = look_up_until_published(&code);
     let Ok(ServerAddress::Peer(peer_address)) = published else {

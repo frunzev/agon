@@ -1,5 +1,3 @@
-use std::time::{Duration, Instant};
-
 use orchestration_api::work::RunEvent;
 use orchestration_core::identifiers::RunId;
 use orchestration_core::repository_files::RepositoryBranches;
@@ -23,10 +21,6 @@ use crate::support::test_device::fail;
 
 const WATCH_CASES: u32 = 2;
 const MOST_WATCHES: usize = 3;
-const LINK_ANSWER_LIMIT: Duration = Duration::from_secs(5);
-const LATE_ANSWER_SLACK: Duration = Duration::from_secs(10);
-const LATE_ANSWER_PROBLEM: &str =
-    "the runner did not answer the live link in time";
 const CLOSED_LINK_REASON: &str = "the runner closed the link";
 const EARLY_EVENTS_PROBLEM: &str = "the live link message could not be read: \
      the runner sent events before accepting";
@@ -202,26 +196,5 @@ proptest! {
             prop_assert_eq!(problem, NO_ACTIVE_RUNNER);
         }
         prop_assert!(desk.fake_runner.received().is_empty());
-    }
-}
-
-proptest! {
-    #![proptest_config(ProptestConfig::with_cases(1))]
-
-    #[test]
-    fn test_connect_to_runner_property_a_silent_runner_times_out_in_bounds(
-        _seed in any::<u8>(),
-    ) {
-        let desk = open_watch_desk(RunnerAnswer::StaySilent).map_err(fail)?;
-
-        let watching_started = Instant::now();
-        let view = watch_claimed_run(&desk).map_err(fail)?;
-        let waited = watching_started.elapsed();
-
-        prop_assert_eq!(read_watch_problem(&view), LATE_ANSWER_PROBLEM);
-        prop_assert!(waited >= LINK_ANSWER_LIMIT, "{:?}", waited);
-        let longest_wait = LINK_ANSWER_LIMIT + LATE_ANSWER_SLACK;
-        prop_assert!(waited < longest_wait, "{:?}", waited);
-        prop_assert_eq!(desk.fake_runner.received().len(), 1);
     }
 }

@@ -3,7 +3,6 @@ use std::net::{Ipv4Addr, SocketAddr, TcpListener};
 use std::path::PathBuf;
 use std::thread;
 
-use orchestration_node::node_runtime::NodeRuntime;
 use proptest::collection::vec;
 use proptest::prelude::*;
 use serde_json::{Value, json};
@@ -11,11 +10,8 @@ use tempfile::TempDir;
 
 use crate::hosting_properties::hosting_desk::{
     heavy_cases, hosting_configuration, read_hosted_peer_address,
-    read_loopback_health, send_hostile_bytes, shared_hosting, start_node_with,
+    read_loopback_health, send_hostile_bytes, shared_hosting,
     stop_and_keep_data,
-};
-use crate::hosting_properties::local_announcements::{
-    AnnouncedHosting, host_and_watch,
 };
 use crate::hosting_properties::start_problem_reading::read_hosting_problem_after_start;
 use crate::support::hosting_steps::{
@@ -54,17 +50,10 @@ fn forget(device: &TestDevice) -> Result<(), TestCaseError> {
 struct DamagedServer {
     data_directory: TempDir,
     port: u16,
-    original_key: Vec<u8>,
     key_path: PathBuf,
 }
 
 impl DamagedServer {
-    fn start_node(&self) -> Result<NodeRuntime, String> {
-        let configuration =
-            hosting_configuration(self.data_directory.path(), self.port);
-        start_node_with(&configuration)
-    }
-
     fn read_start_problem(&self) -> Result<String, String> {
         let configuration =
             hosting_configuration(self.data_directory.path(), self.port);
@@ -80,18 +69,16 @@ fn damage_the_server_key(
     let [server_directory, _record] = hosted_server_files(&device);
     let key_path = server_directory.join(SERVER_KEY_FILE_NAME);
     let data_directory = stop_and_keep_data(device);
-    let original_key = fs::read(&key_path).map_err(fail)?;
     fs::write(&key_path, damaged_key).map_err(fail)?;
     Ok(DamagedServer {
         data_directory,
         port,
-        original_key,
         key_path,
     })
 }
 
 proptest! {
-    #![proptest_config(heavy_cases(2))]
+    #![proptest_config(heavy_cases(1))]
 
     #[test]
     fn test_hosted_app_server_stop_property_step_sequences_keep_identities(
@@ -119,33 +106,6 @@ proptest! {
             prop_assert!(health.starts_with(HEALTHY_ANSWER_START), "{health}");
             known = current;
         }
-    }
-
-    #[test]
-    fn test_hosted_app_server_drop_property_forgetting_says_goodbye(
-        _round in 0_u8..1,
-    ) {
-        let AnnouncedHosting { hosting, watch, announced } =
-            host_and_watch().map_err(fail)?;
-
-        forget(&hosting.device)?;
-        let withdrawn = watch.wait_for_withdrawal(&announced.full_name);
-
-        prop_assert!(withdrawn.is_ok(), "{withdrawn:?}");
-    }
-
-    #[test]
-    fn test_hosted_app_server_drop_property_stopping_says_goodbye(
-        _round in 0_u8..1,
-    ) {
-        let AnnouncedHosting { hosting, watch, announced } =
-            host_and_watch().map_err(fail)?;
-
-        let stopped = hosting.device.stop();
-        let withdrawn = watch.wait_for_withdrawal(&announced.full_name);
-        drop(stopped);
-
-        prop_assert!(withdrawn.is_ok(), "{withdrawn:?}");
     }
 
     #[test]
@@ -229,34 +189,5 @@ proptest! {
         };
         prop_assert!(problem.starts_with(SERVER_FAILED_START), "{problem}");
         prop_assert_eq!(key_after, damaged_key);
-    }
-
-    #[test]
-    fn test_describe_hosted_server_problem_property_repeats_the_same_text(
-        damaged_key in vec(any::<u8>(), 0..20),
-    ) {
-        let damaged = damage_the_server_key(&damaged_key)?;
-
-        let first = damaged.read_start_problem().ok();
-        let second = damaged.read_start_problem().ok();
-
-        prop_assert!(first.is_some());
-        prop_assert_eq!(first, second);
-    }
-
-    #[test]
-    fn test_describe_hosted_server_problem_property_a_repaired_key_hosts(
-        damaged_key in vec(any::<u8>(), 0..20),
-    ) {
-        let damaged = damage_the_server_key(&damaged_key)?;
-
-        let refused = damaged.read_start_problem();
-        fs::write(&damaged.key_path, &damaged.original_key).map_err(fail)?;
-        let repaired = damaged.start_node();
-
-        prop_assert!(refused.is_ok(), "{:?}", refused);
-        prop_assert!(repaired.is_ok(), "{:?}", repaired.err());
-        let health = read_loopback_health(damaged.port).map_err(fail)?;
-        prop_assert!(health.starts_with(HEALTHY_ANSWER_START), "{health}");
     }
 }

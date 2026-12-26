@@ -47,7 +47,6 @@ final class HeldPersonStepRepository extends ChangeNotifier
 OpenPersonStep randomCardQuestion(Random random) {
   return OpenPersonStep(
     runId: RunId(randomHostileText(random)),
-    taskId: TaskId(randomHostileText(random)),
     stepName: randomHostileText(random),
     question: randomHostileText(random),
     choices: <String>[

@@ -13,7 +13,7 @@ const SERVER_ADDRESS_PREFIX: &str = "http://127.0.0.1:";
 const SAVES_PER_WRITER: usize = 25;
 const LEAST_WRITERS: usize = 2;
 const MOST_WRITERS: usize = 8;
-const CASE_COUNT: u32 = 12;
+const CASE_COUNT: u32 = 2;
 
 type WriterOutcome = Result<(), String>;
 

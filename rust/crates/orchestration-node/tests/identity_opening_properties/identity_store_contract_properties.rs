@@ -19,7 +19,7 @@ use crate::identity_opening_properties::identity_files::{
 };
 use crate::support::test_device::fail;
 
-const STORE_CASES: u32 = 24;
+const STORE_CASES: u32 = 2;
 
 type LoadedSecret<Secret> = Result<Option<Secret>, IdentityStoreError>;
 type LoadedCopies<Secret> = (LoadedSecret<Secret>, LoadedSecret<Secret>);

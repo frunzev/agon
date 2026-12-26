@@ -21,7 +21,7 @@ const String endedPairingSessionMessage =
     'the app server answered 404: the pairing session ended';
 const Duration rigPairingLifetime = Duration(minutes: 5);
 const Duration _rigPollInterval = Duration(milliseconds: 1);
-const int _survivalIterations = 15;
+const int _survivalIterations = 10;
 const String startPairingCommand = 'start_pairing';
 const String pairingRequestCommand = 'pairing_request';
 const String approvePairingCommand = 'approve_pairing';

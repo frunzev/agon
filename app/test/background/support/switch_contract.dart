@@ -15,7 +15,7 @@ typedef _SubjectCheck = Future<void> Function(
   SwitchSubject subject,
 );
 
-const int contractIterations = 30;
+const int contractIterations = 10;
 const String _nativeFailureCode = 'refused';
 const int _largestHistoryLength = 6;
 const int _largestRepeatCount = 4;

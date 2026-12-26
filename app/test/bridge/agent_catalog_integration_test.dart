@@ -1,10 +1,10 @@
 import 'package:agent_orchestration/bridge/codecs/agent_catalog_values.dart';
 import 'package:agent_orchestration/bridge/commands/agent_catalog_commands.dart';
-import 'package:agent_orchestration/data/gallery/gallery_agent_catalog.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../data/node_backed/support/host_account_harness.dart'
     show findHostLibrarySkipReason;
+import '../support/gallery/gallery_agent_catalog.dart';
 import 'support/agent_catalog_encoding.dart';
 import 'support/host_node_rig.dart';
 import 'support/no_runner.dart';

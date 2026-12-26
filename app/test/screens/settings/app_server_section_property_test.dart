@@ -1,21 +1,21 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/app_server_group.dart';
-import 'package:agent_orchestration/data/models/workspace.dart';
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
+import 'package:agent_orchestration/data/models/workspace.dart';
 import 'package:agent_orchestration/data/rules/device_roles.dart';
 import 'package:agent_orchestration/data/rules/setup_input_rules.dart';
+import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/presentation/device_names.dart';
 import 'package:agent_orchestration/presentation/server_group_text.dart';
+import 'package:agent_orchestration/screens/settings/app_server_section.dart';
 import 'package:agent_orchestration/screens/settings/machine_backup_switch.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_main.dart';
-import 'package:agent_orchestration/icons/app_icon_kind.dart';
-import 'package:agent_orchestration/screens/settings/app_server_section.dart';
 import 'package:agent_orchestration/widgets/status_label.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/fakes.dart';
 import '../../support/random_inputs.dart';
 import '../../support/runner_pages.dart';
 import '../support/app_server_section_harness.dart';
@@ -191,7 +191,7 @@ void main() {
           .length;
       final bool isListed =
           group.canKeepBackup ||
-          group.thisDeviceStanding != ThisDeviceStanding.none;
+          _listMemberIds(group).contains(thisServerDeviceId);
       expect(markedCount, isListed ? 1 : 0);
     }
   });
@@ -210,7 +210,6 @@ void main() {
             copy: null,
           ),
         ],
-        thisDeviceStanding: ThisDeviceStanding.none,
         canKeepBackup: true,
       );
       final FakeWorkspaceRepository workspaces = buildServerWorkspaces(
@@ -253,7 +252,6 @@ void main() {
       final FakeWorkspaceRepository workspaces = buildServerWorkspaces(
         group: AppServerGroup(
           members: const <AppServerMember>[],
-          thisDeviceStanding: ThisDeviceStanding.none,
           canKeepBackup: random.nextBool(),
         ),
         status: status,

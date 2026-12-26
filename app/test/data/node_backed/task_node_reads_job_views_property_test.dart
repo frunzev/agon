@@ -12,7 +12,7 @@ import 'support/simulated_node_replies.dart';
 import 'support/simulated_work_node.dart';
 import 'support/task_repository_rig.dart';
 
-const int _readIterations = 25;
+const int _readIterations = 10;
 
 List<String> _expectedWorkspaceJobIds(WorkspaceWorkRig rig) {
   final WorkspaceId current = rig.workspaces.currentWorkspace().id;

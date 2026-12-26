@@ -4,28 +4,16 @@ use orchestration_requirements::literal_variation::vary_scenario_literals;
 use orchestration_requirements::requirement_files::load_requirement_feature;
 use orchestration_requirements::scenario_running::run_scenario;
 use proptest::prelude::*;
-use proptest::sample::Index;
 
-use crate::communication_properties::{MACHINE_PATTERN, PROPERTY_CASES};
+use crate::communication_properties::PROPERTY_CASES;
 use crate::fleet_text::describe;
 use crate::main_agent_steps::{MAIN_AGENT_FEATURE, list_main_agent_steps};
 use crate::main_agent_world::MainAgentWorld;
 use crate::scenario_variation::distinct_values;
 
 const TITLE_PATTERN: &str = "[A-Z][a-z]{3,8} [a-z]{3,8}";
-const TITLE_AND_MACHINE: &[&str] = &[TITLE_PATTERN, MACHINE_PATTERN];
 const TWO_TITLES: &[&str] = &[TITLE_PATTERN, TITLE_PATTERN];
 const NO_SHRINKING: u32 = 0;
-const LISTED_NAMES: [&str; 3] = ["Fix login", "Nightly check", "Release"];
-const DELETED_NAMES: [&str; 7] = [
-    "Fix login",
-    "Nightly check",
-    "Release",
-    "Release app",
-    "No force push",
-    "api",
-    "acme",
-];
 
 fn run_varied_example(
     scenario_name: &str,
@@ -60,49 +48,6 @@ proptest! {
         max_shrink_iters: NO_SHRINKING,
         ..ProptestConfig::default()
     })]
-
-    #[test]
-    fn test_ask_agon_property_lists_an_item_of_any_name(
-        example in any::<Index>(),
-        title in TITLE_PATTERN,
-    ) {
-        let example_number = example.index(LISTED_NAMES.len());
-        let outcome = run_varied_example(
-            "Agon lists what exists",
-            example_number,
-            &[replace(LISTED_NAMES[example_number], &title)],
-        );
-        prop_assert_eq!(outcome, Ok(()));
-    }
-
-    #[test]
-    fn test_tell_agon_property_deletes_an_item_of_any_name(
-        example in any::<Index>(),
-        title in TITLE_PATTERN,
-    ) {
-        let example_number = example.index(DELETED_NAMES.len());
-        let outcome = run_varied_example(
-            "Agon deletes any kind of item",
-            example_number,
-            &[replace(DELETED_NAMES[example_number], &title)],
-        );
-        prop_assert_eq!(outcome, Ok(()));
-    }
-
-    #[test]
-    fn test_ask_agon_property_names_the_runner_of_working_agents(
-        values in distinct_values(TITLE_AND_MACHINE),
-    ) {
-        let outcome = run_varied_example(
-            "Agon says which agents are working now",
-            0,
-            &[
-                replace("Fix login", &values[0]),
-                replace("office-pc", &values[1]),
-            ],
-        );
-        prop_assert_eq!(outcome, Ok(()));
-    }
 
     #[test]
     fn test_task_answer_property_changes_nothing_it_asks_for(

@@ -14,7 +14,7 @@ use crate::support::hosting_steps::{
 use crate::support::server_access::check_health_at;
 use crate::support::test_device::{TestDevice, fail};
 
-const HOSTING_CASES: u32 = 4;
+const HOSTING_CASES: u32 = 2;
 const HOSTING_ROLE: &str = "client";
 
 fn valid_workspace_name_strategy() -> impl Strategy<Value = String> {

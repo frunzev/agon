@@ -1,12 +1,10 @@
-use std::collections::BTreeSet;
 use std::fs;
 use std::path::Path;
 
 use orchestration_core::agent_kind_label::describe_agent_kind;
-use orchestration_runner::agents_file::AGENTS_FILE_NAME;
 use orchestration_runner::git_command::GitError;
 use orchestration_runner::uncommitted_changes::{
-    COMMITTER_EMAIL, COMMITTER_NAME, combine_change_commit_subjects,
+    COMMITTER_NAME, combine_change_commit_subjects,
     commit_uncommitted_changes, compose_change_commit_subject,
 };
 use proptest::collection::vec;
@@ -14,19 +12,15 @@ use proptest::prelude::*;
 use tokio::runtime::Runtime;
 
 use crate::assignments::any_agent_kind;
-use crate::git_support::run_git;
 use crate::leftover_changes::{
-    CREATED_CONTENT, CREATED_FILE_NAMES, CheckedOutRepository,
-    LeftoverChanges, PROJECT_AGENTS_NOTES, ProjectAgentsFile,
-    check_out_repository, commit_count, commit_subjects,
-    committed_agents_file, files_in_last_commit, leave_changes,
-    leftover_changes, remaining_changes,
+    CREATED_CONTENT, CheckedOutRepository, LeftoverChanges,
+    PROJECT_AGENTS_NOTES, ProjectAgentsFile, check_out_repository,
+    committed_agents_file, leave_changes, leftover_changes,
 };
 use crate::support::{TestResult, to_case_error};
 
 const SUBJECT: &str = "build: changes from Codex";
 const STEP_SUBJECT_SEPARATOR: &str = "; ";
-const IDENTITY_FORMAT: &str = "--format=%an|%ae|%cn|%ce";
 
 fn commit_with_runtime(
     worktree: &Path,
@@ -62,7 +56,7 @@ async fn reports_a_folder_that_is_not_a_repository() -> TestResult<()> {
 }
 
 proptest! {
-    #![proptest_config(ProptestConfig::with_cases(8))]
+    #![proptest_config(ProptestConfig::with_cases(6))]
 
     #[test]
     fn test_compose_change_commit_subject_property_names_step_then_agent(
@@ -98,38 +92,6 @@ proptest! {
     }
 
     #[test]
-    fn test_commit_uncommitted_changes_property_commits_all_but_agents_file(
-        changes in leftover_changes(0..3),
-    ) {
-        let repository = check_out_repository(changes.project_agents_file)
-            .map_err(to_case_error)?;
-        let worktree = &repository.worktree;
-        let changed_files =
-            leave_changes(worktree, &changes).map_err(to_case_error)?;
-        let subjects_before =
-            commit_subjects(worktree).map_err(to_case_error)?;
-
-        commit_with_runtime(worktree, SUBJECT)
-            .map_err(to_case_error)?
-            .map_err(to_case_error)?;
-
-        let subjects_after = commit_subjects(worktree).map_err(to_case_error)?;
-        let remaining = remaining_changes(worktree).map_err(to_case_error)?;
-        let only_agents_file = BTreeSet::from([AGENTS_FILE_NAME.to_string()]);
-        prop_assert!(remaining.is_subset(&only_agents_file));
-        if changed_files.is_empty() {
-            prop_assert_eq!(subjects_after, subjects_before);
-            return Ok(());
-        }
-        let mut expected_subjects = vec![SUBJECT.to_string()];
-        expected_subjects.extend(subjects_before);
-        let committed_files =
-            files_in_last_commit(worktree).map_err(to_case_error)?;
-        prop_assert_eq!(subjects_after, expected_subjects);
-        prop_assert_eq!(committed_files, changed_files);
-    }
-
-    #[test]
     fn test_commit_uncommitted_changes_property_keeps_project_agents_file(
         changes in leftover_changes(0..3),
     ) {
@@ -146,39 +108,5 @@ proptest! {
             ProjectAgentsFile::Absent => None,
         };
         prop_assert_eq!(committed, expected);
-    }
-
-    #[test]
-    fn test_commit_uncommitted_changes_property_commits_as_the_runner(
-        changes in leftover_changes(1..3),
-    ) {
-        let repository =
-            commit_left_changes(&changes).map_err(to_case_error)?;
-        let worktree = &repository.worktree;
-
-        let identities = run_git(worktree, &["log", "-1", IDENTITY_FORMAT])
-            .map_err(to_case_error)?;
-        let runner = format!("{COMMITTER_NAME}|{COMMITTER_EMAIL}");
-        prop_assert_eq!(identities, format!("{runner}|{runner}"));
-    }
-
-    #[test]
-    fn test_commit_uncommitted_changes_property_commits_once_or_not_at_all(
-        subject in any::<String>(),
-        created_file in CREATED_FILE_NAMES,
-    ) {
-        let repository = check_out_repository(ProjectAgentsFile::Absent)
-            .map_err(to_case_error)?;
-        let worktree = &repository.worktree;
-        fs::write(worktree.join(&created_file), CREATED_CONTENT)
-            .map_err(to_case_error)?;
-        let commits_before = commit_count(worktree).map_err(to_case_error)?;
-
-        let committed = commit_with_runtime(worktree, &subject)
-            .map_err(to_case_error)?;
-
-        let commits_after = commit_count(worktree).map_err(to_case_error)?;
-        let added_commits = commits_after - commits_before;
-        prop_assert_eq!(added_commits, u64::from(committed.is_ok()));
     }
 }

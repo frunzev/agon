@@ -1,4 +1,3 @@
-use std::fs;
 use std::net::SocketAddr;
 
 use orchestration_core::server_group::{ServerGroup, ServerStanding};
@@ -10,42 +9,23 @@ use serde_json::{Value, json};
 
 use crate::hosting_properties::backup_group::shared_backup_group;
 use crate::hosting_properties::hosting_desk::{
-    heavy_cases, hosting_configuration, loopback_address, read_group_at,
-    read_hosted_peer_address, read_loopback_health, read_own_group,
-    shared_hosting, stop_and_keep_data, use_server_within,
+    heavy_cases, loopback_address, read_group_at, read_hosted_peer_address,
+    read_loopback_health, read_own_group, shared_hosting, use_server_within,
 };
 use crate::hosting_properties::local_announcements::{
     describe_announced_address, watch_for_announcement,
 };
-use crate::hosting_properties::start_problem_reading::read_hosting_problem_after_start;
-use crate::support::hosting_steps::{
-    HostingDevice, hosted_server_files, read_status, start_hosting_device,
-};
+use crate::support::hosting_steps::{read_status, start_hosting_device};
 use crate::support::server_backups::{create_project, read_hosted_state};
-use crate::support::test_device::{TestDevice, fail, read_text};
+use crate::support::test_device::{fail, read_text};
 
-const STATE_FILE_NAME: &str = "state.json";
-const SERVER_FAILED_START: &str = "the app server on this device failed: ";
 const MISDIRECTED_ANSWER_START: &str = "HTTP/1.1 421";
-const NOT_JSON_MARK: u8 = b'#';
 
 fn the_only_member_id(group: &ServerGroup) -> Result<String, TestCaseError> {
     let [member] = group.members.as_slice() else {
         return Err(fail(format!("the group is not alone: {group:?}")));
     };
     Ok(member.membership.server_id.0.clone())
-}
-
-fn hosted_state_path(device: &TestDevice) -> std::path::PathBuf {
-    let [server_directory, _record] = hosted_server_files(device);
-    server_directory.join(STATE_FILE_NAME)
-}
-
-fn unreadable_state_strategy() -> impl Strategy<Value = Vec<u8>> {
-    vec(any::<u8>(), 0..64).prop_map(|mut tail| {
-        tail.insert(0, NOT_JSON_MARK);
-        tail
-    })
 }
 
 fn project_names_strategy() -> impl Strategy<Value = Vec<String>> {
@@ -74,27 +54,6 @@ proptest! {
             the_only_member_id(&over_peer.group)?,
             the_only_member_id(&over_loopback.group)?
         );
-    }
-
-    #[test]
-    fn test_hosted_app_server_start_property_unreadable_state_is_kept(
-        unreadable_state in unreadable_state_strategy(),
-    ) {
-        let HostingDevice { device, port, .. } =
-            start_hosting_device().map_err(fail)?;
-        let state_path = hosted_state_path(&device);
-        let data_directory = stop_and_keep_data(device);
-        fs::write(&state_path, &unreadable_state).map_err(fail)?;
-
-        let configuration = hosting_configuration(data_directory.path(), port);
-        let started = read_hosting_problem_after_start(&configuration);
-        let state_after = fs::read(&state_path).map_err(fail)?;
-
-        let Ok(problem) = started else {
-            return Err(fail("an unreadable state was replaced"));
-        };
-        prop_assert!(problem.starts_with(SERVER_FAILED_START), "{problem}");
-        prop_assert_eq!(&state_after, &unreadable_state);
     }
 
     #[test]

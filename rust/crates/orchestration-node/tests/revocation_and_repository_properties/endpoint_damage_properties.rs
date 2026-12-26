@@ -10,7 +10,7 @@ use crate::revocation_and_repository_properties::damaged_hosting_steps::{
 };
 use crate::support::test_device::fail;
 
-const DAMAGE_CASES: u32 = 4;
+const DAMAGE_CASES: u32 = 2;
 const MOST_STARTS: usize = 3;
 const PEER_SECRET_TEXT: &str = "peer secret";
 const LOWEST_REMEMBERED_PORT: u16 = 20_000;

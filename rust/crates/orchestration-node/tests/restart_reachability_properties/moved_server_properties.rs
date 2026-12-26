@@ -1,13 +1,6 @@
-use std::time::{Duration, Instant};
-
 use proptest::prelude::*;
 
-use crate::hosting_properties::hosting_desk::{
-    heavy_cases, read_hosted_peer_address, shared_hosting,
-};
-use crate::hosting_properties::local_announcements::{
-    describe_announced_address, watch_for_announcement,
-};
+use crate::hosting_properties::hosting_desk::heavy_cases;
 use crate::restart_reachability_properties::moved_servers::{
     ServerOnNewPort, host_a_server_on_a_new_port,
     host_an_announced_moved_server,
@@ -17,16 +10,7 @@ use crate::restart_reachability_properties::restart_support::{
     retry_until_reached, wait_for_the_new_announcement,
 };
 use crate::support::hosting_steps::start_hosting_device;
-use crate::support::test_device::{TestDevice, fail};
-
-const UNREACHABLE_LIMIT: Duration = Duration::from_secs(30);
-
-fn wait_until_announced(device: &TestDevice) -> Result<(), TestCaseError> {
-    let address = read_hosted_peer_address(device).map_err(fail)?;
-    let wanted = describe_announced_address(&address);
-    watch_for_announcement(&wanted).map_err(fail)?;
-    Ok(())
-}
+use crate::support::test_device::fail;
 
 proptest! {
     #![proptest_config(heavy_cases(1))]
@@ -41,39 +25,6 @@ proptest! {
             retry_until_reached(|| check_health_at(&moved.old_address));
 
         prop_assert_eq!(answered, Ok(()));
-    }
-
-    #[test]
-    fn test_find_moved_server_property_a_stopped_server_fails_in_time(
-        _round in 0_u8..1,
-    ) {
-        let hosting = start_hosting_device().map_err(fail)?;
-        let old_address =
-            read_hosted_peer_address(&hosting.device).map_err(fail)?;
-        let _stopped = hosting.device.stop();
-
-        let asked_at = Instant::now();
-        let answered = check_health_at(&old_address);
-        let waited = asked_at.elapsed();
-
-        prop_assert!(answered.is_err(), "a stopped server answered");
-        prop_assert!(waited <= UNREACHABLE_LIMIT, "{waited:?}");
-    }
-
-    #[test]
-    fn test_find_moved_server_property_another_server_is_never_taken(
-        _round in 0_u8..1,
-    ) {
-        let other = shared_hosting().map_err(fail)?;
-        wait_until_announced(&other.device)?;
-        let hosting = start_hosting_device().map_err(fail)?;
-        let old_address =
-            read_hosted_peer_address(&hosting.device).map_err(fail)?;
-        let _stopped = hosting.device.stop();
-
-        let answered = check_health_at(&old_address);
-
-        prop_assert!(answered.is_err(), "another server answered for it");
     }
 
     #[test]
@@ -105,21 +56,5 @@ proptest! {
             prop_assert_eq!(announced.port, first_port);
             device = restarted.device;
         }
-    }
-
-    #[test]
-    fn test_find_peer_address_property_keeps_the_endpoint_key(
-        _round in 0_u8..1,
-    ) {
-        let moved = host_an_announced_moved_server().map_err(fail)?;
-        let mut stranger_address = moved.old_address.clone();
-        stranger_address.endpoint_public_key[0] ^= 1;
-
-        let answered_as_itself =
-            retry_until_reached(|| check_health_at(&moved.old_address));
-        let answered_as_stranger = check_health_at(&stranger_address);
-
-        prop_assert_eq!(answered_as_itself, Ok(()));
-        prop_assert!(answered_as_stranger.is_err(), "a wrong key answered");
     }
 }

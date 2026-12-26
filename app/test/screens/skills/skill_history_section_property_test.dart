@@ -1,8 +1,6 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/data/app_dependencies.dart';
-import 'package:agent_orchestration/data/fakes.dart';
-import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/skill_change.dart';
 import 'package:agent_orchestration/screens/skills/skill_history_section.dart';
@@ -11,6 +9,8 @@ import 'package:agent_orchestration/widgets/lists/list_row_main.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/fakes.dart';
+import '../../support/gallery/gallery_moments.dart';
 import '../../support/random_inputs.dart';
 import 'random_skills.dart';
 import 'skill_history_harness.dart';
@@ -42,7 +42,6 @@ List<SkillChange> _randomLongHistory(Random random) {
       SkillChange(
         origin: randomSkillChangeOrigin(random),
         savedAt: galleryDaysAgo(keptSkillChangeCount + extraCount - i),
-        replacedInstructions: 'Extra $i',
       ),
     ...kept,
   ];
@@ -66,7 +65,6 @@ List<SkillChange> _shiftHistory(List<SkillChange> history, int days) {
       SkillChange(
         origin: change.origin,
         savedAt: _shiftByCalendarDays(change.savedAt, days),
-        replacedInstructions: change.replacedInstructions,
       ),
   ];
 }
@@ -106,11 +104,7 @@ void main() {
       final UndoProbe probe = UndoProbe();
       final List<SkillChange> history = <SkillChange>[
         ...randomSkillHistory(random),
-        SkillChange(
-          origin: _randomAgentOrigin(random),
-          savedAt: galleryNow,
-          replacedInstructions: 'Before',
-        ),
+        SkillChange(origin: _randomAgentOrigin(random), savedAt: galleryNow),
       ];
       await pumpHistorySection(
         tester,
@@ -221,16 +215,11 @@ void main() {
       final SkillChange model = SkillChange(
         origin: randomSkillChangeOrigin(random),
         savedAt: galleryDaysAgo(1 + random.nextInt(9)),
-        replacedInstructions: randomText(random),
       );
       final int count = 1 + random.nextInt(shownSkillChangeCount + 3);
       final List<SkillChange> history = <SkillChange>[
         for (int copy = 0; copy < count; copy += 1)
-          SkillChange(
-            origin: model.origin,
-            savedAt: model.savedAt,
-            replacedInstructions: model.replacedInstructions,
-          ),
+          SkillChange(origin: model.origin, savedAt: model.savedAt),
       ];
       await pumpHistorySection(
         tester,

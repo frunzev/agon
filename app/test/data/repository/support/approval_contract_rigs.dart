@@ -1,6 +1,5 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/repository/approval_repository.dart';
@@ -9,7 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../../screens/support/planned_refusal.dart';
 import '../../../screens/support/refusing_work_repositories.dart';
-import '../../../support/arriving_approval_repository.dart';
+import '../../../support/fakes.dart';
 import '../../../support/random_inputs.dart';
 import '../../node_backed/support/node_backed_approval_rig.dart';
 import 'contract_step_failures.dart';
@@ -34,26 +33,21 @@ Future<List<NamedApprovalRepository>> buildEveryApprovalRepository(
   await rig.repository.load();
   final List<ApprovalRequest> seeded = rig.repository.listApprovals();
 
-  final ArrivingApprovalRepository arriving = ArrivingApprovalRepository();
+  final FakeApprovalRepository arriving = FakeApprovalRepository(
+    approvals: const <ApprovalRequest>[],
+  );
   seeded.forEach(arriving.raiseApproval);
   final RefusingApprovalRepository refusing = RefusingApprovalRepository(
-    stored: _buildFakeApprovals(seeded, random),
+    stored: FakeApprovalRepository(approvals: seeded),
     refusal: PlannedRefusal(),
   );
 
   return <NamedApprovalRepository>[
-    (name: 'fake', repository: _buildFakeApprovals(seeded, random)),
+    (name: 'fake', repository: FakeApprovalRepository(approvals: seeded)),
     (name: 'node backed', repository: rig.repository),
-    (name: 'arriving double', repository: arriving),
+    (name: 'fake with arrivals', repository: arriving),
     (name: 'refusing double', repository: refusing),
   ];
-}
-
-FakeApprovalRepository _buildFakeApprovals(
-  List<ApprovalRequest> seeded,
-  Random random,
-) {
-  return FakeApprovalRepository(approvals: seeded);
 }
 
 List<ApprovalProjection> projectApprovals(List<ApprovalRequest> approvals) {

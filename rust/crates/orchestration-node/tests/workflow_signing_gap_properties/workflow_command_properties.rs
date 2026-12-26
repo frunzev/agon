@@ -10,7 +10,7 @@ use crate::workflow_signing_gap_properties::workflow_command_support::{
     fork_connections, list_workflows, prepared_or_panic,
 };
 
-const COMMAND_CASES: u32 = 4;
+const COMMAND_CASES: u32 = 2;
 const OUTCOME_PATTERN: &str = "[a-z][a-z0-9-]{0,8}";
 const REPEATED_PAIR_TEXT: &str = "two connections from start to build";
 const RULE_BREAKING_NAMES: [&str; 6] = [

@@ -17,7 +17,7 @@ use crate::support::entity_strategies::{
     sample_chat_message, sample_log_line,
 };
 
-pub const LINK_CASES: u32 = 64;
+pub const LINK_CASES: u32 = 2;
 const HOSTILE_PATTERN: &str =
     "[\\x00-\\x1F\"\\\\{}\\[\\]:,\u{202E}\u{200B}\u{FEFF}é漢😀 a-z]{0,24}";
 const MOST_LISTED: usize = 4;

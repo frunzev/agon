@@ -1,12 +1,12 @@
 import 'dart:math';
 import 'dart:typed_data';
 
-import 'package:agent_orchestration/data/gallery/gallery_file_texts.dart';
 import 'package:agent_orchestration/screens/files/file_frames.dart';
 import 'package:agent_orchestration/screens/files/image_preview.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/gallery/gallery_file_texts.dart';
 import '../../support/random_inputs.dart';
 import 'file_property_inputs.dart';
 import 'support/decoded_image_previews.dart';

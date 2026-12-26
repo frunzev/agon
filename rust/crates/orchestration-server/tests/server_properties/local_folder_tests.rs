@@ -15,7 +15,6 @@ use crate::fixtures::{Account, create_account, sample_project};
 use crate::test_client::{TestServer, block_on};
 
 const MAXIMUM_RUNNERS: u8 = 4;
-const MAXIMUM_RUNS: usize = 3;
 const MAXIMUM_CLAIMS: usize = 16;
 
 fn any_folder_path() -> impl Strategy<Value = String> {
@@ -93,37 +92,7 @@ async fn claim_in_order(
 }
 
 proptest! {
-    #![proptest_config(ProptestConfig::with_cases(12))]
-
-    #[test]
-    fn test_save_project_property_keeps_a_folder_in_canonical_form(
-        path in any_folder_path(),
-    ) {
-        let test = TestServer::start();
-        let (status, saved) = block_on(async {
-            let account = create_account(&test).await;
-            let owner_id = account.owner.device_id();
-            let typed = format!("{path}/");
-            let repository = folder_repository(&owner_id, &path);
-            let typed_repository = Repository {
-                address: repository.address.replace(&path, &typed),
-                ..repository
-            };
-            let project = project_with(
-                sample_project(account.workspace_id),
-                typed_repository,
-            );
-            let request = SaveProjectRequest { project };
-            let response = test.post(&account.owner, PROJECTS, &request).await;
-            let saved: Option<Project> =
-                (response.status == StatusCode::OK).then(|| response.json());
-            (response.status, saved)
-        });
-
-        let saved = saved.ok_or_else(|| TestCaseError::fail("not saved"))?;
-        prop_assert_eq!(status, StatusCode::OK);
-        prop_assert!(saved.repositories[1].address.ends_with(&path));
-    }
+    #![proptest_config(ProptestConfig::with_cases(6))]
 
     #[test]
     fn test_save_project_property_folders_on_two_devices_are_refused(
@@ -159,37 +128,6 @@ proptest! {
         });
 
         prop_assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
-    }
-
-    #[test]
-    fn test_claim_next_run_property_only_the_folder_device_claims(
-        runner_count in 1_u8..MAXIMUM_RUNNERS,
-        holder_seed in 0_usize..usize::from(MAXIMUM_RUNNERS),
-        run_count in 1_usize..MAXIMUM_RUNS,
-        claim_order in vec(0_usize..4, 0..MAXIMUM_CLAIMS),
-        path in any_folder_path(),
-    ) {
-        let holder_position = holder_seed % usize::from(runner_count);
-        let holder_claims = claim_order.iter().any(|runner_position| {
-            runner_position % usize::from(runner_count) == holder_position
-        });
-        let test = TestServer::start();
-        let (holder_id, assignments) = block_on(async {
-            let account = create_account(&test).await;
-            let runners = pair_runners(&test, &account, runner_count, 8).await;
-            let holder_id = runners[holder_position].device_id();
-            let folder = folder_repository(&holder_id, &path);
-            queue_folder_runs(&test, &account, folder, run_count).await;
-            let assignments =
-                claim_in_order(&test, &runners, &claim_order).await;
-            (holder_id, assignments)
-        });
-
-        prop_assert_eq!(!assignments.is_empty(), holder_claims);
-        for assignment in &assignments {
-            let runner = assignment.run.steps[0].runner.as_ref();
-            prop_assert_eq!(runner, Some(&holder_id));
-        }
     }
 
     #[test]

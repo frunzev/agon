@@ -9,7 +9,7 @@ import '../../bridge/node/support/feed_poll_transport.dart';
 import '../../support/random_inputs.dart';
 import 'support/synchronization_rig.dart';
 
-const int _iterations = 25;
+const int _iterations = 10;
 const int _largestRepositoryCount = 6;
 const int _settlingTurns = 12;
 

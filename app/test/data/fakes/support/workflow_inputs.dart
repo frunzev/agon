@@ -1,35 +1,19 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/data/clock.dart';
-import 'package:agent_orchestration/data/fakes.dart';
-import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
-import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/data/repository/workspace_repository.dart';
-import 'package:agent_orchestration/data/rules/naming.dart';
-import 'package:agent_orchestration/data/rules/workflow_problems.dart';
-import 'package:agent_orchestration/screens/workflows/workflow_text.dart';
 
-import '../../../support/changed_workflows.dart';
-import '../../../support/fake_task_work_links.dart';
+import '../../../support/fixed_clock.dart';
+import '../../../support/fakes.dart';
+import '../../../support/gallery/gallery_identifiers.dart';
+import '../../../support/gallery/gallery_moments.dart';
 import '../../../support/random_branching_workflows.dart';
-import '../../../support/random_inputs.dart';
-import '../../../support/workflow_design_edits.dart';
 
 const String sampleSignedDocument = 'name: sample\nsteps: signed\n';
 const String sampleChangedDocument = 'name: sample\nsteps: changed\n';
 const List<int> _sampleSignatureBytes = <int>[4, 2];
 const int _largestSeededCount = 4;
-const List<String> brokenWorkflowNames = <String>[
-  '',
-  'Has Space',
-  'UPPER',
-  'café',
-  'under_score',
-  'a-very-long-workflow-name-that-breaks-the-rule',
-];
-const List<String> brokenStepNames = <String>['Step One', 'build ios', 'É'];
 
 FakeWorkflowRepository buildWorkflowRepositoryIn({
   required List<Workflow> workflows,
@@ -43,22 +27,6 @@ FakeWorkflowRepository buildWorkflowRepositoryIn({
     currentDeviceId: GalleryDeviceIds.airLaptop,
     workspaceRepository: workspaceRepository,
   );
-}
-
-FakeWorkflowRepository buildWorkflowRepository({
-  required List<Workflow> workflows,
-  required List<WorkflowChange> changes,
-}) {
-  return buildWorkflowRepositoryIn(
-    workflows: workflows,
-    changes: changes,
-    workspaceRepository: buildAcmeWorkspaceRepository(),
-  );
-}
-
-String? describeUploadProblem(Workflow workflow) {
-  return describeNameProblem(workflow.name) ??
-      describeWorkflowProblem(workflow);
 }
 
 WorkflowSignature buildSampleSignature() {
@@ -115,110 +83,4 @@ List<Workflow> randomSeededWorkflows(Random random) {
     );
   }
   return workflows;
-}
-
-List<WorkflowChange> randomChangesFor(Random random, List<Workflow> seeded) {
-  return <WorkflowChange>[
-    for (final Workflow workflow in seeded)
-      if (workflow.signature != null && random.nextBool())
-        buildSampleChange(workflow.id),
-  ];
-}
-
-Workflow addBlankStep(Workflow workflow) {
-  return addAgent(workflow, buildBlankAgent(workflow));
-}
-
-SignatureState readSignatureState(
-  FakeWorkflowRepository repository,
-  WorkflowId workflowId,
-) {
-  return findSignatureState(
-    repository.findWorkflow(workflowId),
-    repository.findPendingChange(workflowId),
-  );
-}
-
-Workflow _renameWorkflowBadly(Random random, Workflow workflow) {
-  return workflow.withName(pickOne(random, brokenWorkflowNames));
-}
-
-Workflow _renameStepBadly(Random random, Workflow workflow) {
-  final WorkflowAgent renamed = workflow.agents.first.copyWith(
-    name: pickOne(random, brokenStepNames),
-  );
-  return replaceAgent(workflow, renamed);
-}
-
-Workflow _repeatConnection(Workflow workflow) {
-  return workflow.withGraph(
-    agents: workflow.agents,
-    connections: <AgentConnection>[
-      ...workflow.connections,
-      workflow.connections.first,
-    ],
-  );
-}
-
-Workflow _connectStepToItself(Workflow workflow) {
-  final WorkflowAgentId agentId = workflow.agents.first.id;
-  return workflow.withGraph(
-    agents: workflow.agents,
-    connections: <AgentConnection>[
-      ...workflow.connections,
-      AgentConnection(
-        from: agentId,
-        to: agentId,
-        condition: null,
-        roundLimit: null,
-      ),
-    ],
-  );
-}
-
-Workflow breakWorkflow(Random random, Workflow workflow) {
-  final int choice = random.nextInt(4);
-
-  if (choice == 1 && workflow.agents.isNotEmpty) {
-    return _renameStepBadly(random, workflow);
-  }
-  if (choice == 2 && workflow.connections.isNotEmpty) {
-    return _repeatConnection(workflow);
-  }
-  if (choice == 3 && workflow.agents.isNotEmpty) {
-    return _connectStepToItself(workflow);
-  }
-  return _renameWorkflowBadly(random, workflow);
-}
-
-FakeWorkflowRepository buildSeededWorkflowRepository(
-  Random random,
-  List<Workflow> seeded,
-) {
-  return buildWorkflowRepository(
-    workflows: seeded,
-    changes: randomChangesFor(random, seeded),
-  );
-}
-
-typedef SeededWorkflows = ({
-  FakeWorkflowRepository repository,
-  List<Workflow> workflows,
-  List<WorkflowChange> changes,
-});
-
-SeededWorkflows? seedRandomWorkflows(Random random) {
-  final List<Workflow> workflows = randomSeededWorkflows(random);
-  if (workflows.isEmpty) {
-    return null;
-  }
-  final List<WorkflowChange> changes = randomChangesFor(random, workflows);
-  return (
-    repository: buildWorkflowRepository(
-      workflows: workflows,
-      changes: changes,
-    ),
-    workflows: workflows,
-    changes: changes,
-  );
 }

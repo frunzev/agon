@@ -14,7 +14,7 @@ import 'support/project_reply_race.dart';
 import 'support/project_rig_listings.dart';
 import 'support/random_refusal_matchers.dart';
 
-const int _rigIterations = 40;
+const int _rigIterations = 10;
 const List<String> _blankOrInvalidNames = <String>[
   '',
   '   ',

@@ -4,7 +4,7 @@ use proptest::prelude::*;
 
 use crate::protection_and_paths_properties::hook_running::to_case_error;
 
-const ACTIVITY_CASES: u32 = 24;
+const ACTIVITY_CASES: u32 = 6;
 
 #[derive(Clone, Copy, Debug)]
 enum RunChange {

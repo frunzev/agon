@@ -1,15 +1,4 @@
 import 'package:agent_orchestration/data/models/task.dart';
-import 'package:flutter_test/flutter_test.dart';
-
-const String nodeBlankTaskTitleProblem = 'the task title cannot be empty';
-
-final Matcher throwsNodeBlankTitleRefusal = throwsA(
-  isA<StateError>().having(
-    (StateError error) => error.message,
-    'message',
-    nodeBlankTaskTitleProblem,
-  ),
-);
 
 TaskDraft replaceDraftTitle(TaskDraft draft, String title) {
   return TaskDraft(

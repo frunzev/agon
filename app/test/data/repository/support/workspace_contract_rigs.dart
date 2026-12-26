@@ -2,19 +2,19 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
-import 'package:agent_orchestration/data/clock.dart';
-import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/app_server_group.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/workspace.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
 import 'package:agent_orchestration/data/repository/workspace_repository.dart';
-import 'package:agent_orchestration/data/rules/default_protected_patterns.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../../support/rules/default_protected_patterns.dart';
+import '../../../support/fixed_clock.dart';
 import '../../../bridge/support/scripted_node_transport.dart';
 import '../../../screens/support/planned_refusal.dart';
 import '../../../screens/support/refusing_place_repositories.dart';
+import '../../../support/fakes.dart';
 import '../../../support/memory_workspace_choice_store.dart';
 import '../../../support/server_group_repositories.dart';
 import '../../node_backed/support/simulated_catalog_node.dart';
@@ -182,11 +182,7 @@ String describeAppServerGroup(AppServerGroup group) {
       '${member.deviceId.value} ${member.standing.name}',
   ];
   members.sort();
-  return jsonEncode(<Object?>[
-    members,
-    group.thisDeviceStanding.name,
-    group.canKeepBackup,
-  ]);
+  return jsonEncode(<Object?>[members, group.canKeepBackup]);
 }
 
 String describeAppServerStatus(AppServerStatus status) {

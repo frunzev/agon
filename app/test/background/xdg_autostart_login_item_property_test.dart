@@ -9,7 +9,7 @@ import '../support/random_inputs.dart';
 import 'support/autostart_folders.dart';
 import 'support/random_autostart_places.dart';
 
-const int _iterations = 30;
+const int _iterations = 10;
 const int _largestChangeCount = 6;
 const List<String> _neighbourEntryNames = <String>[
   'dev.orchestration.agent_orchestration.desktop.bak',

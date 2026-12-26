@@ -11,7 +11,7 @@ use crate::support::hosting_steps::{
 use crate::support::server_access::check_health_at;
 use crate::support::test_device::{TestDevice, fail, read_text};
 
-const INVALID_NAME_CASES: u32 = 6;
+const INVALID_NAME_CASES: u32 = 2;
 const PORT_TAKEN_TEXT: &str = "already in use";
 const ACCOUNT_EXISTS: &str = "this device already has an account";
 

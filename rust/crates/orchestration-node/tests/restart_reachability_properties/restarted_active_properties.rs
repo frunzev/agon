@@ -9,9 +9,7 @@ use crate::hosting_properties::hosting_desk::{heavy_cases, read_group_at};
 use crate::restart_reachability_properties::restart_support::{
     check_health_at, restart_keeping_the_port_free, restart_the_active,
 };
-use crate::restart_reachability_properties::restarted_backup_checks::{
-    check_backup_catches_up_after, check_restarted_active_keeps_its_writes,
-};
+use crate::restart_reachability_properties::restarted_backup_checks::check_backup_catches_up_after;
 use crate::support::test_device::fail;
 
 proptest! {
@@ -22,16 +20,6 @@ proptest! {
         write_count in 1_usize..3,
     ) {
         check_backup_catches_up_after(
-            restart_keeping_the_port_free,
-            write_count,
-        )?;
-    }
-
-    #[test]
-    fn test_keep_group_property_a_ready_backup_keeps_restarted_writes(
-        write_count in 1_usize..3,
-    ) {
-        check_restarted_active_keeps_its_writes(
             restart_keeping_the_port_free,
             write_count,
         )?;

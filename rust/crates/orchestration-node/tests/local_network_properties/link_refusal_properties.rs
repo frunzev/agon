@@ -14,7 +14,7 @@ use crate::support::test_device::fail;
 const KNOWN_KINDS: [&str; 7] = [
     "watch", "chat", "browse", "accepted", "refused", "events", "answered",
 ];
-const LARGE_CASES: u32 = 4;
+const LARGE_CASES: u32 = 2;
 const MOST_HOSTILE_BYTES: usize = 256;
 const LEAST_NESTING: usize = 200;
 const MOST_NESTING: usize = 20_000;

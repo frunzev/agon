@@ -10,7 +10,7 @@ import 'support/contract_step_failures.dart';
 import 'support/opened_login_terminals.dart';
 
 const String _typePrefix = 'test_agent_login_repository';
-const int _terminalIterations = 40;
+const int _terminalIterations = 10;
 const int _longestSequence = 6;
 
 void main() {

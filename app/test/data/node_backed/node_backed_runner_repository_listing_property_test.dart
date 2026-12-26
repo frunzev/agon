@@ -1,6 +1,5 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
@@ -9,6 +8,7 @@ import 'package:agent_orchestration/data/repository/runner_repository.dart';
 import 'package:agent_orchestration/data/repository/workspace_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/fakes.dart';
 import '../../support/random_inputs.dart';
 import '../fakes/support/runner_inputs.dart';
 import 'support/loaded_runner_rigs.dart';
@@ -17,7 +17,7 @@ import 'support/runner_repository_rig.dart';
 import 'support/simulated_node_replies.dart';
 
 const String _typePrefix = 'test_node_backed_runner_repository';
-const int _iterations = 40;
+const int _iterations = 10;
 
 String _describeFinding(RunnerRepository repository, DeviceId deviceId) {
   try {

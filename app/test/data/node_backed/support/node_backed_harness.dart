@@ -1,8 +1,6 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/bridge/codecs/task_values.dart' as node;
-import 'package:agent_orchestration/data/clock.dart';
-import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/app_server_group.dart';
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
@@ -10,7 +8,9 @@ import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/models/workspace.dart';
 import 'package:agent_orchestration/data/repository/workspace_repository.dart';
 
+import '../../../support/fixed_clock.dart';
 import '../../../bridge/support/random_work_json.dart';
+import '../../../support/fakes.dart';
 
 const WorkspaceId harnessWorkspaceId = WorkspaceId('simulated-workspace');
 const String _harnessServerAddress = 'http://127.0.0.1:7000';
@@ -39,7 +39,6 @@ WorkspaceRepository buildSingleWorkspaceRepository() {
     ),
     appServerGroup: AppServerGroup(
       members: const <AppServerMember>[],
-      thisDeviceStanding: ThisDeviceStanding.none,
       canKeepBackup: false,
     ),
     currentDeviceId: _harnessDeviceId,

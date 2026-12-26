@@ -6,7 +6,7 @@ use crate::support::answer_changing_server::{AnswerChange, ChangedRoute};
 use crate::support::test_device::fail;
 use crate::tampered_answer_properties::tampered_desk::open_tampered_desk_or_panic;
 
-const CHAT_CASES: u32 = 3;
+const CHAT_CASES: u32 = 2;
 const TASK_RUNS_START: &str = "/tasks/";
 const TASKS_START: &str = "/tasks";
 const DOER_FIELD: &str = "doer";

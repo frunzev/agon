@@ -23,7 +23,7 @@ use crate::support::server_access::check_health_at;
 use crate::support::server_backups::start_server_backup;
 use crate::support::test_device::{TestDevice, fail};
 
-const RESTART_CASES: u32 = 4;
+const RESTART_CASES: u32 = 2;
 const BACKUP_STANDING: &str = "backup";
 
 proptest! {

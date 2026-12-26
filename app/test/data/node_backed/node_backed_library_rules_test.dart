@@ -2,10 +2,10 @@ import 'dart:math';
 
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/library.dart';
-import 'package:agent_orchestration/data/models/scope.dart';
 import 'package:agent_orchestration/data/repository/record_not_found.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/rules/everywhere_scope.dart';
 import '../../support/people_facing_refusal_matchers.dart';
 import '../../support/random_inputs.dart';
 import 'support/home_libraries.dart';
@@ -22,7 +22,7 @@ void main() {
         RuleDraft(
           title: 'Rule $i',
           details: 'Details',
-          scope: const Scope.everywhere(),
+          scope: everywhereScope,
         ),
       );
     }
@@ -65,7 +65,7 @@ void main() {
         RuleDraft(
           title: title,
           details: randomText(random),
-          scope: const Scope.everywhere(),
+          scope: everywhereScope,
         ),
       );
       if (title.trim().isEmpty) {
@@ -99,7 +99,7 @@ void main() {
           RuleDraft(
             title: 'Rule $i',
             details: randomText(random),
-            scope: const Scope.everywhere(),
+            scope: everywhereScope,
           ),
         ),
         throwsStateError,

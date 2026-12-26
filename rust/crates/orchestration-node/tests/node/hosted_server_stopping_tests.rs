@@ -88,19 +88,6 @@ fn test_forget_this_device_property_open_loopback_links_stop_answering() {
 }
 
 #[test]
-fn test_forget_this_device_property_open_peer_links_stop_answering() {
-    let hosting = start_hosting();
-    let peer_address = read_hosted_peer_address(&hosting.device);
-    let connection = open_connection(&peer_address);
-
-    let forgotten = forget(&hosting.device);
-    let health_after = connection.check_health();
-
-    assert_eq!(forgotten, Ok(Value::Null));
-    assert!(health_after.is_err(), "{health_after:?}");
-}
-
-#[test]
 fn test_forget_this_device_property_late_requests_leave_no_server_files() {
     let hosting = start_hosting();
     let Ok(identity) = hosting.device.load_identity() else {

@@ -5,8 +5,6 @@ import 'package:agent_orchestration/bridge/codecs/workflow_views.dart' as node;
 import 'package:agent_orchestration/bridge/commands/deletion_commands.dart';
 import 'package:agent_orchestration/bridge/commands/workflow_commands.dart';
 import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
-import 'package:agent_orchestration/data/fakes.dart';
-import 'package:agent_orchestration/data/fakes/fake_workflow_checks.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
@@ -14,6 +12,8 @@ import 'package:agent_orchestration/data/node_backed/mapping.dart';
 import 'package:agent_orchestration/data/node_backed/workspace_listing.dart';
 import 'package:agent_orchestration/data/repository/workflow_repository.dart';
 import 'package:agent_orchestration/data/repository/workspace_repository.dart';
+import 'package:agent_orchestration/data/rules/record_lists.dart';
+import 'package:agent_orchestration/data/rules/workflow_records.dart';
 
 const Set<node.ChangeArea> _workflowAreas = <node.ChangeArea>{
   node.ChangeArea.workflows,

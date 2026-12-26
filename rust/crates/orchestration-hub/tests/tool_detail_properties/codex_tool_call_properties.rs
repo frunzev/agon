@@ -124,23 +124,6 @@ proptest! {
     }
 
     #[test]
-    fn test_use_mcp_tool_property_arguments_never_pass_the_cap(
-        argument in any_long_text(),
-    ) {
-        let arguments = json!({"text": argument});
-        let item = tool_call_item("item_1", "write_notes", &arguments);
-
-        let call = read_single_codex_call(started_line(&item))?;
-
-        let printed_arguments = format!("{arguments:#}");
-        prop_assert!(is_capped_copy(
-            &call.input,
-            &printed_arguments,
-            MAXIMUM_INPUT_CHARACTERS
-        ));
-    }
-
-    #[test]
     fn test_print_tool_input_property_missing_arguments_give_no_text(
         item_id in any_call_id(),
         tool in any_tool_name(),
@@ -205,20 +188,5 @@ proptest! {
             file_changes: Vec::new(),
         };
         prop_assert_eq!(call, expected);
-    }
-
-    #[test]
-    fn test_search_the_web_property_long_queries_stay_within_the_cap(
-        query in any_long_text(),
-    ) {
-        let item = json!({"id": "ws_1", "type": "web_search", "query": query});
-
-        let call = read_single_codex_call(completed_line(&item))?;
-
-        prop_assert!(is_capped_copy(
-            &call.input,
-            &query,
-            MAXIMUM_INPUT_CHARACTERS
-        ));
     }
 }

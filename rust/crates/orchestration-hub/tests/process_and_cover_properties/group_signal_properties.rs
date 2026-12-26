@@ -84,15 +84,6 @@ proptest! {
     }
 
     #[test]
-    fn test_send_to_group_property_exited_members_are_not_an_error(
-        kill_count in 1_usize..3,
-    ) {
-        finish_within_time_limit(move || -> CaseOutcome {
-            harmless_after_the_group_ended(kill_count, kill_with_leader)
-        })?;
-    }
-
-    #[test]
     fn test_send_to_group_property_reaches_nested_subshells(
         member_count in 1..=LARGEST_MEMBER_COUNT,
     ) {

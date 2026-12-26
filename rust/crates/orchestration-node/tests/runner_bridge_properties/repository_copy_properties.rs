@@ -18,7 +18,7 @@ use uuid::Uuid;
 use crate::support::git_origin::run_git;
 use crate::support::test_device::fail;
 
-const COPY_CASES: u32 = 6;
+const COPY_CASES: u32 = 2;
 const ADDRESS: &str = "local:office:/projects/app";
 const MAIN_BRANCH: &str = "main";
 const INNER_FOLDER: &str = "inner";

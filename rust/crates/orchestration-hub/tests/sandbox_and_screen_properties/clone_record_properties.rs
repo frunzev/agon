@@ -14,7 +14,7 @@ use crate::sandbox_and_screen_properties::recorded_clones::{
     is_shortened, list_or_fail, make_clone, record,
 };
 
-const RECORD_CASES: u32 = 24;
+const RECORD_CASES: u32 = 6;
 const PLAIN_ADDRESS_PATTERN: &str = "[a-z0-9-]{1,8}\\.[a-z]{2,3}/[a-z]{1,8}";
 const RECORD_ENDINGS: [&str; 4] = ["\n", " ", "\r\n", "\t"];
 

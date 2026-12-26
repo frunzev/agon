@@ -5,6 +5,7 @@ import 'package:agent_orchestration/screens/requirements/requirement_filters.dar
 import 'package:agent_orchestration/screens/requirements/requirement_scenarios.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/rules/requirement_review_choices.dart';
 import '../../support/random_inputs.dart';
 
 RequirementKey _randomKey(Random random) {
@@ -31,46 +32,7 @@ RequirementReviewChoice _randomChoice(Random random) {
   );
 }
 
-bool _isEmpty(RequirementReviewChoice choice) {
-  return choice.importance == null && !choice.approved;
-}
-
 void main() {
-  test('test_apply_requirement_review_choice_property_last_choice_wins', () {
-    final Random random = seededRandom(21);
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final List<RequirementReviewChoice> choices = <RequirementReviewChoice>[
-        for (int c = 0; c < 1 + random.nextInt(10); c += 1)
-          _randomChoice(random),
-      ];
-      List<RequirementReview> reviews = const <RequirementReview>[];
-      for (int c = 0; c < choices.length; c += 1) {
-        reviews = applyRequirementReviewChoice(
-          reviews: reviews,
-          choice: choices[c],
-        );
-      }
-
-      final Map<RequirementKey, RequirementReviewChoice> lastChoices =
-          <RequirementKey, RequirementReviewChoice>{
-            for (final RequirementReviewChoice choice in choices)
-              choice.key: choice,
-          };
-      for (final RequirementReviewChoice choice in lastChoices.values) {
-        final List<RequirementReview> found = reviews
-            .where((RequirementReview review) => review.key == choice.key)
-            .toList();
-        if (_isEmpty(choice)) {
-          expect(found, isEmpty);
-          continue;
-        }
-        expect(found.length, 1);
-        expect(found.single.importance, choice.importance);
-        expect(found.single.isApproved, choice.approved);
-      }
-    }
-  });
-
   test(
     'test_requirement_filters_property_approval_filters_split_the_list',
     () {

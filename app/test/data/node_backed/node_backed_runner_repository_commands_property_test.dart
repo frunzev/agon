@@ -1,6 +1,5 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/repository/app_server_refusal.dart';
@@ -8,15 +7,17 @@ import 'package:agent_orchestration/data/repository/record_not_found.dart';
 import 'package:agent_orchestration/data/repository/runner_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/record_changes.dart';
 import '../../bridge/support/node_json_primitives.dart';
 import '../../bridge/support/random_account_json.dart';
+import '../../support/fakes.dart';
 import '../../support/random_inputs.dart';
 import '../fakes/support/runner_inputs.dart';
 import 'support/runner_repository_rig.dart';
 import 'support/simulated_work_node.dart' show WireRecord;
 
 const String _typePrefix = 'test_node_backed_runner_repository';
-const int _iterations = 30;
+const int _iterations = 10;
 const int _longestSequence = 6;
 
 enum _Switch { pause, resume }

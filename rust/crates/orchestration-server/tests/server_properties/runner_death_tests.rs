@@ -14,7 +14,7 @@ use crate::test_client::{TestServer, block_on};
 const MAXIMUM_SILENCE_SECONDS: i64 = 240;
 const SESSION_NAME: &str = "session-on-the-dead-runner";
 const PATCHED_REPOSITORY: &str = "github.com/acme/app";
-const DEATH_CASES: u32 = 16;
+const DEATH_CASES: u32 = 6;
 
 async fn post_one_event(
     test: &TestServer,

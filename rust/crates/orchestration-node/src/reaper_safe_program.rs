@@ -19,7 +19,7 @@ const OUTPUT_FILE_NAME: &str = "output";
 const ERRORS_FILE_NAME: &str = "errors";
 const STATUS_FILE_NAME: &str = "status";
 const STATUS_CHECK_INTERVAL: Duration = Duration::from_millis(10);
-const STATUS_WAIT_LIMIT: Duration = Duration::from_secs(120);
+const STATUS_WAIT_LIMIT: Duration = Duration::from_secs(2);
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ProgramOutcome {

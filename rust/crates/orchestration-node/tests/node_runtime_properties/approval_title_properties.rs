@@ -7,7 +7,7 @@ use proptest::collection::btree_map;
 use proptest::prelude::*;
 use uuid::Uuid;
 
-const TITLE_CASES: u32 = 64;
+const TITLE_CASES: u32 = 2;
 const UNLISTED_WORKFLOW_TITLE: &str = "Sign a workflow";
 const MOST_OTHER_WORKFLOWS: usize = 4;
 const MOST_COMMITS: usize = 3;

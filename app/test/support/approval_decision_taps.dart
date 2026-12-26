@@ -1,11 +1,11 @@
 import 'package:agent_orchestration/data/app_dependencies.dart';
-import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/screens/chat/decision_card.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'app_harness.dart';
 import 'approval_lookup.dart';
+import 'gallery/gallery_identifiers.dart';
 
 const Map<ApprovalDecision, String> _decisionButtons =
     <ApprovalDecision, String>{

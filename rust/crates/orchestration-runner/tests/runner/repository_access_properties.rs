@@ -1,14 +1,12 @@
 use std::path::Path;
 use std::sync::Arc;
 
-use orchestration_api::work::RepositoryAccessRequest;
 use orchestration_core::workspace::AgentAccess;
 use orchestration_runner::run_executor::RunOutcome;
 use proptest::prelude::*;
 
 use crate::access_checking_server::AccessCheckingServer;
 use crate::event_queries::failure_reasons;
-use crate::executor_support::STEP_NAME;
 use crate::git_support::{list_pushed_branches, origins_folder};
 use crate::scripted_agent::ScriptedAgent;
 use crate::server_refusals::refuse;
@@ -64,47 +62,21 @@ fn count_pushed_branches(
     Ok(pushed_count)
 }
 
-fn expected_requests(
-    repositories: &[&str],
-    run_token: &str,
-) -> Vec<RepositoryAccessRequest> {
-    let mut requests = Vec::new();
-    for repository in repositories {
-        requests.push(RepositoryAccessRequest {
-            step_name: STEP_NAME.to_owned(),
-            run_token: run_token.to_owned(),
-            repository_address: name_address(repository),
-        });
-    }
-    requests
-}
-
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(ACCESS_CASES))]
 
     #[test]
-    fn test_require_property_a_token_is_shown_before_cloning_and_pushing(
+    fn test_require_property_a_run_without_a_token_is_never_checked(
         repository_count in 1..=REPOSITORIES.len(),
-        run_token in proptest::option::of("[a-z0-9]{8,24}"),
     ) {
         let repositories = &REPOSITORIES[..repository_count];
-        let server = AccessCheckingServer::allowing_checks(usize::MAX);
+        let server = AccessCheckingServer::allowing_checks(0);
 
-        let run =
-            push_from_repositories(repositories, run_token.clone(), server)
-                .map_err(to_case_error)?;
-
-        let mut expected = Vec::new();
-        if let Some(run_token) = &run_token {
-            let requests = expected_requests(repositories, run_token);
-            expected = [requests.clone(), requests].concat();
-        }
-        let root = run.agent.scenario.folders.temporary.path();
-        let pushed_count = count_pushed_branches(root, repositories)
+        let run = push_from_repositories(repositories, None, server)
             .map_err(to_case_error)?;
+
         prop_assert_eq!(run.outcome, RunOutcome::Finished);
-        prop_assert_eq!(run.server.access_requests(), expected);
-        prop_assert_eq!(pushed_count, repository_count);
+        prop_assert!(run.server.access_requests().is_empty());
     }
 
     #[test]

@@ -1,7 +1,6 @@
 use chrono::{DateTime, Utc};
 use orchestration_core::identifiers::RunId;
 use orchestration_p2p::peer_link::PeerLink;
-use proptest::sample::Index;
 use serde_json::Value;
 
 use crate::runner_host_properties::live_link_steps::{
@@ -31,23 +30,6 @@ pub fn open_watchers(
     watcher_count: usize,
 ) -> Result<Vec<PeerLink>, String> {
     open_watchers_of(side, side.lone_run, watcher_count)
-}
-
-pub fn open_watchers_at_once(
-    side: &'static LinkSide,
-    watcher_count: usize,
-) -> Result<Vec<PeerLink>, String> {
-    side.runtime.block_on(async {
-        let mut watchings = Vec::new();
-        for _ in 0..watcher_count {
-            watchings.push(tokio::spawn(watch(side, side.lone_run)));
-        }
-        let mut links = Vec::new();
-        for watching in watchings {
-            links.push(watching.await.map_err(describe)??);
-        }
-        Ok(links)
-    })
 }
 
 pub fn close_watchers(
@@ -81,13 +63,4 @@ pub fn unlink_and_wait(
 
 pub fn read_lost_at(run: &Value) -> Result<DateTime<Utc>, String> {
     serde_json::from_value(run[LOST_AT_FIELD].clone()).map_err(describe)
-}
-
-pub fn take_one(
-    mut links: Vec<PeerLink>,
-    chosen: Index,
-) -> (PeerLink, Vec<PeerLink>) {
-    let chosen_position = chosen.index(links.len());
-    let chosen_link = links.remove(chosen_position);
-    (chosen_link, links)
 }

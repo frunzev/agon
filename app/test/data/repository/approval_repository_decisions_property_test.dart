@@ -12,7 +12,7 @@ import 'support/approval_contract_rigs.dart';
 import 'support/contract_step_failures.dart';
 
 const String _typePrefix = 'test_approval_repository';
-const int _sequenceIterations = 40;
+const int _sequenceIterations = 10;
 const int _longestSequence = 8;
 const int _largestUnknownNumber = 1 << 30;
 

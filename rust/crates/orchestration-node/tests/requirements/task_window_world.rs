@@ -39,6 +39,12 @@ impl TaskWindowWorld {
         self.agents.start_agent(title)
     }
 
+    pub fn wait_for_first_diff(&mut self, path: &str) -> Result<(), String> {
+        self.wait_for_live_line(CLAIM_LIMIT, |line| {
+            line["tool_output"]["file_diffs"][0]["path"] == path
+        })
+    }
+
     fn wait_for_live_line(
         &mut self,
         limit: Duration,

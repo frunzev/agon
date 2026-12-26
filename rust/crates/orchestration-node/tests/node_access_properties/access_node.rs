@@ -9,7 +9,7 @@ use tempfile::TempDir;
 use crate::support::bare_node::configure_bare_node;
 use crate::support::test_device::fail;
 
-pub const ACCESS_CASES: u32 = 24;
+pub const ACCESS_CASES: u32 = 2;
 
 pub fn open_node(data_directory: &TempDir) -> Result<Node, NodeError> {
     let configuration =

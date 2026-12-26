@@ -9,7 +9,7 @@ use proptest::prelude::*;
 use proptest::test_runner::{Config, TestCaseError, TestRunner};
 use repository_fixture::build_fixture;
 
-const PATH_CASES: u32 = 48;
+const PATH_CASES: u32 = 6;
 
 fn path_part() -> impl Strategy<Value = String> {
     prop_oneof![

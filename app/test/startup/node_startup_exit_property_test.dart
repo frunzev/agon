@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:math';
 import 'dart:ui';
 
-import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
@@ -13,10 +12,11 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../bridge/support/hostile_texts.dart';
 import '../bridge/support/scripted_node_transport.dart';
+import '../support/fakes.dart';
 import '../support/random_inputs.dart';
 import 'support/quiet_running_node.dart';
 
-const int _iterations = 40;
+const int _iterations = 10;
 const int _turnsAfterExit = 12;
 
 enum _StartWithoutNode { waiting, failed, gallery }

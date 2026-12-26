@@ -1,6 +1,4 @@
 import 'package:agent_orchestration/data/app_dependencies.dart';
-import 'package:agent_orchestration/data/fakes.dart';
-import 'package:agent_orchestration/data/gallery/gallery_devices.dart';
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/rules/device_roles.dart';
 import 'package:agent_orchestration/screens/settings.dart';
@@ -16,7 +14,9 @@ import 'package:flutter/material.dart' hide DataTable;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/app_harness.dart';
+import '../support/fakes.dart';
 import '../support/form_finders.dart';
+import '../support/gallery/gallery_devices.dart';
 import '../support/recording_runner_presence.dart';
 import 'gherkin/feature_model.dart';
 import 'gherkin/step_pattern.dart';

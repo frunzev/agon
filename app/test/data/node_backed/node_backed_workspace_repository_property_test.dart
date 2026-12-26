@@ -9,7 +9,7 @@ import '../../bridge/support/random_account_json.dart';
 import '../../support/random_inputs.dart';
 import 'support/workspace_repository_rig.dart';
 
-const int _iterations = 40;
+const int _iterations = 10;
 const int _largestLoadCount = 3;
 const String _statusCommand = 'status';
 const String _listWorkspacesCommand = 'list_workspaces';

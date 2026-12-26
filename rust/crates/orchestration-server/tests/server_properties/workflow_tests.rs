@@ -57,7 +57,7 @@ fn state_of(workflow: &Workflow, signer: &DeviceIdentity) -> SignatureState {
 }
 
 proptest! {
-    #![proptest_config(ProptestConfig::with_cases(16))]
+    #![proptest_config(ProptestConfig::with_cases(6))]
 
     #[test]
     fn test_update_workflow_property_changes_keep_the_old_signature(

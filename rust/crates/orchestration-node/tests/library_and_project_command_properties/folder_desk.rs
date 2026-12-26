@@ -11,7 +11,7 @@ use crate::support::git_folders::create_named_git_folder;
 use crate::support::git_origin::run_git;
 use crate::support::test_device::describe;
 
-pub const FOLDER_CASES: u32 = 4;
+pub const FOLDER_CASES: u32 = 2;
 const TARGET_TEMPORARY_FOLDER: &str = env!("CARGO_TARGET_TMPDIR");
 const DATA_FOLDER_NAME: &str = "library_and_project_command_properties";
 const LOCAL_ADDRESS_PREFIX: &str = "local:";

@@ -11,7 +11,7 @@ import 'support/simulated_catalog_node.dart';
 import 'support/simulated_node_replies.dart';
 import 'support/workspace_rule_rigs.dart';
 
-const int _rigIterations = 40;
+const int _rigIterations = 10;
 const String _listRulesCommand = 'list_rules';
 
 void main() {

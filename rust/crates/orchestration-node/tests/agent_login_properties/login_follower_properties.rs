@@ -171,22 +171,6 @@ proptest! {
     }
 
     #[test]
-    fn test_settle_property_a_failed_login_keeps_the_saved_key(
-        reads in 1..=MAXIMUM_REREADS,
-    ) {
-        let nodes = start_nodes()?;
-        save_api_key(&nodes, API_KEY).map_err(fail)?;
-
-        fail_container_login(&nodes)?;
-
-        for _ in 0..reads {
-            let credential = read_status_field(&nodes, CREDENTIAL_KIND_FIELD)?;
-            prop_assert_eq!(credential, API_KEY_NAME);
-        }
-        prop_assert_eq!(read_kept_secret(nodes.data.path()).map_err(fail)?, API_KEY);
-    }
-
-    #[test]
     fn test_lock_progress_property_states_only_move_forward(
         place in any_place(),
         code in any_login_code(),

@@ -1,5 +1,4 @@
 use std::fs;
-use std::net::{Ipv4Addr, TcpListener};
 
 use serde_json::Value;
 use tempfile::TempDir;
@@ -48,18 +47,6 @@ pub fn start_with_record_bytes(
 ) -> Result<FailedHosting, String> {
     let failure = HostingFailure::DamagedRecord(record_bytes.to_vec());
     start_after_failure(&failure)
-}
-
-pub fn start_with_port_held() -> Result<FailedHosting, String> {
-    let hosted = prepare_hosted_data_without_group()?;
-    let holder = TcpListener::bind((Ipv4Addr::LOCALHOST, hosted.port))
-        .map_err(describe)?;
-    let runtime = start_runtime(hosted.data_directory.path(), hosted.port)?;
-    Ok(FailedHosting {
-        hosted,
-        runtime,
-        occupier: Some(holder),
-    })
 }
 
 pub fn start_with_record_as_folder() -> Result<FailedHosting, String> {

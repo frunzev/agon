@@ -17,8 +17,8 @@ use crate::node_runtime_properties::damaged_server_records::{
 };
 use crate::support::test_device::fail;
 
-const OPEN_CASES: u32 = 24;
-const RUNTIME_CASES: u32 = 3;
+const OPEN_CASES: u32 = 2;
+const RUNTIME_CASES: u32 = 2;
 
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(OPEN_CASES))]

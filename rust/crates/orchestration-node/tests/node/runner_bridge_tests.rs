@@ -31,7 +31,7 @@ const AGENT_TEXT: &str = "agent text only devices can read";
 const USER_TEXT: &str = "user text only devices can read";
 const STEP_NAME: &str = "agent";
 const APPROVAL_LIMIT: Duration = Duration::from_secs(20);
-const SEALING_CASES: u32 = 8;
+const SEALING_CASES: u32 = 2;
 
 fn claim_a_run() -> Result<ClaimedRun, String> {
     let prepared = prepare_workspace()?;

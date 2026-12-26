@@ -10,7 +10,8 @@ use crate::hosting_properties::backup_group::{
 };
 use crate::hosting_properties::hosting_desk::{
     heavy_cases, hosting_configuration, keeping_configuration,
-    stop_and_keep_data, wait_for_standing_seen_by, wait_until_server_standing,
+    loopback_address, read_group_with, stop_and_keep_data,
+    wait_for_standing_seen_by, wait_until_server_standing,
 };
 use crate::hosting_properties::logged_host::LoggedHost;
 use crate::hosting_properties::process_group::{
@@ -122,15 +123,16 @@ proptest! {
         );
         active.thaw().map_err(fail)?;
         let taken_over = taken_over.map_err(fail)?;
-        let yielded = wait_for_standing_seen_by(
-            &active_identity,
-            port,
-            ServerStanding::Backup,
-        )
+        let new_term = &taken_over.group.term;
+        let yielded = wait_for(SYNC_LIMIT, "the new leader's term", || {
+            let address = loopback_address(port);
+            let view = read_group_with(&active_identity, &address)?;
+            Ok((view.group.term == *new_term).then_some(view))
+        })
         .map_err(fail)?;
         successor.stop().map_err(fail)?;
         active.stop().map_err(fail)?;
 
-        prop_assert_eq!(yielded.group.term, taken_over.group.term);
+        prop_assert_eq!(yielded.standing, ServerStanding::Backup);
     }
 }

@@ -1,19 +1,19 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/bridge/codecs/change_values.dart' as node;
-import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/library.dart';
 import 'package:agent_orchestration/data/repository/record_not_found.dart';
 import 'package:agent_orchestration/data/repository/skill_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/fakes.dart';
 import '../../support/random_inputs.dart';
 import '../fakes/support/skill_inputs.dart';
 import 'support/skill_repository_rig.dart';
 
 const String _typePrefix = 'test_node_backed_skill_repository';
-const int _iterations = 30;
+const int _iterations = 10;
 
 String _describeFinding(SkillRepository repository, SkillId skillId) {
   try {

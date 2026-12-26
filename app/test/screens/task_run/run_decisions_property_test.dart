@@ -1,9 +1,6 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/data/app_dependencies.dart';
-import 'package:agent_orchestration/data/gallery/gallery_approvals.dart';
-import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
-import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/person_step.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
@@ -13,6 +10,8 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/app_harness.dart';
+import '../../support/gallery/gallery_approvals.dart';
+import '../../support/gallery/gallery_moments.dart';
 import '../../support/gallery_approval_requests.dart';
 import '../../support/list_harness.dart';
 import '../../support/random_inputs.dart';
@@ -38,7 +37,6 @@ void main() {
       final List<String> answers = <String>[];
       final OpenPersonStep question = OpenPersonStep(
         runId: shownRunId,
-        taskId: GalleryTaskIds.shipRelease24,
         stepName: 'review',
         question: 'Question $i?',
         choices: choices,

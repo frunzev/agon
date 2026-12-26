@@ -8,12 +8,3 @@ final class SystemClock implements Clock {
   @override
   DateTime now() => DateTime.now();
 }
-
-final class FixedClock implements Clock {
-  const FixedClock(this.moment);
-
-  final DateTime moment;
-
-  @override
-  DateTime now() => moment;
-}

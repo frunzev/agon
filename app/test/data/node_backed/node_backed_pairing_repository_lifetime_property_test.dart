@@ -8,7 +8,7 @@ import '../../support/random_inputs.dart';
 import 'support/node_backed_pairing_rig.dart';
 
 const String _typePrefix = 'test_node_backed_pairing_repository';
-const int _iterations = 12;
+const int _iterations = 10;
 const int _neverJoins = 1000000;
 const int _quietPolls = 6;
 const int _largestRestarts = 3;

@@ -106,7 +106,7 @@ async fn send_requests(
 ) -> Option<String> {
     while let Some(request) = requests.recv().await {
         if let Err(problem) = send_request(sender, request).await {
-            return Some(problem);
+            return Some(problem.to_string());
         }
     }
     None
@@ -115,10 +115,8 @@ async fn send_requests(
 async fn send_request(
     sender: &mut PeerLinkSender,
     request: TerminalRequest,
-) -> Result<(), String> {
+) -> Result<(), NodeError> {
     let message = ClientMessage::Terminal { request };
-    let frame = encode_link_message(&message)
-        .map_err(|problem| problem.to_string())?;
-    let sent = sender.send_frame(&frame).await;
-    sent.map_err(|problem| problem.to_string())
+    sender.send_frame(&encode_link_message(&message)?).await?;
+    Ok(())
 }

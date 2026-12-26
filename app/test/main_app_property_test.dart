@@ -4,13 +4,13 @@ import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_shell.dart';
 import 'package:agent_orchestration/shell/problem_messenger.dart';
-import 'package:agent_orchestration/startup/app_startup_choice.dart';
 import 'package:agent_orchestration/startup/node_app_start.dart';
 import 'package:agent_orchestration/startup/node_startup.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/app_harness.dart';
+import 'support/gallery_startup.dart';
 import 'support/main_wiring_harness.dart';
 import 'support/random_inputs.dart';
 import 'support/random_windows.dart';
@@ -53,7 +53,7 @@ void main() {
 
       await pumpStartedGate(
         tester,
-        startup: chooseStartup(appDataChoice: galleryAppData),
+        startup: buildGalleryStartup(),
         messengerKey: MessengerKey(),
       );
 
@@ -67,7 +67,7 @@ void main() {
     useViewSize(tester, desktopSize);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final NodeStartup startup = chooseStartup(appDataChoice: galleryAppData);
+      final NodeStartup startup = buildGalleryStartup();
       await tester.pumpWidget(const SizedBox());
 
       await pumpStartedGate(
@@ -94,7 +94,7 @@ void main() {
 
       await pumpStartedGate(
         tester,
-        startup: chooseStartup(appDataChoice: galleryAppData),
+        startup: buildGalleryStartup(),
         messengerKey: messengerKey,
       );
 
@@ -110,7 +110,7 @@ void main() {
     final Random random = seededRandom(91705);
     final ProblemMessenger problemMessenger = ProblemMessenger();
     final MessengerKey messengerKey = problemMessenger.addMessengerKey();
-    final NodeStartup startup = chooseStartup(appDataChoice: galleryAppData);
+    final NodeStartup startup = buildGalleryStartup();
     useViewSize(tester, desktopSize);
     await pumpStartedGate(
       tester,

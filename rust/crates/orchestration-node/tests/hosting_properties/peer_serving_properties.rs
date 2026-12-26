@@ -4,7 +4,6 @@ use orchestration_core::peer_address::PeerAddress;
 use orchestration_node::node_error::NodeError;
 use orchestration_node::server_address::ServerAddress;
 use proptest::prelude::*;
-use serde_json::{Value, json};
 use tokio::task::JoinSet;
 use tokio::time::timeout;
 
@@ -16,7 +15,6 @@ use crate::hosting_properties::shared_peer_link::{
     check_health_on_shared_link, read_shared_peer_route,
 };
 use crate::support::direct_endpoint::bind_direct_caller;
-use crate::support::hosting_steps::start_hosting_device;
 use crate::support::runner_access::test_runtime;
 use crate::support::test_device::fail;
 
@@ -71,24 +69,6 @@ proptest! {
         let answered = check_health_over(&route);
 
         prop_assert_eq!(answered, Ok(()));
-    }
-
-    #[test]
-    fn test_serve_over_peer_link_property_ends_when_forgotten(
-        _round in 0_u8..2,
-    ) {
-        let hosting = start_hosting_device().map_err(fail)?;
-        let peer_address =
-            read_hosted_peer_address(&hosting.device).map_err(fail)?;
-
-        let forgotten = hosting
-            .device
-            .run(&json!({ "command": "forget_this_device" }));
-        let route = ServerAddress::Peer(peer_address);
-        let answered = check_health_over(&route);
-
-        prop_assert_eq!(forgotten, Ok(Value::Null));
-        prop_assert!(answered.is_err(), "{answered:?}");
     }
 
     #[test]

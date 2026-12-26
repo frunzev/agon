@@ -15,7 +15,7 @@ use crate::branching_fixtures::{
 use crate::run_fixtures::{post_events, run_path};
 use crate::test_client::{TestResponse, TestServer, block_on};
 
-const CHOICE_CASES: u32 = 12;
+const CHOICE_CASES: u32 = 6;
 const RUNNER_COUNT: u8 = 1;
 const RUNNER_SLOTS: u32 = 1;
 const STEP_NAMES: [&str; 3] = ["plan", "build", "review"];

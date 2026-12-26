@@ -1,6 +1,5 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/skill_change.dart';
 import 'package:agent_orchestration/data/rules/skill_undo.dart';
@@ -10,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../bridge/support/hostile_texts.dart';
 import '../bridge/support/node_json_primitives.dart';
+import '../support/gallery/gallery_moments.dart';
 import '../support/random_inputs.dart';
 
 const int _keptSkillChanges = 20;
@@ -36,13 +36,7 @@ List<SkillChange> _randomHistory(Random random, {required int mostChanges}) {
     savedAt = savedAt.add(
       Duration(minutes: 1 + random.nextInt(_mostMinutesBetweenChanges)),
     );
-    history.add(
-      SkillChange(
-        origin: _randomOrigin(random),
-        savedAt: savedAt,
-        replacedInstructions: randomHostileText(random),
-      ),
-    );
+    history.add(SkillChange(origin: _randomOrigin(random), savedAt: savedAt));
   }
   return history;
 }

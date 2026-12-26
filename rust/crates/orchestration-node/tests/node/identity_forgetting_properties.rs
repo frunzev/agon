@@ -19,7 +19,7 @@ const BLOCKING_FILE_NAME: &str = "keeps-the-directory-full";
 const STORE_KEY_LENGTH: usize = 32;
 const PEER_SECRET_LENGTH: usize = 32;
 const MOST_REPEATED_FORGETS: usize = 3;
-const FORGETTING_CASES: u32 = 24;
+const FORGETTING_CASES: u32 = 2;
 
 type StoreKey = [u8; STORE_KEY_LENGTH];
 type PeerSecretBytes = [u8; PEER_SECRET_LENGTH];

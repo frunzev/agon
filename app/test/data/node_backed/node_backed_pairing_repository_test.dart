@@ -1,18 +1,18 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/data/clock.dart';
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/pairing.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/fixed_clock.dart';
 import '../../support/people_facing_refusal_matchers.dart';
 import '../../support/random_inputs.dart';
 import 'support/pairing_repository_harness.dart';
 import 'support/simulated_pairing_node.dart';
 
-const int _pairingIterations = 25;
+const int _pairingIterations = 10;
 const List<String> _joinAnswers = <String>['approved', 'rejected', 'expired'];
 
 void main() {

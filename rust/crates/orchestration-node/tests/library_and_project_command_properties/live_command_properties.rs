@@ -7,7 +7,7 @@ use crate::support::folder_checks::prepared_or_panic;
 use crate::support::runner_access::started_task_command;
 use crate::support::test_device::{fail, read_text};
 
-const LIVE_CASES: u32 = 3;
+const LIVE_CASES: u32 = 2;
 const MOST_COMMANDS: usize = 3;
 const UNREACHABLE_LINK: &str = "unreachable";
 

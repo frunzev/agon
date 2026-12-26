@@ -16,26 +16,9 @@ use crate::support::test_device::fail;
 pub const RENDEZVOUS_PROBLEM_START: &str =
     "the code could not be published or looked up: ";
 
-#[derive(Debug)]
-pub struct StartedPairingProblems {
-    pub reply_problem: String,
-    pub status_problem: Value,
-}
-
 pub fn read_reply_problem(session: &Value) -> String {
     let reply_problem = session["rendezvous_problem"].as_str();
     reply_problem.unwrap_or_default().to_owned()
-}
-
-pub fn start_pairing_and_read_problems(
-    approver: &dyn CommandDevice,
-) -> Result<StartedPairingProblems, String> {
-    let session = start_pairing(approver)?;
-    let status_problem = read_status_problem(approver)?;
-    Ok(StartedPairingProblems {
-        reply_problem: read_reply_problem(&session),
-        status_problem,
-    })
 }
 
 pub fn check_word_reads_withdraw_quietly<Approver: CommandDevice>(

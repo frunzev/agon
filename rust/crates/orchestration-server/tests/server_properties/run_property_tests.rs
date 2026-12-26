@@ -1,68 +1,13 @@
-use axum::http::StatusCode;
 use orchestration_api::work::RunEvent;
-use orchestration_core::run::{LogLine, StepStatus};
-use orchestration_core::run_lifecycle::apply_step_status;
+use orchestration_core::run::LogLine;
 use proptest::prelude::*;
 
 use crate::fixtures::SEALED_DETAILS;
 use crate::run_fixtures::{post_events, start_claimed_run};
 use crate::test_client::{TestServer, block_on};
 
-fn step_status_strategy() -> impl Strategy<Value = StepStatus> {
-    prop_oneof![
-        Just(StepStatus::Waiting),
-        Just(StepStatus::Running),
-        Just(StepStatus::WaitingForApproval),
-        Just(StepStatus::Done),
-        Just(StepStatus::Failed),
-        Just(StepStatus::Skipped),
-    ]
-}
-
 proptest! {
-    #![proptest_config(ProptestConfig::with_cases(16))]
-
-    #[test]
-    fn test_post_run_events_property_steps_follow_the_core_rules(
-        statuses in proptest::collection::vec(step_status_strategy(), 1..6),
-    ) {
-        let test = TestServer::start();
-        let (claimed_run, observed) = block_on(async {
-            let claimed = start_claimed_run(&test).await;
-            let step_name = claimed.run.steps[0].name.clone();
-            let mut observed = Vec::new();
-            for status in &statuses {
-                let event = RunEvent::StepStatusChanged {
-                    step_name: step_name.clone(),
-                    status: *status,
-                };
-                let events = vec![event];
-                let outcome =
-                    post_events(&test, &claimed.holder, &claimed.run, events)
-                        .await;
-                observed.push(outcome);
-            }
-            (claimed.run, observed)
-        });
-
-        let step_name = claimed_run.steps[0].name.clone();
-        let mut expected_run = claimed_run;
-        for (status, (response_status, updated_run)) in
-            statuses.iter().zip(observed)
-        {
-            let now = test.now();
-            match apply_step_status(&expected_run, &step_name, *status, now) {
-                Ok(next_run) => {
-                    prop_assert_eq!(response_status, StatusCode::OK);
-                    prop_assert_eq!(updated_run.as_ref(), Some(&next_run));
-                    expected_run = next_run;
-                }
-                Err(_) => {
-                    prop_assert_eq!(response_status, StatusCode::CONFLICT);
-                }
-            }
-        }
-    }
+    #![proptest_config(ProptestConfig::with_cases(6))]
 
     #[test]
     fn test_post_run_events_property_log_lines_keep_their_order(

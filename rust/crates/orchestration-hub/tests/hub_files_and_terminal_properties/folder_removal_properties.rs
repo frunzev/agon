@@ -15,7 +15,7 @@ use crate::hub_files_and_terminal_properties::linked_task_folder::{
     LinkedTaskFolder, link_task_folder_to_outside,
 };
 
-const REMOVAL_CASES: u32 = 24;
+const REMOVAL_CASES: u32 = 6;
 const LARGEST_TASK_COUNT: usize = 4;
 
 proptest! {

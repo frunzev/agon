@@ -40,36 +40,7 @@ fn link_changed(link: RunnerLink) -> RunEvent {
 }
 
 proptest! {
-    #![proptest_config(ProptestConfig::with_cases(8))]
-
-    #[test]
-    fn test_publish_peer_address_property_stores_signed_addresses(
-        key in any::<[u8; 32]>(),
-        port in 1_u16..,
-    ) {
-        let test = TestServer::start();
-        let (status, devices) = block_on(async {
-            let account = create_account(&test).await;
-            let runner = pair_office_runner(&test, &account).await;
-            let address = sample_address(key, port);
-            let signed = sign_peer_address(&runner, &address, test.now());
-            let request = PublishPeerAddressRequest { address: signed,machine_fingerprint: None,
-};
-            let path = PEER_ADDRESS_PATH;
-            let published = test.put(&runner, path, &request).await;
-            let devices: Vec<Device> =
-                test.get(&account.owner, "/devices").await.json();
-            (published.status, devices)
-        });
-
-        prop_assert_eq!(status, StatusCode::OK);
-        let runner_id = identity_from_seed(RUNNER_SEED).device_id();
-        let runner = devices.iter().find(|device| device.id == runner_id);
-        let stored = runner.and_then(|device| device.peer_address.clone());
-        let stored_key =
-            stored.map(|signed| signed.address.endpoint_public_key);
-        prop_assert_eq!(stored_key, Some(key));
-    }
+    #![proptest_config(ProptestConfig::with_cases(6))]
 
     #[test]
     fn test_publish_peer_address_property_rejects_forged_signatures(

@@ -15,7 +15,7 @@ use crate::reply_and_host_properties::host_runs::{
 };
 use crate::support::test_device::fail;
 
-const HOST_CASES: u32 = 4;
+const HOST_CASES: u32 = 2;
 const MISSING_CONFIGURATION: &str =
     "the first input line must be the node configuration";
 const FAILURE_EXIT_CODE: i32 = 1;

@@ -6,6 +6,7 @@ import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/presentation/step_round_text.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/workflow_agent_lookup.dart';
 import '../support/loop_connections.dart';
 import '../support/random_branching_workflows.dart';
 import '../support/random_inputs.dart';

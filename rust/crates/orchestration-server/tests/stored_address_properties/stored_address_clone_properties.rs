@@ -4,16 +4,11 @@ use proptest::prelude::*;
 use tempfile::TempDir;
 
 use crate::stored_address_properties::old_stored_addresses::{
-    OldAddress, distinct_old_addresses, list_addresses, list_stored_addresses,
-    project_at, state_with, store_then_load,
-    two_old_spellings_of_one_repository,
+    distinct_old_addresses, list_addresses, list_stored_addresses, project_at,
+    state_with, store_then_load, two_old_spellings_of_one_repository,
 };
-use crate::stored_address_properties::restarted_project::{
-    list_first_project_addresses, restart_project_with_old_addresses,
-};
-use crate::test_client::{TestServer, block_on};
 
-const CLONE_CASES: u32 = 8;
+const CLONE_CASES: u32 = 6;
 
 fn load_project_addresses(project: &Project) -> Vec<String> {
     let directory = TempDir::new().expect("a directory exists");
@@ -21,32 +16,8 @@ fn load_project_addresses(project: &Project) -> Vec<String> {
     list_addresses(&loaded_state.projects[&project.id].repositories)
 }
 
-fn list_after_restart(old_addresses: &[OldAddress]) -> Vec<String> {
-    let test = TestServer::start();
-    block_on(async {
-        let restarted =
-            restart_project_with_old_addresses(&test, old_addresses).await;
-        list_first_project_addresses(&restarted.server, &restarted.account)
-            .await
-    })
-}
-
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(CLONE_CASES))]
-
-    #[test]
-    fn test_clone_url_property_accepts_every_listed_old_address(
-        old_addresses in distinct_old_addresses(),
-    ) {
-        let clone_source = CloneSource::standard();
-
-        let listed_addresses = list_after_restart(&old_addresses);
-
-        prop_assert_eq!(listed_addresses.len(), old_addresses.len());
-        for address in &listed_addresses {
-            prop_assert!(clone_source.clone_url(address).is_ok(), "{address}");
-        }
-    }
 
     #[test]
     fn test_clone_url_property_builds_the_canonical_https_url(

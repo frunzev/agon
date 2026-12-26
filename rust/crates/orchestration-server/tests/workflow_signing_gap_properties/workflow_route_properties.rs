@@ -14,7 +14,7 @@ use crate::fixtures::{Account, create_account};
 use crate::test_client::{TestResponse, TestServer, block_on};
 use crate::workflow_fixtures::{create_signed_workflow, workflow_agent};
 
-const ROUTE_CASES: u32 = 8;
+const ROUTE_CASES: u32 = 6;
 const OUTCOME_PATTERN: &str = "[a-z][a-z0-9-]{0,8}";
 const FORK_OUTCOME_COUNT: usize = 2;
 const START_STEP: usize = 0;

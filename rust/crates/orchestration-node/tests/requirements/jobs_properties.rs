@@ -64,30 +64,6 @@ proptest! {
     }
 
     #[test]
-    fn test_create_workflow_job_property_runs_agents_in_order(
-        replacements in distinct_values(ONE_TITLE),
-    ) {
-        let outcome = run_varied_scenario(
-            "A job can repeat a whole workflow",
-            &["Release"],
-            &replacements,
-        );
-        prop_assert_eq!(outcome, Ok(()));
-    }
-
-    #[test]
-    fn test_create_agent_job_property_runs_one_agent(
-        replacements in distinct_values(ONE_TITLE),
-    ) {
-        let outcome = run_varied_scenario(
-            "A job can repeat a single agent task",
-            &["Update deps"],
-            &replacements,
-        );
-        prop_assert_eq!(outcome, Ok(()));
-    }
-
-    #[test]
     fn test_keep_job_running_property_skips_the_next_time(
         replacements in distinct_values(ONE_TITLE),
     ) {

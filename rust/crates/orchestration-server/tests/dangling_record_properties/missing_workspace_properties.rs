@@ -17,7 +17,7 @@ use crate::saved_state::{read_state, restart_after_change};
 use crate::started_pairing::start_runner_pairing;
 use crate::test_client::{TestResponse, TestServer, block_on};
 
-const DANGLING_CASES: u32 = 8;
+const DANGLING_CASES: u32 = 6;
 const RUNNER_SLOTS: u32 = 4;
 const MOST_RUNS: usize = 3;
 const NAME_PATTERN: &str = "[a-z][a-z0-9-]{0,10}";

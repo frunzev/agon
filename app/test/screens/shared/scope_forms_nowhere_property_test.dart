@@ -4,6 +4,7 @@ import 'package:agent_orchestration/data/models/scope.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/rules/everywhere_scope.dart';
 import '../../support/form_finders.dart';
 import '../../support/random_inputs.dart';
 import '../../support/random_nowhere_scopes.dart';
@@ -100,7 +101,7 @@ void _registerScopedFormProperties(_ScopedFormCase formCase, int seed) {
       final bool isNowhere = random.nextBool();
       final Scope scope = isNowhere
           ? randomScopeListingNoPlace(random)
-          : const Scope.everywhere();
+          : everywhereScope;
       final Widget form = formCase.buildForm(scope, <Scope>[], <Scope>[]);
       await _pumpForm(tester, random, form);
 

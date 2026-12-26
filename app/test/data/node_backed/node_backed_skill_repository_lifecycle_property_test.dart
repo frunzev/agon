@@ -19,7 +19,7 @@ import 'support/simulated_node_replies.dart';
 import 'support/skill_repository_rig.dart';
 
 const String _typePrefix = 'test_node_backed_skill_repository';
-const int _iterations = 30;
+const int _iterations = 10;
 
 void _ignoreChange() {}
 

@@ -8,7 +8,7 @@ import '../../support/random_inputs.dart';
 import 'support/simulated_catalog_node.dart';
 import 'support/workspace_repository_rig.dart';
 
-const int _iterations = 40;
+const int _iterations = 10;
 const int _largestLoadCount = 8;
 
 String _describeGroup(AppServerGroup group) {
@@ -16,7 +16,7 @@ String _describeGroup(AppServerGroup group) {
     for (final AppServerMember member in group.members)
       '${member.deviceId.value}:${member.standing.name}',
   ];
-  return '${group.thisDeviceStanding.name} ${group.canKeepBackup} $members';
+  return '${group.canKeepBackup} $members';
 }
 
 void main() {

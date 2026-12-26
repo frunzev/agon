@@ -73,9 +73,9 @@ void main() {
           .take(propertyIterations)
           .toList();
       for (final String identifier in openedIdentifiers) {
-      await _callFromNativeSide(
-        MethodCall(notificationOpenedMethod, identifier),
-      );
+        await _callFromNativeSide(
+          MethodCall(notificationOpenedMethod, identifier),
+        );
       }
 
       expect(await heardIdentifiers, openedIdentifiers);

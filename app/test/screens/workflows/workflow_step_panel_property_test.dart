@@ -12,6 +12,7 @@ import 'package:agent_orchestration/widgets/forms/select_field.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/workflow_agent_lookup.dart';
 import '../../support/app_harness.dart';
 import '../../support/random_inputs.dart';
 import 'random_workflow_records.dart';

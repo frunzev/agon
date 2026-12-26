@@ -15,7 +15,7 @@ const SAMPLE_HOME_FOLDER_NAME: &str = "sample.person";
 const TRANSCRIPT_FILE_NAME: &str = "transcript.jsonl";
 const DENY_DECISION: &str = "deny";
 const HOOK_EVENT: &str = "PreToolUse";
-const HOOK_CASES: u32 = 24;
+const HOOK_CASES: u32 = 6;
 
 type TestResult = Result<(), TestCaseError>;
 type Decision = Result<bool, TestCaseError>;

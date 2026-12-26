@@ -1,7 +1,6 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/data/app_dependencies.dart';
-import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/screens/approvals/approval_text.dart';
@@ -10,7 +9,7 @@ import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/app_harness.dart';
-import '../../support/arriving_approval_repository.dart';
+import '../../support/fakes.dart';
 import '../../support/random_inputs.dart';
 import 'support/approvals_screen_scene.dart';
 
@@ -119,7 +118,9 @@ void main() {
   ) async {
     final Random random = seededRandom(616402);
     for (int i = 0; i < _screenIterations; i += 1) {
-      final ArrivingApprovalRepository arriving = ArrivingApprovalRepository();
+      final FakeApprovalRepository arriving = FakeApprovalRepository(
+        approvals: const <ApprovalRequest>[],
+      );
       final AppDependencies dependencies = replaceRepositories(
         buildGalleryDependencies(),
         approvalRepository: arriving,

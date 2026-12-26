@@ -11,7 +11,7 @@ use crate::support::folder_checks::prepared_or_panic;
 use crate::support::git_origin::run_git;
 use crate::support::test_device::{fail, read_text};
 
-const CREATION_CASES: u32 = 6;
+const CREATION_CASES: u32 = 2;
 const FOLDER_NAME_PATTERN: &str = "[a-z][a-z0-9-]{0,8}";
 const STARTED_BRANCH: &str = "main";
 const MISSING_PARENT_NAME: &str = "missing-parent";

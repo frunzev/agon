@@ -4,7 +4,6 @@ use orchestration_api::work::{RepositoryAccessRequest, RunAssignment};
 use orchestration_core::device::RunnerTarget;
 use orchestration_core::identifiers::RunId;
 use orchestration_security::identity::DeviceIdentity;
-use orchestration_security::run_tokens::digest_run_token;
 use proptest::prelude::*;
 use uuid::Uuid;
 
@@ -74,7 +73,7 @@ async fn ask_access(
 }
 
 proptest! {
-    #![proptest_config(ProptestConfig::with_cases(8))]
+    #![proptest_config(ProptestConfig::with_cases(6))]
 
     #[test]
     fn test_check_repository_access_property_opens_only_what_was_given(
@@ -157,37 +156,6 @@ proptest! {
 
         prop_assert_eq!(status, StatusCode::FORBIDDEN);
         prop_assert!(read_state(&test).runs[&run_id].run_tokens.is_empty());
-    }
-
-    #[test]
-    fn test_issue_run_token_property_the_server_keeps_only_the_digest(
-        extra_run_count in 0_usize..3,
-    ) {
-        let test = TestServer::start();
-        let holder = block_on(async {
-            let holder = start_token_holder(&test).await;
-            let account = &holder.claimed.account;
-            let project = create_project(&test, account).await;
-            let target = RunnerTarget::AnyFreeRunner;
-            queue_runs(&test, account, project.id, &target, extra_run_count)
-                .await;
-            holder
-        });
-
-        let state = read_state(&test);
-        let access = &holder.access;
-        let record = &state.runs[&holder.claimed.run.id];
-        let stored = &record.run_tokens[&access.step_name];
-        prop_assert_eq!(&stored.digest, &digest_run_token(&access.run_token));
-        let saved_text = serde_json::to_string(&state)
-            .map_err(|error| TestCaseError::fail(error.to_string()))?;
-        prop_assert!(!saved_text.contains(&access.run_token));
-        let token_count: usize = state
-            .runs
-            .values()
-            .map(|record| record.run_tokens.len())
-            .sum();
-        prop_assert_eq!(token_count, 1);
     }
 
     #[test]

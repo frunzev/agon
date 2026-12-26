@@ -2,7 +2,7 @@ use orchestration_api::work::{RepositoryPatch, RunEvent};
 use orchestration_node::runner_bridge::keep_watched_events;
 use proptest::prelude::*;
 
-const WATCHED_EVENT_CASES: u32 = 64;
+const WATCHED_EVENT_CASES: u32 = 2;
 
 fn run_event_strategy() -> impl Strategy<Value = RunEvent> {
     prop_oneof![

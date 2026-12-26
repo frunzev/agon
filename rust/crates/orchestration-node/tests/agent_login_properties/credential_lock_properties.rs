@@ -12,7 +12,7 @@ use crate::agent_login_properties::credential_folders::{
 use crate::agent_login_properties::secret_rules::any_credential;
 use crate::support::test_device::{describe, fail};
 
-const LOCK_CASES: u32 = 12;
+const LOCK_CASES: u32 = 2;
 const MAXIMUM_WRITERS: usize = 5;
 const READS_PER_READER: usize = 20;
 

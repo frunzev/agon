@@ -12,7 +12,7 @@ use crate::support::test_device::fail;
 
 const OFFERS_RECORD_NAME: &str = "agent-place.json";
 const DAMAGED_TEXT_PATTERN: &str = "[a-z ]{1,40}";
-const OPENING_CASES: u32 = 8;
+const OPENING_CASES: u32 = 2;
 
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(OPENING_CASES))]

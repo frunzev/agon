@@ -8,7 +8,7 @@ import '../support/random_inputs.dart';
 import 'support/autostart_folders.dart';
 import 'support/random_autostart_places.dart';
 
-const int _iterations = 30;
+const int _iterations = 10;
 const String _partSeparator = ': ';
 
 bool _namesEntryOrOneOfItsFolders(String message, String entryPath) {

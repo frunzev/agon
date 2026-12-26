@@ -1,8 +1,9 @@
-import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/agent_login.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/repository/agent_login_repository.dart';
 import 'package:flutter/foundation.dart';
+
+import 'fakes.dart';
 
 const String _noRunningLoginProblem = 'no login terminal is running';
 
@@ -94,15 +95,7 @@ final class ScriptedAgentLoginRepository extends ChangeNotifier
   }
 
   void _keepContainerCredential(AgentCredentialKind? credential) {
-    final AgentLoginStatus? knownStatus = _status;
-    if (knownStatus != null) {
-      _status = AgentLoginStatus(
-        claudeLogin: knownStatus.claudeLogin,
-        codexLogin: knownStatus.codexLogin,
-        geminiLogin: knownStatus.geminiLogin,
-        containerCredential: credential,
-      );
-    }
+    _status = withContainerCredential(_status, credential);
     notifyListeners();
   }
 

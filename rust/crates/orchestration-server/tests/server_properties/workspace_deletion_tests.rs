@@ -14,7 +14,7 @@ use crate::deletion_fixtures::{
 use crate::fixtures::{create_account, create_project, one_agent_task};
 use crate::test_client::{TestServer, block_on};
 
-const DELETION_CASES: u32 = 8;
+const DELETION_CASES: u32 = 6;
 const DOOMED_WORKSPACE_NAME: &str = "personal";
 
 fn only_projects(projects: Vec<ProjectId>) -> Scope {

@@ -17,9 +17,11 @@ use crate::node_runtime_properties::configuration_samples::INVALID_CONFIGURATION
 use crate::server_hosting_backup_properties::hosting_folder::HostingFolder;
 use crate::server_hosting_backup_properties::runtime_steps::host_on;
 use crate::support::test_device::fail;
+use crate::support::waiting::wait_for;
 
-const LIFECYCLE_CASES: u32 = 3;
+const LIFECYCLE_CASES: u32 = 2;
 const MOST_RESTARTS: usize = 4;
+const PORT_LIMIT: Duration = Duration::from_secs(30);
 const DROP_LIMIT: Duration = Duration::from_secs(6);
 const STRAY_NAME_PATTERN: &str = "[a-z]{1,10}_[a-z]{1,10}";
 
@@ -51,6 +53,13 @@ fn list_folder_names(data_directory: &TempDir) -> Result<Vec<String>, String> {
 
 fn is_port_free(port: u16) -> bool {
     TcpListener::bind((Ipv4Addr::LOCALHOST, port)).is_ok()
+}
+
+fn becomes_free(port: u16) -> bool {
+    wait_for(PORT_LIMIT, "a free port", || {
+        Ok(is_port_free(port).then_some(()))
+    })
+    .is_ok()
 }
 
 proptest! {
@@ -92,13 +101,13 @@ proptest! {
         let port = folder.port;
 
         for _ in 0..restart_count {
-            prop_assert!(is_port_free(port), "port {} is still taken", port);
+            prop_assert!(becomes_free(port), "port {} is still taken", port);
             let status = folder.restart_and_read_status()?;
             prop_assert_eq!(&status["device_id"], &first_status["device_id"]);
             prop_assert_eq!(&status["hosting_problem"], &Value::Null);
             prop_assert!(status["hosted_server_address"].is_string());
         }
-        prop_assert!(is_port_free(port), "port {} is still taken", port);
+        prop_assert!(becomes_free(port), "port {} is still taken", port);
     }
 
     #[test]
@@ -184,7 +193,7 @@ proptest! {
 
         drop(runtime);
 
-        prop_assert!(is_port_free(port), "port {} is still taken", port);
+        prop_assert!(becomes_free(port), "port {} is still taken", port);
     }
 
     #[test]

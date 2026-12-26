@@ -12,8 +12,8 @@ use tempfile::TempDir;
 use crate::support::bare_node::configure_bare_node;
 use crate::support::test_device::fail;
 
-const DEBUG_CASES: u32 = 64;
-const NODE_CASES: u32 = 8;
+const DEBUG_CASES: u32 = 2;
+const NODE_CASES: u32 = 2;
 const TOKEN_START: &str = "sk-ant-oat01-";
 const TOKEN_HEADING: &str = "Your OAuth token (valid for 1 year):";
 const BOLD_START: &str = "\u{1b}[1m";

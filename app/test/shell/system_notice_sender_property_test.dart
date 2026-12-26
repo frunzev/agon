@@ -1,7 +1,6 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/data/app_dependencies.dart';
-import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/task.dart';
@@ -13,6 +12,7 @@ import 'package:agent_orchestration/shell/system_notice_sender.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../requirements/live_task_world.dart';
+import '../support/fakes.dart';
 import '../support/random_inputs.dart';
 import '../support/recording_system_notifications.dart';
 

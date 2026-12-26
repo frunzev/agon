@@ -2,8 +2,6 @@ import 'dart:math';
 
 import 'package:agent_orchestration/app.dart';
 import 'package:agent_orchestration/data/app_dependencies.dart';
-import 'package:agent_orchestration/data/fakes.dart';
-import 'package:agent_orchestration/data/gallery/gallery_chat.dart';
 import 'package:agent_orchestration/data/models/conversation.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
@@ -16,7 +14,10 @@ import 'package:agent_orchestration/windows/run_window_opener.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../../support/gallery/gallery_identifiers.dart';
 import '../../../support/app_harness.dart';
+import '../../../support/fakes.dart';
+import '../../../support/gallery/gallery_chat.dart';
 import '../../../support/random_inputs.dart';
 import '../../../support/recording_native_windows.dart';
 import '../../../support/route_stacks.dart';
@@ -74,7 +75,9 @@ RunPageCase randomRunPageCase(Random random) {
     taskRepository: taskRepository,
     jobRepository: buildJobRepositoryOver(taskRepository),
     chatRepository: FakeChatRepository(
-      conversations: <Conversation>[galleryConversationAwaitingApproval],
+      conversations: <RunId, Conversation>{
+        GalleryRunIds.release42: galleryConversationAwaitingApproval,
+      },
       taskRepository: taskRepository,
       clock: gallery.clock,
     ),

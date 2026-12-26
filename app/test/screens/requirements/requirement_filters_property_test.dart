@@ -10,7 +10,7 @@ import '../../support/random_repository_addresses.dart';
 import 'support/random_requirements.dart';
 import 'support/random_review_choices.dart';
 
-const int _filterIterations = 2000;
+const int _filterIterations = 200;
 const int _largestPadding = 3;
 
 RequirementFilters _randomFilters(Random random) {

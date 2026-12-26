@@ -12,12 +12,13 @@ use serde_json::json;
 
 use crate::communication_world::CommunicationWorld;
 use crate::fleet_text::{contains_text, describe};
-use crate::fleet_work::create_workflow_task;
+use crate::fleet_work::{CLAIM_LIMIT, create_workflow_task};
 use crate::runners_steps::captured;
 use crate::signed_calls::{
     CLAIMING_METHOD, NEXT_RUN_PATH, READING_METHOD, TASK_LIST_PATH, send_call,
     sign_call,
 };
+use crate::waiting::wait_for;
 
 pub fn pair_client(
     world: &mut CommunicationWorld,
@@ -80,7 +81,9 @@ fn check_data_lacks_text(
 ) -> Result<(), String> {
     let text = captured(captures, 0)?;
     let data_folder = world.fleet()?.server.data_folder().to_path_buf();
-    let stored_bytes = collect_stored_bytes(&data_folder)?;
+    let stored_bytes = wait_for(CLAIM_LIMIT, "a read between saves", || {
+        Ok(collect_stored_bytes(&data_folder).ok())
+    })?;
     if contains_text(&stored_bytes, &text) {
         return Err(format!("the app server data contains {text}"));
     }

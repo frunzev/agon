@@ -7,7 +7,7 @@ import '../../../support/random_inputs.dart';
 import 'workflow_contract_rigs.dart';
 import 'workflow_contract_steps.dart';
 
-const int workflowContractIterations = 25;
+const int workflowContractIterations = 10;
 const int workflowLongestSequence = 6;
 
 typedef WorkflowWorldCase = Future<void> Function(

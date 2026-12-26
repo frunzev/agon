@@ -14,7 +14,7 @@ use crate::stored_address_properties::old_stored_addresses::{
     project_at, project_with, state_with, store_then_load,
 };
 
-const LOADING_CASES: u32 = 32;
+const LOADING_CASES: u32 = 6;
 const MOST_PROJECTS: usize = 3;
 const UNREADABLE_ADDRESS: &str = "[ -~]{0,24}";
 

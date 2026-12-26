@@ -10,7 +10,6 @@ import 'package:agent_orchestration/bridge/node/node_start_configuration.dart';
 import 'package:agent_orchestration/bridge/node/runner_settings.dart';
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/clock.dart';
-import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/agent_login.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
@@ -25,16 +24,16 @@ import '../../bridge/support/local_orchestration_server.dart';
 import '../../bridge/support/no_runner.dart';
 import '../../data/node_backed/support/node_dependencies_building.dart';
 import '../../support/app_harness.dart';
+import '../../support/fakes.dart';
 import '../../support/fixed_qr_code_scanner.dart';
 import '../../support/recording_runner_presence.dart';
 import '../../support/widget_harness.dart';
 import 'counting_node_transport.dart';
 import 'runner_device.dart';
-import 'stack_accounts.dart';
-import 'stack_waiting.dart';
-
 export 'stack_accounts.dart'
     show NodePreparation, appDeviceName, homeWorkspaceName;
+import 'stack_accounts.dart';
+import 'stack_waiting.dart';
 
 const String runnerDeviceName = 'office-runner';
 const Timeout realStackTimeout = Timeout(Duration(minutes: 4));

@@ -30,15 +30,6 @@ typedef SharedRunStatusCase = ({
   bool isFinished,
   bool canRetry,
 });
-typedef SharedCancelCase = ({
-  List<StepStatus> steps,
-  List<StepStatus> afterCancel,
-});
-typedef SharedRetryCase = ({
-  List<StepStatus> steps,
-  List<StepStatus> afterRetry,
-  RunStatus statusAfterRetry,
-});
 
 const String _fixtureFolder =
     '../rust/crates/orchestration-core/tests/fixtures/';
@@ -46,7 +37,6 @@ const String _nextRunCasesFile = 'schedule_next_run_cases.json';
 const String _scopeCasesFile = 'scope_rule_cases.json';
 const String _runLifecycleCasesFile = 'run_lifecycle_cases.json';
 const String _scheduleModelCasesFile = 'schedule_model_cases.json';
-const String _defaultPatternsFile = 'default_protected_patterns.json';
 
 List<Object?> _readSharedList(String fileName, String listName) {
   final String text = File('$_fixtureFolder$fileName').readAsStringSync();
@@ -70,13 +60,6 @@ List<SharedCase> _readSharedCases(String fileName, String listName) {
 
 List<SharedCase> readSharedScheduleModelCases(String listName) {
   return _readSharedCases(_scheduleModelCasesFile, listName);
-}
-
-List<StepStatus> _readStepStatuses(Object? wireNames) {
-  return <StepStatus>[
-    for (final Object? wireName in wireNames! as List<Object?>)
-      node.StepStatus.decode(wireName),
-  ];
 }
 
 RunStatus _readRunStatus(Object? wireName) {
@@ -125,42 +108,5 @@ List<SharedRunStatusCase> readSharedRunStatusCases() {
         isFinished: entry['is_finished']! as bool,
         canRetry: entry['can_retry']! as bool,
       ),
-  ];
-}
-
-List<SharedCancelCase> readSharedCancelCases() {
-  return <SharedCancelCase>[
-    for (final SharedCase entry in _readSharedCases(
-      _runLifecycleCasesFile,
-      'cancels',
-    ))
-      (
-        steps: _readStepStatuses(entry['steps']),
-        afterCancel: _readStepStatuses(entry['after_cancel']),
-      ),
-  ];
-}
-
-List<SharedRetryCase> readSharedRetryCases() {
-  return <SharedRetryCase>[
-    for (final SharedCase entry in _readSharedCases(
-      _runLifecycleCasesFile,
-      'retries',
-    ))
-      (
-        steps: _readStepStatuses(entry['steps']),
-        afterRetry: _readStepStatuses(entry['after_retry']),
-        statusAfterRetry: _readRunStatus(entry['status_after_retry']),
-      ),
-  ];
-}
-
-List<String> readSharedDefaultProtectedPatterns() {
-  return <String>[
-    for (final Object? pattern in _readSharedList(
-      _defaultPatternsFile,
-      'default_protected_patterns',
-    ))
-      pattern! as String,
   ];
 }

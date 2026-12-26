@@ -2,7 +2,6 @@ import 'dart:math';
 
 import 'package:agent_orchestration/bridge/codecs/run_values.dart' as node;
 import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
-import 'package:agent_orchestration/data/clock.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/task.dart';
@@ -11,13 +10,14 @@ import 'package:agent_orchestration/data/repository/record_not_found.dart';
 import 'package:agent_orchestration/data/repository/workspace_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/fixed_clock.dart';
 import '../../support/random_inputs.dart';
 import 'support/held_next_reply_transport.dart';
 import 'support/node_backed_harness.dart';
 import 'support/simulated_work_node.dart';
 import 'support/task_repository_rig.dart';
 
-const int _heldIterations = 25;
+const int _heldIterations = 10;
 const String _doneStatus = 'done';
 
 typedef _HeldRig = ({

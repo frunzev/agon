@@ -18,7 +18,3 @@ pub fn worded_title() -> impl Strategy<Value = String> {
     (blank_title(), "[A-Za-z][a-z ]{0,20}", blank_title())
         .prop_map(|(before, words, after)| format!("{before}{words}{after}"))
 }
-
-pub fn blank_or_worded_title() -> impl Strategy<Value = String> {
-    prop_oneof![blank_title(), worded_title()]
-}

@@ -1,5 +1,4 @@
 import 'package:agent_orchestration/data/app_dependencies.dart';
-import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
@@ -11,6 +10,7 @@ import 'package:agent_orchestration/shell/system_notice_sender.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/app_harness.dart';
+import '../support/gallery/gallery_moments.dart';
 import '../support/recording_system_notifications.dart';
 import '../support/run_copies.dart';
 import '../support/stopping_app_server_repository.dart';

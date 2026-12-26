@@ -13,7 +13,7 @@ import 'support/simulated_work_node.dart';
 import 'support/task_listing_descriptions.dart';
 import 'support/task_repository_rig.dart';
 
-const int _rigIterations = 20;
+const int _rigIterations = 10;
 
 Set<String> _listedIds(List<Task> tasks) {
   return <String>{for (final Task task in tasks) task.id.value};

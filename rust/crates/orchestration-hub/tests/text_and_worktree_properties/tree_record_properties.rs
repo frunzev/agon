@@ -7,8 +7,7 @@ use orchestration_core::repository_paths::normalize_file_path;
 use proptest::prelude::*;
 
 use crate::protection_and_paths_properties::repository_copies::{
-    FileTree, REPOSITORY_CASES, any_file_tree, create_repository,
-    list_direct_children, list_main_folder,
+    FileTree, REPOSITORY_CASES, create_repository, list_main_folder,
 };
 
 const GITLINK_MODE: &str = "160000";
@@ -61,31 +60,6 @@ proptest! {
         for entry in &entries {
             prop_assert_eq!(entry.kind, RepositoryEntryKind::File);
             prop_assert_eq!(entry.size, byte_count(content.as_bytes()));
-        }
-    }
-
-    #[test]
-    fn test_parse_tree_record_property_sizes_count_bytes_of_files_only(
-        files in any_file_tree(),
-    ) {
-        let copy = create_repository()?;
-        copy.commit_tree(&files)?;
-
-        let entries = list_main_folder(&copy.open_reader()?, "")?;
-
-        let children = list_direct_children(&files, "");
-        prop_assert_eq!(entries.len(), children.len());
-        for entry in &entries {
-            let is_folder = children.get(&entry.name).copied();
-            prop_assert_eq!(
-                is_folder,
-                Some(entry.kind == RepositoryEntryKind::Folder)
-            );
-            let content = files.get(&entry.name).cloned();
-            let file_size = content.and_then(|content| byte_count(&content));
-            let is_folder_entry = entry.kind == RepositoryEntryKind::Folder;
-            let expected_size = if is_folder_entry { None } else { file_size };
-            prop_assert_eq!(entry.size, expected_size);
         }
     }
 

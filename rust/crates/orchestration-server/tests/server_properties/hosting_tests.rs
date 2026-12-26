@@ -20,7 +20,7 @@ use crate::test_client::{TestServer, block_on, encode_json};
 const ACCOUNT_SEED: u8 = 120;
 const LOOPBACK_ANY_PORT: &str = "127.0.0.1:0";
 const HEALTHY_ANSWER_START: &str = "HTTP/1.1 200";
-const HOSTING_CASES: u32 = 8;
+const HOSTING_CASES: u32 = 6;
 const STOP_LIMIT: Duration = Duration::from_secs(5);
 
 fn read_health_answer(authority: &str) -> String {

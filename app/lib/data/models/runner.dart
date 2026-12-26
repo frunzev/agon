@@ -76,36 +76,6 @@ final class Runner {
           reported.state == AgentLoginState.loggedIn,
     );
   }
-
-  Runner asPaused() {
-    return Runner(
-      deviceId: deviceId,
-      labels: labels,
-      slotsTotal: slotsTotal,
-      slotsBusy: slotsBusy,
-      link: link,
-      online: online,
-      acceptingNewRuns: false,
-      offers: offers,
-      allowedHosts: allowedHosts,
-      agents: agents,
-    );
-  }
-
-  Runner asAcceptingNewRuns() {
-    return Runner(
-      deviceId: deviceId,
-      labels: labels,
-      slotsTotal: slotsTotal,
-      slotsBusy: slotsBusy,
-      link: link,
-      online: online,
-      acceptingNewRuns: true,
-      offers: offers,
-      allowedHosts: allowedHosts,
-      agents: agents,
-    );
-  }
 }
 
 @immutable

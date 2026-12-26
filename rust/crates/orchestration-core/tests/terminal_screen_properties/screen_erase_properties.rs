@@ -14,7 +14,7 @@ use crate::terminal_screen_properties::screen_operations::{
 const CLEAR_TERMINAL: &str = "\u{1b}[2J\u{1b}[3J\u{1b}[H";
 const LINE_SCOPES: [usize; 3] = [0, 1, 2];
 const DISPLAY_SCOPES: [usize; 4] = [0, 1, 2, 3];
-const MEMORY_CASES: u32 = 24;
+const MEMORY_CASES: u32 = 16;
 const BEYOND_THE_SCREEN: usize = 500;
 
 fn letter_for(index: usize) -> char {

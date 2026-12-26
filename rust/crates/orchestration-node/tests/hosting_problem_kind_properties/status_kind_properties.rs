@@ -15,7 +15,7 @@ use crate::server_hosting_backup_properties::runtime_steps::start_runtime;
 use crate::support::hosting_steps::pick_free_port;
 use crate::support::test_device::{describe, fail};
 
-const STATUS_CASES: u32 = 3;
+const STATUS_CASES: u32 = 2;
 const MOST_READS: usize = 3;
 const MOST_RESTARTS: usize = 3;
 

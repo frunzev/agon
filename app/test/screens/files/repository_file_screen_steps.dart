@@ -1,6 +1,5 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/screens/files/repository_file_screen.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
@@ -8,6 +7,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../data/repository/support/rust_repository_files_model.dart';
+import '../../support/fakes.dart';
 import 'files_screen_pumps.dart';
 import 'files_screen_repositories.dart';
 import 'files_screen_scenarios.dart';

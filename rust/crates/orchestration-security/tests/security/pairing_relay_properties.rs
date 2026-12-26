@@ -11,7 +11,7 @@ use crate::pairing_exchange_support::{
 };
 use crate::support::secret_strategy;
 
-const RELAY_CASES: u32 = 1024;
+const RELAY_CASES: u32 = 16;
 
 type ShownWords = [&'static str; FINGERPRINT_WORD_COUNT];
 

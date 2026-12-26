@@ -16,7 +16,7 @@ use crate::revocation_and_repository_properties::file_question_steps::{
 };
 use crate::support::test_device::fail;
 
-const CHECK_CASES: u32 = 8;
+const CHECK_CASES: u32 = 2;
 
 fn is_listed(canonical_address: &str) -> bool {
     canonical_address == HONEST_ADDRESS

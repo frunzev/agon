@@ -1,10 +1,10 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../../support/fakes.dart';
 import 'protected_files_section_harness.dart';
 
 Future<FakeWorkspaceRepository> pumpSectionWithPatterns(

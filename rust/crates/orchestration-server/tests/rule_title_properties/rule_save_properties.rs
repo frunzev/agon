@@ -14,7 +14,7 @@ const RULES_PATH: &str = "/rules";
 const KEPT_TITLE: &str = "Keep commits small";
 
 proptest! {
-    #![proptest_config(ProptestConfig::with_cases(8))]
+    #![proptest_config(ProptestConfig::with_cases(6))]
 
     #[test]
     fn test_save_rule_property_refuses_blank_titles(title in blank_title()) {

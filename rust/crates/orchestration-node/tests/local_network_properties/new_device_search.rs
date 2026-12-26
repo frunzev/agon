@@ -6,16 +6,6 @@ use crate::local_network_properties::search_joining::{
 };
 use crate::support::test_device::{TestDevice, fail};
 
-pub fn start_servers(
-    count: usize,
-) -> Result<Vec<CountingPeerServer>, TestCaseError> {
-    let mut servers = Vec::new();
-    for _ in 0..count {
-        servers.push(CountingPeerServer::start().map_err(fail)?);
-    }
-    Ok(servers)
-}
-
 pub fn search_from_new_device(
     servers: &[&CountingPeerServer],
 ) -> Result<Vec<Vec<usize>>, String> {

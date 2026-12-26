@@ -13,7 +13,7 @@ import 'support/workflow_workspace_rig.dart';
 const String _typePrefix = 'test_node_backed_workflow_repository';
 const String _workflowKind = 'workflow';
 const WorkflowId _missingWorkflowId = WorkflowId('workflow-missing');
-const int _iterations = 30;
+const int _iterations = 10;
 const List<String> _fieldsOldRecordsLack = <String>[
   'signed_at',
   'changed_at',

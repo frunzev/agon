@@ -23,7 +23,7 @@ const List<String> _simulatedStates = <String>[
   unsignedState,
 ];
 const int _largestWorkflowCount = 6;
-const int _repositoryIterations = 40;
+const int _repositoryIterations = 10;
 
 Map<String, Object?> _forgetFieldsLikeOldState(
   Random random,

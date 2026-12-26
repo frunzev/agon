@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:agent_orchestration/data/app_dependencies.dart';
-import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/library.dart';
 import 'package:agent_orchestration/data/models/skill_change.dart';
@@ -10,6 +9,7 @@ import 'package:agent_orchestration/data/repository/skill_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/app_harness.dart';
+import '../../support/fakes.dart';
 import '../../support/form_finders.dart';
 import '../../support/random_inputs.dart';
 import '../../support/skill_histories.dart';
@@ -26,7 +26,6 @@ SkillChange _randomAgentChange(Random random, int index) {
         ? ApprovedAgentRun(runId)
         : AutomaticAgentRun(runId),
     savedAt: DateTime(2026, 10, 1 + index),
-    replacedInstructions: 'Agent replaced $index ${randomText(random)}',
   );
 }
 
@@ -85,8 +84,6 @@ void main() {
         await pumpFrames(tester);
 
         final Skill stored = _readStored(page);
-        final SkillChange undone = history[history.length - undo];
-        expect(stored.instructions, undone.replacedInstructions);
         expect(stored.history, history.sublist(0, history.length - undo));
       }
       final List<SkillChange> left = _readStored(page).history;

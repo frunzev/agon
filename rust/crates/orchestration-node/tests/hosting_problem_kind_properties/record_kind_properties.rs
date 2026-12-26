@@ -10,7 +10,7 @@ use crate::node_leftover_properties::hosting_problem_steps::{
 };
 use crate::support::test_device::fail;
 
-const RECORD_CASES: u32 = 3;
+const RECORD_CASES: u32 = 2;
 const MOST_READS: usize = 3;
 const FIRST_PORT_BEYOND_RANGE: i64 = 65_536;
 

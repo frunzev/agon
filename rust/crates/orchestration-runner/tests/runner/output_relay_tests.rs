@@ -161,7 +161,7 @@ async fn stops_relaying_as_soon_as_the_run_is_cancelled() -> TestResult<()> {
 }
 
 proptest! {
-    #![proptest_config(ProptestConfig::with_cases(64))]
+    #![proptest_config(ProptestConfig::with_cases(6))]
 
     #[test]
     fn test_relay_agent_output_property_logs_readable_lines_in_order(

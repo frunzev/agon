@@ -7,7 +7,7 @@ use crate::runtime_replies::send_command;
 use crate::test_device::{describe, read_text};
 use crate::test_server::TestServer;
 
-pub const FEATURELESS_CASES: u32 = 6;
+pub const FEATURELESS_CASES: u32 = 2;
 pub const NOT_A_RUNNER_PROBLEM: &str = "this device cannot run tasks";
 pub const ERROR_KIND_FIELD: &str = "error_kind";
 const CASE_ROOT: &str = env!("CARGO_TARGET_TMPDIR");

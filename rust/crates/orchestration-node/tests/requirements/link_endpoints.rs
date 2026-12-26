@@ -24,7 +24,8 @@ use tokio::time::timeout;
 
 use crate::fleet_text::describe;
 
-pub const LINK_LIMIT: Duration = Duration::from_secs(20);
+pub const LINK_LIMIT: Duration = Duration::from_secs(60);
+const ATTEMPT_LIMIT: Duration = Duration::from_secs(10);
 
 pub type EndpointSecret = [u8; SECRET_KEY_LENGTH];
 
@@ -102,13 +103,24 @@ pub async fn accept_raw_connection(
     Ok((endpoint, connection))
 }
 
+async fn connect_with_retries(
+    endpoint: &PeerEndpoint,
+    address: &PeerAddress,
+) -> Result<PeerLink, String> {
+    loop {
+        let connecting = endpoint.connect(address);
+        if let Ok(connected) = timeout(ATTEMPT_LIMIT, connecting).await {
+            return connected.map_err(describe);
+        }
+    }
+}
+
 pub async fn connect_within_limit(
     endpoint: &PeerEndpoint,
     address: &PeerAddress,
 ) -> Result<PeerLink, String> {
-    let connecting = endpoint.connect(address);
-    let connected = timeout(LINK_LIMIT, connecting).await.map_err(describe)?;
-    connected.map_err(describe)
+    let connecting = connect_with_retries(endpoint, address);
+    timeout(LINK_LIMIT, connecting).await.map_err(describe)?
 }
 
 async fn forward_frames(

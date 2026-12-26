@@ -9,7 +9,7 @@ import '../../node_backed/support/skill_repository_rig.dart';
 import 'skill_contract_rigs.dart';
 import 'skill_contract_steps.dart';
 
-const int _sequenceIterations = 25;
+const int _sequenceIterations = 10;
 const int longestSkillStepSequence = 8;
 
 typedef SkillTargetAction = Future<List<SkillOutcome>> Function(

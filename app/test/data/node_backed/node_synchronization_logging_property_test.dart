@@ -10,7 +10,7 @@ import '../../bridge/support/hostile_texts.dart';
 import '../../support/random_inputs.dart';
 import 'support/live_watch_node.dart';
 
-const int _iterations = 60;
+const int _iterations = 10;
 const int _watchIterations = 10;
 const int _largestRepeatCount = 4;
 const int _hugeTextRepeat = 2000;

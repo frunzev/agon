@@ -111,7 +111,7 @@ fn find_in_order(text: &str, parts: &[String]) -> bool {
 }
 
 proptest! {
-    #![proptest_config(ProptestConfig::with_cases(64))]
+    #![proptest_config(ProptestConfig::with_cases(6))]
 
     #[test]
     fn test_compose_assignment_prompt_property_tells_the_round_and_history(

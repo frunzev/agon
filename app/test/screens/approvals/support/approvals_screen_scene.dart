@@ -1,10 +1,6 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/data/app_dependencies.dart';
-import 'package:agent_orchestration/data/fakes.dart';
-import 'package:agent_orchestration/data/gallery/gallery_approvals.dart';
-import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
-import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
@@ -15,6 +11,10 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../support/app_harness.dart';
+import '../../../support/fakes.dart';
+import '../../../support/gallery/gallery_approvals.dart';
+import '../../../support/gallery/gallery_identifiers.dart';
+import '../../../support/gallery/gallery_moments.dart';
 import '../../../support/gallery_approval_requests.dart';
 import '../../../support/person_step_dependencies.dart';
 import 'random_approval_requests.dart';

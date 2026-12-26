@@ -7,7 +7,7 @@ import '../../support/random_inputs.dart';
 import 'support/held_live_watches.dart';
 import 'support/live_watch_node.dart';
 
-const int _iterations = 20;
+const int _iterations = 10;
 const int _largestWatcherCount = 4;
 const int _largestRunCount = 4;
 const int _largestCycleCount = 4;

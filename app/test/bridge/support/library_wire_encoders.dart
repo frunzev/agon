@@ -26,7 +26,6 @@ JsonObject encodeSkillChange(SkillChange change) {
   return <String, Object?>{
     'origin': encodeSkillChangeOrigin(change.origin),
     'saved_at': encodeMoment(change.savedAt),
-    'replaced_instructions': change.replacedInstructions,
   };
 }
 

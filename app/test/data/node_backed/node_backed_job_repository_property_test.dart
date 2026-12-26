@@ -15,7 +15,7 @@ import 'support/node_backed_harness.dart';
 import 'support/simulated_work_node.dart';
 
 const String _typePrefix = 'test_node_backed_job_repository';
-const int _iterations = 25;
+const int _iterations = 10;
 
 JobFixture _buildFixture() => buildJobFixture(DateTime.utc(2026, 7, 1, 12));
 

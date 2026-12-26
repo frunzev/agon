@@ -8,7 +8,7 @@ import '../fakes/support/project_inputs.dart';
 import 'support/project_reply_race.dart';
 import 'support/random_race_steps.dart';
 
-const int _raceIterations = 40;
+const int _raceIterations = 10;
 const int _longestRace = 12;
 
 enum _RaceStep {

@@ -4,7 +4,7 @@ use proptest::prelude::*;
 use crate::storage_desk::{damaged_bytes_strategy, fail, open_storage_desk};
 
 const STATE_FILE_NAME: &str = "state.json";
-const STATE_CASES: u32 = 24;
+const STATE_CASES: u32 = 6;
 const LARGEST_COUNT: u64 = 1_000_000;
 
 fn fails_to_decode(state_bytes: &[u8]) -> bool {

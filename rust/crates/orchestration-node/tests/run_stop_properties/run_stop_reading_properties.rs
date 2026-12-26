@@ -10,7 +10,7 @@ use crate::support::runner_access::{
 use crate::support::test_device::{describe, fail};
 
 const TASK_DETAILS: &str = "task details only devices can read";
-const READING_CASES: u32 = 3;
+const READING_CASES: u32 = 2;
 const OPEN_STEP_STATUSES: [StepStatus; 3] = [
     StepStatus::Running,
     StepStatus::WaitingForApproval,

@@ -1,9 +1,7 @@
 import 'dart:math';
 
+import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/app_dependencies.dart';
-import 'package:agent_orchestration/data/fakes.dart';
-import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
-import 'package:agent_orchestration/data/gallery/gallery_runners.dart';
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/conversation.dart';
 import 'package:agent_orchestration/data/models/person_step.dart';
@@ -14,6 +12,9 @@ import 'package:agent_orchestration/screens/task_run/run_message_box.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/app_harness.dart';
+import '../../support/fakes.dart';
+import '../../support/gallery/gallery_moments.dart';
+import '../../support/gallery/gallery_runners.dart';
 import '../../support/random_inputs.dart';
 import '../../support/run_copies.dart';
 import 'support/no_place_checks.dart';
@@ -78,15 +79,13 @@ Future<void> _openScene(
     dependencies: replaceRepositories(
       page,
       chatRepository: FakeChatRepository(
-        conversations: <Conversation>[
-          Conversation(
-            runId: scene.run.id,
+        conversations: <RunId, Conversation>{
+          scene.run.id: Conversation(
             messages: const <ChatMessage>[],
-            link: RunnerLink.relay,
             linkLostAt: scene.linkLostAt,
             agentActivity: AgentActivity.idle,
           ),
-        ],
+        },
         taskRepository: page.taskRepository,
         clock: page.clock,
       ),

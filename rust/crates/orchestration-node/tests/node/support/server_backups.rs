@@ -13,10 +13,6 @@ const STEADY_TAKEOVER_SECONDS: u64 = 3600;
 pub const SYNC_LIMIT: Duration = Duration::from_secs(90);
 const STATE_FILE_PATH: &str = "hosted-app-server/state.json";
 
-pub fn start_backup_ready_to_take_over() -> Result<TestDevice, String> {
-    TestDevice::start_keeping(pick_free_port()?, TAKEOVER_SECONDS)
-}
-
 pub fn start_steady_backup_device() -> Result<TestDevice, String> {
     TestDevice::start_keeping(pick_free_port()?, STEADY_TAKEOVER_SECONDS)
 }
@@ -98,17 +94,4 @@ pub fn wait_until_copied(
             && source_state["audit_log"] == copied_state["audit_log"];
         Ok(is_same.then_some(copied_state))
     })
-}
-
-pub fn list_task_titles(state: &Value) -> Vec<String> {
-    let mut titles = Vec::new();
-    let Some(tasks) = state["tasks"].as_object() else {
-        return titles;
-    };
-    for task in tasks.values() {
-        if let Some(title) = task["title"].as_str() {
-            titles.push(title.to_owned());
-        }
-    }
-    titles
 }

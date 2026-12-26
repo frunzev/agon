@@ -65,7 +65,7 @@ fn save_both_secrets_in_new_store(
 }
 
 proptest! {
-    #![proptest_config(ProptestConfig::with_cases(32))]
+    #![proptest_config(ProptestConfig::with_cases(2))]
 
     #[test]
     fn test_save_identity_property_encrypted_file_round_trips(

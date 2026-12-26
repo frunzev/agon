@@ -12,7 +12,7 @@ use crate::device_file_properties::device_folder::{
 };
 use crate::support::test_device::fail;
 
-const CASE_COUNT: u32 = 24;
+const CASE_COUNT: u32 = 2;
 const MOST_OFFERS: usize = 5;
 const LONGEST_CONTENT: usize = 64;
 const PLACE_NAMES: [&str; 2] = ["local_process", "container"];

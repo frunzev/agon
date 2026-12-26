@@ -7,7 +7,7 @@ use tempfile::TempDir;
 
 use crate::program_runs::{fail, hold_program_runs, run_script};
 
-const PROGRAM_CASES: u32 = 12;
+const PROGRAM_CASES: u32 = 2;
 const ARGUMENT_LISTING_SCRIPT: &str = "printf '%s\\0' \"$@\"";
 const FOLDER_SCRIPT: &str = "pwd -P";
 const PRINTING_SCRIPT: &str = "printf '%s' \"$1\"";

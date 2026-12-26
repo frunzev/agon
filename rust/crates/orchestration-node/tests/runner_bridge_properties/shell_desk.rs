@@ -155,6 +155,15 @@ pub fn rerun_with_shell(
     rerun_alone(test_program, test_name)
 }
 
+pub fn rerun_without_shell(
+    home: &Path,
+    test_name: &str,
+) -> Result<String, String> {
+    let mut test_program = describe_rerun(home)?;
+    test_program.env_remove(SHELL_VARIABLE);
+    rerun_alone(test_program, test_name)
+}
+
 pub fn rerun_with_programs(
     home: &Path,
     test_name: &str,

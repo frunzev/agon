@@ -1,15 +1,15 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/data/clock.dart';
-import 'package:agent_orchestration/data/fakes.dart';
-import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
-import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
-import 'package:agent_orchestration/data/gallery/gallery_runs.dart';
-import 'package:agent_orchestration/data/gallery/gallery_tasks.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 
+import '../../support/fixed_clock.dart';
+import '../../support/fakes.dart';
+import '../../support/gallery/gallery_identifiers.dart';
+import '../../support/gallery/gallery_moments.dart';
+import '../../support/gallery/gallery_runs.dart';
+import '../../support/gallery/gallery_tasks.dart';
 import '../../support/random_inputs.dart';
 import '../../support/run_copies.dart';
 import '../../support/workflow_repositories.dart';

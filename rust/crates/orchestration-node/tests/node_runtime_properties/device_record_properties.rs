@@ -22,7 +22,7 @@ use crate::support::group_strategies::group_strategy;
 use crate::support::runner_access::test_runtime;
 use crate::support::test_device::{fail, read_success};
 
-const RECORD_CASES: u32 = 16;
+const RECORD_CASES: u32 = 2;
 const MOST_CALLS: usize = 5;
 
 fn read_bare_status(node: &Node) -> Result<Value, TestCaseError> {

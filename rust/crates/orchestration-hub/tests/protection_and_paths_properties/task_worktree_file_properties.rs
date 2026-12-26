@@ -10,8 +10,8 @@ use proptest::prelude::*;
 
 use crate::protection_and_paths_properties::hook_running::to_case_error;
 use crate::protection_and_paths_properties::repository_copies::{
-    CaseResult, FileTree, REPOSITORY_CASES, RepositoryCopy, any_file_tree,
-    create_repository, write_file,
+    CaseResult, FileTree, REPOSITORY_CASES, RepositoryCopy, create_repository,
+    write_file,
 };
 
 const PIPE_PROGRAM: &str = "mkfifo";
@@ -69,29 +69,6 @@ fn text_preview(content: &[u8]) -> FilePreview {
 
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(REPOSITORY_CASES))]
-
-    #[test]
-    fn test_read_worktree_file_property_unsaved_work_is_shown(
-        name in "[a-z]{1,8}",
-        other_name in "[A-Z]{1,8}",
-        files in any_file_tree(),
-    ) {
-        let checkout = check_out_task(&name)?;
-        let other_branch = format!("task/other-{other_name}");
-        let other_worktree = checkout.copy.root.with_file_name("other");
-        let other_text = other_worktree.display().to_string();
-        let adding = ["worktree", "add", "-b", &other_branch, &other_text];
-        checkout.copy.git(&adding)?;
-        for (path, content) in &files {
-            write_file(&checkout.worktree, path, content)?;
-            write_file(&other_worktree, path, b"another task")?;
-        }
-
-        for (path, content) in &files {
-            let preview = checkout.read(path)?.map_err(to_case_error)?;
-            prop_assert_eq!(preview, text_preview(content));
-        }
-    }
 
     #[test]
     fn test_read_worktree_file_property_folders_and_missing_files_are_refused(

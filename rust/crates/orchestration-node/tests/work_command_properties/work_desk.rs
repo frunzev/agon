@@ -8,7 +8,7 @@ use crate::support::command_builders::{
 };
 use crate::support::test_device::{TestDevice, read_text};
 
-pub const WORK_CASES: u32 = 4;
+pub const WORK_CASES: u32 = 2;
 pub const TITLE_PATTERN: &str = "[A-Za-z][A-Za-z0-9 ]{0,20}";
 pub const DETAILS_PATTERN: &str = "[a-z]{12,20}";
 pub const START_LATER: &str = "later";

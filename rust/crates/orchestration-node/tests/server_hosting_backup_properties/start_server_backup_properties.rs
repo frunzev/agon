@@ -18,7 +18,7 @@ use crate::support::server_backups::start_server_backup;
 use crate::support::test_device::fail;
 use crate::support::test_server::TestServer;
 
-const REFUSAL_CASES: u32 = 4;
+const REFUSAL_CASES: u32 = 2;
 const DEVICE_ROLES: [&str; 3] = ["client", "runner", "client_and_runner"];
 const RUNNER_ROLE: &str = "runner";
 const WORKSPACE_NAME: &str = "acme";

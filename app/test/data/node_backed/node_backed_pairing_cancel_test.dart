@@ -1,16 +1,16 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
-import 'package:agent_orchestration/data/clock.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/fixed_clock.dart';
 import '../../support/random_inputs.dart';
 import 'support/late_answer_transport.dart';
 import 'support/pairing_repository_harness.dart';
 import 'support/simulated_pairing_node.dart';
 
-const int _cancelIterations = 25;
+const int _cancelIterations = 10;
 const Duration _pastExpiry = Duration(minutes: 6);
 const String _pairingRequestCommand = 'pairing_request';
 

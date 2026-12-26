@@ -1,6 +1,5 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/data/gallery/gallery_devices.dart';
 import 'package:agent_orchestration/data/models/agent_place.dart';
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
@@ -20,6 +19,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../bridge/support/hostile_texts.dart';
 import '../../bridge/support/node_json_primitives.dart';
 import '../../bridge/support/random_moments.dart';
+import '../../support/gallery/gallery_devices.dart';
 import '../../support/random_inputs.dart';
 import '../support/random_page_windows.dart';
 

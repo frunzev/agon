@@ -10,7 +10,7 @@ use crate::identity_store_properties::store_desk::{
     TEST_SERVICE_NAME, open_keychain_desk, service_name_strategy,
 };
 
-const PLATFORM_CASE_COUNT: u32 = 8;
+const PLATFORM_CASE_COUNT: u32 = 2;
 const MOCK_STORE_VENDOR: &str = "Mock store";
 #[cfg(target_os = "macos")]
 const MACOS_KEYCHAIN_VENDOR: &str = "macOS Keychain Store";

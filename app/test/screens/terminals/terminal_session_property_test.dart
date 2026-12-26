@@ -1,12 +1,12 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/runner_terminal.dart';
 import 'package:agent_orchestration/data/repository/terminal_repository.dart';
 import 'package:agent_orchestration/screens/shared/submit_refusal.dart';
 import 'package:agent_orchestration/screens/terminals/terminal_session.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/fakes.dart';
 import '../../support/random_inputs.dart';
 import '../../support/random_terminals.dart';
 import '../../support/recording_terminals.dart';

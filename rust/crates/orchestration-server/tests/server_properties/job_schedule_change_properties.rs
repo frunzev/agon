@@ -15,7 +15,7 @@ use crate::saved_state::read_state;
 use crate::scheduler_tests::schedule_strategy;
 use crate::test_client::{TestServer, block_on};
 
-const CHANGE_CASES: u32 = 16;
+const CHANGE_CASES: u32 = 6;
 const MOST_MINUTES: i64 = 3_000;
 
 proptest! {

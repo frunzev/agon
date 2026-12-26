@@ -1,5 +1,4 @@
 import 'package:agent_orchestration/data/app_dependencies.dart';
-import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/repository/workspace_repository.dart';
 import 'package:agent_orchestration/screens/settings/workspace_settings_screen.dart';
@@ -10,6 +9,7 @@ import 'package:agent_orchestration/widgets/tab_strip.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/app_harness.dart';
+import '../../support/fakes.dart';
 import '../support/refused_action_properties.dart';
 import '../support/refusing_place_repositories.dart';
 

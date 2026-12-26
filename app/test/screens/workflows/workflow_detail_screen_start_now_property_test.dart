@@ -1,7 +1,6 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/data/app_dependencies.dart';
-import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/screens/workflows/workflow_quick_start.dart';
@@ -14,6 +13,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../data/fakes/support/signature_state_task_repositories.dart';
 import '../../support/app_harness.dart';
 import '../../support/changed_workflows.dart';
+import '../../support/fakes.dart';
 import '../../support/random_inputs.dart';
 import '../../support/random_signature_workflows.dart';
 import '../../support/widget_harness.dart';

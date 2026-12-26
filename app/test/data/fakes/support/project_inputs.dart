@@ -1,31 +1,13 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/data/fakes.dart';
-import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
-import 'package:agent_orchestration/data/gallery/gallery_workspaces.dart';
-import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/project.dart';
 
-import '../../../support/fake_task_work_links.dart';
 import '../../../support/random_inputs.dart';
 import '../../../support/random_repository_addresses.dart';
-import '../../../support/sample_records.dart';
-import 'notification_counter.dart';
 
-const List<WorkspaceId> projectWorkspaceIds = <WorkspaceId>[
-  GalleryWorkspaceIds.acme,
-  GalleryWorkspaceIds.personal,
-];
 const List<String> _branchNames = <String>['main', 'develop', 'release/2.4'];
 const int _largestRepositoryCount = 4;
-const int _largestExtraProjectCount = 4;
 const int _largestSuffixRepeat = 3;
-
-typedef CountedProjects = ({
-  FakeProjectRepository repository,
-  NotificationCounter notifications,
-  List<Project> seeded,
-});
 
 String randomCanonicalAddress(Random random) {
   final String host = randomRepositoryHost(random);
@@ -73,50 +55,9 @@ List<Repository> randomDistinctRepositories(Random random) {
   ];
 }
 
-Project randomProjectWithId(Random random, ProjectId id) {
-  return Project(
-    id: id,
-    workspaceId: pickOne(random, projectWorkspaceIds),
-    name: 'project-${random.nextInt(1000)}',
-    repositories: randomDistinctRepositories(random),
-    approvalPolicy: pickOne(random, inheritableApprovalPolicies),
-  );
-}
-
-List<Project> randomSeededProjects(Random random) {
-  final int extraCount = random.nextInt(_largestExtraProjectCount);
-  return <Project>[
-    ...galleryProjects,
-    for (int i = 0; i < extraCount; i += 1)
-      randomProjectWithId(random, ProjectId('seeded-project-$i')),
-  ];
-}
-
-CountedProjects buildCountedProjects(List<Project> seeded) {
-  final FakeProjectRepository repository = FakeProjectRepository(
-    projects: seeded,
-    taskWork: buildEmptyTaskWork(),
-  );
-  final NotificationCounter notifications = NotificationCounter();
-  repository.addListener(notifications.record);
-  return (
-    repository: repository,
-    notifications: notifications,
-    seeded: seeded,
-  );
-}
-
 List<String> listAddresses(Project project) {
   return <String>[
     for (final Repository repository in project.repositories)
       repository.address,
-  ];
-}
-
-List<ProjectId> listAllProjectIds(FakeProjectRepository repository) {
-  return <ProjectId>[
-    for (final WorkspaceId workspaceId in projectWorkspaceIds)
-      for (final Project project in repository.listProjects(workspaceId))
-        project.id,
   ];
 }

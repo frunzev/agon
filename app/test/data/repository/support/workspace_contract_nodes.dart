@@ -1,8 +1,7 @@
 import 'dart:convert';
 import 'dart:math';
 
-import 'package:agent_orchestration/data/rules/protected_patterns.dart';
-
+import '../../../support/rules/protected_patterns.dart';
 import '../../../bridge/support/scripted_node_transport.dart';
 import '../../../support/random_inputs.dart';
 import '../../fakes/support/workspace_inputs.dart';

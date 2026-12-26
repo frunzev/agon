@@ -40,7 +40,8 @@ Future<List<SkillOutcome>> _undo(
 
 List<String> _describeHistoryModel(List<SkillChange> history) {
   return <String>[
-    for (final SkillChange change in history) change.replacedInstructions,
+    for (final SkillChange change in history)
+      '${change.origin.runtimeType} ${change.savedAt}',
   ];
 }
 
@@ -68,12 +69,13 @@ Future<void> _expectHistoryGrowsOnlyWhenInstructionsChange(
 
   expectSkillOutcomesAgree(outcomes);
   expect(isSkillRefused(outcomes), isFalse);
+  final Skill after = world.rig.skills.findSkill(target.fixedId);
   final List<String> expectedHistory = <String>[
     ..._describeHistoryModel(before.history),
-    if (isChangingInstructions) before.instructions,
+    if (isChangingInstructions)
+      ..._describeHistoryModel(<SkillChange>[after.history.last]),
   ];
   final int excess = max(0, expectedHistory.length - rustKeptSkillChanges);
-  final Skill after = world.rig.skills.findSkill(target.fixedId);
   expect(
     _describeHistoryModel(after.history),
     expectedHistory.sublist(excess),
@@ -140,7 +142,6 @@ Future<void> _expectUndoWalksBackAgentChangesOnly(
       expect(describeSkillContent(after), describeSkillContent(before));
       continue;
     }
-    expect(after.instructions, before.history.last.replacedInstructions);
     expect(
       _describeHistoryModel(after.history),
       _describeHistoryModel(before.history)

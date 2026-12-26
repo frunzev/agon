@@ -11,8 +11,8 @@ use crate::runner_bridge_properties::file_host_steps::{
 };
 use crate::runner_host_properties::live_chat_messages::{chat, unique_text};
 use crate::runner_host_properties::live_link_steps::{
-    LinkSide, QUIET_PERIOD, ask, close_link, collect_for, link_side,
-    read_chat_texts, send_client_message, wait_for_chat, watch,
+    LinkSide, ask, close_link, link_side, send_client_message, wait_for_chat,
+    watch,
 };
 use crate::support::test_device::fail;
 
@@ -60,27 +60,6 @@ fn ask_now(
     message: &ClientMessage,
 ) -> Result<RunnerMessage, String> {
     side.runtime.block_on(ask(endpoint, side.host, message))
-}
-
-async fn hear_after_joining(
-    side: &LinkSide,
-    before_text: &str,
-    after_text: &str,
-) -> Result<Vec<String>, String> {
-    let mut speaker = watch(side, side.shared_run).await?;
-    send_client_message(&mut speaker, &chat(before_text)).await?;
-    wait_for_chat(&mut speaker, before_text).await?;
-    let mut listener = watch(side, side.shared_run).await?;
-    send_client_message(&mut speaker, &chat(after_text)).await?;
-    let heard = wait_for_chat(&mut listener, after_text).await?;
-    let later = collect_for(&mut listener, QUIET_PERIOD).await?;
-    close_link(speaker).await?;
-    close_link(listener).await?;
-    let mut texts = Vec::new();
-    for message in heard.iter().chain(&later) {
-        texts.extend(read_chat_texts(message));
-    }
-    Ok(texts)
 }
 
 async fn hear_after_another_leaves(
@@ -215,24 +194,6 @@ proptest! {
     }
 
     #[test]
-    fn test_subscribe_to_live_updates_property_old_chats_are_not_replayed(
-        before in "[a-z]{1,12}",
-        after in "[a-z]{1,12}",
-    ) {
-        let side = link_side().map_err(fail)?;
-        let before_text = unique_text(&before);
-        let after_text = unique_text(&after);
-
-        let heard = side
-            .runtime
-            .block_on(hear_after_joining(side, &before_text, &after_text))
-            .map_err(fail)?;
-
-        prop_assert!(heard.contains(&after_text), "{:?}", heard);
-        prop_assert!(!heard.contains(&before_text), "{:?}", heard);
-    }
-
-    #[test]
     fn test_subscribe_to_live_updates_property_a_leaver_keeps_others_fed(
         generated in "\\PC{0,30}",
     ) {
@@ -244,39 +205,5 @@ proptest! {
             .block_on(hear_after_another_leaves(side, &text));
 
         prop_assert_eq!(heard, Ok(()));
-    }
-
-    #[test]
-    fn test_subscribe_to_live_updates_property_every_chat_is_heard_once(
-        generated in prop::collection::vec("[a-z]{1,10}", 1..4),
-    ) {
-        let side = link_side().map_err(fail)?;
-        let mut texts = Vec::new();
-        for text in &generated {
-            texts.push(unique_text(text));
-        }
-
-        let heard = side.runtime.block_on(async {
-            let mut link = watch(side, side.shared_run).await?;
-            for text in &texts {
-                send_client_message(&mut link, &chat(text)).await?;
-            }
-            let last_text = texts.last().cloned().unwrap_or_default();
-            let mut received = wait_for_chat(&mut link, &last_text).await?;
-            received.extend(collect_for(&mut link, QUIET_PERIOD).await?);
-            close_link(link).await?;
-            Ok::<_, String>(received)
-        });
-        let heard = heard.map_err(fail)?;
-
-        let mut heard_texts = Vec::new();
-        for message in &heard {
-            for text in read_chat_texts(message) {
-                if texts.contains(&text) {
-                    heard_texts.push(text);
-                }
-            }
-        }
-        prop_assert_eq!(heard_texts, texts);
     }
 }

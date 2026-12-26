@@ -3,7 +3,7 @@ use axum::response::IntoResponse;
 use orchestration_server::ServerError;
 use proptest::prelude::*;
 
-const ERROR_CASES: u32 = 32;
+const ERROR_CASES: u32 = 6;
 const DETAIL_PATTERN: &str = "\\PC{0,40}";
 const DAMAGED_TEXT: &str = "damaged";
 

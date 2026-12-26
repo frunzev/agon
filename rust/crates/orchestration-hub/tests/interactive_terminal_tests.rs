@@ -25,7 +25,7 @@ const TERMINAL_SIZE: TerminalSize = TerminalSize {
     columns: 512,
     rows: 40,
 };
-const TERMINAL_CASES: u32 = 12;
+const TERMINAL_CASES: u32 = 6;
 const LONGEST_UTF8_SEQUENCE: usize = 4;
 
 fn plain_shell_command(

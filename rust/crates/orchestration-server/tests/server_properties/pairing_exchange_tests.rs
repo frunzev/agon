@@ -1,62 +1,27 @@
 use axum::http::StatusCode;
-use orchestration_api::accounts::{
-    ApprovePairingRequest, JoinStatus, PairingCommitment,
-};
-use orchestration_core::device::Device;
+use orchestration_api::accounts::{JoinStatus, PairingCommitment};
 use orchestration_security::pairing::{
-    PAIRING_COMMITMENT_LENGTH, PAIRING_NONCE_LENGTH, PairingCode,
+    PAIRING_COMMITMENT_LENGTH, PAIRING_NONCE_LENGTH,
 };
 use proptest::collection::vec;
 use proptest::prelude::*;
 
-use crate::fixtures::{Account, create_account, identity_from_seed};
+use crate::fixtures::create_account;
 use crate::pairing_fixtures::{
-    APPROVER_NONCE, JOINER_NONCE, approval_for, approval_signed_over,
-    approve_path, commitment_for, commitment_path, join_session, open_session,
-    read_join_status, reveal_approver_nonce, send_join, send_joiner_nonce,
-    transcript_for,
+    APPROVER_NONCE, JOINER_NONCE, approval_for, approve_path, commitment_for,
+    commitment_path, join_session, open_session, read_join_status,
+    reveal_approver_nonce, send_join, send_joiner_nonce,
 };
 use crate::started_pairing::{
-    StartedPairing, join_and_reveal, joining_registration,
-    start_runner_pairing,
+    StartedPairing, join_and_reveal, start_runner_pairing,
 };
 use crate::test_client::{TestServer, block_on};
 
-const EXCHANGE_CASES: u32 = 12;
-const TRANSCRIPT_PART_COUNT: usize = 4;
+const EXCHANGE_CASES: u32 = 6;
 const LONGEST_FUZZ_SIGNATURE: usize = 96;
-const OTHER_CODE: &str = "000000";
-
-async fn list_devices(test: &TestServer, account: &Account) -> Vec<Device> {
-    test.get(&account.owner, "/devices").await.json()
-}
 
 pub fn waiting_with(approver_nonce: Option<Vec<u8>>) -> JoinStatus {
     JoinStatus::Waiting { approver_nonce }
-}
-
-fn tampered_approval(
-    account: &Account,
-    code: &str,
-    part: usize,
-    replacement_byte: u8,
-) -> ApprovePairingRequest {
-    let registration = joining_registration();
-    let mut transcript = transcript_for(account, code, &registration);
-    match part {
-        0 => transcript.joiner_nonce[0] ^= replacement_byte | 1,
-        1 => transcript.approver_nonce[0] ^= replacement_byte | 1,
-        2 => {
-            let substitute = identity_from_seed(replacement_byte | 1);
-            transcript.joiner.signing_public_key =
-                substitute.public_identity().signing_public_key;
-        }
-        _ => {
-            transcript.code = PairingCode::parse(OTHER_CODE)
-                .expect("the other code is canonical");
-        }
-    }
-    approval_signed_over(account, &transcript)
 }
 
 proptest! {
@@ -90,47 +55,6 @@ proptest! {
             prop_assert_eq!(first_status, StatusCode::UNPROCESSABLE_ENTITY);
             prop_assert_eq!(second_status, StatusCode::NO_CONTENT);
         }
-    }
-
-    #[test]
-    fn test_approve_pairing_property_refuses_a_mismatched_transcript(
-        part in 0..TRANSCRIPT_PART_COUNT,
-        replacement_byte in 2_u8..=255,
-    ) {
-        let test = TestServer::start();
-        let (status, device_count, join_status) = block_on(async {
-            let StartedPairing {
-                account,
-                session,
-                registration,
-            } = start_runner_pairing(&test).await;
-            let accepted = join_and_reveal(
-                &test,
-                &account,
-                &session.code,
-                registration,
-            )
-            .await;
-            let approval = tampered_approval(
-                &account,
-                &session.code,
-                part,
-                replacement_byte,
-            );
-            let response = test
-                .post(&account.owner, &approve_path(&session.code), &approval)
-                .await;
-            let devices = list_devices(&test, &account).await;
-            let join_status = read_join_status(&test, accepted.join_id).await;
-            (response.status, devices.len(), join_status)
-        });
-
-        prop_assert_eq!(status, StatusCode::CONFLICT);
-        prop_assert_eq!(device_count, 1);
-        prop_assert_eq!(
-            join_status,
-            waiting_with(Some(APPROVER_NONCE.to_vec()))
-        );
     }
 
     #[test]

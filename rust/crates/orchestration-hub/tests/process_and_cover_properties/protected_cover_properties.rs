@@ -21,7 +21,7 @@ use crate::process_and_cover_properties::key_file_covers::{
 use crate::process_and_cover_properties::placeholder_leftovers::write_leftover_files;
 use crate::process_and_cover_properties::target_folders::fail_with;
 
-const COVER_CASES: u32 = 16;
+const COVER_CASES: u32 = 6;
 const EMPTY_FOLDER_NAME: &str = "empty-folder";
 const EMPTY_FILE_NAME: &str = "empty-file";
 

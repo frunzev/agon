@@ -1,31 +1,15 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 
+import '../../../support/fakes.dart';
 import '../../../support/random_inputs.dart';
 import '../../../support/runner_memberships.dart';
-import '../../../support/sample_runners.dart';
 
-const int _largestRunnerCount = 6;
 const int _largestChoiceLength = 5;
-const String _seededRunnerPrefix = 'seeded-runner-';
 const String _unknownDevicePrefix = 'unknown-device-';
 const String _blockedPrefix = 'blocked ';
-
-List<Runner> randomDistinctRunners(Random random) {
-  final List<Runner> runners = <Runner>[];
-  final int count = random.nextInt(_largestRunnerCount);
-
-  for (int i = 0; i < count; i += 1) {
-    runners.add(
-      randomRunnerForDevice(random, DeviceId('$_seededRunnerPrefix$i')),
-    );
-  }
-
-  return runners;
-}
 
 DeviceId randomUnknownDeviceId(Random random) {
   return DeviceId('$_unknownDevicePrefix${randomText(random)}');
@@ -77,17 +61,6 @@ FakeRunnerRepository buildRunnerRepository({
   );
 }
 
-FakeRunnerRepository buildRandomRunnerRepository(Random random) {
-  final List<PlaceOffer>? offers = random.nextBool()
-      ? null
-      : randomPlaceOffers(random);
-  return buildRunnerRepository(
-    runners: randomDistinctRunners(random),
-    offers: offers,
-    problem: randomOfferProblem(random),
-  );
-}
-
 List<String> describeRunners(List<Runner> runners) {
   final List<String> descriptions = <String>[];
 
@@ -110,15 +83,4 @@ String describeRunner(Runner runner) {
     runner.allowedHosts.join(','),
   ];
   return fields.join('|');
-}
-
-Future<Runner> pauseOrResumeRunner(
-  Random random,
-  FakeRunnerRepository repository,
-  DeviceId deviceId,
-) {
-  if (random.nextBool()) {
-    return repository.pauseRunner(deviceId);
-  }
-  return repository.resumeRunner(deviceId);
 }

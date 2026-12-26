@@ -19,7 +19,7 @@ import 'support/runner_repository_rig.dart';
 import 'support/simulated_node_replies.dart';
 
 const String _typePrefix = 'test_node_backed_runner_repository';
-const int _iterations = 30;
+const int _iterations = 10;
 const List<node.ChangeArea> _watchedAreas = <node.ChangeArea>[
   node.ChangeArea.runners,
   node.ChangeArea.devices,

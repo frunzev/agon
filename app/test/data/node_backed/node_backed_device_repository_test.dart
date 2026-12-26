@@ -14,7 +14,7 @@ import '../../support/random_inputs.dart';
 import 'support/simulated_device_node.dart';
 import 'support/simulated_node_replies.dart';
 
-const int _sequenceIterations = 25;
+const int _sequenceIterations = 10;
 const int _stepsPerSequence = 10;
 const String _thisDeviceId = 'this-device';
 

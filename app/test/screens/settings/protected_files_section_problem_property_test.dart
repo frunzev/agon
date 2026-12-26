@@ -1,11 +1,11 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
-import 'package:agent_orchestration/data/rules/protected_patterns.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/rules/protected_patterns.dart';
+import '../../support/fakes.dart';
 import '../../support/random_inputs.dart';
 import '../../support/widget_harness.dart';
 import 'support/protected_files_section_harness.dart';

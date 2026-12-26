@@ -18,7 +18,6 @@ type ReceivedMessages = Arc<Mutex<Vec<ClientMessage>>>;
 pub enum RunnerAnswer {
     Reply(RunnerMessage),
     CloseTheLink,
-    StaySilent,
 }
 
 #[derive(Debug)]
@@ -87,7 +86,6 @@ async fn answer_link(
             let _closed = link.sender.close().await;
             None
         }
-        RunnerAnswer::StaySilent => Some(link),
     }
 }
 

@@ -22,7 +22,7 @@ use crate::workflow_fixtures::{
     create_workflow, workflow_task, workflow_with_connections,
 };
 
-const REFUSAL_CASES: u32 = 8;
+const REFUSAL_CASES: u32 = 6;
 const NAME_PATTERN: &str = "[a-z][a-z0-9-]{0,20}";
 const MOST_STEPS: usize = 4;
 

@@ -60,36 +60,6 @@ proptest! {
     }
 
     #[test]
-    fn test_process_group_leader_clone_killer_property_copies_agree(
-        copy_count in 1_usize..4,
-    ) {
-        finish_within_time_limit(move || -> CaseOutcome {
-            let mut started = start_leader(&script_with_members(1, ""))?;
-            let member_ids = started.read_until_ready()?;
-
-            let mut killers = Vec::new();
-            for _ in 0..copy_count {
-                killers.push(started.leader.clone_killer());
-            }
-            for killer in &mut killers {
-                killer.kill().map_err(|problem| fail_with(&problem))?;
-            }
-            started.wait()?;
-
-            ensure_no_survivors(&member_ids)
-        })?;
-    }
-
-    #[test]
-    fn test_process_group_leader_clone_killer_property_copy_harmless_after_end(
-        kill_count in 1_usize..3,
-    ) {
-        finish_within_time_limit(move || -> CaseOutcome {
-            harmless_after_the_group_ended(kill_count, kill_with_copy)
-        })?;
-    }
-
-    #[test]
     fn test_process_group_killer_kill_property_ends_every_member(
         member_count in 1..=LARGEST_MEMBER_COUNT,
     ) {

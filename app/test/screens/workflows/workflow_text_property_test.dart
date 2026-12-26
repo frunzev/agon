@@ -9,6 +9,7 @@ import 'package:agent_orchestration/data/models/workspace.dart';
 import 'package:agent_orchestration/screens/workflows.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/workflow_agent_lookup.dart';
 import '../../data/fakes/support/task_inputs.dart';
 import '../../support/random_inputs.dart';
 import '../../support/random_scope_catalogs.dart';

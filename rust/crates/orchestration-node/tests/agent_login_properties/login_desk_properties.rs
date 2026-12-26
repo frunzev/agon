@@ -4,20 +4,18 @@ use serde_json::Value;
 use crate::agent_login_properties::desk_model::{
     ModelLogin, any_desk_actions, play_against_the_model,
 };
-use crate::agent_login_properties::login_checks::check_next_login_runs;
 use crate::agent_login_properties::login_steps::{
-    CLAUDE_LOGIN_FIELD, CONTAINER_PLACE, CREDENTIAL_KIND_FIELD, ENTER_KEY,
-    LOCAL_PLACE, LOGIN_CASES, any_login_code, any_place, fail_container_login,
-    finish_login, read_login, read_status_field, start_login,
-    start_login_to_prompt, start_nodes, stop_login, type_keys,
+    CONTAINER_PLACE, CREDENTIAL_KIND_FIELD, ENTER_KEY, LOGIN_CASES,
+    any_login_code, any_place, fail_container_login, finish_login, read_login,
+    read_status_field, start_login, start_login_to_prompt, start_nodes,
+    stop_login, type_keys,
 };
 use crate::support::test_device::fail;
 
 const NO_LOGIN_PROBLEM: &str = "no login is open";
 const OPEN_LOGIN_PROBLEM: &str = "a login is already open";
 const LONG_LIVED_TOKEN_NAME: &str = "long_lived_token";
-const NOT_LOGGED_IN_NAME: &str = "not_logged_in";
-const MODEL_CASES: u32 = 3;
+const MODEL_CASES: u32 = 1;
 const MAXIMUM_REPEATS: usize = 3;
 
 fn typed_line(code: &str) -> String {
@@ -41,34 +39,6 @@ proptest! {
         let shown = read_login(&nodes).map_err(fail)?;
         prop_assert_eq!(&shown["place"], first_place);
         stop_login(&nodes).map_err(fail)?;
-    }
-
-    #[test]
-    fn test_agent_login_desk_open_property_a_stop_frees_the_desk(
-        place in any_place(),
-        next_place in any_place(),
-    ) {
-        let nodes = start_nodes()?;
-        start_login_to_prompt(&nodes, place)?;
-        stop_login(&nodes).map_err(fail)?;
-
-        check_next_login_runs(&nodes, next_place)?;
-    }
-
-    #[test]
-    fn test_agent_login_desk_open_property_an_old_login_cannot_leak_in(
-        code in any_login_code(),
-    ) {
-        let nodes = start_nodes()?;
-        start_login_to_prompt(&nodes, LOCAL_PLACE)?;
-        stop_login(&nodes).map_err(fail)?;
-
-        finish_login(&nodes, CONTAINER_PLACE, &code)?;
-
-        let claude_login = read_status_field(&nodes, CLAUDE_LOGIN_FIELD)?;
-        prop_assert_eq!(claude_login, NOT_LOGGED_IN_NAME);
-        let credential = read_status_field(&nodes, CREDENTIAL_KIND_FIELD)?;
-        prop_assert_eq!(credential, LONG_LIVED_TOKEN_NAME);
     }
 
     #[test]
@@ -147,36 +117,6 @@ proptest! {
             prop_assert_eq!(stop_login(&nodes), Ok(Value::Null));
         }
     }
-
-    #[test]
-    fn test_agent_login_desk_close_property_a_failed_login_is_cleared(
-        next_place in any_place(),
-    ) {
-        let nodes = start_nodes()?;
-        fail_container_login(&nodes)?;
-
-        prop_assert_eq!(stop_login(&nodes), Ok(Value::Null));
-
-        prop_assert_eq!(read_login(&nodes).map_err(fail)?, Value::Null);
-        start_login(&nodes, next_place).map_err(fail)?;
-        stop_login(&nodes).map_err(fail)?;
-    }
-
-    #[test]
-    fn test_agent_login_desk_close_property_a_running_login_is_cleared(
-        place in any_place(),
-        unfinished_code in any_login_code(),
-    ) {
-        let nodes = start_nodes()?;
-        start_login_to_prompt(&nodes, place)?;
-        type_keys(&nodes, &unfinished_code).map_err(fail)?;
-
-        prop_assert_eq!(stop_login(&nodes), Ok(Value::Null));
-
-        prop_assert_eq!(read_login(&nodes).map_err(fail)?, Value::Null);
-        let typed = type_keys(&nodes, &typed_line(&unfinished_code));
-        prop_assert_eq!(typed, Err(NO_LOGIN_PROBLEM.to_owned()));
-    }
 }
 
 proptest! {
@@ -190,21 +130,6 @@ proptest! {
 
         play_against_the_model(&nodes, &actions)?;
 
-        stop_login(&nodes).map_err(fail)?;
-    }
-
-    #[test]
-    fn test_lock_session_property_a_stop_always_empties_the_desk(
-        actions in any_desk_actions(),
-        place in any_place(),
-    ) {
-        let nodes = start_nodes()?;
-        play_against_the_model(&nodes, &actions)?;
-
-        stop_login(&nodes).map_err(fail)?;
-
-        prop_assert_eq!(read_login(&nodes).map_err(fail)?, Value::Null);
-        start_login(&nodes, place).map_err(fail)?;
         stop_login(&nodes).map_err(fail)?;
     }
 

@@ -12,7 +12,7 @@ use crate::agent_streams::codex_lines::{command_item, started_line};
 const SHELLS: [&str; 5] = ["bash", "/bin/bash", "/bin/zsh", "sh", "zsh"];
 const OTHER_PROGRAMS: [&str; 5] =
     ["python", "/opt/fish", "bashful", "bash -x", "node"];
-const SHELL_CASES: u32 = 64;
+const SHELL_CASES: u32 = 6;
 const SCRIPT_PATTERN: &str =
     concat!("[!-~é中😀]|", "[!-~é中😀][ -~é中😀]{0,40}[!-~é中😀]");
 const PLAIN_WORD_PATTERN: &str = "[a-z0-9./=-]{1,10}";

@@ -1,12 +1,12 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/data/clock.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/workspace.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
-import 'package:agent_orchestration/data/rules/default_protected_patterns.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/rules/default_protected_patterns.dart';
+import '../../support/fixed_clock.dart';
 import '../../support/memory_workspace_choice_store.dart';
 import '../../support/random_inputs.dart';
 import '../fakes/support/missing_workspace_refusals.dart';

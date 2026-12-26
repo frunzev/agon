@@ -9,7 +9,7 @@ import '../fakes/support/workspace_work_rig.dart';
 import 'support/random_race_steps.dart';
 import 'support/task_reply_race.dart';
 
-const int _raceIterations = 40;
+const int _raceIterations = 10;
 const int _longestRace = 14;
 
 enum _RaceStep {

@@ -1,12 +1,12 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/data/gallery/gallery_agent_catalog.dart';
 import 'package:agent_orchestration/data/models/agent_catalog.dart';
 import 'package:agent_orchestration/data/models/agent_choice.dart';
 import 'package:agent_orchestration/data/models/agent_kind.dart';
 import 'package:agent_orchestration/presentation/agent_choice_text.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/gallery/gallery_agent_catalog.dart';
 import '../support/random_inputs.dart';
 
 void main() {

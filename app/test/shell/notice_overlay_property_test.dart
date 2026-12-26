@@ -1,6 +1,5 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_notice.dart';
 import 'package:agent_orchestration/shell/app_notice_card.dart';
@@ -11,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../screens/support/refused_action_properties.dart';
 import '../support/app_harness.dart';
+import '../support/fakes.dart';
 import '../support/random_inputs.dart';
 
 const List<AppSection> _sectionsWithNotices = <AppSection>[

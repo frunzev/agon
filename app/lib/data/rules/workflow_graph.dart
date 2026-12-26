@@ -105,7 +105,3 @@ bool reachesForward(
 
   return false;
 }
-
-bool pointsBack(Workflow workflow, AgentConnection connection) {
-  return reachesForward(workflow, from: connection.to, to: connection.from);
-}

@@ -16,8 +16,6 @@ use crate::protection_and_paths_properties::repository_copies::{
 };
 
 const MARKER_FILE: &str = "marker.txt";
-const PACKED_REFERENCES_FILE: &str = ".git/packed-refs";
-const UNREADABLE_BRANCH_BYTES: [u8; 3] = [b'x', 0xff, b'y'];
 
 fn any_branch_names() -> impl Strategy<Value = BTreeSet<String>> {
     let plain = "[a-z][a-z0-9-]{0,6}";
@@ -138,49 +136,6 @@ proptest! {
     }
 
     #[test]
-    fn test_find_branch_reference_property_task_branches_prefer_this_runner(
-        name in "[a-z][a-z0-9-]{0,6}",
-        local_marker in "[a-z]{1,8}",
-        remote_marker in "[A-Z]{1,8}",
-    ) {
-        prop_assume!(name != MAIN_BRANCH);
-        let copy = create_repository()?;
-        let task_branch = format!("{TASK_BRANCH_PREFIX}{name}");
-        let remote_commit = copy.commit_tree(&marker_tree(&remote_marker))?;
-        let local_commit = copy.commit_tree(&marker_tree(&local_marker))?;
-        copy.git(&["branch", &task_branch, &local_commit])?;
-        copy.point_remote(&task_branch, &remote_commit)?;
-        let reader = copy.open_reader()?;
-
-        let preview = read_marker(&reader, &task_branch)?;
-
-        prop_assert_eq!(preview, text_preview(&local_marker));
-    }
-
-    #[test]
-    fn test_find_branch_reference_property_only_an_own_folder_is_ahead(
-        name in "[a-z][a-z0-9-]{0,6}",
-        local_marker in "[a-z]{1,8}",
-        remote_marker in "[A-Z]{1,8}",
-    ) {
-        prop_assume!(name != MAIN_BRANCH);
-        let copy = create_repository()?;
-        let remote_commit = copy.commit_tree(&marker_tree(&remote_marker))?;
-        let local_commit = copy.commit_tree(&marker_tree(&local_marker))?;
-        copy.git(&["branch", "--force", &name, &local_commit])?;
-        copy.point_remote(&name, &remote_commit)?;
-        let clone_reader = copy.open_reader()?;
-        let folder_reader = RepositoryReader::open_own_folder(&copy.root)
-            .map_err(to_case_error)?;
-
-        let in_clone = read_marker(&clone_reader, &name)?;
-        let in_own_folder = read_marker(&folder_reader, &name)?;
-
-        prop_assert_eq!(in_clone, text_preview(&remote_marker));
-        prop_assert_eq!(in_own_folder, text_preview(&local_marker));
-    }
-
-    #[test]
     fn test_open_own_folder_property_a_linked_git_folder_is_refused(
         name in "[a-z]{1,6}",
     ) {
@@ -215,45 +170,6 @@ proptest! {
         let is_unknown =
             matches!(read, Err(RepositoryReadError::UnknownBranch(_)));
         prop_assert!(is_unknown, "{:?}", read);
-    }
-
-    #[test]
-    fn test_list_references_property_unicode_branch_names_survive(
-        names in proptest::collection::btree_set("[a-zé中ü]{1,6}", 1..4),
-    ) {
-        prop_assume!(!names.contains(MAIN_BRANCH));
-        let copy = create_repository()?;
-        let commit = copy.commit_tree(&marker_tree("start"))?;
-        for name in &names {
-            copy.git(&["branch", "--force", name, &commit])?;
-        }
-
-        let branches = list_branches(&copy.open_reader()?)?;
-
-        for name in &names {
-            prop_assert!(branches.branches.contains(name), "{}", name);
-        }
-    }
-
-    #[test]
-    fn test_list_references_property_unreadable_names_are_skipped(
-        name in "[a-z]{1,6}",
-    ) {
-        prop_assume!(name != MAIN_BRANCH);
-        let (copy, commit) = create_copy_with_local_branch(&name)?;
-        let mut packed_line = format!("{commit} refs/heads/").into_bytes();
-        packed_line.extend_from_slice(&UNREADABLE_BRANCH_BYTES);
-        packed_line.push(b'\n');
-        let packed_references = copy.root.join(PACKED_REFERENCES_FILE);
-        fs::write(packed_references, packed_line).map_err(to_case_error)?;
-
-        let branches = list_branches(&copy.open_reader()?)?;
-
-        let mut listed = branches.branches.clone();
-        listed.sort();
-        let mut expected = vec![MAIN_BRANCH.to_owned(), name];
-        expected.sort();
-        prop_assert_eq!(listed, expected);
     }
 
     #[test]

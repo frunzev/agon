@@ -228,7 +228,7 @@ mod denied_terminal_resizing {
     use crate::shell_support::shell_command;
     use crate::{TestResult, start_terminal};
 
-    const RESIZE_CASES: u32 = 8;
+    const RESIZE_CASES: u32 = 6;
     const DENY_TERMINAL_RESIZING: &str = "(version 1)(allow default)\
         (deny file-ioctl (ioctl-command TIOCSWINSZ))";
 

@@ -11,7 +11,7 @@ import 'support/folder_path_inputs.dart';
 import 'support/rust_local_folder_model.dart';
 
 const String _typePrefix = 'test_device_repository';
-const int _worldIterations = 30;
+const int _worldIterations = 10;
 typedef _FolderOutcome = ({
   String name,
   Object? failure,

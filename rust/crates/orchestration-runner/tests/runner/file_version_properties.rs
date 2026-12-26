@@ -79,6 +79,18 @@ proptest! {
     }
 
     #[test]
+    fn test_keep_hunks_property_an_empty_new_file_has_an_empty_patch(
+        file_name in "[a-z]{1,8}\\.txt",
+    ) {
+        let diffs_of_calls =
+            write_new_file(&file_name, "").map_err(to_case_error)?;
+
+        let diffs = &diffs_of_calls[FIRST_CALL];
+        prop_assert_eq!(diffs.len(), 1);
+        prop_assert!(diffs[0].patch.is_empty());
+    }
+
+    #[test]
     fn test_attach_file_diffs_property_a_failed_comparison_is_made_up_later(
         file_name in "[a-z]{1,8}\\.txt",
     ) {

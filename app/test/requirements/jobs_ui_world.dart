@@ -2,12 +2,12 @@ import 'package:agent_orchestration/agon/agon_note.dart';
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
 import 'package:agent_orchestration/bridge/codecs/schedule_values.dart';
 import 'package:agent_orchestration/bridge/codecs/task_values.dart';
-import 'package:agent_orchestration/data/clock.dart';
-import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/fixed_clock.dart';
 import '../support/app_harness.dart';
+import '../support/gallery/gallery_moments.dart';
 import '../support/list_harness.dart';
 import 'live_task_world.dart';
 import 'main_agent_ui_world.dart';

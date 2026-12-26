@@ -1,21 +1,19 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/data/clock.dart';
-import 'package:agent_orchestration/data/fakes.dart';
-import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/library.dart';
-import 'package:agent_orchestration/data/models/scope.dart';
 import 'package:agent_orchestration/data/models/skill_change.dart';
 import 'package:agent_orchestration/data/repository/workspace_repository.dart';
 import 'package:agent_orchestration/data/rules/naming.dart';
 
-import '../../../support/fake_task_work_links.dart';
+import '../../../support/rules/everywhere_scope.dart';
+import '../../../support/fixed_clock.dart';
+import '../../../support/fakes.dart';
+import '../../../support/gallery/gallery_moments.dart';
 import '../../../support/random_inputs.dart';
 import '../../../support/random_repository_addresses.dart';
 
 const String seededSkillIdPrefix = 'seeded-skill-';
-const String createdSkillIdPrefix = 'created-skill-';
 const int _largestSeededSkillCount = 5;
 const int _largestHistoryLength = 4;
 const String _nameCharacters = 'abcdefghijklmnopqrstuvwxyz0123456789-';
@@ -54,7 +52,7 @@ SkillDraft randomSkillDraftNamed(Random random, String name) {
     name: name,
     summary: randomText(random),
     instructions: randomText(random),
-    scope: const Scope.everywhere(),
+    scope: everywhereScope,
     usage: pickOne(random, SkillUsage.values),
     improvement: pickOne(random, SkillImprovement.values),
   );
@@ -76,7 +74,6 @@ List<SkillChange> randomSkillHistory(Random random) {
       SkillChange(
         origin: randomSkillChangeOrigin(random),
         savedAt: randomUtcMoment(random),
-        replacedInstructions: 'Version $i ${randomText(random)}',
       ),
   ];
 }
@@ -87,7 +84,7 @@ Skill randomSeededSkill(Random random, int index) {
     name: 'seeded-$index',
     summary: randomText(random),
     instructions: randomText(random),
-    scope: const Scope.everywhere(),
+    scope: everywhereScope,
     usage: pickOne(random, SkillUsage.values),
     source: pickOne(random, SkillSource.values),
     improvement: pickOne(random, SkillImprovement.values),
@@ -114,10 +111,6 @@ FakeSkillRepository buildSkillRepositoryIn(
   );
 }
 
-FakeSkillRepository buildSkillRepository(List<Skill> skills) {
-  return buildSkillRepositoryIn(skills, buildAcmeWorkspaceRepository());
-}
-
 String describeSkill(Skill skill) {
   final List<String> fields = <String>[
     skill.id.value,
@@ -130,21 +123,4 @@ String describeSkill(Skill skill) {
     '${skill.history.length}',
   ];
   return fields.join('|');
-}
-
-List<String> describeSkills(List<Skill> skills) {
-  final List<String> descriptions = <String>[];
-  for (final Skill skill in skills) {
-    descriptions.add(describeSkill(skill));
-  }
-  return descriptions;
-}
-
-bool isSkillNameListed(List<Skill> skills, String name) {
-  for (final Skill skill in skills) {
-    if (skill.name == name) {
-      return true;
-    }
-  }
-  return false;
 }

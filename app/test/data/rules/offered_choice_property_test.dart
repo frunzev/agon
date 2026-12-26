@@ -1,6 +1,5 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/data/gallery/gallery_agent_catalog.dart';
 import 'package:agent_orchestration/data/models/agent_catalog.dart';
 import 'package:agent_orchestration/data/models/agent_choice.dart';
 import 'package:agent_orchestration/data/models/agent_kind.dart';
@@ -10,6 +9,7 @@ import 'package:agent_orchestration/data/rules/offered_choice.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../bridge/support/random_agent_choice_json.dart';
+import '../../support/gallery/gallery_agent_catalog.dart';
 import '../../support/random_inputs.dart';
 import '../../support/random_runner_agents.dart';
 

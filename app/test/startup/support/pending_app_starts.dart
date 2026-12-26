@@ -1,10 +1,11 @@
 import 'dart:async';
 
-import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/startup/node_app_start.dart';
 import 'package:agent_orchestration/startup/node_startup.dart';
+
+import '../../support/fakes.dart';
 
 final class PendingAppStarts {
   final List<Completer<StartedApp>> appStarts = <Completer<StartedApp>>[];

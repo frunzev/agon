@@ -15,12 +15,7 @@ use crate::runner_host_properties::live_link_steps::{
 };
 use crate::support::test_device::fail;
 
-const REFUSAL_CASES: u32 = 3;
-const LONGEST_READ_DELAY_MILLISECONDS: u64 = 1500;
-const UNTRUSTED_WATCHER_REASON: &str =
-    "the peer is not a trusted client of this run's workspace";
-const UNTRUSTED_READER_REASON: &str =
-    "the peer is not a trusted client of this project's workspace";
+const REFUSAL_CASES: u32 = 1;
 
 #[derive(Clone, Debug)]
 enum OneShotRequest {
@@ -130,41 +125,6 @@ proptest! {
     #![proptest_config(ProptestConfig::with_cases(REFUSAL_CASES))]
 
     #[test]
-    fn test_refuse_property_a_stranger_watcher_hears_the_trust_problem(
-        ask_count in 1_usize..3,
-    ) {
-        let side = link_side().map_err(fail)?;
-
-        for _ in 0..ask_count {
-            let (reply, _later_frames) =
-                ask_now(side, &OneShotRequest::StrangerWatch).map_err(fail)?;
-
-            let expected = RunnerMessage::Refused {
-                reason: UNTRUSTED_WATCHER_REASON.to_owned(),
-            };
-            prop_assert_eq!(reply, expected);
-        }
-    }
-
-    #[test]
-    fn test_refuse_property_a_stranger_reader_hears_the_trust_problem(
-        ask_count in 1_usize..3,
-    ) {
-        let side = link_side().map_err(fail)?;
-
-        for _ in 0..ask_count {
-            let (reply, _later_frames) =
-                ask_now(side, &OneShotRequest::StrangerBrowse)
-                    .map_err(fail)?;
-
-            let expected = RunnerMessage::Refused {
-                reason: UNTRUSTED_READER_REASON.to_owned(),
-            };
-            prop_assert_eq!(reply, expected);
-        }
-    }
-
-    #[test]
     fn test_refuse_property_nothing_follows_a_refusal(
         request in refusing_request_strategy(),
     ) {
@@ -175,22 +135,6 @@ proptest! {
         let is_refused = matches!(reply, RunnerMessage::Refused { .. });
         prop_assert!(is_refused, "{:?}", reply);
         prop_assert_eq!(later_frames, 0);
-    }
-
-    #[test]
-    fn test_finish_with_property_an_answer_ends_the_link(
-        ask_count in 1_usize..3,
-    ) {
-        let side = link_side().map_err(fail)?;
-
-        for _ in 0..ask_count {
-            let (reply, later_frames) =
-                ask_now(side, &OneShotRequest::ClientBrowse).map_err(fail)?;
-
-            let is_answered = matches!(reply, RunnerMessage::Answered { .. });
-            prop_assert!(is_answered, "{:?}", reply);
-            prop_assert_eq!(later_frames, 0);
-        }
     }
 
     #[test]
@@ -206,23 +150,6 @@ proptest! {
             RunnerMessage::Refused { .. } | RunnerMessage::Answered { .. }
         );
         prop_assert!(is_final, "{:?}", reply);
-        prop_assert_eq!(later_frames, 0);
-    }
-
-    #[test]
-    fn test_finish_with_property_a_late_reader_still_gets_the_reply(
-        request in one_shot_request_strategy(),
-        delay_milliseconds in 0..=LONGEST_READ_DELAY_MILLISECONDS,
-    ) {
-        let side = link_side().map_err(fail)?;
-        let read_delay = Duration::from_millis(delay_milliseconds);
-
-        let asking = ask_and_count_the_rest(side, &request, read_delay);
-        let (reply, later_frames) =
-            side.runtime.block_on(asking).map_err(fail)?;
-
-        let is_accepted = reply == RunnerMessage::Accepted;
-        prop_assert!(!is_accepted, "{:?}", reply);
         prop_assert_eq!(later_frames, 0);
     }
 

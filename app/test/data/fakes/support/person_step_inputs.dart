@@ -1,25 +1,14 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/person_step.dart';
 
 import '../../../support/random_branching_workflows.dart';
 import '../../../support/random_inputs.dart';
 import '../../../support/rule_title_white_space_table.dart';
-import 'notification_counter.dart';
-import 'person_step_runs.dart';
 
-const int _largestStepCount = 6;
 const int _largestRunCount = 3;
-const int _runSeed = 66011;
 const List<String> rustApprovalWords = <String>['approve', 'approved'];
-
-typedef CountedPersonSteps = ({
-  FakePersonStepRepository repository,
-  NotificationCounter notifications,
-  List<OpenPersonStep> seeded,
-});
 
 List<String> randomStepChoices(Random random) {
   final List<String> choices = List<String>.of(sampleOutcomes);
@@ -31,33 +20,10 @@ OpenPersonStep randomOpenStep(Random random, int index) {
   final int runNumber = random.nextInt(_largestRunCount);
   return OpenPersonStep(
     runId: RunId('run-$runNumber'),
-    taskId: TaskId('task-$runNumber'),
     stepName: 'step-$index',
     question: randomWordPhrase(random),
     choices: randomStepChoices(random),
     askedAt: random.nextBool() ? null : randomUtcMoment(random),
-  );
-}
-
-List<OpenPersonStep> randomOpenSteps(Random random) {
-  final int count = random.nextInt(_largestStepCount);
-  return <OpenPersonStep>[
-    for (int index = 0; index < count; index += 1)
-      randomOpenStep(random, index),
-  ];
-}
-
-CountedPersonSteps buildCountedPersonSteps(List<OpenPersonStep> seeded) {
-  final FakePersonStepRepository repository = FakePersonStepRepository(
-    openSteps: seeded,
-    taskRepository: buildRunsAskingSteps(Random(_runSeed), seeded),
-  );
-  final NotificationCounter notifications = NotificationCounter();
-  repository.addListener(notifications.record);
-  return (
-    repository: repository,
-    notifications: notifications,
-    seeded: seeded,
   );
 }
 

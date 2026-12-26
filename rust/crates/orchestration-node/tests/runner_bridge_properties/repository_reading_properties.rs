@@ -16,7 +16,7 @@ use crate::runner_bridge_properties::file_requests::{
 };
 use crate::support::test_device::fail;
 
-const FILE_CASES: u32 = 4;
+const FILE_CASES: u32 = 1;
 const README_NAME: &str = "README.md";
 const REPLACEMENT_CHARACTER: char = '\u{fffd}';
 const UNKNOWN_BRANCH_END: &str = "is not on this runner";

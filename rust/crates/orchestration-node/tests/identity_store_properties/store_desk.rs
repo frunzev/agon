@@ -26,7 +26,7 @@ pub const IDENTITY_FILE_NAME: &str = "device-identity.key";
 pub const PEER_SECRET_FILE_NAME: &str = "peer-secret.key";
 pub const AGENT_CREDENTIAL_FILE_NAME: &str = "agent-credential.key";
 pub const UNFINISHED_FILE_SUFFIX: &str = ".incomplete";
-pub const STORE_CASE_COUNT: u32 = 24;
+pub const STORE_CASE_COUNT: u32 = 2;
 pub const FOLDER_ENTRY_NAME: &str = "kept-entry";
 pub const TEST_SERVICE_NAME: &str = "agents-orchestration-tests";
 

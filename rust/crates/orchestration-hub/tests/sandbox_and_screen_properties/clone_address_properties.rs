@@ -4,29 +4,20 @@ use std::path::Path;
 use orchestration_hub::cached_clones::{
     cached_clone_folder, encode_clone_folder_name, record_clone_address,
 };
-use orchestration_hub::clone_locks::CloneLocks;
-use orchestration_hub::worktree_plan::WorktreeLifetime;
-use orchestration_hub::worktrees::create_worktrees;
 use proptest::collection::btree_set;
 use proptest::prelude::*;
 
-use crate::git_support::{RunnerFolders, create_origin, plan_for};
 use crate::process_and_cover_properties::clone_name_support::{
     any_address, any_long_address,
 };
-use crate::process_and_cover_properties::target_folders::{
-    create_target_folder, fail_with,
-};
+use crate::process_and_cover_properties::target_folders::create_target_folder;
 use crate::sandbox_and_screen_properties::recorded_clones::{
     is_shortened, list_or_fail, make_clone, record,
 };
 
 const SHORT_ADDRESS_PATTERN: &str =
     "[a-z0-9-]{1,8}\\.[a-z]{2,3}/[a-z]{1,8}/[a-z]{1,8}";
-const LONG_REPOSITORY_NAME_PATTERN: &str = "[A-Z_]{90,100}";
-const LISTING_CASES: u32 = 32;
-const GIT_CASES: u32 = 3;
-const ORIGIN_OWNER: &str = "local.test/acme";
+const LISTING_CASES: u32 = 6;
 
 fn make_recorded_clone(
     cache_root: &Path,
@@ -132,40 +123,5 @@ proptest! {
 
         prop_assert!(recorded.is_err());
         prop_assert_eq!(list_or_fail(cache.path())?, Vec::<String>::new());
-    }
-}
-
-fn runner_folders() -> Result<RunnerFolders, TestCaseError> {
-    let temporary = create_target_folder()?;
-    Ok(RunnerFolders {
-        cache_root: temporary.path().join("cache"),
-        worktrees_root: temporary.path().join("worktrees"),
-        temporary,
-    })
-}
-
-proptest! {
-    #![proptest_config(ProptestConfig::with_cases(GIT_CASES))]
-
-    #[test]
-    fn test_list_cached_repositories_property_new_long_clones_are_listed(
-        repository_name in LONG_REPOSITORY_NAME_PATTERN,
-        task_number in 1_u128..1000,
-    ) {
-        let folders = runner_folders()?;
-        let origin = create_origin(&folders, &repository_name)
-            .map_err(|problem| fail_with(&problem))?;
-        let task_id = crate::git_support::numbered_task_id(task_number)
-            .map_err(|problem| fail_with(&problem))?;
-        let lifetime = WorktreeLifetime::PerTask;
-        let plan = plan_for(&folders, task_id, "long", lifetime, &[origin])
-            .map_err(|problem| fail_with(&problem))?;
-
-        create_worktrees(&plan, &CloneLocks::default())
-            .map_err(|problem| fail_with(&problem))?;
-
-        let address = format!("{ORIGIN_OWNER}/{repository_name}");
-        prop_assert!(is_shortened(&address));
-        prop_assert_eq!(list_or_fail(&folders.cache_root)?, vec![address]);
     }
 }

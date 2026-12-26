@@ -1,4 +1,3 @@
-use std::collections::BTreeMap;
 use std::fs;
 
 use orchestration_hub::repository_reading::RepositoryReadError;
@@ -7,7 +6,7 @@ use proptest::prelude::*;
 use crate::protection_and_paths_properties::hook_running::to_case_error;
 use crate::protection_and_paths_properties::repository_copies::{
     CaseResult, FileTree, MAIN_BRANCH, REPOSITORY_CASES, RepositoryCopy,
-    create_repository, list_main_folder,
+    create_repository,
 };
 
 const OBJECTS_FOLDER: &str = ".git/objects";
@@ -115,36 +114,5 @@ proptest! {
         let is_git_failure =
             matches!(problem, RepositoryReadError::GitFailed { .. });
         prop_assert!(is_git_failure, "{problem:?} {object}");
-    }
-
-    #[test]
-    fn test_parse_tree_record_property_healthy_folders_still_list(
-        name in any_name(),
-        content in any_content(),
-        other_names in proptest::collection::btree_set(any_name(), 1..4),
-    ) {
-        let healthy: FileTree = other_names
-            .iter()
-            .map(|other| (format!("docs/{other}"), b"fine".to_vec()))
-            .collect();
-        let (copy, _object) =
-            commit_with_missing_blob("src", &name, &content, &healthy)?;
-        let reader = copy.open_reader()?;
-
-        let entries = list_main_folder(&reader, "docs")?;
-        let root = list_main_folder(&reader, "")?;
-
-        let listed: Vec<String> =
-            entries.into_iter().map(|entry| entry.name).collect();
-        let expected: Vec<String> = other_names.into_iter().collect();
-        prop_assert_eq!(listed.len(), expected.len());
-        let mut sorted_listed = listed.clone();
-        sorted_listed.sort();
-        prop_assert_eq!(sorted_listed, expected);
-        let root_names: BTreeMap<String, bool> = root
-            .into_iter()
-            .map(|entry| (entry.name, entry.size.is_none()))
-            .collect();
-        prop_assert_eq!(root_names.get("src"), Some(&true));
     }
 }

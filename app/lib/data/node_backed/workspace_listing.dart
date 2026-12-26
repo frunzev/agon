@@ -1,7 +1,7 @@
-import 'package:agent_orchestration/data/fakes/record_lists.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/scope.dart';
 import 'package:agent_orchestration/data/node_backed/identifier_order.dart';
+import 'package:agent_orchestration/data/rules/record_lists.dart';
 import 'package:agent_orchestration/data/rules/scope_rules.dart';
 
 List<T> placeInWorkspaceListing<T>(

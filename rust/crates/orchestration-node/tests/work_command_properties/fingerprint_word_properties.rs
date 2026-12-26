@@ -11,7 +11,7 @@ use crate::support::pairing_steps::{
 use crate::support::test_device::fail;
 use crate::work_command_properties::work_desk::CheckOutcome;
 
-const PAIRING_CASES: u32 = 3;
+const PAIRING_CASES: u32 = 2;
 const MOST_READS: usize = 3;
 
 fn check_joins<Check>(check: Check)

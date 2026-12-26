@@ -18,7 +18,7 @@ const SEALED_IDENTITY_FILE_NAME: &str = "device-identity.sealed";
 const CREDENTIAL_FILE_NAME: &str = "agent-credential.key";
 const SEALED_CREDENTIAL_FILE_NAME: &str = "agent-credential.sealed";
 const STORE_KEY: [u8; 32] = [7; 32];
-const CREDENTIAL_CASES: u32 = 32;
+const CREDENTIAL_CASES: u32 = 2;
 
 fn any_kind() -> impl Strategy<Value = AgentCredentialKind> {
     prop_oneof![

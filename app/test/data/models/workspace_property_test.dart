@@ -49,10 +49,6 @@ ModelFieldValues _readWorkspaceFields(Workspace workspace) {
   ];
 }
 
-Workspace _randomWorkspace(Random random) {
-  return _buildWorkspace(_randomWorkspaceFields(random));
-}
-
 Workspace _buildWorkspaceWithProtectedFiles(
   Random random,
   List<String> protectedFiles,
@@ -88,19 +84,6 @@ void main() {
       buildElement: randomHostileText,
       construct: _buildWorkspaceWithProtectedFiles,
       readList: _readProtectedFiles,
-    ),
-  );
-
-  testModelCopyProperties(
-    ModelCopy<Workspace, ApprovalPolicy>(
-      testNamePrefix: 'test_workspace_with_approval_policy_property',
-      seed: 704221,
-      randomModel: _randomWorkspace,
-      randomChange: (Random random) => pickOne(random, ApprovalPolicy.values),
-      applyChange: (Workspace workspace, ApprovalPolicy policy) =>
-          workspace.withApprovalPolicy(policy),
-      readChangedField: (Workspace workspace) => workspace.approvalPolicy,
-      readOtherFields: _readWorkspaceFieldsBesidesPolicy,
     ),
   );
 

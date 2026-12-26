@@ -1,6 +1,5 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/person_step.dart';
 import 'package:agent_orchestration/data/models/run.dart';
@@ -13,6 +12,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/chat_composer_harness.dart';
+import '../../support/gallery/gallery_moments.dart';
 import '../../support/person_step_dependencies.dart';
 import '../../support/random_branching_workflows.dart';
 import '../../support/random_inputs.dart';
@@ -28,7 +28,6 @@ OpenPersonStep _askAbout(Random random, Run run, RunStep step, int index) {
   );
   return OpenPersonStep(
     runId: run.id,
-    taskId: run.taskId,
     stepName: step.name,
     question: 'Question $index: ${randomWordPhrase(random)}?',
     choices: <String>[

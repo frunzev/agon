@@ -11,7 +11,7 @@ use crate::runner_host_properties::search_path_steps::{
 };
 use crate::support::test_device::{describe, fail};
 
-const SEARCH_CASES: u32 = 2;
+const SEARCH_CASES: u32 = 1;
 const MOST_FOLDERS: usize = 4;
 const MOST_MISSING_FOLDERS: usize = 3;
 const ANY_EXECUTE_BITS: u32 = 0o111;

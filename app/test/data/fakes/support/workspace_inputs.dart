@@ -1,16 +1,15 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/data/clock.dart';
-import 'package:agent_orchestration/data/fakes.dart';
-import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
-import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
-import 'package:agent_orchestration/data/gallery/gallery_workspaces.dart';
 import 'package:agent_orchestration/data/models/app_server_group.dart';
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/workspace.dart';
-import 'package:flutter_test/flutter_test.dart';
 
+import '../../../support/fixed_clock.dart';
+import '../../../support/fakes.dart';
+import '../../../support/gallery/gallery_identifiers.dart';
+import '../../../support/gallery/gallery_moments.dart';
+import '../../../support/gallery/gallery_workspaces.dart';
 import '../../../support/random_inputs.dart';
 
 const DeviceId thisWorkspaceDeviceId = GalleryDeviceIds.airLaptop;
@@ -142,84 +141,6 @@ AppServerGroup randomAppServerGroup(Random random) {
   }
   return AppServerGroup(
     members: members,
-    thisDeviceStanding: standing,
     canKeepBackup: random.nextInt(4) != 0,
-  );
-}
-
-bool hasActiveServer(AppServerGroup group) {
-  return group.members.any(
-    (AppServerMember member) => member.standing == ServerStanding.active,
-  );
-}
-
-List<String> describeServerMembers(AppServerGroup group) {
-  return <String>[
-    for (final AppServerMember member in group.members)
-      '${member.deviceId.value} ${member.standing.name}',
-  ];
-}
-
-void expectOtherWorkspacesUntouched(
-  FakeWorkspaceRepository repository,
-  List<Workspace> before,
-  Workspace changed,
-) {
-  final List<Workspace> after = repository.listWorkspaces();
-  expect(after, hasLength(before.length));
-  for (int index = 0; index < before.length; index += 1) {
-    final Workspace expected = before[index].id == changed.id
-        ? changed
-        : before[index];
-    expect(after[index], same(expected));
-  }
-}
-
-const String notClientBackupProblem =
-    'only a client device can keep a backup of the app server';
-const String alreadyKeepingServerProblem =
-    'this device already keeps the app server';
-const String noActiveServerProblem = 'the app server keeps no backups';
-const String activeServerProblem = 'this device is the active app server';
-const String notKeepingServerProblem = 'this device keeps no app server';
-
-FakeWorkspaceRepository buildGroupWorkspaceRepository(AppServerGroup group) {
-  return buildWorkspaceRepository(
-    workspaces: galleryWorkspaces,
-    currentWorkspaceId: galleryWorkspaces.first.id,
-    appServerGroup: group,
-  );
-}
-
-String? predictStartBackupProblem(AppServerGroup group) {
-  if (!group.canKeepBackup) {
-    return notClientBackupProblem;
-  }
-  if (group.thisDeviceStanding != ThisDeviceStanding.none) {
-    return alreadyKeepingServerProblem;
-  }
-  if (!hasActiveServer(group)) {
-    return noActiveServerProblem;
-  }
-  return null;
-}
-
-String? predictStopBackupProblem(AppServerGroup group) {
-  if (group.thisDeviceStanding == ThisDeviceStanding.active) {
-    return activeServerProblem;
-  }
-  if (group.thisDeviceStanding == ThisDeviceStanding.none) {
-    return notKeepingServerProblem;
-  }
-  return null;
-}
-
-Matcher throwsRefusalWith(String problem) {
-  return throwsA(
-    isA<StateError>().having(
-      (StateError error) => error.message,
-      'message',
-      problem,
-    ),
   );
 }

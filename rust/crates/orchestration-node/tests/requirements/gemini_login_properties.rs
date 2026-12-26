@@ -7,7 +7,7 @@ use crate::fleet::Fleet;
 use crate::fleet_work::CLAIM_LIMIT;
 use crate::waiting::wait_for;
 
-const LOGIN_CASES: u32 = 2;
+const LOGIN_CASES: u32 = 1;
 const NO_SHRINKING: u32 = 0;
 const MOST_FAILED_LOGINS: usize = 2;
 const GEMINI_PROGRAM: &str = "gemini";

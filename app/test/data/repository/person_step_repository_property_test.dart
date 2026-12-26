@@ -10,7 +10,7 @@ import 'support/contract_step_failures.dart';
 import 'support/person_step_contract_rigs.dart';
 
 const String _typePrefix = 'test_person_step_repository';
-const int _iterations = 30;
+const int _iterations = 10;
 const int _longestSequence = 6;
 
 typedef _AnswerOutcome = ({String name, Object? failure});

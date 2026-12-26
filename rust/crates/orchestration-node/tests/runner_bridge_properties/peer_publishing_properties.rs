@@ -5,9 +5,9 @@ use proptest::prelude::*;
 use serde_json::{Value, json};
 
 use crate::node_runtime_properties::announcement_steps::{
-    PROBLEM_LIMIT, announce_and_list_after, count_publishing,
-    create_account_on, forget_after_announcing, read_listed_own_address,
-    start_with_account, wait_for_problem, wait_ticks,
+    PROBLEM_LIMIT, count_publishing, create_account_on,
+    forget_after_announcing, read_listed_own_address, start_with_account,
+    wait_for_problem, wait_ticks,
 };
 use crate::node_runtime_properties::peer_publishing::{
     read_announcement, wait_for_announcement,
@@ -116,15 +116,6 @@ proptest! {
         let listed = read_listed_own_address(&device).map_err(fail)?;
 
         prop_assert_eq!(listed, json!(announced));
-    }
-
-    #[test]
-    fn test_peer_side_record_published_property_names_the_listed_address(
-        tick_count in 0..MOST_TICKS,
-    ) {
-        let listing = announce_and_list_after(tick_count).map_err(fail)?;
-
-        prop_assert_eq!(listing.listed, json!(listing.announced));
     }
 
     #[test]

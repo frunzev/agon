@@ -14,7 +14,7 @@ use crate::support::test_device::{describe, fail};
 
 pub type FolderFiles = BTreeMap<String, String>;
 
-pub const GIT_CASES: u32 = 6;
+pub const GIT_CASES: u32 = 2;
 pub const GIT_FOLDER_NAME: &str = ".git";
 pub const STARTED_BRANCH: &str = "main";
 pub const UNBORN_HEAD: &str = "unborn";

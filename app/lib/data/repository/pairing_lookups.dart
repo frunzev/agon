@@ -1,13 +1,15 @@
 import 'package:agent_orchestration/data/clock.dart';
 import 'package:agent_orchestration/data/models/pairing.dart';
+import 'package:agent_orchestration/data/repository/pairing_repository.dart';
 
-mixin PairingLookups {
+mixin PairingLookups implements PairingRepository {
   Clock get pairingClock;
 
   PairingSession? get shownSession;
 
   PairingRequest? get shownRequest;
 
+  @override
   PairingSession? findActiveSession() {
     final PairingSession? session = shownSession;
     if (session == null || !session.expiresAt.isAfter(pairingClock.now())) {
@@ -16,6 +18,7 @@ mixin PairingLookups {
     return session;
   }
 
+  @override
   PairingRequest? findPendingRequest() {
     if (findActiveSession() == null) {
       return null;

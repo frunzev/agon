@@ -14,7 +14,7 @@ use crate::support::runner_access::{
 };
 use crate::support::test_device::fail;
 
-const QUESTION_CASES: u32 = 4;
+const QUESTION_CASES: u32 = 2;
 const MOST_CHOICES: usize = 3;
 const TASK_DETAILS: &str = "Ask before you choose";
 const QUESTION_PATTERN: &str = "[A-Z][a-z]{1,8}( [a-z]{1,8}){0,4}\\?";

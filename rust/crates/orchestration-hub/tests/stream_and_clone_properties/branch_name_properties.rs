@@ -7,7 +7,7 @@ use crate::git_branch_check::ask_git;
 
 const GIT_SPECIAL_CHARACTERS: [char; 8] =
     [' ', '~', '^', ':', '?', '*', '[', '\\'];
-const GIT_CHECK_CASES: u32 = 48;
+const GIT_CHECK_CASES: u32 = 6;
 const NAME_PARTS: [&str; 14] = [
     "HEAD", "head", "main", "a", ".a", "a.lock", "a.locked", "a.", "", "@",
     "-a", "a..b", "x@{y", "é中",

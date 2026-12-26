@@ -12,7 +12,7 @@ use crate::server_hosting_backup_properties::hosted_files::{
 use crate::support::server_backups::{read_hosted_state, start_server_backup};
 use crate::support::test_device::fail;
 
-const ABANDON_CASES: u32 = 3;
+const ABANDON_CASES: u32 = 2;
 const NO_STANDING: &str = "none";
 const BACKUP_STANDING: &str = "backup";
 

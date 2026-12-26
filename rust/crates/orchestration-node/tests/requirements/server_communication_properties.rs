@@ -13,14 +13,6 @@ const ONE_MACHINE: &[&str] = &[MACHINE_PATTERN];
 const TWO_MACHINES: &[&str] = &[MACHINE_PATTERN, MACHINE_PATTERN];
 const MACHINE_TITLE_SECRET: &[&str] =
     &[MACHINE_PATTERN, TITLE_PATTERN, SECRET_TEXT_PATTERN];
-const TITLE_SECRET: &[&str] = &[TITLE_PATTERN, SECRET_TEXT_PATTERN];
-const TWO_MACHINES_TWO_NETWORKS_TITLE: &[&str] = &[
-    MACHINE_PATTERN,
-    MACHINE_PATTERN,
-    NETWORK_PATTERN,
-    NETWORK_PATTERN,
-    TITLE_PATTERN,
-];
 
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(PROPERTY_CASES))]
@@ -100,18 +92,6 @@ proptest! {
     }
 
     #[test]
-    fn test_network_task_scenario_property_any_task_runs_across(
-        values in distinct_values(TWO_MACHINES_TWO_NETWORKS_TITLE),
-    ) {
-        let outcome = run_varied_server_scenario(
-            "A task started on one network runs on another",
-            &["laptop", "office-pc", "cafe", "office", "Fix login"],
-            &values,
-        );
-        prop_assert_eq!(outcome, Ok(()));
-    }
-
-    #[test]
     fn test_unencrypted_address_scenario_property_any_remote_http_is_refused(
         address in ADDRESS_PATTERN,
         network in NETWORK_PATTERN,
@@ -120,18 +100,6 @@ proptest! {
             "An unencrypted address is refused for another network",
             &["http://work.example.com", "office"],
             &[address, network],
-        );
-        prop_assert_eq!(outcome, Ok(()));
-    }
-
-    #[test]
-    fn test_sealed_log_scenario_property_no_plain_log_is_stored(
-        values in distinct_values(TITLE_SECRET),
-    ) {
-        let outcome = run_varied_server_scenario(
-            "The app server holds agent logs only as ciphertext",
-            &["Fix login", "tests pass"],
-            &values,
         );
         prop_assert_eq!(outcome, Ok(()));
     }

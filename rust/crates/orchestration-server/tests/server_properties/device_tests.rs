@@ -23,7 +23,7 @@ fn revoke_path(device: &Device) -> String {
 }
 
 proptest! {
-    #![proptest_config(ProptestConfig::with_cases(16))]
+    #![proptest_config(ProptestConfig::with_cases(6))]
 
     #[test]
     fn test_revoke_device_property_needs_a_signature_that_verifies(

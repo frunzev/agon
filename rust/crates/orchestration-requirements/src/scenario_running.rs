@@ -1,3 +1,6 @@
+use std::panic::resume_unwind;
+use std::thread;
+
 use thiserror::Error;
 
 use crate::feature_model::{DataTable, Feature, Scenario};
@@ -67,21 +70,41 @@ pub fn run_tagged_scenarios<World>(
         });
     }
 
-    let mut failed_scenarios = Vec::new();
-    for scenario in tagged_scenarios {
-        let mut world = create_world();
-        if let Err(failure) = run_scenario(scenario, steps, &mut world) {
-            failed_scenarios.push(FailedScenario {
-                name: scenario.name.clone(),
-                failure,
-            });
-        }
-    }
-
+    let failed_scenarios =
+        run_side_by_side(&tagged_scenarios, steps, create_world);
     if failed_scenarios.is_empty() {
         return Ok(());
     }
     Err(TaggedRunFailure::FailingScenarios(failed_scenarios))
+}
+
+fn run_side_by_side<World>(
+    scenarios: &[&Scenario],
+    steps: &[StepDefinition<World>],
+    create_world: fn() -> World,
+) -> Vec<FailedScenario> {
+    thread::scope(|scope| {
+        let mut running_scenarios = Vec::new();
+        for scenario in scenarios {
+            let running = scope.spawn(move || {
+                run_scenario(scenario, steps, &mut create_world())
+            });
+            running_scenarios.push((scenario, running));
+        }
+
+        let mut failed_scenarios = Vec::new();
+        for (scenario, running) in running_scenarios {
+            let outcome =
+                running.join().unwrap_or_else(|panic| resume_unwind(panic));
+            if let Err(failure) = outcome {
+                failed_scenarios.push(FailedScenario {
+                    name: scenario.name.clone(),
+                    failure,
+                });
+            }
+        }
+        failed_scenarios
+    })
 }
 
 fn find_step_definition<'library, World>(

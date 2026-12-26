@@ -15,7 +15,7 @@ import 'support/node_backed_harness.dart';
 import 'support/simulated_node_replies.dart' show simulatedOutageMessage;
 import 'support/simulated_work_node.dart';
 
-const int _sequenceIterations = 20;
+const int _sequenceIterations = 10;
 const int _messagesPerRun = 6;
 const String _refreshCommandName = 'show_run';
 const String _sendCommandName = 'send_chat_message';

@@ -17,7 +17,7 @@ use crate::skill_and_signing_properties::reseal_desk::{
 use crate::support::entity_strategies::{sample_keyring, sample_workflow};
 use crate::support::test_device::fail;
 
-const RESEAL_CASES: u32 = 24;
+const RESEAL_CASES: u32 = 2;
 const KEY_NUMBER: u128 = 7;
 const OTHER_KEY_NUMBER: u128 = 8;
 

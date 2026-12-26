@@ -3,7 +3,6 @@ import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/runner_terminal.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
-import 'package:agent_orchestration/data/rules/agent_kind_label.dart';
 import 'package:agent_orchestration/presentation/message_box_notes.dart';
 import 'package:agent_orchestration/screens/chat/chat_composer.dart';
 import 'package:agent_orchestration/screens/chat/conversation_view.dart';
@@ -14,6 +13,7 @@ import 'package:agent_orchestration/widgets/lists/stacked_list_row.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/rules/agent_kind_label.dart';
 import '../support/app_harness.dart';
 import '../support/message_box_menus.dart';
 import '../support/watched_terminals.dart';

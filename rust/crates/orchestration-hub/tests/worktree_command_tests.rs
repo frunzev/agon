@@ -113,7 +113,7 @@ proptest! {
 }
 
 proptest! {
-    #![proptest_config(ProptestConfig::with_cases(32))]
+    #![proptest_config(ProptestConfig::with_cases(6))]
 
     #[test]
     fn test_plan_worktree_property_branch_names_pass_git_check(

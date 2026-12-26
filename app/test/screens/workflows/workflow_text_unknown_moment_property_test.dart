@@ -1,9 +1,5 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/data/gallery/gallery_devices.dart';
-import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
-import 'package:agent_orchestration/data/gallery/gallery_workflows.dart';
-import 'package:agent_orchestration/data/gallery/gallery_workspaces.dart';
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
@@ -13,6 +9,10 @@ import 'package:agent_orchestration/presentation/time_phrases.dart';
 import 'package:agent_orchestration/screens/workflows.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/gallery/gallery_devices.dart';
+import '../../support/gallery/gallery_moments.dart';
+import '../../support/gallery/gallery_workflows.dart';
+import '../../support/gallery/gallery_workspaces.dart';
 import '../../support/random_inputs.dart';
 
 const int _largestAgeInMinutes = 60 * 24 * 9;

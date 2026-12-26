@@ -13,7 +13,7 @@ use crate::node_leftover_properties::hosting_problem_steps::{
 use crate::server_hosting_backup_properties::runtime_steps::start_runtime;
 use crate::support::test_device::fail;
 
-const HOSTING_CASES: u32 = 3;
+const HOSTING_CASES: u32 = 2;
 const HOSTING_PROBLEM_FIELD: &str = "hosting_problem";
 const MOST_STATUS_READS: usize = 3;
 

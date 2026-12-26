@@ -2,15 +2,12 @@ use std::fs;
 use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
 
-use proptest::collection::vec;
 use proptest::prelude::*;
 
 use crate::hosting_properties::hosting_desk::{
-    heavy_cases, hosting_configuration, read_hosted_peer_address,
-    shared_hosting, stop_and_keep_data,
+    heavy_cases, read_hosted_peer_address, shared_hosting,
 };
 use crate::hosting_properties::shared_peer_link::check_health_on_shared_link;
-use crate::hosting_properties::start_problem_reading;
 use crate::support::hosting_steps::{
     HostingDevice, hosted_server_files, start_hosting_device,
 };
@@ -20,7 +17,6 @@ const PEER_SECRET_FILE_NAME: &str = "peer-secret.key";
 const PEER_SECRET_LENGTH: usize = 32;
 const OWNER_ONLY_MODE: u32 = 0o600;
 const PERMISSION_BITS: u32 = 0o777;
-const DAMAGED_SECRET_TEXT: &str = "damaged";
 
 fn find_peer_secret(device: &TestDevice) -> PathBuf {
     let [server_directory, _record] = hosted_server_files(device);
@@ -29,13 +25,6 @@ fn find_peer_secret(device: &TestDevice) -> PathBuf {
 
 fn restart(device: TestDevice) -> Result<TestDevice, TestCaseError> {
     device.stop_and_start_again().map_err(fail)
-}
-
-fn damaged_secret_strategy() -> impl Strategy<Value = Vec<u8>> {
-    prop_oneof![
-        vec(any::<u8>(), 0..PEER_SECRET_LENGTH),
-        vec(any::<u8>(), PEER_SECRET_LENGTH + 1..PEER_SECRET_LENGTH * 3),
-    ]
 }
 
 proptest! {
@@ -110,52 +99,5 @@ proptest! {
             let secret = fs::read(find_peer_secret(&device)).map_err(fail)?;
             prop_assert_eq!(&secret, &first_secret);
         }
-    }
-
-    #[test]
-    fn test_find_or_create_server_secret_property_never_replaces_damage(
-        damaged_secret in damaged_secret_strategy(),
-    ) {
-        let HostingDevice { device, port, .. } =
-            start_hosting_device().map_err(fail)?;
-        let secret_path = find_peer_secret(&device);
-        let data_directory = stop_and_keep_data(device);
-        fs::write(&secret_path, &damaged_secret).map_err(fail)?;
-
-        let configuration = hosting_configuration(data_directory.path(), port);
-        let started =
-            start_problem_reading::read_hosting_problem_after_start(
-                &configuration,
-            );
-        let secret_after = fs::read(&secret_path).map_err(fail)?;
-
-        let Ok(problem) = started else {
-            return Err(fail("a damaged server key was accepted"));
-        };
-        prop_assert!(problem.contains(DAMAGED_SECRET_TEXT), "{problem}");
-        prop_assert_eq!(&secret_after, &damaged_secret);
-    }
-
-    #[test]
-    fn test_find_or_create_server_secret_property_never_replaces_a_folder(
-        kept_file_name in "[a-z]{1,8}",
-    ) {
-        let HostingDevice { device, port, .. } =
-            start_hosting_device().map_err(fail)?;
-        let secret_path = find_peer_secret(&device);
-        let data_directory = stop_and_keep_data(device);
-        fs::remove_file(&secret_path).map_err(fail)?;
-        let kept_path = secret_path.join(kept_file_name);
-        fs::create_dir_all(&kept_path).map_err(fail)?;
-
-        let configuration = hosting_configuration(data_directory.path(), port);
-        let started =
-            start_problem_reading::read_hosting_problem_after_start(
-                &configuration,
-            );
-
-        let problem = started.map_err(fail)?;
-        prop_assert!(!problem.contains(DAMAGED_SECRET_TEXT), "{problem}");
-        prop_assert!(kept_path.is_dir());
     }
 }

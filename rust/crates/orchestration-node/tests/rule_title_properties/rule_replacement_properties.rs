@@ -6,9 +6,7 @@ use serde_json::{Value, json};
 use crate::rule_title_properties::rule_workspace::{
     TITLE_CASES, create_rule, list_rule_titles, prepared_or_panic, update_rule,
 };
-use crate::rule_title_strategies::{
-    RULE_WORD, blank_or_worded_title, blank_title, worded_title,
-};
+use crate::rule_title_strategies::{RULE_WORD, blank_title, worded_title};
 use crate::support::command_builders::PreparedWorkspace;
 use crate::support::test_device::fail;
 
@@ -61,7 +59,8 @@ fn test_replace_rule_property_keeps_worded_titles_exactly() {
 
 #[test]
 fn test_replace_rule_property_keeps_the_last_worded_title() {
-    let titles_strategy = vec(blank_or_worded_title(), 1..=MOST_UPDATES);
+    let titles_strategy =
+        vec(prop_oneof![blank_title(), worded_title()], 1..=MOST_UPDATES);
 
     check_on_kept_rule(&titles_strategy, |prepared, rule_id, titles| {
         let starting_titles = list_rule_titles(prepared).map_err(fail)?;

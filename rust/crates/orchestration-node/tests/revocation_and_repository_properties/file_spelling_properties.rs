@@ -16,7 +16,7 @@ use crate::revocation_and_repository_properties::file_question_steps::{
 };
 use crate::support::test_device::fail;
 
-const SPELLING_CASES: u32 = 8;
+const SPELLING_CASES: u32 = 2;
 
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(SPELLING_CASES))]

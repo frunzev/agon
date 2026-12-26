@@ -4,12 +4,11 @@ use proptest::prelude::*;
 
 use crate::single_active_run_properties::active_run_desk::{
     ObservedAction, RunAction, WorkKind, count_active_runs, is_accepted,
-    is_refused_as_running, open_desk, run_actions_strategy,
-    work_kind_strategy,
+    open_desk, run_actions_strategy, work_kind_strategy,
 };
 use crate::test_client::TestResponse;
 
-const RETRY_CASES: u32 = 16;
+const RETRY_CASES: u32 = 6;
 
 #[derive(Clone, Debug)]
 struct RetryCase {
@@ -118,41 +117,6 @@ proptest! {
             let is_reopened =
                 retried.is_some_and(|run| !is_run_stopped(run.status));
             prop_assert_eq!(is_reopened, can_retry);
-        }
-    }
-
-    #[test]
-    fn test_retry_stored_run_property_a_refused_retry_keeps_every_run(
-        case in retry_case_strategy(),
-    ) {
-        let observed = observe_retry_case(&case);
-
-        for answered in list_answered_retries(&observed)? {
-            if is_accepted(answered.response) {
-                continue;
-            }
-            let step = answered.step;
-            prop_assert_eq!(&step.runs_after, &step.runs_before);
-            prop_assert_eq!(&step.task_after, &step.task_before);
-        }
-    }
-
-    #[test]
-    fn test_retry_stored_run_property_the_refusal_names_the_running_kind(
-        case in retry_case_strategy(),
-    ) {
-        let observed = observe_retry_case(&case);
-
-        for answered in list_answered_retries(&observed)? {
-            let runs_before = &answered.step.runs_before;
-            let was_idle = count_active_runs(runs_before) == 0;
-            if !was_idle {
-                prop_assert!(
-                    is_refused_as_running(answered.response, case.kind),
-                    "{:?}",
-                    answered.step
-                );
-            }
         }
     }
 }

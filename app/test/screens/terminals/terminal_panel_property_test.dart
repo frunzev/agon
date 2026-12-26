@@ -1,6 +1,5 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/screens/terminals/terminal_body.dart';
 import 'package:agent_orchestration/screens/terminals/terminal_panel.dart';
 import 'package:agent_orchestration/screens/terminals/terminal_session.dart';
@@ -10,6 +9,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/app_harness.dart';
+import '../../support/fakes.dart';
 import '../../support/fresh_app_pumps.dart';
 import '../../support/random_inputs.dart';
 import '../../support/random_terminals.dart';

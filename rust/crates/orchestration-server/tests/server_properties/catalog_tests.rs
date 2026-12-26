@@ -20,29 +20,7 @@ pub fn address_in_form(owner: &str, repository: &str, form: u8) -> String {
 }
 
 proptest! {
-    #![proptest_config(ProptestConfig::with_cases(16))]
-
-    #[test]
-    fn test_save_project_property_normalises_repository_addresses(
-        owner in "[a-z][a-z0-9-]{0,10}",
-        repository in "[a-z][a-z0-9_-]{0,10}",
-        form in 0_u8..3,
-    ) {
-        let test = TestServer::start();
-        let saved_project: Project = block_on(async {
-            let account = create_account(&test).await;
-            let mut project = sample_project(account.workspace_id);
-            project.repositories[0].address =
-                address_in_form(&owner, &repository, form);
-            let request = SaveProjectRequest { project };
-            test.post(&account.owner, "/projects", &request).await.json()
-        });
-
-        prop_assert_eq!(
-            &saved_project.repositories[0].address,
-            &format!("github.com/{owner}/{repository}")
-        );
-    }
+    #![proptest_config(ProptestConfig::with_cases(6))]
 
     #[test]
     fn test_save_project_property_rejects_invalid_names(

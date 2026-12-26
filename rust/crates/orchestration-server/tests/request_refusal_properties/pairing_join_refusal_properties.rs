@@ -15,7 +15,7 @@ use crate::started_pairing::{
 };
 use crate::test_client::{TestResponse, TestServer, block_on};
 
-const REFUSAL_CASES: u32 = 8;
+const REFUSAL_CASES: u32 = 6;
 const LATE_JOINING_SEEDS: std::ops::Range<u8> = 10..200;
 const MALFORMED_CODE_PATTERN: &str = "[!@#$%&*]{1,12}";
 

@@ -1,10 +1,7 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/data/app_dependencies.dart';
-import 'package:agent_orchestration/data/fakes.dart';
-import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
 import 'package:agent_orchestration/data/models/library.dart';
-import 'package:agent_orchestration/data/models/scope.dart';
 import 'package:agent_orchestration/screens/agon/ask_agon_button.dart';
 import 'package:agent_orchestration/screens/skills/skills_screen.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
@@ -12,7 +9,10 @@ import 'package:agent_orchestration/theme/layout_size.dart';
 import 'package:agent_orchestration/widgets/empty_state.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/rules/everywhere_scope.dart';
 import '../../support/app_harness.dart';
+import '../../support/fakes.dart';
+import '../../support/gallery/gallery_identifiers.dart';
 import '../../support/random_inputs.dart';
 import '../support/kept_scoped_library_wiring.dart';
 import 'random_skills.dart';
@@ -130,7 +130,7 @@ void main() {
           name: addedName,
           summary: 'Added',
           instructions: 'Do it',
-          scope: const Scope.everywhere(),
+          scope: everywhereScope,
           usage: pickOne(random, SkillUsage.values),
           improvement: pickOne(random, SkillImprovement.values),
         ),

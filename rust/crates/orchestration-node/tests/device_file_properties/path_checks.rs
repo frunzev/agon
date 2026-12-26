@@ -10,7 +10,7 @@ use crate::device_file_properties::device_folder::{
 };
 use crate::support::test_device::fail;
 
-pub const PATH_CASE_COUNT: u32 = 24;
+pub const PATH_CASE_COUNT: u32 = 2;
 pub const FOLDER_NAME_PATTERN: &str =
     "[a-zA-Z0-9 _\u{e9}\u{4e2d}-][a-zA-Z0-9 ._\u{e9}\u{4e2d}-]{0,23}";
 

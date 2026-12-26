@@ -5,7 +5,6 @@ import 'package:agent_orchestration/data/models/person_step.dart';
 OpenPersonStep mapOpenPersonStepFromNode(node.OpenPersonStep openStep) {
   return OpenPersonStep(
     runId: openStep.runId,
-    taskId: openStep.taskId,
     stepName: openStep.stepName,
     question: openStep.question,
     choices: openStep.choices,

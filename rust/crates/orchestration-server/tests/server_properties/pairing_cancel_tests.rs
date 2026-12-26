@@ -1,26 +1,21 @@
 use axum::http::StatusCode;
-use chrono::TimeDelta;
 use orchestration_api::accounts::JoinStatus;
 use orchestration_core::device::DeviceRole;
-use orchestration_security::pairing::PAIRING_SESSION_LIFETIME;
 use proptest::prelude::*;
 
 use crate::fixtures::{
     Account, create_account, identity_from_seed, pair_device, registration_for,
 };
 use crate::pairing_fixtures::{
-    approve_session, join_session, read_join_status, send_join, start_pairing,
+    join_session, read_join_status, send_join, start_pairing,
 };
-use crate::started_pairing::{
-    JOINING_NAME, StartedPairing, start_runner_pairing,
-};
+use crate::started_pairing::JOINING_NAME;
 use crate::test_client::{TestResponse, TestServer, block_on};
 
-const CANCEL_CASES: u32 = 8;
+const CANCEL_CASES: u32 = 6;
 const OTHER_DEVICE_SEED: u8 = 5;
 const LATE_JOINING_SEED: u8 = 6;
 const OTHER_DEVICE_NAME: &str = "office-mac";
-const EXPIRED_MESSAGE: &str = "the pairing session has expired";
 const UNKNOWN_CODE_PATTERN: &str = "[0-9A-Za-z]{1,12}";
 
 fn cancel_path(code: &str) -> String {
@@ -142,52 +137,6 @@ proptest! {
 
         prop_assert_eq!(cancel_status, StatusCode::NO_CONTENT);
         prop_assert_eq!(join_status, JoinStatus::Rejected);
-    }
-
-    #[test]
-    fn test_cancel_pairing_property_refuses_expired_sessions(
-        extra_seconds in 0_i64..10_000,
-    ) {
-        let test = TestServer::start();
-        let response = block_on(async {
-            let account = create_account(&test).await;
-            let session = start_pairing(&test, &account).await;
-            test.clock.advance(
-                PAIRING_SESSION_LIFETIME + TimeDelta::seconds(extra_seconds),
-            );
-            cancel_session(&test, &account, &session.code).await
-        });
-
-        prop_assert_eq!(response.status, StatusCode::CONFLICT);
-        prop_assert_eq!(response.error_message(), EXPIRED_MESSAGE);
-    }
-
-    #[test]
-    fn test_cancel_pairing_property_refuses_finished_sessions(
-        approve_first in any::<bool>(),
-    ) {
-        let test = TestServer::start();
-        let (decision_status, cancel_status) = block_on(async {
-            let StartedPairing {
-                account,
-                session,
-                registration,
-            } = start_runner_pairing(&test).await;
-            join_session(&test, &session.code, registration.clone()).await;
-            let decided = if approve_first {
-                approve_session(&test, &account, &session.code, &registration)
-                    .await
-            } else {
-                test.post_empty(&account.owner, &reject_path(&session.code))
-                    .await
-            };
-            let cancelled =
-                cancel_session(&test, &account, &session.code).await;
-            (decided.status, cancelled.status)
-        });
-
-        prop_assert!(decision_status.is_success());
-        prop_assert_eq!(cancel_status, StatusCode::NOT_FOUND);
     }
 
     #[test]

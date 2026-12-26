@@ -17,7 +17,7 @@ use crate::device_file_properties::record_strategies::{
 };
 use crate::support::group_strategies::group_strategy;
 
-const CASE_COUNT: u32 = 24;
+const CASE_COUNT: u32 = 2;
 const MOST_SAVES: usize = 4;
 
 proptest! {

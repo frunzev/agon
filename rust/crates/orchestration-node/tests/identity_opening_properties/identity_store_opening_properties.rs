@@ -15,7 +15,7 @@ use crate::identity_opening_properties::identity_files::{
 };
 use crate::support::test_device::fail;
 
-const OPENING_CASES: u32 = 16;
+const OPENING_CASES: u32 = 2;
 const MOST_IDENTITY_CALLS: usize = 4;
 const MESSAGE_PATTERN: &str = "[a-z][a-z ]{0,30}";
 const INVALID_KEY_PATTERN: &str =

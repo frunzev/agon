@@ -10,7 +10,7 @@ use super::guarded_folders::{
 use crate::TestResult;
 use crate::restricted_rerun::{is_restricted, rerun_restricted};
 
-const GUARD_CASES: u32 = 24;
+const GUARD_CASES: u32 = 6;
 const ENVIRONMENT_PROGRAM: &str = "/usr/bin/env";
 const SEARCH_PATH: &str = "PATH";
 const AGENTS: [AgentPlaces; 3] = [

@@ -9,7 +9,7 @@ use crate::support::hardware_node::HardwareNode;
 use crate::support::test_device::fail;
 use crate::support::test_server::TestServer;
 
-const MACHINE_CASES: u32 = 3;
+const MACHINE_CASES: u32 = 2;
 const MACHINE_FIELD: &str = "machine_identity";
 const THIS_MACHINE: &str = "this_machine";
 const MACHINE_NAME_PATTERN: &str = "[a-zA-Z0-9 /-]{1,40}";

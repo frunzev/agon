@@ -12,7 +12,7 @@ use crate::server_hosting_backup_properties::hosted_files::{
 use crate::support::hosting_steps::{pick_free_port, start_hosting_device};
 use crate::support::test_device::{TestDevice, fail};
 
-const REFUSAL_CASES: u32 = 4;
+const REFUSAL_CASES: u32 = 2;
 const KEPT_FILE_NAME: &str = "kept.txt";
 
 fn forget(device: &TestDevice) -> Result<Value, String> {

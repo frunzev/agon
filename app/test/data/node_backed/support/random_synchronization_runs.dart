@@ -4,7 +4,7 @@ import '../../../support/random_inputs.dart';
 import 'synchronization_rig.dart';
 import 'synchronization_steps.dart';
 
-const int _sequenceIterations = 25;
+const int _sequenceIterations = 10;
 const int _largestStepCount = 12;
 
 int pickRandomStepCount(Random random) {

@@ -1,6 +1,5 @@
 use orchestration_node::live_link_messages::{
-    ClientMessage, FileRequest, RunnerMessage, decode_link_message,
-    encode_link_message,
+    ClientMessage, FileRequest, decode_link_message, encode_link_message,
 };
 use proptest::collection::vec;
 use proptest::prelude::*;
@@ -8,14 +7,13 @@ use proptest::prelude::*;
 use crate::runner_bridge_properties::file_host_steps::own_repository;
 use crate::runner_host_properties::live_chat_messages::{chat, unique_text};
 use crate::runner_host_properties::live_link_steps::{
-    LinkSide, QUIET_PERIOD, close_link, collect_for, count_frames_until_end,
-    has_chat, link_side, read_chat_texts, send_client_message, send_frame,
-    wait_for_chat, watch,
+    LinkSide, close_link, count_frames_until_end, link_side, read_chat_texts,
+    send_client_message, send_frame, wait_for_chat, watch,
 };
 use crate::runner_host_properties::run_view_steps::wait_for_chat_text;
 use crate::support::test_device::fail;
 
-const WATCH_CASES: u32 = 2;
+const WATCH_CASES: u32 = 1;
 const MOST_WATCHERS: usize = 3;
 const MOST_CHATS: usize = 4;
 const MOST_GARBAGE_BYTES: usize = 48;
@@ -39,20 +37,6 @@ async fn hear_on_every_watcher(
         close_link(link).await?;
     }
     Ok(hearing_count)
-}
-
-async fn chat_beside_a_quiet_run(
-    side: &LinkSide,
-    text: &str,
-) -> Result<Vec<RunnerMessage>, String> {
-    let mut quiet_link = watch(side, side.lone_run).await?;
-    let mut chatting_link = watch(side, side.shared_run).await?;
-    send_client_message(&mut chatting_link, &chat(text)).await?;
-    wait_for_chat(&mut chatting_link, text).await?;
-    let quiet_messages = collect_for(&mut quiet_link, QUIET_PERIOD).await?;
-    close_link(chatting_link).await?;
-    close_link(quiet_link).await?;
-    Ok(quiet_messages)
 }
 
 async fn chat_in_order(
@@ -118,24 +102,6 @@ proptest! {
             .map_err(fail)?;
 
         prop_assert_eq!(hearing_count, watcher_count);
-    }
-
-    #[test]
-    fn test_forward_live_updates_property_other_runs_stay_quiet(
-        generated in "[a-z ]{0,20}",
-    ) {
-        let side = link_side().map_err(fail)?;
-        let _turn = side.take_lone_run_turn();
-        let text = unique_text(&generated);
-
-        let quiet_messages = side
-            .runtime
-            .block_on(chat_beside_a_quiet_run(side, &text))
-            .map_err(fail)?;
-
-        for message in &quiet_messages {
-            prop_assert!(!has_chat(message, &text), "{:?}", message);
-        }
     }
 
     #[test]

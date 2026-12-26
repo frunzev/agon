@@ -1,9 +1,4 @@
 import 'package:agent_orchestration/data/app_dependencies.dart';
-import 'package:agent_orchestration/data/clock.dart';
-import 'package:agent_orchestration/data/fakes.dart';
-import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
-import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
-import 'package:agent_orchestration/data/gallery/gallery_workspaces.dart';
 import 'package:agent_orchestration/data/models/app_server_group.dart';
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
@@ -13,8 +8,13 @@ import 'package:agent_orchestration/widgets/mixed_text.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/fixed_clock.dart';
 import '../screens/settings/support/settings_screen_harness.dart';
 import '../support/app_harness.dart';
+import '../support/fakes.dart';
+import '../support/gallery/gallery_identifiers.dart';
+import '../support/gallery/gallery_moments.dart';
+import '../support/gallery/gallery_workspaces.dart';
 
 const String usualServerHost = 'laptop';
 
@@ -114,19 +114,8 @@ final class BackupsUiWorld {
             ),
           ),
       ],
-      thisDeviceStanding: _findStanding(thisMachine),
       canKeepBackup: true,
     );
-  }
-
-  ThisDeviceStanding _findStanding(String thisMachine) {
-    if (thisMachine == usualServerHost) {
-      return ThisDeviceStanding.active;
-    }
-    if (_changesBehind.containsKey(thisMachine)) {
-      return ThisDeviceStanding.backup;
-    }
-    return ThisDeviceStanding.none;
   }
 
   bool keepsBackupNow(String name) {

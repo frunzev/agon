@@ -19,7 +19,7 @@ use crate::support::hosting_steps::read_status;
 use crate::support::test_device::{TestDevice, fail};
 use crate::support::test_server::TestServer;
 
-const ACCESS_CASES: u32 = 3;
+const ACCESS_CASES: u32 = 2;
 const HOSTING_PROBLEM_FIELD: &str = "hosting_problem";
 const PORT_REFUSAL_START: &str = "the app server cannot listen on port ";
 const UNREADABLE_RECORD_START: &str =

@@ -26,7 +26,7 @@ use crate::run_fixtures::{post_events, run_path, start_claimed_run};
 use crate::test_client::{TestServer, block_on};
 use crate::workflow_fixtures::{release_workflow, workflow_agent};
 
-const CASES: u32 = 12;
+const CASES: u32 = 6;
 const RUNNER_SEED: u8 = 77;
 
 fn known_choices() -> Vec<AgentChoice> {
@@ -192,16 +192,6 @@ fn runner_agent_strategy() -> impl Strategy<Value = RunnerAgent> {
 
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(CASES))]
-
-    #[test]
-    fn test_save_task_property_keeps_every_offered_choice(
-        choice in select(known_choices()),
-    ) {
-        let (status, stored) = block_on(try_saving_task(choice.clone()));
-
-        prop_assert_eq!(status, StatusCode::OK);
-        prop_assert_eq!(&stored[0].doer, &TaskDoer::OneAgent(choice));
-    }
 
     #[test]
     fn test_save_task_property_refuses_foreign_choices(

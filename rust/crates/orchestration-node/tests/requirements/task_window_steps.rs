@@ -118,6 +118,7 @@ fn change_line(
         "text": compose_numbered_lines(number + EXTRA_LINES),
     });
     world.agents.order(&title, &write)?;
+    world.wait_for_first_diff(&path)?;
     let edit = json!({
         "order": "edit_file",
         "path": path,

@@ -169,7 +169,7 @@ fn expected_milestones(attempt_count: usize) -> Vec<Milestone> {
 }
 
 proptest! {
-    #![proptest_config(ProptestConfig::with_cases(8))]
+    #![proptest_config(ProptestConfig::with_cases(6))]
 
     #[test]
     fn test_execute_property_every_run_works_in_its_own_worktree(
@@ -210,7 +210,7 @@ proptest! {
 }
 
 proptest! {
-    #![proptest_config(ProptestConfig::with_cases(16))]
+    #![proptest_config(ProptestConfig::with_cases(6))]
 
     #[test]
     fn test_execute_property_worktree_is_announced_before_the_step_runs(

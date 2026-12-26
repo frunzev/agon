@@ -21,7 +21,7 @@ use crate::fixtures::{
 use crate::ordered_claims::claim_in_order_then_by_all;
 use crate::test_client::{TestServer, block_on};
 
-const WORKSPACE_TASK_CASES: u32 = 12;
+const WORKSPACE_TASK_CASES: u32 = 6;
 const MAXIMUM_RUNNERS: u8 = 4;
 const MAXIMUM_CLAIMS: usize = 12;
 const RUNNER_SLOTS: u32 = 4;

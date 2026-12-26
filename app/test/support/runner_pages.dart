@@ -1,8 +1,5 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/data/fakes.dart';
-import 'package:agent_orchestration/data/gallery/gallery_devices.dart';
-import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
@@ -12,6 +9,9 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'app_harness.dart';
+import 'fakes.dart';
+import 'gallery/gallery_devices.dart';
+import 'gallery/gallery_identifiers.dart';
 import 'runner_memberships.dart';
 
 const DeviceId thisRunnerDeviceId = GalleryDeviceIds.airLaptop;

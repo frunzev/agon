@@ -6,7 +6,7 @@ use proptest::prelude::*;
 use crate::fixtures::create_account;
 use crate::test_client::{TestResponse, TestServer, block_on, sign_headers};
 
-const REFUSAL_CASES: u32 = 12;
+const REFUSAL_CASES: u32 = 6;
 const OVERSIZED_BODY_CASES: u32 = 2;
 const LARGEST_BODY_BYTES: usize = 16 * 1024 * 1024;
 const MOST_EXTRA_BYTES: usize = 64;

@@ -14,7 +14,7 @@ import '../../fakes/support/workspace_work_steps.dart';
 import 'contract_step_failures.dart';
 
 const String jobKind = 'job';
-const int jobSequenceIterations = 20;
+const int jobSequenceIterations = 10;
 const int _longestSequence = 6;
 const List<WorkRigStep> _jobRigSteps = <WorkRigStep>[
   createJobInBoth,

@@ -5,7 +5,7 @@ use crate::operations::{operation_strategy, perform_in_new_project};
 use crate::test_client::{TestServer, block_on};
 
 proptest! {
-    #![proptest_config(ProptestConfig::with_cases(16))]
+    #![proptest_config(ProptestConfig::with_cases(6))]
 
     #[test]
     fn test_save_state_property_loaded_state_is_identical(

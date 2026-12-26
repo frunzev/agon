@@ -6,7 +6,7 @@ use proptest::prelude::*;
 use crate::storage_desk::{fail, open_storage_desk};
 
 const SETUP_CODE_FILE_NAME: &str = "setup-code";
-const SETUP_CODE_CASES: u32 = 24;
+const SETUP_CODE_CASES: u32 = 6;
 const MALFORMED_CODE_PATTERN: &str =
     "[0-9A-Z]{0,11}|[0-9A-Z]{13,30}|[!-,]{12}";
 

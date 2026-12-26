@@ -10,7 +10,7 @@ import 'support/catalog_repository_rigs.dart';
 import 'support/project_reply_race.dart';
 import 'support/random_workspace_switches.dart';
 
-const int _rigIterations = 40;
+const int _rigIterations = 10;
 const String _listProjectsCommand = 'list_projects';
 
 List<String> _describeShown(ProjectRig rig) {

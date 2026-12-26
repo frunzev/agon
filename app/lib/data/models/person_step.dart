@@ -3,7 +3,6 @@ import 'package:agent_orchestration/data/models/identifiers.dart';
 final class OpenPersonStep {
   OpenPersonStep({
     required this.runId,
-    required this.taskId,
     required this.stepName,
     required this.question,
     required List<String> choices,
@@ -11,7 +10,6 @@ final class OpenPersonStep {
   }) : choices = List<String>.unmodifiable(choices);
 
   final RunId runId;
-  final TaskId taskId;
   final String stepName;
   final String question;
   final List<String> choices;

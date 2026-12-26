@@ -1,4 +1,3 @@
-import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
 import 'package:agent_orchestration/data/models/agent_kind.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
@@ -11,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../support/app_harness.dart';
 import '../support/chat_composer_harness.dart';
+import '../support/gallery/gallery_moments.dart';
 import '../support/run_copies.dart';
 import 'gherkin/feature_model.dart';
 import 'gherkin/step_pattern.dart';

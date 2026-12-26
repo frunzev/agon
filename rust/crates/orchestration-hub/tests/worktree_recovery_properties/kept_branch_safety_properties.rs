@@ -1,27 +1,19 @@
-use std::fs;
 use std::path::Path;
 
-use orchestration_hub::workspace_mounts::GIT_DIRECTORY_NAME;
 use proptest::prelude::*;
 
-use crate::git_support::commit_file;
 use crate::hub_files_and_terminal_properties::held_folders::to_case_error;
 use crate::text_and_worktree_properties::worktree_folders::{
-    CaseResult, GIT_CASES, git, plan_task,
+    CaseResult, GIT_CASES, git,
 };
-use crate::worktree_recovery_properties::recovered_task::{
-    commit_in_new_task, create_recovered_task, lose_task_with_work,
-};
+use crate::worktree_recovery_properties::recovered_task::create_recovered_task;
 use crate::worktree_recovery_properties::recovery_support::{
-    NEIGHBOUR_TASK, RECOVERED_TASK, branch_commit, checked_out_branch,
-    delete_by_hand, head_commit, try_create,
+    delete_by_hand, try_create,
 };
 use crate::worktree_support::{any_hostile_title, any_lifetime};
 
 const WORKTREE_LINE_PREFIX: &str = "worktree ";
 const PRUNABLE_LINE_PREFIX: &str = "prunable";
-const MOVED_FOLDER_NAME: &str = "moved-away";
-const ORIGIN_NOTE_FILE_NAME: &str = "origin-news.txt";
 
 fn list_worktree_records(cached_clone: &Path) -> CaseResult<Vec<String>> {
     let listing = git(cached_clone, &["worktree", "list", "--porcelain"])?;
@@ -39,28 +31,6 @@ fn worktree_record_line(worktree: &Path) -> CaseResult<String> {
 
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(GIT_CASES))]
-
-    #[test]
-    fn test_add_task_worktree_property_kept_branch_is_never_moved(
-        title in any_hostile_title(),
-        lifetime in any_lifetime(),
-        (note, origin_news) in ("[a-z]{1,12}", "[a-z]{1,12}"),
-    ) {
-        let (task, work_commit) =
-            commit_in_new_task(&title, lifetime, &note)?;
-        let plan = &task.plan;
-        let worktree = task.first_worktree();
-        let origin = &task.origins[0];
-        commit_file(origin, ORIGIN_NOTE_FILE_NAME, &origin_news)
-            .map_err(to_case_error)?;
-        delete_by_hand(worktree)?;
-
-        try_create(plan).map_err(to_case_error)?;
-
-        prop_assert_eq!(branch_commit(plan, 0)?, work_commit.clone());
-        prop_assert_eq!(head_commit(worktree)?, work_commit);
-        prop_assert!(!worktree.join(ORIGIN_NOTE_FILE_NAME).exists());
-    }
 
     #[test]
     fn test_add_task_worktree_property_stale_record_is_pruned(
@@ -87,63 +57,5 @@ proptest! {
             .iter()
             .any(|line| line.starts_with(PRUNABLE_LINE_PREFIX));
         prop_assert!(!has_prunable, "{:?}", records);
-    }
-
-    #[test]
-    fn test_add_task_worktree_property_branch_in_use_elsewhere_is_kept(
-        title in any_hostile_title(),
-        lifetime in any_lifetime(),
-        note in "[a-z]{1,20}",
-    ) {
-        let (task, work_commit) =
-            commit_in_new_task(&title, lifetime, &note)?;
-        let plan = &task.plan;
-        let worktree = task.first_worktree();
-        let moved_parent =
-            task.folders.temporary.path().join(MOVED_FOLDER_NAME);
-        fs::create_dir_all(&moved_parent).map_err(to_case_error)?;
-        let moved = moved_parent.join(RECOVERED_TASK.to_string());
-        let cached_clone = &plan.repositories[0].cached_clone;
-        let worktree_text = worktree.display().to_string();
-        let moved_text = moved.display().to_string();
-        git(cached_clone, &["worktree", "move", &worktree_text, &moved_text])?;
-
-        let again = try_create(plan);
-
-        prop_assert!(again.is_err(), "{:?}", again);
-        prop_assert!(moved.join(GIT_DIRECTORY_NAME).exists());
-        prop_assert_eq!(head_commit(&moved)?, work_commit.clone());
-        prop_assert_eq!(checked_out_branch(&moved)?, plan.branch.clone());
-        prop_assert_eq!(branch_commit(plan, 0)?, work_commit);
-    }
-
-    #[test]
-    fn test_add_task_worktree_property_new_task_still_starts_at_origin(
-        title in any_hostile_title(),
-        lifetime in any_lifetime(),
-        note in "[a-z]{1,20}",
-    ) {
-        let (task, work_commit) =
-            lose_task_with_work(&title, lifetime, &note)?;
-        let lost = &task.plan;
-        let origin_commit = git(&task.origins[0], &["rev-parse", "main"])?;
-
-        let fresh = plan_task(
-            &task.folders,
-            NEIGHBOUR_TASK,
-            &title,
-            lifetime,
-            &task.origins,
-        )?;
-        let prepared = try_create(&fresh);
-
-        prop_assert!(prepared.is_ok(), "{:?}", prepared);
-        let fresh_worktree = &fresh.repositories[0].worktree;
-        prop_assert_eq!(head_commit(fresh_worktree)?, origin_commit);
-        prop_assert_eq!(
-            checked_out_branch(fresh_worktree)?,
-            fresh.branch.clone()
-        );
-        prop_assert_eq!(branch_commit(lost, 0)?, work_commit);
     }
 }

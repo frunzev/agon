@@ -14,8 +14,6 @@ pub const PLAIN_INSTRUCTIONS_PATTERN: &str = "[A-Za-z][A-Za-z0-9 .,\n]{0,40}";
 pub const SEALED_HEX_PATTERN: &str = "([0-9a-f]{2}){1,24}";
 pub const SEALED_TEXT_PREFIX: &str = "sealed-v1:";
 pub const APPROVALS_PATH: &str = "/approvals";
-pub const SKILL_PROPOSAL_REFUSAL: &str =
-    "a skill improvement is proposed through its skill, not as an approval";
 pub const UNSEALED_REFUSAL: &str = "the proposed instructions are not sealed";
 
 pub fn proposed_instructions() -> impl Strategy<Value = String> {

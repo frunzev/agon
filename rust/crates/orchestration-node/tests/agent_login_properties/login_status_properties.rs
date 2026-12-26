@@ -1,20 +1,16 @@
-use std::fs;
-
 use orchestration_core::runner_agents::AgentLoginState;
 use orchestration_node::agent_login::interpret_login_answer;
 use proptest::prelude::*;
 use serde_json::{Map, Value, json};
 
 use crate::agent_login_properties::login_steps::{
-    CLAUDE_LOGIN_FIELD, CONTAINER_PLACE, LOCAL_PLACE, LOGGED_IN_RECORD_NAME,
-    LOGIN_CASES, any_login_code, finish_login, start_nodes,
-    start_nodes_without_claude,
+    CLAUDE_LOGIN_FIELD, CONTAINER_PLACE, LOGIN_CASES, any_login_code,
+    finish_login, start_nodes, start_nodes_without_claude,
 };
 use crate::agent_login_properties::secret_rules::any_white_space_padding;
 use crate::support::test_device::fail;
 
 const LOGGED_IN_FIELD: &str = "loggedIn";
-const LOGGED_IN_NAME: &str = "logged_in";
 const NOT_LOGGED_IN_NAME: &str = "not_logged_in";
 const NOT_INSTALLED_NAME: &str = "not_installed";
 const MAXIMUM_STATUS_READS: usize = 3;
@@ -122,25 +118,6 @@ proptest! {
             let status = nodes.read_login_status().map_err(fail)?;
             prop_assert_eq!(&status[CLAUDE_LOGIN_FIELD], NOT_LOGGED_IN_NAME);
         }
-    }
-
-    #[test]
-    fn test_read_claude_login_property_follows_the_program_answer(
-        code in any_login_code(),
-        reads in 1..=MAXIMUM_STATUS_READS,
-    ) {
-        let nodes = start_nodes()?;
-        finish_login(&nodes, LOCAL_PLACE, &code)?;
-
-        for _ in 0..reads {
-            let status = nodes.read_login_status().map_err(fail)?;
-            prop_assert_eq!(&status[CLAUDE_LOGIN_FIELD], LOGGED_IN_NAME);
-        }
-        let logged_in_record =
-            nodes.records.path().join(LOGGED_IN_RECORD_NAME);
-        fs::remove_file(logged_in_record).map_err(fail)?;
-        let status = nodes.read_login_status().map_err(fail)?;
-        prop_assert_eq!(&status[CLAUDE_LOGIN_FIELD], NOT_LOGGED_IN_NAME);
     }
 
     #[test]

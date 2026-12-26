@@ -1,7 +1,5 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/data/gallery/gallery_devices.dart';
-import 'package:agent_orchestration/data/gallery/gallery_runners.dart';
 import 'package:agent_orchestration/data/models/agent_kind.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
@@ -10,6 +8,8 @@ import 'package:agent_orchestration/presentation/device_names.dart';
 import 'package:agent_orchestration/presentation/login_computers.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/gallery/gallery_devices.dart';
+import '../support/gallery/gallery_runners.dart';
 import '../support/random_inputs.dart';
 import '../support/runner_pages.dart';
 

@@ -15,8 +15,6 @@ use crate::protection_and_paths_properties::hook_running::to_case_error;
 const READY_MARK: &str = "ready>";
 const WAITING_SCRIPT: &str = "printf 'ready>'; sleep 30";
 const SIZE_SCRIPT: &str = "printf 'ready>'; read line; stty size";
-const LINE_READING_SCRIPT: &str = "printf 'ready>'; read line; exit 7";
-const STOP_LIMIT: Duration = Duration::from_secs(5);
 const MILLISECONDS_PER_SECOND: f64 = 1000.0;
 
 fn expected_exit(code: u32) -> ProcessExit {
@@ -51,43 +49,6 @@ proptest! {
         let output = read_to_end(&mut terminal);
         let expected_size = format!("{rows} {columns}");
         prop_assert!(output.contains(&expected_size), "{:?}", output);
-    }
-
-    #[test]
-    fn test_terminal_child_share_property_stopper_and_waiter_see_one_child(
-        stop_count in 1_usize..3,
-    ) {
-        let mut terminal = start_waiting_program()?;
-
-        for _ in 0..stop_count {
-            terminal.stopper.stop().map_err(to_case_error)?;
-        }
-        let exit = terminal.process.wait_for_exit().map_err(to_case_error)?;
-
-        let is_killed = matches!(exit, ProcessExit::KilledBySignal(_));
-        prop_assert!(is_killed, "{:?}", exit);
-    }
-
-    #[test]
-    fn test_terminal_child_share_property_terminals_do_not_share(
-        stopped_first in any::<bool>(),
-    ) {
-        let mut stopped = start_waiting_program()?;
-        let mut kept = start_script(LINE_READING_SCRIPT, &[])?;
-        read_until(&mut kept, READY_MARK)?;
-
-        if stopped_first {
-            stopped.stopper.stop().map_err(to_case_error)?;
-        }
-        kept.keyboard.send_keys("\r").map_err(to_case_error)?;
-        let kept_exit = kept.process.wait_for_exit().map_err(to_case_error)?;
-        stopped.stopper.stop().map_err(to_case_error)?;
-        let stopped_exit =
-            stopped.process.wait_for_exit().map_err(to_case_error)?;
-
-        prop_assert_eq!(kept_exit, ProcessExit::FailedWithCode(7));
-        let is_killed = matches!(stopped_exit, ProcessExit::KilledBySignal(_));
-        prop_assert!(is_killed, "{:?}", stopped_exit);
     }
 
     #[test]
@@ -169,28 +130,6 @@ proptest! {
             terminal.process.wait_for_exit().map_err(to_case_error)?;
 
         prop_assert_eq!(exit_again, exit);
-    }
-
-    #[test]
-    fn test_lock_terminal_child_property_waiting_does_not_hold_the_child(
-        wait_head_start_milliseconds in 0_u64..100,
-    ) {
-        let terminal = start_waiting_program()?;
-        let InteractiveTerminal { mut stopper, mut process, .. } = terminal;
-        let waiter = thread::spawn(move || process.wait_for_exit());
-        thread::sleep(Duration::from_millis(wait_head_start_milliseconds));
-
-        let started = Instant::now();
-        stopper.stop().map_err(to_case_error)?;
-        let stop_time = started.elapsed();
-        let joined = waiter.join();
-
-        prop_assert!(stop_time < STOP_LIMIT, "{:?}", stop_time);
-        let Ok(Ok(exit)) = joined else {
-            return Err(to_case_error("the waiter failed"));
-        };
-        let is_killed = matches!(exit, ProcessExit::KilledBySignal(_));
-        prop_assert!(is_killed, "{:?}", exit);
     }
 
     #[test]

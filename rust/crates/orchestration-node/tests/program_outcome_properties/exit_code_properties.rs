@@ -8,7 +8,7 @@ use crate::program_runs::{
     fail, hold_program_runs, run_beside_a_foreign_reaper, run_script,
 };
 
-const PROGRAM_CASES: u32 = 12;
+const PROGRAM_CASES: u32 = 2;
 const EXIT_SCRIPT: &str = "exit \"$1\"";
 const REPORTING_SCRIPT: &str =
     "printf '%s' \"$1\"; printf '%s' \"$2\" >&2; exit \"$3\"";

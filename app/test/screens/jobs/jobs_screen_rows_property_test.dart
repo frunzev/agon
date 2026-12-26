@@ -10,6 +10,7 @@ import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/fixed_clock.dart';
 import '../../support/list_harness.dart';
 import '../../support/random_inputs.dart';
 import '../support/random_page_windows.dart';

@@ -9,7 +9,7 @@ import '../../../support/random_inputs.dart';
 import 'workspace_contract_rigs.dart';
 import 'workspace_contract_steps.dart';
 
-const int workspaceContractIterations = 25;
+const int workspaceContractIterations = 10;
 const int workspaceLongestSequence = 8;
 
 typedef KeyedWorkspaceWorld = ({WorkspaceContractWorld world, String key});

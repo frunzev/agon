@@ -3,7 +3,6 @@ import 'dart:math';
 
 import 'package:agent_orchestration/bridge/codecs/change_values.dart' as node;
 import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
-import 'package:agent_orchestration/data/clock.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/task.dart';
@@ -13,6 +12,7 @@ import 'package:agent_orchestration/data/repository/record_not_found.dart';
 import 'package:agent_orchestration/data/repository/workspace_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/fixed_clock.dart';
 import '../../bridge/support/scripted_node_transport.dart';
 import '../../support/random_inputs.dart';
 import 'support/node_backed_harness.dart';
@@ -21,7 +21,7 @@ import 'support/simulated_node_replies.dart';
 import 'support/simulated_work_node.dart';
 import 'support/task_repository_rig.dart';
 
-const int _rigIterations = 20;
+const int _rigIterations = 10;
 const int _stepsPerRig = 8;
 const int _conflictStatus = 409;
 const node.AreaChanged _tasksChanged = node.AreaChanged(

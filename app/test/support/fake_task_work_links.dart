@@ -1,14 +1,14 @@
 import 'package:agent_orchestration/data/app_dependencies.dart';
-import 'package:agent_orchestration/data/clock.dart';
-import 'package:agent_orchestration/data/fakes.dart';
-import 'package:agent_orchestration/data/fakes/fake_task_work.dart';
-import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
-import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
-import 'package:agent_orchestration/data/gallery/gallery_workspaces.dart';
 import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 
+import 'fixed_clock.dart';
+import 'fakes.dart';
+import 'fakes/fake_task_work.dart';
+import 'gallery/gallery_identifiers.dart';
+import 'gallery/gallery_moments.dart';
+import 'gallery/gallery_workspaces.dart';
 import 'workflow_repositories.dart';
 
 FakeTaskWork buildTaskWorkOf(AppDependencies dependencies) {

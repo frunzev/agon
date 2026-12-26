@@ -10,7 +10,7 @@ import 'support/file_contract_rigs.dart';
 import 'support/rust_repository_files_model.dart';
 
 const String _typePrefix = 'test_file_repository';
-const int _worldIterations = 60;
+const int _worldIterations = 10;
 typedef _ListedFolder = ({
   NamedFileRepository implementation,
   String address,

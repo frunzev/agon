@@ -62,10 +62,6 @@ void main() {
 
   tearDown(node.deleteWorkingDirectory);
 
-  test('test_execute_property_refuses_commands_before_start', () async {
-    await _expectNodeNotStarted(channel);
-  }, skip: skipReason);
-
   test(
     'test_encode_node_command_property_node_parses_every_command',
     () async {

@@ -14,7 +14,7 @@ use crate::process_and_cover_properties::cover_support::{
 use crate::process_and_cover_properties::placeholder_leftovers::write_leftover_files;
 use crate::process_and_cover_properties::target_folders::fail_with;
 
-const COVER_CASES: u32 = 12;
+const COVER_CASES: u32 = 6;
 const EMPTY_FOLDER_NAME: &str = "empty-folder";
 const SECRET_FILE: &str = "keys.txt";
 

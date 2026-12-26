@@ -1,12 +1,6 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/data/app_dependencies.dart';
-import 'package:agent_orchestration/data/fakes.dart';
-import 'package:agent_orchestration/data/gallery/gallery_chat.dart';
-import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
-import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
-import 'package:agent_orchestration/data/gallery/gallery_run_logs.dart';
-import 'package:agent_orchestration/data/gallery/gallery_runs.dart';
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/conversation.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
@@ -25,8 +19,13 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../support/app_harness.dart';
 import '../support/approval_decision_taps.dart';
-import '../support/arriving_approval_repository.dart';
 import '../support/chat_composer_harness.dart';
+import '../support/fakes.dart';
+import '../support/gallery/gallery_chat.dart';
+import '../support/gallery/gallery_identifiers.dart';
+import '../support/gallery/gallery_moments.dart';
+import '../support/gallery/gallery_run_logs.dart';
+import '../support/gallery/gallery_runs.dart';
 import '../support/person_step_dependencies.dart';
 import '../support/random_inputs.dart';
 import '../support/recording_native_windows.dart';
@@ -55,6 +54,7 @@ void main() {
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final AppDependencies dependencies = buildDependenciesWithConversation(
         galleryConversationAwaitingApproval,
+        runId: GalleryRunIds.release42,
       );
       final AppNavigation navigation = await _pumpReleaseWindow(
         tester,
@@ -82,7 +82,10 @@ void main() {
     final Random random = seededRandom(9202);
     final AppNavigation navigation = await _pumpReleaseWindow(
       tester,
-      buildDependenciesWithConversation(galleryConversationAwaitingApproval),
+      buildDependenciesWithConversation(
+        galleryConversationAwaitingApproval,
+        runId: GalleryRunIds.release42,
+      ),
     );
     final int visits = 1 + random.nextInt(widgetPropertyIterations);
 
@@ -118,10 +121,14 @@ void main() {
   ) async {
     final Random random = seededRandom(9204);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final ArrivingApprovalRepository approvals =
-          ArrivingApprovalRepository();
+      final FakeApprovalRepository approvals = FakeApprovalRepository(
+        approvals: const <ApprovalRequest>[],
+      );
       final AppDependencies dependencies = replaceRepositories(
-        buildDependenciesWithConversation(galleryConversationAwaitingApproval),
+        buildDependenciesWithConversation(
+          galleryConversationAwaitingApproval,
+          runId: GalleryRunIds.release42,
+        ),
         approvalRepository: approvals,
       );
       await _pumpReleaseWindow(tester, dependencies);

@@ -33,10 +33,6 @@ final class OnlyProjects extends ProjectScope {
 final class Scope {
   const Scope({required this.workspaces, required this.projects});
 
-  const Scope.everywhere()
-    : workspaces = const AllWorkspaces(),
-      projects = const AllProjects();
-
   final WorkspaceScope workspaces;
   final ProjectScope projects;
 }

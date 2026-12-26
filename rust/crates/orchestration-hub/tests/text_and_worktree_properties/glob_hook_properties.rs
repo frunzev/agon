@@ -7,7 +7,6 @@ use crate::protection_and_paths_properties::hook_running::{
 };
 
 const GLOB_TOOL: &str = "Glob";
-const GREP_TOOL: &str = "Grep";
 const WORKSPACE_FOLDER: &str = "/workspace";
 
 fn any_glob_ending() -> impl Strategy<Value = String> {
@@ -79,27 +78,5 @@ proptest! {
 
         prop_assert!(is_refused);
         prop_assert!(!is_elsewhere_refused);
-    }
-
-    #[test]
-    fn test_write_protected_files_hook_property_grep_pattern_is_only_text(
-        home in any_home(),
-        name in any_name(),
-    ) {
-        let protected_name = format!(".{name}");
-        let hook = hook_for(std::slice::from_ref(&protected_name));
-
-        let grep_input =
-            json!({ "pattern": protected_name, "path": WORKSPACE_FOLDER });
-        let is_grep_refused =
-            decide_tool(&hook, &home, GREP_TOOL, &grep_input)?;
-        let is_grep_named_first_refused =
-            decide_tool_named_first(&hook, &home, GREP_TOOL, &grep_input)?;
-        let glob_input = json!({ "pattern": format!("**/{protected_name}") });
-        let is_glob_refused = decide_glob(&hook, &home, &glob_input)?;
-
-        prop_assert!(!is_grep_refused);
-        prop_assert!(!is_grep_named_first_refused);
-        prop_assert!(is_glob_refused);
     }
 }

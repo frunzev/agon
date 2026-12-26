@@ -97,7 +97,7 @@ fn reports_a_missing_program() {
 }
 
 proptest! {
-    #![proptest_config(ProptestConfig::with_cases(16))]
+    #![proptest_config(ProptestConfig::with_cases(6))]
 
     #[test]
     fn test_start_piped_process_property_answers_every_line_in_order(

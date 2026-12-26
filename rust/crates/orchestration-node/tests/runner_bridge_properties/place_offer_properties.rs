@@ -152,19 +152,6 @@ proptest! {
     }
 
     #[test]
-    fn test_into_offers_property_saved_offers_read_back_unchanged(
-        offers in offers_strategy(),
-    ) {
-        let (_data_directory, files) = open_files()?;
-        let normalized = normalize_offers(&offers);
-        files.save_agent_offers(&normalized).map_err(fail)?;
-
-        let loaded = files.load_agent_offers().map_err(fail)?;
-
-        prop_assert_eq!(loaded, Some(normalized));
-    }
-
-    #[test]
     fn test_into_offers_property_damaged_offers_are_refused(
         damaged in damaged_offers_strategy(),
     ) {

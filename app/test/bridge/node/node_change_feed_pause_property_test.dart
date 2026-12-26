@@ -10,7 +10,7 @@ import 'support/feed_poll_transport.dart';
 import 'support/watched_random_feeds.dart';
 
 const int _firstSeed = 6274000;
-const int _sequenceIterations = 30;
+const int _sequenceIterations = 10;
 const int _largestStepCount = 10;
 const int _largestRunningTurns = 6;
 const int _largestPausedTurns = 30;

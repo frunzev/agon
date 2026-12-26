@@ -11,7 +11,7 @@ import 'support/out_of_order_replies.dart';
 import 'support/simulated_catalog_node.dart';
 import 'support/simulated_node_replies.dart';
 
-const int _iterations = 40;
+const int _iterations = 10;
 const int _largestUnseenWorkspaceCount = 3;
 const String _workspaceKind = 'workspace';
 

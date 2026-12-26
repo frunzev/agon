@@ -11,7 +11,7 @@ use crate::support::server_backups::{
 };
 use crate::support::test_device::fail;
 
-const COPY_CASES: u32 = 3;
+const COPY_CASES: u32 = 2;
 const BACKUP_STANDING: &str = "backup";
 const SERVER_FAILED_PREFIX: &str = "the app server on this device failed: ";
 

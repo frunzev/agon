@@ -292,7 +292,8 @@ if ($session ne '') {
     }
 }
 
-until ($is_finished) {
+my $was_input_open = $is_input_open;
+until ($is_finished || ($was_input_open && !$is_input_open)) {
     push @unhandled_lines, read_input_lines();
     while (my $line = shift @unhandled_lines) {
         hear_line($line);

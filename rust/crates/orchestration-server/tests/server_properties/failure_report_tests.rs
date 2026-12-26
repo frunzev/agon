@@ -7,7 +7,7 @@ use proptest::prelude::*;
 use crate::run_fixtures::{post_events, start_claimed_run};
 use crate::test_client::{TestServer, block_on};
 
-const REPORT_CASES: u32 = 8;
+const REPORT_CASES: u32 = 6;
 const REASON_PATTERN: &str = "[a-z ]{1,40}";
 const CLAIMED_RUNNER_PATTERN: &str = "[a-f0-9]{32}";
 

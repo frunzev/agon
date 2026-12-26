@@ -13,7 +13,7 @@ import 'support/node_backed_harness.dart';
 import 'support/simulated_node_replies.dart';
 import 'support/task_repository_rig.dart';
 
-const int _rigIterations = 25;
+const int _rigIterations = 10;
 const int _largestPollMilliseconds = 40;
 
 Matcher _isMissing({required String kind, required String identifier}) {

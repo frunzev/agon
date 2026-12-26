@@ -9,7 +9,7 @@ use crate::support::folder_checks::prepared_or_panic;
 use crate::support::prepared_workspace_checks::check_on_prepared_workspace;
 use crate::support::test_device::{fail, read_text};
 
-const DELETION_CASES: u32 = 3;
+const DELETION_CASES: u32 = 2;
 
 fn count_listed(
     prepared: &PreparedWorkspace,

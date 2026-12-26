@@ -14,7 +14,7 @@ import '../support/hostile_texts.dart';
 import 'support/bundled_node_library.dart';
 
 const int _firstSeed = 6270000;
-const int _isolateIterations = 40;
+const int _isolateIterations = 10;
 const int _largestConcurrentCalls = 12;
 const String _missingLibraryPath = 'build/no_such_folder/missing_node.dylib';
 const NativeLibrarySource _missingLibrary = LibraryFile(

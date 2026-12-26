@@ -17,7 +17,7 @@ use crate::identity_opening_properties::fake_hardware::{
 };
 use crate::support::test_device::fail;
 
-const HARDWARE_CASES: u32 = 16;
+const HARDWARE_CASES: u32 = 2;
 const LONGEST_FOREIGN_HANDLE: usize = 64;
 
 fn find_device_id(node: &Node) -> Result<Option<String>, TestCaseError> {

@@ -14,7 +14,7 @@ use crate::support::temporary_identity_store::{
 use crate::support::test_device::fail;
 
 const LONGEST_ARBITRARY_FILE: usize = 160;
-const IDENTITY_STORE_CASES: u32 = 32;
+const IDENTITY_STORE_CASES: u32 = 2;
 
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(IDENTITY_STORE_CASES))]

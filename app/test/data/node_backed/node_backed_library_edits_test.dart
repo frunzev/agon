@@ -1,13 +1,13 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/data/clock.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/library.dart';
-import 'package:agent_orchestration/data/models/scope.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
 import 'package:agent_orchestration/data/repository/record_not_found.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/rules/everywhere_scope.dart';
+import '../../support/fixed_clock.dart';
 import '../../support/memory_workspace_choice_store.dart';
 import '../../support/people_facing_refusal_matchers.dart';
 import '../../support/random_inputs.dart';
@@ -148,7 +148,7 @@ void main() {
       final RuleDraft draft = RuleDraft(
         title: title,
         details: randomText(random),
-        scope: const Scope.everywhere(),
+        scope: everywhereScope,
       );
       final Future<Rule> updating = opened.rules.updateRule(
         original.id,
@@ -221,7 +221,7 @@ void main() {
           const RuleDraft(
             title: 'Changed',
             details: '',
-            scope: Scope.everywhere(),
+            scope: everywhereScope,
           ),
         ),
         throwsStateError,

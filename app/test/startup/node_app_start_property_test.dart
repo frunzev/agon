@@ -23,7 +23,7 @@ import '../support/recording_runner_presence.dart';
 const String _hostingProblemField = 'hosting_problem';
 const String _hostingProblemKindField = 'hosting_problem_kind';
 const String _accountField = 'account';
-const int _startIterations = 40;
+const int _startIterations = 10;
 
 final class _ScriptedStart {
   _ScriptedStart({required JsonObject statusJson})

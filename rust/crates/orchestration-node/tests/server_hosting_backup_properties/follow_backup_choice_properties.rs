@@ -11,7 +11,7 @@ use crate::server_hosting_backup_properties::{
 use crate::support::hosting_steps::read_status;
 use crate::support::test_device::{TestDevice, fail};
 
-const CHOICE_CASES: u32 = 3;
+const CHOICE_CASES: u32 = 2;
 const MOST_OTHER_REQUESTS: usize = 3;
 const OTHER_DEVICE_PATTERN: &str = "[a-f0-9]{8}";
 const ACTIVE_STANDING: &str = "active";

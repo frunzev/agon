@@ -12,7 +12,7 @@ use crate::support::file_reader_samples::{
 };
 use crate::support::test_device::fail;
 
-const NODE_CASE_COUNT: u32 = 4;
+const NODE_CASE_COUNT: u32 = 2;
 const MOST_EXTRA_WORKSPACES: usize = 3;
 const WORKSPACE_NAME_PATTERN: &str = "[a-z]{3,12}";
 

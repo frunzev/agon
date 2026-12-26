@@ -1,16 +1,16 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/presentation/run_text.dart';
-import 'package:agent_orchestration/data/fakes.dart';
-import 'package:agent_orchestration/data/gallery/gallery_runs.dart';
 import 'package:agent_orchestration/data/models/person_step.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/rules/run_step_progress.dart';
+import 'package:agent_orchestration/presentation/run_text.dart';
 import 'package:agent_orchestration/screens/shared/person_step_card.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../bridge/support/hostile_texts.dart';
 import '../../support/app_harness.dart';
+import '../../support/fakes.dart';
+import '../../support/gallery/gallery_runs.dart';
 import '../../support/random_inputs.dart';
 import '../../support/task_repositories.dart';
 import 'support/person_step_card_harness.dart';
@@ -20,7 +20,6 @@ const String _missingStepStart = 'No open person step with id ';
 OpenPersonStep _randomQuestionOnRun(Random random, Run run, int index) {
   return OpenPersonStep(
     runId: run.id,
-    taskId: run.taskId,
     stepName: 'step-$index',
     question: randomHostileText(random),
     choices: <String>[

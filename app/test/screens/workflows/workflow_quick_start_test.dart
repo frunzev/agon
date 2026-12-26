@@ -1,7 +1,5 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/data/fakes.dart';
-import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
@@ -11,6 +9,8 @@ import 'package:agent_orchestration/screens/workflows/workflow_quick_start.dart'
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/changed_workflows.dart';
+import '../../support/fakes.dart';
+import '../../support/gallery/gallery_identifiers.dart';
 import '../../support/random_inputs.dart';
 import '../../support/task_repositories.dart';
 import '../../support/workflow_repositories.dart';

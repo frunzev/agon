@@ -3,7 +3,6 @@ import 'dart:math';
 import 'package:agent_orchestration/bridge/codecs/live_run_values.dart'
     as node;
 import 'package:agent_orchestration/data/app_dependencies.dart';
-import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/person_step.dart';
@@ -21,6 +20,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../data/node_backed/mapping/support/live_run_event_sequences.dart';
 import '../../data/node_backed/mapping/support/live_run_views.dart';
 import '../../support/app_harness.dart';
+import '../../support/gallery/gallery_moments.dart';
 import '../../support/random_inputs.dart';
 import '../../support/watch_tracking_task_repository.dart';
 import '../support/forwarding_task_repository.dart';

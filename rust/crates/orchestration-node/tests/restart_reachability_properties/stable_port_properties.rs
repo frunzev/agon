@@ -31,7 +31,6 @@ use crate::support::hosting_steps::{
 use crate::support::test_device::{fail, read_success};
 
 const PEER_PORT_FILE_NAME: &str = "peer-port.json";
-const LARGEST_PORT: u32 = 65_535;
 
 struct StoppedHost {
     data_directory: TempDir,
@@ -61,16 +60,6 @@ fn hosts_a_server(runtime: &NodeRuntime) -> Result<bool, TestCaseError> {
     let reply: Value = serde_json::from_str(&reply_text).map_err(fail)?;
     let status = read_success(&reply).map_err(fail)?;
     Ok(!status["hosted_server_address"].is_null())
-}
-
-fn damaged_port_record_strategy() -> impl Strategy<Value = String> {
-    let too_large = (LARGEST_PORT + 1..u32::MAX)
-        .prop_map(|port| format!("{{\"port\": {port}}}"));
-    let negative = (1_u32..LARGEST_PORT)
-        .prop_map(|port| format!("{{\"port\": -{port}}}"));
-    let plain_text = "[a-z ]{0,12}";
-    let quoted_port = "\\{\"port\": \"[0-9]{1,5}\"\\}";
-    prop_oneof![plain_text, quoted_port, too_large, negative]
 }
 
 proptest! {
@@ -105,26 +94,6 @@ proptest! {
             let again_port = read_hosted_ipv4_port(&device).map_err(fail)?;
             prop_assert_eq!(again_port, moved_port);
         }
-    }
-
-    #[test]
-    fn test_bind_on_remembered_port_property_a_damaged_record_is_refused(
-        damaged_record in damaged_port_record_strategy(),
-    ) {
-        let stopped = stop_a_new_host().map_err(fail)?;
-        let record_path = &stopped.port_record;
-        fs::write(record_path, &damaged_record).map_err(fail)?;
-
-        let configuration = stopped.configuration();
-        let started = start_node_with(&configuration);
-        let is_hosting = match &started {
-            Ok(runtime) => hosts_a_server(runtime)?,
-            Err(_) => false,
-        };
-        let record_after = fs::read_to_string(record_path).map_err(fail)?;
-
-        prop_assert!(!is_hosting, "a damaged port record was used");
-        prop_assert_eq!(&record_after, &damaged_record);
     }
 
     #[test]

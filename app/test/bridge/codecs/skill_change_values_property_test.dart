@@ -5,7 +5,6 @@ import 'package:agent_orchestration/bridge/codecs/skill_change_values.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
-import '../support/hostile_texts.dart';
 import '../support/library_wire_encoders.dart';
 import '../support/node_json_primitives.dart';
 import '../support/node_wire_names.dart';
@@ -52,7 +51,7 @@ const List<WireCodec> _skillChangeCodecs = <WireCodec>[
     seed: 53130,
     buildJson: randomSkillChangeJson,
     decode: decodeWireEncodedSkillChange,
-    requiredFields: <String>{'origin', 'saved_at', 'replaced_instructions'},
+    requiredFields: <String>{'origin', 'saved_at'},
     optionalFields: <String>{},
   ),
 ];
@@ -165,7 +164,6 @@ void main() {
       final SkillChange change = SkillChange(
         origin: _buildOrigin(random),
         savedAt: savedAt,
-        replacedInstructions: randomHostileText(random),
       );
 
       expectUtcMomentText(encodeSkillChange(change)['saved_at'], savedAt);
@@ -173,21 +171,18 @@ void main() {
   });
 
   test('test_skill_change_from_json_property_'
-      'keeps_hostile_instructions_and_offset_moments', () {
+      'keeps_offset_moments', () {
     final Random random = seededRandom(53153);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final String instructions = randomHostileText(random);
       final DateTime savedAt = randomPreciseMoment(random).toUtc();
       final JsonObject wireJson = <String, Object?>{
         ...randomSkillChangeJson(random),
         'saved_at': writeMomentWithRandomOffset(random, savedAt),
-        'replaced_instructions': instructions,
       };
 
       final SkillChange change = decodeSkillChange(wireJson);
 
-      expect(change.replacedInstructions, instructions);
       expect(change.savedAt, equals(savedAt));
     }
   });

@@ -5,13 +5,13 @@ import 'package:agent_orchestration/bridge/codecs/library_values.dart' as node;
 import 'package:agent_orchestration/bridge/codecs/workspace_values.dart'
     show encodeScope;
 import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
-import 'package:agent_orchestration/data/clock.dart';
-import 'package:agent_orchestration/data/fakes.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/library.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
 
+import '../../../support/fixed_clock.dart';
 import '../../../bridge/support/scripted_node_transport.dart';
+import '../../../support/fakes.dart';
 import '../../../support/memory_workspace_choice_store.dart';
 import '../../../support/random_inputs.dart';
 import '../../fakes/support/notification_counter.dart';
@@ -168,7 +168,29 @@ FakeSkillRepository buildTwinFakeSkills(SkillRig rig) {
     currentWorkspaceId: rig.workspaces.currentWorkspace().id,
     appServerGroup: rig.workspaces.findAppServerGroup(),
   );
-  return buildSkillRepositoryIn(readNodeSkills(rig), fakeWorkspaces);
+  final FakeSkillRepository fake = buildSkillRepositoryIn(
+    readNodeSkills(rig),
+    fakeWorkspaces,
+  );
+  for (final Map<String, Object?> skill in rig.node.catalog.skills) {
+    _rememberNodeHistory(fake, skill);
+  }
+  return fake;
+}
+
+void _rememberNodeHistory(
+  FakeSkillRepository fake,
+  Map<String, Object?> skill,
+) {
+  final SkillId skillId = SkillId(skill['id']! as String);
+  final List<Object?> history = skill['history']! as List<Object?>;
+  for (final Object? change in history) {
+    final Map<String, Object?> fields = change! as Map<String, Object?>;
+    fake.rememberEarlierInstructions(
+      skillId,
+      fields['replaced_instructions']! as String,
+    );
+  }
 }
 
 List<String> listShownSkillIds(SkillRig rig) {

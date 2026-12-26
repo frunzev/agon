@@ -10,7 +10,7 @@ use proptest::prelude::*;
 use tempfile::TempDir;
 
 const GIT_DIRECTORY_NAME: &str = ".git";
-const LISTING_CASES: u32 = 48;
+const LISTING_CASES: u32 = 6;
 const LARGEST_CLONE_COUNT: usize = 5;
 const SHORTENED_NAME_SEPARATOR: char = '.';
 const JUNK_FOLDER_NAMES: [&str; 5] =

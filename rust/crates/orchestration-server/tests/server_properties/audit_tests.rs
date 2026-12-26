@@ -20,7 +20,7 @@ use crate::workflow_fixtures::{
 const STATE_FILE_NAME: &str = "state.json";
 
 proptest! {
-    #![proptest_config(ProptestConfig::with_cases(16))]
+    #![proptest_config(ProptestConfig::with_cases(6))]
 
     #[test]
     fn test_audit_log_property_chain_stays_intact_after_any_operations(

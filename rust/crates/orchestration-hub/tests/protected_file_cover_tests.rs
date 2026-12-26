@@ -22,7 +22,7 @@ use proptest::prelude::*;
 use tempfile::TempDir;
 
 const TASK_FOLDER_NAME: &str = "task-folder";
-const COVER_CASES: u32 = 24;
+const COVER_CASES: u32 = 6;
 const READ_ONLY_OPTION: &str = ",readonly";
 const SECRET_TEXT: &str = "SECRET=1\n";
 

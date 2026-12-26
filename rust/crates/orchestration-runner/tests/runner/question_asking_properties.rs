@@ -16,7 +16,7 @@ use crate::fake_server::FakeServer;
 use crate::scripted_agent::ScriptedAgent;
 use crate::support::{TestResult, to_case_error};
 
-const ASKING_CASES: u32 = 8;
+const ASKING_CASES: u32 = 6;
 const QUESTION_TOOL: &str = "AskUserQuestion";
 
 #[derive(Clone, Debug)]

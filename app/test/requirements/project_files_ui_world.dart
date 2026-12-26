@@ -1,5 +1,3 @@
-import 'package:agent_orchestration/data/fakes/fake_file_repository.dart';
-import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/project.dart';
@@ -14,9 +12,12 @@ import 'package:agent_orchestration/screens/tasks/task_page.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/rules/local_folder_rendering.dart';
 import '../support/agon_item_arguments.dart';
 import '../support/app_harness.dart';
+import '../support/fakes/fake_file_repository.dart';
 import '../support/form_finders.dart';
+import '../support/gallery/gallery_moments.dart';
 import '../support/recording_native_windows.dart';
 import '../support/run_copies.dart';
 import '../support/run_window_harness.dart';

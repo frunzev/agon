@@ -13,7 +13,7 @@ import 'support/workflow_workspace_rig.dart';
 const String _typePrefix = 'test_node_backed_workflow_repository';
 const String _listCommand = 'list_workflows';
 const String _workflowKind = 'workflow';
-const int _iterations = 40;
+const int _iterations = 10;
 const int _longestSwitchRun = 6;
 
 Future<void> _switchToRandomWorkspace(

@@ -1,10 +1,10 @@
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
 import 'package:agent_orchestration/bridge/codecs/schedule_values.dart';
-import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
 import 'package:agent_orchestration/presentation/time_phrases.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../screens/jobs/jobs_scene.dart';
+import '../support/gallery/gallery_moments.dart';
 import 'gherkin/feature_model.dart';
 import 'gherkin/scenario_running.dart';
 import 'gherkin/step_pattern.dart';

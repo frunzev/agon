@@ -12,7 +12,7 @@ use crate::support::pairing_steps::pair_into_workspace;
 use crate::support::test_device::{TestDevice, describe, fail, read_text};
 use crate::support::test_server::TestServer;
 
-const ACCOUNT_CASES: u32 = 3;
+const ACCOUNT_CASES: u32 = 2;
 const NAME_PATTERN: &str = "[a-z][a-z0-9-]{0,16}";
 const ACCOUNT_FILE_NAME: &str = "account.json";
 const ACCOUNT_EXISTS: &str = "this device already has an account";

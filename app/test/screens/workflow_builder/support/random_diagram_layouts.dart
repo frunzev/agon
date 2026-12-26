@@ -1,15 +1,16 @@
 import 'dart:math';
 import 'dart:ui';
 
-import 'package:agent_orchestration/data/gallery/gallery_agent_catalog.dart';
-import 'package:agent_orchestration/data/gallery/gallery_devices.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
-import 'package:agent_orchestration/data/rules/connection_rules.dart';
 import 'package:agent_orchestration/presentation/device_names.dart';
 import 'package:agent_orchestration/screens/workflow_builder.dart';
 
+import '../../../support/workflow_agent_lookup.dart';
+import '../../../support/rules/connection_rules.dart';
 import '../../../support/changed_workflows.dart';
+import '../../../support/gallery/gallery_agent_catalog.dart';
+import '../../../support/gallery/gallery_devices.dart';
 import '../../../support/random_branching_workflows.dart';
 import '../../../support/random_inputs.dart';
 import 'random_canvas_points.dart';

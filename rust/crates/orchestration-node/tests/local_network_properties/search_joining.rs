@@ -11,7 +11,7 @@ use crate::support::hosting_steps::NO_SERVER_ACCEPTED_CODE;
 use crate::support::pairing_steps::join_on_local_network;
 use crate::support::test_device::TestDevice;
 
-const SEARCH_CASES: u32 = 2;
+const SEARCH_CASES: u32 = 1;
 const MOST_SEARCHES: usize = 3;
 const CODE_SYMBOLS: &[u8; 32] = b"0123456789ABCDEFGHJKMNPQRSTVWXYZ";
 const CODE_GROUP_LENGTH: usize = 3;

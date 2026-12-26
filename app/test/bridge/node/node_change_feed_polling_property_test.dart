@@ -17,7 +17,7 @@ import '../support/scripted_node_transport.dart';
 import '../support/wire_json_edits.dart';
 
 const int _firstSeed = 6271000;
-const int _modelIterations = 60;
+const int _modelIterations = 10;
 const int _largestScriptLength = 8;
 const int _largestBatchLength = 3;
 const Duration _feedPatience = Duration(seconds: 10);

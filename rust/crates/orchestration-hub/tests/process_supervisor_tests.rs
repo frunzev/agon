@@ -166,7 +166,7 @@ fn reports_a_program_that_cannot_start() {
 }
 
 proptest! {
-    #![proptest_config(ProptestConfig::with_cases(8))]
+    #![proptest_config(ProptestConfig::with_cases(6))]
 
     #[test]
     fn test_start_process_property_streams_printed_lines_unchanged(

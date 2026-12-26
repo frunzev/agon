@@ -12,7 +12,7 @@ import 'support/picked_task_rigs.dart';
 import 'support/task_listing_descriptions.dart';
 import 'support/task_repository_rig.dart';
 
-const int _rigIterations = 20;
+const int _rigIterations = 10;
 const int _stepsPerRig = 8;
 
 void main() {

@@ -1,6 +1,5 @@
 use std::fs;
 use std::path::PathBuf;
-use std::thread;
 use std::time::Duration;
 
 use serde_json::{Value, json};
@@ -22,9 +21,6 @@ use crate::support::waiting::wait_for;
 pub const HEARTBEAT_PATH: &str = "/runners/heartbeat";
 pub const CLAIM_PATH: &str = "/runners/claim";
 pub const RUNNER_LIMIT: Duration = Duration::from_secs(20);
-pub const LONGER_THAN_A_CLAIM_INTERVAL: Duration = Duration::from_secs(7);
-pub const LONGER_THAN_AN_IMAGE_RECHECK: Duration =
-    Duration::from_millis(10_500);
 pub const READY_ENGINE: EngineAnswers = EngineAnswers {
     info_exit_code: 0,
     image_exit_code: 0,
@@ -40,7 +36,6 @@ pub const STOPPED_ENGINE: EngineAnswers = EngineAnswers {
 pub const API_KEY: &str = "sk-ant-launch-properties-key";
 pub const IMAGE: &str = "agents-orchestration-runner:latest";
 const ENGINE_PROGRAM: &str = "docker";
-const SETTLING_PAUSE: Duration = Duration::from_millis(500);
 
 #[derive(Debug)]
 pub struct EngineDesk {
@@ -141,17 +136,6 @@ impl EngineDesk {
         read_calls(&self.engine_path).len()
     }
 
-    pub fn count_runner_requests(&self) -> usize {
-        let requests = self.server.recorded_requests();
-        let mut runner_request_count = 0;
-        for request in requests {
-            if request.path == HEARTBEAT_PATH || request.path == CLAIM_PATH {
-                runner_request_count += 1;
-            }
-        }
-        runner_request_count
-    }
-
     pub fn read_heartbeats(&self) -> Vec<Value> {
         let mut heartbeats = Vec::new();
         for request in self.server.recorded_requests() {
@@ -215,12 +199,5 @@ impl EngineDesk {
             "workspace_id": "00000000-0000-0000-0000-000000000000",
         }))?;
         Ok(runners["this_device_offers"].clone())
-    }
-
-    pub fn stays_quiet_for(&self, period: Duration) -> bool {
-        thread::sleep(SETTLING_PAUSE);
-        let before = self.count_runner_requests();
-        thread::sleep(period);
-        self.count_runner_requests() == before
     }
 }

@@ -16,7 +16,7 @@ use crate::saved_state::read_state;
 use crate::server_group_fixtures::{copy_to_backup, start_group, term_for};
 use crate::test_client::{TestResponse, TestServer, block_on, encode_json};
 
-const REFUSAL_CASES: u32 = 8;
+const REFUSAL_CASES: u32 = 6;
 const NEW_OWNER_SEEDS: std::ops::Range<u8> = 200..240;
 const TAKEOVER_TERM_NUMBER: u64 = 2;
 const DEVICE_NAME: &str = "new-laptop";

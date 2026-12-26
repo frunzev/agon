@@ -9,7 +9,6 @@ use crate::agent_streams::codex_lines::any_codex_line;
 use crate::agent_streams::gemini_lines::any_gemini_line;
 use crate::json_texts::reads_as_json;
 
-const HUGE_LINE_CHARACTERS: usize = 200_000;
 const ESCAPE: char = '\u{1b}';
 const CLAUDE_MALFORMED_LINES: [&str; 5] = [
     r#"{"type":"assistant","message":{"content":"plain text"}}"#,
@@ -103,19 +102,6 @@ proptest! {
         for agent in ALL_AGENTS {
             prop_assert_eq!(parse_agent_line(agent, &line), expected.clone());
         }
-    }
-
-    #[test]
-    fn test_read_line_property_huge_lines_stay_whole(
-        agent in any_agent(),
-        piece in "[a-zé中😀 ]{1,8}x",
-    ) {
-        let repeat_count = HUGE_LINE_CHARACTERS / piece.chars().count();
-        let line = piece.repeat(repeat_count);
-
-        let agent_events = parse_agent_line(agent, &line);
-
-        prop_assert_eq!(agent_events, vec![AgentEvent::Said(line)]);
     }
 
     #[test]

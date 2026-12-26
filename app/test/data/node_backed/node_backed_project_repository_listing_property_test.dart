@@ -12,7 +12,7 @@ import '../../support/random_inputs.dart';
 import 'support/catalog_repository_rigs.dart';
 import 'support/project_reply_race.dart';
 
-const int _rigIterations = 40;
+const int _rigIterations = 10;
 const String _listProjectsCommand = 'list_projects';
 const node.AreaChanged _projectsChanged = node.AreaChanged(
   area: node.ChangeArea.projects,

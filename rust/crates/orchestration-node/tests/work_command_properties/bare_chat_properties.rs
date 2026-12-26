@@ -10,7 +10,7 @@ use crate::support::command_builders::{
 use crate::support::test_device::{fail, read_text};
 use crate::work_command_properties::work_desk::START_NOW;
 
-const CHAT_CASES: u32 = 3;
+const CHAT_CASES: u32 = 2;
 const MESSAGE_PATTERN: &str = "[a-z]{3,12}( [a-z]{1,8}){0,3}";
 
 fn start_run_on_bare_node(

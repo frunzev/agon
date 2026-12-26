@@ -5,6 +5,7 @@ import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/workflow_agent_lookup.dart';
 import '../../screens/workflow_builder/support/random_diagram_layouts.dart';
 import '../../support/random_inputs.dart';
 import '../../support/random_workflows.dart';

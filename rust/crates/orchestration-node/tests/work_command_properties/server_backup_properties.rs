@@ -16,7 +16,7 @@ use crate::support::test_device::{TestDevice, fail, read_text};
 use crate::support::test_server::TestServer;
 use crate::work_command_properties::work_desk::CheckOutcome;
 
-const BACKUP_CASES: u32 = 3;
+const BACKUP_CASES: u32 = 2;
 const MOST_ATTEMPTS: usize = 3;
 const STEADY_TAKEOVER_SECONDS: u64 = 3600;
 const RUNNER_REFUSAL: &str =

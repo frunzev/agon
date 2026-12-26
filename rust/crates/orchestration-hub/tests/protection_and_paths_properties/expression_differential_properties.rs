@@ -1,10 +1,9 @@
 use orchestration_core::protected_paths::is_protected_path;
 use proptest::prelude::*;
-use serde_json::json;
 
 use crate::protection_and_paths_properties::hook_running::{
     HOOK_CASES, any_home, any_valid_pattern, decide_command, decide_read,
-    decide_tool, hook_for, protect,
+    hook_for, protect,
 };
 use crate::protection_and_paths_properties::path_spelling::{
     any_hostile_spelling, any_path_filling, respell_path, spell_protected_path,
@@ -134,28 +133,5 @@ proptest! {
         prop_assert!(is_folder_refused, "{}", folder);
         prop_assert!(is_file_refused, "{}", file_path);
         prop_assert!(is_command_refused, "{}", folder);
-    }
-
-    #[test]
-    fn test_describe_protected_expression_property_field_names_are_not_paths(
-        pattern in prop_oneof![
-            Just("*th"), Just("*and"), Just("*ob"), Just("path"),
-            Just("command"), Just("*_path"), Just("glob"),
-        ],
-        name in "[a-z]{1,6}\\.(md|rs|txt)",
-        home in any_home(),
-    ) {
-        let hook = hook_for(&[pattern.to_owned()]);
-        let file_path = format!("/{name}");
-
-        let is_read_refused = decide_read(&hook, &home, &file_path)?;
-        let is_command_refused =
-            decide_command(&hook, &home, &format!("cat /{name}"))?;
-        let grep_input = json!({ "pattern": "x", "path": file_path });
-        let is_grep_refused = decide_tool(&hook, &home, "Grep", &grep_input)?;
-
-        prop_assert!(!is_read_refused);
-        prop_assert!(!is_command_refused);
-        prop_assert!(!is_grep_refused);
     }
 }

@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 use crate::support::command_builders::{PreparedWorkspace, prepare_workspace};
 use crate::support::test_device::{describe, fail};
 
-const APPROVAL_CASES: u32 = 4;
+const APPROVAL_CASES: u32 = 2;
 const REPOSITORY: &str = "github.com/acme/app";
 const BRANCH: &str = "release";
 const COMMIT_TEXT: &str = "a41f2c0 Use CI signing profile";

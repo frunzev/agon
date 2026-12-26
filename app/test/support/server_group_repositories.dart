@@ -1,9 +1,4 @@
 import 'package:agent_orchestration/data/app_dependencies.dart';
-import 'package:agent_orchestration/data/clock.dart';
-import 'package:agent_orchestration/data/fakes.dart';
-import 'package:agent_orchestration/data/gallery/gallery_identifiers.dart';
-import 'package:agent_orchestration/data/gallery/gallery_moments.dart';
-import 'package:agent_orchestration/data/gallery/gallery_workspaces.dart';
 import 'package:agent_orchestration/data/models/app_server_group.dart';
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
@@ -11,7 +6,12 @@ import 'package:agent_orchestration/data/models/workspace.dart';
 import 'package:agent_orchestration/data/repository/workspace_repository.dart';
 import 'package:flutter/widgets.dart';
 
+import 'fixed_clock.dart';
 import 'app_harness.dart';
+import 'fakes.dart';
+import 'gallery/gallery_identifiers.dart';
+import 'gallery/gallery_moments.dart';
+import 'gallery/gallery_workspaces.dart';
 
 typedef ServerBackupChange = Future<AppServerGroup> Function();
 

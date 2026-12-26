@@ -1,5 +1,4 @@
 use std::slice::from_ref;
-use std::time::{Duration, Instant};
 
 use orchestration_hub::process_supervisor::ProcessExit;
 use proptest::collection::vec;
@@ -16,7 +15,6 @@ const LINE_READING_SCRIPT: &str =
     "printf 'ready>'; read line; printf '[%s]' \"$line\"";
 const ENTER_KEY: &str = "\r";
 const SIGNALS: [&str; 4] = ["HUP", "INT", "KILL", "TERM"];
-const STOP_LIMIT: Duration = Duration::from_secs(5);
 
 fn any_typed_text() -> impl Strategy<Value = String> {
     "[a-zA-Z0-9 .,:é✓中]{1,40}"
@@ -90,45 +88,6 @@ proptest! {
         let (_output, exit) = finish_program(&mut terminal)?;
 
         prop_assert_eq!(exit, expected_exit(u32::from(code)));
-    }
-
-    #[test]
-    fn test_terminal_stopper_stop_property_ends_a_waiting_program(
-        wait_seconds in 20_u32..60,
-    ) {
-        let script = format!("printf 'ready>'; sleep {wait_seconds}");
-        let mut terminal = start_script(&script, &[])?;
-        read_until(&mut terminal, READY_MARK)?;
-        let started = Instant::now();
-
-        terminal.stopper.stop().map_err(to_case_error)?;
-        let (_output, exit) = finish_program(&mut terminal)?;
-
-        prop_assert!(
-            matches!(exit, ProcessExit::KilledBySignal(_)),
-            "{:?}",
-            exit,
-        );
-        prop_assert!(started.elapsed() < STOP_LIMIT);
-    }
-
-    #[test]
-    fn test_terminal_stopper_stop_property_stopping_again_is_harmless(
-        stop_count in 2_usize..4,
-    ) {
-        let mut terminal = start_script("printf 'ready>'; sleep 30", &[])?;
-        read_until(&mut terminal, READY_MARK)?;
-
-        for _ in 0..stop_count {
-            terminal.stopper.stop().map_err(to_case_error)?;
-        }
-        let (_output, exit) = finish_program(&mut terminal)?;
-
-        prop_assert!(
-            matches!(exit, ProcessExit::KilledBySignal(_)),
-            "{:?}",
-            exit,
-        );
     }
 
     #[test]

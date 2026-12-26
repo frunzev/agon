@@ -1,5 +1,3 @@
-import 'package:agent_orchestration/data/gallery/gallery_pairing.dart';
-import 'package:agent_orchestration/data/gallery/gallery_workspaces.dart';
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/pairing.dart';
 import 'package:agent_orchestration/screens/pairing/fingerprint_words.dart';
@@ -12,6 +10,8 @@ import 'package:flutter_test/flutter_test.dart';
 import '../screens/pairing/pairing_flow_harness.dart';
 import '../screens/setup/pairing_code_entry_probe.dart' as setup_probe;
 import '../support/app_harness.dart';
+import '../support/gallery/gallery_pairing.dart';
+import '../support/gallery/gallery_workspaces.dart';
 import '../support/widget_harness.dart';
 import 'bound_features.dart';
 import 'gherkin/feature_model.dart';

@@ -117,15 +117,4 @@ final class ApprovalRequest {
   final SignedDecision? decision;
 
   bool get isPending => decision == null;
-
-  ApprovalRequest withDecision(SignedDecision signedDecision) {
-    return ApprovalRequest(
-      id: id,
-      runId: runId,
-      action: action,
-      requestedBy: requestedBy,
-      requestedAt: requestedAt,
-      decision: signedDecision,
-    );
-  }
 }

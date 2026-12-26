@@ -12,8 +12,6 @@ const String _stopKeepingOnTopMethod = 'stopKeepingOnTop';
 const String _windowArgument = 'window';
 
 final class FlutterNativeWindows implements NativeWindows {
-  const FlutterNativeWindows();
-
   @override
   NativeWindow openWindow({
     required NativeWindowShape shape,

@@ -1,5 +1,4 @@
 import 'package:agent_orchestration/data/models/identifiers.dart';
-import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/repository/job_repository.dart';
 import 'package:agent_orchestration/data/repository/task_repository.dart';
@@ -80,11 +79,6 @@ void expectWorkTwinsAgree(WorkspaceWorkRig rig) {
       reason: 'task ${pair.key.value}',
     );
   }
-}
-
-void expectSameRunTask(WorkspaceWorkRig rig, Run fakeRun, Run nodeRun) {
-  expect(findNodeIdOf(rig, fakeRun.taskId), nodeRun.taskId);
-  expect(fakeRun.number, nodeRun.number);
 }
 
 Future<bool> expectSameRefusal({

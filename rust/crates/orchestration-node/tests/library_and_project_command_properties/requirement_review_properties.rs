@@ -5,7 +5,7 @@ use crate::support::command_builders::PreparedWorkspace;
 use crate::support::prepared_workspace_checks::check_on_prepared_workspace;
 use crate::support::test_device::fail;
 
-const REVIEW_CASES: u32 = 4;
+const REVIEW_CASES: u32 = 2;
 const REPOSITORY_ADDRESS: &str = "github.com/acme/app";
 const IMPORTANCES: [&str; 3] = ["high", "medium", "low"];
 

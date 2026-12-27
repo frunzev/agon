@@ -13,7 +13,6 @@ import 'package:agent_orchestration/screens/tasks/agon_task_search_bar.dart';
 import 'package:agent_orchestration/screens/tasks/task_group_section.dart';
 import 'package:agent_orchestration/screens/tasks/task_row_builder.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
-import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/widgets/app_page.dart';
 import 'package:agent_orchestration/widgets/empty_state.dart';
 import 'package:agent_orchestration/widgets/mixed_text.dart';
@@ -76,7 +75,6 @@ class TasksScreen extends StatelessWidget {
           AgonTaskSearchBar(words: view.words, onClosed: stage.showAllTasks),
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: AppSpacing.space3,
           children: _buildGroups(context, tasks, view),
         ),
       ],
@@ -115,7 +113,7 @@ class TasksScreen extends StatelessWidget {
     FoundTasks view,
   ) {
     final List<ListedTask> found = <ListedTask>[
-      for (final ListedTask listed in tasks)
+      for (final ListedTask listed in orderTasksByGroup(tasks))
         if (view.matches(listed.task.title)) listed,
     ];
     if (found.isEmpty) {
@@ -130,7 +128,7 @@ class TasksScreen extends StatelessWidget {
   ) {
     final Map<ProjectId, List<ListedTask>> tasksByProject =
         <ProjectId, List<ListedTask>>{};
-    for (final ListedTask listed in tasks) {
+    for (final ListedTask listed in orderTasksByGroup(tasks)) {
       tasksByProject
           .putIfAbsent(listed.task.projectId, () => <ListedTask>[])
           .add(listed);

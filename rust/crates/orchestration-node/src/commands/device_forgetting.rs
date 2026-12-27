@@ -8,5 +8,9 @@ pub(super) async fn forget_this_device(node: &Node) -> Result<(), NodeError> {
     node.forget_identity()?;
     #[cfg(feature = "app-server")]
     forget_hosted_app_server(node).await?;
-    node.forget_device_records()
+    node.forget_device_records()?;
+    if let Ok(peer_side) = node.peer_side() {
+        peer_side.renew_link_point(node).await?;
+    }
+    Ok(())
 }

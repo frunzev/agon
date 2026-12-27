@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 
 import 'package:agent_orchestration/icons/app_icon.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
-import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/layout_density.dart';
 import 'package:agent_orchestration/widgets/app_button_style.dart';
+import 'package:agent_orchestration/widgets/icon_button_shape.dart';
 
 class AppIconButton extends StatelessWidget {
   const AppIconButton.secondary({
@@ -12,31 +12,66 @@ class AppIconButton extends StatelessWidget {
     required this.icon,
     required this.onPressed,
     super.key,
-  }) : tone = ButtonTone.secondary;
-
-  const AppIconButton.quiet({
-    required this.label,
-    required this.icon,
-    required this.onPressed,
-    super.key,
-  }) : tone = ButtonTone.quiet;
+  }) : tone = ButtonTone.secondary,
+       shape = IconButtonShape.wide;
 
   const AppIconButton.pressed({
     required this.label,
     required this.icon,
     required this.onPressed,
     super.key,
-  }) : tone = ButtonTone.pressed;
+  }) : tone = ButtonTone.pressed,
+       shape = IconButtonShape.wide;
+
+  const AppIconButton.wideQuiet({
+    required this.label,
+    required this.icon,
+    required this.onPressed,
+    super.key,
+  }) : tone = ButtonTone.quiet,
+       shape = IconButtonShape.wide;
+
+  const AppIconButton.quiet({
+    required this.label,
+    required this.icon,
+    required this.onPressed,
+    super.key,
+  }) : tone = ButtonTone.quiet,
+       shape = IconButtonShape.square;
+
+  const AppIconButton.roundQuiet({
+    required this.label,
+    required this.icon,
+    required this.onPressed,
+    super.key,
+  }) : tone = ButtonTone.quiet,
+       shape = IconButtonShape.round;
+
+  const AppIconButton.roundPressed({
+    required this.label,
+    required this.icon,
+    required this.onPressed,
+    super.key,
+  }) : tone = ButtonTone.pressed,
+       shape = IconButtonShape.round;
+
+  const AppIconButton.panelHead({
+    required this.label,
+    required this.icon,
+    required this.onPressed,
+    super.key,
+  }) : tone = ButtonTone.quiet,
+       shape = IconButtonShape.panelHead;
 
   final String label;
   final AppIconKind icon;
   final VoidCallback? onPressed;
   final ButtonTone tone;
+  final IconButtonShape shape;
 
   @override
   Widget build(BuildContext context) {
     final LayoutDensity layoutDensity = LayoutDensity.of(context);
-    final double extent = AppSizes.controlHeightFor(layoutDensity);
 
     return Tooltip(
       message: label,
@@ -48,8 +83,9 @@ class AppIconButton extends StatelessWidget {
           style: buildAppButtonStyle(
             context,
             tone: tone,
-            padding: EdgeInsets.zero,
-            minimumSize: Size.square(extent),
+            padding: shape.paddingFor(layoutDensity),
+            minimumSize: shape.minimumSizeFor(layoutDensity),
+            cornerRadius: shape.cornerRadius,
           ),
           child: AppIcon(icon),
         ),

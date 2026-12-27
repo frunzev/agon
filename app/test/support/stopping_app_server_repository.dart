@@ -56,6 +56,14 @@ final class StoppingAppServerRepository extends ChangeNotifier
   }
 
   @override
+  Future<Workspace> renameWorkspace({
+    required WorkspaceId workspaceId,
+    required String name,
+  }) {
+    return _stored.renameWorkspace(workspaceId: workspaceId, name: name);
+  }
+
+  @override
   Future<void> deleteWorkspace(WorkspaceId workspaceId) {
     return _stored.deleteWorkspace(workspaceId);
   }

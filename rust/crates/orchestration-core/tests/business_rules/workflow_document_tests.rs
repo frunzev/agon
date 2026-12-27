@@ -30,6 +30,7 @@ fn design_agent(
         id: agent_identifier(number),
         name: name.to_owned(),
         kind: Some(AgentKind::ClaudeCode),
+        subscription: None,
         model: None,
         effort: None,
         task: String::new(),

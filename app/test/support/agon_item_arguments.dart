@@ -11,6 +11,7 @@ import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/models/library.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
+import 'package:agent_orchestration/data/repository/workspace_repository.dart';
 
 const String agonItemDetails = 'Written down by Agon';
 const String agonItemInstructions = 'Follow what Agon wrote';
@@ -28,6 +29,14 @@ String nameAgonItem(AgonItemKind kind, String title) {
     AgonItemKind.project ||
     AgonItemKind.workflow ||
     AgonItemKind.skill => title.toLowerCase().replaceAll(' ', '-'),
+  };
+}
+
+JsonObject describeOpenWorkspace(AppDependencies dependencies) {
+  final WorkspaceRepository workspaces = dependencies.workspaceRepository;
+  return <String, Object?>{
+    'id': workspaces.currentWorkspace().id.value,
+    'name': workspaces.currentWorkspace().name,
   };
 }
 

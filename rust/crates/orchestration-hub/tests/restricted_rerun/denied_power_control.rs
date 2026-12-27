@@ -4,8 +4,7 @@ use super::rerun_restricted;
 
 pub const SANDBOX_PROGRAM: &str = "/usr/bin/sandbox-exec";
 const DENY_POWER_CONTROL: &str = "(version 1)(allow default)\
-    (deny mach-lookup \
-    (global-name \"com.apple.PowerManagement.control\"))";
+    (deny process-exec (literal \"/usr/bin/caffeinate\"))";
 
 pub fn rerun_without_power_control(
     test_name: &str,

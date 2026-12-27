@@ -1,9 +1,12 @@
+use chrono::{DateTime, TimeDelta, Utc};
 use orchestration_api::accounts::{
     ChangeDeviceRoleRequest, DeviceRegistration,
 };
 use orchestration_api::routes::{DEVICE_ROLE, SERVER_GROUP_BACKUP};
-use orchestration_core::device::{DeviceKind, DeviceRole};
+use orchestration_core::device::{Device, DeviceKind, DeviceRole};
+use orchestration_core::device_grant::GrantedDevice;
 use orchestration_core::identifiers::DeviceId;
+use orchestration_security::device_grants::sign_device_grant;
 use orchestration_security::identity::DeviceIdentity;
 use orchestration_server::StoredState;
 use proptest::prelude::*;
@@ -72,13 +75,43 @@ pub fn backup_path(device_id: &DeviceId) -> String {
     SERVER_GROUP_BACKUP.replace(DEVICE_PLACE, &device_id.0)
 }
 
+pub fn read_device(test: &TestServer, device_id: &DeviceId) -> Device {
+    let state = read_state(test);
+    let device = state.devices.get(device_id);
+    device.expect("the device is known").clone()
+}
+
+pub fn next_grant_time(device: &Device) -> DateTime<Utc> {
+    let grant = device.grant.as_ref().expect("every device has a grant");
+    grant.granted_at + TimeDelta::seconds(1)
+}
+
 pub async fn change_role(
     test: &TestServer,
     caller: &DeviceIdentity,
     device_id: &DeviceId,
     role: DeviceRole,
 ) -> TestResponse {
+    let state = read_state(test);
+    let known = state.devices.get(device_id);
+    let device = known.or_else(|| state.devices.values().next());
+    let device = device.expect("the account has a device").clone();
+    let granted_at = next_grant_time(&device);
+    let changed = Device { role, ..device };
+    let granted_device = GrantedDevice::from(&changed);
+    let request = ChangeDeviceRoleRequest {
+        role,
+        grant: sign_device_grant(caller, &granted_device, granted_at),
+    };
+    send_role_change(test, caller, device_id, &request).await
+}
+
+pub async fn send_role_change(
+    test: &TestServer,
+    caller: &DeviceIdentity,
+    device_id: &DeviceId,
+    request: &ChangeDeviceRoleRequest,
+) -> TestResponse {
     let path = DEVICE_ROLE.replace(DEVICE_PLACE, &device_id.0);
-    let request = ChangeDeviceRoleRequest { role };
-    test.put(caller, &path, &request).await
+    test.put(caller, &path, request).await
 }

@@ -34,13 +34,14 @@ pub(crate) async fn read_own_copy(
     request: FileRequest,
 ) -> Result<FileAnswer, NodeError> {
     let client = session.client();
-    let devices = client.list_devices().await?;
+    let devices = session.list_devices().await?;
     let projects = client.list_projects().await?;
     let this_device_id = &session.account.device.id;
     let this_device = devices
         .iter()
         .find(|device| &device.id == this_device_id)
         .ok_or(NodeError::UntrustedFileReader)?;
-    check_reader_access(this_device, &projects, request.repository())?;
+    let repository = request.repository();
+    check_reader_access(this_device, this_device, &projects, repository)?;
     read_repository_copy(session, &projects, cache_root, request).await
 }

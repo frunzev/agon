@@ -8,7 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../bridge/support/hostile_texts.dart';
 import '../../support/random_inputs.dart';
 
-const int _codeLength = 6;
+const int _codeLength = 10;
 const int _firstNonAsciiRune = 0x80;
 const int _mostRepeats = 4;
 const String _localSuffix = '.local';

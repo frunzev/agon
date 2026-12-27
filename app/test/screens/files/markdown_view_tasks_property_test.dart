@@ -8,7 +8,6 @@ import 'package:markdown/markdown.dart' as markdown;
 
 import '../../support/light_look.dart';
 import '../../support/random_inputs.dart';
-import '../../support/themed_context.dart';
 import 'markdown_github_inputs.dart';
 import 'markdown_view_inputs.dart';
 
@@ -204,10 +203,7 @@ void main() {
     }
   });
 
-  testWidgets('test_build_markdown_rich_text_property_reads_as_its_nodes', (
-    WidgetTester tester,
-  ) async {
-    final BuildContext context = await pumpThemedContext(tester);
+  test('test_build_markdown_rich_text_property_reads_as_its_nodes', () {
     final Random random = seededRandom(105907);
 
     for (int i = 0; i < propertyIterations; i += 1) {
@@ -216,7 +212,7 @@ void main() {
         for (int index = 0; index < count; index += 1) _randomPiece(random),
       ];
 
-      final Text shown = buildMarkdownRichText(context, <markdown.Node>[
+      final Text shown = buildMarkdownRichText(<markdown.Node>[
         for (final _InlinePiece piece in pieces) piece.node,
       ], lightTextStyles.body);
 
@@ -224,38 +220,31 @@ void main() {
       for (final _InlinePiece piece in pieces) {
         expected.write(piece.shown);
       }
-      expect(shown.textSpan!.toPlainText(), expected.toString());
+      expect(readPlainText(shown), expected.toString());
     }
   });
 
-  testWidgets(
-    'test_build_markdown_rich_text_property_carries_the_given_style',
-    (WidgetTester tester) async {
-      final BuildContext context = await pumpThemedContext(tester);
-      final Random random = seededRandom(105908);
+  test('test_build_markdown_rich_text_property_carries_the_given_style', () {
+    final Random random = seededRandom(105908);
 
-      for (int i = 0; i < propertyIterations; i += 1) {
-        final TextStyle style = pickOne(random, _blockStyles);
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final TextStyle style = pickOne(random, _blockStyles);
 
-        final Text shown = buildMarkdownRichText(context, <markdown.Node>[
-          _randomPiece(random).node,
-        ], style);
+      final Text shown = buildMarkdownRichText(<markdown.Node>[
+        _randomPiece(random).node,
+      ], style);
 
-        expect(shown.style, style);
-      }
-    },
-  );
+      expect(shown.style, style);
+    }
+  });
 
-  testWidgets('test_build_markdown_rich_text_property_one_span_per_node', (
-    WidgetTester tester,
-  ) async {
-    final BuildContext context = await pumpThemedContext(tester);
+  test('test_build_markdown_rich_text_property_one_span_per_node', () {
     final Random random = seededRandom(105909);
 
     for (int i = 0; i < propertyIterations; i += 1) {
       final int count = random.nextInt(_mostNodes);
 
-      final Text shown = buildMarkdownRichText(context, <markdown.Node>[
+      final Text shown = buildMarkdownRichText(<markdown.Node>[
         for (int index = 0; index < count; index += 1)
           _randomPiece(random).node,
       ], lightTextStyles.body);

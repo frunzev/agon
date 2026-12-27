@@ -1,9 +1,6 @@
-use orchestration_api::accounts::{
-    ChangeDeviceRoleRequest, RevokeDeviceRequest, revocation_statement,
-};
 use orchestration_api::catalog::{
     AddWorkspaceDeviceRequest, ChangeWorkspaceApprovalPolicyRequest,
-    CreateWorkspaceRequest,
+    CreateWorkspaceRequest, RenameWorkspaceRequest,
 };
 use orchestration_core::approval::ApprovalPolicy;
 use orchestration_core::device::{Device, DeviceRole};
@@ -13,19 +10,22 @@ use orchestration_core::workspace::{Project, Workspace};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use super::device_role_change::change_device_role;
 use crate::command_reply::encode_reply;
-use crate::content_sealing::{seal_new_workspace_key, seal_workspace_key};
+use crate::content_sealing::{KeyRecipient, hand_over_key, hand_over_new_key};
 use crate::device_roles::can_run_tasks;
+use crate::device_trust::approve_revocation;
 use crate::node::{DeviceSession, Node};
 use crate::node_error::NodeError;
 use crate::peer_trust::trusted_peer_address;
 
-pub(super) const DEVICE_COMMAND_NAMES: [&str; 9] = [
+pub(super) const DEVICE_COMMAND_NAMES: [&str; 10] = [
     "list_devices",
     "revoke_device",
     "change_device_role",
     "list_workspaces",
     "create_workspace",
+    "rename_workspace",
     "change_workspace_approval_policy",
     "add_device_to_workspace",
     "remove_device_from_workspace",
@@ -45,6 +45,10 @@ pub(super) enum DeviceCommand {
     },
     ListWorkspaces {},
     CreateWorkspace {
+        name: String,
+    },
+    RenameWorkspace {
+        workspace_id: WorkspaceId,
         name: String,
     },
     ChangeWorkspaceApprovalPolicy {
@@ -85,30 +89,24 @@ pub(super) async fn handle_device_command(
     let client = session.client();
     match command {
         DeviceCommand::ListDevices {} => {
-            let devices = client.list_devices().await?;
+            let devices = session.list_devices().await?;
             let workspaces = client.list_workspaces().await?;
             encode_reply(&build_device_views(&session, &devices, &workspaces))
         }
         DeviceCommand::RevokeDevice { device_id } => {
-            let statement = revocation_statement(&device_id);
-            let request = RevokeDeviceRequest {
-                approval_signature: session.identity.sign(&statement),
-            };
+            let request = approve_revocation(&session.identity, &device_id);
             client.revoke_device(&device_id, &request).await?;
+            session.trusted_devices.remove(&device_id)?;
             Ok(Value::Null)
         }
         DeviceCommand::ChangeDeviceRole { device_id, role } => {
-            let request = ChangeDeviceRoleRequest { role };
-            client.change_device_role(&device_id, &request).await?;
-            if device_id == session.identity.device_id() {
-                node.refresh_saved_account(&session).await?;
-            }
+            change_device_role(node, &session, &device_id, role).await?;
             Ok(Value::Null)
         }
         DeviceCommand::ListWorkspaces {} => {
             let workspaces = client.list_workspaces().await?;
             let projects = client.list_projects().await?;
-            let devices = client.list_devices().await?;
+            let devices = session.list_devices().await?;
             encode_reply(&build_workspace_views(
                 &workspaces,
                 &projects,
@@ -117,6 +115,13 @@ pub(super) async fn handle_device_command(
         }
         DeviceCommand::CreateWorkspace { name } => {
             encode_reply(&create_workspace(node, &session, name).await?)
+        }
+        DeviceCommand::RenameWorkspace { workspace_id, name } => {
+            validate_name(&name)?;
+            let request = RenameWorkspaceRequest { name };
+            let workspace =
+                client.rename_workspace(workspace_id, &request).await?;
+            encode_reply(&workspace)
         }
         DeviceCommand::ChangeWorkspaceApprovalPolicy {
             workspace_id,
@@ -133,15 +138,16 @@ pub(super) async fn handle_device_command(
             workspace_id,
             device_id,
         } => {
-            let devices = client.list_devices().await?;
+            let devices = session.list_devices().await?;
             let device = find_device(&devices, &device_id)?;
+            let sender = &session.identity;
+            let recipient = KeyRecipient::from(device);
             let workspace_key = session.keyring.key_for(workspace_id)?;
+            let sealed_workspace_key =
+                hand_over_key(sender, recipient, workspace_id, workspace_key)?;
             let request = AddWorkspaceDeviceRequest {
                 device_id,
-                sealed_workspace_key: seal_workspace_key(
-                    &device.sealing_public_key,
-                    workspace_key,
-                )?,
+                sealed_workspace_key,
             };
             client.add_workspace_device(workspace_id, &request).await?;
             Ok(Value::Null)
@@ -161,7 +167,7 @@ pub(super) async fn handle_device_command(
     }
 }
 
-fn find_device<'devices>(
+pub(super) fn find_device<'devices>(
     devices: &'devices [Device],
     device_id: &DeviceId,
 ) -> Result<&'devices Device, NodeError> {
@@ -230,10 +236,11 @@ async fn create_workspace(
 ) -> Result<Workspace, NodeError> {
     validate_name(&name)?;
     let workspace_id = WorkspaceId(generate_uuid());
+    let sealed_workspace_key =
+        hand_over_new_key(&session.identity, workspace_id)?;
     let request = CreateWorkspaceRequest {
-        workspace_id,
         name,
-        sealed_workspace_key: seal_new_workspace_key(&session.identity)?,
+        sealed_workspace_key,
     };
 
     session.client().create_workspace(&request).await?;

@@ -15,5 +15,7 @@ abstract interface class ChatRepository implements Listenable {
     AgentChoice? choice,
   });
 
-  Future<AttachedFile> attachFile(String path);
+  Future<AttachedFile> attachFile(RunId runId, String path);
+
+  Future<Uint8List> readPicture(RunId runId, AttachedFile file);
 }

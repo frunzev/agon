@@ -82,6 +82,14 @@ fn create_origins(folders: &RunnerFolders) -> TestResult<Vec<PathBuf>> {
     Ok(origins)
 }
 
+fn create_one_task() -> TestResult<(RunnerFolders, Vec<PathBuf>, PlannedTask)>
+{
+    let folders = prepare_runner_folders()?;
+    let origins = create_origins(&folders)?;
+    let planned = create_tasks(&folders, &origins, &[false])?.remove(0);
+    Ok((folders, origins, planned))
+}
+
 fn branch_exists(clone: &Path, branch: &str) -> bool {
     let reference = format!("refs/heads/{branch}");
     run_git(clone, &["rev-parse", "--verify", "--quiet", &reference]).is_ok()
@@ -149,8 +157,9 @@ proptest! {
         let roots = roots_of(&folders);
         let held_work = list_held_work(&roots).map_err(to_case_error)?;
 
-        remove_forgotten_tasks(&held_work, &forgotten).map_err(to_case_error)?;
+        let problems = remove_forgotten_tasks(&held_work, &forgotten);
 
+        prop_assert!(problems.is_empty(), "{problems:?}");
         for planned in &planned_tasks {
             if forgotten.contains(&planned.task_id) {
                 prop_assert!(is_task_gone(planned));
@@ -166,13 +175,35 @@ proptest! {
     }
 
     #[test]
+    fn test_remove_unused_clones_property_a_kept_branch_keeps_its_clone(
+        has_lost_folder in any::<bool>(),
+    ) {
+        let (folders, _, planned) =
+            create_one_task().map_err(to_case_error)?;
+        let kept = &planned.plan;
+        if has_lost_folder {
+            fs::remove_dir_all(&kept.task_folder).map_err(to_case_error)?;
+        }
+        let roots = roots_of(&folders);
+        let unused_addresses = list_cached_repositories(&roots.cache_root)
+            .map_err(to_case_error)?;
+
+        let problems = remove_unused_clones(&roots, &unused_addresses);
+
+        prop_assert!(problems.is_empty(), "{problems:?}");
+        for repository in &kept.repositories {
+            let clone = &repository.cached_clone;
+            prop_assert!(branch_exists(clone, &kept.branch));
+        }
+    }
+
+    #[test]
     fn test_remove_unused_clones_property_removes_only_unused_copies(
         unused_flags in vec(any::<bool>(), ORIGIN_NAMES.len()),
+        is_task_deleted in any::<bool>(),
     ) {
-        let folders = prepare_runner_folders().map_err(to_case_error)?;
-        let origins = create_origins(&folders).map_err(to_case_error)?;
-        let planned_tasks = create_tasks(&folders, &origins, &[false])
-            .map_err(to_case_error)?;
+        let (folders, origins, planned) =
+            create_one_task().map_err(to_case_error)?;
         let roots = roots_of(&folders);
         let cached_addresses = list_cached_repositories(&roots.cache_root)
             .map_err(to_case_error)?;
@@ -186,17 +217,27 @@ proptest! {
         unused_addresses.push(String::new());
         unused_addresses.push("github.com/acme/never-cloned".to_owned());
 
-        remove_unused_clones(&roots, &unused_addresses)
-            .map_err(to_case_error)?;
+        let held_work = list_held_work(&roots).map_err(to_case_error)?;
+        let mut deleted_tasks = BTreeSet::new();
+        if is_task_deleted {
+            deleted_tasks.insert(planned.task_id);
+        }
 
+        let mut problems = remove_forgotten_tasks(&held_work, &deleted_tasks);
+        problems.extend(remove_unused_clones(&roots, &unused_addresses));
+
+        prop_assert!(problems.is_empty(), "{problems:?}");
+        let is_kept_whole = is_task_kept_whole(&planned);
+        prop_assert_eq!(is_kept_whole, !is_task_deleted);
         let left_addresses = list_cached_repositories(&roots.cache_root)
             .map_err(to_case_error)?;
-        let repositories = &planned_tasks[0].plan.repositories;
+        let repositories = &planned.plan.repositories;
+        let mut kept_count = 0;
         for (repository, is_unused) in repositories.iter().zip(&unused_flags) {
-            prop_assert_eq!(repository.cached_clone.exists(), !is_unused);
-            prop_assert_eq!(repository.worktree.exists(), !is_unused);
+            let is_kept = !is_task_deleted || !is_unused;
+            prop_assert_eq!(repository.cached_clone.exists(), is_kept);
+            kept_count += usize::from(is_kept);
         }
-        let kept_count = unused_flags.iter().filter(|flag| !**flag).count();
         prop_assert_eq!(left_addresses.len(), kept_count);
         for origin in &origins {
             prop_assert!(origin.join("README.md").exists());

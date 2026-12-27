@@ -1,27 +1,13 @@
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/models/workspace.dart';
+import 'package:agent_orchestration/data/rules/runner_reach.dart';
 import 'package:agent_orchestration/presentation/count_text.dart';
+import 'package:agent_orchestration/presentation/device_names.dart';
 import 'package:agent_orchestration/presentation/joined_names.dart';
 import 'package:agent_orchestration/presentation/time_phrases.dart';
 
-const String _serverDownLead = 'Runners on this network still work.';
+const String serverDownNotice = 'Runners on this network still work.';
 const String _neverConnectedText = 'Not connected yet';
-
-enum RunnerReach { reachable, offline, needsServer }
-
-RunnerReach findRunnerReach(Runner runner, AppServerState serverState) {
-  if (!runner.online) {
-    return RunnerReach.offline;
-  }
-
-  final bool needsServer =
-      serverState == AppServerState.unreachable &&
-      runner.link == RunnerLink.relay;
-  if (needsServer) {
-    return RunnerReach.needsServer;
-  }
-  return RunnerReach.reachable;
-}
 
 int countFreeSlots(List<Runner> runners) {
   int freeSlots = 0;
@@ -49,47 +35,63 @@ String describeRunnerFleet(List<Runner> runners) {
   return '$onlineCount of ${runners.length} online · $freeSlots';
 }
 
-String describeReachableRunners(List<Runner> runners) {
-  int reachableCount = 0;
+List<Runner> _listRunnersIn(
+  RunnerReach reach, {
+  required List<Runner> runners,
+  required AppServerStatus server,
+}) {
+  return <Runner>[
+    for (final Runner runner in runners)
+      if (findRunnerReach(runner: runner, server: server) == reach) runner,
+  ];
+}
 
-  for (final Runner runner in runners) {
-    final RunnerReach reach = findRunnerReach(
-      runner,
-      AppServerState.unreachable,
-    );
-    if (reach == RunnerReach.reachable) {
-      reachableCount += 1;
-    }
+String describeReachableRunners({
+  required List<Runner> runners,
+  required AppServerStatus server,
+}) {
+  final List<Runner> reachableRunners = _listRunnersIn(
+    RunnerReach.reachable,
+    runners: runners,
+    server: server,
+  );
+  return '${reachableRunners.length} of ${runners.length} reachable';
+}
+
+String describeServerOutage({
+  required List<Runner> runners,
+  required AppServerStatus server,
+  required DeviceNames deviceNames,
+}) {
+  final List<Runner> unreachableRunners = _listRunnersIn(
+    RunnerReach.unreachable,
+    runners: runners,
+    server: server,
+  );
+  if (unreachableRunners.isEmpty) {
+    return serverDownNotice;
   }
 
-  return '$reachableCount of ${runners.length} reachable';
+  final String waitingNames = joinNames(<String>[
+    for (final Runner runner in unreachableRunners)
+      deviceNames.describeDevice(runner.deviceId),
+  ]);
+  return '$serverDownNotice '
+      'Runs for $waitingNames wait until the server is back.';
 }
 
 String describeRunnerSummary({
   required Runner runner,
-  required RunnerReach reach,
   required String lastSeen,
 }) {
-  switch (reach) {
-    case RunnerReach.reachable:
-      final String state = runner.acceptingNewRuns ? 'Online' : 'Paused';
-      final String slotNoun = runner.slotsTotal == 1 ? 'slot' : 'slots';
-      return '$state · ${runner.slotsBusy} of ${runner.slotsTotal} '
-          '$slotNoun busy';
-    case RunnerReach.offline:
-      return 'Offline · last seen $lastSeen';
-    case RunnerReach.needsServer:
-      return 'Unreachable · waits for the app server';
-  }
-}
-
-String describeServerDownNotice(List<String> waitingRunnerNames) {
-  if (waitingRunnerNames.isEmpty) {
-    return _serverDownLead;
+  if (!runner.online) {
+    return 'Offline · last seen $lastSeen';
   }
 
-  final String names = joinNames(waitingRunnerNames);
-  return '$_serverDownLead Runs for $names wait until the server is back.';
+  final String state = runner.acceptingNewRuns ? 'Online' : 'Paused';
+  final String slotNoun = runner.slotsTotal == 1 ? 'slot' : 'slots';
+  return '$state · ${runner.slotsBusy} of ${runner.slotsTotal} '
+      '$slotNoun busy';
 }
 
 String _describeLastConnection(DateTime? lastConnectedAt) {

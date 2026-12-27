@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/pairing.dart';
+import 'package:agent_orchestration/presentation/device_data_text.dart';
 import 'package:agent_orchestration/presentation/device_names.dart';
 import 'package:agent_orchestration/presentation/device_text.dart';
 import 'package:agent_orchestration/screens/devices/revoke_device_dialog.dart';
@@ -37,7 +38,6 @@ AppDependencies _withPairingSession(
       clock: base.clock,
       deviceRepository: base.deviceRepository as FakeDeviceRepository,
       joinOutcome: galleryPairingOutcome,
-      startedPairingRendezvousProblem: null,
     ),
   );
 }
@@ -45,8 +45,8 @@ AppDependencies _withPairingSession(
 PairingSession _sessionEndingIn(Random random, DateTime end) {
   return PairingSession(
     code: 'CODE-${random.nextInt(1 << 20)}',
+    serverAddress: galleryPairingSession.serverAddress,
     expiresAt: end,
-    rendezvousProblem: null,
   );
 }
 
@@ -128,7 +128,13 @@ Future<void> _expectDialogStatesTheDeviceFacts(
   );
   final List<String> facts = <String>[
     'Revoke ${device.name}?',
-    device.role.label,
+    describeDeviceRole(
+      role: device.role,
+      serverMember: findAppServerMember(
+        group: dependencies.workspaceRepository.findAppServerGroup(),
+        deviceId: device.id,
+      ),
+    ),
     describeLastSeen(device.lastSeen, now),
     describeDevicePairing(device, DeviceNames(devices)),
     if (workspaceNames.isNotEmpty) workspaceNames,

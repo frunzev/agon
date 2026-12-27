@@ -1,6 +1,7 @@
 use std::path::PathBuf;
 
 use orchestration_core::device::SandboxKind;
+use orchestration_core::protected_files::ProtectedFiles;
 use orchestration_hub::agent_command::ClaudeControlCommand;
 use orchestration_hub::egress_proxy::EgressProxy;
 use orchestration_hub::local_process_guard::{
@@ -24,12 +25,16 @@ pub(crate) struct RunGuard {
     _egress_proxy: EgressProxy,
 }
 
+pub(crate) fn is_guarded(sandbox: &AgentSandbox) -> bool {
+    GUARDS_LOCAL_PROCESSES && sandbox.kind == SandboxKind::LocalProcess
+}
+
 pub(crate) async fn start_run_guard(
     sandbox: &AgentSandbox,
     hidden_folders: &HiddenFolders,
+    protected_files: &ProtectedFiles,
 ) -> Result<Option<RunGuard>, RunError> {
-    let is_local = sandbox.kind == SandboxKind::LocalProcess;
-    if !is_local || !GUARDS_LOCAL_PROCESSES {
+    if !is_guarded(sandbox) {
         return Ok(None);
     }
     let egress_proxy = EgressProxy::start(&sandbox.allowed_hosts)
@@ -38,6 +43,7 @@ pub(crate) async fn start_run_guard(
     let process_guard = LocalProcessGuard {
         home: hidden_folders.home.clone(),
         private_folders: vec![hidden_folders.runner_data.clone()],
+        protected_files: protected_files.clone(),
         proxy_port: egress_proxy.port(),
     };
     Ok(Some(RunGuard {

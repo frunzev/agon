@@ -12,10 +12,10 @@ import 'package:agent_orchestration/data/repository/device_repository.dart';
 import 'package:agent_orchestration/data/repository/runner_repository.dart';
 import 'package:agent_orchestration/data/repository/workspace_repository.dart';
 import 'package:agent_orchestration/data/rules/device_runners.dart';
+import 'package:agent_orchestration/data/rules/runner_reach.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/presentation/device_data_text.dart';
 import 'package:agent_orchestration/presentation/device_text.dart';
-import 'package:agent_orchestration/presentation/runner_text.dart';
 import 'package:agent_orchestration/screens/devices/add_workspace_device_dialog.dart';
 import 'package:agent_orchestration/screens/devices/device_row.dart';
 import 'package:agent_orchestration/screens/runners.dart';
@@ -30,6 +30,7 @@ import 'package:agent_orchestration/widgets/lists/item_action.dart';
 import 'package:agent_orchestration/widgets/lists/list_column.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_data.dart';
 import 'package:agent_orchestration/widgets/lists/responsive_list.dart';
+import 'package:agent_orchestration/widgets/lists/row_actions.dart';
 import 'package:agent_orchestration/widgets/page_section.dart';
 import 'package:agent_orchestration/widgets/slots_indicator.dart';
 
@@ -151,10 +152,10 @@ class WorkspaceDevicesSection extends StatelessWidget {
     if (runner == null) {
       return null;
     }
-    final bool isOffered = offersTerminal(
+    final bool isOffered = offersNewTerminal(
       runner: runner,
+      server: workspaceRepository.findAppServerStatus(),
       thisDevice: deviceRepository.currentDevice(),
-      serverState: workspaceRepository.findAppServerStatus().state,
     );
     if (!isOffered) {
       return null;
@@ -173,9 +174,8 @@ class WorkspaceDevicesSection extends StatelessWidget {
     if (terminalOpening == null && removal == null) {
       return null;
     }
-    return Wrap(
-      alignment: WrapAlignment.end,
-      children: <Widget>[
+    return RowActions(
+      actions: <Widget>[
         if (terminalOpening != null)
           AppIconButton.quiet(
             label: terminalOpening.label,
@@ -202,10 +202,10 @@ class WorkspaceDevicesSection extends StatelessWidget {
       return <Widget>[const Text(_noSlotsText), Text(presence)];
     }
 
-    final AppServerState serverState = workspaceRepository
-        .findAppServerStatus()
-        .state;
-    final RunnerReach reach = findRunnerReach(runner, serverState);
+    final RunnerReach reach = findRunnerReach(
+      runner: runner,
+      server: workspaceRepository.findAppServerStatus(),
+    );
     return <Widget>[
       _buildSlots(runner, reach),
       buildRunnerStatusLabel(runner: runner, reach: reach),
@@ -214,15 +214,15 @@ class WorkspaceDevicesSection extends StatelessWidget {
 
   Widget _buildSlots(Runner runner, RunnerReach reach) {
     switch (reach) {
+      case RunnerReach.offline:
+        return const Text('None free');
+      case RunnerReach.unreachable:
+        return const Text('Unknown');
       case RunnerReach.reachable:
         return SlotsIndicator(
           total: runner.slotsTotal,
           busy: runner.slotsBusy,
         );
-      case RunnerReach.offline:
-        return const Text('None free');
-      case RunnerReach.needsServer:
-        return const Text('Unknown');
     }
   }
 

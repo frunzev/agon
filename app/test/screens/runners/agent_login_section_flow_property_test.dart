@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/data/models/agent_login.dart';
+import 'package:agent_orchestration/data/models/agent_subscription.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/presentation/agent_login_text.dart';
 import 'package:agent_orchestration/screens/runners/api_key_form.dart';
@@ -30,7 +31,7 @@ final class _LoginModel {
       return const <AgentLoginAction>[];
     }
     return chooseAgentLoginActions(
-      agent: AgentKind.claudeCode,
+      subscription: const AgentSubscription(AgentKind.claudeCode),
       place: place,
       status: status,
     );
@@ -138,7 +139,7 @@ Future<void> _takeStep(
 
 void _expectShownModel(WidgetTester tester, _LoginModel model) {
   final AgentLoginDescription description = describeAgentLogin(
-    agent: AgentKind.claudeCode,
+    subscription: const AgentSubscription(AgentKind.claudeCode),
     place: model.place,
     status: model.status,
   );

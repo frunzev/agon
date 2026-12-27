@@ -1,6 +1,7 @@
 mod agent_placing;
 mod agent_reporting;
 mod approval_waiting;
+mod chat_watching;
 mod configuration_building;
 mod credential_passing;
 mod file_host;
@@ -10,6 +11,7 @@ mod host_detection;
 mod image_build;
 mod image_check;
 mod live_host;
+mod login_logging;
 mod node_runner_server;
 mod offer_checks;
 mod own_copy_reading;
@@ -26,6 +28,7 @@ mod watched_events;
 
 pub use agent_placing::{find_settings_place, offer_sandboxes};
 pub use agent_reporting::list_runner_agents;
+pub use chat_watching::may_watch_chat;
 pub use configuration_building::build_runner_configuration;
 pub use credential_passing::{
     choose_container_credential, pass_agent_credential,
@@ -34,14 +37,15 @@ pub use file_readers::{check_file_reader, check_reader_access};
 pub use hidden_files::HiddenFiles;
 pub(crate) use host_detection::is_program_on_path;
 pub use host_detection::{
-    HostFacts, detect_container_sandbox, detect_runner_settings,
-    read_host_facts,
+    HostFacts, choose_local_image, detect_container_sandbox,
+    detect_runner_settings, read_host_facts,
 };
 pub use image_build::build_local_image;
 pub(crate) use image_build::build_runner_image;
 pub use image_check::{
     ImageProbeOutcome, describe_image_problem, probe_local_image,
 };
+pub use live_host::start_live_host;
 pub use node_runner_server::NodeRunnerServer;
 pub use offer_checks::check_offers;
 pub(crate) use own_copy_reading::{holds_own_copy, read_own_copy};

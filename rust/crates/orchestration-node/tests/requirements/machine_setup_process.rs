@@ -1,8 +1,8 @@
 use std::collections::BTreeMap;
 use std::fs;
-use std::io::{BufRead, BufReader, Read};
+use std::io::{BufRead, BufReader, Read, Write};
 use std::path::Path;
-use std::process::{Child, Command, ExitStatus, Stdio};
+use std::process::{Child, ChildStdin, Command, ExitStatus, Stdio};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
@@ -10,6 +10,7 @@ use std::time::{Duration, Instant};
 use serde_json::json;
 
 use crate::fleet_text::describe;
+use crate::runner_process::RUNNER_CLAIM_SECONDS;
 
 const SETUP_PROGRAM: &str = env!("CARGO_BIN_EXE_orchestration_node_setup");
 const CONFIGURATION_FILE_NAME: &str = "node-configuration.json";
@@ -30,6 +31,7 @@ pub struct SetupRequest<'request> {
 #[derive(Debug)]
 pub struct SetupProcess {
     child: Child,
+    keyboard: ChildStdin,
     output_lines: Receiver<String>,
     error_reading: Option<JoinHandle<String>>,
 }
@@ -46,7 +48,8 @@ fn write_configuration(data_folder: &Path) -> Result<String, String> {
         "data_directory": data_folder,
         "machine_identity": { "named": data_folder },
         "identity_store": "hardware_or_file",
-        "peer_relay": "disabled",
+        "link_network": "this_computer",
+        "runner_claim_seconds": RUNNER_CLAIM_SECONDS,
         "runner": {
             "labels": [RUNNER_LABEL],
             "slot_capacity": 1,
@@ -69,7 +72,7 @@ fn build_setup_command(request: &SetupRequest<'_>) -> Result<Command, String> {
         .args(["--server-address", request.server_address])
         .env_clear()
         .envs(request.environment)
-        .stdin(Stdio::null())
+        .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
     Ok(command)
@@ -96,6 +99,7 @@ impl SetupProcess {
     pub fn start(request: &SetupRequest<'_>) -> Result<Self, String> {
         let mut child =
             build_setup_command(request)?.spawn().map_err(describe)?;
+        let keyboard = child.stdin.take().ok_or("nothing can be typed")?;
         let output = child.stdout.take().ok_or("the setup has no output")?;
         let errors = child.stderr.take().ok_or("the setup has no errors")?;
         let (line_sender, output_lines) = mpsc::channel();
@@ -103,9 +107,14 @@ impl SetupProcess {
         let error_reading = thread::spawn(move || read_all(errors));
         Ok(Self {
             child,
+            keyboard,
             output_lines,
             error_reading: Some(error_reading),
         })
+    }
+
+    pub fn type_line(&mut self, line: &str) -> Result<(), String> {
+        writeln!(self.keyboard, "{line}").map_err(describe)
     }
 
     pub fn wait_for_line_starting_with(

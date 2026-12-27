@@ -1,5 +1,5 @@
 use axum::http::StatusCode;
-use chrono::TimeDelta;
+use chrono::{DateTime, TimeDelta};
 use orchestration_core::device::RunnerTarget;
 use orchestration_core::run::{Run, RunStatus, StepStatus};
 use orchestration_server::{ABANDONED_STEP_TIMEOUT, requeue_abandoned_steps};
@@ -38,8 +38,9 @@ fn offline_runners_lose_their_steps_with_a_note_in_the_log() {
             let heartbeat = heartbeat_with(&[], 2, 0);
             let path = "/runners/heartbeat";
             test.post(&claimed.other, path, &heartbeat).await;
-            let released_count = requeue_abandoned_steps(&test.server)
-                .expect("the requeue is saved");
+            let released_count =
+                requeue_abandoned_steps(&test.server, DateTime::UNIX_EPOCH)
+                    .expect("the requeue is saved");
             let requeued_run = stored_run(&test, &claimed.run);
             let audit_event = latest_audit_event(&test);
             let claimed_again = claim_by(&test, &claimed.other).await;
@@ -63,8 +64,9 @@ fn revoked_runners_lose_their_steps_at_the_next_pass() {
         let status =
             revoke_runner(&test, &claimed.account, &claimed.holder).await;
         assert_eq!(status, StatusCode::OK);
-        let released_count = requeue_abandoned_steps(&test.server)
-            .expect("the requeue is saved");
+        let released_count =
+            requeue_abandoned_steps(&test.server, DateTime::UNIX_EPOCH)
+                .expect("the requeue is saved");
         (released_count, stored_run(&test, &claimed.run))
     });
 
@@ -88,8 +90,9 @@ fn pinned_steps_wait_for_their_runner() {
             .assignment
             .expect("the pinned runner gets its run");
         pass_the_timeout(&test);
-        let released_count = requeue_abandoned_steps(&test.server)
-            .expect("the requeue pass works");
+        let released_count =
+            requeue_abandoned_steps(&test.server, DateTime::UNIX_EPOCH)
+                .expect("the requeue pass works");
         let waiting_run = stored_run(&test, &assignment.run);
         (released_count, assignment.run, waiting_run)
     });

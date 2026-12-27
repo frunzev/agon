@@ -2,6 +2,8 @@ use std::fs;
 use std::io;
 use std::path::Path;
 
+use orchestration_hub::clone_worktrees::CloneWorktree;
+
 use crate::agents_file::{AGENTS_FILE_NAME, AgentsFileError};
 use crate::git_command::run_git;
 use crate::run_error::RunError;
@@ -9,7 +11,7 @@ use crate::run_error::RunError;
 const COMMITTED_REVISION: &str = "HEAD";
 
 pub(crate) async fn restore_project_agents_file(
-    worktree: &Path,
+    worktree: &CloneWorktree,
 ) -> Result<(), RunError> {
     let tracked_listing = run_git(
         worktree,
@@ -23,7 +25,7 @@ pub(crate) async fn restore_project_agents_file(
     )
     .await?;
     if tracked_listing.trim().is_empty() {
-        return remove_written_agents_file(worktree);
+        return remove_written_agents_file(&worktree.folder);
     }
 
     run_git(

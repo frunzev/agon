@@ -21,7 +21,7 @@ const List<WorkspaceId> approverWorkspaceIds = <WorkspaceId>[
 const String _deviceNameAlphabet = 'abcdefghijklmnopqrstuvwxyz0123456789-';
 const int _longestDeviceName = 12;
 const int _largestWorkspaceChoice = 5;
-const String _requestCode = '4F7-K2Q';
+const String _requestCode = '4F7K2-Q9XMD';
 const List<String> _requestWords = <String>['maple', 'orbit', 'cinder'];
 
 typedef PairingSetup = ({
@@ -48,7 +48,6 @@ PairingSetup buildPairingSetup({
     clock: FixedClock(now),
     deviceRepository: devices,
     joinOutcome: galleryPairingOutcome,
-    startedPairingRendezvousProblem: null,
   );
   final NotificationCounter notifications = NotificationCounter();
   pairing.addListener(notifications.record);
@@ -63,8 +62,8 @@ PairingSetup buildPairingSetup({
 PairingSession liveSessionAt(DateTime now) {
   return PairingSession(
     code: _requestCode,
+    serverAddress: galleryPairingSession.serverAddress,
     expiresAt: now.add(pairingLifetime),
-    rendezvousProblem: null,
   );
 }
 

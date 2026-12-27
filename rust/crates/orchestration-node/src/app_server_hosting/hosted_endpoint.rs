@@ -1,76 +1,70 @@
 use std::fs;
 use std::path::Path;
 
-use orchestration_p2p::peer_configuration::{PeerConfiguration, RelayChoice};
+use orchestration_core::peer_address::PeerAddress;
+use orchestration_p2p::endpoint_keys::EndpointKeys;
+use orchestration_p2p::front_door::FrontDoor;
+use orchestration_p2p::peer_connection::PeerConnection;
+use orchestration_p2p::peer_error::PeerError;
 use orchestration_p2p::service_endpoint::{
     APP_SERVER_PROTOCOL_NAME, ServiceEndpoint,
 };
 use orchestration_security::peer_addresses::{
     PeerSecret, generate_peer_secret,
 };
-use serde::{Deserialize, Serialize};
 
-use crate::device_files::{read_json_file, write_json_file};
 use crate::identity_store::{
     FileIdentityStore, IdentityStore, IdentityStoreError,
 };
-use crate::node_configuration::PeerRelayChoice;
 use crate::node_error::NodeError;
 
 const SERVER_IDENTITY_FILE_NAME: &str = "server-identity.key";
-const PEER_PORT_FILE_NAME: &str = "peer-port.json";
-const ANY_FREE_PORT: u16 = 0;
 
-#[derive(Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-struct RememberedPeerPort {
-    port: u16,
+#[derive(Debug)]
+pub(crate) struct HostedEndpoint {
+    front_door: FrontDoor,
+    keys: EndpointKeys,
+    endpoint: ServiceEndpoint,
 }
 
-pub(super) async fn bind_hosted_endpoint(
-    server_directory: &Path,
-    relay: &PeerRelayChoice,
-) -> Result<ServiceEndpoint, NodeError> {
-    let peer_secret = find_or_create_server_secret(server_directory)?;
-    let configuration = PeerConfiguration {
-        secret_key: *peer_secret,
-        relay: relay.to_relay_choice(),
-    };
-    let accepted_protocols = vec![APP_SERVER_PROTOCOL_NAME.to_vec()];
-    if configuration.relay == RelayChoice::Disabled {
-        return bind_on_remembered_port(
-            server_directory,
-            configuration,
-            accepted_protocols,
-        )
-        .await;
+impl HostedEndpoint {
+    pub(super) fn open(
+        front_door: &FrontDoor,
+        server_directory: &Path,
+    ) -> Result<Self, NodeError> {
+        let peer_secret = find_or_create_server_secret(server_directory)?;
+        let protocols = vec![APP_SERVER_PROTOCOL_NAME.to_vec()];
+        let endpoint =
+            ServiceEndpoint::open(front_door, &peer_secret, protocols)?;
+        Ok(Self {
+            front_door: front_door.clone(),
+            keys: EndpointKeys::from_secret(&peer_secret),
+            endpoint,
+        })
     }
-    let endpoint =
-        ServiceEndpoint::bind(configuration, accepted_protocols).await?;
-    Ok(endpoint)
-}
 
-async fn bind_on_remembered_port(
-    server_directory: &Path,
-    configuration: PeerConfiguration,
-    accepted_protocols: Vec<Vec<u8>>,
-) -> Result<ServiceEndpoint, NodeError> {
-    let port_path = server_directory.join(PEER_PORT_FILE_NAME);
-    let remembered: Option<RememberedPeerPort> =
-        read_json_file(&port_path).map_err(describe_unreadable_port)?;
-    let preferred_port =
-        remembered.map_or(ANY_FREE_PORT, |remembered| remembered.port);
-    let endpoint = ServiceEndpoint::bind_preferring_ipv4_port(
-        configuration,
-        accepted_protocols,
-        preferred_port,
-    )
-    .await?;
-    let bound = RememberedPeerPort {
-        port: endpoint.bound_ipv4_port()?,
-    };
-    write_json_file(&port_path, &bound)?;
-    Ok(endpoint)
+    pub(crate) fn address(&self) -> PeerAddress {
+        self.keys.address_at(self.front_door.own_places())
+    }
+
+    pub(super) fn front_door(&self) -> &FrontDoor {
+        &self.front_door
+    }
+
+    pub(super) fn know_only(
+        &self,
+        callers: &[PeerAddress],
+    ) -> Result<(), PeerError> {
+        self.endpoint.know_only(callers)
+    }
+
+    pub(super) async fn accept(&self) -> Result<PeerConnection, PeerError> {
+        self.endpoint.accept().await
+    }
+
+    pub(super) async fn close(&self) {
+        self.endpoint.close().await;
+    }
 }
 
 fn find_or_create_server_secret(
@@ -95,11 +89,4 @@ fn describe_unreadable_secret(problem: IdentityStoreError) -> NodeError {
         return NodeError::HostedServerDamaged(problem.to_string());
     }
     NodeError::IdentityStore(problem)
-}
-
-fn describe_unreadable_port(problem: NodeError) -> NodeError {
-    if matches!(problem, NodeError::Json(_)) {
-        return NodeError::HostedServerDamaged(problem.to_string());
-    }
-    problem
 }

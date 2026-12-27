@@ -1,11 +1,11 @@
-use std::path::Path;
+use orchestration_hub::clone_worktrees::CloneWorktree;
 
 use crate::git_command::{GitError, REMOTE_NAME, run_git};
 
 const REMOTES_OPTION_PREFIX: &str = "--remotes=";
 
 pub async fn list_unpushed_commit_subjects(
-    worktree: &Path,
+    worktree: &CloneWorktree,
 ) -> Result<Vec<String>, GitError> {
     let remotes_option = format!("{REMOTES_OPTION_PREFIX}{REMOTE_NAME}");
     let arguments = [

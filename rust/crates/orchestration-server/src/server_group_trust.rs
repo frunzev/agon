@@ -1,5 +1,6 @@
 use orchestration_core::identifiers::DeviceId;
 use orchestration_core::server_group::{ServerMember, ServerTerm};
+use orchestration_security::peer_address_check::check_peer_address;
 use orchestration_security::server_group::{
     verify_server_membership, verify_server_term,
 };
@@ -17,6 +18,8 @@ pub fn check_member(
             "the server address does not match its key".to_owned(),
         ));
     }
+    check_peer_address(&member.address)
+        .map_err(|problem| ServerError::Invalid(problem.to_string()))?;
     let device_key = find_device_key(state, &membership.device_id)?;
     verify_server_membership(membership, device_key).map_err(|_| {
         ServerError::Forbidden("the server membership does not verify")

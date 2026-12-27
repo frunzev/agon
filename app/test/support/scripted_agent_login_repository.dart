@@ -1,4 +1,5 @@
 import 'package:agent_orchestration/data/models/agent_login.dart';
+import 'package:agent_orchestration/data/models/agent_subscription.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/repository/agent_login_repository.dart';
 import 'package:flutter/foundation.dart';
@@ -33,9 +34,23 @@ final class ScriptedAgentLoginRepository extends ChangeNotifier
   }
 
   @override
-  Future<void> openTerminal(AgentKind agent, AgentPlace place) {
+  Future<void> openTerminal(
+    AgentKind agent,
+    AgentPlace place, {
+    int subscriptionNumber = firstSubscriptionNumber,
+  }) {
     _failedTerminal = null;
-    return _terminalRepository.openTerminal(agent, place);
+    return _terminalRepository.openTerminal(
+      agent,
+      place,
+      subscriptionNumber: subscriptionNumber,
+    );
+  }
+
+  @override
+  Future<void> removeSubscription(AgentSubscription subscription) async {
+    _status = withoutSubscription(_status, subscription);
+    notifyListeners();
   }
 
   @override
@@ -68,7 +83,7 @@ final class ScriptedAgentLoginRepository extends ChangeNotifier
       _keepContainerCredential(AgentCredentialKind.longLivedToken);
       return;
     }
-    _markLoggedIn(runningTerminal.agent);
+    _markLoggedIn(runningTerminal.subscription);
   }
 
   Future<void> failLogin(String problem) async {
@@ -77,6 +92,7 @@ final class ScriptedAgentLoginRepository extends ChangeNotifier
 
     _failedTerminal = LoginTerminal(
       agent: runningTerminal.agent,
+      subscriptionNumber: runningTerminal.subscriptionNumber,
       place: runningTerminal.place,
       command: runningTerminal.command,
       lines: runningTerminal.lines,
@@ -102,14 +118,14 @@ final class ScriptedAgentLoginRepository extends ChangeNotifier
   AgentLoginState _findStateAfterLogin(
     AgentLoginStatus known,
     AgentKind agent,
-    AgentKind loggedIn,
+    AgentSubscription loggedIn,
   ) {
-    return agent == loggedIn
+    return AgentSubscription(agent) == loggedIn
         ? AgentLoginState.loggedIn
         : known.findLocalLogin(agent);
   }
 
-  void _markLoggedIn(AgentKind loggedIn) {
+  void _markLoggedIn(AgentSubscription loggedIn) {
     final AgentLoginStatus? knownStatus = _status;
     if (knownStatus != null) {
       _status = AgentLoginStatus(
@@ -129,6 +145,17 @@ final class ScriptedAgentLoginRepository extends ChangeNotifier
           loggedIn,
         ),
         containerCredential: knownStatus.containerCredential,
+        extraLogins: <RunnerAgent>[
+          for (final RunnerAgent extra in knownStatus.extraLogins)
+            if (extra.subscription != loggedIn) extra,
+          if (!loggedIn.isFirst)
+            RunnerAgent(
+              agent: loggedIn.agent,
+              subscriptionNumber: loggedIn.number,
+              place: AgentPlace.localProcess,
+              state: AgentLoginState.loggedIn,
+            ),
+        ],
       );
     }
     notifyListeners();

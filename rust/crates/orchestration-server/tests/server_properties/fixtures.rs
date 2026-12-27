@@ -1,6 +1,7 @@
 use axum::http::StatusCode;
+use chrono::{DateTime, Utc};
 use orchestration_api::accounts::{
-    AccountView, CreateAccountRequest, DeviceRegistration,
+    AccountView, CreateAccountRequest, DeviceRegistration, SealedWorkspaceKey,
 };
 use orchestration_api::catalog::SaveProjectRequest;
 use orchestration_api::routes::{ACCOUNTS, PROJECTS, RUNNER_HEARTBEAT, TASKS};
@@ -14,7 +15,9 @@ use orchestration_core::device::{
     Device, DeviceKind, DeviceRole, HardwareKeyKind, Runner, RunnerLink,
     RunnerTarget,
 };
+use orchestration_core::device_grant::{DeviceGrant, GrantedDevice};
 use orchestration_core::identifiers::{ProjectId, TaskId, WorkspaceId};
+use orchestration_core::peer_address::PeerAddress;
 use orchestration_core::task::{
     Schedule, Task, TaskDoer, TaskPlace, TaskStatus,
 };
@@ -22,9 +25,11 @@ use orchestration_core::workflow::AgentKind;
 use orchestration_core::workspace::{
     AgentAccess, Project, Repository, Workspace,
 };
+use orchestration_security::device_grants::sign_device_grant;
 use orchestration_security::identity::{
     DeviceIdentity, IDENTITY_SECRET_LENGTH,
 };
+use orchestration_security::peer_addresses::sign_peer_address;
 use uuid::Uuid;
 
 use crate::pairing_fixtures::{approve_session, join_session, start_pairing};
@@ -33,7 +38,7 @@ use crate::test_client::TestServer;
 pub const OWNER_SEED: u8 = 1;
 pub const WORKSPACE_NAME: &str = "acme";
 pub const PROJECT_NAME: &str = "acme-app";
-pub const SEALED_KEY_BYTES: [u8; 4] = [9, 8, 7, 6];
+const SEALED_KEY_BYTES: [u8; 4] = [9, 8, 7, 6];
 pub const SEALED_DETAILS: &str = "sealed-v1:c2hpcCByZWxlYXNl";
 
 #[derive(Debug)]
@@ -62,6 +67,45 @@ pub fn registration_for(
         signing_public_key: public_identity.signing_public_key,
         sealing_public_key: public_identity.sealing_public_key,
         machine_fingerprint: None,
+        peer_address: Some(sign_peer_address(
+            identity,
+            &link_address_of(identity),
+            DateTime::UNIX_EPOCH,
+        )),
+    }
+}
+
+pub fn grant_for(
+    approver: &DeviceIdentity,
+    registration: &DeviceRegistration,
+    granted_at: DateTime<Utc>,
+) -> DeviceGrant {
+    let granted_device = GrantedDevice::from(registration);
+    sign_device_grant(approver, &granted_device, granted_at)
+}
+
+pub fn link_address_of(identity: &DeviceIdentity) -> PeerAddress {
+    let public_identity = identity.public_identity();
+    PeerAddress {
+        endpoint_public_key: public_identity
+            .signing_public_key
+            .try_into()
+            .expect("a signing key has 32 bytes"),
+        door_public_key: public_identity
+            .sealing_public_key
+            .try_into()
+            .expect("a sealing key has 32 bytes"),
+        direct_addresses: Vec::new(),
+    }
+}
+
+pub fn sealed_key_for(workspace_id: WorkspaceId) -> SealedWorkspaceKey {
+    SealedWorkspaceKey {
+        workspace_id,
+        sealed_key: SEALED_KEY_BYTES.to_vec(),
+        sender_signing_public_key: Vec::new(),
+        signature: Vec::new(),
+        membership_proof: Vec::new(),
     }
 }
 
@@ -70,11 +114,12 @@ pub fn account_request_for(
     workspace_id: WorkspaceId,
     setup_code: String,
 ) -> CreateAccountRequest {
+    let device = registration_for(identity, "air-laptop", DeviceRole::Client);
     CreateAccountRequest {
-        device: registration_for(identity, "air-laptop", DeviceRole::Client),
-        workspace_id,
+        grant: grant_for(identity, &device, DateTime::UNIX_EPOCH),
+        device,
         workspace_name: WORKSPACE_NAME.to_owned(),
-        sealed_workspace_key: SEALED_KEY_BYTES.to_vec(),
+        sealed_workspace_key: sealed_key_for(workspace_id),
         setup_code,
     }
 }

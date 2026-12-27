@@ -10,7 +10,7 @@ use crate::approvals_world::{
 use crate::runners_steps::captured;
 
 const CLIENT_ROLE: &str = "client";
-const MAIN_BRANCH: &str = "main";
+pub const MAIN_BRANCH: &str = "main";
 
 fn pair_two_clients(
     world: &mut ApprovalsWorld,

@@ -14,13 +14,11 @@ import '../support/arbitrary_json.dart';
 import '../support/no_runner.dart';
 import '../support/node_json_primitives.dart';
 import '../support/scripted_node_transport.dart';
-import 'support/peer_relay_choices.dart';
 
 const List<String> _nodePlainIdentityStores = <String>[
   'keychain',
   'hardware_or_file',
 ];
-const List<String> _nodePeerRelays = <String>['default', 'disabled'];
 const String _hexadecimalDigits = '0123456789abcdef';
 const int _identityKeyLength = 64;
 const List<String> _blankTexts = <String>['', ' ', '\t', '\n  '];
@@ -28,7 +26,6 @@ const Set<String> _nodeConfigurationFields = <String>{
   'data_directory',
   'identity_store',
   'runner',
-  'peer_relay',
 };
 
 List<String> _randomLabels(Random random) {
@@ -91,7 +88,6 @@ NodeStartConfiguration _randomConfiguration(Random random) {
     dataDirectory: '/data/${randomText(random)}',
     identityStore: _randomIdentityStore(random),
     runner: _randomRunner(random),
-    peerRelay: pickOne(random, peerRelayChoices),
   );
 }
 
@@ -153,7 +149,6 @@ void main() {
         encoded['identity_store'],
         configuration.identityStore,
       );
-      expect(_nodePeerRelays, contains(encoded['peer_relay']));
       _expectNodeRunner(encoded['runner'], configuration.runner);
       expect(jsonDecode(jsonEncode(encoded)), equals(encoded));
     }
@@ -168,7 +163,6 @@ void main() {
           dataDirectory: pickOne(random, _blankTexts),
           identityStore: _randomIdentityStore(random),
           runner: _randomRunner(random),
-          peerRelay: pickOne(random, peerRelayChoices),
         ),
         throwsArgumentError,
       );

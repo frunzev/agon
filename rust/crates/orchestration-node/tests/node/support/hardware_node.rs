@@ -9,7 +9,6 @@ use serde_json::{Value, json};
 use super::error_description::describe;
 use super::runtime_commands::run_on_runtime;
 use super::runtime_configuration::configure_runtime_node;
-use super::test_device::RELAY_DISABLED;
 use super::test_server::TestServer;
 
 pub type NodeHardware = Option<Arc<dyn SecureHardware>>;
@@ -25,8 +24,7 @@ impl HardwareNode {
         hardware: NodeHardware,
         changed_fields: &[(&str, Value)],
     ) -> Result<Self, String> {
-        let mut fields =
-            configure_runtime_node(data_directory, RELAY_DISABLED);
+        let mut fields = configure_runtime_node(data_directory);
         for (name, value) in changed_fields {
             fields[*name] = value.clone();
         }

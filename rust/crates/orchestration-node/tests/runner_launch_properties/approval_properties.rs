@@ -1,11 +1,13 @@
 use orchestration_api::work::CreateApprovalRequest;
 use orchestration_core::approval::{ApprovalAction, ApprovalDecision};
+use orchestration_core::identifiers::RunId;
 use orchestration_runner::runner_server::RunnerServer;
 use proptest::prelude::*;
 
 use crate::runner_bridge_properties::approval_desk::{
     ApprovalDesk, open_approval_desk,
 };
+use crate::runner_launch_properties::claimed_desk::open_desk_with_runner;
 use crate::runner_launch_properties::server_desk::{
     NO_ACCOUNT, open_accountless_runner, unknown_run,
 };
@@ -16,6 +18,8 @@ const APPROVAL_CASES: u32 = 1;
 const APPROVED: &str = "approved";
 const DENIED: &str = "denied";
 const REPOSITORY: &str = "github.com/acme/app";
+const NO_ASKING_RUN: &str =
+    "the approval decision cannot be trusted: no run asks for it";
 
 type DecisionChoice = (&'static str, ApprovalDecision);
 
@@ -24,6 +28,20 @@ fn decision_strategy() -> impl Strategy<Value = DecisionChoice> {
         Just((APPROVED, ApprovalDecision::Approved)),
         Just((DENIED, ApprovalDecision::Denied)),
     ]
+}
+
+fn push_request(
+    run_id: Option<RunId>,
+    branch: String,
+) -> CreateApprovalRequest {
+    CreateApprovalRequest {
+        run_id,
+        action: ApprovalAction::PushCommits {
+            repository: REPOSITORY.to_owned(),
+            branch: branch.clone(),
+            commits: vec![branch],
+        },
+    }
 }
 
 fn decide_branch(
@@ -84,19 +102,25 @@ proptest! {
     ) {
         let (_device, runner) = open_accountless_runner().map_err(fail)?;
         let runtime = test_runtime().map_err(fail)?;
-        let request = CreateApprovalRequest {
-            run_id: Some(unknown_run(number)),
-            action: ApprovalAction::PushCommits {
-                repository: REPOSITORY.to_owned(),
-                branch: branch.clone(),
-                commits: vec![branch],
-            },
-        };
+        let request = push_request(Some(unknown_run(number)), branch);
 
         let decided =
             runtime.block_on(runner.request_approval_decision(&request));
 
         let reason = decided.map_err(|problem| problem.reason);
         prop_assert_eq!(reason, Err(NO_ACCOUNT.to_owned()));
+    }
+
+    #[test]
+    fn test_find_asking_workspace_property_a_request_needs_its_run(
+        branch in "feature/[a-z]{1,10}",
+    ) {
+        let (desk, runner) = open_desk_with_runner().map_err(fail)?;
+        let request = push_request(None, branch);
+
+        let decided = desk.wait(runner.request_approval_decision(&request));
+
+        let reason = decided.map_err(|problem| problem.reason);
+        prop_assert_eq!(reason, Err(NO_ASKING_RUN.to_owned()));
     }
 }

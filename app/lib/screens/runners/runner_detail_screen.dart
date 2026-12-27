@@ -4,11 +4,10 @@ import 'package:flutter/widgets.dart';
 
 import 'package:agent_orchestration/background/runner_presence.dart';
 import 'package:agent_orchestration/data/clock.dart';
-import 'package:agent_orchestration/data/models/agent_kind.dart';
+import 'package:agent_orchestration/data/models/agent_subscription.dart';
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
-import 'package:agent_orchestration/data/models/workspace.dart';
 import 'package:agent_orchestration/data/repository/agent_login_repository.dart';
 import 'package:agent_orchestration/data/repository/device_repository.dart';
 import 'package:agent_orchestration/data/repository/job_repository.dart';
@@ -21,28 +20,21 @@ import 'package:agent_orchestration/data/rules/device_roles.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/presentation/agent_place_text.dart';
 import 'package:agent_orchestration/presentation/device_text.dart';
-import 'package:agent_orchestration/presentation/doer_text.dart';
 import 'package:agent_orchestration/presentation/host_text.dart';
 import 'package:agent_orchestration/presentation/runner_text.dart';
-import 'package:agent_orchestration/presentation/time_phrases.dart';
 import 'package:agent_orchestration/screens/runners.dart';
 import 'package:agent_orchestration/screens/settings/start_at_login_section.dart';
 import 'package:agent_orchestration/screens/shared/action_refusal.dart';
 import 'package:agent_orchestration/screens/terminals/terminal_offer.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
-import 'package:agent_orchestration/theme/theme_context.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
 import 'package:agent_orchestration/widgets/app_page.dart';
 import 'package:agent_orchestration/widgets/fact_list.dart';
-import 'package:agent_orchestration/widgets/lists/list_row_data.dart';
-import 'package:agent_orchestration/widgets/lists/list_row_main.dart';
-import 'package:agent_orchestration/widgets/lists/responsive_list.dart';
 import 'package:agent_orchestration/widgets/mixed_text.dart';
 import 'package:agent_orchestration/widgets/page_header.dart';
 import 'package:agent_orchestration/widgets/page_section.dart';
 import 'package:agent_orchestration/widgets/split_layout.dart';
-import 'package:agent_orchestration/widgets/status_label.dart';
 
 const String _pauseLabel = 'Pause new runs';
 const String _resumeLabel = 'Resume new runs';
@@ -77,25 +69,38 @@ class RunnerDetailScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return RunnerLinkWatch(
+      key: ValueKey<DeviceId>(deviceId),
+      checkLink: _checkLink,
+      builder: _buildLivePage,
+    );
+  }
+
+  Future<RunnerLink?> _checkLink() async {
+    final bool isThisDevice = deviceRepository.currentDevice().id == deviceId;
+    if (isThisDevice || !runnerRepository.findRunner(deviceId).online) {
+      return null;
+    }
+    return await runnerRepository.checkLink(deviceId);
+  }
+
+  Widget _buildLivePage(BuildContext context, RunnerLink? link) {
     return ListenableBuilder(
       listenable: Listenable.merge(<Listenable>[
         runnerRepository,
+        agentLoginRepository,
         deviceRepository,
         workspaceRepository,
         taskRepository,
         jobRepository,
       ]),
-      builder: _buildPage,
+      builder: (BuildContext context, Widget? _) => _buildPage(context, link),
     );
   }
 
-  Widget _buildPage(BuildContext context, Widget? _) {
+  Widget _buildPage(BuildContext context, RunnerLink? link) {
     final Runner runner = runnerRepository.findRunner(deviceId);
     final Device device = deviceRepository.findDevice(deviceId);
-    final AppServerState serverState = workspaceRepository
-        .findAppServerStatus()
-        .state;
-    final RunnerReach reach = findRunnerReach(runner, serverState);
     final String lastSeen = describeLastSeen(device.lastSeen, clock.now());
     final Device thisDevice = deviceRepository.currentDevice();
     final bool isThisDevice = device.id == thisDevice.id;
@@ -107,7 +112,6 @@ class RunnerDetailScreen extends StatelessWidget {
     final bool canOpenTerminal = offersTerminal(
       runner: runner,
       thisDevice: thisDevice,
-      serverState: serverState,
     );
     final RunnerPresence? startAtLoginPresence = isRunnerOnlyHome
         ? runnerPresence
@@ -124,7 +128,6 @@ class RunnerDetailScreen extends StatelessWidget {
             TextSegment(
               describeRunnerSummary(
                 runner: runner,
-                reach: reach,
                 lastSeen: lastSeen.toLowerCase(),
               ),
             ),
@@ -140,6 +143,8 @@ class RunnerDetailScreen extends StatelessWidget {
             _buildPauseButton(context, runner, device.name),
           ],
         ),
+        if (runner.online && link == RunnerLink.unreachable)
+          RunnerLinkBanner(deviceName: device.name),
         SplitLayout(
           start: PageSection(
             title: 'How runs work here',
@@ -147,28 +152,48 @@ class RunnerDetailScreen extends StatelessWidget {
           ),
           end: PageSection(
             title: 'Running now',
-            children: <Widget>[_buildRunningSteps(context)],
+            children: <Widget>[_buildRunningSteps()],
           ),
         ),
-        if (thisDeviceOffers != null)
+        if (thisDeviceOffers != null) ...<Widget>[
           AgentOffersSection(
             offers: thisDeviceOffers,
             onChanged: (List<AgentPlace> offers) =>
                 unawaited(_chooseAgentOffers(context, offers)),
           ),
-        if (thisDeviceOffers != null)
-          for (final PlaceOffer offer in thisDeviceOffers)
-            for (final AgentKind agent in listAgentsWithLogin(offer.place))
-              AgentLoginSection(
-                key: ValueKey<(AgentKind, AgentPlace)>((agent, offer.place)),
-                agent: agent,
-                place: offer.place,
-                repository: agentLoginRepository,
-              ),
+          ..._buildLoginSections(thisDeviceOffers),
+        ],
         if (startAtLoginPresence != null)
           StartAtLoginSection(runnerPresence: startAtLoginPresence),
       ],
     );
+  }
+
+  List<Widget> _buildLoginSections(List<PlaceOffer> offers) {
+    final List<RunnerAgent> extraLogins =
+        agentLoginRepository.findStatus()?.extraLogins ??
+        const <RunnerAgent>[];
+    final List<Widget> sections = <Widget>[];
+    for (final PlaceOffer offer in offers) {
+      final AgentPlace place = offer.place;
+      for (final AgentSubscription subscription in listSubscriptionsWithLogin(
+        place,
+        extraLogins,
+      )) {
+        sections.add(
+          AgentLoginSection(
+            key: ValueKey<(AgentSubscription, AgentPlace)>((
+              subscription,
+              place,
+            )),
+            subscription: subscription,
+            place: place,
+            repository: agentLoginRepository,
+          ),
+        );
+      }
+    }
+    return sections;
   }
 
   Widget _buildPauseButton(
@@ -246,51 +271,16 @@ class RunnerDetailScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildRunningSteps(BuildContext context) {
-    final List<RunningStep> runningSteps = findStepsRunningOn(
-      deviceId: deviceId,
-      taskRepository: taskRepository,
-      jobRepository: jobRepository,
-    );
-    if (runningSteps.isEmpty) {
-      return Text(
-        'Nothing is running here.',
-        style: context.textStyles.smallMuted,
-      );
-    }
-
-    return ResponsiveList.plain(
-      rows: <ListRowData>[
-        for (final RunningStep running in runningSteps)
-          _buildRunningRow(running),
-      ],
-    );
-  }
-
-  ListRowData _buildRunningRow(RunningStep running) {
-    final String doer = describeDoer(
-      running.task.doer,
-      workflowRepository.listWorkflows(),
-    );
-    final DateTime startedAt = running.step.startedAt ?? running.run.startedAt;
-    final String duration = describeWholeMinutes(
-      clock.now().difference(startedAt),
-    );
-
-    return ListRowData(
-      key: ValueKey<String>('${running.run.id}-${running.step.name}'),
-      main: ListRowMain(
-        title: running.task.title,
-        subtitle: <TextSegment>[
-          TextSegment('$doer · ${running.step.name} · $duration'),
-        ],
+  Widget _buildRunningSteps() {
+    return RunningStepsList(
+      runningSteps: findStepsRunningOn(
+        deviceId: deviceId,
+        taskRepository: taskRepository,
+        jobRepository: jobRepository,
       ),
-      end: const StatusLabel(
-        text: 'Running',
-        tone: StatusTone.normal,
-        icon: AppIconKind.spinner,
-      ),
-      onTap: () => navigation.openRoute(TaskRunRoute(running.run.id)),
+      workflows: workflowRepository.listWorkflows(),
+      clock: clock,
+      navigation: navigation,
     );
   }
 }

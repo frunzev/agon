@@ -12,7 +12,7 @@ use proptest::prelude::*;
 use uuid::Uuid;
 
 use crate::fixtures::{
-    SEALED_KEY_BYTES, create_account, identity_from_seed, pair_device,
+    create_account, identity_from_seed, pair_device, sealed_key_for,
 };
 use crate::test_client::{TestServer, block_on};
 
@@ -62,10 +62,10 @@ proptest! {
         let test = TestServer::start();
         let status = block_on(async {
             let account = create_account(&test).await;
+            let workspace_id = WorkspaceId(Uuid::new_v4());
             let request = CreateWorkspaceRequest {
-                workspace_id: WorkspaceId(Uuid::new_v4()),
                 name,
-                sealed_workspace_key: SEALED_KEY_BYTES.to_vec(),
+                sealed_workspace_key: sealed_key_for(workspace_id),
             };
             test.post(&account.owner, "/workspaces", &request).await.status
         });
@@ -150,9 +150,8 @@ fn workspace_membership_can_be_added_and_removed() {
         .await;
         let personal_id = WorkspaceId(Uuid::new_v4());
         let create_request = CreateWorkspaceRequest {
-            workspace_id: personal_id,
             name: "personal".to_owned(),
-            sealed_workspace_key: SEALED_KEY_BYTES.to_vec(),
+            sealed_workspace_key: sealed_key_for(personal_id),
         };
         let created = test
             .post(&account.owner, "/workspaces", &create_request)
@@ -162,7 +161,7 @@ fn workspace_membership_can_be_added_and_removed() {
         let members_path = format!("/workspaces/{}/devices", personal_id.0);
         let add_request = AddWorkspaceDeviceRequest {
             device_id: device.id.clone(),
-            sealed_workspace_key: SEALED_KEY_BYTES.to_vec(),
+            sealed_workspace_key: sealed_key_for(personal_id),
         };
         let added =
             test.post(&account.owner, &members_path, &add_request).await;

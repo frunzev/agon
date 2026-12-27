@@ -114,6 +114,33 @@ void main() {
     },
   );
 
+  test('test_find_step_with_work_property_person_steps_show_the_work', () {
+    final Random random = seededRandom(270351);
+
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final Run run = randomRunWithSteps(random);
+      final int position = random.nextInt(run.steps.length);
+      final RunStep shownStep = run.steps[position];
+
+      final RunStep step = findStepWithWork(run: run, shownStep: shownStep);
+
+      final List<DateTime> earlierStarts = <DateTime>[
+        for (final RunStep earlier in run.steps.take(position))
+          ?earlier.startedAt,
+      ];
+      final bool waitsForPerson =
+          shownStep.status == StepStatus.waitingForPerson;
+      if (!waitsForPerson || earlierStarts.isEmpty) {
+        expect(identical(step, shownStep), isTrue);
+        continue;
+      }
+      expect(run.steps.indexOf(step), lessThan(position));
+      for (final DateTime start in earlierStarts) {
+        expect(step.startedAt!.isBefore(start), isFalse);
+      }
+    }
+  });
+
   test('test_find_shown_step_property_a_chosen_step_wins', () {
     final Random random = seededRandom(79005);
 

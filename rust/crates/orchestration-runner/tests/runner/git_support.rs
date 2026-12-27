@@ -3,6 +3,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use orchestration_core::workspace::{AgentAccess, Repository};
+use orchestration_hub::clone_worktrees::CloneWorktree;
 
 use crate::support::TestResult;
 
@@ -19,6 +20,10 @@ const GIT_TEST_SETTINGS: [&str; 8] = [
 const DEFAULT_BRANCH: &str = "main";
 const ORIGINS_FOLDER_NAME: &str = "origins";
 const ORIGIN_OWNER: &str = "local.test/acme";
+const GIT_FOLDER: &str = ".git";
+const CLONE_FOLDER: &str = "cache/app";
+const WORKTREE_FOLDER: &str = "work/app";
+const TASK_BRANCH: &str = "task/work";
 
 pub fn run_git(directory: &Path, arguments: &[&str]) -> TestResult<String> {
     let output = Command::new("git")
@@ -87,6 +92,28 @@ pub fn clone_working_copy(
         &["clone", "--quiet", &origin_text, &destination_text],
     )?;
     Ok(destination.to_path_buf())
+}
+
+pub fn describe_own_clone(clone: &Path) -> CloneWorktree {
+    CloneWorktree {
+        folder: clone.to_path_buf(),
+        clone_git_folder: clone.join(GIT_FOLDER),
+    }
+}
+
+pub fn check_out_worktree(
+    origin: &Path,
+    root: &Path,
+) -> TestResult<CloneWorktree> {
+    let clone = clone_working_copy(origin, &root.join(CLONE_FOLDER))?;
+    let worktree = root.join(WORKTREE_FOLDER);
+    let worktree_text = worktree.display().to_string();
+    let adding = ["worktree", "add", "-b", TASK_BRANCH, &worktree_text];
+    run_git(&clone, &adding)?;
+    Ok(CloneWorktree {
+        folder: worktree,
+        ..describe_own_clone(&clone)
+    })
 }
 
 pub fn commit_empty(directory: &Path, subject: &str) -> TestResult<()> {

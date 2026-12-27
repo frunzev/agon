@@ -1,7 +1,14 @@
 #!/bin/sh
-printf '%s\n' "$@" > "$AGENT_RECORDS/container.txt"
-while [ "$1" != "agents/runner" ]; do
-  shift
-done
-shift
-exec "$@"
+case "$*" in
+  *" --entrypoint "*)
+    echo 127.0.0.1:1
+    exec sleep 600
+    ;;
+  "run "*)
+    while [ "$1" != "agents/runner" ]; do
+      shift
+    done
+    shift
+    exec "$@"
+    ;;
+esac

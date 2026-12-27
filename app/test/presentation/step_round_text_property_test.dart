@@ -8,21 +8,12 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../support/workflow_agent_lookup.dart';
 import '../bridge/support/hostile_texts.dart';
-import '../support/gallery/gallery_runs.dart';
 import '../support/random_branching_workflows.dart';
 import '../support/random_inputs.dart';
 import '../support/random_step_rounds.dart';
 
 const String _arrowWithNoBreakSpace = '→ ';
 const String _separator = ' · ';
-
-Run _runOf(List<RunStep> steps) {
-  return galleryRunningRun.withProgress(
-    nextStatus: RunStatus.running,
-    nextSteps: steps,
-    nextFinishedAt: null,
-  );
-}
 
 List<RunStep> _randomStepsFor(Random random, Workflow workflow) {
   return <RunStep>[
@@ -41,7 +32,7 @@ typedef _BranchingRun = ({Workflow workflow, List<RunStep> steps, Run run});
 _BranchingRun _randomBranchingRun(Random random) {
   final Workflow workflow = randomBranchingWorkflow(random);
   final List<RunStep> steps = _randomStepsFor(random, workflow);
-  return (workflow: workflow, steps: steps, run: _runOf(steps));
+  return (workflow: workflow, steps: steps, run: buildRunWithSteps(steps));
 }
 
 bool _feeds(Workflow workflow, RunStep step, WorkflowAgent target) {
@@ -222,16 +213,16 @@ void main() {
         text,
         <String>[
           'Round $roundNumber',
-          statusText,
+          if (round.status != StepStatus.done) statusText,
           if (outcome != null) '$_arrowWithNoBreakSpace$outcome',
           if (startedAt != null && finishedAt != null)
-            'took ${describeStepDuration(finishedAt.difference(startedAt))}',
+            describeStepDuration(finishedAt.difference(startedAt)),
         ].join(_separator),
       );
     }
   });
 
-  test('test_describe_earlier_round_property_took_needs_both_moments', () {
+  test('test_describe_earlier_round_property_time_needs_both_moments', () {
     final Random random = seededRandom(94730);
 
     for (int i = 0; i < propertyIterations; i += 1) {
@@ -248,10 +239,17 @@ void main() {
       final String text = describeEarlierRound(
         round: halfTimed,
         roundNumber: 1,
-        statusText: 'Done',
+        statusText: 'Ended',
       );
 
-      expect(text.contains('took'), isFalse);
+      expect(
+        text,
+        <String>[
+          'Round 1',
+          if (halfTimed.status != StepStatus.done) 'Ended',
+          ?describeStepOutcome(halfTimed.outcome),
+        ].join(_separator),
+      );
     }
   });
 }

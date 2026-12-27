@@ -12,7 +12,9 @@ use crate::event_queries::{failure_reasons, unfinished_work_saves};
 use crate::executor_support::STEP_NAME;
 use crate::fake_agent::read_calls;
 use crate::fake_server::FakeServer;
-use crate::git_support::{clone_working_copy, origins_folder};
+use crate::git_support::{
+    clone_working_copy, describe_own_clone, origins_folder,
+};
 use crate::leftover_changes::{CREATED_FILE_NAMES, files_in_last_commit};
 use crate::server_refusals::ServerRefusals;
 use crate::support::{TestResult, to_case_error};
@@ -37,10 +39,12 @@ fn save_earlier_work(
         clone_working_copy(&origin, &temporary.join(EARLIER_COPY))?;
     fs::write(earlier_copy.join(file_name), content)?;
 
+    let earlier_worktree = describe_own_clone(&earlier_copy);
     let runtime = Runtime::new()?;
+    let patch = runtime.block_on(read_repository_patch(&earlier_worktree))?;
     Ok(RepositoryPatch {
         address: repository.address.clone(),
-        patch: runtime.block_on(read_repository_patch(&earlier_copy))?,
+        patch,
     })
 }
 

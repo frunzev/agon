@@ -8,11 +8,11 @@ import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/presentation/rule_text.dart';
 import 'package:agent_orchestration/presentation/scope_catalog.dart';
 import 'package:agent_orchestration/screens/agon/ask_agon_button.dart';
+import 'package:agent_orchestration/screens/chat/work_fold.dart';
 import 'package:agent_orchestration/screens/projects/project_rules.dart';
 import 'package:agent_orchestration/screens/rules/rule_switch.dart';
 import 'package:agent_orchestration/screens/shared/scoped_library_screen.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
-import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/widgets/app_page.dart';
 import 'package:agent_orchestration/widgets/empty_state.dart';
 import 'package:agent_orchestration/widgets/lists/list_group.dart';
@@ -47,6 +47,12 @@ class ProjectRulesScreen extends ScopedLibraryScreen {
       ruleRepository.listRules(),
       project,
     );
+    final List<Rule> usedRules = rules
+        .where((Rule rule) => rule.enabled)
+        .toList();
+    final List<Rule> unusedRules = rules
+        .where((Rule rule) => !rule.enabled)
+        .toList();
 
     return AppPage(
       children: <Widget>[
@@ -69,8 +75,12 @@ class ProjectRulesScreen extends ScopedLibraryScreen {
         else
           Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: AppSpacing.space3,
-            children: _buildGroups(rules, project, catalog),
+            children: _buildGroups(usedRules, project, catalog),
+          ),
+        if (unusedRules.isNotEmpty)
+          WorkFold.closed(
+            title: offerUnusedRules(unusedRules.length),
+            lines: _buildGroups(unusedRules, project, catalog),
           ),
       ],
     );
@@ -130,7 +140,8 @@ class ProjectRulesScreen extends ScopedLibraryScreen {
               ruleRepository: ruleRepository,
             )
           : _buildStatus(rule),
-      onTap: () => navigation.openRoute(RuleDetailRoute(rule.id)),
+      onTap: () =>
+          navigation.openRoute(RuleDetailRoute.ofProject(rule.id, projectId)),
     );
   }
 

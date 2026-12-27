@@ -14,6 +14,12 @@ final class SectionWindowPage extends AppWindowPage {
   final AppNavigation navigation;
 }
 
+final class AgonPopupPage extends AppWindowPage {
+  const AgonPopupPage(this.navigation);
+
+  final AppNavigation navigation;
+}
+
 final class RunWindowPage extends AppWindowPage {
   const RunWindowPage(this.navigation);
 

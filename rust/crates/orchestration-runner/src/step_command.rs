@@ -118,7 +118,7 @@ fn wrap_closing_input(
         &sandbox.container,
         &with_sandbox_environment(sandbox, agent_command),
         mounts,
-        &sandbox.allowed_hosts,
+        &sandbox.network,
     )
 }
 
@@ -132,7 +132,7 @@ fn wrap_keeping_input_open(
         &sandbox.container,
         &with_sandbox_environment(sandbox, agent_command),
         mounts,
-        &sandbox.allowed_hosts,
+        &sandbox.network,
     )
 }
 

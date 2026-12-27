@@ -32,6 +32,11 @@ final class ListedRunnerRepository extends ChangeNotifier
   }
 
   @override
+  Future<RunnerLink> checkLink(DeviceId deviceId) {
+    throw UnsupportedError('This listing cannot check links');
+  }
+
+  @override
   List<PlaceOffer>? findThisDeviceOffers() => null;
 
   @override
@@ -55,7 +60,7 @@ Runner randomOnlineRunnerOn(Random random, DeviceId deviceId) {
     labels: template.labels,
     slotsTotal: template.slotsTotal,
     slotsBusy: template.slotsBusy,
-    link: RunnerLink.relay,
+    link: template.link,
     online: true,
     acceptingNewRuns: template.acceptingNewRuns,
     offers: template.offers,

@@ -8,6 +8,8 @@ abstract interface class RunnerRepository implements Listenable {
 
   Runner findRunner(DeviceId deviceId);
 
+  Future<RunnerLink> checkLink(DeviceId deviceId);
+
   Future<Runner> pauseRunner(DeviceId deviceId);
 
   Future<Runner> resumeRunner(DeviceId deviceId);

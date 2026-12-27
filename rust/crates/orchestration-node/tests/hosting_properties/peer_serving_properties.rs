@@ -1,41 +1,34 @@
-use std::time::Duration;
-
 use orchestration_core::peer_address::PeerAddress;
 use orchestration_node::node_error::NodeError;
-use orchestration_node::server_address::ServerAddress;
+use orchestration_p2p::endpoint_secret::EndpointSecret;
 use proptest::prelude::*;
 use tokio::task::JoinSet;
-use tokio::time::timeout;
 
 use crate::hosting_properties::hosting_desk::{
-    heavy_cases, read_group_at, read_hosted_peer_address, read_own_group,
-    shared_hosting, use_server_within,
+    heavy_cases, read_group_over_peer_link, read_hosted_peer_address,
+    read_own_group, shared_hosting,
 };
-use crate::hosting_properties::shared_peer_link::{
-    check_health_on_shared_link, read_shared_peer_route,
-};
-use crate::support::direct_endpoint::bind_direct_caller;
+use crate::hosting_properties::shared_peer_link::use_shared_peer_link;
+use crate::support::link_points::open_point;
 use crate::support::runner_access::test_runtime;
-use crate::support::test_device::fail;
+use crate::support::server_access::check_health_as;
+use crate::support::test_device::{describe, fail};
 
 const WRONG_PROTOCOL: &[u8] = b"agents-orchestration/not-the-app-server/0";
-const HANDSHAKE_LIMIT: Duration = Duration::from_secs(20);
-const LATE_HANDSHAKE: &str = "the refused handshake did not end in time";
 
-fn refuse_a_handshake(peer_address: &PeerAddress) -> Result<bool, String> {
-    let runtime = test_runtime()?;
-    runtime.block_on(async {
-        let endpoint = bind_direct_caller().await?;
-        let connecting = endpoint.connect(peer_address, WRONG_PROTOCOL);
-        let attempt = timeout(HANDSHAKE_LIMIT, connecting).await;
-        endpoint.close().await;
-        let connected = attempt.map_err(|_| LATE_HANDSHAKE.to_owned())?;
-        Ok(connected.is_err())
+fn is_wrong_protocol_answered(
+    caller_secret: &EndpointSecret,
+    server: &PeerAddress,
+) -> Result<bool, String> {
+    test_runtime()?.block_on(async {
+        let caller = open_point(caller_secret).map_err(describe)?;
+        caller.know_servers(vec![server.clone()]);
+        let calling = caller.endpoint();
+        let connected =
+            calling.connect_to_service(server, WRONG_PROTOCOL).await;
+        caller.close().await;
+        Ok(connected.is_ok())
     })
-}
-
-fn check_health_over(route: &ServerAddress) -> Result<(), String> {
-    use_server_within(route, async |server| server.check_health().await)
 }
 
 proptest! {
@@ -45,10 +38,12 @@ proptest! {
     fn test_serve_over_peer_link_property_answers_fresh_links(
         link_count in 1_usize..4,
     ) {
-        let route = read_shared_peer_route().map_err(fail)?;
+        let hosting = shared_hosting().map_err(fail)?;
+        let peer_address =
+            read_hosted_peer_address(&hosting.device).map_err(fail)?;
 
         for _ in 0..link_count {
-            let answered = check_health_over(&route);
+            let answered = check_health_as(&hosting.device, &peer_address);
             prop_assert_eq!(answered, Ok(()));
         }
     }
@@ -60,22 +55,30 @@ proptest! {
         let hosting = shared_hosting().map_err(fail)?;
         let peer_address =
             read_hosted_peer_address(&hosting.device).map_err(fail)?;
+        let caller_secret =
+            hosting.device.load_peer_secret().map_err(fail)?;
 
         for _ in 0..refusal_count {
-            let refused = refuse_a_handshake(&peer_address).map_err(fail)?;
-            prop_assert!(refused);
+            let is_answered =
+                is_wrong_protocol_answered(&caller_secret, &peer_address)
+                    .map_err(fail)?;
+            prop_assert!(!is_answered);
         }
-        let route = ServerAddress::Peer(peer_address);
-        let answered = check_health_over(&route);
+        let answered = check_health_as(&hosting.device, &peer_address);
 
         prop_assert_eq!(answered, Ok(()));
     }
 
     #[test]
     fn test_serve_connection_property_one_link_serves_many_requests(
-        request_count in 2_usize..10,
+        request_count in 1_usize..10,
     ) {
-        let answered = check_health_on_shared_link(request_count);
+        let answered = use_shared_peer_link(async |server| {
+            for _ in 0..request_count {
+                server.check_health().await?;
+            }
+            Ok(())
+        });
 
         prop_assert_eq!(answered, Ok(()));
     }
@@ -84,27 +87,22 @@ proptest! {
     fn test_serve_connection_property_concurrent_streams_all_answer(
         request_count in 2_usize..8,
     ) {
-        let route = read_shared_peer_route().map_err(fail)?;
-
-        let answered = use_server_within(
-            &route,
-            async |server| {
-                let mut requests = JoinSet::new();
-                for _ in 0..request_count {
-                    let client = server.clone();
-                    requests.spawn(async move { client.check_health().await });
-                }
-                let mut answered_count: usize = 0;
-                while let Some(joined) = requests.join_next().await {
-                    let answer = joined.map_err(|problem| {
-                        NodeError::ServerUnreachable(problem.to_string())
-                    })?;
-                    answer?;
-                    answered_count += 1;
-                }
-                Ok(answered_count)
-            },
-        );
+        let answered = use_shared_peer_link(async |server| {
+            let mut requests = JoinSet::new();
+            for _ in 0..request_count {
+                let client = server.clone();
+                requests.spawn(async move { client.check_health().await });
+            }
+            let mut answered_count: usize = 0;
+            while let Some(joined) = requests.join_next().await {
+                let answer = joined.map_err(|problem| {
+                    NodeError::ServerUnreachable(problem.to_string())
+                })?;
+                answer?;
+                answered_count += 1;
+            }
+            Ok(answered_count)
+        });
 
         prop_assert_eq!(answered, Ok(request_count));
     }
@@ -117,11 +115,9 @@ proptest! {
         let peer_address =
             read_hosted_peer_address(&hosting.device).map_err(fail)?;
 
-        let over_peer = read_group_at(
-            &hosting.device,
-            &ServerAddress::Peer(peer_address),
-        )
-        .map_err(fail)?;
+        let over_peer =
+            read_group_over_peer_link(&hosting.device, &peer_address)
+                .map_err(fail)?;
         let over_loopback =
             read_own_group(&hosting.device, hosting.port).map_err(fail)?;
 

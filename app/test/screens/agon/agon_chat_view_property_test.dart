@@ -3,11 +3,8 @@ import 'dart:math';
 import 'package:agent_orchestration/agon/agon_item.dart';
 import 'package:agent_orchestration/agon/agon_note.dart';
 import 'package:agent_orchestration/data/app_dependencies.dart';
-import 'package:agent_orchestration/data/models/agent_choice.dart';
-import 'package:agent_orchestration/data/models/agon_action.dart';
 import 'package:agent_orchestration/data/models/agon_chat.dart';
 import 'package:agent_orchestration/data/models/run.dart';
-import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/repository/agon_repository.dart';
 import 'package:agent_orchestration/screens/agon/agon_chat_view.dart';
 import 'package:agent_orchestration/theme/app_theme.dart';
@@ -15,72 +12,12 @@ import 'package:agent_orchestration/widgets/app_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../../support/app_harness.dart';
 import '../../support/fakes.dart';
 import '../../support/random_inputs.dart';
 import '../../support/scripted_agon.dart';
+import 'support/fixed_agon_chat.dart';
 
 const String _stoppedWords = 'Agon stopped before it answered';
-
-final class _FixedChatAgon extends ChangeNotifier implements AgonRepository {
-  _FixedChatAgon(this.chat);
-
-  @override
-  final AgonChat? chat;
-
-  @override
-  Future<void> stop() => throw UnimplementedError();
-
-  @override
-  void leaveChat() => throw UnimplementedError();
-
-  @override
-  Future<Object?> lookUp(AgonAction action) => throw UnimplementedError();
-
-  @override
-  Future<void> sendMessage(
-    String text, {
-    AgentChoice? choice,
-    RunnerTarget? runnerOfNewChat,
-  }) => throw UnimplementedError();
-}
-
-ChatMessage _write(ChatAuthor author, String text) {
-  return ChatMessage(
-    at: DateTime.utc(2026),
-    author: author,
-    text: text,
-    isError: false,
-    waitingToSend: false,
-  );
-}
-
-Future<List<AgonItem>> _pumpChat(
-  WidgetTester tester,
-  AgonTurn turn,
-  List<ChatMessage> messages,
-) async {
-  final List<AgonItem> openedItems = <AgonItem>[];
-  await tester.pumpWidget(
-    MaterialApp(
-      theme: buildLightAppTheme(),
-      home: Material(
-        child: AgonChatView(
-          dependencies: replaceRepositories(
-            buildGalleryDependencies(),
-            agonRepository: _FixedChatAgon(
-              AgonChat(messages: messages, turn: turn),
-            ),
-          ),
-          onItemOpened: openedItems.add,
-          onIdeaChosen: (String _) {},
-        ),
-      ),
-    ),
-  );
-  await tester.pump();
-  return openedItems;
-}
 
 void main() {
   testWidgets('test_build_property_the_turn_of_agon_is_visible', (
@@ -91,8 +28,8 @@ void main() {
       final AgonTurn turn = pickOne(random, AgonTurn.values);
       final String words = 'words ${random.nextInt(1000)}';
 
-      await _pumpChat(tester, turn, <ChatMessage>[
-        _write(ChatAuthor.you, words),
+      await pumpAgonChat(tester, turn, <ChatMessage>[
+        writeAgonChatMessage(ChatAuthor.you, words),
       ]);
 
       final bool isStopped = turn == AgonTurn.stopped;
@@ -113,8 +50,8 @@ void main() {
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final String command = 'list_${random.nextInt(1000)}';
 
-      await _pumpChat(tester, AgonTurn.answered, <ChatMessage>[
-        _write(
+      await pumpAgonChat(tester, AgonTurn.answered, <ChatMessage>[
+        writeAgonChatMessage(
           ChatAuthor.agent,
           writeAgonReply('', <Map<String, Object?>>[
             <String, Object?>{'command': command},
@@ -134,9 +71,9 @@ void main() {
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final String toolUse = 'Read notes-${random.nextInt(1000)}.txt';
 
-      await _pumpChat(tester, AgonTurn.answered, <ChatMessage>[
-        _write(ChatAuthor.tool, toolUse),
-        _write(ChatAuthor.agent, 'It says hello.'),
+      await pumpAgonChat(tester, AgonTurn.answered, <ChatMessage>[
+        writeAgonChatMessage(ChatAuthor.tool, toolUse),
+        writeAgonChatMessage(ChatAuthor.agent, 'It says hello.'),
       ]);
 
       expect(find.text(toolUse), findsNothing);
@@ -169,12 +106,12 @@ void main() {
         answer: 'secret $number',
       );
 
-      final List<AgonItem> openedItems = await _pumpChat(
+      final List<AgonItem> openedItems = await pumpAgonChat(
         tester,
         AgonTurn.answered,
         <ChatMessage>[
-          _write(ChatAuthor.you, writeAgonNote(results)),
-          _write(ChatAuthor.you, writeAgonNote(taskAnswer)),
+          writeAgonChatMessage(ChatAuthor.you, writeAgonNote(results)),
+          writeAgonChatMessage(ChatAuthor.you, writeAgonNote(taskAnswer)),
         ],
       );
       await tester.tap(find.text(item.title));

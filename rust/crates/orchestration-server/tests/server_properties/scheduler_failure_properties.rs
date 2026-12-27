@@ -2,6 +2,7 @@ use std::fs;
 use std::sync::Arc;
 use std::time::Duration;
 
+use axum::http::StatusCode;
 use chrono::TimeDelta;
 use orchestration_api::work::TaskStart;
 use orchestration_core::device::RunnerTarget;
@@ -19,6 +20,7 @@ use crate::claim_fixtures::create_silent_runner;
 use crate::fixtures::{
     create_project, heartbeat_with, one_agent_task, save_task, send_heartbeat,
 };
+use crate::requeue_fixtures::revoke_runner;
 use crate::run_fixtures::start_claimed_run;
 use crate::saved_state::{block_attached_files, block_state_file};
 use crate::test_client::{
@@ -34,6 +36,9 @@ const SCHEDULER_WATCH_TIME: Duration = Duration::from_millis(200);
 
 async fn leave_work(test: &TestServer, minute: u32) {
     let claimed = start_claimed_run(test).await;
+    let revocation =
+        revoke_runner(test, &claimed.account, &claimed.holder).await;
+    assert_eq!(revocation, StatusCode::OK);
     let project = create_project(test, &claimed.account).await;
     let target = RunnerTarget::AnyFreeRunner;
     let schedule = Some(Schedule::Hour { minute });

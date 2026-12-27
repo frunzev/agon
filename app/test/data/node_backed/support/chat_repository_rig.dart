@@ -6,6 +6,7 @@ import 'package:agent_orchestration/bridge/codecs/run_values.dart' as node;
 import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
+import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
 import 'package:agent_orchestration/data/repository/record_not_found.dart';
 import 'package:flutter/foundation.dart';
@@ -13,7 +14,10 @@ import 'package:flutter/foundation.dart';
 import '../../../bridge/support/random_run_json.dart';
 import '../../../bridge/support/scripted_node_transport.dart';
 import '../../../support/fakes.dart';
+import '../../../support/random_inputs.dart';
 import '../../fakes/support/workspace_inputs.dart';
+import 'projects_of_one_workspace.dart';
+import 'small_task_drafts.dart';
 
 const int _largestRunCount = 6;
 
@@ -36,6 +40,20 @@ final class RecordedRunSource extends ChangeNotifier implements RunSource {
   }
 
   @override
+  Task findTask(TaskId taskId) {
+    return Task.fromDraft(
+      id: taskId,
+      draft: buildSmallTaskDraft(
+        projectId: ProjectId('project of ${taskId.value}'),
+        title: taskId.value,
+      ),
+      schedule: null,
+      status: TaskStatus.running,
+      createdAt: DateTime.utc(2026, 10, 31),
+    );
+  }
+
+  @override
   Future<Run> refreshRun(RunId runId) async {
     refreshedRunIds.add(runId);
     final Run run = findRun(runId);
@@ -49,14 +67,14 @@ final class RecordingChatNode {
 
   final Random random;
   final List<JsonObject> commands = <JsonObject>[];
-  JsonObject? attachedFile;
+  JsonObject? plannedReply;
 
   NodeCommandChannel get channel =>
       NodeCommandChannel(transport: ScriptedNodeTransport(answer: answer));
 
   String answer(String inputJson) {
     commands.add(decodeObject(jsonDecode(inputJson)));
-    return encodeSuccessReply(attachedFile ?? randomChatMessageJson(random));
+    return encodeSuccessReply(plannedReply ?? randomChatMessageJson(random));
   }
 }
 
@@ -64,6 +82,7 @@ typedef ChatRig = ({
   RecordedRunSource runSource,
   RecordingChatNode node,
   FakeWorkspaceRepository workspaces,
+  WorkspaceId runWorkspaceId,
   NodeBackedChatRepository chat,
 });
 
@@ -79,14 +98,19 @@ ChatRig buildChatRig(Random random) {
   final RecordingChatNode recordingNode = RecordingChatNode(random);
   final FakeWorkspaceRepository workspaces = seedRandomWorkspaces(random)
       .repository;
+  final WorkspaceId runWorkspaceId = pickOne(
+    random,
+    workspaces.listWorkspaces(),
+  ).id;
   return (
     runSource: runSource,
     node: recordingNode,
     workspaces: workspaces,
+    runWorkspaceId: runWorkspaceId,
     chat: NodeBackedChatRepository(
       channel: recordingNode.channel,
       runSource: runSource,
-      workspaceRepository: workspaces,
+      projectRepository: ProjectsOfOneWorkspace(runWorkspaceId),
     ),
   );
 }

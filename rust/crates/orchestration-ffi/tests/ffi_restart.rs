@@ -30,7 +30,7 @@ fn hosting_configuration(data_directory: &TempDir, port: u16) -> Value {
         "data_directory": data_directory.path(),
         "machine_identity": { "named": data_directory.path() },
         "identity_store": "hardware_or_file",
-        "peer_relay": "disabled",
+        "link_network": "this_computer",
         "runner": "off",
         "app_server_port": port,
     })

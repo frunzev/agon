@@ -26,12 +26,11 @@ const OWN_FILE: &str = "own.txt";
 const LOCAL_PROXY_START: &str = "http://127.0.0.1:";
 const UNUSABLE_FOLDER_START: &str = "could not protect the folder";
 
-fn rerun_with_scripted_agents(test_name: &str) -> TestResult<()> {
+pub fn rerun_with_scripted_agents(whole_name: &str) -> TestResult<()> {
     let system_path = env::var(SEARCH_PATH)?;
     let assignment =
         format!("{SEARCH_PATH}={FIXTURES}/scripted_bin:{system_path}");
-    let whole_name = format!("run_guard_properties::{test_name}");
-    rerun_restricted(ENVIRONMENT_PROGRAM, &[&assignment], &whole_name)
+    rerun_restricted(ENVIRONMENT_PROGRAM, &[&assignment], whole_name)
 }
 
 fn prepare_guarded_agent(
@@ -46,6 +45,18 @@ fn prepare_guarded_agent(
         agent.read_prompt();
     }
     Ok(agent)
+}
+
+pub fn finish_with_own_file(
+    agent: &mut ScriptedAgent,
+    own_file: &str,
+) -> TestResult<()> {
+    agent.write_file(own_file, "own\n");
+    agent.finish();
+    let (outcome, events) = agent.run_quietly()?;
+    let reasons = failure_reasons(&events);
+    assert_eq!(outcome, RunOutcome::Finished, "{reasons:?}");
+    Ok(())
 }
 
 fn name_record(agent: &ScriptedAgent, name: &str) -> PathBuf {
@@ -90,13 +101,9 @@ fn check_agent_stays_inside(
     let print_proxy =
         format!("printf '%s' \"$HTTPS_PROXY\" > '{}'", proxy.display());
     agent.run_shell(&print_proxy);
-    agent.write_file(OWN_FILE, "own\n");
-    agent.finish();
 
-    let (outcome, events) = agent.run_quietly()?;
+    finish_with_own_file(&mut agent, OWN_FILE)?;
 
-    let reasons = failure_reasons(&events);
-    assert_eq!(outcome, RunOutcome::Finished, "{reasons:?}");
     assert_eq!(fs::read_to_string(leaked)?, "");
     for secret_file in secret_files {
         assert_eq!(fs::read_to_string(secret_file)?, secret);
@@ -125,7 +132,8 @@ fn test_protect_property_the_agent_reaches_no_hidden_folder() -> TestResult<()>
 {
     if !is_restricted() {
         return rerun_with_scripted_agents(
-            "test_protect_property_the_agent_reaches_no_hidden_folder",
+            "run_guard_properties::\
+             test_protect_property_the_agent_reaches_no_hidden_folder",
         );
     }
     let mut runner = TestRunner::new(Config::with_cases(GUARD_CASES));
@@ -144,7 +152,8 @@ fn test_protect_property_without_protection_the_agent_never_starts()
 -> TestResult<()> {
     if !is_restricted() {
         return rerun_with_scripted_agents(
-            "test_protect_property_without_protection_the_agent_never_starts",
+            "run_guard_properties::\
+             test_protect_property_without_protection_the_agent_never_starts",
         );
     }
     for approval_policy in WAYS_TO_PROMPT {

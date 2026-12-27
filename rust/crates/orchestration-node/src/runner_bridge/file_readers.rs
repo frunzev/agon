@@ -1,5 +1,5 @@
 use orchestration_core::device::Device;
-use orchestration_core::identifiers::WorkspaceId;
+use orchestration_core::identifiers::{DeviceId, WorkspaceId};
 use orchestration_core::peer_address::ENDPOINT_PUBLIC_KEY_LENGTH;
 use orchestration_core::workspace::Project;
 
@@ -10,12 +10,18 @@ use crate::peer_trust::find_devices_with_peer_key;
 
 pub fn check_file_reader(
     devices: &[Device],
+    runner_id: &DeviceId,
     projects: &[Project],
     reader_key: &[u8; ENDPOINT_PUBLIC_KEY_LENGTH],
     repository: &RepositoryReference,
 ) -> Result<(), NodeError> {
+    let runner = devices
+        .iter()
+        .find(|device| &device.id == runner_id)
+        .ok_or(NodeError::UntrustedFileReader)?;
     for reader in find_devices_with_peer_key(devices, reader_key) {
-        let verdict = check_reader_access(reader, projects, repository);
+        let verdict =
+            check_reader_access(runner, reader, projects, repository);
         if !matches!(verdict, Err(NodeError::UntrustedFileReader)) {
             return verdict;
         }
@@ -24,6 +30,7 @@ pub fn check_file_reader(
 }
 
 pub fn check_reader_access(
+    runner: &Device,
     reader: &Device,
     projects: &[Project],
     repository: &RepositoryReference,
@@ -32,7 +39,8 @@ pub fn check_reader_access(
         .iter()
         .find(|project| project.id == repository.project_id)
         .ok_or(NodeError::UntrustedFileReader)?;
-    if !is_trusted_client(reader, project.workspace_id) {
+    let holds_workspace = runner.workspaces.contains(&project.workspace_id);
+    if !holds_workspace || !is_trusted_client(reader, project.workspace_id) {
         return Err(NodeError::UntrustedFileReader);
     }
 

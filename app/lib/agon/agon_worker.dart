@@ -1,5 +1,6 @@
 import 'package:agent_orchestration/agon/agon_command.dart';
 import 'package:agent_orchestration/agon/agon_command_list.dart';
+import 'package:agent_orchestration/agon/agon_computer_use.dart';
 import 'package:agent_orchestration/agon/agon_item.dart';
 import 'package:agent_orchestration/agon/agon_item_lookup.dart';
 import 'package:agent_orchestration/agon/agon_local_times.dart';
@@ -8,6 +9,7 @@ import 'package:agent_orchestration/agon/agon_stage.dart';
 import 'package:agent_orchestration/agon/agon_task_view.dart';
 import 'package:agent_orchestration/agon/agon_work.dart';
 import 'package:agent_orchestration/agon/agon_work_reading.dart';
+import 'package:agent_orchestration/agon/agon_workspace_opening.dart';
 import 'package:agent_orchestration/bridge/codecs/agent_choice_values.dart';
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
 import 'package:agent_orchestration/data/app_dependencies.dart';
@@ -15,8 +17,11 @@ import 'package:agent_orchestration/data/models/agon_action.dart';
 import 'package:agent_orchestration/data/models/agon_chat.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
-import 'package:agent_orchestration/data/models/workflow.dart';
+import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/rules/agon_messages.dart';
+import 'package:agent_orchestration/desktop/desktop_gate.dart';
+import 'package:agent_orchestration/desktop/desktop_refusal.dart';
+import 'package:agent_orchestration/desktop/desktop_step.dart';
 import 'package:agent_orchestration/presentation/problem_text.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
@@ -29,7 +34,11 @@ const String _onlyLookingProblem =
 
 enum AgonPermission { everything, onlyLooking }
 
-typedef TaskAgentAsked = void Function(RunId runId, int earlierAnswerCount);
+typedef TaskAgentAsked = void Function(
+  Task task,
+  RunId runId,
+  int earlierAnswerCount,
+);
 
 final class AgonWorker {
   const AgonWorker({
@@ -43,6 +52,9 @@ final class AgonWorker {
   final AppNavigation navigation;
   final AgonStage stage;
   final TaskAgentAsked onTaskAgentAsked;
+
+  AgonWorkspaceOpening get _workspaceOpening =>
+      AgonWorkspaceOpening(dependencies: dependencies, navigation: navigation);
 
   Future<AgonResult> carryOut(
     AgonAction action,
@@ -82,13 +94,17 @@ final class AgonWorker {
     return switch (command) {
       LookUpCommand() ||
       OpenItemCommand() ||
+      OpenSectionCommand() ||
       ShowTasksCommand() ||
       DraftWorkflowCommand() => true,
+      OpenWorkspaceCommand() ||
       WriteItemCommand() ||
       RemoveItemCommand() ||
-      StartRunCommand() ||
+      ChangeRunCommand() ||
       ChangeCommand() ||
-      MessageTaskAgentCommand() => false,
+      MessageTaskAgentCommand() ||
+      LookAtScreenCommand() ||
+      UseComputerCommand() => false,
     };
   }
 
@@ -100,37 +116,76 @@ final class AgonWorker {
           reply,
           utcOffset: dependencies.clock.now().timeZoneOffset,
         );
-        return _report(action, null, localReply);
+        return _report(action, reply: localReply);
       case OpenItemCommand():
         return _openItem(action);
+      case OpenSectionCommand():
+        navigation.openSection(
+          SectionRoute(
+            readField(action.arguments, 'section', AppSection.decode),
+          ),
+        );
+        return _report(action);
+      case OpenWorkspaceCommand():
+        await _workspaceOpening.openNamedBy(action);
+        return _report(action);
       case ShowTasksCommand():
         final AgonTaskView view = command.readView(action.arguments);
         navigation.openSection(const SectionRoute(AppSection.tasks));
         await stage.showTasks(view);
-        return _report(action, null, null);
+        return _report(action);
       case DraftWorkflowCommand():
         await _playOnWorkPage(action, AgonItemKind.workflow);
-        return _report(action, null, null);
+        return _report(action);
       case WriteItemCommand():
         return await _writeItem(action, command);
       case RemoveItemCommand():
         navigation.openSection(SectionRoute(command.kind.section));
         await command.remove(dependencies, action.arguments);
-        return _report(action, null, null);
-      case StartRunCommand():
-        return await _startRun(action, command);
+        return _report(action);
+      case ChangeRunCommand():
+        return await _changeRun(action, command);
       case ChangeCommand():
+        navigation.openSection(SectionRoute(command.section));
         final JsonObject? reply = await command.change(
           dependencies,
           action.arguments,
         );
-        return _report(action, null, reply);
+        return _report(action, reply: reply);
       case MessageTaskAgentCommand():
         return await _writeToTaskAgent(action);
+      case LookAtScreenCommand():
+        return await _lookAtScreen(action);
+      case UseComputerCommand():
+        final DesktopStep step = command.readStep(action.arguments);
+        await _openComputerUse().carryOut(step);
+        return _report(action);
     }
   }
 
-  AgonResult _report(AgonAction action, AgonItem? item, Object? reply) {
+  Future<AgonResult> _lookAtScreen(AgonAction action) async {
+    return AgonResult(
+      command: action.name,
+      item: null,
+      reply: null,
+      problem: null,
+      picture: await _openComputerUse().lookAtScreen(),
+    );
+  }
+
+  AgonComputerUse _openComputerUse() {
+    final DesktopGate? gate = dependencies.desktopGate;
+    if (gate == null) {
+      throw DesktopRefusal(noComputerProblem);
+    }
+    return AgonComputerUse(
+      gate: gate,
+      agonRepository: dependencies.agonRepository,
+      stage: stage,
+    );
+  }
+
+  AgonResult _report(AgonAction action, {AgonItem? item, Object? reply}) {
     return AgonResult(
       command: action.name,
       item: item,
@@ -146,7 +201,7 @@ final class AgonWorker {
       dependencies: dependencies,
     );
     _openPage(item);
-    return _report(action, item, null);
+    return _report(action, item: item);
   }
 
   Future<AgonResult> _writeItem(
@@ -154,12 +209,14 @@ final class AgonWorker {
     WriteItemCommand command,
   ) async {
     final AgonItemKind kind = command.kind;
+    await _workspaceOpening.openForWorkOf(action);
     if (action.name == saveWorkflowCommand) {
-      stage.open(describeSavedWorkflow(_findSavedWorkflow(action)));
+      stage.open(readSavedWorkflow(action, dependencies));
     }
 
     try {
       await _playOnWorkPage(action, kind);
+      await _workspaceOpening.openForWorkOf(action);
       final AgonItem item = findAgonItem(
         kind: kind,
         id: await command.write(dependencies, action.arguments),
@@ -168,7 +225,7 @@ final class AgonWorker {
       if (navigation.currentRoute is AgonWorkRoute) {
         _openPage(item);
       }
-      return _report(action, item, null);
+      return _report(action, item: item);
     } finally {
       _leaveWorkPage();
       stage.clear();
@@ -189,23 +246,14 @@ final class AgonWorker {
     await stage.play(work);
   }
 
-  Workflow _findSavedWorkflow(AgonAction action) {
-    final JsonObject workflow = readField(
-      action.arguments,
-      AgonItemKind.workflow.wireName,
-      decodeObject,
-    );
-    return dependencies.workflowRepository.findWorkflow(
-      WorkflowId(readField(workflow, 'id', decodeText)),
-    );
-  }
-
   Future<AgonResult> _writeToTaskAgent(AgonAction action) async {
     final RunId runId = RunId(
       readField(action.arguments, _runIdField, decodeText),
     );
     final String text = readField(action.arguments, _textField, decodeText);
+    await _workspaceOpening.openForWorkOf(action);
     final Run run = await dependencies.taskRepository.refreshRun(runId);
+    final Task task = dependencies.taskRepository.findTask(run.taskId);
     final int earlierAnswerCount = readTaskChat(run).answers.length;
     navigation.openRoute(TaskRunRoute(runId));
     try {
@@ -214,22 +262,26 @@ final class AgonWorker {
       stage.finishTaskMessage();
     }
 
+    await _workspaceOpening.openForWorkOf(action);
     await dependencies.chatRepository.sendMessage(
       runId,
       signAsAgon(text),
       choice: readChoiceField(action.arguments),
     );
-    onTaskAgentAsked(runId, earlierAnswerCount);
-    return _report(action, null, null);
+    onTaskAgentAsked(task, runId, earlierAnswerCount);
+    return _report(action);
   }
 
-  Future<AgonResult> _startRun(
+  Future<AgonResult> _changeRun(
     AgonAction action,
-    StartRunCommand command,
+    ChangeRunCommand command,
   ) async {
-    final Run run = await command.start(dependencies, action.arguments);
+    final Run run = await command.change(dependencies, action.arguments);
     navigation.openRoute(TaskRunRoute(run.id));
-    return _report(action, null, <String, Object?>{_runIdField: run.id.value});
+    return _report(
+      action,
+      reply: <String, Object?>{_runIdField: run.id.value},
+    );
   }
 
   void _openPage(AgonItem item) {

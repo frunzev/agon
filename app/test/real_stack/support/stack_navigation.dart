@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'stack_waiting.dart';
 
-final RegExp _shownPairingCode = RegExp(r'^[0-9A-Z]{3}-[0-9A-Z]{3}$');
+final RegExp _shownPairingCode = RegExp(r'^[0-9A-Z]{5}-[0-9A-Z]{5}$');
 
 Finder findRailLink(String label) {
   return find.descendant(

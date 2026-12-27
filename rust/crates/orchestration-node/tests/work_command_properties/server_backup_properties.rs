@@ -1,3 +1,4 @@
+use orchestration_api::routes::SERVER_GROUP;
 use proptest::prelude::*;
 use proptest::test_runner::{Config, TestRunner};
 use serde_json::{Value, json};
@@ -5,42 +6,61 @@ use serde_json::{Value, json};
 use crate::command_handler_properties::handler_desk::{
     NO_ACCOUNT_PROBLEM, read_own_device_id,
 };
+use crate::support::command_builders::prepare_workspace;
 use crate::support::hosting_steps::{
-    HostingDevice, pick_free_port, read_hosted_address, read_status,
-    start_hosting_device,
+    HostingDevice, read_hosted_address, read_status, start_hosting_device,
 };
 use crate::support::server_backups::{
-    pair_client_at, start_server_backup, stop_server_backup,
+    pair_client_at, start_server_backup, start_steady_backup_device,
+    stop_server_backup,
 };
 use crate::support::test_device::{TestDevice, fail, read_text};
 use crate::support::test_server::TestServer;
+use crate::support::two_nodes::{RunnerJoin, pair_runner};
 use crate::work_command_properties::work_desk::CheckOutcome;
 
 const BACKUP_CASES: u32 = 2;
 const MOST_ATTEMPTS: usize = 3;
-const STEADY_TAKEOVER_SECONDS: u64 = 3600;
 const RUNNER_REFUSAL: &str =
     "only a client device can keep a backup of the app server";
 const NO_BACKUPS_REFUSAL: &str = "the app server keeps no backups";
 const NOT_KEEPING_REFUSAL: &str = "this device keeps no app server";
 const HOSTED_SERVER_DIRECTORY: &str = "hosted-app-server";
 const BACKUP_DEVICE_NAME: &str = "studio-mac";
+const RUNNER_NAME: &str = "scripted-runner";
 
-fn check_attempts<Check>(role: Option<&str>, check: Check)
+type AccountSetup = fn(&TestDevice) -> Result<TestServer, String>;
+
+fn stay_without_account(_device: &TestDevice) -> Result<TestServer, String> {
+    TestServer::start()
+}
+
+fn found_account(device: &TestDevice) -> Result<TestServer, String> {
+    let server = TestServer::start()?;
+    device.create_account_with_role(&server, "acme", "client")?;
+    Ok(server)
+}
+
+fn join_as_runner(device: &TestDevice) -> Result<TestServer, String> {
+    let founded = prepare_workspace()?;
+    pair_runner(RunnerJoin {
+        server_address: &founded.server.address,
+        client: &founded.device,
+        run_on_runner: &|command| device.run(command),
+        workspace_id: &founded.workspace_id,
+        device_name: RUNNER_NAME,
+    })?;
+    Ok(founded.server)
+}
+
+fn check_attempts<Check>(set_up_account: AccountSetup, check: Check)
 where
     Check: Fn(&TestServer, &TestDevice, usize) -> CheckOutcome,
 {
     let mut runner = TestRunner::new(Config::with_cases(BACKUP_CASES));
     let outcome = runner.run(&(1..=MOST_ATTEMPTS), |attempts| {
-        let server = TestServer::start().map_err(fail)?;
-        let port = pick_free_port().map_err(fail)?;
-        let device = TestDevice::start_keeping(port, STEADY_TAKEOVER_SECONDS)
-            .map_err(fail)?;
-        if let Some(role) = role {
-            device
-                .create_account_with_role(&server, "acme", role)
-                .map_err(fail)?;
-        }
+        let device = start_steady_backup_device().map_err(fail)?;
+        let server = set_up_account(&device).map_err(fail)?;
         check(&server, &device, attempts)
     });
     assert!(outcome.is_ok(), "{outcome:?}");
@@ -67,33 +87,43 @@ fn list_server_ids(app_servers: &Value) -> Vec<Value> {
     device_ids
 }
 
+fn count_backup_requests(server: &TestServer) -> usize {
+    let mut count = 0;
+    for request in server.recorded_requests() {
+        if request.path.starts_with(SERVER_GROUP) {
+            count += 1;
+        }
+    }
+    count
+}
+
 fn check_stop_refused_without_requests(
     server: &TestServer,
     device: &TestDevice,
     attempts: usize,
 ) -> CheckOutcome {
-    let requests_before = server.recorded_requests().len();
+    let requests_before = count_backup_requests(server);
 
     for _ in 0..attempts {
         let refused = stop_server_backup(device);
         prop_assert_eq!(refused, Err(NOT_KEEPING_REFUSAL.to_owned()));
     }
 
-    prop_assert_eq!(server.recorded_requests().len(), requests_before);
+    prop_assert_eq!(count_backup_requests(server), requests_before);
     Ok(())
 }
 
 #[test]
 fn test_start_server_backup_property_a_runner_device_is_refused_at_once() {
-    check_attempts(Some("runner"), |server, device, attempts| {
-        let requests_before = server.recorded_requests().len();
+    check_attempts(join_as_runner, |server, device, attempts| {
+        let requests_before = count_backup_requests(server);
 
         for _ in 0..attempts {
             let refused = start_server_backup(device);
             prop_assert_eq!(refused, Err(RUNNER_REFUSAL.to_owned()));
         }
 
-        prop_assert_eq!(server.recorded_requests().len(), requests_before);
+        prop_assert_eq!(count_backup_requests(server), requests_before);
         prop_assert!(!has_hosted_directory(device));
         Ok(())
     });
@@ -101,7 +131,7 @@ fn test_start_server_backup_property_a_runner_device_is_refused_at_once() {
 
 #[test]
 fn test_start_server_backup_property_a_lone_server_keeps_no_backups() {
-    check_attempts(Some("client"), |_server, device, attempts| {
+    check_attempts(found_account, |_server, device, attempts| {
         for _ in 0..attempts {
             let refused = start_server_backup(device);
             prop_assert_eq!(refused, Err(NO_BACKUPS_REFUSAL.to_owned()));
@@ -116,7 +146,7 @@ fn test_start_server_backup_property_a_lone_server_keeps_no_backups() {
 
 #[test]
 fn test_start_server_backup_property_a_device_without_account_is_refused() {
-    check_attempts(None, |_server, device, attempts| {
+    check_attempts(stay_without_account, |_server, device, attempts| {
         for _ in 0..attempts {
             let refused = start_server_backup(device);
             prop_assert_eq!(refused, Err(NO_ACCOUNT_PROBLEM.to_owned()));
@@ -129,12 +159,12 @@ fn test_start_server_backup_property_a_device_without_account_is_refused() {
 
 #[test]
 fn test_stop_server_backup_property_keeping_nothing_sends_nothing() {
-    check_attempts(Some("client"), check_stop_refused_without_requests);
+    check_attempts(found_account, check_stop_refused_without_requests);
 }
 
 #[test]
 fn test_stop_server_backup_property_a_device_without_account_is_refused() {
-    check_attempts(None, |_server, device, attempts| {
+    check_attempts(stay_without_account, |_server, device, attempts| {
         for _ in 0..attempts {
             let refused = stop_server_backup(device);
             prop_assert_eq!(refused, Err(NO_ACCOUNT_PROBLEM.to_owned()));
@@ -147,7 +177,7 @@ fn test_stop_server_backup_property_a_device_without_account_is_refused() {
 
 #[test]
 fn test_stop_server_backup_property_a_runner_device_keeps_nothing() {
-    check_attempts(Some("runner"), check_stop_refused_without_requests);
+    check_attempts(join_as_runner, check_stop_refused_without_requests);
 }
 
 struct BackupPair {
@@ -159,8 +189,7 @@ fn pair_backup_device() -> Result<BackupPair, String> {
     let hosting = start_hosting_device()?;
     let workspace_id = read_text(&hosting.account, "/workspaces/0/id")?;
     let address = read_hosted_address(&hosting.device)?;
-    let backup =
-        TestDevice::start_keeping(pick_free_port()?, STEADY_TAKEOVER_SECONDS)?;
+    let backup = start_steady_backup_device()?;
     pair_client_at(
         &hosting.device,
         &backup,

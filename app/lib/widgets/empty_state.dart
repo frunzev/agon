@@ -1,7 +1,5 @@
 import 'package:flutter/widgets.dart';
 
-import 'package:agent_orchestration/theme/app_typography.dart';
-import 'package:agent_orchestration/theme/theme_context.dart';
 import 'package:agent_orchestration/widgets/empty_state_frame.dart';
 
 class EmptyState extends StatelessWidget {
@@ -20,9 +18,6 @@ class EmptyState extends StatelessWidget {
   Widget build(BuildContext context) {
     return EmptyStateFrame(
       title: title,
-      titleStyle: context.textStyles.heading.copyWith(
-        height: AppLineHeights.body,
-      ),
       children: <Widget>[Text(message), ?action],
     );
   }

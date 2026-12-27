@@ -8,11 +8,14 @@ mod approval_strategies;
 mod assignment_prompt_tests;
 mod assignments;
 mod attached_file_placing_properties;
+mod captured_log;
 mod change_commit_execution_tests;
 mod chat_messages;
 mod claude_runs;
 mod configuration_tests;
 mod container_execution_tests;
+#[cfg(target_os = "macos")]
+mod container_gate_properties;
 mod earlier_rounds_prompt_tests;
 mod event_queries;
 mod executor_support;
@@ -26,8 +29,13 @@ mod file_change_support;
 mod file_opening_properties;
 mod file_version_properties;
 mod follow_up_execution_tests;
+#[cfg(target_os = "macos")]
+mod gated_agents;
 mod git_push_tests;
 mod git_support;
+#[cfg(target_os = "macos")]
+mod guarded_file_properties;
+mod held_files;
 mod leftover_changes;
 mod leftover_cleanup_tests;
 mod live_message_execution_tests;
@@ -36,11 +44,17 @@ mod loop_round_execution_tests;
 mod loop_runs;
 mod lost_conversation_properties;
 mod mix_execution;
+mod nested_repository_properties;
+#[cfg(target_os = "macos")]
+mod other_runner;
 mod outcome_execution_tests;
 mod output_relay_tests;
 mod permission_execution_tests;
 mod person_messages;
+mod personal_git_settings_properties;
+mod picture_saving_properties;
 mod place_execution_tests;
+mod planted_git_properties;
 mod project_folder_command_properties;
 mod protected_execution_tests;
 mod protected_step_command_tests;
@@ -53,6 +67,8 @@ mod run_execution_tests;
 #[cfg(target_os = "macos")]
 mod run_guard_properties;
 mod run_mixes;
+#[cfg(target_os = "macos")]
+mod run_network_properties;
 mod run_preparation_tests;
 mod runner_loop_failure_tests;
 #[cfg(target_os = "macos")]
@@ -64,6 +80,7 @@ mod sandbox_choice_tests;
 mod scripted_agent;
 mod server_refusal_execution_tests;
 mod server_refusals;
+mod server_rules;
 mod shared_worktree_execution_tests;
 mod skill_improvement_execution_tests;
 mod skill_selection_tests;
@@ -73,6 +90,7 @@ mod step_opening_properties;
 mod step_outcome_tests;
 mod step_plan_tests;
 mod step_prompt_tests;
+mod subscription_sandbox_properties;
 mod support;
 mod time_limit_properties;
 mod turn_choice_execution_tests;
@@ -89,8 +107,14 @@ mod worktree_failure_tests;
 mod worktree_isolation_tests;
 mod worktree_request_tests;
 
-#[cfg(target_os = "macos")]
+#[path = "../../../orchestration-hub/tests/planted_programs/mod.rs"]
+mod planted_programs;
 #[path = "../../../orchestration-hub/tests/restricted_rerun/mod.rs"]
 mod restricted_rerun;
+#[cfg(target_os = "macos")]
+#[path = "../../../orchestration-hub/tests/simulated_engine/mod.rs"]
+mod simulated_engine;
 #[path = "../speech_relay_properties/mod.rs"]
 mod speech_relay_properties;
+#[path = "../../../orchestration-hub/tests/swapped_links/mod.rs"]
+mod swapped_links;

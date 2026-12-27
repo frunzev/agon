@@ -15,6 +15,7 @@ use crate::sealing_properties::sealing_samples::{
 };
 use crate::sealing_properties::workspace_keyring_properties::check_keyring_holds_every_key;
 use crate::support::test_device::{describe, fail};
+use crate::support::unsigned_keys::unsigned_key;
 
 const MOST_SAMPLE_KEYS: usize = 4;
 const SEALING_KEY_LENGTH: usize = 32;
@@ -28,11 +29,9 @@ fn seal_every_key(
     for (workspace_id, key) in
         sample_keys.workspace_ids.iter().zip(&sample_keys.keys)
     {
-        sealed_keys.push(SealedWorkspaceKey {
-            workspace_id: *workspace_id,
-            sealed_key: seal_workspace_key(&sealing_key, key)
-                .map_err(describe)?,
-        });
+        let sealed_key =
+            seal_workspace_key(&sealing_key, key).map_err(describe)?;
+        sealed_keys.push(unsigned_key(*workspace_id, sealed_key));
     }
     Ok(sealed_keys)
 }
@@ -105,10 +104,7 @@ proptest! {
         let sealing_key = identity.public_identity().sealing_public_key;
         let wrong_key = vec![7_u8; key_length];
         let sealed_key = seal_for(&sealing_key, &wrong_key).map_err(fail)?;
-        let sealed_keys = [SealedWorkspaceKey {
-            workspace_id: workspace_number(11),
-            sealed_key,
-        }];
+        let sealed_keys = [unsigned_key(workspace_number(11), sealed_key)];
 
         let outcome =
             WorkspaceKeyring::open_sealed_keys(&identity, &sealed_keys);

@@ -34,7 +34,7 @@ pub fn read_device_identity(
         "data_directory": copy.path(),
         "machine_identity": { "named": copy.path() },
         "identity_store": "hardware_or_file",
-        "peer_relay": "disabled",
+        "link_network": "this_computer",
         "runner": "off",
     });
     let configuration = NodeConfiguration::from_json(&settings.to_string())

@@ -9,6 +9,7 @@ import 'package:agent_orchestration/data/node_backed/mapping.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../bridge/support/random_account_json.dart';
+import '../../bridge/support/random_typed_values.dart';
 import '../../support/random_inputs.dart';
 
 const Duration _retryInterval = Duration(seconds: 30);
@@ -19,6 +20,7 @@ AppServerStatus _randomServerStatus(Random random) {
     state: pickOne(random, AppServerState.values),
     lastConnectedAt: randomUtcMoment(random),
     retryInterval: _retryInterval,
+    answeringDevices: randomDeviceIds(random),
   );
 }
 
@@ -65,6 +67,7 @@ void main() {
       }
       expect(mapped?.address, address);
       expect(mapped?.retryInterval, _retryInterval);
+      expect(mapped?.answeringDevices, status.answeringDevices);
       expect(
         mapped?.state,
         status.serverReachable
@@ -88,6 +91,7 @@ void main() {
       final AppServerStatus next = applyServerHealthFromNode(previous, health);
       expect(next.address, previous.address);
       expect(next.retryInterval, previous.retryInterval);
+      expect(next.answeringDevices, health.answeringDevices);
       expect(next.state == AppServerState.online, health.reachable);
       expect(
         next.lastConnectedAt,

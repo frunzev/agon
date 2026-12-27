@@ -2,12 +2,19 @@ use std::collections::BTreeMap;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use chrono::{DateTime, Utc};
+use orchestration_api::accounts::JoiningDevice;
 use orchestration_security::pairing::{PairingCode, PairingTranscript};
+
+#[derive(Clone, Debug)]
+pub(crate) struct ShownJoin {
+    pub(crate) transcript: PairingTranscript,
+    pub(crate) joining: JoiningDevice,
+}
 
 #[derive(Debug)]
 struct ApproverPairing {
     approver_nonce: Vec<u8>,
-    transcript: Option<PairingTranscript>,
+    shown_join: Option<ShownJoin>,
     expires_at: DateTime<Utc>,
 }
 
@@ -25,7 +32,7 @@ impl ApproverPairings {
     ) {
         let pairing = ApproverPairing {
             approver_nonce,
-            transcript: None,
+            shown_join: None,
             expires_at,
         };
         let now = Utc::now();
@@ -43,14 +50,14 @@ impl ApproverPairings {
         Some(pairing.approver_nonce.clone())
     }
 
-    pub(crate) fn pin_transcript(
+    pub(crate) fn pin_shown_join(
         &self,
-        candidate: PairingTranscript,
-    ) -> Option<PairingTranscript> {
+        candidate: ShownJoin,
+    ) -> Option<ShownJoin> {
         let mut pairings = self.lock_pairings();
-        let code_key = String::from(candidate.code.clone());
+        let code_key = String::from(candidate.transcript.code.clone());
         let pairing = pairings.get_mut(&code_key)?;
-        let pinned = pairing.transcript.get_or_insert(candidate);
+        let pinned = pairing.shown_join.get_or_insert(candidate);
         Some(pinned.clone())
     }
 

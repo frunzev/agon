@@ -4,7 +4,9 @@ use orchestration_core::device::SandboxKind;
 use thiserror::Error;
 
 use crate::command_specification::CommandSpecification;
+use crate::container_network::{ContainerNetwork, list_network_options};
 use crate::container_shells::describe_task_folder_label;
+use crate::git_settings::PROTECTED_GIT_SETTINGS;
 use crate::placeholder_mount_options::describe_placeholder_mounts;
 use crate::safe_paths::is_plain_absolute_path;
 use crate::workspace_mounts::{
@@ -18,10 +20,9 @@ const KEEP_INPUT_OPEN_OPTIONS: &[&str] = &["--interactive"];
 const CLOSED_INPUT_OPTIONS: &[&str] = &[];
 const LABEL_OPTION: &str = "--label";
 const MOUNT_OPTION: &str = "--mount";
+const READ_ONLY_OPTION: &str = "readonly";
 const WORKING_DIRECTORY_OPTION: &str = "--workdir";
 const ENVIRONMENT_OPTION: &str = "--env";
-const ALLOWED_HOSTS_VARIABLE: &str = "ORCHESTRATION_ALLOWED_HOSTS";
-const HOST_SEPARATOR: &str = ",";
 const MOUNT_BREAKING_CHARACTERS: [char; 4] = [',', '"', '\n', '\r'];
 const OPTION_PREFIX: char = '-';
 const ENVIRONMENT_NAME_CONNECTOR: char = '_';
@@ -46,8 +47,6 @@ pub enum SandboxError {
     UnsafeWorkspaceDirectory(PathBuf),
     #[error("the git folder {0:?} is not a mountable .git folder")]
     UnsafeGitDirectory(PathBuf),
-    #[error("the allowed host {0:?} is not valid")]
-    InvalidAllowedHost(String),
     #[error("the container image {0:?} is not valid")]
     InvalidImage(String),
     #[error("the environment variable name {0:?} is not valid")]
@@ -61,7 +60,7 @@ pub fn wrap_in_sandbox(
     container: &ContainerSettings,
     command: &CommandSpecification,
     mounts: &WorkspaceMounts,
-    allowed_hosts: &[String],
+    network: &ContainerNetwork,
 ) -> Result<CommandSpecification, SandboxError> {
     let input_options = CLOSED_INPUT_OPTIONS;
     wrap_with_input_options(
@@ -69,7 +68,7 @@ pub fn wrap_in_sandbox(
         container,
         command,
         mounts,
-        allowed_hosts,
+        network,
         input_options,
     )
 }
@@ -79,7 +78,7 @@ pub fn wrap_in_sandbox_keeping_input_open(
     container: &ContainerSettings,
     command: &CommandSpecification,
     mounts: &WorkspaceMounts,
-    allowed_hosts: &[String],
+    network: &ContainerNetwork,
 ) -> Result<CommandSpecification, SandboxError> {
     let input_options = KEEP_INPUT_OPEN_OPTIONS;
     wrap_with_input_options(
@@ -87,7 +86,7 @@ pub fn wrap_in_sandbox_keeping_input_open(
         container,
         command,
         mounts,
-        allowed_hosts,
+        network,
         input_options,
     )
 }
@@ -97,7 +96,7 @@ fn wrap_with_input_options(
     container: &ContainerSettings,
     command: &CommandSpecification,
     mounts: &WorkspaceMounts,
-    allowed_hosts: &[String],
+    network: &ContainerNetwork,
     input_options: &[&str],
 ) -> Result<CommandSpecification, SandboxError> {
     if !is_plain_absolute_path(&mounts.task_folder) {
@@ -114,7 +113,7 @@ fn wrap_with_input_options(
             container,
             command,
             mounts,
-            allowed_hosts,
+            network,
             input_options,
         ),
         SandboxKind::MicroVirtualMachine => {
@@ -127,13 +126,12 @@ fn wrap_in_container(
     container: &ContainerSettings,
     command: &CommandSpecification,
     mounts: &WorkspaceMounts,
-    allowed_hosts: &[String],
+    network: &ContainerNetwork,
     input_options: &[&str],
 ) -> Result<CommandSpecification, SandboxError> {
     ensure_mountable_task_folder(&mounts.task_folder)?;
     ensure_mountable_git_directories(&mounts.git_directories)?;
     ensure_valid_image(&container.image)?;
-    ensure_valid_hosts(allowed_hosts)?;
     ensure_valid_environment_names(command)?;
 
     let mut arguments: Vec<String> =
@@ -147,20 +145,15 @@ fn wrap_in_container(
         arguments.push(mount);
     }
 
-    let allowed_hosts_assignment = format!(
-        "{ALLOWED_HOSTS_VARIABLE}={}",
-        allowed_hosts.join(HOST_SEPARATOR)
-    );
     arguments.extend([
         WORKING_DIRECTORY_OPTION.to_string(),
         CONTAINER_WORKSPACE_DIRECTORY.to_string(),
-        ENVIRONMENT_OPTION.to_string(),
-        allowed_hosts_assignment,
     ]);
     for name in command.environment.keys() {
         arguments.push(ENVIRONMENT_OPTION.to_string());
         arguments.push(name.clone());
     }
+    arguments.extend(list_network_options(network));
     arguments.extend(input_options.iter().map(ToString::to_string));
     arguments.push(container.image.clone());
     arguments.push(command.program.clone());
@@ -182,10 +175,21 @@ fn describe_mounts(mounts: &WorkspaceMounts) -> Vec<String> {
         let shown = git_directory.display().to_string();
         descriptions.push(bind_mount(&shown, &shown));
     }
+    for git_directory in &mounts.git_directories {
+        for settings_name in PROTECTED_GIT_SETTINGS {
+            let settings = git_directory.join(settings_name);
+            let shown = settings.display().to_string();
+            descriptions.push(read_only_bind_mount(&shown, &shown));
+        }
+    }
     descriptions
 }
 
-pub(crate) fn bind_mount(source: &str, target: &str) -> String {
+pub(crate) fn read_only_bind_mount(source: &str, target: &str) -> String {
+    format!("{},{READ_ONLY_OPTION}", bind_mount(source, target))
+}
+
+fn bind_mount(source: &str, target: &str) -> String {
     format!("type=bind,source={source},target={target}")
 }
 
@@ -241,26 +245,11 @@ pub fn ensure_valid_image(image: &str) -> Result<(), SandboxError> {
     Ok(())
 }
 
-fn ensure_valid_hosts(allowed_hosts: &[String]) -> Result<(), SandboxError> {
-    for host in allowed_hosts {
-        let is_valid = !host.is_empty()
-            && !host.contains(HOST_SEPARATOR)
-            && !host.chars().any(|character| {
-                character.is_whitespace() || character.is_control()
-            });
-        if !is_valid {
-            return Err(SandboxError::InvalidAllowedHost(host.clone()));
-        }
-    }
-    Ok(())
-}
-
 fn ensure_valid_environment_names(
     command: &CommandSpecification,
 ) -> Result<(), SandboxError> {
     for name in command.environment.keys() {
-        let replaces_allowed_hosts = name == ALLOWED_HOSTS_VARIABLE;
-        if replaces_allowed_hosts || !is_valid_environment_name(name) {
+        if !is_valid_environment_name(name) {
             return Err(SandboxError::InvalidEnvironmentName(name.clone()));
         }
     }

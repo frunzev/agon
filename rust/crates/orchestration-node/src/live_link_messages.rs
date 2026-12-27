@@ -15,9 +15,6 @@ pub enum ClientMessage {
     Watch {
         run_id: RunId,
     },
-    Chat {
-        text: String,
-    },
     Browse {
         request: FileRequest,
     },

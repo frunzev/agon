@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/data/models/agent_login.dart';
+import 'package:agent_orchestration/data/models/agent_subscription.dart';
 import 'package:agent_orchestration/presentation/agent_login_text.dart';
 import 'package:agent_orchestration/theme/app_palettes.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
@@ -50,7 +51,10 @@ Finder _findScreen() {
   return find.byWidgetPredicate(
     (Widget widget) =>
         widget is Semantics &&
-        widget.properties.label == describeTerminalLabel(AgentKind.claudeCode),
+        widget.properties.label ==
+            describeTerminalLabel(
+              const AgentSubscription(AgentKind.claudeCode),
+            ),
   );
 }
 

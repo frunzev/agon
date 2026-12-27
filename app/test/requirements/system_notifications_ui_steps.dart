@@ -1,6 +1,6 @@
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/presentation/run_text.dart';
-import 'package:agent_orchestration/screens/chat/conversation_view.dart';
+import 'package:agent_orchestration/screens/task_run/run_message_box.dart';
 import 'package:agent_orchestration/shell/app_notice_card.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -145,14 +145,14 @@ Future<void> _checkTaskAtStep(
   DataTable table,
 ) async {
   final [String taskTitle, String stepName] = captures.texts;
-  final ConversationView chat = world.tester.widget(
-    find.byType(ConversationView),
+  final RunMessageBox messageBox = world.tester.widget(
+    find.byType(RunMessageBox),
   );
   expect(
     world.navigation.currentRoute,
     TaskRunRoute(identifyLiveRun(taskTitle)),
   );
-  expect(chat.step.name, stepName);
+  expect(messageBox.shownStep.name, stepName);
 }
 
 Future<void> _checkApprovalShown(

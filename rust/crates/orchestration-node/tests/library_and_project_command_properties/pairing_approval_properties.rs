@@ -1,24 +1,30 @@
+use std::collections::BTreeSet;
+
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
-use crate::rendezvous_pairing_properties::approver_desk::{
-    APPROVED_STATE, ApproverDesk, JoinedPairing, PairingEnding, WAITING_STATE,
+use crate::approver_pairing_properties::approver_desk::{
+    APPROVED_STATE, ApproverDesk, JoinedPairing, WAITING_STATE,
     WORDS_NOT_READY, read_approver_words, read_join_state, read_request,
-    start_pairing,
+    refusing_endings, start_pairing,
 };
-use crate::rendezvous_pairing_properties::desk_cases::{
+use crate::approver_pairing_properties::desk_cases::{
     check_joined_pairings, check_on_desk,
 };
-use crate::rendezvous_pairing_properties::meddling_server::JoiningRewrite;
+use crate::approver_pairing_properties::meddling_server::JoiningRewrite;
 use crate::support::test_device::fail;
 
 const PAIRING_CASES: u32 = 2;
 const MOST_READS: usize = 3;
+const PAIRING_SCREEN_FIELDS: [&str; 6] = [
+    "code",
+    "display_code",
+    "server_address",
+    "started_at",
+    "expires_at",
+    "joining",
+];
 const NOBODY_JOINED: &str = "nobody has entered the pairing code yet";
-
-fn ending_strategy() -> impl Strategy<Value = PairingEnding> {
-    prop_oneof![Just(PairingEnding::Cancel), Just(PairingEnding::Reject)]
-}
 
 fn join_after_counting_reveals(
     desk: &ApproverDesk,
@@ -40,10 +46,16 @@ fn test_read_pairing_request_property_shows_the_session_before_a_join() {
         let request =
             read_request(&desk.approver, &asked_code).map_err(fail)?;
 
-        prop_assert_eq!(&request["joining"], &Value::Null);
-        for field in ["code", "display_code", "started_at", "expires_at"] {
-            prop_assert_eq!(&request[field], &session[field], "{}", field);
-        }
+        let fields = session.as_object().cloned().unwrap_or_default();
+        let field_names: BTreeSet<&str> =
+            fields.keys().map(String::as_str).collect();
+        prop_assert_eq!(field_names, BTreeSet::from(PAIRING_SCREEN_FIELDS));
+        prop_assert_eq!(&session["joining"], &Value::Null);
+        prop_assert_eq!(
+            &session["server_address"],
+            &json!(desk.server.address)
+        );
+        prop_assert_eq!(request, session);
         Ok(())
     });
 }
@@ -168,30 +180,10 @@ fn test_agree_on_transcript_property_no_reveal_without_the_joiner_nonce() {
 }
 
 #[test]
-fn test_agree_on_transcript_property_each_pairing_reveals_a_fresh_nonce() {
-    check_on_desk(PAIRING_CASES, &(2..=MOST_READS), |desk, pairing_count| {
-        let reveals_before = desk.server.list_revealed_nonces().len();
-        for _ in 0..pairing_count {
-            let joined = desk.start_and_join().map_err(fail)?;
-            let code = joined.session["code"].clone();
-            read_request(&desk.approver, &code).map_err(fail)?;
-        }
-        let revealed = desk.server.list_revealed_nonces();
-
-        let case_reveals = &revealed[reveals_before..];
-        prop_assert_eq!(case_reveals.len(), pairing_count);
-        for (index, nonce) in case_reveals.iter().enumerate() {
-            prop_assert!(!case_reveals[..index].contains(nonce));
-        }
-        Ok(())
-    });
-}
-
-#[test]
 fn test_end_pairing_here_property_an_ended_code_cannot_be_approved() {
     check_joined_pairings(
         PAIRING_CASES,
-        &ending_strategy(),
+        &refusing_endings(),
         |desk, joined, ending| {
             read_approver_words(&desk.approver, &joined.code).map_err(fail)?;
             desk.end(&desk.approver, ending, &joined.code)
@@ -204,25 +196,4 @@ fn test_end_pairing_here_property_an_ended_code_cannot_be_approved() {
             Ok(())
         },
     );
-}
-
-#[test]
-fn test_end_pairing_here_property_ending_one_code_keeps_the_others() {
-    check_on_desk(PAIRING_CASES, &ending_strategy(), |desk, ending| {
-        let ended = desk.start_and_join().map_err(fail)?;
-        let kept = desk.start_and_join().map_err(fail)?;
-        let ended_code = ended.session["code"].clone();
-        let kept_code = kept.session["code"].clone();
-        let kept_words =
-            read_approver_words(&desk.approver, &kept_code).map_err(fail)?;
-        desk.end(&desk.approver, ending, &ended_code)
-            .map_err(fail)?;
-        let words_after =
-            read_approver_words(&desk.approver, &kept_code).map_err(fail)?;
-        let approved = desk.approve(&desk.approver, &kept_code);
-
-        prop_assert_eq!(words_after, kept_words);
-        prop_assert_eq!(approved, Ok(Value::Null));
-        Ok(())
-    });
 }

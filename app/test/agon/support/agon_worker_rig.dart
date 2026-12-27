@@ -4,6 +4,7 @@ import 'package:agent_orchestration/bridge/codecs/json_values.dart';
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/models/agon_action.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
+import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
@@ -30,7 +31,7 @@ final class AgonWorkerRig {
     dependencies: dependencies,
     navigation: navigation,
     stage: dependencies.agonStage,
-    onTaskAgentAsked: (RunId runId, int _) => askedRunIds.add(runId),
+    onTaskAgentAsked: (Task _, RunId runId, int _) => askedRunIds.add(runId),
   );
 
   Future<AgonResult> carryOut(

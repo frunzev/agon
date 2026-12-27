@@ -22,6 +22,7 @@ ReadOnlyWorkflowDiagram _buildDiagram(Workflow workflow, Key? key) {
         for (final WorkflowAgent agent in workflow.agents) agent.position,
       ],
       edges: edges,
+      nodeHeight: CanvasMetrics.nodeHeight,
     ),
     nodes: describeSavedNodes(workflow),
     edges: edges,
@@ -113,7 +114,10 @@ void main() {
         find.byType(WorkflowDiagram),
       );
       for (final WorkflowAgent agent in workflow.agents) {
-        final Rect node = findNodeRect(agent.position);
+        final Rect node = findNodeRect(
+          agent.position,
+          nodeHeight: CanvasMetrics.nodeHeight,
+        );
         expect(node.right, lessThanOrEqualTo(diagram.size.width));
         expect(node.bottom, lessThanOrEqualTo(diagram.size.height));
       }

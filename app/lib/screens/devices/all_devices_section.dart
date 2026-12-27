@@ -11,6 +11,8 @@ import 'package:agent_orchestration/data/repository/device_repository.dart';
 import 'package:agent_orchestration/data/repository/pairing_repository.dart';
 import 'package:agent_orchestration/data/repository/runner_repository.dart';
 import 'package:agent_orchestration/data/repository/workspace_repository.dart';
+import 'package:agent_orchestration/data/rules/device_runners.dart';
+import 'package:agent_orchestration/data/rules/runner_reach.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/presentation/device_data_text.dart';
 import 'package:agent_orchestration/presentation/device_names.dart';
@@ -23,7 +25,6 @@ import 'package:agent_orchestration/screens/devices/revoke_device_dialog.dart';
 import 'package:agent_orchestration/screens/shared/action_refusal.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
-import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
 import 'package:agent_orchestration/widgets/app_dialog.dart';
 import 'package:agent_orchestration/widgets/app_icon_button.dart';
@@ -31,6 +32,7 @@ import 'package:agent_orchestration/widgets/lists/item_action.dart';
 import 'package:agent_orchestration/widgets/lists/list_column.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_data.dart';
 import 'package:agent_orchestration/widgets/lists/responsive_list.dart';
+import 'package:agent_orchestration/widgets/lists/row_actions.dart';
 import 'package:agent_orchestration/widgets/page_section.dart';
 
 const String allDevicesTitle = 'All your devices';
@@ -132,7 +134,7 @@ class AllDevicesSection extends StatelessWidget {
     final ItemAction revocation = ItemAction(
       label: _revokeLabel,
       onSelected: () =>
-          unawaited(_reviewRevoke(context, device, workspaceNames)),
+          unawaited(_reviewRevoke(context, device, serverMember)),
     );
 
     return buildDeviceRow(
@@ -144,11 +146,8 @@ class AllDevicesSection extends StatelessWidget {
         Text(workspaceNames),
         Text(_describePresence(device, thisDeviceId)),
       ],
-      end: Wrap(
-        alignment: WrapAlignment.end,
-        spacing: AppSpacing.space2,
-        runSpacing: AppSpacing.space2,
-        children: <Widget>[
+      end: RowActions(
+        actions: <Widget>[
           if (offersRoleChange)
             AppIconButton.quiet(
               label: roleChange.label,
@@ -170,9 +169,20 @@ class AllDevicesSection extends StatelessWidget {
   }
 
   String _describePresence(Device device, DeviceId thisDeviceId) {
-    for (final Runner runner in runnerRepository.listRunners()) {
-      if (runner.deviceId == device.id && runner.online) {
+    final Runner? runner = findDeviceRunner(
+      runners: runnerRepository.listRunners(),
+      deviceId: device.id,
+    );
+    if (runner != null) {
+      final RunnerReach reach = findRunnerReach(
+        runner: runner,
+        server: workspaceRepository.findAppServerStatus(),
+      );
+      if (reach == RunnerReach.reachable) {
         return onlineDeviceText;
+      }
+      if (reach == RunnerReach.unreachable) {
+        return describeUnreachableDevice(device, clock.now());
       }
     }
     return describeDevicePresence(
@@ -206,7 +216,7 @@ class AllDevicesSection extends StatelessWidget {
   Future<void> _reviewRevoke(
     BuildContext context,
     Device device,
-    String workspaceNames,
+    AppServerMember? serverMember,
   ) async {
     final BuildContext rootContext = Navigator.of(
       context,
@@ -216,7 +226,11 @@ class AllDevicesSection extends StatelessWidget {
       context: context,
       builder: (BuildContext _) => RevokeDeviceDialog(
         device: device,
-        workspaceNames: workspaceNames,
+        role: describeDeviceRole(
+          role: device.role,
+          serverMember: serverMember,
+        ),
+        workspaceNames: describeWorkspaceNames(device.workspaces, catalog),
         lastSeen: describeLastSeen(device.lastSeen, clock.now()),
         pairing: describeDevicePairing(
           device,

@@ -123,6 +123,12 @@ impl WorkflowsWorld {
         Ok(())
     }
 
+    pub fn remember_workflow(&mut self, label: &str, id: String) {
+        let agents = Vec::new();
+        self.workflows
+            .insert(label.to_owned(), CreatedWorkflow { id, agents });
+    }
+
     pub fn sign_again(&mut self, label: &str) -> Result<(), String> {
         let workflow = self.workflows.get(label);
         let workflow_id = workflow

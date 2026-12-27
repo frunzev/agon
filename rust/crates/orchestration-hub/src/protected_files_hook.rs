@@ -12,7 +12,7 @@ const NAMED_FIELDS_EXPRESSION: &str = concat!(
     r#"[[:space:]]*:[[:space:]]*"([^"\\]|\\.)*""#,
 );
 const PATH_TIDYING_FUNCTION: &str = concat!(
-    r#"function tidy(path) { gsub(/\\\\/, "", path); "#,
+    r#"function tidy(path) { "#,
     r#"while (sub(/\/\.?\//, "/", path)) ; "#,
     r#"while (sub(/\/([^\/."]|\.[^\/."]|\.\.[^\/"])[^\/"]*\/\.\.\//, "#,
     r#""/", path)) ; "#,
@@ -34,21 +34,29 @@ const PLACE_NAMING_FUNCTION: &str = concat!(
     r#"rest = substr(rest, at + length(old_name)) } "#,
     r#"return line rest } "#,
 );
-const PATH_PRINTING_FUNCTION: &str = concat!(
-    r#"function print_path(field) { "#,
-    r#"sub(/^"[a-z_]*"[ \t]*:[ \t]*/, "", field); "#,
-    r#"path = tidy(field); print path; "#,
+const PATH_PRINTING_FUNCTIONS: &str = concat!(
+    r#"function print_path(path) { path = tidy(path); print path; "#,
     r#"full_path = tidy(name_place(path, "~", home_folder)); "#,
     r#"print full_path; print name_place(full_path, home_folder, "~") } "#,
+    r#"function print_field(field) { "#,
+    r#"sub(/^"[a-z_]*"[ \t]*:[ \t]*/, "", field); "#,
+    r#"gsub(/\\\\/, "", field); print_path(field); "#,
+    r#"word_count = split(field, words, "[^/" name_characters "]+"); "#,
+    r#"for (position = 1; position <= word_count; position++) "#,
+    r#"print_path(words[position]) } "#,
 );
 const HOME_NAMING_PROGRAM: &str = concat!(
     r#"BEGIN { home_folder = tidy(home); sub(/\/$/, "", home_folder); "#,
     r#"name_character = "[" name_characters "]" } "#,
     r#"/^"tool_name"/ { tool = $0; next } "#,
     r#"/^"pattern"/ { patterns[++pattern_count] = $0; next } "#,
-    r#"{ print_path($0) } "#,
+    r#"{ print_field($0) } "#,
     r#"END { if (tool ~ /"Glob"$/) for (i = 1; i <= pattern_count; i++) "#,
-    r#"print_path(patterns[i]) }"#,
+    r#"print_field(patterns[i]) }"#,
+);
+const BLANK_NAMING_SCRIPT: &str = concat!(
+    "sed 's#\\\\\\\\#\u{1}#g; s#\u{1}\\\\n##g; ",
+    "s#\\\\[tnr]# #g; s#\u{1}#\\\\\\\\#g'",
 );
 const HOME_VARIABLE_NAMING_SCRIPT: &str = concat!(
     r"sed 's#\$HOME\([^A-Za-z0-9_]\)#~\1#g; ",
@@ -71,7 +79,7 @@ pub fn write_protected_files_hook(protected: &ProtectedFiles) -> String {
         shell_words::quote(NAME_CHARACTERS),
         PATH_TIDYING_FUNCTION,
         PLACE_NAMING_FUNCTION,
-        PATH_PRINTING_FUNCTION,
+        PATH_PRINTING_FUNCTIONS,
         HOME_NAMING_PROGRAM,
     );
     let protected_matching =
@@ -83,6 +91,7 @@ pub fn write_protected_files_hook(protected: &ProtectedFiles) -> String {
 
     let checking_pipeline = [
         fields_reading.as_str(),
+        BLANK_NAMING_SCRIPT,
         HOME_VARIABLE_NAMING_SCRIPT,
         path_naming.as_str(),
         protected_matching.as_str(),

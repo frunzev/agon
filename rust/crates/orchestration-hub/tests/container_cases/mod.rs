@@ -1,4 +1,5 @@
 use orchestration_hub::command_specification::CommandSpecification;
+use orchestration_hub::container_network::ContainerNetwork;
 use orchestration_hub::sandbox::ContainerSettings;
 use orchestration_hub::workspace_mounts::WorkspaceMounts;
 use proptest::prelude::*;
@@ -38,8 +39,8 @@ pub fn any_container_case() -> impl Strategy<Value = ContainerCase> {
 
 pub fn wrap_case_or_fail(
     case: &ContainerCase,
-    hosts: &[String],
+    network: &ContainerNetwork,
 ) -> Result<CommandSpecification, TestCaseError> {
-    wrap_in_container(&case.settings, &case.command, &case.mounts, hosts)
+    wrap_in_container(&case.settings, &case.command, &case.mounts, network)
         .map_err(|problem| TestCaseError::fail(problem.to_string()))
 }

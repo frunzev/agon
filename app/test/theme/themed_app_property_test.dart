@@ -6,6 +6,7 @@ import 'package:agent_orchestration/theme/themed_app.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/chosen_brightness.dart';
 import '../support/fakes/fake_appearance_store.dart';
 import '../support/random_inputs.dart';
 
@@ -14,14 +15,6 @@ const Widget _home = SizedBox(key: _homeKey);
 
 Brightness _readShownBrightness(WidgetTester tester) {
   return Theme.of(tester.element(find.byKey(_homeKey))).brightness;
-}
-
-Brightness _expectedBrightness(Appearance appearance, Brightness ofDevice) {
-  return switch (appearance) {
-    Appearance.dark => Brightness.dark,
-    Appearance.light => Brightness.light,
-    Appearance.sameAsDevice => ofDevice,
-  };
 }
 
 Brightness _useRandomDeviceBrightness(WidgetTester tester, Random random) {
@@ -50,7 +43,7 @@ void main() {
 
       expect(
         _readShownBrightness(tester),
-        _expectedBrightness(chosen, ofDevice),
+        findChosenBrightness(chosen, ofDevice: ofDevice),
       );
     }
   });
@@ -72,7 +65,7 @@ void main() {
 
       expect(
         _readShownBrightness(tester),
-        _expectedBrightness(defaultAppearance, ofDevice),
+        findChosenBrightness(defaultAppearance, ofDevice: ofDevice),
       );
       expect(messengerKey.currentState, isNotNull);
     }

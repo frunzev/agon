@@ -58,11 +58,11 @@ class DevicesScreen extends StatelessWidget {
   Widget _buildPage(BuildContext context, Widget? _) {
     final String? runnerSummary = describeRunnerSummary(
       runners: runnerRepository.listRunners(),
-      serverState: workspaceRepository.findAppServerStatus().state,
+      server: workspaceRepository.findAppServerStatus(),
     );
     final RunnerNotices runnerNotices = RunnerNotices(
-      runnerRepository: runnerRepository,
       deviceRepository: deviceRepository,
+      runnerRepository: runnerRepository,
       workspaceRepository: workspaceRepository,
     );
 
@@ -109,15 +109,13 @@ class DevicesScreen extends StatelessWidget {
 
   List<Device> _listTerminalRunners() {
     final Device thisDevice = deviceRepository.currentDevice();
-    final AppServerState serverState = workspaceRepository
-        .findAppServerStatus()
-        .state;
+    final AppServerStatus server = workspaceRepository.findAppServerStatus();
     final Set<DeviceId> offeringDeviceIds = <DeviceId>{
       for (final Runner runner in runnerRepository.listRunners())
-        if (offersTerminal(
+        if (offersNewTerminal(
           runner: runner,
+          server: server,
           thisDevice: thisDevice,
-          serverState: serverState,
         ))
           runner.deviceId,
     };

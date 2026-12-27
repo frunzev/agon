@@ -32,7 +32,7 @@ import '../../support/widget_harness.dart';
 import '../support/back_link_steps.dart';
 import '../support/refused_action_properties.dart';
 
-const double _readableChoiceWidth = 180;
+const double _readableChoiceWidth = 170;
 
 typedef _OpenedTask = ({
   AppDependencies dependencies,
@@ -219,6 +219,30 @@ void main() {
         (Run run) => run.number == latestNumber,
       );
       expect(opened.navigation.currentRoute, TaskRunRoute(latest.id));
+    }
+  });
+
+  testWidgets('test_task_ready_screen_property_a_stopped_task_says_so', (
+    WidgetTester tester,
+  ) async {
+    final Random random = seededRandom(210036);
+
+    for (int i = 0; i < widgetPropertyIterations; i += 1) {
+      final bool hasStoppedRun = i.isEven;
+      await _openReadyTask(
+        tester,
+        random,
+        stoppedRunCount: hasStoppedRun ? 1 + random.nextInt(2) : 0,
+      );
+
+      expect(
+        find.textContaining('not started'),
+        hasStoppedRun ? findsNothing : findsOneWidget,
+      );
+      expect(
+        find.textContaining('stopped today at '),
+        hasStoppedRun ? findsOneWidget : findsNothing,
+      );
     }
   });
 

@@ -47,6 +47,11 @@ impl Node {
                 .push(credential.environment_variable().to_owned());
         }
         let local_logins = self.known_logins.read_latest();
-        list_runner_agents(offers, local_logins, &container_variables)
+        let mut agents =
+            list_runner_agents(offers, local_logins, &container_variables);
+        if offers.contains(&AgentPlace::LocalProcess) {
+            agents.extend(self.known_logins.list_extra_logins());
+        }
+        agents
     }
 }

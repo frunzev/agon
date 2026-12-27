@@ -71,7 +71,10 @@ String describeEarlierRound({
   required int roundNumber,
   required String statusText,
 }) {
-  final List<String> parts = <String>['Round $roundNumber', statusText];
+  final List<String> parts = <String>['Round $roundNumber'];
+  if (round.status != StepStatus.done) {
+    parts.add(statusText);
+  }
   final String? outcome = describeStepOutcome(round.outcome);
   if (outcome != null) {
     parts.add(outcome);
@@ -80,8 +83,7 @@ String describeEarlierRound({
   final DateTime? startedAt = round.startedAt;
   final DateTime? finishedAt = round.finishedAt;
   if (startedAt != null && finishedAt != null) {
-    final Duration took = finishedAt.difference(startedAt);
-    parts.add('took ${describeStepDuration(took)}');
+    parts.add(describeStepDuration(finishedAt.difference(startedAt)));
   }
   return parts.join(_separator);
 }

@@ -1,5 +1,6 @@
 use std::collections::BTreeMap;
 use std::path::Path;
+use std::time::Duration;
 
 use orchestration_core::device::SandboxKind;
 use orchestration_hub::clone_source::CloneSource;
@@ -19,6 +20,8 @@ use crate::support::test_device::fail;
 
 const INVALID_SETTINGS_START: &str = "invalid runner settings";
 const MOST_SANDBOXES: usize = 4;
+const CLAIM_INTERVAL: Duration = Duration::from_secs(1);
+const LONGEST_CLAIM_SECONDS: u64 = 3600;
 
 fn build(
     settings: &RunnerSettings,
@@ -29,6 +32,7 @@ fn build(
         settings,
         offered,
         &data_directory(),
+        CLAIM_INTERVAL,
         process_environment,
     )
 }
@@ -248,5 +252,27 @@ proptest! {
 
         prop_assert_eq!(&configuration.labels, &settings.labels);
         prop_assert_eq!(configuration.slot_capacity, settings.slot_capacity);
+    }
+
+    #[test]
+    fn test_build_runner_configuration_property_claims_as_often_as_told(
+        settings in settings_strategy(),
+        offered in offered_strategy(),
+        claim_seconds in 0..LONGEST_CLAIM_SECONDS,
+    ) {
+        let claim_interval = Duration::from_secs(claim_seconds);
+
+        let built = build_runner_configuration(
+            &settings,
+            &offered,
+            &data_directory(),
+            claim_interval,
+            &BTreeMap::new(),
+        );
+
+        prop_assert_eq!(built.is_ok(), claim_seconds > 0);
+        if let Ok(configuration) = built {
+            prop_assert_eq!(configuration.intervals.claim, claim_interval);
+        }
     }
 }

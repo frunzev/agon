@@ -1,3 +1,4 @@
+use chrono::{DateTime, Utc};
 use orchestration_api::updates::ChangeTopic;
 use orchestration_core::device::{Device, DeviceRole};
 use orchestration_core::identifiers::DeviceId;
@@ -8,8 +9,10 @@ use orchestration_core::server_group::{
 use crate::change::Change;
 use crate::device_registration::name_device;
 use crate::error::ServerError;
+use crate::memberships::require_whole_account;
 use crate::server_group_trust::{check_member, check_term_claim};
 use crate::stored_state::StoredState;
+use crate::taken_link_keys::refuse_taken_server_keys;
 
 const FOUNDING_TERM_NUMBER: u64 = 1;
 
@@ -55,6 +58,7 @@ pub fn admit_member(
     state: &mut StoredState,
     caller: &DeviceId,
     member: &ServerMember,
+    now: DateTime<Utc>,
 ) -> Result<Change<ServerGroup>, ServerError> {
     if state.server_group.term.is_none() {
         return Err(ServerError::Conflict(
@@ -68,7 +72,13 @@ pub fn admit_member(
     }
     let device_name = trusted_client(state, caller)?.name.clone();
     check_member(state, member)?;
-    state.requested_backups.remove(caller);
+    refuse_taken_server_keys(state, member, now)?;
+    let was_requested = state.requested_backups.remove(caller);
+    let keeps_server =
+        state.server_group.find_member_of_device(caller).is_some();
+    if !was_requested && !keeps_server {
+        require_whole_account(state, caller)?;
+    }
     let owner_of_server = state
         .server_group
         .find_member(&member.membership.server_id)
@@ -145,15 +155,27 @@ pub fn drop_member(
     ))
 }
 
-pub fn remove_revoked_member(state: &mut StoredState, device_id: &DeviceId) {
+pub fn remove_revoked_member(
+    state: &mut StoredState,
+    device_id: &DeviceId,
+    now: DateTime<Utc>,
+) {
     state.requested_backups.remove(device_id);
-    let active_server_id = state.server_group.active_server_id().cloned();
-    state.server_group.members.retain(|kept| {
-        let is_revoked_device = &kept.membership.device_id == device_id;
-        let is_active =
-            Some(&kept.membership.server_id) == active_server_id.as_ref();
-        !is_revoked_device || is_active
-    });
+    let group = &mut state.server_group;
+    if group.find_member_of_device(device_id).is_some() {
+        state.removed_keepers.insert(device_id.clone(), now);
+    }
+    group
+        .members
+        .retain(|kept| &kept.membership.device_id != device_id);
+}
+
+pub fn hosts_active_server(state: &StoredState, device_id: &DeviceId) -> bool {
+    let member = state.server_group.find_member_of_device(device_id);
+    member.is_some_and(|member| {
+        Some(&member.membership.server_id)
+            == state.server_group.active_server_id()
+    })
 }
 
 pub fn record_takeover(
@@ -197,11 +219,11 @@ fn replace_member(
     active_server_id: Option<&DeviceId>,
     device_name: &str,
 ) -> Result<Option<String>, ServerError> {
-    if existing.membership == member.membership {
-        if existing.address == member.address {
-            return Ok(None);
-        }
-        existing.address = member.address.clone();
+    if existing == member {
+        return Ok(None);
+    }
+    if existing.membership.server_id == member.membership.server_id {
+        *existing = member.clone();
         let event_text =
             format!("Updated the address of {device_name}'s app server");
         return Ok(Some(event_text));

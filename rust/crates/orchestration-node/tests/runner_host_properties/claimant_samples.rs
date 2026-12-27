@@ -10,8 +10,8 @@ use proptest::prelude::*;
 
 use crate::support::entity_strategies::sample_time;
 use crate::support::file_reader_samples::{
-    ADDRESS, READER_KEY, ReaderShape, build_device, project, reader_shape,
-    reference,
+    ADDRESS, READER_KEY, RUNNER_SEED, RUNNER_SHAPE, ReaderShape, build_device,
+    project, reader_shape, reference,
 };
 use crate::support::test_device::describe;
 
@@ -65,8 +65,8 @@ fn build_claimant(claimant: Claimant, seed: u8) -> Result<Device, String> {
         DeviceIdentity::from_secret_bytes(&secret).map_err(describe)?;
     let address = PeerAddress {
         endpoint_public_key: OTHER_KEY,
+        door_public_key: OTHER_KEY,
         direct_addresses: Vec::new(),
-        relay_url: None,
     };
     let signed = sign_peer_address(&identity, &address, sample_time());
     device.peer_address = Some(signed);
@@ -74,7 +74,7 @@ fn build_claimant(claimant: Claimant, seed: u8) -> Result<Device, String> {
 }
 
 pub fn build_claimants(claimants: &[Claimant]) -> Result<Vec<Device>, String> {
-    let mut devices = Vec::new();
+    let mut devices = vec![build_device(RUNNER_SHAPE, RUNNER_SEED)?];
     for (index, claimant) in claimants.iter().enumerate() {
         let seed = u8::try_from(index + 1).map_err(describe)?;
         devices.push(build_claimant(*claimant, seed)?);
@@ -100,5 +100,13 @@ pub fn describe_verdict(verdict: &Result<(), NodeError>) -> String {
 }
 
 pub fn read_with(devices: &[Device]) -> Result<(), NodeError> {
-    check_file_reader(devices, &[project()], &READER_KEY, &reference(ADDRESS))
+    let runner_secret = [RUNNER_SEED; IDENTITY_SECRET_LENGTH];
+    let runner = DeviceIdentity::from_secret_bytes(&runner_secret)?;
+    check_file_reader(
+        devices,
+        &runner.device_id(),
+        &[project()],
+        &READER_KEY,
+        &reference(ADDRESS),
+    )
 }

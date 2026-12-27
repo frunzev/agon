@@ -7,10 +7,12 @@ use orchestration_core::device::DeviceRole;
 use orchestration_core::identifiers::DeviceId;
 use orchestration_core::server_group::{ServerStanding, ServerTerm};
 use orchestration_core::server_keeping::{
-    KeeperAction, KeeperObservation, ProbeAnswer, decide_keeper_action,
+    KeeperAction, KeeperObservation, LeaderContact, ProbeAnswer,
+    decide_keeper_action,
 };
 use orchestration_security::identity::DeviceIdentity;
 use orchestration_security::server_group::sign_server_term;
+use orchestration_security::trust_record::TrustRecord;
 
 use crate::fixtures::{
     Account, OWNER_SEED, identity_from_seed, pair_device, sample_project,
@@ -32,7 +34,7 @@ pub struct SimulatedNode {
     pub server: TestServer,
     pub is_running: bool,
     pub followed: Option<DeviceId>,
-    pub silence: Duration,
+    pub last_contact: Option<LeaderContact>,
     pub known_term: Option<ServerTerm>,
 }
 
@@ -41,6 +43,7 @@ pub struct Simulation {
     pub nodes: Vec<SimulatedNode>,
     pub cut_links: Vec<(usize, usize)>,
     pub account: Account,
+    pub trust: TrustRecord,
 }
 
 pub fn start_simulation() -> Simulation {
@@ -49,6 +52,7 @@ pub fn start_simulation() -> Simulation {
         account,
         backup,
         backup_device,
+        trust,
     } = block_on(start_group());
     let third_device = identity_from_seed(THIRD_DEVICE_SEED);
     block_on(pair_device(
@@ -71,6 +75,7 @@ pub fn start_simulation() -> Simulation {
         nodes: Vec::new(),
         cut_links: Vec::new(),
         account,
+        trust,
     };
     for (device, server) in [
         (owner, active),
@@ -82,7 +87,7 @@ pub fn start_simulation() -> Simulation {
             server,
             is_running: true,
             followed: None,
-            silence: Duration::ZERO,
+            last_contact: None,
             known_term: None,
         });
     }
@@ -138,7 +143,9 @@ pub fn copy_from_followed(simulation: &mut Simulation, index: usize) {
                 == ServerStanding::Active
     });
     let Some(source) = reachable_source else {
-        simulation.nodes[index].silence += TICK;
+        if let Some(contact) = &mut simulation.nodes[index].last_contact {
+            contact.silence += TICK;
+        }
         return;
     };
     let source_state = simulation.nodes[source]
@@ -147,11 +154,15 @@ pub fn copy_from_followed(simulation: &mut Simulation, index: usize) {
         .snapshot_state()
         .expect("state reads");
     let replica_bytes = serde_json::to_vec(&source_state).expect("encodes");
-    let _not_newer = simulation.nodes[index]
-        .server
-        .server
-        .install_replica(&replica_bytes, &followed);
-    simulation.nodes[index].silence = Duration::ZERO;
+    let _not_newer = simulation.nodes[index].server.server.install_replica(
+        &replica_bytes,
+        &followed,
+        &simulation.trust,
+    );
+    simulation.nodes[index].last_contact = Some(LeaderContact {
+        server_id: followed,
+        silence: Duration::ZERO,
+    });
 }
 
 pub fn remember_term(node: &mut SimulatedNode, seen: Option<&ServerTerm>) {
@@ -186,7 +197,7 @@ pub fn run_keeper(simulation: &mut Simulation, index: usize) {
         standing: node.server.server.standing(),
         known_term: node.known_term.as_ref(),
         probes: &probes,
-        silence: node.silence,
+        last_contact: node.last_contact.as_ref(),
         takeover_after: TAKEOVER_AFTER,
     });
     apply_action(node, action);
@@ -197,15 +208,11 @@ pub fn apply_action(node: &mut SimulatedNode, action: KeeperAction) {
     match action {
         KeeperAction::KeepGoing => {}
         KeeperAction::Follow(leader) => {
-            if node.followed.as_ref() != Some(&leader) {
-                node.silence = Duration::ZERO;
-            }
             node.followed = Some(leader);
         }
         KeeperAction::StepDown(leader) => {
             server.step_down().expect("the server steps down");
             node.followed = Some(leader);
-            node.silence = Duration::ZERO;
         }
         KeeperAction::Resume => {
             server.resume_as_active().expect("the server resumes");
@@ -263,6 +270,6 @@ pub fn restart_node(node: &mut SimulatedNode) {
     node.server = node.server.restart();
     node.is_running = true;
     node.followed = None;
-    node.silence = Duration::ZERO;
+    node.last_contact = None;
     node.known_term = None;
 }

@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:agent_orchestration/bridge/codecs/agent_login_values.dart';
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
 import 'package:agent_orchestration/bridge/node/runner_settings.dart';
+import 'package:agent_orchestration/data/models/agent_subscription.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
@@ -18,7 +19,12 @@ const List<WireCodec> _agentLoginCodecs = <WireCodec>[
     seed: 49200,
     buildJson: _buildAgentLoginStatusJson,
     decode: AgentLoginStatusView.fromJson,
-    requiredFields: <String>{'claude_login', 'codex_login', 'gemini_login'},
+    requiredFields: <String>{
+      'claude_login',
+      'codex_login',
+      'gemini_login',
+      'extra_logins',
+    },
     optionalFields: <String>{'container_credential'},
   ),
   WireCodec(
@@ -132,6 +138,7 @@ JsonObject _buildAgentLoginJson(Random random) {
 AgentLoginView _buildAgentLoginView(Random random, List<String> lines) {
   return AgentLoginView(
     agent: AgentKind.claudeCode,
+    subscriptionNumber: firstSubscriptionNumber,
     place: pickOne(random, AgentPlace.values),
     command: randomText(random),
     lines: lines,

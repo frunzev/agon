@@ -149,7 +149,8 @@ fn changes_choice(
     new_messages: &NewUserMessages,
 ) -> bool {
     new_messages.choice.as_ref().is_some_and(|choice| {
-        choice.agent == running_choice.agent && choice != running_choice
+        choice.has_same_subscription(running_choice)
+            && choice != running_choice
     })
 }
 

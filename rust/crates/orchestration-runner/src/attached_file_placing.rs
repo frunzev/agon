@@ -1,5 +1,5 @@
-use std::fs;
-use std::io;
+use std::fs::{self, File};
+use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 
 use orchestration_core::attached_files::{
@@ -91,6 +91,6 @@ fn store_file(
     if !folder.canonicalize()?.starts_with(real_task_folder) {
         return Err(PlacingProblem::FolderOutsideTask);
     }
-    fs::write(stored_file, contents)?;
+    File::create_new(stored_file)?.write_all(contents)?;
     Ok(())
 }

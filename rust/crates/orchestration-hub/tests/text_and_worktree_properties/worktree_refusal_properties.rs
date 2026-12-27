@@ -8,9 +8,7 @@ use orchestration_hub::held_work::{HeldWork, TaskFolder};
 use orchestration_hub::leftover_removal::remove_forgotten_tasks;
 use orchestration_hub::workspace_mounts::GIT_DIRECTORY_NAME;
 use orchestration_hub::worktree_plan::{WorktreeLifetime, WorktreePlan};
-use orchestration_hub::worktrees::{
-    WorktreeError, create_worktrees, remove_worktrees,
-};
+use orchestration_hub::worktrees::{WorktreeError, create_worktrees};
 use proptest::prelude::*;
 
 use crate::hub_files_and_terminal_properties::held_folders::{
@@ -42,13 +40,6 @@ fn refused_creation(plan: &WorktreePlan) -> CaseResult<WorktreeError> {
     creation
         .err()
         .ok_or_else(|| to_case_error("the worktrees were created"))
-}
-
-fn refused_removal(plan: &WorktreePlan) -> CaseResult<WorktreeError> {
-    let removal = remove_worktrees(plan, &CloneLocks::default());
-    removal
-        .err()
-        .ok_or_else(|| to_case_error("the worktrees were removed"))
 }
 
 fn is_change_refused_at(problem: &WorktreeError, folder: &Path) -> bool {
@@ -132,36 +123,6 @@ proptest! {
     }
 
     #[test]
-    fn test_remove_worktrees_property_work_stays_when_git_cannot_run(
-        title in any_hostile_title(),
-        lifetime in any_lifetime(),
-    ) {
-        let task = create_task_without_clone(&title, lifetime)?;
-
-        let problem = refused_removal(&task.plan)?;
-
-        let is_git_problem = matches!(problem, WorktreeError::StartGit(_));
-        prop_assert!(is_git_problem, "{problem}");
-        prop_assert!(task.first_worktree().is_dir());
-    }
-
-    #[test]
-    fn test_remove_worktrees_property_a_folder_that_stays_is_reported(
-        title in any_hostile_title(),
-        lifetime in any_lifetime(),
-    ) {
-        let task = plan_new_task(FIRST_TASK, &title, lifetime, 1)?;
-        let task_folder = &task.plan.task_folder;
-        let locked =
-            LockedFolder::create(&task_folder.join(LOCKED_FOLDER_NAME))?;
-
-        let problem = refused_removal(&task.plan)?;
-
-        prop_assert!(is_change_refused_at(&problem, task_folder), "{problem}");
-        prop_assert!(locked.still_holds_its_file());
-    }
-
-    #[test]
     fn test_remove_folder_property_a_folder_that_stays_is_reported(
         task_id in any_task_id(),
         folder_name in "[a-z]{1,10}",
@@ -174,14 +135,15 @@ proptest! {
                 folder: folder.clone(),
                 task_id,
             }],
-            task_branches: Vec::new(),
+            ..HeldWork::default()
         };
 
-        let removal =
+        let problems =
             remove_forgotten_tasks(&held_work, &BTreeSet::from([task_id]));
 
-        let is_reported = removal
-            .is_err_and(|problem| is_change_refused_at(&problem, &folder));
+        let is_reported = problems
+            .iter()
+            .any(|problem| is_change_refused_at(problem, &folder));
         prop_assert!(is_reported);
         prop_assert!(locked.still_holds_its_file());
     }

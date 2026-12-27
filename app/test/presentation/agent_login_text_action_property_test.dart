@@ -1,10 +1,13 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/data/models/agent_login.dart';
+import 'package:agent_orchestration/data/models/agent_subscription.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/presentation/agent_login_text.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../screens/runners/agent_login_probe.dart';
+import '../support/design_folder.dart';
 import '../support/random_inputs.dart';
 import 'support/plain_shown_text.dart';
 
@@ -32,21 +35,12 @@ const Map<AgentLoginAction, String> _exportedActionLabels =
       AgentLoginAction.disconnect: disconnectLabel,
     };
 
-AgentLoginStatus _randomStatus(Random random) {
-  return AgentLoginStatus(
-    claudeLogin: pickOne(random, AgentLoginState.values),
-    containerCredential: random.nextBool()
-        ? null
-        : pickOne(random, AgentCredentialKind.values),
-  );
-}
-
 List<AgentLoginAction> _chooseActions(
   AgentPlace place,
   AgentLoginStatus status,
 ) {
   return chooseAgentLoginActions(
-    agent: AgentKind.claudeCode,
+    subscription: const AgentSubscription(AgentKind.claudeCode),
     place: place,
     status: status,
   );
@@ -70,7 +64,7 @@ List<_ChosenActions> _chooseActionsForRandomStatuses(Random random) {
   final List<_ChosenActions> choices = <_ChosenActions>[];
   for (int i = 0; i < propertyIterations; i += 1) {
     final AgentPlace place = pickOne(random, AgentPlace.values);
-    final AgentLoginStatus status = _randomStatus(random);
+    final AgentLoginStatus status = randomLoginStatus(random);
     final List<AgentLoginAction> actions = _chooseActions(place, status);
     choices.add((place: place, status: status, actions: actions));
   }
@@ -89,7 +83,7 @@ void main() {
         )
         in _chooseActionsForRandomStatuses(random)) {
       final bool isReady = describeAgentLogin(
-        agent: AgentKind.claudeCode,
+        subscription: const AgentSubscription(AgentKind.claudeCode),
         place: place,
         status: status,
       ).isReady;
@@ -127,7 +121,7 @@ void main() {
         )
         in _chooseActionsForRandomStatuses(random)) {
       final String detail = describeAgentLogin(
-        agent: AgentKind.claudeCode,
+        subscription: const AgentSubscription(AgentKind.claudeCode),
         place: place,
         status: status,
       ).detail;
@@ -160,7 +154,7 @@ void main() {
         in designPages.entries) {
       final AgentLoginStatus status = page.key;
       final String detail = describeAgentLogin(
-        agent: AgentKind.claudeCode,
+        subscription: const AgentSubscription(AgentKind.claudeCode),
         place: AgentPlace.container,
         status: status,
       ).detail;
@@ -176,7 +170,7 @@ void main() {
         contains('$detail $shownButtons'),
       );
     }
-  });
+  }, skip: readDesignFolderSkipReason());
 
   test('test_describe_agent_login_title_property_is_a_plain_label_unique_'
       'per_place', () {
@@ -187,7 +181,7 @@ void main() {
       final AgentPlace place = pickOne(random, AgentPlace.values);
 
       final String title = describeAgentLoginTitle(
-        agent: AgentKind.claudeCode,
+        subscription: const AgentSubscription(AgentKind.claudeCode),
         place: place,
       );
 
@@ -206,17 +200,20 @@ void main() {
       expect(
         designText,
         contains(
-          describeAgentLoginTitle(agent: AgentKind.claudeCode, place: place),
+          describeAgentLoginTitle(
+            subscription: const AgentSubscription(AgentKind.claudeCode),
+            place: place,
+          ),
         ),
       );
     }
-  });
+  }, skip: readDesignFolderSkipReason());
 
   test('test_describe_agent_login_title_property_names_docker_only_for_'
       'containers', () {
     for (final AgentPlace place in AgentPlace.values) {
       final String title = describeAgentLoginTitle(
-        agent: AgentKind.claudeCode,
+        subscription: const AgentSubscription(AgentKind.claudeCode),
         place: place,
       );
 
@@ -261,5 +258,5 @@ void main() {
     for (final AgentLoginAction action in AgentLoginAction.values) {
       expect(designText, contains(describeAgentLoginAction(action)));
     }
-  });
+  }, skip: readDesignFolderSkipReason());
 }

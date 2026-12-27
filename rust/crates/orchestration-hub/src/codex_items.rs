@@ -3,10 +3,11 @@ use serde_json::Value;
 
 use crate::agent_event::AgentEvent;
 use crate::codex_tool_events::{
-    answer_tool_call, change_files, read_mcp_answer_text, run_command,
-    search_the_web, use_mcp_tool,
+    RESULT_CONTENT_FIELD, answer_tool_call, change_files,
+    read_mcp_answer_text, run_command, search_the_web, use_mcp_tool,
 };
 use crate::failure_texts::{UNKNOWN_AGENT_ERROR, choose_given_text};
+use crate::shown_pictures::describe_shown_pictures;
 
 #[derive(Debug, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
@@ -120,7 +121,13 @@ pub(crate) fn describe_completed_item(
             ..
         } => {
             let output_text = read_mcp_answer_text(result, error.as_ref());
-            vec![answer_tool_call(id, output_text, status, task_folder)]
+            let answer =
+                answer_tool_call(id, output_text, status, task_folder);
+            let mut events = vec![answer];
+            events.extend(describe_shown_pictures(
+                result.get(RESULT_CONTENT_FIELD),
+            ));
+            events
         }
         CodexItem::WebSearch { id, query } => {
             vec![search_the_web(id, query, task_folder)]

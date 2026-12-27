@@ -4,8 +4,9 @@ import '../../../support/rules/default_protected_patterns.dart';
 import 'simulated_node_replies.dart';
 import 'simulated_protected_files.dart';
 
-const String simulatedPairingCode = '4F7K2Q';
-const String simulatedDisplayCode = '4F7-K2Q';
+const String simulatedPairingCode = '4F7K2Q9XMD';
+const String simulatedDisplayCode = '4F7K2-Q9XMD';
+const String simulatedServerAddress = 'http://127.0.0.1:7070';
 const String simulatedApproverId = 'simulated-approver';
 const String simulatedApproverName = 'office-mac';
 const List<int> simulatedJoiningKey = <int>[9, 8, 7];
@@ -34,7 +35,6 @@ final class SimulatedPairingNode {
   final List<Object?> cancelledCodes = <Object?>[];
   final List<Object?> joinServerAddresses = <Object?>[];
   bool hasAccount = false;
-  String? rendezvousProblem;
   String? joinedDeviceName;
   String? joinedRole;
 
@@ -63,10 +63,7 @@ final class SimulatedPairingNode {
 
   Object? _startPairing(SimulatedCommand command) {
     pairingRequestPollCount = 0;
-    return <String, Object?>{
-      ..._buildPairingScreen(joining: null),
-      'rendezvous_problem': rendezvousProblem,
-    };
+    return _buildPairingScreen(joining: null);
   }
 
   Object? _readPairingRequest(SimulatedCommand command) {
@@ -188,6 +185,7 @@ final class SimulatedPairingNode {
     return <String, Object?>{
       'code': simulatedPairingCode,
       'display_code': simulatedDisplayCode,
+      'server_address': simulatedServerAddress,
       'started_at': startedAt,
       'expires_at': expiresAt,
       'joining': joining,
@@ -230,7 +228,7 @@ Map<String, Object?> _buildAccountJson({
       <String, Object?>{
         'id': 'workspace-of-$workspaceName',
         'name': workspaceName,
-        'app_server_address': 'http://127.0.0.1:7070',
+        'app_server_address': simulatedServerAddress,
         'protected_files': buildSimulatedProtectedFilesJson(
           defaultProtectedPatterns,
         ),

@@ -62,13 +62,6 @@ final class AppTextStyles {
     height: AppLineHeights.body,
   );
 
-  TextStyle get bodyMedium => TextStyle(
-    color: colors.ink,
-    fontSize: AppFontSizes.body,
-    fontWeight: AppFontWeights.medium,
-    height: AppLineHeights.body,
-  );
-
   TextStyle get bodyBold => TextStyle(
     color: colors.ink,
     fontSize: AppFontSizes.body,

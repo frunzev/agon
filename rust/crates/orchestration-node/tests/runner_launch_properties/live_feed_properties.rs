@@ -1,9 +1,11 @@
 use orchestration_p2p::peer_link::PeerLink;
 use proptest::prelude::*;
 
-use crate::runner_host_properties::live_chat_messages::{chat, unique_text};
+use crate::runner_host_properties::live_desk::{
+    LiveDesk, live_desk, unique_text,
+};
 use crate::runner_host_properties::live_link_steps::{
-    LinkSide, close_link, link_side, send_client_message, wait_for_chat, watch,
+    close_link, wait_for_chat,
 };
 use crate::support::test_device::fail;
 
@@ -12,12 +14,12 @@ const MOST_WATCHERS: usize = 4;
 const MOST_ROUNDS: usize = 3;
 
 async fn open_watchers(
-    side: &LinkSide,
+    desk: &LiveDesk,
     watcher_count: usize,
 ) -> Result<Vec<PeerLink>, String> {
     let mut links = Vec::new();
     for _ in 0..watcher_count {
-        links.push(watch(side, side.shared_run).await?);
+        links.push(desk.watch().await?);
     }
     Ok(links)
 }
@@ -30,12 +32,12 @@ async fn close_all(links: Vec<PeerLink>) -> Result<(), String> {
 }
 
 async fn every_watcher_hears(
-    side: &LinkSide,
+    desk: &LiveDesk,
     watcher_count: usize,
     text: &str,
 ) -> Result<usize, String> {
-    let mut links = open_watchers(side, watcher_count).await?;
-    send_client_message(&mut links[0], &chat(text)).await?;
+    let mut links = open_watchers(desk, watcher_count).await?;
+    desk.post_chat(text).await?;
     let mut hearing_count = 0;
     for link in &mut links {
         wait_for_chat(link, text).await?;
@@ -46,31 +48,31 @@ async fn every_watcher_hears(
 }
 
 async fn hear_after_rounds_of_leavers(
-    side: &LinkSide,
+    desk: &LiveDesk,
     rounds: usize,
     text: &str,
 ) -> Result<(), String> {
-    let mut staying = watch(side, side.shared_run).await?;
+    let mut staying = desk.watch().await?;
     for round in 0..rounds {
-        let leavers = open_watchers(side, round + 1).await?;
+        let leavers = open_watchers(desk, round + 1).await?;
         close_all(leavers).await?;
     }
-    send_client_message(&mut staying, &chat(text)).await?;
+    desk.post_chat(text).await?;
     wait_for_chat(&mut staying, text).await?;
     close_link(staying).await
 }
 
 async fn hear_after_dropped_watchers(
-    side: &LinkSide,
+    desk: &LiveDesk,
     dropped_count: usize,
     text: &str,
 ) -> Result<(), String> {
-    let dropped = open_watchers(side, dropped_count).await?;
+    let dropped = open_watchers(desk, dropped_count).await?;
     drop(dropped);
-    let mut speaker = watch(side, side.shared_run).await?;
-    send_client_message(&mut speaker, &chat(text)).await?;
-    wait_for_chat(&mut speaker, text).await?;
-    close_link(speaker).await
+    let mut staying = desk.watch().await?;
+    desk.post_chat(text).await?;
+    wait_for_chat(&mut staying, text).await?;
+    close_link(staying).await
 }
 
 proptest! {
@@ -81,12 +83,12 @@ proptest! {
         watcher_count in 2..=MOST_WATCHERS,
         generated in "[a-z ]{0,20}",
     ) {
-        let side = link_side().map_err(fail)?;
+        let desk = live_desk().map_err(fail)?;
         let text = unique_text(&generated);
 
-        let heard = side
+        let heard = desk
             .runtime
-            .block_on(every_watcher_hears(side, watcher_count, &text));
+            .block_on(every_watcher_hears(desk, watcher_count, &text));
 
         prop_assert_eq!(heard, Ok(watcher_count));
     }
@@ -96,12 +98,12 @@ proptest! {
         rounds in 1..=MOST_ROUNDS,
         generated in "[a-z ]{0,20}",
     ) {
-        let side = link_side().map_err(fail)?;
+        let desk = live_desk().map_err(fail)?;
         let text = unique_text(&generated);
 
-        let heard = side
+        let heard = desk
             .runtime
-            .block_on(hear_after_rounds_of_leavers(side, rounds, &text));
+            .block_on(hear_after_rounds_of_leavers(desk, rounds, &text));
 
         prop_assert_eq!(heard, Ok(()));
     }
@@ -111,12 +113,12 @@ proptest! {
         dropped_count in 1..=MOST_WATCHERS,
         generated in "[a-z ]{0,20}",
     ) {
-        let side = link_side().map_err(fail)?;
+        let desk = live_desk().map_err(fail)?;
         let text = unique_text(&generated);
 
-        let heard = side
+        let heard = desk
             .runtime
-            .block_on(hear_after_dropped_watchers(side, dropped_count, &text));
+            .block_on(hear_after_dropped_watchers(desk, dropped_count, &text));
 
         prop_assert_eq!(heard, Ok(()));
     }

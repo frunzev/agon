@@ -1,3 +1,4 @@
+use chrono::{DateTime, Utc};
 use orchestration_core::device::Device;
 use orchestration_core::identifiers::DeviceId;
 use orchestration_security::machine_fingerprints::is_machine_fingerprint;
@@ -5,6 +6,7 @@ use orchestration_security::machine_fingerprints::is_machine_fingerprint;
 use crate::devices::withdraw_trust;
 use crate::error::ServerError;
 use crate::runners::PresenceWatch;
+use crate::server_group_changes::hosts_active_server;
 use crate::stored_state::StoredState;
 
 pub fn require_valid_fingerprint(
@@ -15,6 +17,28 @@ pub fn require_valid_fingerprint(
     }
     Err(ServerError::Invalid(
         "the machine fingerprint is malformed".to_owned(),
+    ))
+}
+
+pub fn refuse_foreign_fingerprint(
+    state: &StoredState,
+    device_id: &DeviceId,
+    fingerprint: Option<&str>,
+) -> Result<(), ServerError> {
+    if fingerprint.is_none() {
+        return Ok(());
+    }
+    let mut owner_ids = Vec::new();
+    for device in state.devices.values() {
+        if device.machine_fingerprint.as_deref() == fingerprint {
+            owner_ids.push(&device.id);
+        }
+    }
+    if owner_ids.is_empty() || owner_ids.contains(&device_id) {
+        return Ok(());
+    }
+    Err(ServerError::Conflict(
+        "another device already has this machine fingerprint".to_owned(),
     ))
 }
 
@@ -57,20 +81,13 @@ pub fn refuse_machine_in_use(
 pub fn replace_earlier_registrations(
     state: &mut StoredState,
     fingerprint: Option<&str>,
+    now: DateTime<Utc>,
 ) {
     let mut replaced_ids = Vec::new();
     for device in list_registrations_of_machine(state, fingerprint) {
         replaced_ids.push(device.id.clone());
     }
     for device_id in replaced_ids {
-        withdraw_trust(state, &device_id);
+        withdraw_trust(state, &device_id, now);
     }
-}
-
-fn hosts_active_server(state: &StoredState, device_id: &DeviceId) -> bool {
-    let member = state.server_group.find_member_of_device(device_id);
-    member.is_some_and(|member| {
-        Some(&member.membership.server_id)
-            == state.server_group.active_server_id()
-    })
 }

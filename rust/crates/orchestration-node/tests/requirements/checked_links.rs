@@ -3,19 +3,16 @@ use std::time::Duration;
 
 use orchestration_core::device::{Device, RunnerLink};
 use orchestration_core::identifiers::DeviceId;
+use orchestration_node::link_point::LinkPoint;
 use orchestration_node::peer_trust::{
     find_devices_with_peer_key, open_checked_link,
 };
-use orchestration_p2p::peer_address::add_same_machine_addresses;
-use orchestration_p2p::peer_configuration::RelayChoice;
 use orchestration_p2p::peer_endpoint::PeerEndpoint;
-use orchestration_p2p::peer_link::PeerLink;
+use tokio::runtime::Handle;
 use tokio::time::timeout;
 
 use crate::fleet_text::describe;
-use crate::link_endpoints::{
-    LINK_LIMIT, bind_peer_endpoint, connect_within_limit, draw_endpoint_secret,
-};
+use crate::link_endpoints::{LINK_LIMIT, open_new_point, spawn_link_watch};
 use crate::paired_machines::PairedMachine;
 
 const DATA_FRAME: &[u8] = b"what the agent did";
@@ -48,8 +45,7 @@ pub struct CheckedConnection {
 
 #[derive(Debug)]
 pub struct ImpostorProbe {
-    pub identified_dialers: Vec<DeviceId>,
-    pub has_heard_data: bool,
+    pub is_impostor_answered: bool,
     pub events: Vec<LinkEvent>,
 }
 
@@ -94,29 +90,21 @@ async fn answer_checked(
     Ok(dialer_ids)
 }
 
-async fn open_within_limit(
-    endpoint: &PeerEndpoint,
-    answerer: &Device,
-) -> Result<PeerLink, String> {
-    let opening = timeout(LINK_LIMIT, open_checked_link(endpoint, answerer));
-    opening.await.map_err(describe)?.map_err(describe)
-}
-
 pub async fn check_link(
-    dialer_endpoint: &PeerEndpoint,
+    dialer: &LinkPoint,
     answerer: &PairedMachine,
     devices: Vec<Device>,
 ) -> Result<LinkChecks, String> {
     let events = EventLog::default();
-    let answerer_endpoint = Arc::clone(&answerer.endpoint);
+    let answerer_endpoint = answerer.link_point.endpoint();
     let answering = answer_checked(answerer_endpoint, devices, events.clone());
     let answering = tokio::spawn(answering);
-    let opened = open_within_limit(dialer_endpoint, &answerer.device).await;
+    let opened = open_checked_link(dialer, &answerer.device).await;
     let mut link = match opened {
         Ok(link) => link,
         Err(refusal) => {
             answering.abort();
-            return Err(refusal);
+            return Err(refusal.to_string());
         }
     };
 
@@ -132,55 +120,48 @@ pub async fn check_link(
     })
 }
 
-pub async fn probe_impostor_dialer(
+pub fn probe_impostor_dialer(
+    runtime: &Handle,
     answerer: &PairedMachine,
     devices: Vec<Device>,
 ) -> Result<ImpostorProbe, String> {
     let events = EventLog::default();
-    let impostor_secret = draw_endpoint_secret()?;
-    let impostor =
-        bind_peer_endpoint(impostor_secret, RelayChoice::Disabled).await?;
-    let answerer_address =
-        add_same_machine_addresses(answerer.endpoint.peer_address());
-    let answerer_endpoint = Arc::clone(&answerer.endpoint);
-    let answering = answer_checked(answerer_endpoint, devices, events.clone());
-    let answering = tokio::spawn(answering);
+    let impostor = open_new_point(runtime)?;
+    let answerer_endpoint = answerer.link_point.endpoint();
+    let answering = runtime.spawn(answer_checked(
+        answerer_endpoint,
+        devices,
+        events.clone(),
+    ));
 
-    let mut link = connect_within_limit(&impostor, &answerer_address).await?;
-    let _impostor_send_outcome = link.sender.send_frame(DATA_FRAME).await;
-    let identified_dialers = answering.await.map_err(describe)??;
-    let hearing = timeout(QUIET_PERIOD, link.receiver.receive_frame()).await;
+    let answerer_address = answerer.link_point.address();
+    let calling = impostor.call_device(&answerer_address);
+    let is_impostor_answered = runtime.block_on(calling).is_ok();
+    answering.abort();
     Ok(ImpostorProbe {
-        identified_dialers,
-        has_heard_data: matches!(hearing, Ok(Ok(Some(_frame)))),
+        is_impostor_answered,
         events: read_events(&events),
     })
 }
 
-async fn watch_for_any_link(endpoint: Arc<PeerEndpoint>) -> bool {
-    let accepting = timeout(QUIET_PERIOD, endpoint.accept()).await;
-    matches!(accepting, Ok(Ok(_link)))
-}
-
-pub async fn probe_swapped_answerer(
-    dialer_endpoint: &PeerEndpoint,
+pub fn probe_swapped_answerer(
+    runtime: &Handle,
+    dialer: &LinkPoint,
     answerer: &PairedMachine,
 ) -> Result<AttackerProbe, String> {
-    let attacker_secret = draw_endpoint_secret()?;
-    let attacker =
-        bind_peer_endpoint(attacker_secret, RelayChoice::Disabled).await?;
-    let attacker = Arc::new(attacker);
+    let attacker = open_new_point(runtime)?;
+    attacker.know_devices(vec![dialer.address()]);
     let mut swapped = answerer.device.clone();
     let signed_address = swapped.peer_address.as_mut();
     let signed_address = signed_address.ok_or("the answerer signed no key")?;
-    signed_address.address =
-        add_same_machine_addresses(attacker.peer_address());
+    signed_address.address = attacker.address();
 
-    let watching = tokio::spawn(watch_for_any_link(attacker));
-    let opened = open_within_limit(dialer_endpoint, &swapped).await;
-    let is_attacker_reached = watching.await.map_err(describe)?;
+    let watching = spawn_link_watch(runtime, attacker, QUIET_PERIOD);
+    let opened = runtime.block_on(open_checked_link(dialer, &swapped));
+    let is_attacker_reached = runtime.block_on(watching).map_err(describe)?;
+    let refusal = opened.err().map(|problem| problem.to_string());
     Ok(AttackerProbe {
-        refusal: opened.err(),
+        refusal,
         is_attacker_reached,
     })
 }

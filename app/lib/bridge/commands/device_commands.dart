@@ -87,6 +87,30 @@ final class CreateWorkspaceCommand implements NodeCommand<Workspace> {
   Workspace decodeReply(Object? okValue) => Workspace.fromJson(okValue);
 }
 
+final class RenameWorkspaceCommand implements NodeCommand<Workspace> {
+  const RenameWorkspaceCommand({
+    required this.workspaceId,
+    required this.workspaceName,
+  });
+
+  final WorkspaceId workspaceId;
+  final String workspaceName;
+
+  @override
+  String get name => 'rename_workspace';
+
+  @override
+  JsonObject get arguments {
+    return <String, Object?>{
+      'workspace_id': workspaceId.value,
+      'name': workspaceName,
+    };
+  }
+
+  @override
+  Workspace decodeReply(Object? okValue) => Workspace.fromJson(okValue);
+}
+
 final class SetProtectedFilesCommand implements NodeCommand<Workspace> {
   SetProtectedFilesCommand({
     required this.workspaceId,

@@ -8,13 +8,18 @@ use crate::agent_trust_steps::AGENT_TRUST_STEPS;
 use crate::bound_features::{RUNNER_TAG, SERVER_TAG};
 use crate::checked_link_steps::CHECKED_LINK_STEPS;
 use crate::communication_world::CommunicationWorld;
+use crate::false_server_steps::FALSE_SERVER_STEPS;
 use crate::fleet_text::describe;
-use crate::link_relay_steps::RELAY_STEPS;
+use crate::link_listener_steps::LISTENER_STEPS;
 use crate::link_steps::LINK_STEPS;
 use crate::link_tamper_steps::TAMPER_STEPS;
 use crate::link_world::LinkWorld;
+use crate::lying_server_steps::LYING_SERVER_STEPS;
 use crate::machine_key_steps::MACHINE_KEY_STEPS;
+use crate::made_up_device_steps::MADE_UP_DEVICE_STEPS;
+use crate::made_up_membership_steps::MADE_UP_MEMBERSHIP_STEPS;
 use crate::network_task_steps::NETWORK_TASK_STEPS;
+use crate::pairing_code_steps::PAIRING_CODE_STEPS;
 use crate::run_reading_steps::RUN_READING_STEPS;
 use crate::runner_network_steps::RUNNER_NETWORK_STEPS;
 use crate::secure_request_steps::SECURE_REQUEST_STEPS;
@@ -43,6 +48,7 @@ pub fn list_server_steps() -> Vec<StepDefinition<CommunicationWorld>> {
         SECURE_REQUEST_STEPS,
         NETWORK_TASK_STEPS,
         AGENT_TRUST_STEPS,
+        PAIRING_CODE_STEPS,
     ])
 }
 
@@ -50,12 +56,16 @@ pub fn list_runner_steps() -> Vec<StepDefinition<LinkWorld>> {
     join_step_tables(&[
         LINK_STEPS,
         TAMPER_STEPS,
-        RELAY_STEPS,
+        LISTENER_STEPS,
         RUNNER_NETWORK_STEPS,
         CHECKED_LINK_STEPS,
         WATCH_TRUST_STEPS,
         MACHINE_KEY_STEPS,
         RUN_READING_STEPS,
+        FALSE_SERVER_STEPS,
+        LYING_SERVER_STEPS,
+        MADE_UP_DEVICE_STEPS,
+        MADE_UP_MEMBERSHIP_STEPS,
     ])
 }
 

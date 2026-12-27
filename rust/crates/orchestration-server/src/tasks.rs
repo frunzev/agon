@@ -6,28 +6,36 @@ use orchestration_api::work::{
     SaveTaskRequest, TaskSaved, TaskStart, UpdateTaskRequest,
 };
 use orchestration_core::agent_catalog::check_agent_choice;
+use orchestration_core::agent_choice::read_step_choice;
 use orchestration_core::identifiers::{DeviceId, TaskId, WorkflowId};
 use orchestration_core::schedule_rules::next_run_after;
 use orchestration_core::scope_rules::workspace_scope_includes;
-use orchestration_core::task::{Task, TaskDoer, TaskStatus};
+use orchestration_core::task::{Task, TaskDoer, TaskPlace, TaskStatus};
 use uuid::Uuid;
 
 use crate::authentication::SignedRequest;
 use crate::change::Change;
+use crate::chat_access::require_chat_access;
 use crate::error::ServerError;
 use crate::extractors::{PathValue, parse_json_body};
 use crate::memberships::require_workspace_member;
 use crate::run_starts::{describe_run_detail, start_run};
 use crate::server::SharedServer;
 use crate::stored_state::StoredState;
+use crate::subscription_rules::check_subscription_place;
 use crate::task_places::find_task_workspace;
 
 pub async fn list_tasks(
     State(server): State<SharedServer>,
-    _request: SignedRequest,
+    request: SignedRequest,
 ) -> Result<Json<Vec<Task>>, ServerError> {
-    let tasks =
-        server.read(|state| Ok(state.tasks.values().cloned().collect()))?;
+    let caller_id = &request.caller.device_id;
+    let tasks = server.read(|state| {
+        let visible_tasks = state.tasks.values().filter(|task| {
+            require_task_access(state, caller_id, task).is_ok()
+        });
+        Ok(visible_tasks.cloned().collect())
+    })?;
     Ok(Json(tasks))
 }
 
@@ -65,7 +73,11 @@ pub fn require_task_access(
     task: &Task,
 ) -> Result<(), ServerError> {
     let workspace_id = find_task_workspace(state, task)?;
-    require_workspace_member(state, device_id, workspace_id)
+    require_workspace_member(state, device_id, workspace_id)?;
+    if matches!(task.place, TaskPlace::InWorkspace { .. }) {
+        return require_chat_access(state, device_id, task.id);
+    }
+    Ok(())
 }
 
 pub fn describe_task_kind(task: &Task) -> &'static str {
@@ -83,10 +95,11 @@ fn store_task(
 ) -> Result<Change<TaskSaved>, ServerError> {
     let task = &request.task;
     check_task(state, caller_id, task, now)?;
-    let status = state
-        .tasks
-        .get(&task.id)
-        .map_or(TaskStatus::ToDo, |existing| existing.status);
+    let earlier = state.tasks.get(&task.id);
+    if let Some(earlier) = earlier {
+        require_task_access(state, caller_id, earlier)?;
+    }
+    let status = earlier.map_or(TaskStatus::ToDo, |earlier| earlier.status);
     let stored_task = Task {
         status,
         ..task.clone()
@@ -168,7 +181,10 @@ fn check_task(
         next_run_after(schedule, now)?;
     }
     match &task.doer {
-        TaskDoer::OneAgent(choice) => Ok(check_agent_choice(choice)?),
+        TaskDoer::OneAgent(choice) => {
+            check_agent_choice(choice)?;
+            check_subscription_place(task, choice)
+        }
         TaskDoer::Workflow { workflow_id } => {
             check_task_workflow(state, task, *workflow_id)
         }
@@ -192,6 +208,9 @@ fn check_task_workflow(
             "workflow {} is not available in this workspace",
             record.current.name
         )));
+    }
+    for choice in record.current.agents.iter().filter_map(read_step_choice) {
+        check_subscription_place(task, &choice)?;
     }
     Ok(())
 }

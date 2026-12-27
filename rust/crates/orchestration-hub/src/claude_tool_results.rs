@@ -3,6 +3,7 @@ use serde_json::Value;
 
 use crate::agent_event::{AgentEvent, ToolAnswer};
 use crate::json_fields::{join_text_blocks, read_text_field};
+use crate::shown_pictures::describe_shown_pictures;
 use crate::tool_detail_fitting::fit_tool_output;
 
 const CONTENT_FIELD: &str = "content";
@@ -24,6 +25,7 @@ pub(crate) fn describe_tool_results(
     for block in blocks {
         if read_text_field(block, TYPE_FIELD) == Some(TOOL_RESULT_TYPE) {
             answers.push(describe_tool_result(block, task_folder));
+            answers.extend(describe_shown_pictures(block.get(CONTENT_FIELD)));
         }
     }
     answers

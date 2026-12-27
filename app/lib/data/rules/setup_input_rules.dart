@@ -11,7 +11,7 @@ const String _webServerPart = 'server name';
 const String _peerServerPart = 'server key';
 const String _peerHostLabel = 'peer link';
 const int _shownPeerKeyLength = 8;
-const int _pairingCodeLength = 6;
+const int _pairingCodeLength = 10;
 const String _localHostSuffix = '.local';
 const String _fallbackDeviceName = 'new-device';
 const String _nameSeparator = '-';
@@ -101,7 +101,7 @@ String? describePairingCodeProblem(String code) {
   }
 
   if (symbolCount != _pairingCodeLength) {
-    return 'A pairing code has six characters';
+    return 'A pairing code has ten characters';
   }
   return null;
 }

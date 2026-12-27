@@ -7,6 +7,7 @@ use super::{DeviceSession, Node};
 #[cfg(feature = "app-server")]
 use crate::app_server_hosting::HostedAppServer;
 use crate::device_files::{AppServerRecord, DeviceFiles};
+use crate::device_trust::keep_proven_group;
 use crate::node_error::NodeError;
 use crate::server_address::ServerAddress;
 use crate::server_client::{PeerDialer, ServerClient};
@@ -20,6 +21,16 @@ impl Node {
             .read()
             .unwrap_or_else(PoisonError::into_inner);
         app_server.clone().ok_or(NodeError::NoAppServer)
+    }
+
+    pub fn find_current_server_address(
+        &self,
+    ) -> Result<ServerAddress, NodeError> {
+        let recorded = self.app_server()?.address().clone();
+        let server_group = self.device_files.load_server_group()?;
+        let ordered =
+            order_server_addresses(&recorded, server_group.as_ref(), None);
+        ordered.into_iter().next().ok_or(NodeError::NoAppServer)
     }
 
     pub fn connect_to_server(
@@ -40,6 +51,11 @@ impl Node {
         self.reconnect_app_server()
     }
 
+    pub(crate) fn forget_app_server(&self) -> Result<(), NodeError> {
+        self.device_files.remove_app_server()?;
+        self.reconnect_app_server()
+    }
+
     pub fn remember_server_group(
         &self,
         server_group: &ServerGroup,
@@ -49,6 +65,9 @@ impl Node {
         if stored_group.as_ref() == Some(server_group) {
             return Ok(());
         }
+        let stored_term = stored_group.unwrap_or_default().term_number();
+        let seen_term = stored_term.max(server_group.term_number());
+        self.device_files.raise_highest_term(seen_term)?;
         self.device_files.save_server_group(server_group)?;
         self.reconnect_app_server()
     }
@@ -57,11 +76,13 @@ impl Node {
         &self,
         session: &DeviceSession,
     ) -> Result<ServerGroupView, NodeError> {
-        let view = session.client().read_server_group().await?;
+        let answered = session.client().read_server_group().await?;
         let _account_update = self.lock_account_updates().await;
         self.require_current_identity(session)?;
-        self.remember_server_group(&view.group)?;
-        Ok(view)
+        let record = self.trusted_devices.read()?;
+        let group = keep_proven_group(&record, answered.group)?;
+        self.remember_server_group(&group)?;
+        Ok(ServerGroupView { group, ..answered })
     }
 
     pub(crate) fn reconnect_app_server(&self) -> Result<(), NodeError> {
@@ -96,6 +117,7 @@ pub(super) fn connect_recorded_server(
     let server_group = device_files.load_server_group()?;
     let ordered =
         order_server_addresses(&primary, server_group.as_ref(), own_server);
+    dialer.know_servers(&ordered);
     let client = ServerClient::connect_in_order(&primary, &ordered, dialer)?;
     Ok(Some(client))
 }

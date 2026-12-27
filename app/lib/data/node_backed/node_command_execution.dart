@@ -2,6 +2,8 @@ import 'package:agent_orchestration/bridge/commands/node_command.dart';
 import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
 import 'package:agent_orchestration/bridge/node/node_command_failure.dart';
 import 'package:agent_orchestration/data/repository/app_server_refusal.dart';
+import 'package:agent_orchestration/data/repository/app_server_unreachable.dart';
+import 'package:agent_orchestration/data/repository/device_to_pair_again.dart';
 import 'package:agent_orchestration/data/repository/device_without_account.dart';
 import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
 import 'package:agent_orchestration/data/repository/record_not_found.dart';
@@ -15,8 +17,13 @@ final RegExp _appServerRefusalPattern = RegExp(
 
 Object translateNodeFailure(NodeCommandFailure failure) {
   final String message = failure.message;
-  if (failure.kind == noAccountFailureKind) {
-    return DeviceWithoutAccount(message);
+  switch (failure.kind) {
+    case noAccountFailureKind:
+      return DeviceWithoutAccount(message);
+    case pairAgainFailureKind:
+      return DeviceToPairAgain(message);
+    case serverUnreachableFailureKind:
+      return AppServerUnreachable(message);
   }
 
   final RegExpMatch? refusal = _appServerRefusalPattern.firstMatch(message);

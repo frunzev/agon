@@ -19,7 +19,7 @@ fn start_node() -> Result<TempDir, String> {
         "data_directory": data_directory.path(),
         "machine_identity": { "named": data_directory.path() },
         "identity_store": "hardware_or_file",
-        "peer_relay": "disabled",
+        "link_network": "this_computer",
     }));
     if reply.get("ok").is_none() {
         return Err(format!("the node did not start: {reply}"));

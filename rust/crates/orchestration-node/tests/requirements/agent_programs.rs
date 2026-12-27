@@ -1,4 +1,5 @@
 use std::fs;
+use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 
 use crate::fleet_text::describe;
@@ -13,6 +14,7 @@ const GEMINI_FOLDER_NAME: &str = ".gemini";
 const GEMINI_LOGIN_FILE_NAME: &str = "oauth_creds.json";
 const LOGIN_MARK_SUFFIX: &str = "-logged-in";
 const PATH_SEPARATOR: &str = ":";
+const EXECUTABLE_MODE: u32 = 0o755;
 
 pub fn install_agent(home: &Path, program: &str) -> Result<(), String> {
     let folder = home.join(INSTALLED_AGENTS_FOLDER_NAME);
@@ -27,6 +29,19 @@ pub fn install_agent(home: &Path, program: &str) -> Result<(), String> {
     Ok(())
 }
 
+pub fn install_program(
+    home: &Path,
+    program: &str,
+    script: &str,
+) -> Result<(), String> {
+    let folder = home.join(INSTALLED_AGENTS_FOLDER_NAME);
+    fs::create_dir_all(&folder).map_err(describe)?;
+    let installed_program = folder.join(program);
+    fs::write(&installed_program, script).map_err(describe)?;
+    let executable = fs::Permissions::from_mode(EXECUTABLE_MODE);
+    fs::set_permissions(installed_program, executable).map_err(describe)
+}
+
 pub fn log_agent_in(home: &Path, program: &str) -> Result<(), String> {
     let mark = locate_login_mark(home, program);
     let folder = mark.parent().ok_or("the login mark has no folder")?;
@@ -38,7 +53,8 @@ fn locate_login_mark(home: &Path, program: &str) -> PathBuf {
     if program == GEMINI_PROGRAM {
         return home.join(GEMINI_FOLDER_NAME).join(GEMINI_LOGIN_FILE_NAME);
     }
-    home.join(format!("{program}{LOGIN_MARK_SUFFIX}"))
+    home.join(format!(".{program}"))
+        .join(format!("{program}{LOGIN_MARK_SUFFIX}"))
 }
 
 pub fn build_search_path(home: &Path, inherited_path: &str) -> String {

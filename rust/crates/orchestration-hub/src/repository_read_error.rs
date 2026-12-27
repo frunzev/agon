@@ -4,10 +4,14 @@ use std::num::ParseIntError;
 use orchestration_core::repository_paths::RepositoryPathProblem;
 use thiserror::Error;
 
+use crate::git_folder_escapes::GitFolderProblem;
+
 #[derive(Debug, Error)]
 pub enum RepositoryReadError {
     #[error(transparent)]
     Path(#[from] RepositoryPathProblem),
+    #[error(transparent)]
+    GitFolder(#[from] GitFolderProblem),
     #[error("this runner has no copy of the repository")]
     NoCopy,
     #[error("the branch {0} is not on this runner")]

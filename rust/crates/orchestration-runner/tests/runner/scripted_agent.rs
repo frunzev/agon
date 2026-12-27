@@ -1,5 +1,4 @@
 use std::fs;
-use std::path::Path;
 use std::sync::Arc;
 
 use orchestration_api::work::RunEvent;
@@ -154,12 +153,19 @@ impl ScriptedAgent {
         Ok(answers)
     }
 
+    pub fn record_steps(&self) -> TestResult<()> {
+        let steps_path = self.scenario.folders.records.join(STEPS_FILE);
+        let mut script = self.steps.join("\n");
+        script.push('\n');
+        fs::write(steps_path, script)?;
+        Ok(())
+    }
+
     pub fn run_on<S: RunnerServer>(
         &self,
         server: &Arc<S>,
     ) -> TestResult<RunOutcome> {
-        let steps_path = self.scenario.folders.records.join(STEPS_FILE);
-        write_steps(&steps_path, &self.steps)?;
+        self.record_steps()?;
         let executor = AgentRunExecutor::new(
             Arc::clone(server),
             GitBranchPusher,
@@ -187,12 +193,5 @@ fn use_scripted_programs(
         let environment = &mut sandbox.environment;
         environment.insert(SEARCH_PATH.to_owned(), scripted_path.clone());
     }
-    Ok(())
-}
-
-fn write_steps(steps_path: &Path, steps: &[String]) -> TestResult<()> {
-    let mut script = steps.join("\n");
-    script.push('\n');
-    fs::write(steps_path, script)?;
     Ok(())
 }

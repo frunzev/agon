@@ -1,15 +1,21 @@
+pub mod attached_file_ids;
 pub mod audit;
 pub mod decisions;
+pub mod device_grants;
 pub mod documents;
 pub mod error;
 pub mod identity;
 pub mod machine_fingerprints;
 pub mod pairing;
+pub mod peer_address_check;
 pub mod peer_addresses;
 pub mod request_signing;
 pub mod run_tokens;
 pub mod sealing;
 pub mod server_group;
+pub mod shared_workspace_keys;
+pub mod trust_record;
+pub mod workspace_memberships;
 
 mod canonical_message;
-mod random_source;
+pub mod random_source;

@@ -146,23 +146,21 @@ async fn follow_terminal(
     terminal_id: TerminalId,
     mut texts: mpsc::Receiver<String>,
     problem: oneshot::Receiver<String>,
-) {
+) -> Option<()> {
     while let Some(text) = texts.recv().await {
         let mut locked_table = lock_table(&table);
-        let Some(terminal) = locked_table.get_mut(&terminal_id) else {
-            return;
-        };
+        let terminal = locked_table.get_mut(&terminal_id)?;
         terminal.screen.feed(&text);
         terminal.announce_change();
     }
 
     let ending_problem = problem.await.ok();
     let mut locked_table = lock_table(&table);
-    if let Some(terminal) = locked_table.get_mut(&terminal_id) {
-        terminal.line = None;
-        terminal.problem = ending_problem;
-        terminal.announce_change();
-    }
+    let terminal = locked_table.get_mut(&terminal_id)?;
+    terminal.line = None;
+    terminal.problem = ending_problem;
+    terminal.announce_change();
+    Some(())
 }
 
 fn find_terminal(

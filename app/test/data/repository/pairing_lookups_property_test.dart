@@ -37,8 +37,8 @@ PairingSession? _randomSession(Random random, DateTime now) {
       random.nextInt(_largestOffsetSeconds * 2) - _largestOffsetSeconds;
   return PairingSession(
     code: randomText(random),
+    serverAddress: randomText(random),
     expiresAt: now.add(Duration(seconds: offsetSeconds)),
-    rendezvousProblem: null,
   );
 }
 

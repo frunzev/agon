@@ -20,6 +20,10 @@ pub enum SecurityError {
     RandomSourceFailed,
     #[error("the key has the wrong length or form")]
     InvalidKey,
+    #[error("the link keys of the device are not usable keys")]
+    InvalidLinkKey,
+    #[error("the device names too many addresses")]
+    TooManyAddresses,
     #[error("the signature is malformed or does not match")]
     InvalidSignature,
     #[error("the signer key does not belong to the named device")]
@@ -47,12 +51,12 @@ pub enum SecurityError {
     RequestTimestampOutsideWindow,
     #[error("a request signing header is malformed")]
     MalformedRequestHeader,
-    #[error("the rendezvous key could not be derived from the code")]
-    RendezvousNotDerived,
     #[error("a pairing nonce has the wrong length")]
     MalformedPairingNonce,
     #[error("the trusted device's nonce does not open its commitment")]
     PairingCommitmentMismatch,
+    #[error("the stored file is not the file that was attached")]
+    AttachedFileMismatch,
 }
 
 impl From<serde_json::Error> for SecurityError {

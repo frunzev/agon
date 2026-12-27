@@ -5,11 +5,13 @@ use orchestration_hub::file_previews::{
 };
 use proptest::prelude::*;
 
-use crate::hub_files_and_terminal_properties::image_bytes::png_header;
+use crate::image_headers::png_header;
 
 const LIMIT_CASES: u32 = 2;
 const OFFSETS_AROUND_LIMIT: std::ops::RangeInclusive<i64> = -2..=2;
 const LONE_CONTINUATION_BYTES: std::ops::Range<u8> = 0x80..0xC0;
+const MOST_SHOWN_POINTS: u32 = 50_000_000;
+const WIDEST_SIDE: u32 = 100_000;
 
 fn byte_count(limit: u64, offset: i64) -> usize {
     let count = limit.saturating_add_signed(offset);
@@ -39,7 +41,7 @@ proptest! {
 
     #[test]
     fn test_describe_file_preview_property_images_may_pass_the_text_limit(
-        width in 1_u32..10_000,
+        width in 1_u32..7_000,
     ) {
         for offset in OFFSETS_AROUND_LIMIT {
             let length = byte_count(MAXIMUM_IMAGE_PREVIEW_BYTES, offset);
@@ -56,6 +58,23 @@ proptest! {
 }
 
 proptest! {
+    #[test]
+    fn test_describe_file_preview_property_too_many_points_stay_closed(
+        width in 1..=WIDEST_SIDE,
+        further_rows in 1..=u32::MAX / 2,
+    ) {
+        let most_rows = MOST_SHOWN_POINTS / width;
+        let shown = png_header(width, most_rows);
+        let hidden = png_header(width, most_rows + further_rows);
+
+        let shown_preview = describe_file_preview(&shown);
+        let hidden_preview = describe_file_preview(&hidden);
+
+        let is_image = matches!(shown_preview, FilePreview::Image { .. });
+        prop_assert!(is_image);
+        prop_assert_eq!(hidden_preview, FilePreview::TooLarge);
+    }
+
     #[test]
     fn test_describe_file_preview_property_broken_utf8_is_binary(
         before in "[a-zA-Z0-9 ]{0,40}",

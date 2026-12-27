@@ -1,6 +1,7 @@
 use std::path::PathBuf;
 
 use orchestration_core::device::SandboxKind;
+use orchestration_hub::container_network::ContainerNetwork;
 use orchestration_hub::sandbox::{
     ContainerEngine, ContainerSettings, SandboxError, wrap_in_sandbox,
 };
@@ -94,7 +95,8 @@ fn mounts_with_git(git_directory: PathBuf) -> WorkspaceMounts {
 fn wrap_for_docker(mounts: &WorkspaceMounts) -> Result<(), SandboxError> {
     let command = agent_command(&[]);
     let settings = agent_settings(ContainerEngine::Docker);
-    wrap_in_container(&settings, &command, mounts, &[]).map(|_wrapped| ())
+    wrap_in_container(&settings, &command, mounts, &ContainerNetwork::Closed)
+        .map(|_wrapped| ())
 }
 
 proptest! {
@@ -147,10 +149,13 @@ proptest! {
             engine: ContainerEngine::Podman,
             image,
         };
-        let hosts = vec![String::new()];
 
-        let wrapped =
-            wrap_in_container(&settings, &agent_command(&[]), &mounts, &hosts);
+        let wrapped = wrap_in_container(
+            &settings,
+            &agent_command(&[]),
+            &mounts,
+            &ContainerNetwork::Closed,
+        );
 
         prop_assert_eq!(wrapped, Err(expected));
     }
@@ -171,7 +176,7 @@ proptest! {
             &settings,
             &command,
             &mounts,
-            &[],
+            &ContainerNetwork::Closed,
         );
 
         prop_assert_eq!(wrapped, Ok(run_in_task_folder(command, &mounts)));
@@ -241,8 +246,12 @@ proptest! {
             image: " ".to_owned(),
         };
 
-        let wrapped =
-            wrap_in_container(&settings, &agent_command(&[]), &mounts, &[]);
+        let wrapped = wrap_in_container(
+            &settings,
+            &agent_command(&[]),
+            &mounts,
+            &ContainerNetwork::Closed,
+        );
 
         prop_assert_eq!(wrapped, Err(expected));
     }

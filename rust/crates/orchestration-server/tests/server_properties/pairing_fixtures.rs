@@ -1,8 +1,8 @@
 use axum::http::{Method, StatusCode};
+use chrono::DateTime;
 use orchestration_api::accounts::{
     ApprovePairingRequest, DeviceRegistration, JoinAccepted, JoinRequest,
     JoinStatus, PairingCommitment, PairingNonce, PairingSessionCreated,
-    SealedWorkspaceKey,
 };
 use orchestration_api::routes::{PAIRING_JOIN, PAIRING_SESSIONS};
 use orchestration_security::pairing::{
@@ -11,12 +11,13 @@ use orchestration_security::pairing::{
 };
 use uuid::Uuid;
 
-use crate::fixtures::{Account, SEALED_KEY_BYTES};
+use crate::fixtures::{Account, grant_for, sealed_key_for};
 use crate::test_client::{TestResponse, TestServer, encode_json};
 
 pub const APPROVER_NONCE: [u8; PAIRING_NONCE_LENGTH] =
     [7; PAIRING_NONCE_LENGTH];
 pub const JOINER_NONCE: [u8; PAIRING_NONCE_LENGTH] = [8; PAIRING_NONCE_LENGTH];
+pub const INTRODUCTION: &[u8] = b"the devices the approver trusts";
 
 pub fn approve_path(code: &str) -> String {
     format!("/pairing/sessions/{code}/approve")
@@ -159,14 +160,14 @@ pub fn transcript_for(
 pub fn approval_signed_over(
     account: &Account,
     transcript: &PairingTranscript,
+    registration: &DeviceRegistration,
 ) -> ApprovePairingRequest {
     ApprovePairingRequest {
-        sealed_workspace_keys: vec![SealedWorkspaceKey {
-            workspace_id: account.workspace_id,
-            sealed_key: SEALED_KEY_BYTES.to_vec(),
-        }],
+        grant: grant_for(&account.owner, registration, DateTime::UNIX_EPOCH),
+        introduction: INTRODUCTION.to_vec(),
+        sealed_workspace_keys: vec![sealed_key_for(account.workspace_id)],
         approval_signature: transcript
-            .sign_approval(&account.owner)
+            .sign_approval(&account.owner, INTRODUCTION)
             .expect("the owner approves its own transcript"),
     }
 }
@@ -177,7 +178,7 @@ pub fn approval_for(
     registration: &DeviceRegistration,
 ) -> ApprovePairingRequest {
     let transcript = transcript_for(account, code_text, registration);
-    approval_signed_over(account, &transcript)
+    approval_signed_over(account, &transcript, registration)
 }
 
 pub async fn send_approval(

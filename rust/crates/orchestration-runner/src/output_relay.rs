@@ -3,7 +3,6 @@ use std::sync::Arc;
 use chrono::Utc;
 use orchestration_api::work::RunEvent;
 use orchestration_core::identifiers::RunId;
-use orchestration_core::secret_hiding::hide_secrets;
 use orchestration_hub::agent_event::AgentEvent;
 use orchestration_hub::agent_log::{
     describe_agent_event_log_lines, describe_agent_log_lines,
@@ -15,6 +14,7 @@ use crate::agent_transcript::AgentTranscript;
 use crate::file_change_recording::{FilesOfCalls, attach_file_diffs};
 use crate::file_opening::open_requested_files;
 use crate::line_events::describe_relayed_events;
+use crate::picture_saving::save_shown_pictures;
 use crate::run_events::{message_delivered, post_run_events};
 use crate::runner_server::{RunnerServer, ServerError};
 use crate::task_files::TaskFiles;
@@ -138,8 +138,7 @@ pub(crate) async fn relay_line<S: RunnerServer>(
     relayed: RelayedOutput,
     line: &str,
 ) -> Result<RelayedOutput, ServerError> {
-    let shown_line = hide_secrets(line);
-    let (reader, read_events) = relayed.reader.read_line(&shown_line);
+    let (reader, read_events) = relayed.reader.read_line(line);
     let mut files_of_calls = relayed.files_of_calls;
     let agent_events = match &relayed.task_files {
         Some(task_files) => {
@@ -148,7 +147,8 @@ pub(crate) async fn relay_line<S: RunnerServer>(
         }
         None => read_events,
     };
-    let agent_log_lines = describe_agent_log_lines(&shown_line, &agent_events);
+    let agent_events = save_shown_pictures(server, run_id, agent_events).await;
+    let agent_log_lines = describe_agent_log_lines(line, &agent_events);
     let mut run_events = describe_relayed_events(
         step_name,
         agent_log_lines,

@@ -1,5 +1,5 @@
 use proptest::prelude::*;
-use serde_json::Value;
+use serde_json::{Value, json};
 
 use crate::account_command_properties::account_steps::{
     AccountRequest, NODE_CASES, read_status, retry_server,
@@ -10,13 +10,12 @@ use crate::support::test_device::fail;
 
 const MOST_STATUS_READS: usize = 4;
 const NO_SERVER_KEPT: &str = "none";
-const NULL_WHEN_FRESH: [&str; 7] = [
+const NULL_WHEN_FRESH: [&str; 6] = [
     "server_address",
     "hosted_server_address",
     "device_id",
     "account",
     "pending_join",
-    "rendezvous_problem",
     "runner_settings",
 ];
 const TRAILING_SLASHES: &str = "/{0,3}";
@@ -38,6 +37,7 @@ proptest! {
             }
             let kept = &status["app_servers"]["this_device"];
             prop_assert_eq!(kept, NO_SERVER_KEPT);
+            prop_assert_eq!(&status["answering_devices"], &json!([]));
         }
     }
 
@@ -106,6 +106,9 @@ proptest! {
 
         prop_assert_eq!(&health["reachable"], &Value::Bool(!stops_server));
         prop_assert_eq!(&status["server_reachable"], &health["reachable"]);
+        let own_device = json!([status["device_id"]]);
+        prop_assert_eq!(&health["answering_devices"], &own_device);
+        prop_assert_eq!(&status["answering_devices"], &own_device);
     }
 }
 

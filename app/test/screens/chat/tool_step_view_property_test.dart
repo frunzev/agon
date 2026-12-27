@@ -89,12 +89,16 @@ void main() {
       final AppIconKind edited = chooseLogLineIcon(
         _toolMessageSaying('Edited $detail'),
       );
+      final AppIconKind denied = chooseLogLineIcon(
+        _toolMessageSaying('You denied $detail'),
+      );
       final AppIconKind other = chooseLogLineIcon(
         _toolMessageSaying('$otherVerb $detail'),
       );
 
       expect(ran, AppIconKind.terminal);
       expect(edited, AppIconKind.edit);
+      expect(denied, AppIconKind.offline);
       expect(other, AppIconKind.check);
     }
   });

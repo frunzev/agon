@@ -6,7 +6,14 @@ use orchestration_requirements::requirement_files::{
 
 use crate::bound_features::BOUND_FEATURE_TAGS;
 
-const RUST_OWNED_TAGS: [&str; 3] = ["@server", "@runner", "@cli"];
+const RUST_OWNED_TAGS: [&str; 6] = [
+    "@server",
+    "@runner",
+    "@cli",
+    "@link",
+    "@doorkeeper",
+    "@guard",
+];
 
 fn is_owned_by_rust(scenario: &Scenario) -> bool {
     let tags = &scenario.tags;

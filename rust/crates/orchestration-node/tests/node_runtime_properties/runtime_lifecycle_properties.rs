@@ -1,12 +1,8 @@
-use orchestration_node::node_configuration::MachineIdentityChoice;
 use std::fs;
 use std::net::{Ipv4Addr, TcpListener};
 use std::time::{Duration, Instant};
 
-use orchestration_node::node_configuration::{
-    DEFAULT_TAKEOVER_SECONDS, IdentityStoreChoice, NodeConfiguration,
-    PeerRelayChoice,
-};
+use orchestration_node::node_configuration::NodeConfiguration;
 use orchestration_node::node_runtime::NodeRuntime;
 use proptest::prelude::*;
 use serde_json::{Value, json};
@@ -16,6 +12,7 @@ use crate::node_leftover_properties::hosting_problem_steps::read_status_on;
 use crate::node_runtime_properties::configuration_samples::INVALID_CONFIGURATION_START;
 use crate::server_hosting_backup_properties::hosting_folder::HostingFolder;
 use crate::server_hosting_backup_properties::runtime_steps::host_on;
+use crate::support::bare_node::configure_bare_node;
 use crate::support::test_device::fail;
 use crate::support::waiting::wait_for;
 
@@ -24,18 +21,12 @@ const MOST_RESTARTS: usize = 4;
 const PORT_LIMIT: Duration = Duration::from_secs(30);
 const DROP_LIMIT: Duration = Duration::from_secs(6);
 const STRAY_NAME_PATTERN: &str = "[a-z]{1,10}_[a-z]{1,10}";
+const PORT_FILE_NAME: &str = "link-port.json";
 
 fn configure_folder(data_directory: &TempDir, port: u16) -> NodeConfiguration {
     NodeConfiguration {
-        data_directory: data_directory.path().to_path_buf(),
-        identity_store: IdentityStoreChoice::File,
-        runner: None,
-        peer_relay: PeerRelayChoice::Disabled,
         app_server_port: port,
-        server_takeover_seconds: DEFAULT_TAKEOVER_SECONDS,
-        machine_identity: MachineIdentityChoice::Named(
-            data_directory.path().display().to_string(),
-        ),
+        ..configure_bare_node(data_directory.path())
     }
 }
 
@@ -75,11 +66,14 @@ proptest! {
             "data_directory": data_directory.path(),
             "machine_identity": { "named": data_directory.path() },
             "identity_store": "file",
-            "peer_relay": "disabled",
+            "link_network": "this_computer",
         });
         configuration[&stray_name] = json!(stray_value);
 
-        let started = NodeConfiguration::from_json(&configuration.to_string()).and_then(|choices| NodeRuntime::start_on_hardware(&choices, None));
+        let started = NodeConfiguration::from_json(&configuration.to_string())
+            .and_then(|choices| {
+                NodeRuntime::start_on_hardware(&choices, None)
+            });
 
         let problem = started.err().map(|problem| problem.to_string());
         let problem = problem.unwrap_or_default();
@@ -154,6 +148,23 @@ proptest! {
         prop_assert!(started.is_err());
         let kept_text = fs::read_to_string(&file_path).map_err(fail)?;
         prop_assert_eq!(kept_text, file_text);
+    }
+
+    #[test]
+    fn test_start_configured_property_refuses_a_port_it_cannot_keep(
+        folder_name in "[a-z]{1,10}",
+    ) {
+        let data_directory = TempDir::new().map_err(fail)?;
+        let port_path = data_directory.path().join(PORT_FILE_NAME);
+        fs::create_dir_all(port_path.join(folder_name)).map_err(fail)?;
+        let configuration = configure_folder(&data_directory, 0);
+
+        let refused = NodeRuntime::start_on_hardware(&configuration, None);
+        fs::remove_dir_all(&port_path).map_err(fail)?;
+        let started = NodeRuntime::start_on_hardware(&configuration, None);
+
+        prop_assert!(refused.is_err(), "{:?}", refused);
+        prop_assert!(started.is_ok(), "{:?}", started);
     }
 
     #[test]

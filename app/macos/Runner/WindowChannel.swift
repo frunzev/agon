@@ -7,14 +7,19 @@ private let reopenMethod = "reopen"
 private let showStartingWindowMethod = "showStartingWindow"
 private let keepOnTopMethod = "keepOnTop"
 private let stopKeepingOnTopMethod = "stopKeepingOnTop"
+private let showAsPopupMethod = "showAsPopup"
 private let showAppearanceMethod = "showAppearance"
 private let darkAppearance = "dark"
 private let lightAppearance = "light"
 private let windowArgument = "window"
 private let unknownWindowCode = "unknown_window"
 private let unknownWindowMessage = "No open window matches this address"
+private let titleBarButtons: [NSWindow.ButtonType] = [
+  .closeButton, .miniaturizeButton, .zoomButton,
+]
 
 final class WindowChannel {
+  var placePopup: ((NSWindow) -> Void)?
   private let channel: FlutterMethodChannel
 
   init(messenger: FlutterBinaryMessenger) {
@@ -47,9 +52,11 @@ final class WindowChannel {
   ) {
     switch call.method {
     case keepOnTopMethod:
-      place(call, at: .floating, result: result)
+      change(call, result: result) { window in window.level = .floating }
     case stopKeepingOnTopMethod:
-      place(call, at: .normal, result: result)
+      change(call, result: result) { window in window.level = .normal }
+    case showAsPopupMethod:
+      change(call, result: result, by: showAsPopup)
     case showAppearanceMethod:
       NSApp.appearance = findAppearance(named: call.arguments as? String)
       result(nil)
@@ -69,10 +76,21 @@ final class WindowChannel {
     }
   }
 
-  private func place(
+  private func showAsPopup(_ window: NSWindow) {
+    window.level = .floating
+    window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+    window.titleVisibility = .hidden
+    window.titlebarAppearsTransparent = true
+    for button in titleBarButtons {
+      window.standardWindowButton(button)?.isHidden = true
+    }
+    placePopup?(window)
+  }
+
+  private func change(
     _ call: FlutterMethodCall,
-    at level: NSWindow.Level,
-    result: FlutterResult
+    result: FlutterResult,
+    by changeWindow: (NSWindow) -> Void
   ) {
     guard let window = findWindow(named: call) else {
       let error = FlutterError(
@@ -84,7 +102,7 @@ final class WindowChannel {
       return
     }
 
-    window.level = level
+    changeWindow(window)
     result(nil)
   }
 

@@ -1,13 +1,44 @@
 #!/bin/sh
-if [ "$1" = "auth" ]; then
-  echo '{"loggedIn": true}'
-  exit 0
-fi
-
 if [ -z "$AGENT_RECORDS" ]; then
   echo "the fake agent runs only inside the real-stack tests"
   exit 5
 fi
+
+account=first-account
+if [ -n "$CLAUDE_CONFIG_DIR" ]; then
+  account_file="$CLAUDE_CONFIG_DIR/fake-account"
+  account=
+  if [ -f "$account_file" ]; then
+    account=$(cat "$account_file")
+  fi
+fi
+
+case "$1 $2" in
+  "auth status")
+    if [ -n "$account" ]; then
+      echo '{"loggedIn": true}'
+      exit 0
+    fi
+    echo '{"loggedIn": false}'
+    exit 1
+    ;;
+  "auth login")
+    if [ -z "$account_file" ]; then
+      echo "the fake agent logs in only to an added subscription"
+      exit 5
+    fi
+    read -r typed_account
+    printf '%s\n' "$typed_account" > "$account_file"
+    exit 0
+    ;;
+  "auth logout")
+    if [ -n "$account_file" ]; then
+      rm -f "$account_file"
+    fi
+    exit 0
+    ;;
+esac
+
 test_folder=$(realpath "$(dirname "$AGENT_RECORDS")")
 case "$(pwd -P)/" in
   "$test_folder"/*) ;;
@@ -16,6 +47,7 @@ case "$(pwd -P)/" in
     exit 5
     ;;
 esac
+printf '%s\n' "$account" >> "$AGENT_RECORDS/accounts.txt"
 
 session=
 previous=
@@ -51,17 +83,29 @@ wait_for_file() {
   done
 }
 
-hold_until_released() {
-  case "$prompt" in
-    *"Wait for release"*)
-      wait_for_file release
-      ;;
-  esac
-}
-
 say() {
   text_block="{\"type\":\"text\",\"text\":\"$1\"}"
   printf '{"type":"assistant","message":{"content":[%s]}}\n' "$text_block"
+}
+
+run_tool() {
+  tool_use='{"type":"tool_use","id":"toolu_1","name":"Bash"'
+  tool_use="$tool_use,\"input\":{\"command\":\"$1\"}}"
+  printf '{"type":"assistant","message":{"content":[%s]}}\n' "$tool_use"
+}
+
+answer_tool() {
+  tool_answer='{"type":"tool_result","tool_use_id":"toolu_1"'
+  tool_answer="$tool_answer,$1}"
+  printf '{"type":"user","message":{"content":[%s]}}\n' "$tool_answer"
+}
+
+ask_permission() {
+  question='{"subtype":"can_use_tool","tool_name":"Bash"'
+  question="$question,\"input\":{\"command\":\"$1\"}}"
+  printf '{"type":"control_request","request_id":"%s","request":%s}\n' \
+    "request-$$" "$question"
+  IFS= read -r permission
 }
 
 finish() {
@@ -71,93 +115,27 @@ finish() {
   exit 0
 }
 
-read_line_after() {
-  printf '%s\n' "$prompt" | sed -n "s/^$1//p" | head -n 1
-}
-
-read_chosen_name() {
-  printf '%s\n' "$prompt" | sed -n 's/.*Name it \([a-z0-9-]*\)\..*/\1/p' \
-    | head -n 1
-}
-
-read_workspace_id() {
-  printf '%s\n' "$prompt" | sed -n 's/^Workspace: .* (id \(.*\))$/\1/p' \
-    | head -n 1
-}
-
-escape_json() {
-  printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g'
+answer_as_agon() {
+  planned_answer="$AGENT_RECORDS/agon-answer.txt"
+  if [ ! -f "$planned_answer" ]; then
+    finish "$1" "answered the follow-up"
+  fi
+  answer=$(cat "$planned_answer")
+  rm "$planned_answer"
+  finish "$1" "$answer"
 }
 
 if [ -n "$session" ]; then
   printf '%s %s\n' "$session" "$prompt" >> "$AGENT_RECORDS/resumed.txt"
-  finish "$session" "answered the follow-up"
 fi
-
-case "$prompt" in
-  *"Draft a new "*)
-    ls -A . > "$AGENT_RECORDS/drafting-folder.txt"
-    ;;
+case "$session" in
+  agon-*) answer_as_agon "$session" ;;
+  ?*) finish "$session" "answered the follow-up" ;;
 esac
 
 case "$prompt" in
-  *"Draft a new workflow."*)
-    : > "$AGENT_RECORDS/drafting-started"
-    case "$prompt" in
-      *"Wait for stop"*)
-        wait_for_file never-released
-        ;;
-      *"Wait for release"*)
-        wait_for_file release
-        ;;
-    esac
-    workflow_id=$(read_line_after "Workflow id: ")
-    workflow_name=$(read_chosen_name)
-    workspace_id=$(read_workspace_id)
-    availability="{\"kind\":\"only_workspaces\",\
-\"workspaces\":[\"$workspace_id\"]}"
-    agent="{\"id\":\"00000000-0000-0000-0000-000000000011\",\
-\"name\":\"plan\",\"kind\":\"claude_code\",\
-\"task\":\"Read the code and write a plan.\",\
-\"runs_on\":{\"kind\":\"any_free_runner\"},\"skills\":[],\
-\"uses_automatic_skills\":false,\"approval_policy\":\"never_ask\",\
-\"position\":{\"horizontal\":8.0,\"vertical\":16.0}}"
-    workflow="{\"id\":\"$workflow_id\",\"name\":\"$workflow_name\",\
-\"availability\":$availability,\"agents\":[$agent],\
-\"connections\":[],\"signature\":null}"
-    finish "draft-$$" "$(escape_json "$workflow")"
-    ;;
-  *"Draft a new task."*)
-    : > "$AGENT_RECORDS/item-drafting-started"
-    hold_until_released
-    project_id=$(printf '%s\n' "$prompt" \
-      | sed -n '/^Projects:$/,/^Workflows:$/s/^- .* (id \([0-9a-f-]*\)).*/\1/p' \
-      | head -n 1)
-    title=$(printf '%s\n' "$prompt" \
-      | sed -n '/^What the person wants:$/{n;p;q;}')
-    changed_title=$(printf '%s\n' "$prompt" \
-      | sed -n '/^Requested change:$/{n;p;q;}')
-    if [ -n "$changed_title" ]; then
-      title="$changed_title"
-    fi
-    draft="{\"title\":\"$(escape_json "$title")\",\
-\"details\":\"Drafted by the fake agent.\",\
-\"project_id\":\"$project_id\",\
-\"doer\":{\"kind\":\"one_agent\",\"agent\":\"claude_code\"},\
-\"runs_on\":{\"kind\":\"any_free_runner\"},\
-\"agent_place\":\"local_process\",\"skills\":[],\
-\"uses_automatic_skills\":true,\
-\"approval_policy\":\"ask_before_risky_actions\",\"schedule\":null}"
-    finish "item-draft-$$" "$(escape_json "$draft")"
-    ;;
-  *"Draft a new project."*)
-    : > "$AGENT_RECORDS/item-drafting-started"
-    hold_until_released
-    project_name=$(read_chosen_name)
-    draft="{\"name\":\"$project_name\",\
-\"repositories\":[{\"address\":\"github.com/acme/$project_name\",\
-\"default_branch\":\"main\"}],\"agent_access\":\"read_only\"}"
-    finish "item-draft-$$" "$(escape_json "$draft")"
+  *"You are Agon"*)
+    answer_as_agon "agon-$$"
     ;;
   *"Fail once"*)
     if [ ! -f "$AGENT_RECORDS/failed-once" ]; then
@@ -171,13 +149,29 @@ case "$prompt" in
     wait_for_file release
     ;;
   *"Show a readable log"*)
-    tool_use='{"type":"tool_use","id":"toolu_1","name":"Bash",'
-    tool_use="$tool_use"'"input":{"command":"npm test"}}'
-    printf '{"type":"assistant","message":{"content":[%s]}}\n' "$tool_use"
-    tool_error='{"type":"tool_result","tool_use_id":"toolu_1",'
-    tool_error="$tool_error"'"content":"npm ERR! missing script: test",'
-    tool_error="$tool_error"'"is_error":true}'
-    printf '{"type":"user","message":{"content":[%s]}}\n' "$tool_error"
+    run_tool "npm test"
+    answer_tool '"content":"npm ERR! missing script: test","is_error":true'
+    ;;
+  *"Take a screenshot"*)
+    picture=$(base64 < "$AGENT_RECORDS/screenshot.png" | tr -d '\n')
+    picture="\"media_type\":\"image/png\",\"data\":\"$picture\""
+    picture="{\"type\":\"image\",\"source\":{\"type\":\"base64\",$picture}}"
+    answer_tool "\"content\":[$picture]"
+    ;;
+  *"Ask before the command"*)
+    command=$(cat "$AGENT_RECORDS/command.txt")
+    run_tool "$command"
+    ask_permission "$command"
+    case "$permission" in
+      *'"behavior":"allow"'*)
+        (cd "$AGENT_RECORDS" && sh -c "$command")
+        answer_tool '"content":"it ran"'
+        ;;
+      *)
+        answer_tool '"content":"it was denied"'
+        finish "session-$$" "went on without the command"
+        ;;
+    esac
     ;;
 esac
 

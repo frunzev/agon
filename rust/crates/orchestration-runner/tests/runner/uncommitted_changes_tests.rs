@@ -1,7 +1,7 @@
 use std::fs;
-use std::path::Path;
 
 use orchestration_core::agent_kind_label::describe_agent_kind;
+use orchestration_hub::clone_worktrees::CloneWorktree;
 use orchestration_runner::git_command::GitError;
 use orchestration_runner::uncommitted_changes::{
     COMMITTER_NAME, combine_change_commit_subjects,
@@ -12,6 +12,7 @@ use proptest::prelude::*;
 use tokio::runtime::Runtime;
 
 use crate::assignments::any_agent_kind;
+use crate::git_support::describe_own_clone;
 use crate::leftover_changes::{
     CREATED_CONTENT, CheckedOutRepository, LeftoverChanges,
     PROJECT_AGENTS_NOTES, ProjectAgentsFile, check_out_repository,
@@ -23,7 +24,7 @@ const SUBJECT: &str = "build: changes from Codex";
 const STEP_SUBJECT_SEPARATOR: &str = "; ";
 
 fn commit_with_runtime(
-    worktree: &Path,
+    worktree: &CloneWorktree,
     subject: &str,
 ) -> TestResult<Result<(), GitError>> {
     let runtime = Runtime::new()?;
@@ -35,7 +36,7 @@ fn commit_left_changes(
 ) -> TestResult<CheckedOutRepository> {
     let repository = check_out_repository(changes.project_agents_file)?;
     leave_changes(&repository.worktree, changes)?;
-    commit_with_runtime(&repository.worktree, SUBJECT)??;
+    commit_with_runtime(&repository.clone_worktree, SUBJECT)??;
     Ok(repository)
 }
 
@@ -49,7 +50,8 @@ async fn reports_a_folder_that_is_not_a_repository() -> TestResult<()> {
     let folder = tempfile::tempdir()?;
     fs::write(folder.path().join("notes.txt"), CREATED_CONTENT)?;
 
-    let committed = commit_uncommitted_changes(folder.path(), SUBJECT).await;
+    let worktree = describe_own_clone(folder.path());
+    let committed = commit_uncommitted_changes(&worktree, SUBJECT).await;
 
     assert!(matches!(committed, Err(GitError::NoOwnRepository(_))));
     Ok(())

@@ -7,7 +7,7 @@ use orchestration_api::routes::HEALTH;
 use orchestration_node::server_address::ServerAddress;
 use serde_json::{Value, json};
 
-use super::test_device::{RELAY_DISABLED, TestDevice, describe, read_text};
+use super::test_device::{TestDevice, describe, read_text};
 
 pub const HOSTED_WORKSPACE_NAME: &str = "personal";
 pub const HOSTING_DEVICE_NAME: &str = "main-mac";
@@ -16,8 +16,8 @@ pub const HEALTHY_ANSWER_START: &str = "HTTP/1.1 200";
 pub const PEER_SCHEME_PREFIX: &str = "peer://";
 const HOSTING_ROLE: &str = "client";
 const ANY_FREE_PORT: u16 = 0;
-const HOSTED_SERVER_DIRECTORY: &str = "hosted-app-server";
-const HOSTED_SERVER_RECORD: &str = "hosted-app-server.json";
+pub const HOSTED_SERVER_DIRECTORY: &str = "hosted-app-server";
+pub const HOSTED_SERVER_RECORD: &str = "hosted-app-server.json";
 const HEALTH_ANSWER_LIMIT: Duration = Duration::from_secs(10);
 
 #[derive(Debug)]
@@ -49,14 +49,8 @@ pub fn create_hosted_account(device: &TestDevice) -> Result<Value, String> {
 }
 
 pub fn start_hosting_device() -> Result<HostingDevice, String> {
-    start_hosting_device_with_relay(RELAY_DISABLED)
-}
-
-pub fn start_hosting_device_with_relay(
-    peer_relay: &str,
-) -> Result<HostingDevice, String> {
     let port = pick_free_port()?;
-    let device = TestDevice::start_hosting(port, peer_relay)?;
+    let device = TestDevice::start_hosting_on(port)?;
     let account = create_hosted_account(&device)?;
     Ok(HostingDevice {
         device,

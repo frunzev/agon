@@ -73,7 +73,11 @@ proptest! {
             fixture_copy
                 .server
                 .server
-                .install_replica(&replica, &source.server.server.device_id())?;
+                .install_replica(
+                    &replica,
+                    &source.server.server.device_id(),
+                    &simulation.trust,
+                )?;
         }
 
         for event in events {

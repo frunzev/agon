@@ -136,7 +136,7 @@ async fn open_terminal(
     size: TerminalSize,
 ) -> Result<Value, NodeError> {
     check_terminal_size(size)?;
-    let devices = session.client().list_devices().await?;
+    let devices = session.list_devices().await?;
     let runner = find_runner_device(&devices, runner_id)?;
     let channels = if runner.id == session.account.device.id {
         open_own_shell(node, session, &devices, place, size).await?

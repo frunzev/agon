@@ -10,8 +10,11 @@ import 'package:agent_orchestration/data/rules/item_mentions.dart';
 import 'package:agent_orchestration/data/rules/slash_commands.dart';
 import 'package:agent_orchestration/data/rules/suggestion_choice.dart';
 import 'package:agent_orchestration/data/rules/unicode_white_space.dart';
+import 'package:agent_orchestration/desktop/voice.dart';
+import 'package:agent_orchestration/screens/chat/composer_hint.dart';
 import 'package:agent_orchestration/screens/chat/message_file_views.dart';
 import 'package:agent_orchestration/screens/chat/message_files.dart';
+import 'package:agent_orchestration/screens/chat/microphone_button.dart';
 import 'package:agent_orchestration/screens/chat/suggestion_list.dart';
 import 'package:agent_orchestration/screens/chat/unsent_message_note.dart';
 import 'package:agent_orchestration/screens/shared/submit_refusal.dart';
@@ -43,6 +46,7 @@ class ChatComposer extends StatefulWidget {
     this.mentionable = const <MessageSuggestion>[],
     this.focusNode,
     this.messageController,
+    this.voice,
     super.key,
   });
 
@@ -58,6 +62,7 @@ class ChatComposer extends StatefulWidget {
   final List<MessageSuggestion> mentionable;
   final FocusNode? focusNode;
   final TextEditingController? messageController;
+  final Voice? voice;
 
   @override
   State<ChatComposer> createState() => _ChatComposerState();
@@ -74,14 +79,6 @@ class _ChatComposerState extends State<ChatComposer> {
 
   TextEditingController get _messageController =>
       widget.messageController ?? _ownMessageController;
-
-  @override
-  void initState() {
-    super.initState();
-    if (widget.focusNode == null) {
-      _ownFocusNode.requestFocus();
-    }
-  }
 
   @override
   void dispose() {
@@ -145,10 +142,16 @@ class _ChatComposerState extends State<ChatComposer> {
   Widget _buildBox(VoidCallback? onEnter) {
     final SubmitRefusal? refusal = _refusal;
     final MessageFiles? files = widget.files;
+    final Voice? voice = widget.voice;
+    final String agentHint = widget.onStop == null
+        ? describeIdleAgentHint(widget.agentName)
+        : describeWorkingAgentHint(widget.agentName);
+
     return MessageComposerBar(
-      contextRow: files == null
-          ? widget.contextRow
-          : MessageContext(contextRow: widget.contextRow, files: files),
+      contextRow: buildMessageContext(
+        contextRow: widget.contextRow,
+        files: files,
+      ),
       addButton: files == null ? null : AddFileButton(files: files),
       notes: widget.notes,
       problemNote: refusal == null
@@ -160,24 +163,20 @@ class _ChatComposerState extends State<ChatComposer> {
       messageField: MessageField.bare(
         controller: _messageController,
         focusNode: _messageFocusNode,
-        hintText: _describeHint(),
+        hintText: widget.hint ?? agentHint,
         fieldLabel: 'Message to ${widget.agentName}',
         onSend: onEnter,
       ),
       settings: widget.settings,
+      microphoneButton: voice == null
+          ? null
+          : MicrophoneButton(
+              voice: voice,
+              message: _messageController,
+              onSaid: () => _offerSending()?.call(),
+            ),
       sendButton: _buildButton(),
     );
-  }
-
-  String _describeHint() {
-    final String? hint = widget.hint;
-    if (hint != null) {
-      return hint;
-    }
-    if (widget.onStop != null) {
-      return 'Write to ${widget.agentName} while it works';
-    }
-    return 'Message ${widget.agentName}';
   }
 
   MessageSuggestion? _findSelected(List<MessageSuggestion> suggestions) {

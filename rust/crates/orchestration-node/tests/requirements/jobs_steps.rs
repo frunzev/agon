@@ -7,7 +7,7 @@ use orchestration_requirements::scenario_running::{
 use orchestration_requirements::step_pattern::StepCaptures;
 use serde_json::{Value, json};
 
-use crate::bound_features::{RUNNER_TAG, SERVER_TAG};
+use crate::bound_features::SERVER_TAG;
 use crate::fleet_text::describe;
 use crate::job_run_steps::JOB_RUN_STEPS;
 use crate::jobs_world::{
@@ -234,18 +234,10 @@ pub fn list_job_steps() -> Vec<StepDefinition<JobsWorld>> {
     join_step_tables(&[SCHEDULE_STEPS, JOB_RUN_STEPS])
 }
 
-fn run_job_scenarios(tag: &str) -> Result<(), String> {
-    let feature = load_requirement_feature(JOBS_FEATURE).map_err(describe)?;
-    run_tagged_scenarios(&feature, tag, &list_job_steps(), JobsWorld::default)
-        .map_err(describe)
-}
-
 #[test]
 fn jobs_server_scenarios_pass() -> Result<(), String> {
-    run_job_scenarios(SERVER_TAG)
-}
-
-#[test]
-fn jobs_runner_scenarios_pass() -> Result<(), String> {
-    run_job_scenarios(RUNNER_TAG)
+    let feature = load_requirement_feature(JOBS_FEATURE).map_err(describe)?;
+    let steps = list_job_steps();
+    run_tagged_scenarios(&feature, SERVER_TAG, &steps, JobsWorld::default)
+        .map_err(describe)
 }

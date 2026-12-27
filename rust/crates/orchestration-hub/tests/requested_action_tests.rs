@@ -10,8 +10,12 @@ use temporary_paths::temporary_path;
 const TASK_FOLDER_INSIDE_TEMPORARY_FOLDER: &str =
     "someone/Library/Application Support/agon/worktrees/task-7";
 const LONGEST_SUMMARY_CHARACTERS: usize = 81;
+const HIDDEN_CHARACTER_PATTERN: &str = concat!(
+    "[\\p{Default_Ignorable_Code_Point}\\p{Bidi_Control}",
+    "\\x01-\\x08\\x0E-\\x1F\\x7F]",
+);
 const KEPT_COMMAND_PATTERN: &str = concat!(
-    "[a-zA-Z0-9_é中][a-zA-Z0-9_é中 ;&|=:-]{0,400}",
+    "[a-zA-Z0-9_é中][a-zA-Z0-9_é中שע\t ;&|=:-]{0,400}",
     "(\n[a-z ]{1,80}){0,3}",
 );
 const TASK_FOLDER_INSIDE_TEMPORARY_FOLDER_PATTERN: &str = concat!(
@@ -47,6 +51,11 @@ fn read_summary_and_command(action: &ApprovalAction) -> (String, String) {
 
 fn describe(tool_name: &str, input: Value) -> ApprovalAction {
     describe_requested_action(&request_for(tool_name, input), &task_folder())
+}
+
+fn any_hidden_character() -> impl Strategy<Value = char> {
+    HIDDEN_CHARACTER_PATTERN
+        .prop_filter_map("one character", |text| text.chars().next())
 }
 
 fn any_tool_with_field() -> impl Strategy<Value = (&'static str, &'static str)>
@@ -124,6 +133,29 @@ proptest! {
 
         let (_, command) = read_summary_and_command(&action);
         prop_assert_eq!(command, detail);
+    }
+
+    #[test]
+    fn test_describe_requested_action_property_hidden_characters_show_as_codes(
+        (tool_name, field) in any_tool_with_field(),
+        before in "[a-z][a-z ;#]{0,20}",
+        hidden in any_hidden_character(),
+        after in "[a-z]{1,20}",
+        has_description in any::<bool>(),
+    ) {
+        let text = format!("{before}{hidden}{after}");
+        let mut input = json!({field: text});
+        if has_description {
+            input["description"] = json!(text);
+        }
+
+        let action = describe(tool_name, input);
+
+        let (summary, command) = read_summary_and_command(&action);
+        let code = hidden.escape_unicode().to_string();
+        prop_assert_eq!(command, format!("{before}{code}{after}"));
+        prop_assert!(!summary.contains(hidden), "{summary:?}");
+        prop_assert!(!has_description || summary.contains(&code));
     }
 
     #[test]

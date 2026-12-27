@@ -13,7 +13,7 @@ pub(super) async fn remove_skill_from_workflows(
     client: &SignedServerClient<'_>,
     skill_id: SkillId,
 ) -> Result<(), NodeError> {
-    let devices = client.list_devices().await?;
+    let devices = session.list_devices().await?;
     for listing in client.list_workflows().await? {
         let stored_workflow = &listing.workflow;
         if !uses_skill(stored_workflow, skill_id) {

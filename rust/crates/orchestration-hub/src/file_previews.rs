@@ -1,8 +1,7 @@
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
+use orchestration_core::image_dimensions::read_image_dimensions;
 use orchestration_core::repository_files::FilePreview;
-
-use crate::image_dimensions::read_image_dimensions;
 
 pub const MAXIMUM_TEXT_PREVIEW_BYTES: u64 = 1024 * 1024;
 pub const MAXIMUM_IMAGE_PREVIEW_BYTES: u64 = 5 * 1024 * 1024;
@@ -15,6 +14,9 @@ pub fn describe_file_preview(content: &[u8]) -> FilePreview {
         return FilePreview::TooLarge;
     }
     if let Some(dimensions) = read_image_dimensions(content) {
+        if dimensions.has_too_many_points() {
+            return FilePreview::TooLarge;
+        }
         return FilePreview::Image {
             width: dimensions.width,
             height: dimensions.height,

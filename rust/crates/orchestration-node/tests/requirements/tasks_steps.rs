@@ -9,7 +9,7 @@ use serde_json::json;
 use crate::agent_starts::read_agent_starts;
 use crate::agon_items::TASK_KIND;
 use crate::agon_talk::AGON_KEY;
-use crate::bound_features::{RUNNER_TAG, SERVER_TAG};
+use crate::bound_features::SERVER_TAG;
 use crate::fleet_text::describe;
 use crate::main_agent_world::MainAgentWorld;
 use crate::runners_steps::captured;
@@ -81,18 +81,14 @@ pub const TASKS_STEPS: &[StepDefinition<MainAgentWorld>] = &[
     },
 ];
 
-fn run_tasks_scenarios(tag: &str) -> Result<(), String> {
-    let feature = load_requirement_feature(TASKS_FEATURE).map_err(describe)?;
-    run_tagged_scenarios(&feature, tag, TASKS_STEPS, MainAgentWorld::default)
-        .map_err(describe)
-}
-
 #[test]
 fn tasks_server_scenarios_pass() -> Result<(), String> {
-    run_tasks_scenarios(SERVER_TAG)
-}
-
-#[test]
-fn tasks_runner_scenarios_pass() -> Result<(), String> {
-    run_tasks_scenarios(RUNNER_TAG)
+    let feature = load_requirement_feature(TASKS_FEATURE).map_err(describe)?;
+    run_tagged_scenarios(
+        &feature,
+        SERVER_TAG,
+        TASKS_STEPS,
+        MainAgentWorld::default,
+    )
+    .map_err(describe)
 }

@@ -14,6 +14,7 @@ use super::live_host::start_live_host;
 use super::node_runner_server::NodeRunnerServer;
 
 const STOP_LIMIT: Duration = Duration::from_secs(10);
+const TRUST_RECHECK_INTERVAL: Duration = Duration::from_secs(5);
 
 #[derive(Debug)]
 pub(crate) struct RunnerHandle {
@@ -40,6 +41,7 @@ impl RunnerHandle {
             endpoint,
             Arc::clone(&server),
             cache_root,
+            TRUST_RECHECK_INTERVAL,
         );
         let runner_task = runtime.spawn(async move {
             run_runner(server, &configuration, shutdown).await

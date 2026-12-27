@@ -143,6 +143,7 @@ class ApprovalsScreen extends StatelessWidget {
       taskRepository: taskRepository,
       workflowRepository: workflowRepository,
       personStepRepository: personStepRepository,
+      onRunOpened: (RunId runId) => navigation.openRoute(TaskRunRoute(runId)),
     );
     final DateTime now = clock.now();
 

@@ -5,7 +5,7 @@ import 'package:agent_orchestration/bridge/codecs/pairing_values.dart';
 import 'package:agent_orchestration/bridge/commands/node_command.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 
-final class StartPairingCommand implements NodeCommand<StartedPairing> {
+final class StartPairingCommand implements NodeCommand<PairingRequestScreen> {
   const StartPairingCommand();
 
   @override
@@ -15,8 +15,8 @@ final class StartPairingCommand implements NodeCommand<StartedPairing> {
   JsonObject get arguments => noArguments;
 
   @override
-  StartedPairing decodeReply(Object? okValue) {
-    return StartedPairing.fromJson(okValue);
+  PairingRequestScreen decodeReply(Object? okValue) {
+    return PairingRequestScreen.fromJson(okValue);
   }
 }
 
@@ -117,6 +117,37 @@ final class JoinWithCodeCommand implements NodeCommand<PendingJoin> {
 
   @override
   PendingJoin decodeReply(Object? okValue) => PendingJoin.fromJson(okValue);
+}
+
+final class ConfirmJoinWordsCommand implements NodeCommand<void> {
+  ConfirmJoinWordsCommand({required List<String> fingerprintWords})
+    : fingerprintWords = List<String>.unmodifiable(fingerprintWords);
+
+  final List<String> fingerprintWords;
+
+  @override
+  String get name => 'confirm_join_words';
+
+  @override
+  JsonObject get arguments {
+    return <String, Object?>{'fingerprint_words': fingerprintWords};
+  }
+
+  @override
+  void decodeReply(Object? okValue) => decodeNothing(okValue);
+}
+
+final class RefuseJoinWordsCommand implements NodeCommand<void> {
+  const RefuseJoinWordsCommand();
+
+  @override
+  String get name => 'refuse_join_words';
+
+  @override
+  JsonObject get arguments => noArguments;
+
+  @override
+  void decodeReply(Object? okValue) => decodeNothing(okValue);
 }
 
 final class JoinStatusCommand implements NodeCommand<JoinStatusView> {

@@ -13,14 +13,14 @@ use crate::branch_names::TASK_BRANCH_PREFIX;
 use crate::file_previews::{
     MAXIMUM_IMAGE_PREVIEW_BYTES, describe_file_preview,
 };
+use crate::git_folder_escapes::refuse_git_folder_escapes;
+use crate::guarded_git::{guard_git, name_git_folders};
 pub use crate::repository_read_error::RepositoryReadError;
 use crate::task_worktree_files::{find_listed_worktree, read_worktree_file};
 use crate::tree_records::{TreeRecord, parse_tree_record};
 use crate::workspace_mounts::GIT_DIRECTORY_NAME;
 
 const GIT_PROGRAM: &str = "git";
-const GIT_DIRECTORY_VARIABLE: &str = "GIT_DIR";
-const TERMINAL_PROMPT_VARIABLE: &str = "GIT_TERMINAL_PROMPT";
 const OPTIONAL_LOCKS_VARIABLE: &str = "GIT_OPTIONAL_LOCKS";
 const SWITCHED_OFF: &str = "0";
 const LOCAL_BRANCHES: &str = "refs/heads/";
@@ -52,7 +52,10 @@ pub struct RepositoryReader {
 
 impl RepositoryReader {
     pub fn open(cached_clone: &Path) -> Result<Self, RepositoryReadError> {
-        Self::open_with_places(cached_clone, CLONE_BRANCH_PLACES)
+        let reader =
+            Self::open_with_places(cached_clone, CLONE_BRANCH_PLACES)?;
+        refuse_git_folder_escapes(&reader.git_directory)?;
+        Ok(reader)
     }
 
     pub fn open_own_folder(
@@ -164,7 +167,7 @@ impl RepositoryReader {
         }
         let listing = self.run_git_with(&WORKTREE_LISTING)?;
         let listing = String::from_utf8_lossy(&listing);
-        Ok(find_listed_worktree(&listing, branch))
+        Ok(find_listed_worktree(&listing, branch, &self.git_directory))
     }
 
     fn list_references(&self) -> Result<Vec<String>, RepositoryReadError> {
@@ -241,8 +244,8 @@ impl RepositoryReader {
     ) -> Result<Vec<u8>, RepositoryReadError> {
         let output = Command::new(GIT_PROGRAM)
             .args(arguments)
-            .env(GIT_DIRECTORY_VARIABLE, &self.git_directory)
-            .env(TERMINAL_PROMPT_VARIABLE, SWITCHED_OFF)
+            .envs(guard_git())
+            .envs(name_git_folders(&self.git_directory, &self.git_directory))
             .env(OPTIONAL_LOCKS_VARIABLE, SWITCHED_OFF)
             .current_dir(&self.git_directory)
             .output()

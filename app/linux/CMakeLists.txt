@@ -39,6 +39,8 @@ find_package(PkgConfig REQUIRED)
 pkg_check_modules(GTK REQUIRED IMPORTED_TARGET gtk+-3.0)
 pkg_check_modules(APPINDICATOR REQUIRED IMPORTED_TARGET
   ayatana-appindicator3-0.1)
+pkg_check_modules(ATSPI REQUIRED IMPORTED_TARGET atspi-2)
+pkg_check_modules(X11 REQUIRED IMPORTED_TARGET x11)
 
 add_subdirectory("runner")
 

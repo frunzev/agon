@@ -7,7 +7,8 @@ import 'package:agent_orchestration/theme/app_spacing.dart';
 const double _maximumHeight = 384;
 const double _minimumWidth = 240;
 const double _maximumWidth = 352;
-const double _anchorGap = AppSpacing.space1;
+const double _gapBelowAnchor = AppSpacing.space1;
+const double _gapAboveAnchor = AppSpacing.space2;
 const double _windowMargin = AppSpacing.space2;
 
 final class BottomEdgeMenuPlacement extends SingleChildLayoutDelegate {
@@ -70,12 +71,12 @@ final class AnchoredMenuPlacement extends SingleChildLayoutDelegate {
 
   double _chooseTop(double windowHeight, double menuHeight) {
     final double lowestTop = windowHeight - _windowMargin - menuHeight;
-    final double topBelow = anchor.bottom + _anchorGap;
+    final double topBelow = anchor.bottom + _gapBelowAnchor;
     if (topBelow <= lowestTop) {
       return max(topBelow, _windowMargin);
     }
 
-    final double topAbove = anchor.top - _anchorGap - menuHeight;
+    final double topAbove = anchor.top - _gapAboveAnchor - menuHeight;
     return max(min(topAbove, lowestTop), _windowMargin);
   }
 

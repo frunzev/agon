@@ -4,7 +4,6 @@ use chrono::Utc;
 use orchestration_api::accounts::PublishPeerAddressRequest;
 use orchestration_node::server_address::ServerAddress;
 use orchestration_node::server_client::{PeerDialer, ServerClient};
-use orchestration_p2p::peer_configuration::RelayChoice;
 use orchestration_security::peer_addresses::sign_peer_address;
 use serde_json::{Value, json};
 use tokio::runtime::Runtime;
@@ -27,7 +26,7 @@ struct OpenConnection {
 impl OpenConnection {
     fn open(address: &ServerAddress) -> Result<Self, String> {
         let runtime = test_runtime()?;
-        let dialer = Arc::new(PeerDialer::new(RelayChoice::Disabled));
+        let dialer = Arc::new(PeerDialer::default());
         let server =
             ServerClient::connect(address, &dialer).map_err(describe)?;
         runtime.block_on(server.check_health()).map_err(describe)?;

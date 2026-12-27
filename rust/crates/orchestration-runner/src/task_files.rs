@@ -1,6 +1,5 @@
-use std::path::PathBuf;
-
 use orchestration_core::repository_paths::normalize_file_path;
+use orchestration_hub::clone_worktrees::CloneWorktree;
 use orchestration_hub::task_folder_paths::relate_to_task_folder;
 use orchestration_hub::workspace_mounts::{
     is_git_data, locate_task_folder_seen_by_agent,
@@ -13,13 +12,13 @@ use crate::run_workspace::RunWorkspace;
 #[derive(Debug)]
 pub struct TaskFiles {
     folder_seen_by_agent: String,
-    worktrees: Vec<PathBuf>,
+    worktrees: Vec<CloneWorktree>,
     pub(crate) versions: FileVersions,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct TaskFile {
-    pub(crate) worktree: PathBuf,
+    pub(crate) worktree: CloneWorktree,
     pub(crate) path: String,
     pub(crate) shown_path: String,
 }
@@ -49,7 +48,7 @@ impl TaskFiles {
         );
         let path = normalize_file_path(&path).ok()?;
         for worktree in &self.worktrees {
-            let folder = worktree.file_name()?.to_string_lossy();
+            let folder = worktree.folder.file_name()?.to_string_lossy();
             let path_inside = path.strip_prefix(&format!("{folder}/"));
             if let Some(path_inside) = path_inside {
                 return describe_task_file(worktree.clone(), path_inside);
@@ -64,8 +63,9 @@ impl TaskFiles {
 
 impl TaskFile {
     pub(crate) fn is_stored_in_worktree(&self) -> bool {
-        let worktree = self.worktree.canonicalize();
-        let stored_file = self.worktree.join(&self.path).canonicalize();
+        let folder = &self.worktree.folder;
+        let worktree = folder.canonicalize();
+        let stored_file = folder.join(&self.path).canonicalize();
         let (Ok(worktree), Ok(stored_file)) = (worktree, stored_file) else {
             return false;
         };
@@ -73,15 +73,20 @@ impl TaskFile {
     }
 
     pub(crate) fn is_missing(&self) -> bool {
-        self.worktree.join(&self.path).symlink_metadata().is_err()
+        let file = self.worktree.folder.join(&self.path);
+        file.symlink_metadata().is_err()
     }
 }
 
-fn describe_task_file(worktree: PathBuf, path: &str) -> Option<TaskFile> {
+fn describe_task_file(
+    worktree: CloneWorktree,
+    path: &str,
+) -> Option<TaskFile> {
     if is_git_data(path) {
         return None;
     }
-    let folder = worktree.file_name()?.to_string_lossy().into_owned();
+    let folder_name = worktree.folder.file_name()?;
+    let folder = folder_name.to_string_lossy().into_owned();
     Some(TaskFile {
         worktree,
         path: path.to_owned(),

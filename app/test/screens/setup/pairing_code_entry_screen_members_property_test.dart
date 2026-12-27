@@ -8,20 +8,18 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/form_finders.dart';
 import '../../support/random_inputs.dart';
+import '../../support/random_join_words.dart';
 import 'pairing_code_entry_probe.dart';
 import 'support/pumped_pairing_code_entries.dart';
 
 const String _scanLabel = 'Scan QR code';
 const int _largestKeyNumber = 1000;
-const int _fingerprintWordCount = 4;
 
 WaitingJoin _randomWaitingJoin(Random random) {
   return WaitingJoin(
     code: randomValidPairingCode(random),
-    fingerprintWords: <String>[
-      for (int i = 0; i < _fingerprintWordCount; i += 1)
-        'word$i${random.nextInt(_largestKeyNumber)}',
-    ],
+    fingerprintWords: randomJoinWords(random),
+    wordsAnswer: null,
   );
 }
 

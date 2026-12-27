@@ -14,6 +14,7 @@ use uuid::Uuid;
 use crate::authentication::SignedRequest;
 use crate::error::ServerError;
 use crate::extractors::{PathValue, parse_json_body};
+use crate::run_workspaces::is_in_run_workspace;
 use crate::runs::find_run;
 use crate::server::SharedServer;
 use crate::stored_state::{RunRecord, StoredRunToken, StoredState};
@@ -84,7 +85,8 @@ fn require_repository_access(
         opens_repository(stored_token, access)
             && is_step_in_work(&record.run, step_name)
     });
-    if !is_held_by_caller || !is_open {
+    let is_in_workspace = is_in_run_workspace(state, record, runner_id);
+    if !is_held_by_caller || !is_open || !is_in_workspace {
         return Err(ServerError::Forbidden(REFUSED_TOKEN));
     }
     Ok(())

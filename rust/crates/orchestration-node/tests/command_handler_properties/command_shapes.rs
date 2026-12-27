@@ -28,7 +28,7 @@ const SAMPLE_TEXT: &str = "sample";
 const SAMPLE_COUNT: u16 = 80;
 const MISTYPED_NUMBER: i64 = 7;
 
-pub const AGENT_LOGIN_SHAPES: [CommandShape; 7] = [
+pub const AGENT_LOGIN_SHAPES: [CommandShape; 8] = [
     CommandShape {
         name: "agent_login_status",
         fields: &[],
@@ -48,6 +48,13 @@ pub const AGENT_LOGIN_SHAPES: [CommandShape; 7] = [
     CommandShape {
         name: "stop_agent_login",
         fields: &[],
+    },
+    CommandShape {
+        name: "remove_agent_subscription",
+        fields: &[
+            ("agent", FieldValue::Agent),
+            ("subscription", FieldValue::Count),
+        ],
     },
     CommandShape {
         name: "save_agent_api_key",
@@ -110,7 +117,7 @@ pub const DELETION_SHAPES: [CommandShape; 4] = [
     },
 ];
 
-pub const DEVICE_SHAPES: [CommandShape; 8] = [
+pub const DEVICE_SHAPES: [CommandShape; 9] = [
     CommandShape {
         name: "list_devices",
         fields: &[],
@@ -126,6 +133,13 @@ pub const DEVICE_SHAPES: [CommandShape; 8] = [
     CommandShape {
         name: "create_workspace",
         fields: &[("name", FieldValue::Text)],
+    },
+    CommandShape {
+        name: "rename_workspace",
+        fields: &[
+            ("workspace_id", FieldValue::Identifier),
+            ("name", FieldValue::Text),
+        ],
     },
     CommandShape {
         name: "change_workspace_approval_policy",

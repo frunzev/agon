@@ -1,6 +1,7 @@
 use serde_json::{Value, json};
 
 use super::command_builders::{PreparedWorkspace, prepare_workspace};
+use super::join_finishing::finish_join;
 use super::test_device::{TestDevice, read_text};
 
 pub const JOINING_NAME: &str = "mac-mini";
@@ -89,7 +90,7 @@ pub fn check_join_is_approved(
 ) {
     let approved =
         approve_into_first_workspace(approving_device, session, account);
-    let join_status = joining_device.run(&json!({ "command": "join_status" }));
+    let join_status = finish_join(&|command| joining_device.run(command));
 
     assert!(approved.is_ok(), "{approved:?}");
     let state = join_status.map(|status| status["state"].clone());
@@ -138,6 +139,6 @@ pub fn pair_into_workspace(
         "code": session["code"],
         "workspace_ids": [prepared.workspace_id],
     }))?;
-    let joined = joining_device.run(&json!({ "command": "join_status" }))?;
+    let joined = finish_join(&|command| joining_device.run(command))?;
     read_text(&joined, "/device/id")
 }

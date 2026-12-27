@@ -196,11 +196,7 @@ void main() {
       reopened.openAgon();
       await pumpFrames(tester);
 
-      expect(
-        find.byType(AgonFrame),
-        placement == AgonPlacement.bottom ? findsNothing : findsOneWidget,
-        reason: placement.name,
-      );
+      expect(find.byType(AgonFrame), findsOneWidget, reason: placement.name);
     }
   });
 

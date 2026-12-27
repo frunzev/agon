@@ -1,4 +1,6 @@
 const String noAccountFailureKind = 'no_account';
+const String pairAgainFailureKind = 'pair_again';
+const String serverUnreachableFailureKind = 'server_unreachable';
 
 final class NodeCommandFailure implements Exception {
   const NodeCommandFailure(this.message, {this.kind});

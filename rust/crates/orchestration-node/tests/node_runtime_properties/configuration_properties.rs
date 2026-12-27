@@ -1,6 +1,6 @@
 use orchestration_node::node_configuration::{
-    DEFAULT_APP_SERVER_PORT, DEFAULT_TAKEOVER_SECONDS, NodeConfiguration,
-    PeerRelayChoice,
+    DEFAULT_APP_SERVER_PORT, DEFAULT_RUNNER_CLAIM_SECONDS,
+    DEFAULT_TAKEOVER_SECONDS, NodeConfiguration,
 };
 use proptest::prelude::*;
 use serde_json::{Value, json};
@@ -14,7 +14,8 @@ const PARSE_CASES: u32 = 2;
 const STRAY_NAME_PATTERN: &str = "[a-zA-Z_ ]{1,16}";
 const PORT_FIELD: &str = "app_server_port";
 const TAKEOVER_FIELD: &str = "server_takeover_seconds";
-const RELAY_FIELD: &str = "peer_relay";
+const CLAIM_FIELD: &str = "runner_claim_seconds";
+const NETWORK_FIELD: &str = "link_network";
 const LARGEST_PORT: i64 = 65_535;
 
 fn is_refusal(parsed: &Result<NodeConfiguration, String>) -> bool {
@@ -103,15 +104,12 @@ proptest! {
     }
 
     #[test]
-    fn test_from_json_property_refuses_an_unknown_relay_name(
+    fn test_from_json_property_refuses_an_unknown_network_name(
         configuration in configuration_strategy(),
-        relay_name in "[a-z]{1,12}"
-            .prop_filter("not a relay name", |name| {
-                name != "default" && name != "disabled"
-            }),
+        network_name in "[a-z]{1,12}",
     ) {
         let mut fields = write_configuration(&configuration);
-        fields.insert(RELAY_FIELD.to_owned(), json!(relay_name));
+        fields.insert(NETWORK_FIELD.to_owned(), json!(network_name));
 
         let parsed = parse_fields(fields);
 
@@ -180,6 +178,22 @@ proptest! {
     }
 
     #[test]
+    fn test_choose_default_runner_claim_seconds_property_fills_missing_ones(
+        configuration in configuration_strategy(),
+    ) {
+        let mut fields = write_configuration(&configuration);
+        fields.remove(CLAIM_FIELD);
+
+        let parsed = parse_fields(fields);
+
+        let expected = NodeConfiguration {
+            runner_claim_seconds: DEFAULT_RUNNER_CLAIM_SECONDS,
+            ..configuration
+        };
+        prop_assert_eq!(parsed, Ok(expected));
+    }
+
+    #[test]
     fn test_choose_default_takeover_seconds_property_keeps_given_seconds(
         configuration in configuration_strategy(),
     ) {
@@ -196,13 +210,9 @@ proptest! {
     #[test]
     fn test_choose_default_takeover_seconds_property_equals_naming_it(
         configuration in configuration_strategy(),
-        is_relay_omitted in any::<bool>(),
     ) {
         let mut omitted_fields = write_configuration(&configuration);
         omitted_fields.remove(TAKEOVER_FIELD);
-        if is_relay_omitted {
-            omitted_fields.remove(RELAY_FIELD);
-        }
         let mut named_fields = omitted_fields.clone();
         named_fields.insert(
             TAKEOVER_FIELD.to_owned(),
@@ -212,10 +222,6 @@ proptest! {
         let omitted = parse_fields(omitted_fields);
         let named = parse_fields(named_fields);
 
-        prop_assert_eq!(&omitted, &named);
-        let relay = omitted.map(|parsed| parsed.peer_relay);
-        if is_relay_omitted {
-            prop_assert_eq!(relay, Ok(PeerRelayChoice::Default));
-        }
+        prop_assert_eq!(omitted, named);
     }
 }

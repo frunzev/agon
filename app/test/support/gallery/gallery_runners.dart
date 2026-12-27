@@ -51,7 +51,7 @@ final List<Runner> galleryRunners = List<Runner>.unmodifiable(<Runner>[
     labels: const <String>['gpu', 'cuda'],
     slotsTotal: 1,
     slotsBusy: 0,
-    link: RunnerLink.relay,
+    link: RunnerLink.localNetwork,
     online: true,
     acceptingNewRuns: true,
     offers: const <AgentPlace>[AgentPlace.container],

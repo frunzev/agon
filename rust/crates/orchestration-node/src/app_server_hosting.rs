@@ -1,9 +1,11 @@
 mod backup_choice;
+mod copy_use;
 mod group_keeping;
 mod hosted_app_server;
 mod hosted_endpoint;
 mod hosted_listener;
 mod hosting_logging;
+mod known_callers;
 mod peer_serving;
 mod server_backup;
 
@@ -11,7 +13,8 @@ use std::fs;
 use std::io::ErrorKind;
 
 pub(crate) use backup_choice::follow_backup_choice;
-pub(crate) use group_keeping::keep_server_group;
+pub(crate) use copy_use::take_over_app_server;
+pub(crate) use group_keeping::{keep_server_group, wait_for_own_turn};
 pub(crate) use hosted_app_server::HostedAppServer;
 pub use hosting_logging::describe_failure;
 pub(crate) use server_backup::{start_server_backup, stop_server_backup};
@@ -21,7 +24,7 @@ use crate::file_removal::remove_file_if_present;
 use crate::hosting_problem::{HostingProblem, describe_failed_start};
 use crate::node::Node;
 use crate::node_error::NodeError;
-use hosted_endpoint::bind_hosted_endpoint;
+use hosted_endpoint::HostedEndpoint;
 use hosted_listener::bind_hosted_listener;
 
 #[derive(Debug)]
@@ -40,7 +43,7 @@ pub(crate) async fn host_app_server(
     let record = HostedServerRecord {
         port: node.app_server_port(),
     };
-    let hosted = start_hosted_server(node, &record).await?;
+    let hosted = start_hosted_server(node, &record)?;
     node.device_files().save_hosted_server(&record)?;
 
     let access = hosted.describe_access();
@@ -59,7 +62,6 @@ pub(crate) async fn restart_recorded_app_server(
         return Ok(());
     };
     let hosted = start_hosted_server(node, &record)
-        .await
         .map_err(|problem| describe_failed_start(&problem))?;
     *node.lock_hosted_app_server() = Some(hosted);
     keep_server_group(node).map_err(|problem| describe_failed_start(&problem))
@@ -89,14 +91,14 @@ pub(crate) async fn forget_hosted_app_server(
     }
 }
 
-async fn start_hosted_server(
+fn start_hosted_server(
     node: &Node,
     record: &HostedServerRecord,
 ) -> Result<HostedAppServer, NodeError> {
     let listener = bind_hosted_listener(record.port)?;
     let server_directory = node.device_files().hosted_server_directory();
-    let endpoint =
-        bind_hosted_endpoint(&server_directory, node.peer_relay()).await?;
+    let front_door = node.peer_side()?.front_door();
+    let endpoint = HostedEndpoint::open(front_door, &server_directory)?;
     HostedAppServer::start(listener, endpoint, &server_directory)
 }
 

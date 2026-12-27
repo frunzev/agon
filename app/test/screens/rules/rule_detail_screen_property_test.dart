@@ -15,9 +15,9 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/rules/everywhere_scope.dart';
 import '../../support/app_harness.dart';
-import '../../support/form_finders.dart';
 import '../../support/random_inputs.dart';
 import '../../support/route_stacks.dart';
+import '../support/back_link_steps.dart';
 import '../support/kept_scoped_library_wiring.dart';
 import 'rules_screen_page.dart';
 
@@ -63,6 +63,13 @@ Future<_DetailPage> _openRandomRule(WidgetTester tester, Random random) async {
   return (dependencies: dependencies, navigation: navigation, rule: rule);
 }
 
+AppRoute _randomListRoute(Random random) {
+  if (random.nextBool()) {
+    return rulesRoute;
+  }
+  return ProjectRulesRoute(ProjectId(randomText(random)));
+}
+
 List<String> _readShownChips(WidgetTester tester) {
   return <String>[
     for (final LabelChip chip in tester.widgetList<LabelChip>(
@@ -82,10 +89,12 @@ void main() {
         hasProjects: true,
       );
       final RuleId ruleId = RuleId('rule-$i');
+      final AppRoute listRoute = _randomListRoute(random);
       final AppNavigation navigation = AppNavigation(initialRoute: rulesRoute);
 
       final RuleDetailScreen screen = RuleDetailScreen(
         ruleId: ruleId,
+        listRoute: listRoute,
         ruleRepository: dependencies.ruleRepository,
         workspaceRepository: dependencies.workspaceRepository,
         projectRepository: dependencies.projectRepository,
@@ -93,6 +102,7 @@ void main() {
       );
 
       expect(screen.ruleId, ruleId);
+      expect(screen.listRoute, listRoute);
       expect(screen.ruleRepository, same(dependencies.ruleRepository));
       expectScopedLibraryWiringKept(
         screen,
@@ -117,28 +127,33 @@ void main() {
     }
   });
 
-  testWidgets('test_rule_detail_screen_constructor_property_back_goes_to_'
-      'the_rules_of_its_navigation', (WidgetTester tester) async {
+  testWidgets('test_rule_detail_screen_build_page_property_back_goes_to_'
+      'the_list_it_came_from', (WidgetTester tester) async {
     final Random random = seededRandom(107903);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final _DetailPage page = await _openRandomRule(tester, random);
-      final bool cameFromProjects = random.nextBool();
-      if (cameFromProjects) {
-        openRouteStack(page.navigation, <AppRoute>[
-          const SectionRoute(AppSection.projects),
-          RuleDetailRoute(page.rule.id),
-        ]);
-        await pumpFrames(tester);
-      }
-
-      await tapVisible(tester, find.byType(BackLinkButton));
+      final ProjectId projectId = pickOne(
+        random,
+        listKnownProjectIds(hasProjects: true),
+      );
+      final RuleDetailRoute ruleRoute = random.nextBool()
+          ? RuleDetailRoute(page.rule.id)
+          : RuleDetailRoute.ofProject(page.rule.id, projectId);
+      final bool wasListOpen = random.nextBool();
+      openRouteStack(page.navigation, <AppRoute>[
+        const SectionRoute(AppSection.tasks),
+        if (wasListOpen) ruleRoute.listRoute,
+        ruleRoute,
+      ]);
       await pumpFrames(tester);
 
-      final List<AppRoute> expected = cameFromProjects
-          ? const <AppRoute>[SectionRoute(AppSection.projects), rulesRoute]
-          : const <AppRoute>[rulesRoute];
-      expect(page.navigation.routes, expected);
+      await tapBackLink(tester);
+
+      expect(page.navigation.routes, <AppRoute>[
+        const SectionRoute(AppSection.tasks),
+        ruleRoute.listRoute,
+      ]);
     }
   });
 

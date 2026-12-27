@@ -32,6 +32,7 @@ pub fn workflow_agent(name: &str, runs_on: RunnerTarget) -> WorkflowAgent {
         id: WorkflowAgentId(Uuid::new_v4()),
         name: name.to_owned(),
         kind: Some(AgentKind::ClaudeCode),
+        subscription: None,
         model: None,
         effort: None,
         task: SEALED_DETAILS.to_owned(),

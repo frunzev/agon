@@ -1,28 +1,30 @@
-use orchestration_node::node_configuration::MachineIdentityChoice;
 use std::path::PathBuf;
 
 use orchestration_node::node_configuration::{
-    IdentityStoreChoice, NodeConfiguration, PeerRelayChoice,
+    IdentityStoreChoice, LinkNetworkChoice, MachineIdentityChoice,
+    NodeConfiguration,
 };
 use orchestration_node::runner_settings::{RunnerChoice, RunnerOff};
 use proptest::prelude::*;
 use serde_json::{Map, Value, json};
 
+use crate::support::runtime_configuration::THIS_COMPUTER;
+
 pub const INVALID_CONFIGURATION_START: &str =
     "the node could not start: invalid configuration: ";
-pub const KNOWN_FIELDS: [&str; 7] = [
+pub const KNOWN_FIELDS: [&str; 8] = [
     "data_directory",
     "identity_store",
     "runner",
-    "peer_relay",
+    "link_network",
     "app_server_port",
     "server_takeover_seconds",
+    "runner_claim_seconds",
     "machine_identity",
 ];
 pub const REQUIRED_FIELDS: [&str; 2] = ["data_directory", "identity_store"];
 const FOLDER_PATTERN: &str = "[a-z]{1,8}(/[a-z0-9 ._-]{1,8}){0,3}";
 const KEY_PATTERN: &str = "\\PC{0,24}";
-const RELAY_PATTERN: &str = "https://[a-z]{1,8}\\.test";
 
 pub fn identity_store_strategy() -> impl Strategy<Value = IdentityStoreChoice>
 {
@@ -34,11 +36,10 @@ pub fn identity_store_strategy() -> impl Strategy<Value = IdentityStoreChoice>
     ]
 }
 
-pub fn peer_relay_strategy() -> impl Strategy<Value = PeerRelayChoice> {
+pub fn link_network_strategy() -> impl Strategy<Value = LinkNetworkChoice> {
     prop_oneof![
-        Just(PeerRelayChoice::Default),
-        Just(PeerRelayChoice::Disabled),
-        RELAY_PATTERN.prop_map(PeerRelayChoice::Custom),
+        Just(LinkNetworkChoice::EveryNetwork),
+        Just(LinkNetworkChoice::ThisComputer),
     ]
 }
 
@@ -54,8 +55,9 @@ type ConfigurationParts = (
     String,
     IdentityStoreChoice,
     bool,
-    PeerRelayChoice,
+    LinkNetworkChoice,
     u16,
+    u64,
     u64,
     MachineIdentityChoice,
 );
@@ -65,9 +67,10 @@ fn build_configuration(parts: ConfigurationParts) -> NodeConfiguration {
         folder,
         identity_store,
         is_runner_off,
-        peer_relay,
+        link_network,
         port,
-        seconds,
+        takeover_seconds,
+        claim_seconds,
         machine_identity,
     ) = parts;
     let runner = is_runner_off.then_some(RunnerChoice::Off(RunnerOff::Off));
@@ -75,9 +78,10 @@ fn build_configuration(parts: ConfigurationParts) -> NodeConfiguration {
         data_directory: PathBuf::from(folder),
         identity_store,
         runner,
-        peer_relay,
+        link_network,
         app_server_port: port,
-        server_takeover_seconds: seconds,
+        server_takeover_seconds: takeover_seconds,
+        runner_claim_seconds: claim_seconds,
         machine_identity,
     }
 }
@@ -87,8 +91,9 @@ pub fn configuration_strategy() -> impl Strategy<Value = NodeConfiguration> {
         FOLDER_PATTERN,
         identity_store_strategy(),
         any::<bool>(),
-        peer_relay_strategy(),
+        link_network_strategy(),
         any::<u16>(),
+        any::<u64>(),
         any::<u64>(),
         machine_identity_strategy(),
     )
@@ -113,11 +118,10 @@ fn write_machine_identity(identity: &MachineIdentityChoice) -> Value {
     }
 }
 
-fn write_peer_relay(peer_relay: &PeerRelayChoice) -> Value {
-    match peer_relay {
-        PeerRelayChoice::Default => json!("default"),
-        PeerRelayChoice::Disabled => json!("disabled"),
-        PeerRelayChoice::Custom(relay_url) => json!({ "custom": relay_url }),
+fn write_link_network(link_network: LinkNetworkChoice) -> Value {
+    match link_network {
+        LinkNetworkChoice::EveryNetwork => json!("every_network"),
+        LinkNetworkChoice::ThisComputer => json!(THIS_COMPUTER),
     }
 }
 
@@ -137,8 +141,8 @@ pub fn write_configuration(
         fields.insert("runner".to_owned(), json!("off"));
     }
     fields.insert(
-        "peer_relay".to_owned(),
-        write_peer_relay(&configuration.peer_relay),
+        "link_network".to_owned(),
+        write_link_network(configuration.link_network),
     );
     fields.insert(
         "app_server_port".to_owned(),
@@ -147,6 +151,10 @@ pub fn write_configuration(
     fields.insert(
         "server_takeover_seconds".to_owned(),
         json!(configuration.server_takeover_seconds),
+    );
+    fields.insert(
+        "runner_claim_seconds".to_owned(),
+        json!(configuration.runner_claim_seconds),
     );
     fields.insert(
         "machine_identity".to_owned(),

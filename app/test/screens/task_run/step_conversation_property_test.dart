@@ -2,9 +2,11 @@ import 'dart:math';
 
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/tool_activity.dart';
+import 'package:agent_orchestration/screens/task_run/step_conversation.dart';
 import 'package:agent_orchestration/screens/task_run/step_conversation_entries.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../bridge/support/hostile_texts.dart';
 import '../../support/random_inputs.dart';
 import 'support/random_step_conversations.dart';
 import 'support/step_conversation_scenes.dart';
@@ -144,6 +146,40 @@ void main() {
       for (int index = 1; index < entries.length; index += 1) {
         expect(entries[index].at.isBefore(entries[index - 1].at), isFalse);
       }
+    }
+  });
+
+  test('test_build_step_conversation_property_engine_notices_stay_out', () {
+    final Random random = seededRandom(80014);
+
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final SceneStep sceneStep = buildRandomSceneStep(random);
+      final Run run = sceneStep.scene.run;
+      final List<LogLine> log = <LogLine>[...run.log];
+      for (final String notice in <String>[
+        'Agent started, session ${randomHostileText(random)}',
+        'Finished',
+      ]) {
+        log.insert(
+          random.nextInt(log.length + 1),
+          LogLine(
+            at: run.startedAt,
+            stepName: sceneStep.step.name,
+            text: notice,
+            isError: false,
+            toolActivity: null,
+          ),
+        );
+      }
+
+      final List<StepConversationEntry> entries = buildStepConversation(
+        run: run.withLog(log),
+        step: sceneStep.step,
+        messages: sceneStep.scene.messages,
+      );
+
+      expect(listShownLines(entries), listShownLines(sceneStep.entries));
+      expect(listShownMessages(entries), listShownMessages(sceneStep.entries));
     }
   });
 

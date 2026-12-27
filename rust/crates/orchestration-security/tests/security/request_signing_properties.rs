@@ -6,7 +6,7 @@ use orchestration_security::request_signing::{
 };
 use proptest::prelude::*;
 
-use crate::signer_support::{SampleSigner, open_signer};
+use crate::signer_support::{SAMPLE_RECEIVER, SampleSigner, open_signer};
 use crate::support::{
     distinct_secrets_strategy, flip_bit, message_strategy, moment_strategy,
     non_empty_message_strategy, secret_strategy, short_text_strategy,
@@ -18,6 +18,8 @@ const SAMPLE_PATH: &str = "/runs";
 const WINDOW_NANOSECONDS: i64 = 300_000_000_000;
 const LONGEST_TEST_DELAY_NANOSECONDS: i64 = 1_000_000_000_000_000;
 const SAMPLE_NONCE_TEXT: &str = "000102030405060708090a0b0c0d0e0f";
+const SAMPLE_BODY_HASH_TEXT: &str = "000102030405060708090a0b0c0d0e0f\
+     000102030405060708090a0b0c0d0e0f";
 
 fn sign_sample_request(
     signer: &SampleSigner,
@@ -26,6 +28,7 @@ fn sign_sample_request(
 ) -> Result<RequestSignature, SecurityError> {
     sign_request(
         &signer.identity,
+        &SAMPLE_RECEIVER,
         SAMPLE_METHOD,
         SAMPLE_PATH,
         timestamp,
@@ -36,15 +39,14 @@ fn sign_sample_request(
 fn verify_sample_request(
     signature: &RequestSignature,
     signer_key: &[u8],
-    body: &[u8],
     now: DateTime<Utc>,
 ) -> Result<(), SecurityError> {
     verify_request(
         signature,
         signer_key,
+        &SAMPLE_RECEIVER,
         SAMPLE_METHOD,
         SAMPLE_PATH,
-        body,
         now,
     )
 }
@@ -62,17 +64,23 @@ proptest! {
         let signer = open_signer(&secret)?;
         let now = timestamp + TimeDelta::nanoseconds(offset);
 
-        let signature =
-            sign_request(&signer.identity, &method, &path, timestamp, &body)?;
+        let signature = sign_request(
+            &signer.identity,
+            &SAMPLE_RECEIVER,
+            &method,
+            &path,
+            timestamp,
+            &body,
+        )?;
 
         prop_assert_eq!(&signature.device_id, &signer.identity.device_id());
         prop_assert_eq!(signature.timestamp, timestamp);
         let verification = verify_request(
             &signature,
             &signer.signer_key,
+            &SAMPLE_RECEIVER,
             &method,
             &path,
-            &body,
             now,
         );
         prop_assert_eq!(verification, Ok(()));
@@ -90,7 +98,7 @@ proptest! {
         let now = timestamp + TimeDelta::nanoseconds(delay);
 
         let verification =
-            verify_sample_request(&signature, &signer.signer_key, &body, now);
+            verify_sample_request(&signature, &signer.signer_key, now);
 
         let expected = Err(SecurityError::RequestTimestampOutsideWindow);
         prop_assert_eq!(verification, expected);
@@ -108,14 +116,14 @@ proptest! {
         let now = timestamp - TimeDelta::nanoseconds(lead);
 
         let verification =
-            verify_sample_request(&signature, &signer.signer_key, &body, now);
+            verify_sample_request(&signature, &signer.signer_key, now);
 
         let expected = Err(SecurityError::RequestTimestampOutsideWindow);
         prop_assert_eq!(verification, expected);
     }
 
     #[test]
-    fn test_verify_request_property_any_flipped_body_bit_fails(
+    fn test_covers_body_property_only_the_signed_body_fits(
         secret in secret_strategy(),
         body in non_empty_message_strategy(),
         timestamp in moment_strategy(),
@@ -125,15 +133,55 @@ proptest! {
         let signer = open_signer(&secret)?;
         let signature = sign_sample_request(&signer, timestamp, &body)?;
         let tampered_body = flip_bit(&body, position, bit);
+        let cut_body = &body[..position % body.len()];
+
+        prop_assert!(signature.covers_body(&body));
+        prop_assert!(!signature.covers_body(&tampered_body));
+        prop_assert!(!signature.covers_body(cut_body));
+    }
+
+    #[test]
+    fn test_verify_request_property_a_changed_body_hash_fails(
+        secret in secret_strategy(),
+        body in message_strategy(),
+        other_body in message_strategy(),
+        timestamp in moment_strategy(),
+    ) {
+        prop_assume!(body != other_body);
+        let signer = open_signer(&secret)?;
+        let mut signature = sign_sample_request(&signer, timestamp, &body)?;
+        let other_signature =
+            sign_sample_request(&signer, timestamp, &other_body)?;
+
+        signature.body_hash = other_signature.body_hash;
 
         let verification = verify_sample_request(
             &signature,
             &signer.signer_key,
-            &tampered_body,
             timestamp,
         );
-
+        prop_assert!(signature.covers_body(&other_body));
         prop_assert_eq!(verification, Err(SecurityError::InvalidSignature));
+    }
+
+    #[test]
+    fn test_from_header_values_property_rejects_malformed_body_hashes(
+        secret in secret_strategy(),
+        timestamp in moment_strategy(),
+        body_hash_text in prop_oneof![
+            "[0-9a-f]{0,62}",
+            "[0-9a-f]{66,70}",
+            "[g-z]{64}",
+        ],
+    ) {
+        let signer = open_signer(&secret)?;
+        let signature = sign_sample_request(&signer, timestamp, &[])?;
+        let mut header_values = signature.to_header_values();
+
+        header_values.body_hash = body_hash_text;
+
+        let restored = RequestSignature::from_header_values(&header_values);
+        prop_assert_eq!(restored, Err(SecurityError::MalformedRequestHeader));
     }
 
     #[test]
@@ -148,15 +196,21 @@ proptest! {
     ) {
         prop_assume!(method != other_method || path != other_path);
         let signer = open_signer(&secret)?;
-        let signature =
-            sign_request(&signer.identity, &method, &path, timestamp, &body)?;
+        let signature = sign_request(
+            &signer.identity,
+            &SAMPLE_RECEIVER,
+            &method,
+            &path,
+            timestamp,
+            &body,
+        )?;
 
         let verification = verify_request(
             &signature,
             &signer.signer_key,
+            &SAMPLE_RECEIVER,
             &other_method,
             &other_path,
-            &body,
             timestamp,
         );
 
@@ -174,6 +228,7 @@ proptest! {
         let other_key = other.public_identity().signing_public_key;
         let signature = sign_request(
             &signer,
+            &SAMPLE_RECEIVER,
             SAMPLE_METHOD,
             SAMPLE_PATH,
             timestamp,
@@ -181,7 +236,7 @@ proptest! {
         )?;
 
         let verification =
-            verify_sample_request(&signature, &other_key, &body, timestamp);
+            verify_sample_request(&signature, &other_key, timestamp);
 
         prop_assert_eq!(verification, Err(SecurityError::SignerMismatch));
     }
@@ -192,14 +247,8 @@ proptest! {
         body in message_strategy(),
         timestamp in moment_strategy(),
     ) {
-        let identity = DeviceIdentity::from_secret_bytes(&secret)?;
-        let signature = sign_request(
-            &identity,
-            SAMPLE_METHOD,
-            SAMPLE_PATH,
-            timestamp,
-            &body,
-        )?;
+        let signer = open_signer(&secret)?;
+        let signature = sign_sample_request(&signer, timestamp, &body)?;
 
         let header_values = signature.to_header_values();
 
@@ -217,6 +266,7 @@ proptest! {
             device_id,
             timestamp: timestamp.to_rfc3339(),
             nonce: SAMPLE_NONCE_TEXT.to_owned(),
+            body_hash: SAMPLE_BODY_HASH_TEXT.to_owned(),
             signature: signature_text,
         };
 
@@ -235,6 +285,7 @@ proptest! {
             device_id,
             timestamp: timestamp_text,
             nonce: SAMPLE_NONCE_TEXT.to_owned(),
+            body_hash: SAMPLE_BODY_HASH_TEXT.to_owned(),
             signature: String::new(),
         };
 

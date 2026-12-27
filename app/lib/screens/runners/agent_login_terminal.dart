@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 
 import 'package:agent_orchestration/data/models/agent_login.dart';
+import 'package:agent_orchestration/data/models/agent_subscription.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/repository/agent_login_repository.dart';
 import 'package:agent_orchestration/presentation/agent_login_text.dart';
@@ -11,11 +12,13 @@ import 'package:agent_orchestration/screens/shared/action_refusal.dart';
 
 LoginTerminal? findLoginTerminal({
   required AgentLoginRepository repository,
-  required AgentKind agent,
+  required AgentSubscription subscription,
   required AgentPlace place,
 }) {
   final LoginTerminal? terminal = repository.findTerminal();
-  if (terminal == null || terminal.agent != agent || terminal.place != place) {
+  if (terminal == null ||
+      terminal.subscription != subscription ||
+      terminal.place != place) {
     return null;
   }
   return terminal;
@@ -58,7 +61,7 @@ class AgentLoginTerminal extends StatelessWidget {
     return runShowingRefusal(
       context: context,
       title: describeAgentLoginTitle(
-        agent: terminal.agent,
+        subscription: terminal.subscription,
         place: terminal.place,
       ),
       actionLabel: actionLabel,

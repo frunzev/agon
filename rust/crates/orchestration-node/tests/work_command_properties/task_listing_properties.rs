@@ -20,8 +20,7 @@ const MOST_TASKS: usize = 3;
 const MOST_RUNS: usize = 3;
 const ALREADY_RUNNING: &str = "the task is already running";
 const CONFLICT_STATUS: &str = "409";
-const SUMMARY_COUNT_FIELDS: [&str; 5] =
-    ["to_do", "running", "waiting_for_approval", "failed", "done"];
+const MISSING_KEY_START: &str = "this device holds no key for workspace";
 
 pub fn start_task(
     device: &TestDevice,
@@ -101,7 +100,7 @@ fn test_list_workspace_tasks_property_the_chat_with_agon_stays_hidden() {
 }
 
 #[test]
-fn test_list_workspace_tasks_property_an_unknown_workspace_lists_nothing() {
+fn test_list_workspace_tasks_property_an_unknown_workspace_is_refused() {
     check_on_workspace(
         &uuid_text_strategy(),
         |prepared, unknown_workspace| {
@@ -109,13 +108,16 @@ fn test_list_workspace_tasks_property_an_unknown_workspace_lists_nothing() {
             let place = open_work_place(device).map_err(fail)?;
             create_task(device, &place, "work", START_LATER).map_err(fail)?;
 
-            let view = list_view(device, "list_tasks", &unknown_workspace)
-                .map_err(fail)?;
+            let problem = read_problem(list_view(
+                device,
+                "list_tasks",
+                &unknown_workspace,
+            ));
 
-            prop_assert!(list_task_views(&view).is_empty());
-            for field in SUMMARY_COUNT_FIELDS {
-                prop_assert_eq!(&view["summary"][field], &json!(0));
-            }
+            prop_assert_eq!(
+                problem,
+                format!("{MISSING_KEY_START} {unknown_workspace}")
+            );
             Ok(())
         },
     );

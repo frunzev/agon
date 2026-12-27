@@ -42,7 +42,7 @@ pub fn describe_container_shell(
     )
 }
 
-fn describe_engine_command(
+pub(crate) fn describe_engine_command(
     engine: ContainerEngine,
     arguments: &[&str],
 ) -> CommandSpecification {

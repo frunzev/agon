@@ -3,21 +3,22 @@ use super::{
     agon_chat_commands, approval_commands, attached_file_commands,
     backup_request_commands, deletion_commands, device_commands,
     file_commands, library_commands, library_edits, live_commands,
-    pairing_commands, project_commands, protected_files_commands,
-    requirement_review_commands, run_commands, runner_commands,
-    server_backup_commands, task_commands, terminal_commands,
+    network_reach_commands, pairing_commands, project_commands,
+    protected_files_commands, requirement_review_commands, run_commands,
+    runner_commands, server_backup_commands, task_commands, terminal_commands,
     workflow_commands,
 };
 use crate::node_error::NodeError;
 
 const HOSTED_ACCOUNT_COMMAND_NAMES: [&str; 1] = ["create_hosted_account"];
 
-const AGENT_LOGIN_COMMAND_NAMES: [&str; 7] = [
+const AGENT_LOGIN_COMMAND_NAMES: [&str; 8] = [
     "agent_login_status",
     "start_agent_login",
     "read_agent_login",
     "type_agent_login",
     "stop_agent_login",
+    "remove_agent_subscription",
     "save_agent_api_key",
     "forget_agent_credential",
 ];
@@ -54,9 +55,10 @@ pub(super) enum CommandArea {
     RequirementReview,
     BackupRequest,
     AttachedFile,
+    NetworkReach,
 }
 
-const COMMAND_AREAS: [(CommandArea, &[&str]); 25] = [
+const COMMAND_AREAS: [(CommandArea, &[&str]); 26] = [
     (
         CommandArea::Account,
         &account_commands::ACCOUNT_COMMAND_NAMES,
@@ -138,6 +140,10 @@ const COMMAND_AREAS: [(CommandArea, &[&str]); 25] = [
     (
         CommandArea::AttachedFile,
         &attached_file_commands::ATTACHED_FILE_COMMAND_NAMES,
+    ),
+    (
+        CommandArea::NetworkReach,
+        &network_reach_commands::NETWORK_REACH_COMMAND_NAMES,
     ),
 ];
 

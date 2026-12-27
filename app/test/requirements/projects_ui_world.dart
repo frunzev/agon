@@ -1,6 +1,7 @@
 import 'package:agent_orchestration/agon/agon_item.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/library.dart';
+import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/data/models/scope.dart';
 import 'package:agent_orchestration/screens/projects/project_rules_screen.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
@@ -33,6 +34,12 @@ final class ProjectsUiWorld {
     return projectId;
   }
 
+  Future<Project> findProject(String name) async {
+    return app.dependencies.projectRepository.findProject(
+      await findOrAddProject(name),
+    );
+  }
+
   Future<Rule> addRule(String title, ProjectScope projects) {
     return app.dependencies.ruleRepository.createRule(
       RuleDraft(
@@ -46,6 +53,11 @@ final class ProjectsUiWorld {
   Future<Rule> addRuleOnlyFor(String title, String projectName) async {
     final ProjectId projectId = await findOrAddProject(projectName);
     return await addRule(title, OnlyProjects(<ProjectId>[projectId]));
+  }
+
+  Future<void> addUnusedRuleFor(String title, String projectName) async {
+    final Rule rule = await addRuleOnlyFor(title, projectName);
+    await app.dependencies.ruleRepository.turnRuleOff(rule.id);
   }
 
   Rule findRule(String title) {

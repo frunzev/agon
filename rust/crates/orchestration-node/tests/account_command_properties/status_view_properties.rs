@@ -18,19 +18,18 @@ const STATUS_FIELDS: [&str; 14] = [
     "account",
     "pending_join",
     "peer",
-    "rendezvous_problem",
     "runner_settings",
     "runner_problem",
     "app_servers",
     "offline_devices",
+    "answering_devices",
 ];
-const OPTIONAL_TEXT_FIELDS: [&str; 7] = [
+const OPTIONAL_TEXT_FIELDS: [&str; 6] = [
     "server_address",
     "hosted_server_address",
     "hosting_problem",
     "hosting_problem_kind",
     "device_id",
-    "rendezvous_problem",
     "runner_problem",
 ];
 const OPTIONAL_OBJECT_FIELDS: [&str; 4] =

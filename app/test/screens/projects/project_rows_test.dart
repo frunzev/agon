@@ -74,20 +74,6 @@ void main() {
     );
   });
 
-  test('test_describe_project_summary_property_counts_repos_and_tasks', () {
-    for (final Project project in galleryProjects) {
-      final ProjectWork work = collectProjectWork(
-        projectId: project.id,
-        tasks: galleryTasks,
-        listRuns: _listGalleryRuns,
-      );
-      final String summary = describeProjectSummary(project, work);
-
-      expect(summary, startsWith('${project.repositories.length} repo'));
-      expect(summary, contains(' · ${work.tasks.length} task'));
-    }
-  });
-
   test('test_build_project_row_property_keyed_and_tappable', () {
     int taps = 0;
     for (final Project project in galleryProjects) {

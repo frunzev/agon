@@ -14,13 +14,15 @@ use orchestration_core::run_lifecycle::{RunProblem, is_run_finished};
 use orchestration_security::decisions::verify_decision;
 use uuid::Uuid;
 
+use crate::approval_access::require_approval_access;
 use crate::approval_text::{describe_decision, describe_request};
 use crate::authentication::{AuthenticatedDevice, SignedRequest};
 use crate::change::Change;
 use crate::device_registration::signing_key_of;
 use crate::error::ServerError;
 use crate::extractors::{PathValue, parse_json_body};
-use crate::runs::{find_run, holds_step};
+use crate::run_workspaces::works_on_run;
+use crate::runs::find_run;
 use crate::server::SharedServer;
 use crate::skill_improvements::save_approved_improvement;
 use crate::stored_state::StoredState;
@@ -87,8 +89,10 @@ fn visible_approvals(
     let mut approvals: Vec<ApprovalRequest> = Vec::new();
     for approval in state.approvals.values() {
         let is_asked_by_caller = approval.requested_by == caller.device_id;
-        let is_open_to_person =
-            caller.is_client() && !asks_about_finished_run(state, approval);
+        let caller_id = &caller.device_id;
+        let is_open_to_person = caller.is_client()
+            && require_approval_access(state, caller_id, approval).is_ok()
+            && !asks_about_finished_run(state, approval);
         if is_open_to_person || is_asked_by_caller {
             approvals.push(approval.clone());
         }
@@ -103,7 +107,7 @@ pub fn require_step_holder(
     run_id: RunId,
 ) -> Result<(), ServerError> {
     let record = find_run(state, run_id)?;
-    if !holds_step(&record.run, runner_id) {
+    if !works_on_run(state, record, runner_id) {
         return Err(ServerError::Forbidden(
             "the runner holds no step of this run",
         ));
@@ -170,6 +174,7 @@ fn record_decision(
         .approvals
         .get(&approval_id)
         .ok_or(ServerError::NotFound("the approval"))?;
+    require_approval_access(state, decider_id, stored_approval)?;
     if asks_about_finished_run(state, stored_approval) {
         return Err(RunProblem::RunAlreadyFinished.into());
     }

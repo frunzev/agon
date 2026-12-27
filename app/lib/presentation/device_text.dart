@@ -31,7 +31,10 @@ String describeDevicePresence({
   if (device.id == thisDeviceId || isSeenNow) {
     return onlineDeviceText;
   }
+  return describeUnreachableDevice(device, now);
+}
 
+String describeUnreachableDevice(Device device, DateTime now) {
   final String timeSinceSeen = describeTimeSince(device.lastSeen, now);
   return 'Seen ${timeSinceSeen.toLowerCase()}';
 }

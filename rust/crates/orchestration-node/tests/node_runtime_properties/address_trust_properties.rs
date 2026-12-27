@@ -6,11 +6,12 @@ use serde_json::json;
 use crate::node_runtime_properties::fake_runner::RunnerAnswer;
 use crate::node_runtime_properties::forged_workspace::{
     TAMPERINGS, UNTRUSTED_ADDRESS_END, list_device_views,
-    prepare_forged_workspace, publish_own_fake_runner, read_verified_flag,
+    prepare_forged_workspace, publish_fake_runner, read_verified_flag,
     start_running_run,
 };
 use crate::node_runtime_properties::forging_server::Forgery;
 use crate::node_runtime_properties::peer_publishing::wait_for_announcement;
+use crate::node_runtime_properties::separate_runner::join_separate_runner;
 use crate::node_runtime_properties::watch_desk::{
     read_watch_problem, watch_run,
 };
@@ -87,18 +88,24 @@ proptest! {
         tampering in tampering_strategy(),
     ) {
         let workspace = prepare_forged_workspace().map_err(fail)?;
+        let runner = join_separate_runner(
+            &workspace.server.address,
+            &workspace.device,
+            &workspace.workspace_id,
+        )
+        .map_err(fail)?;
         let answer = RunnerAnswer::Reply(RunnerMessage::Accepted);
         let fake_runner =
-            publish_own_fake_runner(&workspace, answer).map_err(fail)?;
-        let run_id = start_running_run(&workspace).map_err(fail)?;
-        workspace.server.forge(&workspace.device_id, tampering);
+            publish_fake_runner(&workspace, &runner.identity, answer)
+                .map_err(fail)?;
+        let run_id =
+            start_running_run(&workspace, &runner.server).map_err(fail)?;
+        let runner_id = runner.identity.device_id().0;
+        workspace.server.forge(&runner_id, tampering);
 
         let view = watch_run(&workspace.device, &run_id).map_err(fail)?;
 
-        let expected = format!(
-            "device {} {UNTRUSTED_ADDRESS_END}",
-            workspace.device_id
-        );
+        let expected = format!("device {runner_id} {UNTRUSTED_ADDRESS_END}");
         prop_assert_eq!(read_watch_problem(&view), expected);
         prop_assert!(fake_runner.received().is_empty());
     }

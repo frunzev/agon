@@ -7,9 +7,10 @@ import 'package:agent_orchestration/icons/icon_shape.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/design_folder.dart';
 import 'support/random_icon_paths.dart';
 
-const String _designSpritePath = '../docs/design/next/icons.js';
+const String _designSpritePath = '$designFolder/next/icons.js';
 const String _symbolPrefix = 'icon-';
 const double _boundsTolerance = 1e-3;
 final RegExp _symbolPattern = RegExp(
@@ -108,7 +109,7 @@ void main() {
       expect(shapes, designSymbols[symbolName], reason: symbolName);
     }
     expect(kindSymbols, designSymbols.keys.toSet());
-  });
+  }, skip: readDesignFolderSkipReason());
 
   test('test_app_icon_kind_constructor_property_every_shape_draws_inside_'
       'the_view_box', () {

@@ -78,7 +78,8 @@ fn escape_hidden_character(character: char) -> String {
     format!("\\U{code_point:08X}")
 }
 
-fn is_hidden_character(character: char) -> bool {
+#[must_use]
+pub fn is_hidden_character(character: char) -> bool {
     let is_invisible = INVISIBLE_CHARACTER_RANGES
         .iter()
         .any(|range| range.contains(&character));

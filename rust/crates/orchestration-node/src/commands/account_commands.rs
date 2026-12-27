@@ -1,32 +1,26 @@
-use std::collections::BTreeSet;
-
-use chrono::{DateTime, Utc};
+use chrono::Utc;
 use orchestration_api::accounts::{AccountView, CreateAccountRequest};
-use orchestration_api::server_group::ServerGroupView;
 use orchestration_api::updates::ChangeTopic;
 use orchestration_core::device::{Device, DeviceRole};
-use orchestration_core::identifiers::{DeviceId, WorkspaceId, generate_uuid};
+use orchestration_core::device_grant::GrantedDevice;
+use orchestration_core::identifiers::{WorkspaceId, generate_uuid};
 use orchestration_core::naming::validate_name;
 use orchestration_core::workspace::Workspace;
+use orchestration_security::device_grants::sign_device_grant;
+use orchestration_security::trust_record::TrustRecord;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use super::account_status::{
+    check_server, describe_status, refresh_group_and_backup,
+};
 use super::device_forgetting::forget_this_device;
 use super::device_registration::register_this_device;
-#[cfg(feature = "app-server")]
-use crate::app_server_hosting::follow_backup_choice;
 use crate::command_reply::encode_reply;
-use crate::content_sealing::seal_new_workspace_key;
-use crate::device_files::{DeviceFiles, PendingJoin, PendingJoinView};
-use crate::hosting_problem::HostingProblemKind;
-use crate::node::{DeviceSession, Node};
+use crate::content_sealing::hand_over_new_key;
+use crate::node::Node;
 use crate::node_error::NodeError;
-use crate::peer_side::{AnnouncementState, PeerSide};
-use crate::runner_settings::RunnerSettings;
 use crate::server_address::ServerAddress;
-use crate::views::{
-    AppServersView, describe_app_servers, describe_fresh_app_servers,
-};
 
 const GROUP_CHANGE_TOPICS: [ChangeTopic; 2] =
     [ChangeTopic::ServerGroup, ChangeTopic::Devices];
@@ -63,13 +57,6 @@ pub(super) struct AccountSummary {
     pub(super) workspaces: Vec<Workspace>,
 }
 
-#[derive(Debug, Serialize)]
-struct ServerHealthView {
-    reachable: bool,
-    checked_at: DateTime<Utc>,
-    problem: Option<String>,
-}
-
 #[derive(Debug)]
 pub(super) struct AccountSetup {
     pub(super) server_address: String,
@@ -77,24 +64,6 @@ pub(super) struct AccountSetup {
     pub(super) device_name: String,
     pub(super) role: DeviceRole,
     pub(super) workspace_name: String,
-}
-
-#[derive(Debug, Serialize)]
-struct StatusView {
-    server_address: Option<String>,
-    server_reachable: bool,
-    hosted_server_address: Option<String>,
-    hosting_problem: Option<String>,
-    hosting_problem_kind: Option<HostingProblemKind>,
-    device_id: Option<DeviceId>,
-    account: Option<AccountSummary>,
-    pending_join: Option<PendingJoinView>,
-    peer: Option<AnnouncementState>,
-    rendezvous_problem: Option<String>,
-    runner_settings: Option<RunnerSettings>,
-    runner_problem: Option<String>,
-    app_servers: AppServersView,
-    offline_devices: BTreeSet<DeviceId>,
 }
 
 pub(super) async fn handle_account_command(
@@ -151,88 +120,6 @@ pub(super) fn summarize_account(account: &AccountView) -> AccountSummary {
     }
 }
 
-async fn check_server(node: &Node) -> ServerHealthView {
-    let health = match node.app_server() {
-        Ok(server) => server.check_health().await,
-        Err(error) => Err(error),
-    };
-    ServerHealthView {
-        reachable: health.is_ok(),
-        checked_at: Utc::now(),
-        problem: health.err().map(|error| error.to_string()),
-    }
-}
-
-async fn refresh_group_and_backup(
-    node: &Node,
-    session: &DeviceSession,
-) -> Result<ServerGroupView, NodeError> {
-    let fresh_view = node.refresh_server_group(session).await?;
-    #[cfg(feature = "app-server")]
-    follow_backup_choice(node, session, &fresh_view).await;
-    Ok(fresh_view)
-}
-
-async fn describe_status(node: &Node) -> Result<StatusView, NodeError> {
-    let identity = node.find_identity()?;
-    let health = check_server(node).await;
-    let mut account =
-        node.load_record_reporting_damage(DeviceFiles::load_account)?;
-
-    let can_refresh_account = account.is_some() && health.reachable;
-    let mut fresh_group_view = None;
-    if can_refresh_account {
-        let session = node.open_session()?;
-        let fresh_account = node.refresh_saved_account(&session).await?;
-        account = Some(fresh_account);
-        fresh_group_view =
-            Some(refresh_group_and_backup(node, &session).await?);
-    }
-    let own_device = account.as_ref().map(|known| &known.device);
-    let app_servers = if let Some(fresh_view) = &fresh_group_view {
-        describe_fresh_app_servers(fresh_view, own_device)
-    } else {
-        let stored_group =
-            node.load_record_reporting_damage(DeviceFiles::load_server_group)?;
-        describe_app_servers(stored_group.as_ref(), own_device)
-    };
-
-    let offline_devices = fresh_group_view
-        .map(|view| view.offline_devices)
-        .unwrap_or_default();
-
-    let server_address = node
-        .app_server()
-        .ok()
-        .map(|server| server.address().to_string());
-    let pending_join =
-        node.load_record_reporting_damage(DeviceFiles::load_pending_join)?;
-    #[cfg(feature = "app-server")]
-    let hosted_address = node.hosted_server_address();
-    #[cfg(not(feature = "app-server"))]
-    let hosted_address: Option<ServerAddress> = None;
-    let hosting_problem = node.hosting_problem();
-    let hosting_problem_kind =
-        hosting_problem.as_ref().map(|problem| problem.kind);
-    Ok(StatusView {
-        server_address,
-        server_reachable: health.reachable,
-        hosted_server_address: hosted_address
-            .map(|address| address.to_string()),
-        hosting_problem: hosting_problem.map(|problem| problem.explanation),
-        hosting_problem_kind,
-        device_id: identity.map(|identity| identity.device_id()),
-        account: account.as_ref().map(summarize_account),
-        pending_join: pending_join.as_ref().map(PendingJoin::view),
-        peer: node.peer_side().ok().map(PeerSide::announcement),
-        rendezvous_problem: node.published_codes().problem(),
-        runner_settings: node.runner_state().settings_in_effect(),
-        runner_problem: node.runner_state().problem(),
-        app_servers,
-        offline_devices,
-    })
-}
-
 pub(super) fn ensure_new_account(
     node: &Node,
     device_name: &str,
@@ -255,26 +142,33 @@ pub(super) async fn create_account(
             field: "setup code",
         });
     }
+    if setup.role == DeviceRole::Runner {
+        return Err(NodeError::AccountNeedsClient);
+    }
     ensure_new_account(node, &setup.device_name, &setup.workspace_name)?;
     let server_address = ServerAddress::parse(&setup.server_address)?;
     let server = node.connect_to_server(&server_address)?;
 
     let identity = node.prepare_pairing_identity()?;
+    let device =
+        register_this_device(node, &identity, setup.device_name, setup.role);
+    let workspace_id = WorkspaceId(generate_uuid());
+    let sealed_workspace_key = hand_over_new_key(&identity, workspace_id)?;
     let request = CreateAccountRequest {
-        device: register_this_device(
-            node,
+        grant: sign_device_grant(
             &identity,
-            setup.device_name,
-            setup.role,
+            &GrantedDevice::from(&device),
+            Utc::now(),
         ),
-        workspace_id: WorkspaceId(generate_uuid()),
+        device,
         workspace_name: setup.workspace_name,
-        sealed_workspace_key: seal_new_workspace_key(&identity)?,
+        sealed_workspace_key,
         setup_code: setup.setup_code,
     };
 
-    let account = server.signed(&identity).create_account(&request).await?;
-    node.save_known_account(&account).await?;
+    let answered = server.signed(&identity).create_account(&request).await?;
+    let record = TrustRecord::begin_with(&answered.device)?;
+    let account = node.begin_account(&identity, &record, answered).await?;
     node.remember_app_server(&server)?;
     node.device_files().remove_pending_join()?;
     Ok(summarize_account(&account))

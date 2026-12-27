@@ -3,8 +3,11 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
+import 'package:agent_orchestration/bridge/commands/node_command.dart';
 
 import '../../bridge/support/host_node_files.dart';
+import '../../bridge/support/own_computer_node.dart';
+import 'fake_agent_surroundings.dart';
 
 const String _successKey = 'ok';
 const String _failureKey = 'error';
@@ -30,12 +33,13 @@ final class RunnerNodeProcess {
 
   static Future<RunnerNodeProcess> start({
     required JsonObject configuration,
-    required Map<String, String> environment,
+    required FakeAgentSurroundings surroundings,
   }) async {
     final Process process = await Process.start(
       nodeHostProgramPath(),
       const <String>[],
-      environment: environment,
+      environment: surroundings.environment,
+      includeParentEnvironment: false,
     );
     unawaited(process.stderr.drain<void>());
     final Stream<String> replyLines = process.stdout
@@ -46,7 +50,7 @@ final class RunnerNodeProcess {
       replies: StreamIterator<String>(replyLines),
     );
 
-    await node.run(configuration);
+    await node.run(keepOnThisComputer(configuration));
     return node;
   }
 
@@ -56,6 +60,10 @@ final class RunnerNodeProcess {
       throw RunnerNodeFailure('${reply[_failureKey]}');
     }
     return reply[_successKey];
+  }
+
+  Future<Reply> execute<Reply>(NodeCommand<Reply> command) async {
+    return command.decodeReply(await run(encodeNodeCommand(command)));
   }
 
   Future<String?> readProblem(JsonObject command) async {

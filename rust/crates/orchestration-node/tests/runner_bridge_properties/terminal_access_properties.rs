@@ -1,4 +1,6 @@
-use orchestration_core::device::DeviceRole;
+use std::collections::BTreeSet;
+
+use orchestration_core::device::{Device, DeviceRole};
 use orchestration_node::node_error::NodeError;
 use orchestration_node::runner_bridge::{
     check_terminal_client, check_terminal_peer,
@@ -9,6 +11,9 @@ use orchestration_node::terminals::{
 use proptest::prelude::*;
 
 use crate::local_network_properties::link_message_samples as link_samples;
+use crate::runner_bridge_properties::placed_devices::{
+    build_client_in, put_into, workspace_numbers,
+};
 use crate::support::file_reader_samples::{
     READER_KEY, ReaderShape, build_device, reader_shape,
 };
@@ -16,6 +21,17 @@ use crate::support::test_device::fail;
 
 const RUNNER_SEED: u8 = 201;
 const STRANGER_KEY: [u8; 32] = [43; 32];
+
+fn build_terminal_pair(
+    runner_numbers: &BTreeSet<u128>,
+    client_numbers: &BTreeSet<u128>,
+    client_seed: u8,
+) -> Result<[Device; 2], TestCaseError> {
+    let client = build_client_in(client_numbers, client_seed)?;
+    let runner =
+        build_device(runner_shape(false), RUNNER_SEED).map_err(fail)?;
+    Ok([put_into(runner, runner_numbers), client])
+}
 
 fn runner_shape(revoked: bool) -> ReaderShape {
     ReaderShape {
@@ -72,6 +88,42 @@ proptest! {
         let is_refused =
             matches!(verdict, Err(NodeError::UntrustedTerminalClient));
         prop_assert!(is_refused);
+    }
+
+    #[test]
+    fn test_check_terminal_peer_property_needs_every_workspace_of_the_runner(
+        runner_numbers in workspace_numbers(),
+        client_numbers in workspace_numbers(),
+        seed in 1_u8..200,
+    ) {
+        let devices =
+            build_terminal_pair(&runner_numbers, &client_numbers, seed)?;
+        let [runner, _client] = &devices;
+
+        let verdict = check_terminal_peer(&devices, &runner.id, &READER_KEY);
+
+        let shares_all = runner_numbers.is_subset(&client_numbers);
+        let may_open = !runner_numbers.is_empty() && shares_all;
+        prop_assert_eq!(verdict.is_ok(), may_open);
+    }
+
+    #[test]
+    fn test_check_terminal_peer_property_no_workspace_means_no_terminal(
+        client_numbers in workspace_numbers(),
+        seed in 1_u8..200,
+    ) {
+        let no_workspace = BTreeSet::new();
+        let devices =
+            build_terminal_pair(&no_workspace, &client_numbers, seed)?;
+        let [runner, client] = &devices;
+
+        let peer_verdict =
+            check_terminal_peer(&devices, &runner.id, &READER_KEY);
+        let client_verdict =
+            check_terminal_client(&devices, &runner.id, &client.id);
+
+        prop_assert!(peer_verdict.is_err());
+        prop_assert!(client_verdict.is_err());
     }
 
     #[test]

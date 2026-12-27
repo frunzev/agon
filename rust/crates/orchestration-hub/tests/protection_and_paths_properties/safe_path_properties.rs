@@ -5,6 +5,7 @@ use std::path::PathBuf;
 
 use orchestration_core::device::SandboxKind;
 use orchestration_hub::command_specification::CommandSpecification;
+use orchestration_hub::container_network::ContainerNetwork;
 use orchestration_hub::sandbox::{
     ContainerEngine, ContainerSettings, SandboxError, wrap_in_sandbox,
 };
@@ -78,7 +79,7 @@ fn local_wrapping(
         &container,
         &command,
         &mounts,
-        &[],
+        &ContainerNetwork::Closed,
     )
 }
 

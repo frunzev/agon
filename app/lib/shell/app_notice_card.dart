@@ -38,7 +38,7 @@ class AppNoticeCard extends StatelessWidget {
           children: <Widget>[
             AppIcon(notice.icon, color: notice.tone.accentIn(colors)),
             Expanded(child: _buildText(context)),
-            AppIconButton.quiet(
+            AppIconButton.wideQuiet(
               label: closeNoticeLabel,
               icon: AppIconKind.close,
               onPressed: onClosed,

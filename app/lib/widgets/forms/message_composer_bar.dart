@@ -10,6 +10,7 @@ class MessageComposerBar extends StatefulWidget {
     required this.sendButton,
     this.contextRow,
     this.addButton,
+    this.microphoneButton,
     this.notes = const <Widget>[],
     this.problemNote,
     this.settings = const <Widget>[],
@@ -20,6 +21,7 @@ class MessageComposerBar extends StatefulWidget {
   final Widget sendButton;
   final Widget? contextRow;
   final Widget? addButton;
+  final Widget? microphoneButton;
   final List<Widget> notes;
   final Widget? problemNote;
   final List<Widget> settings;
@@ -61,16 +63,22 @@ class _MessageComposerBarState extends State<MessageComposerBar> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: AppSpacing.space1,
             children: <Widget>[
-              ?contextRow,
+              if (contextRow != null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.space1,
+                    AppSpacing.space1,
+                    AppSpacing.space1,
+                    0,
+                  ),
+                  child: contextRow,
+                ),
               Focus(
                 canRequestFocus: false,
                 skipTraversal: true,
                 onFocusChange: _showWriting,
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.space2,
-                    vertical: AppSpacing.space1,
-                  ),
+                  padding: const EdgeInsets.all(AppSpacing.space2),
                   child: widget.messageField,
                 ),
               ),
@@ -78,6 +86,7 @@ class _MessageComposerBarState extends State<MessageComposerBar> {
               ?widget.problemNote,
               Row(
                 crossAxisAlignment: CrossAxisAlignment.end,
+                spacing: AppSpacing.space1,
                 children: <Widget>[
                   ?widget.addButton,
                   Expanded(
@@ -86,7 +95,7 @@ class _MessageComposerBarState extends State<MessageComposerBar> {
                       child: Row(children: widget.settings),
                     ),
                   ),
-                  const SizedBox(width: AppSpacing.space2),
+                  ?widget.microphoneButton,
                   widget.sendButton,
                 ],
               ),

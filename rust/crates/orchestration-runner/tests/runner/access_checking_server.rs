@@ -105,6 +105,14 @@ impl RunnerServer for AccessCheckingServer {
         self.recording.read_attached_file(run_id, file_id).await
     }
 
+    async fn save_attached_file(
+        &self,
+        run_id: RunId,
+        contents: &[u8],
+    ) -> Result<AttachedFileId, ServerError> {
+        self.recording.save_attached_file(run_id, contents).await
+    }
+
     async fn is_run_stopped(
         &self,
         run_id: RunId,

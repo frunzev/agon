@@ -1,0 +1,111 @@
+use chrono::TimeDelta;
+use orchestration_requirements::feature_model::DataTable;
+use orchestration_requirements::scenario_running::StepDefinition;
+use orchestration_requirements::step_pattern::StepCaptures;
+use orchestration_security::pairing::PairingCode;
+use orchestration_server::{Clock, list_known_callers};
+use serde_json::Value;
+
+use crate::communication_world::CommunicationWorld;
+use crate::fleet_text::{describe, read_text};
+use crate::runners_steps::captured;
+
+const JOINING_ROLE: &str = "runner";
+
+fn is_code_open(
+    world: &mut CommunicationWorld,
+    session: &Value,
+) -> Result<bool, String> {
+    let code = read_text(session, "/display_code")?;
+    let code = PairingCode::parse(&code).map_err(describe)?;
+    let now = world.server_clock.now();
+    let state = world.fleet()?.server.read_stored_state()?;
+    Ok(list_known_callers(&state, now).open_codes.contains(&code))
+}
+
+fn show_code(world: &mut CommunicationWorld) -> Result<Value, String> {
+    let session = world.fleet()?.start_pairing_session()?;
+    if !is_code_open(world, &session)? {
+        return Err("the new code lets in nobody".to_owned());
+    }
+    world.shown_session = Some(session.clone());
+    Ok(session)
+}
+
+fn join_with_shown_code(
+    world: &mut CommunicationWorld,
+    captures: &StepCaptures,
+    _table: &DataTable,
+) -> Result<(), String> {
+    let machine_name = captured(captures, 0)?;
+    let session = show_code(world)?;
+    let fleet = world.fleet()?;
+    fleet
+        .try_code(&machine_name, JOINING_ROLE, &session)
+        .map(|_joining| ())
+}
+
+fn show_code_earlier(
+    world: &mut CommunicationWorld,
+    captures: &StepCaptures,
+    _table: &DataTable,
+) -> Result<(), String> {
+    show_code(world)?;
+    let minutes = captures.numbers.first().ok_or("no time is given")?;
+    let minutes = i64::try_from(*minutes).map_err(describe)?;
+    world.server_clock.move_forward(TimeDelta::minutes(minutes));
+    Ok(())
+}
+
+fn use_shown_code(
+    world: &mut CommunicationWorld,
+    captures: &StepCaptures,
+    _table: &DataTable,
+) -> Result<(), String> {
+    let machine_name = captured(captures, 0)?;
+    let session = world.shown_session.clone().ok_or("no code was shown")?;
+    let fleet = world.fleet()?;
+    let joined = fleet.try_code(&machine_name, JOINING_ROLE, &session);
+    world.join_attempt = Some(joined);
+    Ok(())
+}
+
+fn check_no_answer(
+    world: &mut CommunicationWorld,
+    captures: &StepCaptures,
+    _table: &DataTable,
+) -> Result<(), String> {
+    let machine_name = captured(captures, 0)?;
+    let attempt = world.join_attempt.as_ref().ok_or("nobody tried")?;
+    if attempt.is_ok() {
+        return Err(format!("{machine_name} got in: {attempt:?}"));
+    }
+    let session = world.shown_session.clone().ok_or("no code was shown")?;
+    if is_code_open(world, &session)? {
+        return Err(format!("the code still answers {machine_name}"));
+    }
+    Ok(())
+}
+
+pub const PAIRING_CODE_STEPS: &[StepDefinition<CommunicationWorld>] = &[
+    StepDefinition {
+        pattern: "{string} asked to join with a pairing code",
+        handler: join_with_shown_code,
+    },
+    StepDefinition {
+        pattern: "{string} showed a pairing code {int} minutes ago",
+        handler: show_code_earlier,
+    },
+    StepDefinition {
+        pattern: "the machine {string} uses the same code",
+        handler: use_shown_code,
+    },
+    StepDefinition {
+        pattern: "{string} uses that code",
+        handler: use_shown_code,
+    },
+    StepDefinition {
+        pattern: "{string} gets no answer",
+        handler: check_no_answer,
+    },
+];

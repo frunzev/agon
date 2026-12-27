@@ -1,4 +1,6 @@
+import 'dart:convert';
 import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
 import 'package:agent_orchestration/bridge/codecs/run_values.dart' as node;
@@ -7,9 +9,11 @@ import 'package:agent_orchestration/data/models/conversation.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/workspace.dart';
+import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
 import 'package:agent_orchestration/data/rules/run_conversation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../bridge/support/random_file_json.dart';
 import '../../bridge/support/random_run_json.dart';
 import '../../support/attached_file_samples.dart';
 import '../../support/random_inputs.dart';
@@ -43,7 +47,7 @@ void main() {
   );
 
   test(
-    'test_node_backed_chat_repository_constructor_property_sends_where_shown',
+    'test_node_backed_chat_repository_constructor_property_sends_to_the_run',
     () async {
       final Random random = seededRandom(76602);
       for (int i = 0; i < propertyIterations; i += 1) {
@@ -58,10 +62,7 @@ void main() {
 
         final JsonObject sent = fixture.node.commands.single;
         expect(sent['command'], 'send_chat_message');
-        expect(
-          sent['workspace_id'],
-          fixture.workspaces.currentWorkspace().id.value,
-        );
+        expect(sent['workspace_id'], fixture.runWorkspaceId.value);
         expect(sent['run_id'], runId.value);
         expect(fixture.runSource.refreshedRunIds, <RunId>[runId]);
       }
@@ -127,19 +128,52 @@ void main() {
         id: buildAttachedFileId(i),
         name: randomText(random),
       );
-      fixture.node.attachedFile = <String, Object?>{
+      fixture.node.plannedReply = <String, Object?>{
         'id': kept.id,
         'name': kept.name,
       };
 
-      final AttachedFile attached = await fixture.chat.attachFile(path);
+      final AttachedFile attached = await fixture.chat.attachFile(
+        _pickStoredRunId(random, fixture),
+        path,
+      );
 
       expect(attached, kept);
       expect(attached.hashCode, kept.hashCode);
       expect(fixture.node.commands.single, <String, Object?>{
         'command': 'attach_file',
-        'workspace_id': fixture.workspaces.currentWorkspace().id.value,
+        'workspace_id': fixture.runWorkspaceId.value,
         'path': path,
+      });
+    }
+  });
+
+  test('test_read_picture_property_gives_only_what_is_a_picture', () async {
+    final Random random = seededRandom(76613);
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final ChatRig fixture = buildChatRig(random);
+      final AttachedFile file = AttachedFile(
+        id: buildAttachedFileId(i),
+        name: randomText(random),
+      );
+      final JsonObject preview = randomFilePreviewJson(random);
+      fixture.node.plannedReply = preview;
+
+      final Future<Uint8List> reading = fixture.chat.readPicture(
+        _pickStoredRunId(random, fixture),
+        file,
+      );
+
+      final Object? content = preview['base64_content'];
+      if (content == null) {
+        await expectLater(reading, throwsA(isA<PeopleFacingRefusal>()));
+      } else {
+        expect(base64Encode(await reading), content);
+      }
+      expect(fixture.node.commands.single, <String, Object?>{
+        'command': 'read_attached_picture',
+        'workspace_id': fixture.runWorkspaceId.value,
+        'file_id': file.id,
       });
     }
   });

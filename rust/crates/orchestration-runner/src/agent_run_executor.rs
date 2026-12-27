@@ -9,13 +9,15 @@ use orchestration_hub::workspace_mounts::WorkspaceMounts;
 use crate::agent_sandbox::AgentSandbox;
 use crate::assigned_step::run_assigned_step;
 use crate::branch_pusher::BranchPusher;
+use crate::checkout_settling::settle_new_checkouts;
+use crate::container_gate::limit_container_network;
 use crate::protected_mounts::hide_protected_files;
 use crate::repository_access::RepositoryAccess;
 use crate::run_context::RunContext;
 use crate::run_error::RunError;
 use crate::run_events::post_run_events;
 use crate::run_executor::{RunExecutor, RunOutcome};
-use crate::run_guard::{HiddenFolders, start_run_guard};
+use crate::run_guard::{HiddenFolders, is_guarded, start_run_guard};
 use crate::run_reports::report_step_failure;
 use crate::run_workspace::{RunWorkspace, prepare_run_workspace};
 use crate::runner_configuration::{
@@ -25,6 +27,7 @@ use crate::runner_configuration::{
 use crate::runner_server::RunnerServer;
 use crate::sandbox_choice::{choose_sandbox, open_sandbox_for_step};
 use crate::step_plan::{StepPlan, plan_assigned_step};
+use crate::subscription_sandbox::{enter_subscription, find_wanted_place};
 use crate::task_files::TaskFiles;
 use crate::time_limit::start_time_limit;
 use crate::unfinished_work_saving::apply_unfinished_work;
@@ -79,11 +82,16 @@ impl<S: RunnerServer, P: BranchPusher> AgentRunExecutor<S, P> {
         &self,
         assignment: &RunAssignment,
     ) -> Result<PreparedRun<S, P>, RunError> {
-        let wanted_place = assignment.task.agent_place;
+        let step = plan_assigned_step(assignment)?;
+        let wanted_place =
+            find_wanted_place(assignment.task.agent_place, &step.choice);
         let offered_sandbox = choose_sandbox(&self.sandboxes, wanted_place)
             .ok_or(RunError::PlaceNotOffered)?;
-        let step = plan_assigned_step(assignment)?;
-        let sandbox = open_sandbox_for_step(offered_sandbox, &step.limits);
+        let sandbox = enter_subscription(
+            open_sandbox_for_step(offered_sandbox, &step.limits),
+            &step.choice,
+            &self.hidden_folders.runner_data,
+        )?;
         let repository_access = RepositoryAccess::of_assignment(assignment);
         if let Some(project) = &assignment.project {
             for repository in &project.repositories {
@@ -92,7 +100,15 @@ impl<S: RunnerServer, P: BranchPusher> AgentRunExecutor<S, P> {
                     .await?;
             }
         }
-        let guard = start_run_guard(&sandbox, &self.hidden_folders).await?;
+        let guard = start_run_guard(
+            &sandbox,
+            &self.hidden_folders,
+            &assignment.protected_files,
+        )
+        .await?;
+        let runner_data = &self.hidden_folders.runner_data;
+        let (sandbox, container_gate) =
+            limit_container_network(sandbox, runner_data).await?;
         let clone_locks = Arc::clone(&self.clone_locks);
         let prepared_workspace = prepare_run_workspace(
             assignment,
@@ -130,6 +146,7 @@ impl<S: RunnerServer, P: BranchPusher> AgentRunExecutor<S, P> {
             sandbox,
             time_limit: start_time_limit(&step.limits),
             guard,
+            _container_gate: container_gate,
             workspace,
             task_files: Arc::new(task_files),
             protected_files: assignment.protected_files.clone(),
@@ -152,6 +169,10 @@ impl<S: RunnerServer, P: BranchPusher> AgentRunExecutor<S, P> {
             &assignment.protected_files,
         )
         .await?;
+        let hides_files = !assignment.protected_files.patterns.is_empty();
+        if is_guarded(sandbox) && hides_files {
+            settle_new_checkouts(&workspace.checkouts).await?;
+        }
         apply_unfinished_work(
             &workspace.checkouts,
             &assignment.unfinished_work,

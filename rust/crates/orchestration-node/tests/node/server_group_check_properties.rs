@@ -1,18 +1,13 @@
 use orchestration_core::identifiers::DeviceId;
 use orchestration_core::peer_address::ENDPOINT_PUBLIC_KEY_LENGTH;
 use orchestration_core::server_group::ServerGroup;
-use orchestration_node::node::Node;
-use orchestration_node::node_configuration::MachineIdentityChoice;
-use orchestration_node::node_configuration::{
-    DEFAULT_APP_SERVER_PORT, DEFAULT_TAKEOVER_SECONDS, IdentityStoreChoice,
-    NodeConfiguration, PeerRelayChoice,
-};
 use orchestration_node::node_error::NodeError;
 use orchestration_node::server_group_check::check_server_group;
 use proptest::collection::vec;
 use proptest::prelude::*;
 use tempfile::TempDir;
 
+use crate::node_access_properties::access_node::open_node;
 use crate::support::group_strategies::group_strategy;
 use crate::support::test_device::fail;
 
@@ -26,21 +21,6 @@ fn has_malformed_group_problem(outcome: &Result<(), NodeError>) -> bool {
 fn drop_term(mut group: ServerGroup) -> ServerGroup {
     group.term = None;
     group
-}
-
-fn open_node(data_directory: &TempDir) -> Result<Node, NodeError> {
-    let configuration = NodeConfiguration {
-        data_directory: data_directory.path().to_path_buf(),
-        identity_store: IdentityStoreChoice::File,
-        runner: None,
-        peer_relay: PeerRelayChoice::Disabled,
-        app_server_port: DEFAULT_APP_SERVER_PORT,
-        server_takeover_seconds: DEFAULT_TAKEOVER_SECONDS,
-        machine_identity: MachineIdentityChoice::Named(
-            data_directory.path().display().to_string(),
-        ),
-    };
-    Node::open_on_hardware(&configuration, None)
 }
 
 fn offered_group_strategy() -> impl Strategy<Value = ServerGroup> {

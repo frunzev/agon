@@ -4,6 +4,7 @@ import 'gherkin/requirement_files.dart';
 import 'gherkin/scenario_running.dart';
 import 'gherkin/tag_selection.dart';
 import 'workflow_change_ui_steps.dart';
+import 'workflow_map_ui_steps.dart';
 import 'workflow_run_ui_steps.dart';
 import 'workflows_ui_world.dart';
 
@@ -21,6 +22,7 @@ Scenario findWorkflowsUiScenario(String scenarioName) {
 
 List<WorkflowsUiStep> listWorkflowsUiSteps() {
   return const <WorkflowsUiStep>[
+    ...workflowMapSteps,
     WorkflowsUiStep(
       pattern: 'the model of {string} changed from {string} to {string}',
       handler: changeModel,

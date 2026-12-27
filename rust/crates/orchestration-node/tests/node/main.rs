@@ -9,6 +9,7 @@ mod app_server_view_properties;
 mod approval_flow_tests;
 mod approval_setting_command_tests;
 mod attached_file_command_properties;
+mod attached_file_copying_properties;
 mod branching_flow_tests;
 mod catalog_change_flow_tests;
 mod catalog_command_tests;
@@ -16,7 +17,6 @@ mod checked_link_properties;
 mod command_parsing_properties;
 mod content_sealing_properties;
 mod credential_passing_properties;
-mod cross_network_join_tests;
 mod deletion_command_tests;
 mod device_record_properties;
 mod encrypted_store_properties;
@@ -25,6 +25,8 @@ mod fake_engine_tests;
 mod file_reader_properties;
 mod file_source_order_properties;
 mod follow_up_flow_tests;
+mod foreign_runner_properties;
+mod foreign_workspace_properties;
 mod forget_device_tests;
 mod host_detection_properties;
 mod hosted_server_late_request_tests;
@@ -41,6 +43,7 @@ mod local_folder_creation_tests;
 mod local_folder_flow_tests;
 mod local_network_join_tests;
 mod login_token_properties;
+mod older_server_properties;
 mod other_agent_login_tests;
 mod own_copy_file_tests;
 mod pairing_ending_tests;
@@ -50,17 +53,16 @@ mod peer_address_text_properties;
 mod peer_link_hosting_tests;
 mod peer_link_runner_tests;
 mod peer_secret_properties;
-mod pending_join_properties;
 mod preferred_runner_file_tests;
 mod protected_files_command_tests;
 mod reader_access_properties;
-mod rendezvous_record_properties;
 mod repository_file_tests;
 mod route_path_properties;
 mod runner_agent_properties;
 mod runner_bridge_tests;
 mod runner_control_tests;
 mod runner_group_refresh_tests;
+mod runner_link_properties;
 mod runner_runtime_tests;
 mod screen_view_tests;
 mod sealed_content_flow_tests;
@@ -74,6 +76,7 @@ mod skill_improvement_flow_tests;
 mod skill_sealing_properties;
 mod skill_workflow_cleanup_tests;
 mod support;
+mod swapped_file_properties;
 mod transient_retry_tests;
 mod view_properties;
 mod workflow_resave_flow_tests;
@@ -88,10 +91,14 @@ mod address_strategies;
 mod agent_login_properties;
 #[path = "../approval_and_forget_properties/mod.rs"]
 mod approval_and_forget_properties;
+#[path = "../approver_pairing_properties/mod.rs"]
+mod approver_pairing_properties;
 #[path = "../command_handler_properties/mod.rs"]
 mod command_handler_properties;
 #[path = "../device_file_properties/mod.rs"]
 mod device_file_properties;
+#[path = "../device_trust_properties/mod.rs"]
+mod device_trust_properties;
 #[path = "../error_kind_properties/mod.rs"]
 mod error_kind_properties;
 #[path = "../folder_sync_properties/mod.rs"]
@@ -122,10 +129,6 @@ mod node_access_properties;
 mod node_leftover_properties;
 #[path = "../node_runtime_properties/mod.rs"]
 mod node_runtime_properties;
-#[path = "../pairing_withdraw_properties/mod.rs"]
-mod pairing_withdraw_properties;
-#[path = "../rendezvous_pairing_properties/mod.rs"]
-mod rendezvous_pairing_properties;
 #[path = "../reply_and_host_properties/mod.rs"]
 mod reply_and_host_properties;
 #[path = "../restart_reachability_properties/mod.rs"]

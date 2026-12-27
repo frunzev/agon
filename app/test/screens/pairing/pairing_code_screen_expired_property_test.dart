@@ -13,12 +13,13 @@ import '../../support/app_harness.dart';
 import '../../support/gallery/gallery_moments.dart';
 import '../../support/gallery/gallery_pairing.dart';
 import '../../support/random_inputs.dart';
+import '../../support/random_windows.dart';
 import 'pairing_code_dependencies.dart';
 
 const String _waitingText = 'Waiting for the new device';
 const String _expiredCodeText = 'This code expired.';
 const String _showNewCodeLabel = 'Show a new code';
-const String _freshFakeCode = '9QX-3MD';
+const String _freshFakeCode = '9QX3M-D4F7K';
 const int _largestMinutesPastExpiry = 600;
 
 Duration _randomTimeAfterExpiry(Random random) {
@@ -58,7 +59,7 @@ PairingRequest? _randomRequest(Random random) {
 }
 
 Future<Size> _pumpExpiredCodeScreen(WidgetTester tester, Random random) async {
-  final Size size = randomPairingWindowSize(random);
+  final Size size = randomPhoneOrDesktopWindowSize(random);
   await _pumpCodeScreen(
     tester,
     size: size,
@@ -112,7 +113,7 @@ void main() {
     final Random random = seededRandom(94702);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final Size size = randomPairingWindowSize(random);
+      final Size size = randomPhoneOrDesktopWindowSize(random);
       final PairingRequest? request = _randomRequest(random);
       await _pumpCodeScreen(
         tester,

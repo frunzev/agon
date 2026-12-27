@@ -10,7 +10,7 @@ import '../../support/random_inputs.dart';
 import '../fakes/support/pairing_inputs.dart';
 import '../repository/support/contract_step_failures.dart';
 
-const String _validCode = '4F7-K2Q';
+const String _validCode = '4F7K2-Q9XMD';
 const List<String?> _validServerAddresses = <String?>[
   null,
   'https://pair.example.org',

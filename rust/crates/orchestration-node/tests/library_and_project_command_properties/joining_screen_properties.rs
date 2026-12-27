@@ -2,13 +2,13 @@ use orchestration_security::pairing::FINGERPRINT_WORD_COUNT;
 use proptest::prelude::*;
 use serde_json::json;
 
-use crate::rendezvous_pairing_properties::approver_desk::{
+use crate::approver_pairing_properties::approver_desk::{
     TRANSCRIPT_CHANGED, changing_rewrites, read_joiner_words, read_request,
 };
-use crate::rendezvous_pairing_properties::desk_cases::{
+use crate::approver_pairing_properties::desk_cases::{
     check_changed_join_is_refused, check_joined_pairings,
 };
-use crate::rendezvous_pairing_properties::meddling_server::JoiningRewrite;
+use crate::approver_pairing_properties::meddling_server::JoiningRewrite;
 use crate::support::pairing_steps::JOINING_NAME;
 use crate::support::test_device::fail;
 

@@ -12,6 +12,7 @@ use zeroize::Zeroizing;
 use crate::fleet::Fleet;
 use crate::fleet_text::{describe, read_success, read_text};
 use crate::watched_runs::{find_device_id, find_listed_device};
+use crate::words_confirmation::confirm_words_of;
 
 pub const PLAIN_FILE: &str = "file";
 pub const HARDWARE_OR_FILE: &str = "hardware_or_file";
@@ -64,7 +65,7 @@ impl ChipMachine {
             "data_directory": data_folder.path(),
             "machine_identity": { "named": data_folder.path() },
             "identity_store": identity_store,
-            "peer_relay": "disabled",
+            "link_network": "this_computer",
             "runner": "off",
         });
         let configuration =
@@ -110,6 +111,7 @@ impl ChipMachine {
         }))?;
         let ask_status = json!({ "command": "join_status" });
         let waiting_status = self.run(&ask_status)?;
+        self.run(&confirm_words_of(&waiting_status))?;
         let approval = fleet.run(&json!({
             "command": "approve_pairing",
             "code": session["code"],

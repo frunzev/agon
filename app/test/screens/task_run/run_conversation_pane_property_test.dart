@@ -1,11 +1,15 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/data/app_dependencies.dart';
+import 'package:agent_orchestration/data/models/approval.dart';
+import 'package:agent_orchestration/data/models/conversation.dart';
+import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/rules/kept_branches.dart';
 import 'package:agent_orchestration/data/rules/task_groups.dart';
+import 'package:agent_orchestration/screens/chat/chat_message_views.dart';
 import 'package:agent_orchestration/screens/task_run/no_place_state.dart';
 import 'package:agent_orchestration/screens/task_run/not_pushed_banner.dart';
 import 'package:agent_orchestration/screens/task_run/run_conversation_pane.dart';
@@ -18,6 +22,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../support/rules/run_changes.dart';
 import '../../requirements/live_task_world.dart';
 import '../../support/app_harness.dart';
+import '../../support/command_stories.dart';
 import '../../support/fakes.dart';
 import '../../support/fresh_app_pumps.dart';
 import '../../support/gallery/gallery_identifiers.dart';
@@ -86,12 +91,26 @@ Future<void> _pumpPane(
   required _PaneScene scene,
   required AppNavigation navigation,
   required List<String> openedPaths,
+  List<ApprovalRequest> approvals = const <ApprovalRequest>[],
+  List<ChatMessage> messages = const <ChatMessage>[],
 }) async {
   final LiveTasks tasks = LiveTasks(buildGalleryDependencies());
   final AppDependencies dependencies = replaceRepositories(
     tasks.install(tasks: <Task>[scene.task], runs: <Run>[scene.run]),
     runnerRepository: StoppingRunnerRepository(scene.runners),
+    chatRepository: FakeChatRepository(
+      conversations: <RunId, Conversation>{
+        scene.run.id: Conversation(
+          messages: messages,
+          linkLostAt: null,
+          agentActivity: AgentActivity.replying,
+        ),
+      },
+      taskRepository: tasks.taskRepository,
+      clock: tasks.base.clock,
+    ),
   );
+  approvals.forEach(tasks.approvals.raiseApproval);
   await pumpInFreshAppAtRandomWidth(
     tester,
     random: random,
@@ -145,6 +164,85 @@ void main() {
           .widget<RunConversationView>(find.byType(RunConversationView))
           .onFileOpened(path);
       expect(openedPaths, <String>[path]);
+    }
+  });
+
+  testWidgets('test_run_conversation_pane_property_only_what_ran_says_so', (
+    WidgetTester tester,
+  ) async {
+    final Random random = seededRandom(88445);
+
+    for (int i = 0; i < widgetPropertyIterations; i += 1) {
+      final ToldRun told = randomToldRun(random);
+      await _pumpPane(
+        tester,
+        random,
+        scene: (
+          task: told.task,
+          run: told.run,
+          runners: const <Runner>[],
+          keptBranches: const <KeptBranch>[],
+        ),
+        navigation: AppNavigation(initialRoute: _tasksRoute),
+        openedPaths: <String>[],
+        approvals: told.approvals,
+        messages: <ChatMessage>[
+          for (final LogLine line in told.run.log)
+            repeatLine(line, ChatAuthor.tool),
+        ],
+      );
+
+      final RunConversationView view = tester.widget<RunConversationView>(
+        find.byType(RunConversationView),
+      );
+      expect(listLogTexts(view.run), told.trueLines);
+      expect(view.conversation.messages, isEmpty);
+    }
+  });
+
+  testWidgets('test_run_conversation_pane_property_a_silent_agent_works', (
+    WidgetTester tester,
+  ) async {
+    final Random random = seededRandom(88446);
+
+    for (int i = 0; i < widgetPropertyIterations; i += 1) {
+      final Task task = buildLiveTask(
+        title: 'Task ${randomText(random)}',
+        status: TaskStatus.running,
+      );
+      final Run run = buildLiveRun(task, StepStatus.running);
+      final LogLine startNotice = LogLine(
+        at: galleryNow,
+        stepName: run.steps.single.name,
+        text: 'Agent started, session ${randomText(random)}',
+        isError: false,
+        toolActivity: null,
+      );
+      final bool hasPersonWritten = i.isEven;
+      await _pumpPane(
+        tester,
+        random,
+        scene: (
+          task: task,
+          run: run.withLog(<LogLine>[startNotice]),
+          runners: const <Runner>[],
+          keptBranches: const <KeptBranch>[],
+        ),
+        navigation: AppNavigation(initialRoute: _tasksRoute),
+        openedPaths: <String>[],
+        messages: <ChatMessage>[
+          if (hasPersonWritten) repeatLine(startNotice, ChatAuthor.you),
+        ],
+      );
+
+      expect(
+        find.byType(WorkingAgentView),
+        hasPersonWritten ? findsOneWidget : findsNothing,
+      );
+      expect(
+        find.text('The agent is starting'),
+        hasPersonWritten ? findsNothing : findsOneWidget,
+      );
     }
   });
 

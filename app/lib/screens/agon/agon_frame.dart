@@ -13,33 +13,30 @@ import 'package:agent_orchestration/widgets/app_icon_button.dart';
 class AgonFrame extends StatelessWidget {
   const AgonFrame.fitted({
     required this.dependencies,
-    required this.placeSelect,
+    required this.headerTools,
     required this.messageBox,
     required this.onItemOpened,
     required this.onIdeaChosen,
     required this.onClosed,
-    required this.chatMaximumHeight,
     super.key,
   }) : _chatFit = FlexFit.loose;
 
   const AgonFrame.filling({
     required this.dependencies,
-    required this.placeSelect,
+    required this.headerTools,
     required this.messageBox,
     required this.onItemOpened,
     required this.onIdeaChosen,
     required this.onClosed,
     super.key,
-  }) : _chatFit = FlexFit.tight,
-       chatMaximumHeight = double.infinity;
+  }) : _chatFit = FlexFit.tight;
 
   final AppDependencies dependencies;
-  final Widget placeSelect;
+  final Widget headerTools;
   final Widget messageBox;
   final AgonItemOpening onItemOpened;
   final ValueChanged<String> onIdeaChosen;
   final VoidCallback onClosed;
-  final double chatMaximumHeight;
   final FlexFit _chatFit;
 
   @override
@@ -51,20 +48,15 @@ class AgonFrame extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         _buildHeader(context),
-        const SizedBox(height: AppSpacing.space2),
+        const SizedBox(height: AppSpacing.space3),
         Flexible(
           fit: _chatFit,
-          child: ConstrainedBox(
-            constraints: BoxConstraints(maxHeight: chatMaximumHeight),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.space2,
-              ),
-              child: AgonChatView(
-                dependencies: dependencies,
-                onItemOpened: onItemOpened,
-                onIdeaChosen: onIdeaChosen,
-              ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.space2),
+            child: AgonChatView(
+              dependencies: dependencies,
+              onItemOpened: onItemOpened,
+              onIdeaChosen: onIdeaChosen,
             ),
           ),
         ),
@@ -76,22 +68,39 @@ class AgonFrame extends StatelessWidget {
 
   Widget _buildHeader(BuildContext context) {
     return Row(
+      spacing: AppSpacing.space1,
       children: <Widget>[
-        AppIcon(AppIconKind.agon, color: context.colors.action),
-        const SizedBox(width: AppSpacing.space2),
-        Expanded(
-          child: Text(productName, style: context.textStyles.displayHeading),
-        ),
-        placeSelect,
-        AppIconButton.quiet(
+        Expanded(child: _buildName(context)),
+        headerTools,
+        AppIconButton.roundQuiet(
           label: 'New chat',
           icon: AppIconKind.edit,
           onPressed: dependencies.agonRepository.leaveChat,
         ),
-        AppIconButton.quiet(
+        AppIconButton.roundQuiet(
           label: 'Close',
           icon: AppIconKind.close,
           onPressed: onClosed,
+        ),
+      ],
+    );
+  }
+
+  Widget _buildName(BuildContext context) {
+    return Row(
+      spacing: AppSpacing.space2,
+      children: <Widget>[
+        SizedBox.square(
+          dimension: AppSizes.icon,
+          child: AppIcon(AppIconKind.agon, color: context.colors.action),
+        ),
+        Expanded(
+          child: Text(
+            productName,
+            style: context.textStyles.displayHeading,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
         ),
       ],
     );

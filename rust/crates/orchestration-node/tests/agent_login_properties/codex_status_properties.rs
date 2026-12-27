@@ -4,7 +4,9 @@ use std::process::Command;
 
 use orchestration_core::runner_agents::AgentLoginState;
 use orchestration_core::workflow::AgentKind;
-use orchestration_node::agent_login::{list_key_variables, read_login_state};
+use orchestration_node::agent_login::{
+    AgentEnvironment, list_key_variables, read_login_state,
+};
 use proptest::test_runner::TestCaseError;
 use tempfile::TempDir;
 
@@ -50,7 +52,8 @@ fn rerun_with_codex(
 #[test]
 fn test_read_login_state_property_a_codex_key_counts_as_logged_in() {
     if is_rerun() {
-        let state = read_login_state(AgentKind::Codex);
+        let environment = AgentEnvironment::new();
+        let state = read_login_state(AgentKind::Codex, &environment);
         assert_eq!(state, AgentLoginState::LoggedIn);
         return;
     }
@@ -67,7 +70,8 @@ fn test_read_login_state_property_a_codex_key_counts_as_logged_in() {
 fn test_read_login_state_property_an_unasked_codex_reads_unknown()
 -> Result<(), String> {
     if is_rerun() {
-        let state = read_login_state(AgentKind::Codex);
+        let environment = AgentEnvironment::new();
+        let state = read_login_state(AgentKind::Codex, &environment);
         assert_eq!(state, AgentLoginState::Unknown);
         return Ok(());
     }

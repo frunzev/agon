@@ -12,6 +12,10 @@ import 'real_stack.dart';
 import 'stack_node_commands.dart';
 import 'stack_site_projects.dart';
 
+const node.TaskDoer claudeCodeDoer = node.OneAgentDoer(
+  node.AgentKind.claudeCode,
+);
+
 typedef StackWithTask = ({RealStack stack, node.Task task});
 
 node.TaskArguments buildAgentTask({
@@ -19,6 +23,7 @@ node.TaskArguments buildAgentTask({
   required ProjectId projectId,
   required String title,
   required String details,
+  required node.TaskDoer doer,
   required node.AgentPlace agentPlace,
 }) {
   return node.TaskArguments(
@@ -26,7 +31,7 @@ node.TaskArguments buildAgentTask({
     projectId: projectId,
     title: title,
     details: details,
-    doer: const node.OneAgentDoer(node.AgentKind.claudeCode),
+    doer: doer,
     runsOn: const node.AnyFreeRunner(),
     agentPlace: agentPlace,
     skills: const <SkillId>[],
@@ -50,6 +55,7 @@ Future<StackWithTask> openStackWithLaterTask(
         projectId: opened.project.id,
         title: title,
         details: details,
+        doer: claudeCodeDoer,
         agentPlace: node.AgentPlace.localProcess,
       ),
       start: node.TaskStart.later,

@@ -2,6 +2,7 @@ use std::sync::Arc;
 
 use crate::agent_run_executor::AgentRunExecutor;
 use crate::branch_pusher::GitBranchPusher;
+use crate::run_network::remove_leftover_networks;
 use crate::runner_configuration::RunnerConfiguration;
 use crate::runner_loop::{RunnerError, run_runner_loop};
 use crate::runner_server::RunnerServer;
@@ -15,5 +16,6 @@ pub async fn run_runner<S: RunnerServer>(
     let executor =
         AgentRunExecutor::new(Arc::clone(&server), pusher, configuration)?;
     let executor = Arc::new(executor);
+    tokio::spawn(remove_leftover_networks(configuration.clone()));
     run_runner_loop(server, executor, configuration, shutdown).await
 }

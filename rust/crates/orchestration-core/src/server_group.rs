@@ -4,11 +4,14 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
 use crate::identifiers::DeviceId;
-use crate::peer_address::{ENDPOINT_PUBLIC_KEY_LENGTH, PeerAddress};
+use crate::peer_address::{
+    DOOR_PUBLIC_KEY_LENGTH, ENDPOINT_PUBLIC_KEY_LENGTH, PeerAddress,
+};
 
 pub type AuditSigners = BTreeMap<DeviceId, Vec<u8>>;
 
 const FIRST_TAKEOVER_POSITION: usize = 1;
+const UNFOUNDED_TERM_NUMBER: u64 = 0;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -23,6 +26,8 @@ pub struct ServerMembership {
     pub server_id: DeviceId,
     pub server_signing_public_key: Vec<u8>,
     pub endpoint_public_key: [u8; ENDPOINT_PUBLIC_KEY_LENGTH],
+    #[serde(default)]
+    pub door_public_key: [u8; DOOR_PUBLIC_KEY_LENGTH],
     pub joined_at: DateTime<Utc>,
     pub signature: Vec<u8>,
 }
@@ -52,6 +57,7 @@ impl ServerMember {
     #[must_use]
     pub fn has_signed_address(&self) -> bool {
         self.address.endpoint_public_key == self.membership.endpoint_public_key
+            && self.address.door_public_key == self.membership.door_public_key
     }
 }
 
@@ -63,6 +69,13 @@ impl ServerTerm {
 }
 
 impl ServerGroup {
+    #[must_use]
+    pub fn term_number(&self) -> u64 {
+        self.term
+            .as_ref()
+            .map_or(UNFOUNDED_TERM_NUMBER, |term| term.number)
+    }
+
     #[must_use]
     pub fn active_server_id(&self) -> Option<&DeviceId> {
         self.term.as_ref().map(|term| &term.server_id)

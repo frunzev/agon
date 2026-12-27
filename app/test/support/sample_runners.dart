@@ -3,10 +3,13 @@ import 'dart:math';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/models/workspace.dart';
-import 'package:agent_orchestration/presentation/runner_text.dart';
 
+import '../bridge/support/random_moments.dart';
 import 'gallery/gallery_runners.dart';
 import 'random_inputs.dart';
+
+const String _serverAddress = 'relay.acme.dev';
+const int _longestRetrySeconds = 120;
 
 Runner randomRunner(Random random) {
   final Runner base = pickOne(random, galleryRunners);
@@ -35,24 +38,41 @@ List<Runner> randomRunners(Random random) {
   ];
 }
 
-typedef RunnerInReach = ({Runner runner, RunnerReach reach});
+AppServerStatus randomServerStatusFor(Random random, List<Runner> runners) {
+  return AppServerStatus(
+    address: _serverAddress,
+    state: pickOne(random, AppServerState.values),
+    lastConnectedAt: randomOptionalMoment(random),
+    retryInterval: Duration(seconds: 1 + random.nextInt(_longestRetrySeconds)),
+    answeringDevices: <DeviceId>{
+      for (final Runner runner in runners)
+        if (random.nextBool()) runner.deviceId,
+    },
+  );
+}
 
-Iterable<RunnerInReach> generateRunnersInReach(Random random) sync* {
+Iterable<Runner> generateRunners(Random random) sync* {
   for (int i = 0; i < propertyIterations; i += 1) {
-    final Runner runner = randomRunner(random);
-    final RunnerReach reach = pickOne(random, RunnerReach.values);
-    yield (runner: runner, reach: reach);
+    yield randomRunner(random);
   }
 }
 
-typedef RunnerUnderServer = ({Runner runner, AppServerState serverState});
+Runner buildOnlineRunner(Runner runner) => _withPresence(runner, true);
 
-Iterable<RunnerUnderServer> generateRunnersUnderServers(Random random) sync* {
-  for (int i = 0; i < propertyIterations; i += 1) {
-    final Runner runner = randomRunner(random);
-    final AppServerState serverState = pickOne(random, AppServerState.values);
-    yield (runner: runner, serverState: serverState);
-  }
+Runner buildOfflineRunner(Runner runner) => _withPresence(runner, false);
+
+Runner _withPresence(Runner runner, bool isOnline) {
+  return Runner(
+    deviceId: runner.deviceId,
+    labels: runner.labels,
+    slotsTotal: runner.slotsTotal,
+    slotsBusy: runner.slotsBusy,
+    link: runner.link,
+    online: isOnline,
+    acceptingNewRuns: runner.acceptingNewRuns,
+    offers: runner.offers,
+    allowedHosts: runner.allowedHosts,
+  );
 }
 
 Runner buildOnlineRunnerOn(DeviceId deviceId) {

@@ -36,11 +36,7 @@ class UnsentMessageNote extends StatelessWidget {
       child: Row(
         spacing: AppSpacing.space2,
         children: <Widget>[
-          AppIcon(
-            AppIconKind.alert,
-            size: AppIconSize.small,
-            color: colors.danger,
-          ),
+          AppIcon(AppIconKind.alert, color: colors.danger),
           Expanded(
             child: Semantics(
               liveRegion: true,

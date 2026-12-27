@@ -1,12 +1,16 @@
 import 'package:flutter_test/flutter_test.dart';
 
+import 'main_agent_ui_world.dart';
+
 typedef PairedRunner = ({String name, bool isOnline});
 typedef RunningTask = ({String title, String runnerName});
 
-final class RunnersUiWorld {
+final class RunnersUiWorld implements PageUiWorld {
   RunnersUiWorld({required this.tester});
 
   final WidgetTester tester;
+  @override
+  late final MainAgentUiWorld app = MainAgentUiWorld(tester: tester);
   List<PairedRunner> _pairedRunners = const <PairedRunner>[];
   List<RunningTask> _runningTasks = const <RunningTask>[];
 

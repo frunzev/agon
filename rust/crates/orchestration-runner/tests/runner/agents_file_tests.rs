@@ -8,7 +8,10 @@ use orchestration_runner::agents_file::{
 use proptest::prelude::*;
 
 use crate::support::{TestResult, to_case_error};
+use crate::swapped_links::SwappedLink;
 
+const SWAP_CASES: u32 = 4;
+const WRITES_WHILE_SWAPPED: usize = 100;
 const LOCKED_FILE_MODES: [u32; 2] = [0o000, 0o444];
 const READABLE_MODE: u32 = 0o644;
 const RULES: &str = "# Rules\n\n- Never push to main.\n  Ask first.\n";
@@ -138,5 +141,35 @@ proptest! {
         prop_assert!(is_refused, "{written:?}");
         fs::set_permissions(&path, Permissions::from_mode(READABLE_MODE))?;
         prop_assert_eq!(fs::read_to_string(&path)?, project);
+    }
+}
+
+proptest! {
+    #![proptest_config(ProptestConfig::with_cases(SWAP_CASES))]
+
+    #[test]
+    fn test_write_agents_file_property_a_swapped_in_link_is_never_followed(
+        private_text in "[0-9]{12}",
+        rules in any_rules(),
+    ) {
+        let worktree = tempfile::tempdir().map_err(to_case_error)?;
+        let outside = tempfile::tempdir().map_err(to_case_error)?;
+        let outside_file = outside.path().join("private.txt");
+        fs::write(&outside_file, &private_text)?;
+        let place = worktree.path().join(AGENTS_FILE_NAME);
+        let swapped = SwappedLink::start(&place, "# Project\n", &outside_file);
+
+        let mut has_copied_private_text = false;
+        for _ in 0..WRITES_WHILE_SWAPPED {
+            let _is_refused_when_swapped =
+                write_agents_file(worktree.path(), &rules);
+            let shown = fs::read_to_string(&place).unwrap_or_default();
+            has_copied_private_text |=
+                shown.contains(&private_text) && shown.contains(&rules);
+        }
+
+        swapped.stop()?;
+        prop_assert!(!has_copied_private_text);
+        prop_assert_eq!(fs::read_to_string(&outside_file)?, private_text);
     }
 }

@@ -154,9 +154,8 @@ pub fn start_open_item(
     world: &mut MainAgentWorld,
     request: &str,
 ) -> Result<(), String> {
+    let message = world.add_open_page(request)?;
     let open_page = world.open_page.clone().ok_or("no page is open")?;
-    let message =
-        format!("{request}\n\n[Agon app] The user has this open: {open_page}");
     let task_id = &open_page["item"]["id"];
     let start = json!({ "command": "start_task", "task_id": task_id });
     world.watch_commands(&message, &[start])?;

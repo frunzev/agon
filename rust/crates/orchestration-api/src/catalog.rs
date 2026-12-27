@@ -1,6 +1,6 @@
 use chrono::{DateTime, Utc};
 use orchestration_core::approval::ApprovalPolicy;
-use orchestration_core::identifiers::{DeviceId, RunId, WorkspaceId};
+use orchestration_core::identifiers::{DeviceId, RunId};
 use orchestration_core::library::{Rule, Skill};
 use orchestration_core::protected_files::ProtectedFiles;
 use orchestration_core::requirement_reviews::RequirementReviewChoice;
@@ -8,11 +8,17 @@ use orchestration_core::workflow::{Workflow, WorkflowSignature};
 use orchestration_core::workspace::{Project, Repository};
 use serde::{Deserialize, Serialize};
 
+use crate::accounts::SealedWorkspaceKey;
+
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CreateWorkspaceRequest {
-    pub workspace_id: WorkspaceId,
     pub name: String,
-    pub sealed_workspace_key: Vec<u8>,
+    pub sealed_workspace_key: SealedWorkspaceKey,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RenameWorkspaceRequest {
+    pub name: String,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -23,7 +29,7 @@ pub struct ChangeWorkspaceApprovalPolicyRequest {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct AddWorkspaceDeviceRequest {
     pub device_id: DeviceId,
-    pub sealed_workspace_key: Vec<u8>,
+    pub sealed_workspace_key: SealedWorkspaceKey,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

@@ -3,11 +3,19 @@ use std::time::Duration;
 use crate::identifiers::DeviceId;
 use crate::server_group::{ServerGroup, ServerStanding, ServerTerm};
 
+pub const SHORTEST_TURN: Duration = Duration::from_secs(30);
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ProbeAnswer {
     pub server_id: DeviceId,
     pub term: Option<ServerTerm>,
     pub standing: ServerStanding,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct LeaderContact {
+    pub server_id: DeviceId,
+    pub silence: Duration,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -17,7 +25,7 @@ pub struct KeeperObservation<'observation> {
     pub standing: ServerStanding,
     pub known_term: Option<&'observation ServerTerm>,
     pub probes: &'observation [ProbeAnswer],
-    pub silence: Duration,
+    pub last_contact: Option<&'observation LeaderContact>,
     pub takeover_after: Duration,
 }
 
@@ -59,14 +67,58 @@ pub fn decide_keeper_action(
     }
 }
 
+#[must_use]
+pub fn offer_takeover(observation: &KeeperObservation<'_>) -> Option<u64> {
+    let KeeperAction::Follow(leader) = decide_keeper_action(observation)
+    else {
+        return None;
+    };
+    let own_member = observation.group.find_member(observation.own_server_id);
+    let has_reached_leader = observation
+        .last_contact
+        .is_some_and(|contact| contact.server_id == leader);
+    let needs_no_question = own_member.is_none()
+        || has_reached_leader
+        || is_answering_as_active(observation.probes, &leader);
+    if needs_no_question {
+        return None;
+    }
+    Some(find_highest_term_number(observation).saturating_add(1))
+}
+
+fn find_highest_term_number(observation: &KeeperObservation<'_>) -> u64 {
+    let probed_terms = observation
+        .probes
+        .iter()
+        .filter_map(|probe| probe.term.as_ref());
+    let known_terms = observation
+        .group
+        .term
+        .iter()
+        .chain(observation.known_term)
+        .chain(probed_terms);
+    known_terms
+        .map(|term| term.number)
+        .max()
+        .unwrap_or_default()
+}
+
+pub(crate) fn is_answering_as_active(
+    probes: &[ProbeAnswer],
+    leader: &DeviceId,
+) -> bool {
+    probes.iter().any(|probe| {
+        &probe.server_id == leader && probe.standing == ServerStanding::Active
+    })
+}
+
 fn decide_backup_action(
     observation: &KeeperObservation<'_>,
     leader_term: &ServerTerm,
 ) -> KeeperAction {
     let leader = &leader_term.server_id;
-    let is_leader_answering = observation.probes.iter().any(|probe| {
-        &probe.server_id == leader && probe.standing == ServerStanding::Active
-    });
+    let is_leader_answering =
+        is_answering_as_active(observation.probes, leader);
     if !is_leader_answering && has_waited_for_its_turn(observation, leader) {
         let number = leader_term.number.saturating_add(1);
         return KeeperAction::TakeOver { number };
@@ -115,6 +167,14 @@ fn has_waited_for_its_turn(
     let Some(position) = position else {
         return false;
     };
-    let turns = u32::try_from(position).unwrap_or(u32::MAX);
-    observation.silence >= observation.takeover_after.saturating_mul(turns)
+    let turns_before =
+        u32::try_from(position.saturating_sub(1)).unwrap_or(u32::MAX);
+    let turn = observation.takeover_after.max(SHORTEST_TURN);
+    let longest_silence = observation
+        .takeover_after
+        .saturating_add(turn.saturating_mul(turns_before));
+    observation.last_contact.is_some_and(|contact| {
+        &contact.server_id == active_server_id
+            && contact.silence >= longest_silence
+    })
 }

@@ -11,41 +11,18 @@ import 'package:qr_flutter/qr_flutter.dart';
 import '../../data/rules/pairing_invitation_test.dart' show randomInvitation;
 import '../../support/color_contrast.dart';
 import '../../support/random_inputs.dart';
-import '../../support/random_repository_addresses.dart';
+import '../../support/random_shown_invitations.dart';
 import '../../support/widget_harness.dart';
 
 const double _qrCodeExtent = 192;
 const double _leastScannableContrast = 7;
 const double _pictureExtent = 120;
-const String _codeSymbols = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
-const String _peerKeySymbols = '0123456789abcdef';
-const int _codeHalfLength = 3;
-const int _peerKeyLength = 64;
-const int _largestPort = 65535;
 
-String _randomPairingCode(Random random) {
-  final String start = randomCharacters(random, _codeSymbols, _codeHalfLength);
-  final String end = randomCharacters(random, _codeSymbols, _codeHalfLength);
-  return '$start-$end';
-}
-
-String _randomServerAddress(Random random) {
-  final String host = randomRepositoryHost(random);
-  return switch (random.nextInt(3)) {
-    0 => 'https://$host',
-    1 => 'http://$host:${1 + random.nextInt(_largestPort)}',
-    _ => 'peer://${randomCharacters(random, _peerKeySymbols, _peerKeyLength)}',
-  };
-}
-
-PairingInvitation _randomShownInvitation(Random random) {
+PairingInvitation _randomEncodedInvitation(Random random) {
   if (random.nextInt(3) == 0) {
     return randomInvitation(random);
   }
-  return PairingInvitation(
-    code: _randomPairingCode(random),
-    serverAddress: _randomServerAddress(random),
-  );
+  return randomShownInvitation(random);
 }
 
 Future<void> _pumpQrCode(
@@ -97,7 +74,7 @@ void main() {
     WidgetTester tester,
   ) async {
     final Random random = seededRandom(1500901);
-    await _pumpQrCode(tester, random, _randomShownInvitation(random));
+    await _pumpQrCode(tester, random, _randomEncodedInvitation(random));
 
     final QrImageView shown = tester.widget<QrImageView>(
       find.byType(QrImageView),
@@ -121,7 +98,7 @@ void main() {
     final Random random = seededRandom(104401);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final PairingInvitation invitation = _randomShownInvitation(random);
+      final PairingInvitation invitation = _randomEncodedInvitation(random);
 
       final PairingQrCode widget = PairingQrCode(invitation: invitation);
 
@@ -137,7 +114,7 @@ void main() {
       final ValueKey<int> key = ValueKey<int>(random.nextInt(1 << 30));
 
       final PairingQrCode widget = PairingQrCode(
-        invitation: _randomShownInvitation(random),
+        invitation: _randomEncodedInvitation(random),
         key: key,
       );
 
@@ -150,7 +127,7 @@ void main() {
     final Random random = seededRandom(104403);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final PairingInvitation invitation = _randomShownInvitation(random);
+      final PairingInvitation invitation = _randomEncodedInvitation(random);
       final PairingInvitation copy = PairingInvitation(
         code: invitation.code,
         serverAddress: invitation.serverAddress,
@@ -176,7 +153,7 @@ void main() {
     final Random random = seededRandom(104404);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final PairingInvitation invitation = _randomShownInvitation(random);
+      final PairingInvitation invitation = _randomEncodedInvitation(random);
       final String payload = encodePairingInvitation(invitation);
 
       await _pumpQrCode(tester, random, invitation);
@@ -200,10 +177,7 @@ void main() {
     final Random random = seededRandom(104405);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final PairingInvitation invitation = PairingInvitation(
-        code: _randomPairingCode(random),
-        serverAddress: _randomServerAddress(random),
-      );
+      final PairingInvitation invitation = randomShownInvitation(random);
 
       await _pumpQrCode(tester, random, invitation);
 
@@ -220,7 +194,7 @@ void main() {
     final Random random = seededRandom(104406);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final PairingInvitation invitation = _randomShownInvitation(random);
+      final PairingInvitation invitation = _randomEncodedInvitation(random);
       final PairingInvitation other = PairingInvitation(
         code: '${invitation.code}9',
         serverAddress: invitation.serverAddress,

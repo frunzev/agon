@@ -7,7 +7,7 @@ use tokio::runtime::Runtime;
 
 use crate::git_support::{
     branch_subjects, clone_working_copy, commit_empty, create_bare_origin,
-    run_git,
+    describe_own_clone, run_git,
 };
 use crate::support::{TestResult, to_case_error};
 
@@ -26,12 +26,12 @@ fn push_commits_to_bare_origin(
         commit_empty(&working_copy, subject)?;
     }
 
+    let worktree = describe_own_clone(&working_copy);
     let before_push =
-        runtime.block_on(list_unpushed_commit_subjects(&working_copy))?;
-    runtime
-        .block_on(GitBranchPusher.push_branch(&working_copy, TASK_BRANCH))?;
+        runtime.block_on(list_unpushed_commit_subjects(&worktree))?;
+    runtime.block_on(GitBranchPusher.push_branch(&worktree, TASK_BRANCH))?;
     let after_push =
-        runtime.block_on(list_unpushed_commit_subjects(&working_copy))?;
+        runtime.block_on(list_unpushed_commit_subjects(&worktree))?;
     let mut pushed = branch_subjects(&origin, TASK_BRANCH)?;
     pushed.retain(|subject| subject != "Start");
     Ok((before_push, after_push, pushed))
@@ -43,9 +43,8 @@ async fn reports_a_push_that_git_refuses() -> TestResult<()> {
     run_git(folder.path(), &["init", "--quiet"])?;
     commit_empty(folder.path(), "Local only")?;
 
-    let pushed = GitBranchPusher
-        .push_branch(folder.path(), TASK_BRANCH)
-        .await;
+    let worktree = describe_own_clone(folder.path());
+    let pushed = GitBranchPusher.push_branch(&worktree, TASK_BRANCH).await;
 
     assert!(matches!(pushed, Err(GitError::Failed { .. })));
     Ok(())

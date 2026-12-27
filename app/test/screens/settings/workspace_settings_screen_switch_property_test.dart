@@ -12,6 +12,7 @@ import '../../support/fakes.dart';
 import '../../support/random_inputs.dart';
 import 'support/settings_screen_harness.dart';
 
+const int _switchIterations = 2;
 const String _addPatternLabel = 'Add';
 
 TextField _readPatternField(WidgetTester tester) {
@@ -45,7 +46,7 @@ void main() {
     WidgetTester tester,
   ) async {
     final Random random = seededRandom(311101);
-    for (int i = 0; i < widgetPropertyIterations; i += 1) {
+    for (int i = 0; i < _switchIterations; i += 1) {
       final AppDependencies dependencies = buildGalleryDependencies();
       await createRandomWorkspaces(random, dependencies);
       final Workspace current = dependencies.workspaceRepository

@@ -10,7 +10,6 @@ import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
 import 'package:agent_orchestration/bridge/node/node_command_failure.dart';
 import 'package:agent_orchestration/bridge/node/node_lifecycle.dart';
 import 'package:agent_orchestration/bridge/node/node_start_configuration.dart';
-import 'package:agent_orchestration/bridge/node/node_transport.dart';
 import 'package:agent_orchestration/bridge/node/runner_settings.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
 import 'package:agent_orchestration/startup/app_build_mode.dart';
@@ -19,12 +18,18 @@ import 'package:agent_orchestration/storage.dart';
 
 const String _nodeDataFolderName = 'node';
 
+NodeCommandChannel openLocalNodeChannel() {
+  return NodeCommandChannel(
+    transport: NativeNodeTransport(
+      source: chooseBundledLibrarySource(Platform.operatingSystem),
+    ),
+  );
+}
+
 Future<NodeCommandChannel> startLocalNode({
   required RunnerChoice runner,
 }) async {
-  final NodeTransport transport = NativeNodeTransport(
-    source: chooseBundledLibrarySource(Platform.operatingSystem),
-  );
+  final NodeCommandChannel channel = openLocalNodeChannel();
   final Directory supportFolder = await getApplicationSupportDirectory();
   final IdentityStoreSettings identityStore = await chooseIdentityStore(
     operatingSystem: Platform.operatingSystem,
@@ -37,13 +42,15 @@ Future<NodeCommandChannel> startLocalNode({
         '${supportFolder.path}${Platform.pathSeparator}$_nodeDataFolderName',
     identityStore: identityStore,
     runner: runner,
-    peerRelay: const DefaultPeerRelay(),
   );
 
   try {
-    await startNode(transport: transport, configuration: configuration);
+    await startNode(
+      transport: channel.transport,
+      configuration: configuration,
+    );
   } on NodeCommandFailure catch (failure, stackTrace) {
     Error.throwWithStackTrace(translateNodeFailure(failure), stackTrace);
   }
-  return NodeCommandChannel(transport: transport);
+  return channel;
 }

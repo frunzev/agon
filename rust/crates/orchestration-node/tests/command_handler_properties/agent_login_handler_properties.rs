@@ -16,10 +16,13 @@ const LOGIN_CASES: u32 = 2;
 const RUNNERLESS_CASES: u32 = 2;
 const API_KEY_PATTERN: &str = "[A-Za-z0-9_-]{8,40}";
 const CREDENTIAL_FILE_NAME: &str = "agent-credential.key";
-const CREDENTIAL_FIELD: &str = "container_credential";
-const CLAUDE_LOGIN_FIELD: &str = "claude_login";
-const LOGIN_FIELDS: [&str; 3] =
-    [CLAUDE_LOGIN_FIELD, "codex_login", "gemini_login"];
+const STATUS_FIELDS: [&str; 5] = [
+    "claude_login",
+    "codex_login",
+    "gemini_login",
+    "container_credential",
+    "extra_logins",
+];
 
 fn start_login_runner() -> Result<LoginRunner, TestCaseError> {
     LoginRunner::start(&local_sandbox(), ClaudePresence::Installed)
@@ -69,9 +72,7 @@ proptest! {
     ) {
         let status = read_status_after_saving(api_key.as_deref())?;
 
-        prop_assert_eq!(
-            list_object_keys(&status),
-            sorted_texts(&[&LOGIN_FIELDS[..], &[CREDENTIAL_FIELD]].concat())
-        );
+        let expected_fields = sorted_texts(&STATUS_FIELDS);
+        prop_assert_eq!(list_object_keys(&status), expected_fields);
     }
 }

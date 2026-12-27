@@ -10,15 +10,11 @@ use orchestration_p2p::peer_link::{
     PeerLink, PeerLinkReceiver, PeerLinkSender,
 };
 use serde::Serialize;
-use tokio::sync::Mutex as AsyncMutex;
 use tokio::task::JoinHandle;
 
-use crate::live_link_messages::{
-    ClientMessage, RunnerMessage, decode_link_message, encode_link_message,
-};
+use crate::live_link_messages::{RunnerMessage, decode_link_message};
 use crate::node_error::NodeError;
 
-type SharedSender = Arc<AsyncMutex<PeerLinkSender>>;
 type WatchTable = Arc<Mutex<BTreeMap<RunId, WatchState>>>;
 pub(crate) type LinkReport = (RunnerLink, Option<DateTime<Utc>>);
 
@@ -31,7 +27,7 @@ struct WatchState {
     link_lost_at: Option<DateTime<Utc>>,
     problem: Option<String>,
     undelivered: Vec<RunEvent>,
-    sender: Option<SharedSender>,
+    sender: Option<PeerLinkSender>,
     reader: Option<JoinHandle<()>>,
 }
 
@@ -119,7 +115,7 @@ impl LiveWatches {
         state.link = sender.link_kind();
         state.link_lost_at = None;
         state.problem = None;
-        state.sender = Some(Arc::new(AsyncMutex::new(sender)));
+        state.sender = Some(sender);
         let reading = read_host_messages(shared_table, run_id, receiver);
         state.reader = Some(tokio::spawn(reading));
     }
@@ -133,33 +129,6 @@ impl LiveWatches {
         let state =
             table.entry(run_id).or_insert_with(WatchState::unreachable);
         state.lose_link(Some(problem.to_string()));
-    }
-
-    pub(crate) async fn send_chat(
-        &self,
-        run_id: RunId,
-        text: &str,
-    ) -> Result<bool, NodeError> {
-        let sender = {
-            let table = lock_table(&self.table);
-            table.get(&run_id).and_then(|state| state.sender.clone())
-        };
-        let Some(sender) = sender else {
-            return Ok(false);
-        };
-        let chat = ClientMessage::Chat {
-            text: text.to_owned(),
-        };
-        let frame = encode_link_message(&chat)?;
-        let sent = sender.lock().await.send_frame(&frame).await;
-        match sent {
-            Ok(()) => Ok(true),
-            Err(problem) => {
-                let problem = NodeError::from(problem);
-                self.record_unreachable(run_id, &problem);
-                Ok(false)
-            }
-        }
     }
 
     pub(crate) fn stop(&self, run_id: RunId) {

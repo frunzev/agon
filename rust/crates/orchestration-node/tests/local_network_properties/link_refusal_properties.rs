@@ -1,5 +1,6 @@
 use orchestration_node::live_link_messages::{
-    ClientMessage, RunnerMessage, decode_link_message, encode_link_message,
+    ClientMessage, RunnerMessage, TerminalRequest, decode_link_message,
+    encode_link_message,
 };
 use orchestration_node::node_error::NodeError;
 use proptest::prelude::*;
@@ -11,8 +12,8 @@ use crate::local_network_properties::link_message_samples::{
 };
 use crate::support::test_device::fail;
 
-const KNOWN_KINDS: [&str; 7] = [
-    "watch", "chat", "browse", "accepted", "refused", "events", "answered",
+const KNOWN_KINDS: [&str; 6] = [
+    "watch", "browse", "accepted", "refused", "events", "answered",
 ];
 const LARGE_CASES: u32 = 2;
 const MOST_HOSTILE_BYTES: usize = 256;
@@ -20,7 +21,7 @@ const LEAST_NESTING: usize = 200;
 const MOST_NESTING: usize = 20_000;
 const LEAST_LARGE_TEXT: usize = 100_000;
 const MOST_LARGE_TEXT: usize = 2_000_000;
-const NESTED_CHAT_START: &str = "{\"kind\":\"chat\",\"text\":";
+const NESTED_REQUEST_START: &str = "{\"kind\":\"browse\",\"request\":";
 const OPENING_BRACKET: &str = "[";
 const LARGE_TEXT_SYMBOL: &str = "é";
 
@@ -111,7 +112,7 @@ proptest! {
     ) {
         let text_json = json!(text).to_string();
         let frame = format!(
-            "{{\"kind\":\"chat\",\"kind\":\"watch\",\"text\":{text_json}}}"
+            "{{\"kind\":\"browse\",\"kind\":\"watch\",\"text\":{text_json}}}"
         );
 
         let decoded = decode_link_message::<ClientMessage>(frame.as_bytes());
@@ -124,7 +125,7 @@ proptest! {
         depth in LEAST_NESTING..MOST_NESTING,
     ) {
         let nesting = OPENING_BRACKET.repeat(depth);
-        let frame = format!("{NESTED_CHAT_START}{nesting}");
+        let frame = format!("{NESTED_REQUEST_START}{nesting}");
 
         let decoded = decode_link_message::<ClientMessage>(frame.as_bytes());
 
@@ -136,11 +137,12 @@ proptest! {
     #![proptest_config(ProptestConfig::with_cases(LARGE_CASES))]
 
     #[test]
-    fn test_decode_link_message_property_a_large_chat_round_trips(
+    fn test_decode_link_message_property_a_large_message_round_trips(
         length in LEAST_LARGE_TEXT..MOST_LARGE_TEXT,
     ) {
-        let message = ClientMessage::Chat {
-            text: LARGE_TEXT_SYMBOL.repeat(length),
+        let keys = LARGE_TEXT_SYMBOL.repeat(length);
+        let message = ClientMessage::Terminal {
+            request: TerminalRequest::TypeKeys { keys },
         };
         let frame = encode_link_message(&message).map_err(fail)?;
 

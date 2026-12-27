@@ -124,12 +124,14 @@ proptest! {
         device_id in any::<String>(),
         timestamp in any::<String>(),
         nonce in any::<String>(),
+        body_hash in any::<String>(),
         signature in any::<String>(),
     ) {
         let header_values = RequestHeaderValues {
             device_id,
             timestamp,
             nonce,
+            body_hash,
             signature,
         };
 

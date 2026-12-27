@@ -58,6 +58,12 @@ pub trait RunnerServer: Send + Sync + 'static {
         file_id: AttachedFileId,
     ) -> impl Future<Output = Result<Vec<u8>, ServerError>> + Send;
 
+    fn save_attached_file(
+        &self,
+        run_id: RunId,
+        contents: &[u8],
+    ) -> impl Future<Output = Result<AttachedFileId, ServerError>> + Send;
+
     fn is_run_stopped(
         &self,
         run_id: RunId,

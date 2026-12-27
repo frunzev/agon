@@ -9,13 +9,14 @@ use serde_json::{Value, json};
 
 use crate::hosting_properties::backup_group::shared_backup_group;
 use crate::hosting_properties::hosting_desk::{
-    heavy_cases, loopback_address, read_group_at, read_hosted_peer_address,
-    read_loopback_health, read_own_group, shared_hosting, use_server_within,
+    heavy_cases, read_group_over_peer_link, read_hosted_peer_address,
+    read_loopback_health, read_own_group, shared_hosting,
 };
 use crate::hosting_properties::local_announcements::{
     describe_announced_address, watch_for_announcement,
 };
 use crate::support::hosting_steps::{read_status, start_hosting_device};
+use crate::support::server_access::use_peer_server;
 use crate::support::server_backups::{create_project, read_hosted_state};
 use crate::support::test_device::{fail, read_text};
 
@@ -45,9 +46,9 @@ proptest! {
 
         let over_loopback =
             read_own_group(&hosting.device, hosting.port).map_err(fail)?;
-        let peer_route = ServerAddress::Peer(peer_address);
         let over_peer =
-            read_group_at(&hosting.device, &peer_route).map_err(fail)?;
+            read_group_over_peer_link(&hosting.device, &peer_address)
+                .map_err(fail)?;
 
         prop_assert_eq!(&over_peer.group.term, &over_loopback.group.term);
         prop_assert_eq!(
@@ -142,41 +143,26 @@ proptest! {
     }
 
     #[test]
-    fn test_hosted_app_server_endpoint_property_the_member_key_is_hosted(
-        _round in 0_u8..2,
-    ) {
-        let hosting = shared_hosting().map_err(fail)?;
-        let peer_address =
-            read_hosted_peer_address(&hosting.device).map_err(fail)?;
-
-        let view =
-            read_own_group(&hosting.device, hosting.port).map_err(fail)?;
-
-        let member = &view.group.members[0];
-        prop_assert_eq!(
-            member.address.endpoint_public_key,
-            peer_address.endpoint_public_key
-        );
-        prop_assert!(member.has_signed_address());
-    }
-
-    #[test]
     fn test_hosted_app_server_endpoint_property_the_member_address_answers(
         request_count in 1_usize..3,
     ) {
         let hosting = shared_hosting().map_err(fail)?;
         let view =
             read_own_group(&hosting.device, hosting.port).map_err(fail)?;
-        let member_route = ServerAddress::Peer(view.group.members[0]
-            .address
-            .clone());
+        let member_address = &view.group.members[0].address;
+        let caller_secret =
+            hosting.device.load_peer_secret().map_err(fail)?;
 
-        let answered = use_server_within(&member_route, async |server| {
-            for _ in 0..request_count {
-                server.check_health().await?;
-            }
-            Ok(())
-        });
+        let answered = use_peer_server(
+            &caller_secret,
+            member_address,
+            async |server| {
+                for _ in 0..request_count {
+                    server.check_health().await?;
+                }
+                Ok(())
+            },
+        );
 
         prop_assert_eq!(answered, Ok(()));
     }
@@ -238,16 +224,17 @@ proptest! {
         let peer_address =
             read_hosted_peer_address(&hosting.device).map_err(fail)?;
 
-        let view = read_group_at(
-            &hosting.device,
-            &loopback_address(hosting.port),
-        )
-        .map_err(fail)?;
+        let view =
+            read_own_group(&hosting.device, hosting.port).map_err(fail)?;
 
-        let member_address = &view.group.members[0].address;
-        prop_assert_eq!(&member_address.relay_url, &peer_address.relay_url);
+        let member = &view.group.members[0];
+        prop_assert!(member.has_signed_address());
         prop_assert_eq!(
-            member_address.endpoint_public_key,
+            member.address.door_public_key,
+            peer_address.door_public_key
+        );
+        prop_assert_eq!(
+            member.address.endpoint_public_key,
             peer_address.endpoint_public_key
         );
     }

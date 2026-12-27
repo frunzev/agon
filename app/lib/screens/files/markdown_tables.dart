@@ -50,7 +50,6 @@ Widget _buildTableCell(BuildContext context, markdown.Element cell) {
   return Padding(
     padding: _tableCellPadding,
     child: buildMarkdownRichText(
-      context,
       cell.children ?? const <markdown.Node>[],
       style,
     ),

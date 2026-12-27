@@ -31,10 +31,7 @@ fn check_chat_is_hidden_by(route_start: &'static str, change: AnswerChange) {
     let desk = open_tampered_desk_or_panic();
     let mut runner = TestRunner::new(Config::with_cases(CHAT_CASES));
     let workspace_id = &desk.account["workspaces"][0]["id"];
-    let find_chat = json!({
-        "command": "find_agon_chat",
-        "workspace_id": workspace_id,
-    });
+    let find_chat = json!({ "command": "find_agon_chat" });
 
     let outcome = runner.run(&"[a-z]{3,20}", |message| {
         let started = desk

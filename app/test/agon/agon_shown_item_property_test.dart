@@ -139,6 +139,7 @@ void main() {
       SetupRoleRoute(),
     ]) {
       expect(_readShownPage(route, dependencies), <String, Object?>{
+        'workspace': describeOpenWorkspace(dependencies),
         'section': route.section.label,
       });
     }

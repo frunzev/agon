@@ -26,7 +26,8 @@ List<SecureByDefaultUiStep> listSecureByDefaultUiSteps() {
       handler: pairClient,
     ),
     SecureByDefaultUiStep(
-      pattern: 'the user pairs the runner {string} with a code and one tap',
+      pattern:
+          'the user pairs the runner {string} with a code and a tap on each',
       handler: pairRunnerWithCode,
     ),
     SecureByDefaultUiStep(

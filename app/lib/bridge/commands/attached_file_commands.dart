@@ -1,4 +1,5 @@
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
+import 'package:agent_orchestration/bridge/codecs/repository_file_values.dart';
 import 'package:agent_orchestration/bridge/commands/node_command.dart';
 import 'package:agent_orchestration/data/models/attached_file.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
@@ -19,4 +20,28 @@ final class AttachFileCommand implements NodeCommand<AttachedFile> {
 
   @override
   AttachedFile decodeReply(Object? okValue) => AttachedFile.fromJson(okValue);
+}
+
+final class ReadAttachedPictureCommand implements NodeCommand<FilePreview> {
+  const ReadAttachedPictureCommand({
+    required this.workspaceId,
+    required this.fileId,
+  });
+
+  final WorkspaceId workspaceId;
+  final String fileId;
+
+  @override
+  String get name => 'read_attached_picture';
+
+  @override
+  JsonObject get arguments {
+    return <String, Object?>{
+      'workspace_id': workspaceId.value,
+      'file_id': fileId,
+    };
+  }
+
+  @override
+  FilePreview decodeReply(Object? okValue) => FilePreview.fromJson(okValue);
 }

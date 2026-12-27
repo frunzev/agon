@@ -8,6 +8,7 @@ use serde_json::Value;
 use crate::command_reply::encode_reply;
 use crate::node::Node;
 use crate::node_error::NodeError;
+use crate::peer_side::find_runner_link;
 use crate::peer_trust::trusted_peer_address;
 use crate::place_offers::PlaceOffer;
 use crate::runner_settings::RunnerSettings;
@@ -15,13 +16,18 @@ use crate::views::{
     RunnerSummary, describe_runner_summary, summarize_runners,
 };
 
-pub(super) const RUNNER_COMMAND_NAMES: [&str; 3] =
-    ["list_runners", "pause_runner", "resume_runner"];
+pub(super) const RUNNER_COMMAND_NAMES: [&str; 4] = [
+    "list_runners",
+    "runner_link",
+    "pause_runner",
+    "resume_runner",
+];
 
 #[derive(Debug, Deserialize)]
 #[serde(tag = "command", rename_all = "snake_case", deny_unknown_fields)]
 pub(super) enum RunnerCommand {
     ListRunners { workspace_id: WorkspaceId },
+    RunnerLink { device_id: DeviceId },
     PauseRunner { device_id: DeviceId },
     ResumeRunner { device_id: DeviceId },
 }
@@ -53,8 +59,9 @@ pub(super) async fn handle_runner_command(
     let client = session.client();
     match command {
         RunnerCommand::ListRunners { workspace_id } => {
+            session.keyring.key_for(workspace_id)?;
             let runners = client.list_runners().await?;
-            let devices = client.list_devices().await?;
+            let devices = session.list_devices().await?;
             let mut view =
                 build_runners_view(&runners, &devices, workspace_id);
             let runner_state = node.runner_state();
@@ -64,6 +71,15 @@ pub(super) async fn handle_runner_command(
                 view.this_device_offers = Some(runner_state.checked_offers());
             }
             encode_reply(&view)
+        }
+        RunnerCommand::RunnerLink { device_id } => {
+            let devices = session.list_devices().await?;
+            let own_id = &session.account.device.id;
+            let peer_side = node.peer_side()?;
+            let runner_link =
+                find_runner_link(peer_side, &devices, own_id, &device_id)
+                    .await;
+            encode_reply(&runner_link)
         }
         RunnerCommand::PauseRunner { device_id } => {
             let request = SetAcceptingRunsRequest {
@@ -87,17 +103,17 @@ fn build_runners_view(
     devices: &[Device],
     workspace_id: WorkspaceId,
 ) -> RunnersView {
-    let mut workspace_runners = Vec::new();
-    let mut runner_views = Vec::new();
-    for runner in runners {
+    let placed_runners = runners.iter().filter_map(|runner| {
         let device = devices.iter().find(|device| {
             device.id == runner.device_id
                 && device.workspaces.contains(&workspace_id)
                 && !device.revoked
         });
-        let Some(device) = device else {
-            continue;
-        };
+        device.map(|device| (runner, device))
+    });
+    let mut workspace_runners = Vec::new();
+    let mut runner_views = Vec::new();
+    for (runner, device) in placed_runners {
         workspace_runners.push(runner.clone());
         runner_views.push(RunnerView {
             runner: runner.clone(),

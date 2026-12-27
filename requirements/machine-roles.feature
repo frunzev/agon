@@ -6,7 +6,20 @@ Feature: Machine roles
     Scenario: First launch asks for the machine's role
       Given the app was just installed on "home-pc"
       When the user opens it for the first time
-      Then the app asks to choose "Client", "Runner" or "Both"
+      Then the app asks to choose "Client", "Runner" or "Client and runner"
+
+    @ui
+    Scenario Outline: The new device joins with the role the user picks
+      Given the app was just installed on "home-pc"
+      When the user opens it for the first time
+      And the user picks the role "<role>" and pairs the device
+      Then the app says that the device now has the role "<role>"
+
+      Examples:
+        | role              |
+        | Client            |
+        | Runner            |
+        | Client and runner |
 
     @server
     Scenario Outline: A machine is paired with the role chosen for it
@@ -16,10 +29,10 @@ Feature: Machine roles
       And "home-pc" <takes runs>
 
       Examples:
-        | role   | takes runs    |
-        | Client | takes no runs |
-        | Runner | takes runs    |
-        | Both   | takes runs    |
+        | role              | takes runs    |
+        | Client            | takes no runs |
+        | Runner            | takes runs    |
+        | Client and runner | takes runs    |
 
     @ui
     Scenario Outline: Only a client machine shows the app's screens
@@ -28,10 +41,10 @@ Feature: Machine roles
       Then "home-pc" <shows screens>
 
       Examples:
-        | role   | shows screens                |
-        | Client | shows tasks and approvals    |
-        | Both   | shows tasks and approvals    |
-        | Runner | shows only its runner status |
+        | role              | shows screens                |
+        | Client            | shows tasks and approvals    |
+        | Client and runner | shows tasks and approvals    |
+        | Runner            | shows only its runner status |
 
     @runner
     Scenario: A runner keeps working with its window closed
@@ -55,19 +68,21 @@ Feature: Machine roles
     Scenario Outline: The command line sets up a machine with any role
       Given the app was just installed on "home-pc"
       When the user runs the setup command with the role "<role>"
+      And the user confirms the words in the terminal
       And the user approves "home-pc" on a paired client
       Then "home-pc" is paired as "<role>"
 
       Examples:
-        | role   |
-        | Client |
-        | Runner |
-        | Both   |
+        | role              |
+        | Client            |
+        | Runner            |
+        | Client and runner |
 
     @cli
     Scenario: The command line works on a machine with no screen
       Given "build-server" has no screen and is reached over SSH
       When the user runs the setup command with the role "Runner"
+      And the user confirms the words in the terminal
       And the user approves "build-server" on a paired client
       Then "build-server" is paired as "Runner"
 
@@ -76,11 +91,19 @@ Feature: Machine roles
       Given the client "laptop" is paired
       When the user runs the setup command on "home-pc"
       Then the terminal shows the same four fingerprint words as "laptop"
+      And the terminal asks whether the words are the same
+
+    @cli
+    Scenario: Words that differ stop the command line setup
+      Given the client "laptop" is paired
+      When the user runs the setup command on "home-pc"
+      And the user answers in the terminal that the words differ
+      Then the command fails and "home-pc" is not paired
 
     @cli
     Scenario: An unknown role is refused with the allowed ones
       When the user runs the setup command with the role "Server"
-      Then the command fails naming "Client", "Runner" and "Both"
+      Then the command fails naming "Client", "Runner" and "Client and runner"
       And nothing is paired
 
   Rule: A user can change the role of a device that is already paired
@@ -93,10 +116,10 @@ Feature: Machine roles
       And "home-pc" <takes runs>
 
       Examples:
-        | old role | new role | takes runs    |
-        | Client   | Both     | takes runs    |
-        | Runner   | Client   | takes no runs |
-        | Both     | Runner   | takes runs    |
+        | old role          | new role          | takes runs    |
+        | Client            | Client and runner | takes runs    |
+        | Runner            | Client            | takes no runs |
+        | Client and runner | Runner            | takes runs    |
 
     @server
     Scenario: The last client keeps its role
@@ -115,7 +138,7 @@ Feature: Machine roles
     @ui
     Scenario: The user picks the new role in the list of devices
       Given "home-pc" is paired as "Runner"
-      When the user chooses "Change role" for "home-pc" and picks "Both"
+      When the user chooses "Change role" for "home-pc" and picks "Client and runner"
       Then the list shows "home-pc" as a client and runner
 
   Rule: A device is registered only once
@@ -139,6 +162,36 @@ Feature: Machine roles
       Given "home-pc" lost its app data and tries to pair again
       When the user looks at the request on "laptop"
       Then the request says that it replaces "home-pc"
+
+  Rule: Setting up a device again never deletes its data without asking
+
+    @ui
+    Scenario: The app says what is lost before anything is deleted
+      Given "home-pc" cannot start because its saved account is damaged
+      When the user chooses "Set up this device again"
+      Then the app asks "Delete this device's data?" and says that it cannot be undone
+      And nothing of "home-pc" is deleted
+
+    @ui
+    Scenario: Keeping the data leaves the device as it was
+      Given "home-pc" cannot start because its saved account is damaged
+      When the user chooses "Set up this device again" and then "Keep data"
+      Then nothing of "home-pc" is deleted
+      And the app still offers "Try again" and "Set up this device again"
+
+    @ui
+    Scenario: Trying again keeps the data and opens the app
+      Given "home-pc" cannot start because its saved account is damaged
+      When the user chooses "Try again"
+      Then nothing of "home-pc" is deleted
+      And the app opens as soon as "home-pc" can start
+
+    @ui
+    Scenario: The device is set up again only after the user confirms
+      Given "home-pc" cannot start because its saved account is damaged
+      When the user chooses "Set up this device again" and then "Delete and set up"
+      Then the data of "home-pc" is deleted once
+      And the app asks to choose "Client", "Runner" or "Client and runner"
 
   Rule: The Devices page shows only what tells devices apart
 
@@ -169,3 +222,39 @@ Feature: Machine roles
       When the user opens Devices
       Then the row of "mini" shows its name, its role, four slot squares with one filled and "Online"
       And "All your devices" shows "Online" for "mini"
+
+  Rule: A user chooses which devices a workspace uses
+
+    @ui
+    Scenario: A removed device stays paired
+      Given the open workspace uses "gpu-box"
+      When the user opens the section "Devices"
+      And the user presses "Remove" for "gpu-box"
+      Then the open workspace no longer uses "gpu-box"
+      And "gpu-box" is still paired
+
+    @ui
+    Scenario: A paired device is added
+      Given the open workspace does not use "gpu-box"
+      When the user opens the section "Devices"
+      And the user presses "Add a device"
+      And the user presses "Add" for "gpu-box"
+      Then the open workspace uses "gpu-box"
+
+  Rule: A device is revoked only after the user confirms it
+
+    @ui
+    Scenario: The user confirms
+      Given "gpu-box" is still paired
+      When the user opens the section "Devices"
+      And the user presses "Revoke" for "gpu-box"
+      And the user presses "Revoke device"
+      Then "gpu-box" is no longer paired
+
+    @ui
+    Scenario: The user keeps the device
+      Given "gpu-box" is still paired
+      When the user opens the section "Devices"
+      And the user presses "Revoke" for "gpu-box"
+      And the user presses "Keep device"
+      Then "gpu-box" is still paired

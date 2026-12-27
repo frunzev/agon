@@ -27,7 +27,7 @@ String? _describeSummaryByModel(
 ) {
   return describeRunnerSummary(
     runners: runners,
-    serverState: dependencies.workspaceRepository.findAppServerStatus().state,
+    server: dependencies.workspaceRepository.findAppServerStatus(),
   );
 }
 

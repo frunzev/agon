@@ -14,6 +14,7 @@ import 'package:agent_orchestration/data/repository/chat_repository.dart';
 import 'package:agent_orchestration/data/repository/device_repository.dart';
 import 'package:agent_orchestration/data/repository/file_repository.dart';
 import 'package:agent_orchestration/data/repository/job_repository.dart';
+import 'package:agent_orchestration/data/repository/network_reach_repository.dart';
 import 'package:agent_orchestration/data/repository/pairing_repository.dart';
 import 'package:agent_orchestration/data/repository/person_step_repository.dart';
 import 'package:agent_orchestration/data/repository/project_repository.dart';
@@ -25,6 +26,8 @@ import 'package:agent_orchestration/data/repository/task_repository.dart';
 import 'package:agent_orchestration/data/repository/terminal_repository.dart';
 import 'package:agent_orchestration/data/repository/workflow_repository.dart';
 import 'package:agent_orchestration/data/repository/workspace_repository.dart';
+import 'package:agent_orchestration/desktop/desktop_gate.dart';
+import 'package:agent_orchestration/desktop/voice.dart';
 
 final class AppDependencies {
   const AppDependencies({
@@ -42,6 +45,7 @@ final class AppDependencies {
     required this.runnerRepository,
     required this.agentCatalogRepository,
     required this.agentLoginRepository,
+    required this.networkReachRepository,
     required this.deviceRepository,
     required this.pairingRepository,
     required this.fileRepository,
@@ -55,6 +59,8 @@ final class AppDependencies {
     required this.qrCodeScanner,
     required this.runnerPresence,
     required this.systemNotifications,
+    required this.desktopGate,
+    required this.voice,
   });
 
   final Clock clock;
@@ -71,6 +77,7 @@ final class AppDependencies {
   final RunnerRepository runnerRepository;
   final AgentCatalogRepository agentCatalogRepository;
   final AgentLoginRepository agentLoginRepository;
+  final NetworkReachRepository networkReachRepository;
   final DeviceRepository deviceRepository;
   final PairingRepository pairingRepository;
   final FileRepository fileRepository;
@@ -84,4 +91,6 @@ final class AppDependencies {
   final QrCodeScanner qrCodeScanner;
   final RunnerPresence? runnerPresence;
   final SystemNotifications? systemNotifications;
+  final DesktopGate? desktopGate;
+  final Voice? voice;
 }

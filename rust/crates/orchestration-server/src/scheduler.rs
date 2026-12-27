@@ -43,20 +43,29 @@ pub fn start_due_jobs(server: &Server) -> Result<Vec<RunId>, ServerError> {
 }
 
 pub async fn run_scheduler(server: SharedServer) {
-    let scheduler_interval = server.settings().timings.scheduler_interval;
-    let mut ticker = tokio::time::interval(scheduler_interval);
-    let mut active_since = None;
+    let timings = server.settings().timings;
+    let mut ticker = tokio::time::interval(timings.scheduler_interval);
+    let mut watching_since = server.now();
+    let mut latest_look: Option<DateTime<Utc>> = None;
     loop {
         ticker.tick().await;
         if server.standing() == ServerStanding::Backup {
-            active_since = None;
+            latest_look = None;
             continue;
         }
-        let watching_since = *active_since.get_or_insert(server.now());
+        let now = server.now();
+        let has_kept_watching = latest_look.is_some_and(|earlier| {
+            now - earlier <= timings.runner_presence_timeout
+        });
+        if !has_kept_watching {
+            watching_since = now;
+        }
+        latest_look = Some(now);
         if let Err(problem) = start_due_jobs(&server) {
             log_scheduler_failure(&problem);
         }
-        if let Err(problem) = requeue_abandoned_steps(&server) {
+        if let Err(problem) = requeue_abandoned_steps(&server, watching_since)
+        {
             log_requeue_failure(&problem);
         }
         if let Err(problem) = report_machine_outages(&server, watching_since) {

@@ -10,7 +10,7 @@ use crate::deletion_fixtures::{
     create_workspace, read_last_audit_event, workspace_path,
 };
 use crate::fixtures::{
-    Account, SEALED_KEY_BYTES, create_project, heartbeat_with, send_heartbeat,
+    Account, create_project, heartbeat_with, sealed_key_for, send_heartbeat,
 };
 use crate::pairing_fixtures::{approve_session, join_session};
 use crate::saved_state::{read_state, restart_after_change};
@@ -47,7 +47,7 @@ async fn add_member(
 ) -> TestResponse {
     let request = AddWorkspaceDeviceRequest {
         device_id: device.device_id(),
-        sealed_workspace_key: SEALED_KEY_BYTES.to_vec(),
+        sealed_workspace_key: sealed_key_for(workspace_id),
     };
     let path = format!("{}/devices", workspace_path(workspace_id));
     test.post(&account.owner, &path, &request).await

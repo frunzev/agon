@@ -22,13 +22,13 @@ class AgonDock extends StatelessWidget {
       padding: LayoutSize.of(context).isCompact
           ? const EdgeInsets.fromLTRB(
               AppSpacing.space3,
-              AppSpacing.space2,
+              0,
               AppSpacing.space3,
               AppSpacing.space3,
             )
           : const EdgeInsets.fromLTRB(
               AppSpacing.space6,
-              AppSpacing.space2,
+              0,
               AppSpacing.space6,
               AppSpacing.space5,
             ),
@@ -45,8 +45,13 @@ class AgonDock extends StatelessWidget {
 }
 
 class AgonPopup extends StatelessWidget {
-  const AgonPopup({required this.child, super.key});
+  const AgonPopup({
+    required this.maximumHeight,
+    required this.child,
+    super.key,
+  });
 
+  final double maximumHeight;
   final Widget child;
 
   @override
@@ -70,7 +75,10 @@ class AgonPopup extends StatelessWidget {
         alignment: Alignment.bottomCenter,
         heightFactor: 1,
         child: Container(
-          constraints: const BoxConstraints(maxWidth: _popupMaximumWidth),
+          constraints: BoxConstraints(
+            maxWidth: _popupMaximumWidth,
+            maxHeight: maximumHeight,
+          ),
           padding: const EdgeInsets.all(AppSpacing.space3),
           decoration: buildFloatingPanelDecoration(colors).copyWith(
             color: colors.paper,

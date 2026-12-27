@@ -9,6 +9,16 @@ Feature: Agon, the main agent
       Then the app opens the task "Fix login"
 
     @ui
+    Scenario Outline: Agon opens any section
+      When the user tells Agon "show <section>"
+      Then the app opens the section "<section>"
+
+      Examples:
+        | section  |
+        | Devices  |
+        | Settings |
+
+    @ui
     Scenario: The chat links to what Agon created
       Given Agon created the task "Fix login"
       When the user taps "Fix login" in the chat with Agon
@@ -42,7 +52,6 @@ Feature: Agon, the main agent
 
       Examples:
         | choice        | shown                                 |
-        | at the bottom | above the message box at the bottom   |
         | as a popup    | in a popup over the section           |
         | on the right  | in a panel to the right of the section |
 
@@ -51,6 +60,19 @@ Feature: Agon, the main agent
       Given the user set Agon to show on the right
       When the user closes the app and opens it again
       Then the chat with Agon shows on the right
+
+    @ui
+    Scenario Outline: The user moves the chat with Agon
+      Given the user set Agon to show <before>
+      And the user writes to Agon from any section of the app
+      When the user picks "<place>" as the place of the chat
+      Then the chat with Agon shows <shown>
+      And the section stays open
+
+      Examples:
+        | before       | place | shown                                  |
+        | as a popup   | Right | in a panel to the right of the section |
+        | on the right | Popup | in a popup over the section            |
 
     @ui
     Scenario: The user turns to Agon from the message box of a task
@@ -219,6 +241,22 @@ Feature: Agon, the main agent
         | add a project for the api repo      | project   |
         | make a workspace for acme           | workspace |
 
+    @ui
+    Scenario Outline: One answer of Agon is carried out only once
+      Given the user wrote to Agon <places> while Agon was working
+      When Agon answers with the new task "Fix login"
+      Then the task "Fix login" is saved once
+
+      Examples:
+        | places         |
+        | in two windows |
+        | on two devices |
+
+    @server @runner
+    Scenario: Agon gives a task to the subscription the user names
+      When the user tells Agon "fix the login bug in api with Codex 2"
+      Then a task for "Codex 2" is saved
+
     @server @runner
     Scenario Outline: Agon edits any kind of item
       Given the <kind> "<name>" exists
@@ -234,7 +272,34 @@ Feature: Agon, the main agent
         | skill     | Release app   | add signing steps to Release app  |
         | rule      | No force push | make No force push cover all repos|
         | project   | api           | add the docs repo to api          |
+        | project   | api           | make api ask before every push    |
         | workspace | acme          | make acme ask before every push   |
+
+    @server @runner
+    Scenario Outline: Agon renames a project or a workspace
+      Given the <kind> "<name>" exists
+      When the user tells Agon "rename <name> to <new name>"
+      Then the <kind> "<new name>" is saved with that change
+      And the <kind> "<name>" is no longer saved
+      And no second <kind> is saved
+
+      Examples:
+        | kind      | name | new name |
+        | project   | api  | backend  |
+        | workspace | acme | acme-inc |
+
+    @ui
+    Scenario: The user sees the new name of a project at once
+      Given the project "api" exists
+      When the user tells Agon "rename api to backend"
+      Then the app opens the project "backend"
+
+    @ui
+    Scenario: The user sees the new name of the open workspace at once
+      Given the workspaces "acme" and "home" exist
+      And "acme" is open
+      When the user tells Agon "rename acme to acme-inc"
+      Then the app shows the workspace "acme-inc"
 
     @server @runner
     Scenario Outline: Agon deletes any kind of item
@@ -251,6 +316,60 @@ Feature: Agon, the main agent
         | rule      | No force push |
         | project   | api           |
         | workspace | acme          |
+
+  Rule: Agon works across all workspaces of the user
+
+    @ui
+    Scenario: Agon changes the open workspace
+      Given the workspaces "acme" and "home" exist
+      And "home" is open
+      When the user tells Agon "switch to acme"
+      Then the app shows the workspace "acme"
+
+    @ui
+    Scenario: The chat with Agon stays when the workspace changes
+      Given the user wrote "fix the login bug in api" to Agon in "home"
+      When the user switches to the workspace "acme"
+      Then the chat with Agon still shows "fix the login bug in api"
+
+    @server @runner
+    Scenario: Agon tells an agent of another workspace what to do
+      Given the task "Fix login" runs in the workspace "acme"
+      And the workspace "home" is open
+      When the user tells Agon "tell the login agent to use OAuth"
+      Then the agent of "Fix login" reads "use OAuth"
+
+    @server @runner
+    Scenario: Agon answers about the work of every workspace
+      Given the task "Fix login" runs in "acme"
+      And the task "Write docs" runs in "home"
+      When the user asks Agon "what is running?"
+      Then Agon names "Fix login" in "acme" and "Write docs" in "home"
+
+    @server
+    Scenario: Agon reaches no workspace the user is not in
+      Given the user is not in the workspace "other"
+      When the user tells Agon "show the tasks of other"
+      Then Agon gets nothing from the workspace "other"
+
+  Rule: A chat with Agon opens only on devices that are in the same workspaces
+
+    @server
+    Scenario: The user goes on with a chat on the phone
+      Given the user has the workspaces "personal" and "work"
+      And "phone" is in all workspaces of the user
+      And the user wrote "fix the login bug in api" to Agon in "personal"
+      When the user writes "add a test" to Agon on "phone"
+      Then the chat with Agon on "phone" shows "fix the login bug in api" and "add a test"
+
+    @server
+    Scenario: A device of one workspace does not open the chat
+      Given the user has the workspaces "personal" and "work"
+      And "tablet" is only in the workspace "personal"
+      And the user wrote "fix the login bug in api" to Agon in "personal"
+      When the user opens Agon on "tablet"
+      Then the chat with Agon on "tablet" is empty
+      And "tablet" cannot write into the chat of the computer
 
   Rule: Agon designs workflows and runs the work
 
@@ -302,6 +421,23 @@ Feature: Agon, the main agent
         | skill    | Skills    |
         | rule     | Rules     |
         | project  | Projects  |
+
+    @ui
+    Scenario Outline: The app opens the section of what Agon changes
+      Given the user is in the section "Approvals"
+      When Agon <change>
+      Then the app opens the section "<section>"
+
+      Examples:
+        | change                                | section  |
+        | turns off a rule                      | Rules    |
+        | makes a folder for a new project      | Projects |
+        | makes the workspace ask before pushes | Settings |
+
+    @ui
+    Scenario: The app opens the run Agon stops
+      When Agon stops the run of "Fix login"
+      Then the app opens the chat of "Fix login"
 
     @ui
     Scenario: The text Agon writes appears on the page as it types
@@ -455,3 +591,66 @@ Feature: Agon, the main agent
       Given Docker on this computer is missing the image agents run in
       When the user asks Agon to build the image
       Then the runner of this computer has no problem any more
+
+  Rule: The user starts and stops Agon with one press
+
+    @ui
+    Scenario: An idea in an empty chat is asked at once
+      Given the user opens an empty chat with Agon
+      When the user presses "What needs me?"
+      Then Agon gets the message "What needs me?"
+
+    @ui
+    Scenario: The user stops Agon while it works
+      Given Agon works on "Build the app"
+      When the user presses stop in the message box of Agon
+      Then Agon stops
+      And the page shows "Agon stopped before it answered"
+
+    @ui
+    Scenario: The user stops Agon while it carries out its commands
+      Given Agon writes the tasks "Fix login" and "Fix logout"
+      When the user presses stop in the message box of Agon
+      Then Agon saves neither "Fix login" nor "Fix logout"
+      And Agon hears that both were stopped
+
+  Rule: A message that does not reach Agon is not lost
+
+    @ui
+    Scenario: The message stays in the message box and says why
+      Given the app server does not answer
+      When the user writes "fix the login bug in api" to Agon
+      Then the page shows "The app server does not answer. Your message is still here."
+      And the message box of Agon holds "fix the login bug in api"
+
+    @ui
+    Scenario: The message is sent again with one press
+      Given the app server does not answer
+      When the user writes "fix the login bug in api" to Agon
+      And the app server answers again
+      And the user presses "Try again"
+      Then Agon gets the message "fix the login bug in api"
+      And the message box of Agon is empty
+
+  Rule: The user changes the workspace by hand and creates one through Agon
+
+    @ui
+    Scenario: The user switches the workspace
+      Given the workspaces "acme" and "personal" exist
+      And the user wrote "hello" to Agon in "acme"
+      When the user switches to the workspace "personal"
+      Then the app shows the workspace "personal"
+
+    @ui
+    Scenario: The user switches the workspace above the projects on a phone
+      Given the workspaces "acme" and "personal" exist
+      And "acme" is open
+      And the user opens the projects on a phone
+      When the user switches to the workspace "personal"
+      Then the workspace above the projects is "personal"
+
+    @ui
+    Scenario: Creating a workspace starts in the message box of Agon
+      Given the user opens the list of workspaces
+      When the user presses "Create workspace"
+      Then the message box of Agon holds "Create a workspace named"

@@ -16,7 +16,7 @@ use crate::heartbeat::send_heartbeat;
 use crate::runner_configuration::RunnerConfiguration;
 use crate::runner_log::{
     log_heartbeat_failure, log_leftover_listing_failure,
-    log_leftover_removal_failure,
+    log_leftover_removal_failure, log_unreadable_clone,
 };
 use crate::runner_server::RunnerServer;
 
@@ -41,6 +41,9 @@ pub(crate) async fn send_heartbeat_removing_leftovers<S: RunnerServer>(
             HeldWork::default()
         }
     };
+    for clone in &held_work.unreadable_clones {
+        log_unreadable_clone(clone);
+    }
 
     let held_tasks = held_work.list_task_ids().into_iter().collect();
     let forgotten_work =
@@ -54,7 +57,7 @@ pub(crate) async fn send_heartbeat_removing_leftovers<S: RunnerServer>(
 
     let removal =
         remove_leftovers_in_background(roots, held_work, forgotten_work);
-    if let Err(problem) = removal.await {
+    for problem in removal.await {
         log_leftover_removal_failure(&problem);
     }
 }
@@ -70,12 +73,15 @@ async fn remove_leftovers_in_background(
     roots: WorktreeRoots,
     held_work: HeldWork,
     forgotten_work: ForgottenWork,
-) -> Result<(), LeftoverError> {
+) -> Vec<LeftoverError> {
     let removal = spawn_blocking(move || {
         let forgotten_tasks: BTreeSet<TaskId> =
             forgotten_work.forgotten_tasks.into_iter().collect();
-        remove_forgotten_tasks(&held_work, &forgotten_tasks)?;
-        remove_unused_clones(&roots, &forgotten_work.unused_repositories)
+        let mut problems =
+            remove_forgotten_tasks(&held_work, &forgotten_tasks);
+        let unused_addresses = &forgotten_work.unused_repositories;
+        problems.extend(remove_unused_clones(&roots, unused_addresses));
+        problems.into_iter().map(LeftoverError::from).collect()
     });
-    Ok(removal.await??)
+    removal.await.unwrap_or_else(|stop| vec![stop.into()])
 }

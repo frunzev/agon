@@ -5,6 +5,7 @@ use chrono::Utc;
 use orchestration_api::accounts::PublishPeerAddressRequest;
 use orchestration_api::work::HeartbeatRequest;
 use orchestration_core::peer_address::PeerAddress;
+use orchestration_node::link_point::LinkPoint;
 use orchestration_node::live_link_messages::{
     ClientMessage, FileRequest, RunnerMessage, decode_link_message,
     encode_link_message,
@@ -12,9 +13,7 @@ use orchestration_node::live_link_messages::{
 use orchestration_node::node_error::NodeError;
 use orchestration_node::server_address::ServerAddress;
 use orchestration_node::server_client::{PeerDialer, ServerClient};
-use orchestration_p2p::peer_address::add_same_machine_addresses;
-use orchestration_p2p::peer_configuration::{PeerConfiguration, RelayChoice};
-use orchestration_p2p::peer_endpoint::PeerEndpoint;
+use orchestration_p2p::endpoint_secret::EndpointSecret;
 use orchestration_p2p::peer_error::PeerError;
 use orchestration_p2p::peer_link::PeerLink;
 use orchestration_security::identity::DeviceIdentity;
@@ -26,15 +25,16 @@ use tokio::time::sleep;
 use crate::revocation_and_repository_properties::fake_peer_answers::{
     CONFUSED_ADDRESS, HONEST_ADDRESS, answer_file_request,
 };
+use crate::runner_launch_properties::launch_desk::wait_for_own_address;
 use crate::support::command_builders::{PreparedWorkspace, prepare_workspace};
+use crate::support::link_points::open_point;
 use crate::support::runner_access::{sample_heartbeat, test_runtime};
-use crate::support::test_device::{TestDevice, describe, read_text};
+use crate::support::test_device::{TestDevice, describe};
+use crate::support::two_nodes::{RunnerJoin, pair_runner};
 
 type AskedRequests = Arc<Mutex<Vec<FileRequest>>>;
 
-const FAKE_PEER_SECRET: [u8; 32] = [57; 32];
 const RUNNER_NAME: &str = "fake-runner";
-const RUNNER_ROLE: &str = "runner";
 const HEARTBEAT_PAUSE: Duration = Duration::from_secs(10);
 const CLOSED_BEFORE_ASKING: &str = "the client closed the link";
 const NOT_A_FILE_QUESTION: &str = "the client asked no file question";
@@ -61,6 +61,7 @@ pub struct CountedReply {
 struct PairedRunner {
     device_id: String,
     identity: DeviceIdentity,
+    peer_secret: EndpointSecret,
 }
 
 pub fn shared_fake_runner_peer() -> Result<&'static FakeRunnerPeer, String> {
@@ -104,16 +105,20 @@ fn start_fake_runner_peer() -> Result<FakeRunnerPeer, String> {
     add_confused_repository(&prepared)?;
     let paired = pair_a_runner(&prepared)?;
     let runtime = test_runtime()?;
-    let endpoint = bind_fake_endpoint(&runtime)?;
-    let address = add_same_machine_addresses(endpoint.peer_address());
+    let client_address = wait_for_own_address(&prepared.device)?;
+    let peer = {
+        let _entered = runtime.enter();
+        open_point(&paired.peer_secret).map_err(describe)?
+    };
+    peer.know_devices(vec![client_address]);
     let server = connect_to_server(&prepared)?;
     runtime
-        .block_on(announce_runner(&server, &paired.identity, &address))
+        .block_on(announce_runner(&server, &paired.identity, &peer.address()))
         .map_err(describe)?;
 
     let asked_requests = AskedRequests::default();
     runtime.spawn(keep_heartbeating(server, paired.identity));
-    runtime.spawn(answer_every_link(endpoint, Arc::clone(&asked_requests)));
+    runtime.spawn(answer_every_link(peer, Arc::clone(&asked_requests)));
     Ok(FakeRunnerPeer {
         prepared,
         device_id: paired.device_id,
@@ -122,22 +127,12 @@ fn start_fake_runner_peer() -> Result<FakeRunnerPeer, String> {
     })
 }
 
-fn bind_fake_endpoint(runtime: &Runtime) -> Result<PeerEndpoint, String> {
-    let configuration = PeerConfiguration {
-        secret_key: FAKE_PEER_SECRET,
-        relay: RelayChoice::Disabled,
-    };
-    runtime
-        .block_on(PeerEndpoint::bind(configuration))
-        .map_err(describe)
-}
-
 fn connect_to_server(
     prepared: &PreparedWorkspace,
 ) -> Result<ServerClient, String> {
     let server_address =
         ServerAddress::parse(&prepared.server.address).map_err(describe)?;
-    let dialer = Arc::new(PeerDialer::new(RelayChoice::Disabled));
+    let dialer = Arc::new(PeerDialer::default());
     ServerClient::connect(&server_address, &dialer).map_err(describe)
 }
 
@@ -160,28 +155,20 @@ fn pair_a_runner(
     prepared: &PreparedWorkspace,
 ) -> Result<PairedRunner, String> {
     let joining = TestDevice::start()?;
-    let session = prepared
-        .device
-        .run(&json!({ "command": "start_pairing" }))?;
-    joining.run(&json!({
-        "command": "join_with_code",
-        "server_address": prepared.server.address,
-        "code": read_text(&session, "/display_code")?,
-        "device_name": RUNNER_NAME,
-        "role": RUNNER_ROLE,
-    }))?;
-    prepared.device.run(&json!({
-        "command": "approve_pairing",
-        "code": session["code"],
-        "workspace_ids": [prepared.workspace_id],
-    }))?;
-    let joined = joining.run(&json!({ "command": "join_status" }))?;
-    let device_id = read_text(&joined, "/device/id")?;
+    let device_id = pair_runner(RunnerJoin {
+        server_address: &prepared.server.address,
+        client: &prepared.device,
+        run_on_runner: &|command| joining.run(command),
+        workspace_id: &prepared.workspace_id,
+        device_name: RUNNER_NAME,
+    })?;
     let identity = joining.load_identity()?;
+    let peer_secret = joining.load_peer_secret()?;
     drop(joining.stop());
     Ok(PairedRunner {
         device_id,
         identity,
+        peer_secret,
     })
 }
 
@@ -226,7 +213,8 @@ async fn keep_heartbeating(server: ServerClient, identity: DeviceIdentity) {
     }
 }
 
-async fn answer_every_link(endpoint: PeerEndpoint, asked: AskedRequests) {
+async fn answer_every_link(peer: LinkPoint, asked: AskedRequests) {
+    let endpoint = peer.endpoint();
     loop {
         match endpoint.accept().await {
             Ok(link) => {

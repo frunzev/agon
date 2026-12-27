@@ -17,12 +17,19 @@ final class FakeRepositoryFile {
     required this.path,
     required this.size,
     required this.preview,
+    this.branch,
   });
 
   final String repositoryAddress;
   final String path;
   final int size;
   final FilePreview preview;
+  final String? branch;
+
+  bool isHeldAt(RepositoryBranchLocation location) {
+    final bool isOnBranch = branch == null || branch == location.branch;
+    return isOnBranch && repositoryAddress == location.repositoryAddress;
+  }
 }
 
 final class FakeFileRepository implements FileRepository {
@@ -63,8 +70,7 @@ final class FakeFileRepository implements FileRepository {
 
     for (final FakeRepositoryFile file in _files) {
       final bool isInside =
-          file.repositoryAddress == location.repositoryAddress &&
-          file.path.startsWith(prefix);
+          file.isHeldAt(location) && file.path.startsWith(prefix);
       if (!isInside) {
         continue;
       }
@@ -100,8 +106,7 @@ final class FakeFileRepository implements FileRepository {
     final String normalizedPath = _normalizeRepositoryPath(path);
     for (final FakeRepositoryFile file in _files) {
       final bool isRequested =
-          file.repositoryAddress == location.repositoryAddress &&
-          file.path == normalizedPath;
+          file.isHeldAt(location) && file.path == normalizedPath;
       if (isRequested) {
         return RepositoryFile(
           path: file.path,

@@ -5,6 +5,13 @@ enum TextViewer { markdown, code, plain }
 const String _extensionSeparator = '.';
 const String _noExtension = '';
 const Set<String> _markdownExtensions = <String>{'md', 'markdown'};
+const Set<String> _pictureExtensions = <String>{
+  'png',
+  'jpg',
+  'jpeg',
+  'gif',
+  'webp',
+};
 const Map<String, String> _knownFileKinds = <String, String>{
   'mp4': 'a video',
   'mov': 'a video',
@@ -31,6 +38,10 @@ String readFileExtension(String fileName) {
     return _noExtension;
   }
   return fileName.substring(separatorIndex + 1).toLowerCase();
+}
+
+bool hasPictureName(String fileName) {
+  return _pictureExtensions.contains(readFileExtension(fileName));
 }
 
 SyntaxLanguage? findSyntaxLanguageFor(String fileName) {

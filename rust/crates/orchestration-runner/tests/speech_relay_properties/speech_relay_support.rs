@@ -36,6 +36,14 @@ pub fn any_speech_parts() -> impl Strategy<Value = Vec<String>> {
     proptest::collection::vec("[a-zA-Z0-9,.']{1,8} ?", 1..6)
 }
 
+pub fn any_agent() -> impl Strategy<Value = AgentKind> {
+    prop_oneof![
+        Just(AgentKind::ClaudeCode),
+        Just(AgentKind::Codex),
+        Just(AgentKind::GeminiCli),
+    ]
+}
+
 pub fn any_session() -> impl Strategy<Value = String> {
     "[a-f0-9]{8}-[a-f0-9]{4}"
 }
@@ -98,13 +106,20 @@ pub fn relay_until_output_ends(
     agent: AgentKind,
     lines: &[String],
 ) -> TestResult<RelayedRun> {
+    relay_all_lines(&FakeServer::with_queue(Vec::new()), agent, lines)
+}
+
+pub fn relay_all_lines(
+    server: &FakeServer,
+    agent: AgentKind,
+    lines: &[String],
+) -> TestResult<RelayedRun> {
     let runtime = Runtime::new()?;
-    let server = FakeServer::with_queue(Vec::new());
     let (sender, mut receiver) = open_filled_channel(lines)?;
     drop(sender);
 
     let ending = runtime.block_on(relay_agent_output(
-        &server,
+        server,
         run_id(),
         STEP_NAME,
         read_in_container(agent),

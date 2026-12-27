@@ -1,7 +1,10 @@
+import 'package:agent_orchestration/bridge/codecs/agent_subscription_values.dart';
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
+import 'package:agent_orchestration/bridge/codecs/runner_agent_values.dart';
 import 'package:agent_orchestration/bridge/node/runner_settings.dart';
 import 'package:agent_orchestration/data/models/agent_login.dart'
     show AgentCredentialKind, AgentKind, AgentLoginState, LoginTerminalState;
+import 'package:agent_orchestration/data/models/runner_agent.dart';
 
 export 'package:agent_orchestration/data/models/agent_login.dart'
     show AgentCredentialKind, AgentKind, AgentLoginState, LoginTerminalState;
@@ -12,6 +15,7 @@ final class AgentLoginStatusView implements JsonEncodable {
     required this.codexLogin,
     required this.geminiLogin,
     required this.containerCredential,
+    this.extraLogins = const <RunnerAgent>[],
   });
 
   factory AgentLoginStatusView.fromJson(Object? json) {
@@ -25,6 +29,7 @@ final class AgentLoginStatusView implements JsonEncodable {
         'container_credential',
         AgentCredentialKind.decode,
       ),
+      extraLogins: readListField(fields, 'extra_logins', decodeRunnerAgent),
     );
   }
 
@@ -32,6 +37,7 @@ final class AgentLoginStatusView implements JsonEncodable {
   final AgentLoginState codexLogin;
   final AgentLoginState geminiLogin;
   final AgentCredentialKind? containerCredential;
+  final List<RunnerAgent> extraLogins;
 
   @override
   JsonObject toJson() {
@@ -40,6 +46,7 @@ final class AgentLoginStatusView implements JsonEncodable {
       'codex_login': codexLogin.wireName,
       'gemini_login': geminiLogin.wireName,
       'container_credential': containerCredential?.wireName,
+      'extra_logins': encodeEach(extraLogins, encodeRunnerAgent),
     };
   }
 }
@@ -47,6 +54,7 @@ final class AgentLoginStatusView implements JsonEncodable {
 final class AgentLoginView implements JsonEncodable {
   AgentLoginView({
     required this.agent,
+    required this.subscriptionNumber,
     required this.place,
     required this.command,
     required List<String> lines,
@@ -58,6 +66,7 @@ final class AgentLoginView implements JsonEncodable {
     final JsonObject fields = decodeObject(json);
     return AgentLoginView(
       agent: readField(fields, 'agent', AgentKind.decode),
+      subscriptionNumber: readSubscriptionNumber(fields),
       place: readField(fields, 'place', AgentPlace.decode),
       command: readField(fields, 'command', decodeText),
       lines: readListField(fields, 'lines', decodeText),
@@ -67,6 +76,7 @@ final class AgentLoginView implements JsonEncodable {
   }
 
   final AgentKind agent;
+  final int subscriptionNumber;
   final AgentPlace place;
   final String command;
   final List<String> lines;
@@ -77,6 +87,7 @@ final class AgentLoginView implements JsonEncodable {
   JsonObject toJson() {
     return <String, Object?>{
       'agent': agent.wireName,
+      ...writeSubscriptionNumber(subscriptionNumber),
       'place': place.wireName,
       'command': command,
       'lines': lines,

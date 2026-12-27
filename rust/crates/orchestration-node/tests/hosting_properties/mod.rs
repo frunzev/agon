@@ -1,5 +1,6 @@
 pub(crate) mod backup_group;
 mod endpoint_properties;
+mod former_leader_properties;
 mod group_founding_properties;
 mod group_reading;
 mod hosted_access_properties;
@@ -14,8 +15,10 @@ mod late_founding_properties;
 mod listener_properties;
 pub(crate) mod local_announcements;
 pub(crate) mod logged_host;
+mod lost_leader_properties;
 mod member_address_properties;
 mod member_copy_properties;
+mod old_backup_properties;
 mod own_address_properties;
 mod peer_serving_properties;
 pub(crate) mod process_group;

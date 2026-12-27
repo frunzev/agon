@@ -6,6 +6,7 @@ use orchestration_security::request_signing::{
 };
 use proptest::prelude::*;
 
+use crate::signer_support::SAMPLE_RECEIVER;
 use crate::support::{
     message_strategy, moment_strategy, secret_strategy, short_text_strategy,
 };
@@ -23,10 +24,22 @@ proptest! {
         let identity = DeviceIdentity::from_secret_bytes(&secret)?;
         let signer_key = identity.public_identity().signing_public_key;
 
-        let first =
-            sign_request(&identity, SAMPLE_METHOD, &path, timestamp, &body)?;
-        let second =
-            sign_request(&identity, SAMPLE_METHOD, &path, timestamp, &body)?;
+        let first = sign_request(
+            &identity,
+            &SAMPLE_RECEIVER,
+            SAMPLE_METHOD,
+            &path,
+            timestamp,
+            &body,
+        )?;
+        let second = sign_request(
+            &identity,
+            &SAMPLE_RECEIVER,
+            SAMPLE_METHOD,
+            &path,
+            timestamp,
+            &body,
+        )?;
 
         prop_assert_ne!(first.nonce, second.nonce);
         prop_assert_ne!(&first.signature, &second.signature);
@@ -34,9 +47,9 @@ proptest! {
             let verification = verify_request(
                 signed,
                 &signer_key,
+                &SAMPLE_RECEIVER,
                 SAMPLE_METHOD,
                 &path,
-                &body,
                 timestamp,
             );
             prop_assert_eq!(verification, Ok(()));
@@ -53,17 +66,23 @@ proptest! {
     ) {
         let identity = DeviceIdentity::from_secret_bytes(&secret)?;
         let signer_key = identity.public_identity().signing_public_key;
-        let mut signed =
-            sign_request(&identity, SAMPLE_METHOD, "/runs", timestamp, &body)?;
+        let mut signed = sign_request(
+            &identity,
+            &SAMPLE_RECEIVER,
+            SAMPLE_METHOD,
+            "/runs",
+            timestamp,
+            &body,
+        )?;
 
         signed.nonce[position] ^= flip;
 
         let verification = verify_request(
             &signed,
             &signer_key,
+            &SAMPLE_RECEIVER,
             SAMPLE_METHOD,
             "/runs",
-            &body,
             timestamp,
         );
         prop_assert_eq!(verification, Err(SecurityError::InvalidSignature));
@@ -80,8 +99,14 @@ proptest! {
         ],
     ) {
         let identity = DeviceIdentity::from_secret_bytes(&secret)?;
-        let signed =
-            sign_request(&identity, SAMPLE_METHOD, "/runs", timestamp, b"")?;
+        let signed = sign_request(
+            &identity,
+            &SAMPLE_RECEIVER,
+            SAMPLE_METHOD,
+            "/runs",
+            timestamp,
+            b"",
+        )?;
         let mut header_values = signed.to_header_values();
 
         header_values.nonce = nonce_text;
@@ -96,8 +121,14 @@ proptest! {
         timestamp in moment_strategy(),
     ) {
         let identity = DeviceIdentity::from_secret_bytes(&secret)?;
-        let signed =
-            sign_request(&identity, SAMPLE_METHOD, "/runs", timestamp, b"")?;
+        let signed = sign_request(
+            &identity,
+            &SAMPLE_RECEIVER,
+            SAMPLE_METHOD,
+            "/runs",
+            timestamp,
+            b"",
+        )?;
 
         let header_values: RequestHeaderValues = signed.to_header_values();
 

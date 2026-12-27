@@ -1,4 +1,5 @@
 use orchestration_core::device::SandboxKind;
+use orchestration_hub::container_network::ContainerNetwork;
 use orchestration_hub::sandbox::{ContainerEngine, ContainerSettings};
 use orchestration_node::agent_credentials::{
     API_KEY_VARIABLE, AgentCredential, AgentCredentialKind,
@@ -42,6 +43,7 @@ fn agent_sandbox_strategy() -> impl Strategy<Value = AgentSandbox> {
                 },
                 allowed_hosts,
                 environment,
+                network: ContainerNetwork::Closed,
             }
         })
 }

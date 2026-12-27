@@ -6,6 +6,14 @@ import 'package:agent_orchestration/theme/theme_context.dart';
 
 const double _tilePadding = AppSpacing.space4 + AppBorders.thin;
 
+BorderSide buildChosenEdge(AppColors colors) {
+  return BorderSide(color: colors.action, width: AppBorders.selected);
+}
+
+BorderSide buildOpenEdge(AppColors colors) {
+  return BorderSide(color: colors.lineStrong);
+}
+
 class ChoiceTileFrame extends StatelessWidget {
   const ChoiceTileFrame({
     required this.title,
@@ -32,12 +40,9 @@ class ChoiceTileFrame extends StatelessWidget {
       color: isSelected ? context.colors.actionTint : AppColors.transparent,
       shape: RoundedRectangleBorder(
         borderRadius: corners,
-        side: BorderSide(
-          color: isSelected
-              ? context.colors.action
-              : context.colors.lineStrong,
-          width: isSelected ? AppBorders.selected : AppBorders.thin,
-        ),
+        side: isSelected
+            ? buildChosenEdge(context.colors)
+            : buildOpenEdge(context.colors),
       ),
       child: InkWell(
         onTap: onPressed,

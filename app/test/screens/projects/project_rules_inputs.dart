@@ -4,6 +4,7 @@ import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/library.dart';
 import 'package:agent_orchestration/data/models/project.dart';
+import 'package:agent_orchestration/data/models/scope.dart';
 import 'package:agent_orchestration/data/rules/scope_rules.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
@@ -12,6 +13,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../bridge/support/hostile_texts.dart';
 import '../../support/app_harness.dart';
+import '../../support/form_finders.dart';
 import '../../support/gallery/gallery_moments.dart';
 import '../../support/gallery/gallery_workspaces.dart';
 import '../../support/list_harness.dart';
@@ -21,17 +23,36 @@ import 'project_screen_inputs.dart';
 
 const int _largestRuleCount = 6;
 
+Rule _randomRule(Random random, {required String id, required Scope scope}) {
+  return Rule(
+    id: RuleId(id),
+    title: '$id ${randomWordPhrase(random)}',
+    details: randomHostileText(random),
+    scope: scope,
+    enabled: random.nextBool(),
+    addedAt: galleryNow,
+  );
+}
+
 List<Rule> randomRules(Random random) {
   return <Rule>[
     for (int index = 0; index < random.nextInt(_largestRuleCount); index += 1)
-      Rule(
-        id: RuleId('rule-$index'),
-        title: 'Rule $index ${randomWordPhrase(random)}',
-        details: randomHostileText(random),
+      _randomRule(
+        random,
+        id: 'rule-$index',
         scope: randomScopeOrNowhere(random),
-        enabled: random.nextBool(),
-        addedAt: galleryNow,
       ),
+  ];
+}
+
+List<Rule> randomOwnRules(Random random, Project project) {
+  final Scope ownScope = Scope(
+    workspaces: const AllWorkspaces(),
+    projects: OnlyProjects(<ProjectId>[project.id]),
+  );
+  return <Rule>[
+    for (int index = 0; index < random.nextInt(_largestRuleCount); index += 1)
+      _randomRule(random, id: 'own-rule-$index', scope: ownScope),
   ];
 }
 
@@ -47,6 +68,14 @@ List<Rule> listApplyingRules(List<Rule> rules, Project project) {
   ];
 }
 
+Future<void> showUnusedRules(WidgetTester tester, List<Rule> applying) async {
+  final int unusedCount = applying.where((Rule rule) => !rule.enabled).length;
+  if (unusedCount > 0) {
+    await tapVisible(tester, find.textContaining('Show $unusedCount rule'));
+    await pumpFrames(tester);
+  }
+}
+
 typedef ShownProjectRules = ({
   AppNavigation navigation,
   AppDependencies dependencies,
@@ -59,9 +88,10 @@ Future<ShownProjectRules> pumpRandomProjectRules(
   Random random,
 ) async {
   final Project project = pickOne(random, galleryProjects);
-  final AppDependencies dependencies = buildDependenciesWithRules(
-    randomRules(random),
-  );
+  final AppDependencies dependencies = buildDependenciesWithRules(<Rule>[
+    ...randomRules(random),
+    ...randomOwnRules(random, project),
+  ]);
   await tester.pumpWidget(const SizedBox.shrink());
   final AppNavigation navigation = await pumpApp(
     tester,

@@ -1,8 +1,8 @@
 use std::io::ErrorKind;
 
 use orchestration_p2p::frame_codec::{
-    FRAME_LENGTH_PREFIX_SIZE, FrameError, MAXIMUM_FRAME_SIZE,
-    decode_frame_length, encode_frame_length, read_frame, write_frame,
+    FRAME_LENGTH_PREFIX_SIZE, FrameError, FrameReader, MAXIMUM_FRAME_SIZE,
+    decode_frame_length, encode_frame_length, write_frame,
 };
 use proptest::prelude::*;
 use tokio::runtime::{Builder, Runtime};
@@ -39,19 +39,19 @@ async fn encode_frames(payloads: &[Vec<u8>]) -> Result<Vec<u8>, FrameError> {
 async fn decode_frames(
     encoded_stream: &[u8],
 ) -> Result<Vec<Vec<u8>>, FrameError> {
-    let mut remaining_stream = encoded_stream;
+    let mut frames = FrameReader::new(encoded_stream, MAXIMUM_FRAME_SIZE);
     let mut decoded_payloads = Vec::new();
-    while let Some(payload) = read_frame(&mut remaining_stream).await? {
+    while let Some(payload) = frames.read_frame().await? {
         decoded_payloads.push(payload);
     }
     Ok(decoded_payloads)
 }
 
 async fn read_every_frame(arbitrary_stream: &[u8]) -> Vec<FrameReadOutcome> {
-    let mut remaining_stream = arbitrary_stream;
+    let mut frames = FrameReader::new(arbitrary_stream, MAXIMUM_FRAME_SIZE);
     let mut read_outcomes = Vec::new();
     loop {
-        let read_outcome = read_frame(&mut remaining_stream).await;
+        let read_outcome = frames.read_frame().await;
         let is_last_outcome = !matches!(read_outcome, Ok(Some(_)));
         read_outcomes.push(read_outcome);
         if is_last_outcome {
@@ -70,6 +70,7 @@ fn is_defined_read_outcome(read_outcome: &FrameReadOutcome) -> bool {
         Err(FrameError::Stream(stream_error)) => {
             stream_error.kind() == ErrorKind::UnexpectedEof
         }
+        Err(_) => false,
     }
 }
 
@@ -209,6 +210,26 @@ proptest! {
             Err(FrameError::FrameTooLarge { .. })
         );
         prop_assert!(is_rejected);
+    }
+
+    #[test]
+    fn test_read_frame_property_nothing_is_read_after_a_too_long_frame(
+        payload in prop::collection::vec(any::<u8>(), 1..PAYLOAD_SIZE_LIMIT),
+        limit_seed in any::<usize>(),
+    ) {
+        let runtime = build_runtime()?;
+        let longest_payload = limit_seed % payload.len();
+        let encoded_stream = runtime.block_on(encode_frames(&[payload]))?;
+        let mut frames =
+            FrameReader::new(encoded_stream.as_slice(), longest_payload);
+
+        let too_long = runtime.block_on(frames.read_frame());
+        let after_it = runtime.block_on(frames.read_frame());
+
+        let is_refused =
+            matches!(too_long, Err(FrameError::FrameTooLarge { .. }));
+        prop_assert!(is_refused);
+        prop_assert!(matches!(after_it, Err(FrameError::BrokenOff)));
     }
 
     #[test]

@@ -127,7 +127,10 @@ proptest! {
             build_device(trusted_shape, BORROWER_SEED).map_err(fail)?;
         borrower.peer_address.clone_from(&lender.peer_address);
 
-        let verdict = read_with(&[borrower]);
+        let mut devices = build_claimants(&[]).map_err(fail)?;
+        devices.push(borrower);
+
+        let verdict = read_with(&devices);
 
         prop_assert!(is_untrusted_reader(&verdict), "{:?}", verdict);
     }

@@ -35,9 +35,8 @@ fn list_device_ids(node: &Node) -> Result<BTreeSet<DeviceId>, String> {
     let session =
         node.open_session().map_err(|problem| problem.to_string())?;
     let runtime = test_runtime()?;
-    let client = session.client();
     let devices = runtime
-        .block_on(client.list_devices())
+        .block_on(session.list_devices())
         .map_err(|problem| problem.to_string())?;
     let mut device_ids = BTreeSet::new();
     for device in devices {
@@ -130,12 +129,12 @@ proptest! {
             identity: Arc::new(stranger),
             account: session.account.clone(),
             keyring: WorkspaceKeyring::default(),
+            trusted_devices: Arc::clone(&session.trusted_devices),
             server: session.server.clone(),
         };
 
         let runtime = test_runtime().map_err(fail)?;
-        let client = stranger_session.client();
-        let listed = runtime.block_on(client.list_devices());
+        let listed = runtime.block_on(stranger_session.list_devices());
 
         let refusal = listed.err().map(|problem| problem.to_string());
         let refusal = refusal.unwrap_or_default();

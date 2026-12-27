@@ -14,6 +14,8 @@ const Key _decisionKey = ValueKey<String>('decision');
 const Key _messageBoxKey = ValueKey<String>('message box');
 const Key _conversationKey = ValueKey<String>('conversation');
 const double _messageBoxHeight = 60;
+const double _tallestMessageBox = 300;
+const double _lowestPage = 150;
 const double _tolerance = 0.5;
 const double _shortestWindow = 300;
 const double _tallestWindow = 1300;
@@ -32,7 +34,10 @@ Size _randomWindow(Random random) {
   return Size(width, height);
 }
 
-RunChatLayout _randomLayout(Random random) {
+RunChatLayout _randomLayout(
+  Random random, {
+  required double messageBoxHeight,
+}) {
   return RunChatLayout(
     topItems: <Widget>[
       SizedBox(key: _topItemKey, height: random.nextDouble() * _tallestPart),
@@ -45,13 +50,17 @@ RunChatLayout _randomLayout(Random random) {
           height: random.nextDouble() * _tallestPart,
         ),
     ],
-    messageBox: const SizedBox(key: _messageBoxKey, height: _messageBoxHeight),
+    messageBox: SizedBox(key: _messageBoxKey, height: messageBoxHeight),
   );
 }
 
 Future<Size> _pumpRandomLayout(WidgetTester tester, Random random) async {
   final Size size = _randomWindow(random);
-  await pumpChatWidget(tester, size: size, child: _randomLayout(random));
+  await pumpChatWidget(
+    tester,
+    size: size,
+    child: _randomLayout(random, messageBoxHeight: _messageBoxHeight),
+  );
   return size;
 }
 
@@ -98,6 +107,31 @@ void main() {
         lessThanOrEqualTo(size.height * _topAreaShare + _tolerance),
         reason: 'size $size',
       );
+    }
+  });
+
+  testWidgets('test_run_chat_layout_property_no_page_is_too_low', (
+    WidgetTester tester,
+  ) async {
+    final Random random = seededRandom(82007);
+
+    for (int i = 0; i < widgetPropertyIterations * 3; i += 1) {
+      final Size size = Size(
+        randomWidth(random, least: narrowestWidth, most: widestWidth),
+        randomWidth(random, least: _lowestPage, most: _shortestWindow),
+      );
+      await pumpChatWidget(
+        tester,
+        size: size,
+        child: _randomLayout(
+          random,
+          messageBoxHeight: random.nextDouble() * _tallestMessageBox,
+        ),
+      );
+
+      final Rect messageBox = tester.getRect(find.byKey(_messageBoxKey));
+      expect(tester.takeException(), isNull, reason: 'size $size');
+      expect(messageBox.top, lessThan(size.height), reason: 'size $size');
     }
   });
 

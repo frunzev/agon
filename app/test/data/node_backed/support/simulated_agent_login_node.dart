@@ -32,6 +32,7 @@ final class SimulatedAgentLoginNode {
   String codexLogin = 'not_logged_in';
   String geminiLogin = 'not_logged_in';
   String? containerCredential;
+  final List<JsonObject> extraLogins = <JsonObject>[];
   JsonObject? login;
   final List<String> receivedCommands = <String>[];
   final List<String> typedKeys = <String>[];
@@ -46,10 +47,16 @@ final class SimulatedAgentLoginNode {
         'codex_login': codexLogin,
         'gemini_login': geminiLogin,
         'container_credential': containerCredential,
+        'extra_logins': extraLogins,
       }),
       'start_agent_login' => _startLogin(
         decodeText(command['agent']),
         decodeText(command['place']),
+        command['subscription'],
+      ),
+      'remove_agent_subscription' => _removeSubscription(
+        decodeText(command['agent']),
+        decodeCount(command['subscription']),
       ),
       'read_agent_login' => encodeSuccessReply(login),
       'type_agent_login' => _typeKeys(decodeText(command['keys'])),
@@ -88,7 +95,15 @@ final class SimulatedAgentLoginNode {
     }
   }
 
-  String _startLogin(String agent, String place) {
+  String _removeSubscription(String agent, int subscription) {
+    extraLogins.removeWhere(
+      (JsonObject extra) =>
+          extra['agent'] == agent && extra['subscription'] == subscription,
+    );
+    return encodeSuccessReply(null);
+  }
+
+  String _startLogin(String agent, String place, Object? subscription) {
     if (login?['state'] == _runningState) {
       return encodeErrorReply(openLoginProblem);
     }
@@ -98,6 +113,7 @@ final class SimulatedAgentLoginNode {
     }
     login = <String, Object?>{
       'agent': agent,
+      'subscription': ?subscription,
       'place': place,
       'command': loginCommand,
       'lines': <Object?>[loginPrompt],

@@ -1,21 +1,19 @@
 use std::sync::LazyLock;
 
-use orchestration_core::identifiers::RunId;
-use orchestration_node::live_link_messages::{ClientMessage, RunnerMessage};
+use orchestration_node::live_link_messages::RunnerMessage;
 use proptest::prelude::*;
 use proptest::sample::Index;
 use uuid::Uuid;
 
+use crate::runner_host_properties::live_desk::{LiveDesk, live_desk};
 use crate::runner_host_properties::live_link_steps::{
-    LinkSide, close_link, link_side, read_chat_texts, send_client_message,
-    wait_for_chat, watch,
+    close_link, read_chat_texts, wait_for_chat,
 };
-use crate::runner_host_properties::run_view_steps::finish_new_run;
 use crate::support::test_device::fail;
 
 const LAG_CASES: u32 = 1;
-const FILLER_CHAT_COUNT: usize = 2;
-const FILLER_CHAT_BYTES: usize = 1024 * 1024;
+const FILLER_CHAT_COUNT: usize = 4;
+const FILLER_CHAT_BYTES: usize = 512 * 1024;
 const SMALL_CHAT_COUNT: usize = 28;
 
 #[derive(Debug)]
@@ -40,12 +38,6 @@ fn build_flood_texts() -> Vec<String> {
     texts
 }
 
-fn chat(text: &str) -> ClientMessage {
-    ClientMessage::Chat {
-        text: text.to_owned(),
-    }
-}
-
 fn keep_flood_texts(heard: &[RunnerMessage], texts: &[String]) -> Vec<String> {
     let mut flood_texts = Vec::new();
     for message in heard {
@@ -59,14 +51,13 @@ fn keep_flood_texts(heard: &[RunnerMessage], texts: &[String]) -> Vec<String> {
 }
 
 async fn flood_a_paused_watcher(
-    side: &LinkSide,
-    run_id: RunId,
+    desk: &LiveDesk,
     texts: Vec<String>,
 ) -> Result<Flood, String> {
-    let mut paused = watch(side, run_id).await?;
-    let mut reader = watch(side, run_id).await?;
+    let mut paused = desk.watch().await?;
+    let mut reader = desk.watch().await?;
     for text in &texts {
-        send_client_message(&mut reader, &chat(text)).await?;
+        desk.post_chat(text).await?;
     }
     let last_text = texts.last().cloned().unwrap_or_default();
     let reader_messages = wait_for_chat(&mut reader, &last_text).await?;
@@ -81,11 +72,9 @@ async fn flood_a_paused_watcher(
 }
 
 fn run_flood() -> Result<Flood, String> {
-    let side = link_side()?;
-    let run_id = finish_new_run(side.host)?;
+    let desk = live_desk()?;
     let texts = build_flood_texts();
-    side.runtime
-        .block_on(flood_a_paused_watcher(side, run_id, texts))
+    desk.runtime.block_on(flood_a_paused_watcher(desk, texts))
 }
 
 fn read_flood_at(

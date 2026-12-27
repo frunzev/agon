@@ -1,4 +1,4 @@
-import 'package:agent_orchestration/data/models/agent_kind.dart';
+import 'package:agent_orchestration/data/models/agent_subscription.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/rules/agent_login_places.dart';
@@ -24,7 +24,7 @@ final class LoginComputer {
 }
 
 List<LoginComputer> listLoginComputers({
-  required AgentKind agent,
+  required AgentSubscription subscription,
   required List<Runner> runners,
   required DeviceNames deviceNames,
   required DeviceId thisDeviceId,
@@ -33,7 +33,7 @@ List<LoginComputer> listLoginComputers({
   return <LoginComputer>[
     if (thisDeviceOffers != null)
       _describeThisComputer(
-        agent: agent,
+        subscription: subscription,
         deviceId: thisDeviceId,
         name: deviceNames.describeDevice(thisDeviceId),
         offers: thisDeviceOffers,
@@ -41,7 +41,7 @@ List<LoginComputer> listLoginComputers({
     for (final Runner runner in runners)
       if (runner.online && runner.deviceId != thisDeviceId)
         _describeOtherComputer(
-          agent: agent,
+          subscription: subscription,
           deviceId: runner.deviceId,
           name: deviceNames.describeDevice(runner.deviceId),
         ),
@@ -49,27 +49,27 @@ List<LoginComputer> listLoginComputers({
 }
 
 LoginComputer _describeThisComputer({
-  required AgentKind agent,
+  required AgentSubscription subscription,
   required DeviceId deviceId,
   required String name,
   required List<PlaceOffer> offers,
 }) {
-  final AgentPlace? loginPlace = findLoginPlace(agent, offers);
+  final AgentPlace? loginPlace = findLoginPlace(subscription, offers);
   return LoginComputer(
     deviceId: deviceId,
     name: name,
     standing: thisComputerText,
     loginPlace: loginPlace,
     elsewhereHint: loginPlace == null
-        ? '${agent.label} logs in only when agents run on this computer '
-              "without Docker. Turn that on on this computer's page in "
-              'Devices.'
+        ? '${subscription.label} logs in only when agents run on this '
+              "computer without Docker. Turn that on on this computer's page "
+              'in Devices.'
         : null,
   );
 }
 
 LoginComputer _describeOtherComputer({
-  required AgentKind agent,
+  required AgentSubscription subscription,
   required DeviceId deviceId,
   required String name,
 }) {
@@ -80,6 +80,6 @@ LoginComputer _describeOtherComputer({
     loginPlace: null,
     elsewhereHint:
         'The login is done on $name. Open the app there and add '
-        '${agent.label} in its Settings.',
+        '${subscription.label} in its Settings.',
   );
 }

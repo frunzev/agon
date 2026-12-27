@@ -9,6 +9,8 @@ const SECRET_OPENINGS: [&str; 7] = [
 ];
 const SHORTEST_SECRET_ENDING: usize = 20;
 const HIDDEN_ENDING: &str = "••••••••";
+const SECRET_CONNECTORS: [char; 3] = ['_', '-', '.'];
+const FULL_STOP: char = '.';
 
 #[must_use]
 pub fn hide_secrets(text: &str) -> String {
@@ -44,7 +46,9 @@ fn split_at_opening(text: &str) -> Option<(&str, &str, &str)> {
 
 fn measure_secret_ending(text: &str) -> usize {
     let is_outside_secret = |character: char| {
-        !character.is_ascii_alphanumeric() && !"_-".contains(character)
+        let is_connector = SECRET_CONNECTORS.contains(&character);
+        !character.is_ascii_alphanumeric() && !is_connector
     };
-    text.find(is_outside_secret).unwrap_or(text.len())
+    let end = text.find(is_outside_secret).unwrap_or(text.len());
+    text[..end].trim_end_matches(FULL_STOP).len()
 }

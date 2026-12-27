@@ -1,0 +1,245 @@
+use orchestration_api::accounts::SealedWorkspaceKey;
+use orchestration_core::device::Device;
+use orchestration_core::identifiers::WorkspaceId;
+use orchestration_core::terminal_screen::TerminalSize;
+use orchestration_node::content_sealing::{KeyRecipient, hand_over_key};
+use orchestration_node::live_link_messages::{ClientMessage, TerminalPlace};
+use orchestration_requirements::feature_model::DataTable;
+use orchestration_requirements::scenario_running::StepDefinition;
+use orchestration_requirements::step_pattern::StepCaptures;
+use orchestration_security::identity::DeviceIdentity;
+use orchestration_security::sealing::WorkspaceKey;
+use orchestration_server::StoredState;
+use serde_json::json;
+use uuid::Uuid;
+
+use crate::backup_machines::BackupMachine;
+use crate::client_pairing::{JoiningClient, pair_joining_client};
+use crate::fleet::Fleet;
+use crate::fleet_text::{describe, read_text};
+use crate::link_points::open_point;
+use crate::link_world::{ConnectionOutcome, LinkWorld};
+use crate::live_link_exchange::exchange_message;
+use crate::lying_server_steps::{CLIENT_ROLE, rewrite_device};
+use crate::runners_steps::captured;
+use crate::terminal_world::describe_opening;
+use crate::watched_runs::{find_runner_address, read_runner_reply};
+
+const MADE_UP_WORKSPACE_NAME: &str = "made up";
+const GUEST_WORKSPACE_NAME: &str = "guests";
+const WORK_RUNNER_NAME: &str = "work-runner";
+const TERMINAL_SIZE: TerminalSize = TerminalSize {
+    columns: 80,
+    rows: 24,
+};
+
+fn seal_made_up_key(
+    device: &Device,
+    workspace_id: WorkspaceId,
+) -> Result<SealedWorkspaceKey, String> {
+    let server_identity = DeviceIdentity::generate().map_err(describe)?;
+    let server_key = WorkspaceKey::generate().map_err(describe)?;
+    let recipient = KeyRecipient::from(device);
+    hand_over_key(&server_identity, recipient, workspace_id, &server_key)
+        .map_err(describe)
+}
+
+fn list_made_up_workspace(
+    state: &mut StoredState,
+    device: &Device,
+    made_up_key: SealedWorkspaceKey,
+) {
+    let workspace_id = made_up_key.workspace_id;
+    for mut workspace in state.workspaces.clone().into_values().take(1) {
+        workspace.id = workspace_id;
+        MADE_UP_WORKSPACE_NAME.clone_into(&mut workspace.name);
+        state.workspaces.insert(workspace_id, workspace);
+    }
+    if let Some(listed) = state.devices.get_mut(&device.id) {
+        listed.workspaces.push(workspace_id);
+        let proof = made_up_key.membership_proof.clone();
+        listed.workspace_proofs.insert(workspace_id, proof);
+    }
+    let sealed_keys = state.workspace_keys.entry(device.id.clone());
+    sealed_keys.or_default().push(made_up_key);
+}
+
+fn offer_made_up_workspace(
+    world: &mut LinkWorld,
+    captures: &StepCaptures,
+    _table: &DataTable,
+) -> Result<(), String> {
+    let machine_name = captured(captures, 0)?;
+    let workspace_id = WorkspaceId(Uuid::new_v4());
+    let fleet = world.fleet()?;
+    fleet.pair_machine(&machine_name, CLIENT_ROLE)?;
+    let state = fleet.server.read_stored_state()?;
+    let mut devices = state.devices.into_values();
+    let device = devices.find(|device| device.name == machine_name);
+    let device = device.ok_or("the machine is not listed")?;
+
+    let made_up_key = seal_made_up_key(&device, workspace_id)?;
+    fleet.server.rewrite_state(|state| {
+        list_made_up_workspace(state, &device, made_up_key);
+    })?;
+    world.trust.made_up_workspace = Some(workspace_id);
+    Ok(())
+}
+
+fn read_account_again(
+    world: &mut LinkWorld,
+    captures: &StepCaptures,
+    _table: &DataTable,
+) -> Result<(), String> {
+    let machine_name = captured(captures, 0)?;
+    let fleet = world.fleet()?;
+    let status_command = json!({ "command": "status" });
+    let status = fleet.run_on_machine(&machine_name, &status_command)?;
+    world.trust.account_status = Some(status);
+    Ok(())
+}
+
+fn check_workspace_not_taken(
+    world: &mut LinkWorld,
+    captures: &StepCaptures,
+    _table: &DataTable,
+) -> Result<(), String> {
+    let machine_name = captured(captures, 0)?;
+    let known_workspace = world.fleet()?.workspace_id.clone();
+    let made_up = world.trust.made_up_workspace;
+    let made_up = made_up.ok_or("no workspace was made up")?;
+    let status = world.trust.account_status.take();
+    let account = status.ok_or("the account was not read")?["account"].take();
+    let is_real_kept = account["workspaces"][0]["id"] == known_workspace;
+    let is_made_up_kept = account.to_string().contains(&made_up.0.to_string());
+    if !is_real_kept || is_made_up_kept {
+        return Err(format!("{machine_name} knows the account {account}"));
+    }
+    Ok(())
+}
+
+fn pair_guest(
+    fleet: &Fleet,
+    guest_name: &str,
+) -> Result<BackupMachine, String> {
+    let workspace = fleet.run(&json!({
+        "command": "create_workspace",
+        "name": GUEST_WORKSPACE_NAME,
+    }))?;
+    let workspace_id = read_text(&workspace, "/id")?;
+    let mut guest = BackupMachine::start()?;
+    let joining = JoiningClient {
+        name: guest_name,
+        server_address: &fleet.server.address,
+        workspace_id: &workspace_id,
+    };
+    pair_joining_client(
+        &|command| fleet.run(command),
+        &|command| guest.run(command),
+        &joining,
+    )?;
+    guest.stop();
+    Ok(guest)
+}
+
+fn keep_guest_outside(
+    world: &mut LinkWorld,
+    captures: &StepCaptures,
+    _table: &DataTable,
+) -> Result<(), String> {
+    let guest_name = captured(captures, 0)?;
+    world.workspace_name = Some(captured(captures, 1)?);
+    let fleet = world.fleet()?;
+    fleet.pair_runner(WORK_RUNNER_NAME)?;
+    let guest = pair_guest(fleet, &guest_name)?;
+    world.trust.guest = Some(guest);
+    Ok(())
+}
+
+fn list_guest_in_workspace(
+    world: &mut LinkWorld,
+    captures: &StepCaptures,
+    _table: &DataTable,
+) -> Result<(), String> {
+    let guest_name = captured(captures, 0)?;
+    let fleet = world.fleet()?;
+    let workspace_id = Uuid::parse_str(&fleet.workspace_id);
+    let workspace_id = WorkspaceId(workspace_id.map_err(describe)?);
+    rewrite_device(fleet, &guest_name, |device| {
+        device.workspaces.push(workspace_id);
+    })
+}
+
+fn ask_for_terminal(
+    world: &mut LinkWorld,
+    _captures: &StepCaptures,
+    _table: &DataTable,
+) -> Result<(), String> {
+    let guest = world.trust.guest.as_ref().ok_or("no guest is paired")?;
+    let guest_secret = guest.read_peer_secret()?;
+    let fleet = world.fleet()?;
+    let runner_id = fleet.runner(WORK_RUNNER_NAME)?.device_id.clone();
+    let runner_address = find_runner_address(fleet, &runner_id)?;
+    let opening = ClientMessage::OpenTerminal {
+        place: TerminalPlace::HomeFolder,
+        size: TERMINAL_SIZE,
+    };
+
+    let runtime = world.runtime_handle()?;
+    let answer = runtime.block_on(async {
+        let link_point = open_point(&guest_secret).map_err(describe)?;
+        let calling = link_point.call_device(&runner_address).await;
+        let mut link = calling.map_err(describe)?;
+        let answer = exchange_message(&mut link, &opening).await?;
+        Ok::<_, String>((answer, link.sender.link_kind()))
+    });
+    world.outcome = Some(read_runner_reply(answer));
+    Ok(())
+}
+
+fn check_guest_refused(
+    world: &mut LinkWorld,
+    captures: &StepCaptures,
+    _table: &DataTable,
+) -> Result<(), String> {
+    let guest_name = captured(captures, 0)?;
+    let Some(ConnectionOutcome::Refused(_reason)) = &world.outcome else {
+        return Err(format!("{guest_name} got a terminal"));
+    };
+    let fleet = world.fleet()?;
+    let runner_id = fleet.runner(WORK_RUNNER_NAME)?.device_id.clone();
+    fleet.run(&describe_opening(&runner_id))?;
+    Ok(())
+}
+
+pub const MADE_UP_MEMBERSHIP_STEPS: &[StepDefinition<LinkWorld>] = &[
+    StepDefinition {
+        pattern: "the app server offers {string} a workspace with its own key",
+        handler: offer_made_up_workspace,
+    },
+    StepDefinition {
+        pattern: "{string} reads its account again",
+        handler: read_account_again,
+    },
+    StepDefinition {
+        pattern: "{string} does not take the workspace",
+        handler: check_workspace_not_taken,
+    },
+    StepDefinition {
+        pattern: "no member let the client {string} into the workspace \
+                  {string}",
+        handler: keep_guest_outside,
+    },
+    StepDefinition {
+        pattern: "the app server lists {string} in the workspace {string}",
+        handler: list_guest_in_workspace,
+    },
+    StepDefinition {
+        pattern: "{string} asks a runner of {string} for a terminal",
+        handler: ask_for_terminal,
+    },
+    StepDefinition {
+        pattern: "the runner refuses {string}",
+        handler: check_guest_refused,
+    },
+];

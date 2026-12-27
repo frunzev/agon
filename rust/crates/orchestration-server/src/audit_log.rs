@@ -10,6 +10,7 @@ use orchestration_security::identity::DeviceIdentity;
 
 use crate::authentication::SignedRequest;
 use crate::error::ServerError;
+use crate::memberships::require_every_workspace;
 use crate::server::SharedServer;
 use crate::stored_state::StoredState;
 
@@ -17,10 +18,13 @@ const ACTING_DEVICE_SEPARATOR: char = ' ';
 
 pub async fn show_audit_log(
     State(server): State<SharedServer>,
-    _request: SignedRequest,
+    request: SignedRequest,
 ) -> Result<Json<AuditView>, ServerError> {
+    request.caller.require_client()?;
+    let caller_id = &request.caller.device_id;
     let server_identity = server.public_identity();
     let audit_view = server.read(|state| {
+        require_every_workspace(state, caller_id, state.workspaces.keys())?;
         let mut signer_keys = state.server_group.audit_signers.clone();
         signer_keys.insert(
             server_identity.device_id.clone(),

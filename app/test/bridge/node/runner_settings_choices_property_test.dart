@@ -13,7 +13,6 @@ import '../support/node_wire_names.dart';
 import '../support/random_account_json.dart';
 import '../support/wire_name_checks.dart';
 import '../support/wire_name_sets.dart';
-import 'support/peer_relay_choices.dart';
 
 typedef _RunnerChoiceBuilder = RunnerChoice Function(Random random);
 
@@ -69,7 +68,6 @@ Object? _sendInStartConfiguration(Random random, RunnerChoice runner) {
     dataDirectory: _sampleDataDirectory,
     identityStore: const HardwareOrFileIdentityStore(),
     runner: runner,
-    peerRelay: pickOne(random, peerRelayChoices),
   );
   final Object? sent = jsonDecode(jsonEncode(configuration.toJson()));
   return decodeObject(sent)['runner'];

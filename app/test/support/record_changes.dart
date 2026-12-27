@@ -128,11 +128,19 @@ extension TaskChanges on Task {
 }
 
 extension WorkspaceChanges on Workspace {
+  Workspace withName(String nextName) {
+    return Workspace(
+      id: id,
+      name: nextName,
+      protectedFiles: protectedFiles,
+      approvalPolicy: approvalPolicy,
+    );
+  }
+
   Workspace withApprovalPolicy(ApprovalPolicy nextApprovalPolicy) {
     return Workspace(
       id: id,
       name: name,
-      appServerAddress: appServerAddress,
       protectedFiles: protectedFiles,
       approvalPolicy: nextApprovalPolicy,
     );

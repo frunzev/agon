@@ -1,4 +1,4 @@
-use serde_json::json;
+use serde_json::{Value, json};
 
 use crate::fleet::Fleet;
 use crate::fleet_machines::{
@@ -9,7 +9,9 @@ use crate::runner_process::{
     RunnerFolders, RunnerProcess, STANDARD_RUNNER_LABEL,
 };
 
-const RUNNER_ROLE: &str = "runner";
+pub const RUNNER_ROLE: &str = "runner";
+const CLIENT_ROLE: &str = "client";
+const OTHER_WORKSPACE_NAME: &str = "other-place";
 
 impl Fleet {
     pub fn pair_runner(&mut self, name: &str) -> Result<(), String> {
@@ -38,6 +40,15 @@ impl Fleet {
         self.approve_join(pending, workspace_id)
     }
 
+    pub fn pair_client_elsewhere(&mut self, name: &str) -> Result<(), String> {
+        let other_workspace = self.run(&json!({
+            "command": "create_workspace",
+            "name": OTHER_WORKSPACE_NAME,
+        }))?;
+        let other_workspace_id = read_text(&other_workspace, "/id")?;
+        self.pair_machine_into(name, CLIENT_ROLE, &other_workspace_id)
+    }
+
     pub fn pair_runner_with_labels(
         &mut self,
         name: &str,
@@ -61,24 +72,53 @@ impl Fleet {
         self.start_joining_with_labels(name, role, &standard_labels)
     }
 
+    pub fn start_joining_unconfirmed(
+        &self,
+        name: &str,
+        role: &str,
+    ) -> Result<PendingJoin, String> {
+        let standard_labels = [STANDARD_RUNNER_LABEL.to_owned()];
+        let machine = self.start_machine(name, &standard_labels)?;
+        self.ask_without_confirming(machine, role)
+    }
+
+    pub fn try_code(
+        &self,
+        name: &str,
+        role: &str,
+        session: &Value,
+    ) -> Result<Value, String> {
+        let standard_labels = [STANDARD_RUNNER_LABEL.to_owned()];
+        let mut machine = self.start_machine(name, &standard_labels)?;
+        self.send_join_request(&mut machine, role, session)
+    }
+
     fn start_joining_with_labels(
         &self,
         name: &str,
         role: &str,
         labels: &[String],
     ) -> Result<PendingJoin, String> {
+        let machine = self.start_machine(name, labels)?;
+        self.ask_to_join(machine, role)
+    }
+
+    fn start_machine(
+        &self,
+        name: &str,
+        labels: &[String],
+    ) -> Result<StartedMachine, String> {
         let folders = MachineFolders::create()?;
         let process = RunnerProcess::start(
             self.describe_folders(folders.data.path(), folders.home.path()),
             labels,
         )?;
-        let machine = StartedMachine {
+        Ok(StartedMachine {
             name: name.to_owned(),
             folders,
             labels: labels.to_vec(),
             process,
-        };
-        self.ask_to_join(machine, role)
+        })
     }
 
     pub fn start_joining_again(
@@ -108,32 +148,57 @@ impl Fleet {
         machine: StartedMachine,
         role: &str,
     ) -> Result<PendingJoin, String> {
-        let StartedMachine {
-            name,
-            folders,
-            labels,
-            mut process,
-        } = machine;
+        let mut pending = self.ask_without_confirming(machine, role)?;
+        pending.confirm_words()?;
+        Ok(pending)
+    }
+
+    fn ask_without_confirming(
+        &self,
+        mut machine: StartedMachine,
+        role: &str,
+    ) -> Result<PendingJoin, String> {
         let session = self.start_pairing_session()?;
-        process.run(&json!({
-            "command": "join_with_code",
-            "server_address": self.server.address,
-            "code": read_text(&session, "/display_code")?,
-            "device_name": name,
-            "role": role,
-        }))?;
+        self.send_join_request(&mut machine, role, &session)?;
         self.run(&json!({
             "command": "pairing_request",
             "code": session["code"],
         }))?;
-        process.run(&json!({ "command": "join_status" }))?;
         Ok(PendingJoin {
-            name,
-            folders,
-            labels,
-            process,
+            name: machine.name,
+            folders: machine.folders,
+            labels: machine.labels,
+            process: machine.process,
             session,
         })
+    }
+
+    fn send_join_request(
+        &self,
+        machine: &mut StartedMachine,
+        role: &str,
+        session: &Value,
+    ) -> Result<Value, String> {
+        machine.process.run(&json!({
+            "command": "join_with_code",
+            "server_address": self.server.address,
+            "code": read_text(session, "/display_code")?,
+            "device_name": machine.name,
+            "role": role,
+        }))
+    }
+
+    pub fn approve_session(
+        &self,
+        session: &Value,
+        workspace_id: &str,
+    ) -> Result<(), String> {
+        self.run(&json!({
+            "command": "approve_pairing",
+            "code": session["code"],
+            "workspace_ids": [workspace_id],
+        }))?;
+        Ok(())
     }
 
     pub fn approve_join(
@@ -148,11 +213,7 @@ impl Fleet {
             mut process,
             session,
         } = pending;
-        self.run(&json!({
-            "command": "approve_pairing",
-            "code": session["code"],
-            "workspace_ids": [workspace_id],
-        }))?;
+        self.approve_session(&session, workspace_id)?;
         let status = process.run(&json!({ "command": "join_status" }))?;
         if status["state"] != "approved" {
             return Err(format!("the join of {name} ended as {status}"));

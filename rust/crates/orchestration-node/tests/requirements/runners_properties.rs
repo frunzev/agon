@@ -6,6 +6,7 @@ use crate::fleet_text::describe;
 use crate::runners_steps::{RUNNERS_FEATURE, list_runner_steps};
 use crate::runners_world::RunnersWorld;
 use crate::scenario_variation::{distinct_values, vary_named_scenario};
+use crate::task_place_steps::{DOCKER_LABEL, THIS_COMPUTER_LABEL};
 
 const PROPERTY_CASES: u32 = 1;
 const RUNNER_NAME_PATTERN: &str = "[a-z]{3,8}-[a-z]{2,4}";
@@ -28,6 +29,13 @@ fn run_varied_scenario(
 const TWO_RUNNERS: &[&str] = &[RUNNER_NAME_PATTERN, RUNNER_NAME_PATTERN];
 const RUNNER_TASK_STEP: &[&str] =
     &[RUNNER_NAME_PATTERN, TASK_TITLE_PATTERN, STEP_LABEL_PATTERN];
+const RUNNER_TWO_TASKS: &[&str] =
+    &[RUNNER_NAME_PATTERN, TASK_TITLE_PATTERN, TASK_TITLE_PATTERN];
+
+fn places_in_any_order() -> impl Strategy<Value = Vec<String>> {
+    let labels = [DOCKER_LABEL, THIS_COMPUTER_LABEL].map(str::to_owned);
+    Just(labels.to_vec()).prop_shuffle()
+}
 
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(PROPERTY_CASES))]
@@ -52,6 +60,25 @@ proptest! {
             "A finished step is saved on the app server",
             &["office-pc", "Fix login", "Build"],
             &values,
+        );
+        prop_assert_eq!(outcome, Ok(()));
+    }
+
+    #[test]
+    fn test_task_place_property_no_runner_takes_another_place(
+        names in distinct_values(RUNNER_TWO_TASKS),
+        places in places_in_any_order(),
+    ) {
+        let outcome = run_varied_scenario(
+            "A task for Docker waits while no runner offers Docker",
+            &[
+                "office-pc",
+                "Fix login",
+                "Write docs",
+                DOCKER_LABEL,
+                THIS_COMPUTER_LABEL,
+            ],
+            &[names, places].concat(),
         );
         prop_assert_eq!(outcome, Ok(()));
     }

@@ -1,9 +1,11 @@
 mod announced_address_properties;
+mod announced_place_properties;
 mod announcement_stop_properties;
 mod announcement_watching;
-mod announcing;
+pub(crate) mod announcing;
 pub(crate) mod counting_peer_server;
 mod crowded_link_properties;
+mod false_announcement_properties;
 pub(crate) mod link_message_samples;
 mod link_refusal_properties;
 mod link_round_trip_properties;

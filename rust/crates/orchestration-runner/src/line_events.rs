@@ -1,5 +1,6 @@
 use chrono::{DateTime, Utc};
 use orchestration_api::work::RunEvent;
+use orchestration_core::attached_files::write_attached_file;
 use orchestration_core::run::{ChatAuthor, LogLine};
 use orchestration_hub::agent_event::AgentEvent;
 use orchestration_hub::agent_log::AgentLogLine;
@@ -31,6 +32,10 @@ pub(crate) fn describe_relayed_events(
             AgentEvent::Said(text) => {
                 run_events.push(chat_appended(ChatAuthor::Agent, text, at));
             }
+            AgentEvent::AttachedFile(file) => {
+                let sent = write_attached_file(file);
+                run_events.push(chat_appended(ChatAuthor::Agent, &sent, at));
+            }
             AgentEvent::UsedTool(tool_use) => {
                 let description = &tool_use.description;
                 let event = chat_appended(ChatAuthor::Tool, description, at);
@@ -54,6 +59,7 @@ pub(crate) fn describe_relayed_events(
             }
             AgentEvent::ToolAnswered(_)
             | AgentEvent::ToolFailed(_)
+            | AgentEvent::ShowedPicture(_)
             | AgentEvent::Finished
             | AgentEvent::Failed(_)
             | AgentEvent::AskedForApproval(_) => {}

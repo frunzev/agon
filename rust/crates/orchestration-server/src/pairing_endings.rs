@@ -12,7 +12,7 @@ use crate::pairing_sessions::{
     find_pairing, pairing_key, require_session_owner, require_unexpired,
 };
 use crate::server::SharedServer;
-use crate::stored_state::{JoinOutcome, StoredState};
+use crate::stored_state::{JoinOutcome, JoinRecord, StoredState};
 
 pub async fn reject_pairing(
     State(server): State<SharedServer>,
@@ -78,6 +78,28 @@ fn cancel_session(
         None => "Cancelled pairing".to_owned(),
     };
     Ok(Change::recorded((), ChangeTopic::Pairing, event_text))
+}
+
+pub fn drop_open_pairings_of(state: &mut StoredState, starter: &DeviceId) {
+    state
+        .pairing_sessions
+        .retain(|_, record| &record.started_by != starter);
+    drop_joins(state, |join| {
+        !join.is_approved() && &join.started_by == starter
+    });
+}
+
+pub fn drop_joins(
+    state: &mut StoredState,
+    is_over: impl Fn(&JoinRecord) -> bool,
+) {
+    state.joins.retain(|_, join| !is_over(join));
+    let kept_joins = &state.joins;
+    state.pairing_sessions.retain(|_, record| {
+        record
+            .join_id
+            .is_none_or(|join_id| kept_joins.contains_key(&join_id))
+    });
 }
 
 fn close_session(state: &mut StoredState, code_key: &str) -> Option<String> {

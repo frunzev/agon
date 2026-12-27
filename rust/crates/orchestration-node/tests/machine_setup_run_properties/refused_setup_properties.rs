@@ -7,11 +7,11 @@ use crate::machine_setup_run_properties::setup_request::{
 use crate::machine_setup_run_properties::setup_run::{
     FinishedSetup, SetupRun,
 };
+use crate::support::pairing_code_samples::displayed_code_strategy;
 use crate::support::test_device::{UNREACHABLE_SERVER_ADDRESS, fail};
 use crate::support::test_server::TestServer;
 
 const REFUSAL_CASES: u32 = 2;
-const CODE_PATTERN: &str = "[0-9A-HJKMNP-TV-Z]{3}-[0-9A-HJKMNP-TV-Z]{3}";
 const FAILURE_START: &str = "setup failed: ";
 const UNREADABLE_START: &str =
     "setup failed: the node configuration cannot be read: ";
@@ -41,7 +41,7 @@ proptest! {
     #[test]
     fn test_set_up_machine_property_a_missing_option_is_refused(
         machine in machine_strategy(),
-        code in CODE_PATTERN,
+        code in displayed_code_strategy(),
         left_out_option in 0..REQUIRED_OPTION_COUNT,
     ) {
         let data_directory = TempDir::new().map_err(fail)?;
@@ -61,7 +61,7 @@ proptest! {
     #[test]
     fn test_set_up_machine_property_a_missing_configuration_is_refused(
         machine in machine_strategy(),
-        code in CODE_PATTERN,
+        code in displayed_code_strategy(),
         missing_name in "[a-z]{3,8}\\.json",
     ) {
         let data_directory = TempDir::new().map_err(fail)?;
@@ -82,7 +82,7 @@ proptest! {
     #[test]
     fn test_set_up_machine_property_a_code_nobody_shows_is_refused(
         machine in machine_strategy(),
-        code in CODE_PATTERN,
+        code in displayed_code_strategy(),
     ) {
         let server = TestServer::start().map_err(fail)?;
         let data_directory = TempDir::new().map_err(fail)?;

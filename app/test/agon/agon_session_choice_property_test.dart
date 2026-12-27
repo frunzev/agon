@@ -17,7 +17,11 @@ Future<void> _sendWithChoice(
   Random random,
   AgentChoice choice,
 ) async {
-  await rig.session.sendUserMessage(randomText(random), choice: choice);
+  await rig.session.sendUserMessage(
+    randomText(random),
+    navigation: rig.navigation,
+    choice: choice,
+  );
   await tester.pump();
 }
 

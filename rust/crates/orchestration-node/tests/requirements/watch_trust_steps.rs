@@ -1,7 +1,6 @@
 use std::time::Duration;
 
-use orchestration_p2p::peer_address::add_same_machine_addresses;
-use orchestration_p2p::peer_configuration::RelayChoice;
+use orchestration_p2p::peer_error::PeerError;
 use orchestration_requirements::feature_model::DataTable;
 use orchestration_requirements::scenario_running::StepDefinition;
 use orchestration_requirements::step_pattern::StepCaptures;
@@ -9,7 +8,7 @@ use serde_json::{Value, json};
 
 use crate::fleet::Fleet;
 use crate::fleet_work::{CLAIM_LIMIT, show_run};
-use crate::link_endpoints::{bind_peer_endpoint, draw_endpoint_secret};
+use crate::link_endpoints::open_new_point;
 use crate::link_steps::require_name;
 use crate::link_world::{ConnectionOutcome, LinkWorld};
 use crate::runners_steps::captured;
@@ -17,16 +16,15 @@ use crate::scenario_client::require_scenario_client;
 use crate::waiting::wait_for;
 use crate::watched_runs::{
     WatchOutcome, WatchedRun, ask_to_watch, find_device_id,
-    find_runner_address, plan_watched_step, read_watch_reply, read_watch_view,
-    start_run_on,
+    find_runner_address, plan_watched_step, read_runner_reply,
+    read_watch_view, start_run_on,
 };
 
 const EARLIER_TASK_TITLE: &str = "Earlier work";
 const LINKED_TASK_TITLE: &str = "Linked work";
 const OTHER_MACHINE_NAME: &str = "other-machine";
 const CLIENT_ROLE: &str = "client";
-const UNTRUSTED_REFUSAL: &str = "not a trusted client";
-const DIRECT_LINK: &str = "direct";
+pub const LOCAL_NETWORK_LINK: &str = "local_network";
 const UNREACHABLE_LINK: &str = "unreachable";
 const LINK_CUT_LIMIT: Duration = Duration::from_secs(30);
 
@@ -74,17 +72,13 @@ fn connect_with_other_key(
     let fleet = world.fleet()?;
     let device_id = fleet.runner(&watched.runner_name)?.device_id.clone();
     let runner_address = find_runner_address(fleet, &device_id)?;
-    let runner_address = add_same_machine_addresses(runner_address);
     let run_id = watched.read_run_id()?;
 
     let runtime = world.runtime_handle()?;
-    let watch_outcome = runtime.block_on(async {
-        let other_secret = draw_endpoint_secret()?;
-        let other_machine =
-            bind_peer_endpoint(other_secret, RelayChoice::Disabled).await?;
-        ask_to_watch(&other_machine, &runner_address, run_id).await
-    });
-    world.outcome = Some(read_watch_reply(watch_outcome));
+    let other_machine = open_new_point(&runtime)?;
+    let asking = ask_to_watch(&other_machine, &runner_address, run_id);
+    let watch_outcome = runtime.block_on(asking);
+    world.outcome = Some(read_runner_reply(watch_outcome));
     Ok(())
 }
 
@@ -96,10 +90,9 @@ fn check_runner_refuses(
     let watched = world.trust.watched_run.as_ref();
     let watched = watched.ok_or("no runner was connected")?;
     require_name(&captured(captures, 0)?, &watched.runner_name)?;
+    let no_answer = PeerError::Unreachable.to_string();
     match &world.outcome {
-        Some(ConnectionOutcome::Refused(reason))
-            if reason.contains(UNTRUSTED_REFUSAL) =>
-        {
+        Some(ConnectionOutcome::Refused(reason)) if *reason == no_answer => {
             Ok(())
         }
         outcome => Err(format!("the connection ended as {outcome:?}")),
@@ -120,7 +113,7 @@ fn link_client(
     let fleet = world.fleet()?;
     wait_for(CLAIM_LIMIT, "the runner to report the link", || {
         let link = read_server_link(fleet, &watched.run_id)?;
-        Ok((link == DIRECT_LINK).then_some(()))
+        Ok((link == LOCAL_NETWORK_LINK).then_some(()))
     })?;
     world.trust.watched_run = Some(watched);
     Ok(())

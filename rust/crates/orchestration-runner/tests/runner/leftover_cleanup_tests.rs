@@ -7,18 +7,23 @@ use std::time::Duration;
 
 use orchestration_api::work::{ForgottenWork, RunAssignment};
 use orchestration_core::identifiers::TaskId;
+use orchestration_hub::cached_clones::cached_clone_folder;
 use orchestration_runner::run_executor::{RunExecutor, RunOutcome};
 use orchestration_runner::runner_loop::run_runner_loop;
 use proptest::collection::vec;
 use proptest::prelude::*;
 use tokio::runtime::Builder;
 use tokio::time::sleep;
+use tracing::subscriber::with_default;
 use uuid::Uuid;
 
+use crate::captured_log::CapturedLog;
 use crate::fake_agent::{
     AgentFolders, local_configuration, prepare_agent_folders,
 };
 use crate::fake_server::FakeServer;
+use crate::git_support::{commit_empty, run_git};
+use crate::planted_programs::plant_link;
 use crate::support::{TestResult, to_case_error};
 
 const CLEANUP_CASES: u32 = 6;
@@ -56,6 +61,19 @@ fn create_task_folders(
         held_folders.push(HeldTaskFolder { task_id, folder });
     }
     Ok(held_folders)
+}
+
+fn create_clone_with_branch(
+    folders: &AgentFolders,
+    branch: &str,
+) -> TestResult<PathBuf> {
+    let address = format!("local.test/{branch}");
+    let clone = cached_clone_folder(&folders.cache_root, &address);
+    fs::create_dir_all(&clone)?;
+    run_git(&clone, &["init", "--quiet"])?;
+    commit_empty(&clone, "Start")?;
+    run_git(&clone, &["branch", branch])?;
+    Ok(clone)
 }
 
 fn run_until_first_heartbeat(
@@ -104,7 +122,7 @@ proptest! {
         }
         let forgotten_work = ForgottenWork {
             forgotten_tasks: forgotten_tasks.clone(),
-            unused_repositories: Vec::new(),
+            ..ForgottenWork::default()
         };
         let server = Arc::new(
             FakeServer::with_queue(Vec::new()).forgetting(forgotten_work),
@@ -123,5 +141,52 @@ proptest! {
             prop_assert_eq!(held.folder.exists(), !is_forgotten);
         }
         prop_assert!(stranger.exists());
+    }
+
+    #[test]
+    fn test_run_runner_loop_property_a_refused_clone_is_logged_and_skipped(
+        refusals in vec(any::<bool>(), 1..4),
+    ) {
+        let folders = prepare_agent_folders().map_err(to_case_error)?;
+        let held_folders = create_task_folders(&folders, refusals.len())
+            .map_err(to_case_error)?;
+        let mut forgotten_work = ForgottenWork::default();
+        let mut branches = Vec::new();
+        let mut clones = Vec::new();
+        for (held, is_refused) in held_folders.iter().zip(&refusals) {
+            let folder_name = held.folder.file_name().unwrap_or_default();
+            let branch = format!("task/{}", folder_name.display());
+            let clone = create_clone_with_branch(&folders, &branch)
+                .map_err(to_case_error)?;
+            if *is_refused {
+                let link = clone.join(".git/planted-link");
+                plant_link(&link, folders.temporary.path())?;
+            }
+            forgotten_work.forgotten_tasks.push(held.task_id);
+            branches.push(branch);
+            clones.push(clone);
+        }
+        let server = Arc::new(
+            FakeServer::with_queue(Vec::new()).forgetting(forgotten_work),
+        );
+        let log = CapturedLog::default();
+
+        with_default(log.clone(), || {
+            run_until_first_heartbeat(&folders, &server)
+        })
+        .map_err(to_case_error)?;
+
+        for (position, is_refused) in refusals.iter().enumerate() {
+            let clone = &clones[position];
+            let listing = ["branch", "--list", &branches[position]];
+            let left_branches =
+                run_git(clone, &listing).map_err(to_case_error)?;
+            let clone_text = clone.display().to_string();
+            let is_logged =
+                log.lines().iter().any(|line| line.contains(&clone_text));
+            prop_assert!(!held_folders[position].folder.exists());
+            prop_assert_eq!(!left_branches.is_empty(), *is_refused);
+            prop_assert_eq!(is_logged, *is_refused);
+        }
     }
 }

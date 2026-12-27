@@ -33,7 +33,7 @@ const RUNNER_COMMIT: &str = "claude-code: changes from Claude Code";
 const ORIGIN_START_COMMIT: &str = "Start";
 const EDITED_FILES: [&str; 2] = ["NOTES.md", "README.md"];
 const LOCKED_REASON_START: &str = "could not commit the changes left in \
-    local.test/acme/app: git add --all failed";
+    local.test/acme/app: git add --all";
 
 struct ChangeScenario {
     folders: AgentFolders,

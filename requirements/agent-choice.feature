@@ -52,6 +52,67 @@ Feature: Agent choice
       Then the server refuses the task
       And no task is saved
 
+  Rule: A user can add several subscriptions of the same agent
+
+    @ui @runner
+    Scenario Outline: Each subscription is listed as its own agent
+      Given no "<agent>" is added on this computer
+      When the user adds "<agent>" <count> times, each with its own login
+      Then Settings lists <count> separate agents of "<agent>"
+      And the last of them is named "<last name>"
+
+      Examples:
+        | agent       | count | last name     |
+        | Codex       | 2     | Codex 2       |
+        | Claude Code | 3     | Claude Code 3 |
+
+    @ui
+    Scenario: The message box offers each subscription apart
+      Given "Codex" and "Codex 2" are added to this workspace
+      When the user opens the agent choice of a message box
+      Then it offers "Codex" and "Codex 2" as separate agents
+
+    @runner
+    Scenario: A task uses only the subscription chosen for it
+      Given "Codex" and "Codex 2" are logged in with different accounts
+      When a runner starts a task for "Codex 2"
+      Then the task runs with the account of "Codex 2"
+      And the account of "Codex" is not used
+
+    @ui @runner
+    Scenario: Removing one subscription keeps the others
+      Given "Codex" and "Codex 2" are added on this computer
+      When the user removes "Codex 2"
+      Then "Codex" is still logged in
+      And "Codex 2" is no longer listed
+
+    @ui @runner
+    Scenario: A cancelled login leaves no subscription behind
+      Given "Codex" is added on this computer
+      When the user starts to add "Codex 2" and cancels the login
+      Then "Codex 2" is not listed
+      And "Codex" is still logged in
+
+    @ui
+    Scenario: The task list names the subscription a task uses
+      Given a task for "Codex" and a task for "Codex 2"
+      When the user opens the tasks
+      Then the task for "Codex 2" names "Codex 2"
+      And the task for "Codex" does not name "Codex 2"
+
+    @ui
+    Scenario: A login names the subscription it is for
+      Given "Codex" is added on this computer
+      When the user starts to add "Codex 2"
+      Then the open login is named "Codex 2 login"
+
+    @ui
+    Scenario: The page of a computer shows each subscription apart
+      Given "Codex" and "Codex 2" are added on this computer
+      When the user opens the page of this computer
+      Then "Codex" shows its own login
+      And "Codex 2" shows its own login
+
   Rule: The choices of a message box stay on one line
 
     @ui
@@ -80,6 +141,18 @@ Feature: Agent choice
       When the user starts a new chat with Agon
       Then the chat runs on "mac-mini"
 
+    @ui
+    Scenario: An offline runner cannot be chosen
+      Given the runner "office-pc" is online and the runner "mac-mini" is offline
+      When the user opens the runner choice of Agon's message box
+      Then the user cannot choose "mac-mini"
+
+    @ui
+    Scenario: A paused runner cannot be chosen
+      Given the runner "office-pc" is online and the runner "mac-mini" is paused
+      When the user opens the runner choice of Agon's message box
+      Then the user cannot choose "mac-mini"
+
   Rule: A user sees which agents are added and adds the others
 
     @ui
@@ -103,6 +176,14 @@ Feature: Agent choice
       When the user adds "Gemini CLI" on this computer and logs in
       Then "Gemini CLI" is listed as added on this computer
 
+    @ui
+    Scenario: The user picks the computer the agent logs in on
+      Given agents can run on this computer and on "mac-studio"
+      And the user wants to add "Gemini CLI"
+      When the user picks the computer "mac-studio"
+      Then the page shows "The login is done on mac-studio."
+      And the user cannot log in here
+
     @runner
     Scenario Outline: Each runner reports the agents it can run
       Given "<agent>" is <state> on "office-pc"
@@ -114,3 +195,45 @@ Feature: Agent choice
         | Claude Code | logged in     | added     |
         | Codex       | not logged in | not added |
         | Gemini CLI  | not installed | not added |
+
+  Rule: A user connects Claude Code for the agents that run in Docker
+
+    @ui
+    Scenario: The user connects it by logging in
+      Given Claude Code is not connected for Docker on this computer
+      When the user opens the page of this computer
+      And the user presses "Connect Claude Code"
+      Then the login of Claude Code for Docker is open
+
+    @ui
+    Scenario: The user pastes the code the login asks for
+      Given Claude Code is not connected for Docker on this computer
+      And the user opens the page of this computer
+      And the user presses "Connect Claude Code"
+      When the user sends "made-up-code" to the login
+      Then the login shows "made-up-code"
+
+    @ui
+    Scenario: The user connects it with an API key
+      Given Claude Code is not connected for Docker on this computer
+      When the user opens the page of this computer
+      And the user saves an API key
+      Then agents in Docker use the API key
+      And the page shows "Connected with an API key"
+
+    @ui
+    Scenario: The user closes the API key without saving one
+      Given Claude Code is not connected for Docker on this computer
+      And the user opens the page of this computer
+      And the user presses "Use an API key instead"
+      When the user presses "Cancel"
+      Then the page does not offer "Save key"
+      And the page shows "Not connected"
+
+    @ui
+    Scenario: The user disconnects it
+      Given Claude Code is connected for Docker on this computer
+      When the user opens the page of this computer
+      And the user presses "Disconnect"
+      Then agents in Docker can no longer use Claude Code
+      And the page shows "Not connected"

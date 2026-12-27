@@ -2,17 +2,16 @@ use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use axum::http::StatusCode;
-use orchestration_api::catalog::{SaveRuleRequest, SaveSkillRequest};
+use orchestration_api::catalog::SaveRuleRequest;
 use orchestration_api::work::{SetAcceptingRunsRequest, TaskStart};
 use orchestration_core::device::RunnerTarget;
-use orchestration_core::identifiers::ProjectId;
 use orchestration_core::library::{Rule, Skill};
 use orchestration_core::scope::{ProjectScope, Scope, WorkspaceScope};
-use uuid::Uuid;
 
 use crate::claim_fixtures::{claim, pair_runners, queue_runs};
+use crate::deletion_fixtures::save_project_in;
 use crate::fixtures::{create_account, create_project, save_task};
-use crate::library_fixtures::{sample_rule, sample_skill};
+use crate::library_fixtures::{sample_rule, sample_skill, save_skill};
 use crate::parallel_runtime::block_on_worker_threads;
 use crate::test_client::{TestServer, block_on};
 
@@ -78,8 +77,9 @@ fn runners_outside_the_workspace_and_paused_runners_get_nothing() {
         let add_request =
             orchestration_api::catalog::AddWorkspaceDeviceRequest {
                 device_id: runner_id.clone(),
-                sealed_workspace_key: crate::fixtures::SEALED_KEY_BYTES
-                    .to_vec(),
+                sealed_workspace_key: crate::fixtures::sealed_key_for(
+                    account.workspace_id,
+                ),
             };
         let added =
             test.post(&account.owner, &members_path, &add_request).await;
@@ -111,10 +111,12 @@ fn assignments_carry_the_skills_and_rules_that_apply() {
         let account = create_account(&test).await;
         let project = create_project(&test, &account).await;
         let runners = pair_runners(&test, &account, 1, 2).await;
+        let other_project =
+            save_project_in(&test, &account, account.workspace_id).await;
         let elsewhere = Scope {
             workspaces: WorkspaceScope::AllWorkspaces,
             projects: ProjectScope::OnlyProjects {
-                projects: vec![ProjectId(Uuid::new_v4())],
+                projects: vec![other_project.id],
             },
         };
         for (name, scope) in [
@@ -126,8 +128,7 @@ fn assignments_carry_the_skills_and_rules_that_apply() {
                 scope,
                 ..sample_skill(name)
             };
-            let request = SaveSkillRequest { skill };
-            test.post(&account.owner, "/skills", &request).await;
+            save_skill(&test, &account, &skill).await;
         }
         let rule = Rule {
             added_at: test.now(),

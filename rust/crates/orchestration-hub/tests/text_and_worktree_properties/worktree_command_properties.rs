@@ -174,6 +174,7 @@ proptest! {
         let expected = vec![
             "worktree".to_owned(),
             "add".to_owned(),
+            "--no-track".to_owned(),
             "-b".to_owned(),
             plan.branch.clone(),
             displayed(&planned.worktree),
@@ -196,7 +197,7 @@ proptest! {
     ) {
         let planned = plan_one(&request)?;
 
-        let named_arguments = &planned.add_worktree_command.arguments[3..];
+        let named_arguments = &planned.add_worktree_command.arguments[4..];
         for argument in named_arguments {
             prop_assert!(!argument.starts_with('-'), "{}", argument);
         }
@@ -209,7 +210,7 @@ proptest! {
         let plan = plan_or_fail(&request)?;
 
         let planned = &plan.repositories[0];
-        let worktree_argument = &planned.add_worktree_command.arguments[4];
+        let worktree_argument = &planned.add_worktree_command.arguments[5];
 
         prop_assert_eq!(worktree_argument, &displayed(&planned.worktree));
         prop_assert_eq!(

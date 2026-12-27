@@ -24,11 +24,7 @@ const StatusProblemField _hostingProblem = StatusProblemField(
 String? _readHostingProblem(StatusView status) => status.hostingProblem;
 
 StatusView _withHostingProblem(StatusView status, String? problem) {
-  return rebuildStatusView(
-    status,
-    hostingProblem: problem,
-    rendezvousProblem: status.rendezvousProblem,
-  );
+  return rebuildStatusView(status, hostingProblem: problem);
 }
 
 void main() {
@@ -39,7 +35,7 @@ void main() {
   testStatusProblemChangesNothingElse(_hostingProblem, seed: 94107);
 
   test('test_status_view_from_json_property_'
-      'hosting_problem_leaves_the_rendezvous_problem_alone', () {
+      'hosting_problem_leaves_the_account_alone', () {
     final Random random = seededRandom(94104);
 
     for (int i = 0; i < propertyIterations; i += 1) {
@@ -56,7 +52,6 @@ void main() {
       final StatusView status = StatusView.fromJson(statusJson);
       final StatusView cleared = StatusView.fromJson(clearedJson);
 
-      expect(status.rendezvousProblem, cleared.rendezvousProblem);
       expect(status.serverReachable, cleared.serverReachable);
       expect(status.account?.device.id, cleared.account?.device.id);
     }
@@ -94,7 +89,7 @@ void main() {
       final StatusView cleared = _withHostingProblem(original, null);
 
       expect(cleared.hostingProblem, isNull);
-      expect(cleared.rendezvousProblem, original.rendezvousProblem);
+      expect(cleared.peer?.problem, original.peer?.problem);
     }
   });
 }

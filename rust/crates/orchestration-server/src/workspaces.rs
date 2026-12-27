@@ -20,18 +20,23 @@ use crate::error::ServerError;
 use crate::extractors::{PathValue, parse_json_body};
 use crate::memberships::{
     forget_workspace_key, grant_workspace, is_workspace_member,
-    join_workspace, require_workspace_member, store_workspace_key,
-    withdraw_workspace,
+    join_workspace, require_device_access, require_workspace_member,
+    store_workspace_key, withdraw_workspace,
 };
 use crate::server::SharedServer;
 use crate::stored_state::StoredState;
 
 pub async fn list_workspaces(
     State(server): State<SharedServer>,
-    _request: SignedRequest,
+    request: SignedRequest,
 ) -> Result<Json<Vec<Workspace>>, ServerError> {
-    let workspaces = server
-        .read(|state| Ok(state.workspaces.values().cloned().collect()))?;
+    let caller_id = &request.caller.device_id;
+    let workspaces = server.read(|state| {
+        let own_workspaces = state.workspaces.values().filter(|workspace| {
+            is_workspace_member(state, caller_id, workspace.id)
+        });
+        Ok(own_workspaces.cloned().collect())
+    })?;
     Ok(Json(workspaces))
 }
 
@@ -88,13 +93,14 @@ fn open_workspace(
     public_address: &str,
 ) -> Result<Change<Workspace>, ServerError> {
     validate_name(&request.name)?;
-    if state.workspaces.contains_key(&request.workspace_id) {
+    let sealed_key = &request.sealed_workspace_key;
+    if state.workspaces.contains_key(&sealed_key.workspace_id) {
         return Err(ServerError::Conflict(
             "the workspace already exists".to_owned(),
         ));
     }
     let workspace = Workspace {
-        id: request.workspace_id,
+        id: sealed_key.workspace_id,
         name: request.name.clone(),
         app_server_address: public_address.to_owned(),
         approval_policy: ApprovalPolicy::default(),
@@ -104,10 +110,9 @@ fn open_workspace(
         .devices
         .get_mut(creator_id)
         .ok_or(ServerError::NotFound("the device"))?;
-    join_workspace(creator, workspace.id);
+    join_workspace(creator, sealed_key);
     state.workspaces.insert(workspace.id, workspace.clone());
-    let sealed_key = request.sealed_workspace_key.clone();
-    store_workspace_key(state, creator_id, workspace.id, sealed_key);
+    store_workspace_key(state, creator_id, sealed_key);
     let event_text = format!("Created workspace {}", workspace.name);
     Ok(Change::recorded(
         workspace,
@@ -123,6 +128,11 @@ fn add_member(
     request: &AddWorkspaceDeviceRequest,
 ) -> Result<Change<Device>, ServerError> {
     require_workspace_member(state, caller_id, workspace_id)?;
+    if request.sealed_workspace_key.workspace_id != workspace_id {
+        return Err(ServerError::Invalid(
+            "the sealed key belongs to another workspace".to_owned(),
+        ));
+    }
     let device = state
         .devices
         .get(&request.device_id)
@@ -130,18 +140,18 @@ fn add_member(
     if device.revoked {
         return Err(ServerError::Conflict("the device is revoked".to_owned()));
     }
-    if is_workspace_member(state, &request.device_id, workspace_id) {
+    let is_own_renewal = &request.device_id == caller_id;
+    if !is_own_renewal
+        && is_workspace_member(state, &request.device_id, workspace_id)
+    {
         return Err(ServerError::Conflict(
             "the device is already in the workspace".to_owned(),
         ));
     }
+    require_device_access(state, caller_id, device)?;
 
-    grant_workspace(
-        state,
-        &request.device_id,
-        workspace_id,
-        request.sealed_workspace_key.clone(),
-    )?;
+    let sealed_key = &request.sealed_workspace_key;
+    grant_workspace(state, &request.device_id, sealed_key)?;
     let member = state
         .devices
         .get(&request.device_id)

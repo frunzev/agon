@@ -1,3 +1,4 @@
+import 'package:agent_orchestration/data/models/old_copy.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
@@ -10,7 +11,14 @@ NodeStartup buildGalleryStartup() {
   return NodeStartup(
     startApp: startGallery,
     startAppAsNewDevice: startGallery,
+    startAppOnOldCopy: startGallery,
+    startAppOnRunningNode: startGallery,
+    findOldCopy: findNoOldCopy,
   );
+}
+
+Future<OldCopyFinding> findNoOldCopy() async {
+  return const OldCopyFinding(isServerBack: false, oldCopy: null);
 }
 
 Future<StartedApp> startGallery() async {

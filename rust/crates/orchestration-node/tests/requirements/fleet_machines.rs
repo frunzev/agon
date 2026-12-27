@@ -3,6 +3,7 @@ use tempfile::TempDir;
 
 use crate::fleet_text::describe;
 use crate::runner_process::RunnerProcess;
+use crate::words_confirmation::confirm_words_of;
 
 #[derive(Debug)]
 pub struct MachineFolders {
@@ -62,6 +63,12 @@ pub struct PendingJoin {
 }
 
 impl PendingJoin {
+    pub fn confirm_words(&mut self) -> Result<(), String> {
+        let shown = self.process.run(&json!({ "command": "join_status" }))?;
+        self.process.run(&confirm_words_of(&shown))?;
+        Ok(())
+    }
+
     pub fn read_join_state(&mut self) -> Result<Value, String> {
         let status = self.process.run(&json!({ "command": "join_status" }))?;
         Ok(status["state"].clone())

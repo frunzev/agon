@@ -4,7 +4,7 @@ use std::time::{Duration, Instant};
 use mdns_sd::{Receiver, ResolvedService, ServiceDaemon, ServiceEvent};
 
 use crate::local_network_properties::announcing::{
-    APP_SERVER_SERVICE_TYPE, SERVER_ADDRESS_PROPERTY,
+    APP_SERVER_SERVICE_TYPE, SERVER_ADDRESS_PROPERTY, start_loopback_daemon,
 };
 use crate::support::test_device::describe;
 
@@ -15,7 +15,7 @@ pub struct ServiceBrowser {
 
 impl ServiceBrowser {
     pub fn start() -> Result<Self, String> {
-        let daemon = ServiceDaemon::new().map_err(describe)?;
+        let daemon = start_loopback_daemon()?;
         let events =
             daemon.browse(APP_SERVER_SERVICE_TYPE).map_err(describe)?;
         Ok(Self { daemon, events })

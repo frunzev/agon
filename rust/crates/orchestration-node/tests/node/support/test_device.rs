@@ -1,11 +1,12 @@
+use std::path::PathBuf;
 use std::sync::Arc;
 
 use orchestration_node::identity_store::{FileIdentityStore, IdentityStore};
 use orchestration_node::node::Node;
 use orchestration_node::node_configuration::NodeConfiguration;
-use orchestration_node::node_configuration::PeerRelayChoice;
 use orchestration_node::node_runtime::NodeRuntime;
 use orchestration_node::runner_bridge::NodeRunnerServer;
+use orchestration_p2p::endpoint_secret::EndpointSecret;
 use orchestration_security::identity::DeviceIdentity;
 use serde_json::{Value, json};
 use tempfile::TempDir;
@@ -15,14 +16,15 @@ pub use super::error_description::describe;
 pub use super::json_text::read_text;
 pub use super::property_failure::fail;
 pub use super::reply_success::read_success;
+pub use super::runtime_configuration::THIS_COMPUTER;
 use super::runtime_configuration::{RUNNER_OFF, configure_runtime_node};
 use super::runtime_replies::send_command;
+use super::saved_peer_secret::load_saved_peer_secret;
 use super::test_server::TestServer;
 
 pub const UNREACHABLE_SERVER_ADDRESS: &str = "http://127.0.0.1:9";
-pub const RELAY_DISABLED: &str = "disabled";
-pub const RELAY_DEFAULT: &str = "default";
 pub const DEFAULT_DEVICE_ROLE: &str = "client_and_runner";
+pub const RUNNER_CLAIM_SECONDS: u64 = 1;
 const IDENTITY_FILE_NAME: &str = "device-identity.key";
 
 #[derive(Debug)]
@@ -57,24 +59,9 @@ impl TestDevice {
     }
 
     pub fn start_hosting_on(app_server_port: u16) -> Result<Self, String> {
-        Self::start_hosting(app_server_port, RELAY_DISABLED)
-    }
-
-    pub fn start_hosting(
-        app_server_port: u16,
-        peer_relay: &str,
-    ) -> Result<Self, String> {
         let data_directory = TempDir::new().map_err(describe)?;
-        let mut configuration =
-            configure_runtime_node(data_directory.path(), peer_relay);
+        let mut configuration = configure_runtime_node(data_directory.path());
         configuration["app_server_port"] = json!(app_server_port);
-        Self::start_with(data_directory, configuration)
-    }
-
-    pub fn start_crossing_networks() -> Result<Self, String> {
-        let data_directory = TempDir::new().map_err(describe)?;
-        let configuration =
-            configure_runtime_node(data_directory.path(), RELAY_DEFAULT);
         Self::start_with(data_directory, configuration)
     }
 
@@ -83,8 +70,7 @@ impl TestDevice {
         takeover_seconds: u64,
     ) -> Result<Self, String> {
         let data_directory = TempDir::new().map_err(describe)?;
-        let mut configuration =
-            configure_runtime_node(data_directory.path(), RELAY_DISABLED);
+        let mut configuration = configure_runtime_node(data_directory.path());
         configuration["app_server_port"] = json!(app_server_port);
         configuration["server_takeover_seconds"] = json!(takeover_seconds);
         Self::start_with(data_directory, configuration)
@@ -119,7 +105,8 @@ impl TestDevice {
             "data_directory": data_directory.path(),
             "machine_identity": { "named": data_directory.path() },
             "identity_store": "file",
-            "peer_relay": RELAY_DISABLED,
+            "link_network": THIS_COMPUTER,
+            "runner_claim_seconds": RUNNER_CLAIM_SECONDS,
         });
         if let Some(runner) = runner {
             configuration["runner"] = runner;
@@ -142,10 +129,7 @@ impl TestDevice {
     }
 
     pub fn open_runner_server(&self) -> Result<NodeRunnerServer, String> {
-        let configuration = configure_bare_node(
-            self.data_directory.path(),
-            PeerRelayChoice::Disabled,
-        );
+        let configuration = configure_bare_node(self.data_directory.path());
         let node =
             Node::open_on_hardware(&configuration, None).map_err(describe)?;
         Ok(NodeRunnerServer::new(Arc::new(node)))
@@ -188,11 +172,17 @@ impl TestDevice {
     }
 
     pub fn load_identity(&self) -> Result<DeviceIdentity, String> {
-        let identity_path =
-            self.data_directory.path().join(IDENTITY_FILE_NAME);
-        let store = FileIdentityStore::new(identity_path);
+        let store = FileIdentityStore::new(self.identity_path());
         let identity = store.load_identity().map_err(describe)?;
         identity.ok_or_else(|| "the device has no identity".to_owned())
+    }
+
+    pub fn load_peer_secret(&self) -> Result<EndpointSecret, String> {
+        load_saved_peer_secret(&self.identity_path())
+    }
+
+    fn identity_path(&self) -> PathBuf {
+        self.data_directory.path().join(IDENTITY_FILE_NAME)
     }
 }
 

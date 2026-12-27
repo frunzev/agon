@@ -1,18 +1,10 @@
-use std::sync::Arc;
-
 use orchestration_core::device::RunnerLink;
-use orchestration_p2p::peer_address::add_same_machine_addresses;
-use orchestration_p2p::peer_configuration::RelayChoice;
 use orchestration_requirements::feature_model::DataTable;
 use orchestration_requirements::scenario_running::StepDefinition;
 use orchestration_requirements::step_pattern::StepCaptures;
 
 use crate::checked_link_steps::connect_paired;
-use crate::link_endpoints::{
-    bind_peer_endpoint, collect_frames, connect_within_limit,
-    draw_endpoint_secret,
-};
-use crate::link_relay_steps::connect_through_relay;
+use crate::link_endpoints::{collect_frames, open_new_point};
 use crate::link_world::{ConnectionOutcome, LinkWorld};
 use crate::runners_steps::captured;
 
@@ -47,16 +39,6 @@ pub fn place_runner(
     Ok(())
 }
 
-fn block_direct_link(
-    world: &mut LinkWorld,
-    _captures: &StepCaptures,
-    _table: &DataTable,
-) -> Result<(), String> {
-    world.linked_pair()?;
-    world.is_direct_link_blocked = true;
-    Ok(())
-}
-
 fn place_on_shared_network(
     world: &mut LinkWorld,
     captures: &StepCaptures,
@@ -76,20 +58,14 @@ fn connect_on_shared_network(
     dialer_name: &str,
 ) -> Result<ConnectionOutcome, String> {
     let runtime = world.runtime_handle()?;
+    let dialer = open_new_point(&runtime)?;
+    let answerer = open_new_point(&runtime)?;
+    answerer.know_devices(vec![dialer.address()]);
+
+    let answerer_address = answerer.address();
     let resources = &mut world.resources;
-    runtime.block_on(async {
-        let dialer_secret = draw_endpoint_secret()?;
-        let answerer_secret = draw_endpoint_secret()?;
-        let dialer =
-            bind_peer_endpoint(dialer_secret, RelayChoice::Disabled).await?;
-        let answerer =
-            bind_peer_endpoint(answerer_secret, RelayChoice::Disabled).await?;
-        let answerer_address =
-            add_same_machine_addresses(answerer.peer_address());
-        let frames = collect_frames(Arc::new(answerer));
-        resources.received_frames = Some(frames);
-        resources.dial(dialer_name, dialer, &answerer_address).await
-    })
+    resources.received_frames = Some(collect_frames(&runtime, answerer));
+    runtime.block_on(resources.dial(dialer_name, dialer, &answerer_address))
 }
 
 fn connect_to_known_address(
@@ -99,12 +75,11 @@ fn connect_to_known_address(
 ) -> Result<ConnectionOutcome, String> {
     let answerer_address = world.known_address(answerer_name)?;
     let runtime = world.runtime_handle()?;
-    let dialer = world.endpoint(dialer_name)?;
-    let connected =
-        runtime.block_on(connect_within_limit(dialer, &answerer_address));
+    let dialer = world.link_point(dialer_name)?;
+    let connected = runtime.block_on(dialer.call_device(&answerer_address));
     match connected {
         Ok(link) => Ok(ConnectionOutcome::Linked(link.sender.link_kind())),
-        Err(refusal) => Ok(ConnectionOutcome::Refused(refusal)),
+        Err(refusal) => Ok(ConnectionOutcome::Refused(refusal.to_string())),
     }
 }
 
@@ -123,8 +98,6 @@ fn connect_machines(
         connect_paired(world, &dialer_name, &answerer_name)?
     } else if is_address_known {
         connect_to_known_address(world, &dialer_name, &answerer_name)?
-    } else if world.is_direct_link_blocked {
-        connect_through_relay(world, &dialer_name)?
     } else if world.share_network(&dialer_name, &answerer_name) {
         connect_on_shared_network(world, &dialer_name)?
     } else {
@@ -134,32 +107,17 @@ fn connect_machines(
     Ok(())
 }
 
-fn check_link_kind(
-    world: &LinkWorld,
-    expected_kind: RunnerLink,
-) -> Result<(), String> {
-    match &world.outcome {
-        Some(ConnectionOutcome::Linked(kind)) if *kind == expected_kind => {
-            Ok(())
-        }
-        outcome => Err(format!("the connection ended as {outcome:?}")),
-    }
-}
-
-fn check_through_relay(
-    world: &mut LinkWorld,
-    _captures: &StepCaptures,
-    _table: &DataTable,
-) -> Result<(), String> {
-    check_link_kind(world, RunnerLink::Relay)
-}
-
 fn check_direct(
     world: &mut LinkWorld,
     _captures: &StepCaptures,
     _table: &DataTable,
 ) -> Result<(), String> {
-    check_link_kind(world, RunnerLink::Direct)
+    match &world.outcome {
+        Some(ConnectionOutcome::Linked(
+            RunnerLink::Direct | RunnerLink::LocalNetwork,
+        )) => Ok(()),
+        outcome => Err(format!("the connection ended as {outcome:?}")),
+    }
 }
 
 fn check_refused(
@@ -183,20 +141,12 @@ pub const LINK_STEPS: &[StepDefinition<LinkWorld>] = &[
         handler: place_runner,
     },
     StepDefinition {
-        pattern: "a direct link between them is blocked",
-        handler: block_direct_link,
-    },
-    StepDefinition {
         pattern: "the client {string} and the runner {string} share a network",
         handler: place_on_shared_network,
     },
     StepDefinition {
         pattern: "{string} connects to {string}",
         handler: connect_machines,
-    },
-    StepDefinition {
-        pattern: "the connection goes through the relay",
-        handler: check_through_relay,
     },
     StepDefinition {
         pattern: "the connection is direct",

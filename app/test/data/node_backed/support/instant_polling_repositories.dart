@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../../bridge/support/scripted_node_transport.dart';
 import 'node_backed_harness.dart';
+import 'projects_of_one_workspace.dart';
 import 'simulated_node_replies.dart';
 
 const int _waitLimit = 400;
@@ -51,7 +52,9 @@ TaskChatRepositories buildInstantPollingTaskChatRepositories({
   final NodeBackedChatRepository chat = NodeBackedChatRepository(
     channel: buildSimulatedChannel(answer),
     runSource: tasks,
-    workspaceRepository: workspaces,
+    projectRepository: ProjectsOfOneWorkspace(
+      workspaces.currentWorkspace().id,
+    ),
   );
   return (tasks: tasks, chat: chat);
 }

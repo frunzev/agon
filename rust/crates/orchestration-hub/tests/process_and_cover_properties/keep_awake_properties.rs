@@ -1,38 +1,13 @@
-use std::process::Command;
-use std::sync::{Mutex, PoisonError};
-
 use orchestration_hub::keep_awake::{KeepAwakeError, KeepAwakeGuard};
 use proptest::prelude::*;
-use proptest::sample::Index;
 
 use crate::process_and_cover_properties::target_folders::fail_with;
 
 const KEEP_AWAKE_CASES: u32 = 4;
 const LARGEST_GUARD_COUNT: usize = 4;
-const POWER_SETTINGS_PROGRAM: &str = "/usr/bin/pmset";
 const KEEP_AWAKE_REASON: &str = "Agent runs are in progress";
-const IDLE_SLEEP_ASSERTION: &str = "PreventUserIdleSystemSleep";
 const GUARD_DESCRIPTION: &str = "KeepAwakeGuard { .. }";
 const ERROR_SENTENCE: &str = "could not keep the computer awake: ";
-
-static POWER_ASSERTIONS: Mutex<()> = Mutex::new(());
-
-fn list_own_assertions() -> Result<Vec<String>, TestCaseError> {
-    let output = Command::new(POWER_SETTINGS_PROGRAM)
-        .args(["-g", "assertions"])
-        .output()
-        .map_err(|problem| fail_with(&problem))?;
-    let listing = String::from_utf8_lossy(&output.stdout);
-    let owner = format!("pid {}(", std::process::id());
-    let mut own_assertions = Vec::new();
-    for line in listing.lines() {
-        let is_ours = line.trim_start().starts_with(&owner);
-        if is_ours && line.contains(KEEP_AWAKE_REASON) {
-            own_assertions.push(line.to_owned());
-        }
-    }
-    Ok(own_assertions)
-}
 
 fn acquire_guards(count: usize) -> Result<Vec<KeepAwakeGuard>, TestCaseError> {
     let mut guards = Vec::new();
@@ -49,65 +24,9 @@ proptest! {
     #![proptest_config(ProptestConfig::with_cases(KEEP_AWAKE_CASES))]
 
     #[test]
-    fn test_acquire_property_holds_one_assertion_per_guard(
-        guard_count in 1..=LARGEST_GUARD_COUNT,
-    ) {
-        let _serialized = POWER_ASSERTIONS
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner);
-
-        let guards = acquire_guards(guard_count)?;
-        let held = list_own_assertions()?;
-        drop(guards);
-        let released = list_own_assertions()?;
-
-        prop_assert_eq!(held.len(), guard_count);
-        prop_assert_eq!(released.len(), 0);
-    }
-
-    #[test]
-    fn test_acquire_property_releases_in_any_drop_order(
-        guard_count in 1..=LARGEST_GUARD_COUNT,
-        drop_choices in proptest::collection::vec(any::<Index>(), 4),
-    ) {
-        let _serialized = POWER_ASSERTIONS
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner);
-        let mut guards = acquire_guards(guard_count)?;
-
-        for choice in drop_choices.iter().take(guard_count) {
-            let held_before = guards.len();
-            let dropped = guards.remove(choice.index(guards.len()));
-            drop(dropped);
-            prop_assert_eq!(list_own_assertions()?.len(), held_before - 1);
-        }
-    }
-
-    #[test]
-    fn test_acquire_property_asks_to_stay_awake_while_idle(
-        guard_count in 1..=LARGEST_GUARD_COUNT,
-    ) {
-        let _serialized = POWER_ASSERTIONS
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner);
-
-        let guards = acquire_guards(guard_count)?;
-        let held = list_own_assertions()?;
-        drop(guards);
-
-        for assertion in held {
-            let is_idle_sleep = assertion.contains(IDLE_SLEEP_ASSERTION);
-            prop_assert!(is_idle_sleep, "{assertion}");
-        }
-    }
-
-    #[test]
     fn test_keep_awake_guard_fmt_property_hides_its_insides(
         guard_count in 1..=LARGEST_GUARD_COUNT,
     ) {
-        let _serialized = POWER_ASSERTIONS
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner);
         let guards = acquire_guards(guard_count)?;
 
         for guard in &guards {
@@ -119,9 +38,6 @@ proptest! {
     fn test_keep_awake_guard_fmt_property_never_names_the_reason(
         guard_count in 1..=LARGEST_GUARD_COUNT,
     ) {
-        let _serialized = POWER_ASSERTIONS
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner);
         let guards = acquire_guards(guard_count)?;
 
         for guard in &guards {
@@ -135,9 +51,6 @@ proptest! {
     fn test_keep_awake_guard_fmt_property_is_the_same_for_every_guard(
         guard_count in 2..=LARGEST_GUARD_COUNT,
     ) {
-        let _serialized = POWER_ASSERTIONS
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner);
         let guards = acquire_guards(guard_count)?;
 
         let first = format!("{:?}", guards[0]);

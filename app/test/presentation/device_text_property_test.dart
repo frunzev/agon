@@ -153,6 +153,25 @@ void main() {
     }
   });
 
+  test('test_describe_unreachable_device_property_says_when_it_was_seen', () {
+    final Random random = seededRandom(97272);
+
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final Device device = randomDeviceRecord(random, approvedBy: null);
+      final DateTime now = device.lastSeen.add(_randomAge(random));
+
+      final String text = describeUnreachableDevice(device, now);
+      final String presence = describeDevicePresence(
+        device: device,
+        thisDeviceId: const DeviceId('elsewhere'),
+        now: now,
+      );
+
+      expect(text, startsWith('Seen '));
+      expect(presence, anyOf(onlineDeviceText, text));
+    }
+  });
+
   test('test_describe_time_left_property_never_zero_while_active', () {
     final Random random = seededRandom(97269);
 

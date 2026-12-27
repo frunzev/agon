@@ -1,11 +1,10 @@
 use proptest::prelude::*;
-use proptest::sample::select;
 use serde_json::{Value, json};
 
 use crate::account_command_properties::account_steps::{
     ACCOUNT_FILE_NAME, AccountRequest, HOSTED_SERVER_FILE_NAME, NODE_CASES,
-    has_data_file, invalid_name_strategy, read_error, read_status,
-    role_strategy, valid_name_strategy,
+    founding_role_strategy, has_data_file, invalid_name_strategy, read_error,
+    read_status, role_strategy, valid_name_strategy,
 };
 use crate::support::hosting_steps::{PEER_SCHEME_PREFIX, pick_free_port};
 use crate::support::test_device::{TestDevice, fail};
@@ -18,7 +17,6 @@ const LOCAL_ADDRESS_PREFIX: &str = "http://127.0.0.1:";
 const HOSTING_NEEDS_CLIENT: &str =
     "only a client device can host the app server";
 const RUNNER_ROLE: &str = "runner";
-const CLIENT_ROLES: [&str; 2] = ["client", "client_and_runner"];
 
 fn create_hosted_account_command(
     workspace_name: &str,
@@ -102,7 +100,7 @@ proptest! {
     fn test_account_command_create_hosted_account_property_hosts_the_account(
         workspace_name in valid_name_strategy(),
         device_name in valid_name_strategy(),
-        role in select(CLIENT_ROLES.to_vec()),
+        role in founding_role_strategy(),
     ) {
         let device = start_hosting_capable_device()?;
         let command =

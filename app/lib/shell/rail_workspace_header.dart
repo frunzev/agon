@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:agent_orchestration/icons/app_icon.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
+import 'package:agent_orchestration/theme/app_typography.dart';
 import 'package:agent_orchestration/theme/theme_context.dart';
 
 class RailWorkspaceHeader extends StatelessWidget {
@@ -36,7 +37,9 @@ class RailWorkspaceHeader extends StatelessWidget {
                 children: <Widget>[
                   Text(
                     workspaceName,
-                    style: context.textStyles.displayHeading,
+                    style: context.textStyles.displayHeading.copyWith(
+                      height: AppLineHeights.body,
+                    ),
                   ),
                   Text(
                     deviceName,

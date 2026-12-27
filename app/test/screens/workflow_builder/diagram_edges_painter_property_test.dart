@@ -25,6 +25,7 @@ _PaintedScene _randomScene(Random random) {
   final List<DiagramEdge> edges = describeDiagramEdges(
     agents: workflow.agents,
     connections: workflow.connections,
+    nodeHeight: CanvasMetrics.nodeHeight,
   );
   return _PaintedScene(edges: edges);
 }
@@ -169,7 +170,7 @@ void main() {
     }
   });
 
-  test('test_paint_edge_property_lines_stroke_thinly', () {
+  test('test_paint_edge_property_lines_are_as_thick_as_a_chosen_edge', () {
     final Random random = seededRandom(118709);
 
     for (int i = 0; i < propertyIterations; i += 1) {
@@ -178,7 +179,7 @@ void main() {
 
       for (final RecordedPath path in canvas.paths) {
         if (path.paint.style == PaintingStyle.stroke) {
-          expect(path.paint.strokeWidth, AppBorders.thin);
+          expect(path.paint.strokeWidth, AppBorders.selected);
         }
       }
     }

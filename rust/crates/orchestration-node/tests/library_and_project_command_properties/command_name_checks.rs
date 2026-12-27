@@ -1,10 +1,9 @@
 use orchestration_node::commands::command_names;
-use orchestration_node::node_configuration::PeerRelayChoice;
 use proptest::prelude::*;
 use proptest::test_runner::TestCaseError;
 use serde_json::json;
 
-use crate::rendezvous_pairing_properties::command_device::{
+use crate::approver_pairing_properties::command_device::{
     BareNode, CommandDevice,
 };
 use crate::support::test_device::fail;
@@ -31,7 +30,7 @@ pub fn check_listed_once(name: &str) -> Result<(), TestCaseError> {
 }
 
 pub fn check_reaches_its_parser(name: &str) -> Result<(), TestCaseError> {
-    let device = BareNode::open(PeerRelayChoice::Disabled).map_err(fail)?;
+    let device = BareNode::open().map_err(fail)?;
     let command = json!({ "command": name, STRAY_FIELD: true });
 
     let refusal = device.run(&command).err().unwrap_or_default();
@@ -44,7 +43,7 @@ pub fn check_reaches_its_parser(name: &str) -> Result<(), TestCaseError> {
 }
 
 pub fn check_spelling(name: &str) -> Result<(), TestCaseError> {
-    let device = BareNode::open(PeerRelayChoice::Disabled).map_err(fail)?;
+    let device = BareNode::open().map_err(fail)?;
     let shouted_name = name.to_uppercase();
     let dashed_name = name.replace(WORD_SEPARATOR, "-");
 

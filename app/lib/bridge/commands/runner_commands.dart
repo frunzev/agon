@@ -3,6 +3,7 @@ import 'package:agent_orchestration/bridge/codecs/json_values.dart';
 import 'package:agent_orchestration/bridge/commands/node_command.dart';
 import 'package:agent_orchestration/bridge/node/runner_settings.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
+import 'package:agent_orchestration/data/models/runner.dart' show RunnerLink;
 
 final class ListRunnersCommand implements NodeCommand<RunnersView> {
   const ListRunnersCommand({required this.workspaceId});
@@ -19,6 +20,21 @@ final class ListRunnersCommand implements NodeCommand<RunnersView> {
 
   @override
   RunnersView decodeReply(Object? okValue) => RunnersView.fromJson(okValue);
+}
+
+final class RunnerLinkCommand implements NodeCommand<RunnerLink> {
+  const RunnerLinkCommand({required this.deviceId});
+
+  final DeviceId deviceId;
+
+  @override
+  String get name => 'runner_link';
+
+  @override
+  JsonObject get arguments => <String, Object?>{'device_id': deviceId.value};
+
+  @override
+  RunnerLink decodeReply(Object? okValue) => RunnerLink.decode(okValue);
 }
 
 final class PauseRunnerCommand implements NodeCommand<void> {

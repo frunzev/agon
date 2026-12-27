@@ -1,8 +1,7 @@
-use orchestration_node::node_configuration::PeerRelayChoice;
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
-use crate::rendezvous_pairing_properties::approver_desk::ApproverDesk;
+use crate::approver_pairing_properties::approver_desk::ApproverDesk;
 use crate::support::bare_node::BareNode;
 use crate::support::command_builders::{
     create_project_command, create_task_command,
@@ -42,10 +41,10 @@ proptest! {
     #![proptest_config(ProptestConfig::with_cases(CHAT_CASES))]
 
     #[test]
-    fn test_send_over_live_link_property_a_node_without_links_uses_the_server(
+    fn test_handle_run_command_property_a_node_without_links_chats_too(
         text in MESSAGE_PATTERN,
     ) {
-        let desk = ApproverDesk::open_bare(PeerRelayChoice::Disabled)
+        let desk = ApproverDesk::open_bare()
             .map_err(fail)?;
         let (workspace_id, run_id) =
             start_run_on_bare_node(&desk).map_err(fail)?;

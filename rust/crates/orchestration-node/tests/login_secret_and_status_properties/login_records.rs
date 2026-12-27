@@ -9,6 +9,7 @@ use crate::support::test_device::fail;
 
 pub const LOGIN_RUNNER_CASES: u32 = 2;
 pub const STOPPED_PROBLEM: &str = "the login was stopped";
+pub const TERMINAL_PROBLEM: &str = "the login terminal failed: ";
 pub const FAILED_STATE: &str = "failed";
 pub const CLAUDE_LOGIN_FIELD: &str = "claude_login";
 pub const CREDENTIAL_KIND_FIELD: &str = "container_credential";

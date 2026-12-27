@@ -53,6 +53,11 @@ final class RefusingPairingRepository implements PairingRepository {
   WaitingJoin? findWaitingJoin() => stored.findWaitingJoin();
 
   @override
+  void answerJoinWords(JoinWordsAnswer answer) {
+    stored.answerJoinWords(answer);
+  }
+
+  @override
   Future<PairingOutcome> joinWithCode({
     required String? serverAddress,
     required String code,
@@ -109,6 +114,14 @@ final class RefusingWorkspaceRepository implements WorkspaceRepository {
   @override
   Future<Workspace> createWorkspace({required String name}) {
     return refusal.refuseOr(() => stored.createWorkspace(name: name));
+  }
+
+  @override
+  Future<Workspace> renameWorkspace({
+    required WorkspaceId workspaceId,
+    required String name,
+  }) {
+    return stored.renameWorkspace(workspaceId: workspaceId, name: name);
   }
 
   @override

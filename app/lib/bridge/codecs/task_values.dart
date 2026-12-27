@@ -1,4 +1,5 @@
 import 'package:agent_orchestration/bridge/codecs/agent_choice_values.dart';
+import 'package:agent_orchestration/bridge/codecs/agent_subscription_values.dart';
 import 'package:agent_orchestration/bridge/codecs/approval_values.dart';
 import 'package:agent_orchestration/bridge/codecs/device_values.dart';
 import 'package:agent_orchestration/bridge/codecs/identifier_codecs.dart';
@@ -35,6 +36,7 @@ TaskDoer decodeTaskDoer(Object? json) {
   return switch (kind) {
     _oneAgentKind => OneAgentDoer(
       readField(fields, 'agent', AgentKind.decode),
+      subscriptionNumber: readSubscriptionNumber(fields),
       model: readAgentModel(fields),
       effort: readAgentEffort(fields),
     ),

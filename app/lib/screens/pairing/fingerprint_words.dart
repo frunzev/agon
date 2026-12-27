@@ -33,9 +33,9 @@ class FingerprintWords extends StatelessWidget {
               ),
               child: Text(
                 word,
-                style: context.textStyles.heading.merge(
-                  AppTextStyles.monospace,
-                ),
+                style: context.textStyles.heading
+                    .merge(AppTextStyles.monospace)
+                    .copyWith(height: AppLineHeights.body),
               ),
             ),
         ],

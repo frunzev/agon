@@ -21,14 +21,22 @@ typedef MainAgentUiStep = StepDefinition<MainAgentUiWorld>;
 const Duration _oneFrame = Duration(milliseconds: 100);
 const int _mostFrames = 400;
 
-final class MainAgentUiWorld {
+abstract interface class PageUiWorld {
+  MainAgentUiWorld get app;
+}
+
+final class MainAgentUiWorld implements PageUiWorld {
   MainAgentUiWorld({required this.tester});
 
   final WidgetTester tester;
   final ScriptedAgon agon = ScriptedAgon();
   late AppDependencies dependencies = agon.joinTo(buildGalleryDependencies());
+  Size windowSize = desktopSize;
   AppNavigation? _navigation;
   final Map<String, AgonItem> _items = <String, AgonItem>{};
+
+  @override
+  MainAgentUiWorld get app => this;
 
   AppNavigation get navigation => _navigation!;
 
@@ -56,7 +64,7 @@ final class MainAgentUiWorld {
     await tester.pumpWidget(const SizedBox.shrink());
     _navigation = await pumpApp(
       tester,
-      size: desktopSize,
+      size: windowSize,
       route: route,
       dependencies: dependencies,
     );

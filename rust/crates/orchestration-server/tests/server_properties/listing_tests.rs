@@ -14,9 +14,9 @@ use uuid::Uuid;
 
 use crate::deletion_fixtures::cancel_run;
 use crate::fixtures::{
-    Account, SEALED_KEY_BYTES, WORKSPACE_NAME, create_account, create_project,
-    heartbeat_with, identity_from_seed, one_agent_task, pair_device,
-    save_task, send_heartbeat,
+    Account, WORKSPACE_NAME, create_account, create_project, heartbeat_with,
+    identity_from_seed, one_agent_task, pair_device, save_task,
+    sealed_key_for, send_heartbeat,
 };
 use crate::test_client::{TestServer, block_on};
 
@@ -144,15 +144,15 @@ proptest! {
             let account = create_account(&test).await;
             let mut created_ids = Vec::new();
             for name in &names {
+                let workspace_id = WorkspaceId(Uuid::new_v4());
                 let request = CreateWorkspaceRequest {
-                    workspace_id: WorkspaceId(Uuid::new_v4()),
                     name: name.clone(),
-                    sealed_workspace_key: SEALED_KEY_BYTES.to_vec(),
+                    sealed_workspace_key: sealed_key_for(workspace_id),
                 };
                 let response =
                     test.post(&account.owner, WORKSPACES, &request).await;
                 assert_eq!(response.status, StatusCode::CREATED);
-                created_ids.push(request.workspace_id);
+                created_ids.push(workspace_id);
             }
             let listed: Vec<Workspace> =
                 test.get(&account.owner, WORKSPACES).await.json();

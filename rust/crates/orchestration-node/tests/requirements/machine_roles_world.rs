@@ -14,16 +14,17 @@ use crate::fleet_work::{
     wait_for_step_running_on,
 };
 use crate::machine_setup_process::{FinishedSetup, SetupProcess};
+use crate::runner_process::RUNNER_CLAIM_SECONDS;
 
 const ROLE_WORDS: [(&str, &str); 3] = [
     ("Client", "client"),
     ("Runner", "runner"),
-    ("Both", "client_and_runner"),
+    ("Client and runner", "client_and_runner"),
 ];
 const WORK_STEP_NAME: &str = "work";
 const AGENT_KEY_PREFIX: &str = "agent-key-";
 const TASK_TITLE_PREFIX: &str = "Check ";
-const NO_CLAIM_WAIT: Duration = Duration::from_secs(12);
+const SEVERAL_CLAIMS: Duration = Duration::from_secs(3 * RUNNER_CLAIM_SECONDS);
 
 pub fn convert_role_word(role_word: &str) -> Result<&'static str, String> {
     for (word, wire_role) in ROLE_WORDS {
@@ -140,7 +141,7 @@ impl MachineRolesWorld {
     ) -> Result<(), String> {
         let device_id = self.device_id_of(machine_name)?;
         let (run_id, step) = self.start_check_task(machine_name)?;
-        thread::sleep(NO_CLAIM_WAIT);
+        thread::sleep(SEVERAL_CLAIMS);
 
         let fleet = self.fleet()?;
         let run = show_run(fleet, &run_id)?;

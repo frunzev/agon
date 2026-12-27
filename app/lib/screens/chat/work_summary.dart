@@ -1,10 +1,10 @@
+import 'package:agent_orchestration/data/rules/asked_commands.dart';
 import 'package:agent_orchestration/presentation/count_text.dart';
 import 'package:agent_orchestration/presentation/time_phrases.dart';
 import 'package:agent_orchestration/screens/task_run/step_conversation_entries.dart';
 
 const String _separator = ' · ';
 const String _failedText = 'failed';
-const String _commandToolPrefix = 'Ran ';
 
 String _readLineText(StepConversationEntry entry) {
   return switch (entry) {
@@ -39,7 +39,7 @@ String _describeActions(List<StepConversationEntry> work) {
   final int commandCount = work
       .where(
         (StepConversationEntry entry) =>
-            _readLineText(entry).startsWith(_commandToolPrefix),
+            _readLineText(entry).startsWith(ranCommandPrefix),
       )
       .length;
   if (commandCount == 0) {
@@ -50,7 +50,7 @@ String _describeActions(List<StepConversationEntry> work) {
     singular: 'command',
     plural: 'commands',
   );
-  return '$_commandToolPrefix$commands';
+  return '$ranCommandPrefix$commands';
 }
 
 String describeWork(List<StepConversationEntry> work) {

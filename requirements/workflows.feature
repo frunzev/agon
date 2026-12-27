@@ -62,6 +62,62 @@ Feature: Workflows
       When the user opens the run of "Release"
       Then "planner" shows "office-pc" and "ios-builder" shows "mac-mini"
 
+  Rule: A step of a workflow can ask the user before the run goes on
+
+    @server
+    Scenario: The next steps wait for the answer
+      Given the step "approve" of the workflow "Release" asks the user for "ship" or "fix"
+      When the user starts a task with the workflow "Release"
+      Then the run of "Release" waits for the answer to "approve"
+      And the run of "Release" has not started "ship" or "fix"
+
+    @server
+    Scenario: The answer decides which step comes next
+      Given the step "approve" of the workflow "Release" asks the user for "ship" or "fix"
+      When the user starts a task with the workflow "Release"
+      And the user answers "approve" with "ship"
+      Then the run of "Release" goes on with "ship" and skips "fix"
+
+    @ui
+    Scenario: The user answers on the page of the task
+      Given the step "approve" of the task "Release 2.4" asks the user for "ship" or "fix"
+      When the user opens the page of the task "Release 2.4"
+      And the user presses "Ship"
+      Then the step "approve" of the task "Release 2.4" gets the answer "ship"
+
+  Rule: A step is sent back only as often as its limit of rounds allows
+
+    @server
+    Scenario: The run ends when the limit is reached
+      Given "review" of the workflow "Release" may send "write" back 2 times
+      When the user starts a task with the workflow "Release"
+      And "review" sends "write" back every time
+      Then the run of "Release" did "write" 3 times
+      And the run of "Release" says "review → write reached its limit of 2 rounds"
+      And the run of "Release" says "Nothing else follows review, so the run finished"
+
+    @ui
+    Scenario: The page of the task says that the limit was reached
+      Given "review" of the task "Release 2.4" sent "write" back 2 times, its limit
+      When the user opens the page of the task "Release 2.4"
+      Then the page shows "review → write reached its limit of 2 rounds"
+      And the page shows "Nothing else follows review, so the run finished"
+
+    @ui
+    Scenario: The page of the task keeps every earlier round
+      Given "review" of the task "Release 2.4" sent "write" back 2 times, its limit
+      When the user opens the page of the task "Release 2.4"
+      Then the page shows "Round 1"
+      And the page shows "Round 2"
+
+    @ui
+    Scenario: An earlier round opens and shows what it gave
+      Given "write" of the task "Release 2.4" gave "First draft" and then "Second draft"
+      When the user opens the page of the task "Release 2.4"
+      And the user unfolds "Round 1"
+      Then the page shows "First draft"
+      And the page no longer shows "Second draft"
+
   Rule: The user reads in plain words what changed in a workflow
 
     @ui
@@ -163,3 +219,114 @@ Feature: Workflows
       When the step "train" of "Rank" gets the site "huggingface.co"
       Then the workflow "Rank" waits for a signature
       And the change of "Rank" adds the site "huggingface.co"
+
+  Rule: A user signs, discards and starts a workflow on its page
+
+    @ui
+    Scenario: A signed change runs from now on
+      Given the workflow "train-ranker" has a change nobody signed
+      When the user opens the page of the workflow "train-ranker"
+      And the user presses "Review the change"
+      And the user presses "Sign change"
+      Then the changed version of "train-ranker" runs from now on
+
+    @ui
+    Scenario: A discarded change never runs
+      Given the workflow "train-ranker" has a change nobody signed
+      When the user opens the page of the workflow "train-ranker"
+      And the user presses "Review the change"
+      And the user presses "Discard change"
+      Then the last signed version of "train-ranker" stays
+
+    @ui
+    Scenario: A signed workflow starts at once
+      Given only the project "docs" exists
+      And the workflow "docs-sync" is signed
+      When the user opens the page of the workflow "docs-sync"
+      And the user presses "Start now"
+      Then a task runs the workflow "docs-sync"
+
+    @ui
+    Scenario: A workflow with an unsigned change does not start
+      Given the workflow "train-ranker" has a change nobody signed
+      When the user opens the page of the workflow "train-ranker"
+      Then the page does not offer "Start now"
+
+    @ui
+    Scenario Outline: A setting changed on the page waits for a signature
+      Given the workflow "docs-sync" is signed
+      When the user opens the page of the workflow "docs-sync"
+      And the user picks "<choice>" under "<setting>"
+      Then the page shows "<choice>" under "<setting>"
+      And the workflow "docs-sync" waits for a signature
+      And the page shows "Review the change"
+
+      Examples:
+        | setting             | choice     |
+        | Agent               | Codex      |
+        | Model               | Sonnet 5.6 |
+        | Effort              | Low        |
+        | Runs on             | mac-studio |
+        | Commands and pushes | Ask me     |
+
+    @ui
+    Scenario: A workflow nobody signed yet is signed on its page
+      Given nobody has signed the workflow "feature-pipeline" yet
+      When the user opens the page of the workflow "feature-pipeline"
+      And the user presses "Sign"
+      Then the workflow "feature-pipeline" is signed
+      And the page shows "Start now"
+
+  Rule: A user looks at every part of a workflow on its page
+
+    @ui
+    Scenario: The page shows the settings of the step the user picks
+      Given the step "train" of the workflow "release" is worked on by "Codex"
+      When the user opens the page of the workflow "release"
+      And the user picks the step "train"
+      Then the page shows "Codex" under "Agent"
+
+    @ui
+    Scenario: The user reads the source of a signed workflow
+      Given the workflow "release" is signed
+      When the user opens the page of the workflow "release"
+      And the user unfolds "Show the source"
+      Then the page shows the signed source of "release"
+
+    @ui
+    Scenario Outline: The user zooms a workflow that is wider than the page
+      Given the user sees the workflow "review" with 5 steps side by side
+      When the user presses "<button>"
+      Then the steps are drawn <size> than before
+
+      Examples:
+        | button | size    |
+        | −      | smaller |
+        | +      | larger  |
+
+    @ui
+    Scenario: The user fits a zoomed workflow on the page again
+      Given the user sees the workflow "review" with 5 steps side by side
+      When the user presses "+"
+      And the user presses "Fit"
+      Then the user sees all 5 steps at once
+
+  Rule: A workflow starts only in a project the user chose
+
+    @ui
+    Scenario: The page asks for the project when there are several
+      Given the projects "api" and "docs" exist
+      And the workflow "docs-sync" is signed
+      When the user opens the page of the workflow "docs-sync"
+      And the user presses "Start now"
+      Then the page offers the projects "api" and "docs"
+      And no task runs the workflow "docs-sync"
+
+    @ui
+    Scenario: The workflow runs in the project the user picks
+      Given the projects "api" and "docs" exist
+      And the workflow "docs-sync" is signed
+      When the user opens the page of the workflow "docs-sync"
+      And the user presses "Start now"
+      And the user picks the project "docs"
+      Then the workflow "docs-sync" runs only in the project "docs"

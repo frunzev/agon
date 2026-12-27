@@ -6,7 +6,8 @@ use orchestration_hub::sandbox::{
 };
 use proptest::prelude::*;
 use sandbox_support::{
-    any_hosts, any_inner_command, any_mounts, any_settings, wrap_in_container,
+    any_inner_command, any_mounts, any_network, any_settings,
+    wrap_in_container,
 };
 
 const KEEP_INPUT_OPEN_OPTION: &str = "--interactive";
@@ -17,9 +18,9 @@ proptest! {
         (settings, _program) in any_settings(),
         command in any_inner_command(),
         mounts in any_mounts(),
-        hosts in any_hosts(),
+        network in any_network(),
     ) {
-        let closed = wrap_in_container(&settings, &command, &mounts, &hosts)
+        let closed = wrap_in_container(&settings, &command, &mounts, &network)
             .map_err(|problem| TestCaseError::fail(problem.to_string()))?;
         let image_position =
             closed.arguments.len() - command.arguments.len() - 2;
@@ -33,7 +34,7 @@ proptest! {
             &settings,
             &command,
             &mounts,
-            &hosts,
+            &network,
         );
 
         prop_assert_eq!(kept_open, Ok(expected));
@@ -44,18 +45,18 @@ proptest! {
         (settings, _program) in any_settings(),
         command in any_inner_command(),
         mounts in any_mounts(),
-        hosts in any_hosts(),
+        network in any_network(),
     ) {
         let kind = SandboxKind::LocalProcess;
         let closed =
-            wrap_in_sandbox(kind, &settings, &command, &mounts, &hosts);
+            wrap_in_sandbox(kind, &settings, &command, &mounts, &network);
 
         let kept_open = wrap_in_sandbox_keeping_input_open(
             kind,
             &settings,
             &command,
             &mounts,
-            &hosts,
+            &network,
         );
 
         prop_assert_eq!(kept_open, closed);
@@ -66,12 +67,12 @@ proptest! {
         (settings, _program) in any_settings(),
         command in any_inner_command(),
         mounts in any_mounts(),
-        hosts in any_hosts(),
+        network in any_network(),
     ) {
         let option = KEEP_INPUT_OPEN_OPTION.to_string();
         prop_assume!(!command.arguments.contains(&option));
 
-        let closed = wrap_in_container(&settings, &command, &mounts, &hosts)
+        let closed = wrap_in_container(&settings, &command, &mounts, &network)
             .map_err(|problem| TestCaseError::fail(problem.to_string()))?;
 
         let listens = closed

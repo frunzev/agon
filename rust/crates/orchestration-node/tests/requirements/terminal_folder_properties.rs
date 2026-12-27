@@ -1,11 +1,10 @@
 use std::fs;
-use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 
 use proptest::prelude::*;
 use serde_json::Value;
 
-use crate::agent_programs::install_agent;
+use crate::agent_programs::install_program;
 use crate::communication_properties::{MACHINE_PATTERN, PROPERTY_CASES};
 use crate::fleet::{CLIENT_DEVICE_NAME, Fleet};
 use crate::fleet_text::describe;
@@ -14,9 +13,8 @@ use crate::terminal_shells::OpenedShell;
 use crate::terminal_world::describe_task_opening;
 use crate::watched_runs::{plan_watched_step, start_run_on};
 
-const ENGINE_PATH: &str = "installed-agents/docker";
+const ENGINE_PROGRAM: &str = "docker";
 const SEARCH_RECORD_NAME: &str = "container-search";
-const EXECUTABLE_MODE: u32 = 0o755;
 const TASK_TITLE: &str = "Fix login";
 const TASK_FOLDER_GONE: &str = "folder of this task no longer exists";
 const NO_SHRINKING: u32 = 0;
@@ -43,8 +41,6 @@ fn start_task(runner_name: &str) -> Result<TaskOnRunner, String> {
 }
 
 fn install_fake_engine(home: &Path, container: &str) -> Result<(), String> {
-    install_agent(home, "docker")?;
-    let engine_path = home.join(ENGINE_PATH);
     let script = format!(
         "#!/bin/sh\ncase \"$1\" in\n\
          ps) echo \"$4\" > \"$HOME/{SEARCH_RECORD_NAME}\"\n\
@@ -52,9 +48,7 @@ fn install_fake_engine(home: &Path, container: &str) -> Result<(), String> {
          exec) echo \"inside $6 at $5\"; exec /bin/sh;;\n\
          *) exit 1;;\nesac\n"
     );
-    fs::write(&engine_path, script).map_err(describe)?;
-    let executable = fs::Permissions::from_mode(EXECUTABLE_MODE);
-    fs::set_permissions(&engine_path, executable).map_err(describe)
+    install_program(home, ENGINE_PROGRAM, &script)
 }
 
 fn check_live_container_is_entered(

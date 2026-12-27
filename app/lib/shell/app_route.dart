@@ -165,12 +165,19 @@ final class SkillDetailRoute extends AppRoute {
 }
 
 final class RuleDetailRoute extends AppRoute {
-  const RuleDetailRoute(this.ruleId) : super(AppSection.rules);
+  const RuleDetailRoute(this.ruleId)
+    : listRoute = const SectionRoute(AppSection.rules),
+      super(AppSection.rules);
+
+  RuleDetailRoute.ofProject(this.ruleId, ProjectId projectId)
+    : listRoute = ProjectRulesRoute(projectId),
+      super(AppSection.projects);
 
   final RuleId ruleId;
+  final AppRoute listRoute;
 
   @override
-  String get identity => ruleId.value;
+  String get identity => '${ruleId.value} ${listRoute.identity}';
 }
 
 final class AgonWorkRoute extends AppRoute {

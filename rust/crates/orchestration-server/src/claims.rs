@@ -28,6 +28,9 @@ use crate::runners::{PresenceWatch, present_runners};
 use crate::runs::find_run;
 use crate::server::SharedServer;
 use crate::stored_state::{RunRecord, StoredState};
+use crate::subscription_rules::{
+    find_step_subscription, keep_runners_with_subscription,
+};
 use crate::task_places::{find_task_project, find_task_workspace};
 use crate::workspace_approvals::find_workspace_approval_policy;
 use crate::workspace_protected_files::find_workspace_protected_files;
@@ -122,7 +125,10 @@ fn find_claimable_step(
             continue;
         }
         let target = target_for_step(record, step, task, workflow);
-        let chosen_runner = choose_runner(&target, &eligible_runners);
+        let subscription = find_step_subscription(task, workflow, step);
+        let able_runners =
+            keep_runners_with_subscription(&eligible_runners, subscription);
+        let chosen_runner = choose_runner(&target, &able_runners);
         if chosen_runner.as_ref() == Some(runner_id) {
             return Some(step.name.clone());
         }
@@ -170,7 +176,7 @@ pub fn target_for_step(
     agent.map_or_else(|| task.runs_on.clone(), |agent| agent.runs_on.clone())
 }
 
-fn find_agent<'workflow>(
+pub fn find_agent<'workflow>(
     workflow: &'workflow Workflow,
     step: &RunStep,
 ) -> Option<&'workflow WorkflowAgent> {
@@ -209,7 +215,7 @@ fn assign_step(
     })
 }
 
-fn find_run_project(
+pub fn find_run_project(
     state: &StoredState,
     run_id: RunId,
 ) -> Result<Option<&Project>, ServerError> {

@@ -16,6 +16,7 @@ pub enum ServerCall {
     Claim,
     CancellationCheck,
     MessageReading,
+    FileSaving,
 }
 
 #[derive(Debug)]

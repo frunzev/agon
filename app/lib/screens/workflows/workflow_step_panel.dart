@@ -13,9 +13,10 @@ import 'package:agent_orchestration/screens/chat/runner_select.dart';
 import 'package:agent_orchestration/screens/shared/approval_policy_field.dart';
 import 'package:agent_orchestration/screens/shared/muted_note.dart';
 import 'package:agent_orchestration/screens/workflow_builder/diagram_nodes.dart';
+import 'package:agent_orchestration/theme/app_spacing.dart';
+import 'package:agent_orchestration/theme/theme_context.dart';
 import 'package:agent_orchestration/widgets/forms/form_field_block.dart';
 import 'package:agent_orchestration/widgets/label_chip.dart';
-import 'package:agent_orchestration/widgets/page_section.dart';
 
 const String stepChangeHint =
     'A change here needs your signature before it runs.';
@@ -39,14 +40,21 @@ class WorkflowStepPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final AgentChoice? choice = step.choice;
 
-    return PageSection(
-      title: step.name,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSpacing.space4,
       children: <Widget>[
+        Semantics(
+          header: true,
+          child: Text(step.name, style: context.textStyles.bodyBold),
+        ),
         Text(step.task),
         if (step.stepKind == StepKind.person)
           const MutedNote(personTargetText),
-        if (step.stepKind == StepKind.agent && choice != null)
+        if (step.stepKind == StepKind.agent && choice != null) ...<Widget>[
           ..._buildAgentSettings(choice),
+          Text(stepChangeHint, style: context.textStyles.smallMuted),
+        ],
       ],
     );
   }
@@ -72,14 +80,13 @@ class WorkflowStepPanel extends StatelessWidget {
           label: _skillsLabel,
           children: <Widget>[ChipList(_listSkillNames())],
         ),
-      const MutedNote(stepChangeHint),
     ];
   }
 
   Widget _buildRunnerSelect(AgentChoice choice) {
     return RunnerMenu(
       dependencies: dependencies,
-      agent: choice.agent,
+      subscription: choice.subscription,
       switching: RunnerSwitching.possible,
     ).buildField(
       chosen: step.runsOn,

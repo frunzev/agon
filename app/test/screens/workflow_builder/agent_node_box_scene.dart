@@ -2,11 +2,22 @@ import 'dart:math';
 
 import 'package:agent_orchestration/screens/workflow_builder/agent_node_box.dart';
 import 'package:agent_orchestration/screens/workflow_builder/diagram_nodes.dart';
+import 'package:agent_orchestration/theme/layout_density.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/random_page_windows.dart';
 import 'support/random_node_fields.dart';
+
+const Size _desktopStepSize = Size(320, 94);
+const Size _phoneStepSize = Size(320, 100);
+
+Size findPageStepSize(WidgetTester tester) {
+  final LayoutDensity density = LayoutDensity.of(
+    tester.element(find.byType(AgentNodeBox)),
+  );
+  return density.isTouch ? _phoneStepSize : _desktopStepSize;
+}
 
 AgentNodeBox buildNodeBox(DiagramNode node) {
   return AgentNodeBox(node: node, onPressed: null);

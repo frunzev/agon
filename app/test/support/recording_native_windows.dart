@@ -25,8 +25,19 @@ final class RecordingNativeWindow extends RecordingOnTopSwitch
   final NativeWindowShape shape;
   final ClosedWindowListener onClosed;
   int frontRequests = 0;
+  bool isPopup = false;
 
   void closeByPerson() {
+    onClosed(this);
+  }
+
+  @override
+  void showAsPopup() {
+    isPopup = true;
+  }
+
+  @override
+  void close() {
     onClosed(this);
   }
 

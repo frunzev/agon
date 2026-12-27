@@ -151,22 +151,31 @@ void main() {
     }
   });
 
-  testWidgets('test_chat_composer_state_init_state_property_field_has_focus_'
-      'on_open', (WidgetTester tester) async {
+  testWidgets('test_chat_composer_create_state_property_the_field_rests_'
+      'until_it_is_tapped', (WidgetTester tester) async {
     final Random random = seededRandom(98204);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
+      await tester.pumpWidget(const SizedBox.shrink());
       await pumpScriptedComposerAtRandomWidth(
         tester,
         random: random,
         sends: ScriptedMessageSends(),
       );
+      final FocusNode composerFocus = readComposerInput(tester).focusNode;
 
-      expect(readComposerInput(tester).focusNode.hasFocus, isTrue);
+      expect(composerFocus.hasFocus, isFalse);
+      expect(tester.testTextInput.isVisible, isFalse);
+
+      await tester.tap(findComposerField());
+      await tester.pump();
+
+      expect(composerFocus.hasFocus, isTrue);
+      expect(tester.testTextInput.isVisible, isTrue);
     }
   });
 
-  testWidgets('test_chat_composer_state_init_state_property_opens_empty_and_'
+  testWidgets('test_chat_composer_create_state_property_opens_empty_and_'
       'ready', (WidgetTester tester) async {
     final Random random = seededRandom(98205);
 
@@ -183,8 +192,8 @@ void main() {
     }
   });
 
-  testWidgets('test_chat_composer_state_init_state_property_typing_right_'
-      'away_reaches_the_composer', (WidgetTester tester) async {
+  testWidgets('test_chat_composer_create_state_property_typing_after_a_tap_'
+      'reaches_the_composer', (WidgetTester tester) async {
     final Random random = seededRandom(98206);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
@@ -194,6 +203,8 @@ void main() {
         sends: ScriptedMessageSends(),
       );
       final String typedMessage = randomTypedChatMessage(random);
+      await tester.tap(findComposerField());
+      await tester.pump();
 
       tester.testTextInput.enterText(typedMessage);
       await tester.pump();
@@ -238,6 +249,9 @@ void main() {
         sends: ScriptedMessageSends(),
       );
       final FocusNode composerFocus = readComposerInput(tester).focusNode;
+      await tester.tap(findComposerField());
+      await tester.pump();
+      expect(composerFocus.hasPrimaryFocus, isTrue);
 
       await tester.pumpWidget(const SizedBox.shrink());
 

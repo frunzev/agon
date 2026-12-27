@@ -27,6 +27,7 @@ AppServerStatus? mapAppServerStatusFromNode(
     state: _describeReachability(status.serverReachable),
     lastConnectedAt: lastConnectedAt,
     retryInterval: retryInterval,
+    answeringDevices: status.answeringDevices,
   );
 }
 
@@ -42,5 +43,6 @@ AppServerStatus applyServerHealthFromNode(
     state: _describeReachability(health.reachable),
     lastConnectedAt: lastConnectedAt,
     retryInterval: previous.retryInterval,
+    answeringDevices: health.answeringDevices,
   );
 }

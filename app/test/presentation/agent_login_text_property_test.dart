@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:agent_orchestration/bridge/codecs/agent_login_values.dart'
     as node;
 import 'package:agent_orchestration/data/models/agent_login.dart';
+import 'package:agent_orchestration/data/models/agent_subscription.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/node_backed/mapping/agent_login_mapping.dart';
 import 'package:agent_orchestration/presentation/agent_login_text.dart';
@@ -37,7 +38,7 @@ void main() {
       final AgentLoginStatus status = _randomUnknownStatus(random);
 
       final AgentLoginDescription description = describeAgentLogin(
-        agent: AgentKind.claudeCode,
+        subscription: const AgentSubscription(AgentKind.claudeCode),
         place: AgentPlace.localProcess,
         status: status,
       );
@@ -60,12 +61,12 @@ void main() {
       );
 
       final AgentLoginDescription unknownDescription = describeAgentLogin(
-        agent: AgentKind.claudeCode,
+        subscription: const AgentSubscription(AgentKind.claudeCode),
         place: AgentPlace.container,
         status: status,
       );
       final AgentLoginDescription loggedOutDescription = describeAgentLogin(
-        agent: AgentKind.claudeCode,
+        subscription: const AgentSubscription(AgentKind.claudeCode),
         place: AgentPlace.container,
         status: loggedOutStatus,
       );
@@ -88,6 +89,7 @@ void main() {
         'codex_login': _unknownWireName,
         'gemini_login': _unknownWireName,
         'container_credential': credential?.wireName,
+        'extra_logins': <Object?>[],
       };
 
       final AgentLoginStatus status = mapAgentLoginStatusFromNode(

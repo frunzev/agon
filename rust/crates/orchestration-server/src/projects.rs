@@ -1,4 +1,5 @@
 use std::collections::BTreeSet;
+use std::slice;
 
 use axum::Json;
 use axum::extract::State;
@@ -17,16 +18,23 @@ use crate::authentication::SignedRequest;
 use crate::change::Change;
 use crate::error::ServerError;
 use crate::extractors::{PathValue, parse_json_body};
-use crate::memberships::require_workspace_member;
+use crate::memberships::{
+    is_workspace_member, require_device_access, require_workspace_member,
+};
 use crate::server::SharedServer;
 use crate::stored_state::StoredState;
 
 pub async fn list_projects(
     State(server): State<SharedServer>,
-    _request: SignedRequest,
+    request: SignedRequest,
 ) -> Result<Json<Vec<Project>>, ServerError> {
-    let projects =
-        server.read(|state| Ok(state.projects.values().cloned().collect()))?;
+    let caller_id = &request.caller.device_id;
+    let projects = server.read(|state| {
+        let visible_projects = state.projects.values().filter(|project| {
+            is_workspace_member(state, caller_id, project.workspace_id)
+        });
+        Ok(visible_projects.cloned().collect())
+    })?;
     Ok(Json(projects))
 }
 
@@ -119,12 +127,21 @@ fn store_project(
         return Err(ServerError::NotFound("the workspace"));
     }
     require_workspace_member(state, caller_id, project.workspace_id)?;
-    let repositories = normalise_repositories(&project.repositories)?;
-
+    let earlier = state.projects.get(&project.id);
+    if let Some(earlier) = earlier {
+        require_workspace_member(state, caller_id, earlier.workspace_id)?;
+    }
     let stored_project = Project {
-        repositories,
+        repositories: normalise_repositories(&project.repositories)?,
         ..project.clone()
     };
+    let is_only_renamed =
+        earlier.is_some_and(|earlier| is_rename(earlier, &stored_project));
+    if !is_only_renamed {
+        let repositories = &stored_project.repositories;
+        require_folder_access(state, caller_id, repositories)?;
+    }
+
     state
         .projects
         .insert(stored_project.id, stored_project.clone());
@@ -134,6 +151,14 @@ fn store_project(
         ChangeTopic::Projects,
         event_text,
     ))
+}
+
+fn is_rename(earlier: &Project, saved: &Project) -> bool {
+    let renamed = Project {
+        name: saved.name.clone(),
+        ..earlier.clone()
+    };
+    renamed == *saved
 }
 
 fn append_repository(
@@ -162,6 +187,7 @@ fn append_repository(
     let mut repositories = project.repositories.clone();
     repositories.push(repository.clone());
     find_folder_device(&repositories)?;
+    require_folder_access(state, caller_id, slice::from_ref(&repository))?;
     let changed_project = Project {
         repositories,
         ..project.clone()
@@ -176,6 +202,21 @@ fn append_repository(
         ChangeTopic::Projects,
         event_text,
     ))
+}
+
+fn require_folder_access(
+    state: &StoredState,
+    caller_id: &DeviceId,
+    repositories: &[Repository],
+) -> Result<(), ServerError> {
+    let Some(computer_id) = find_folder_device(repositories)? else {
+        return Ok(());
+    };
+    let computer = state
+        .devices
+        .get(&computer_id)
+        .ok_or(ServerError::NotFound("the computer of the folder"))?;
+    require_device_access(state, caller_id, computer)
 }
 
 fn normalise_repositories(

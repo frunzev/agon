@@ -1,9 +1,10 @@
 use orchestration_api::accounts::{CreateAccountRequest, JoinRequest};
+use orchestration_core::device_grant::GrantedDevice;
 use proptest::prelude::*;
 
 use crate::account_strategies::{
-    account_view, bytes, device_registration, sealed_workspace_key, text,
-    workspace_identifier,
+    account_view, device_grant, device_registration, sealed_workspace_key,
+    text,
 };
 use crate::wire_checks::{
     check_required_fields, check_round_trip, check_snake_case_keys,
@@ -11,22 +12,29 @@ use crate::wire_checks::{
 
 const KIND_FIELD: &str = "kind";
 const MACHINE_FINGERPRINT_FIELD: &str = "machine_fingerprint";
+const PEER_ADDRESS_FIELD: &str = "peer_address";
+const NEWER_KEY_FIELDS: [&str; 3] =
+    ["sender_signing_public_key", "signature", "membership_proof"];
 
 fn create_account_request() -> impl Strategy<Value = CreateAccountRequest> {
     (
-        device_registration(),
-        workspace_identifier(),
+        (device_registration(), device_grant()),
         text(),
-        bytes(),
+        sealed_workspace_key(),
         text(),
     )
         .prop_map(
-            |(device, workspace_id, workspace_name, sealed, setup_code)| {
+            |(
+                (device, grant),
+                workspace_name,
+                sealed_workspace_key,
+                setup_code,
+            )| {
                 CreateAccountRequest {
                     device,
-                    workspace_id,
+                    grant,
                     workspace_name,
-                    sealed_workspace_key: sealed,
+                    sealed_workspace_key,
                     setup_code,
                 }
             },
@@ -54,13 +62,29 @@ proptest! {
     }
 
     #[test]
-    fn test_device_registration_serde_property_only_kind_and_fingerprint_may_miss(
+    fn test_device_registration_serde_property_only_newer_fields_may_miss(
         registration in device_registration(),
     ) {
         check_required_fields(
             &registration,
-            &[KIND_FIELD, MACHINE_FINGERPRINT_FIELD],
+            &[KIND_FIELD, MACHINE_FINGERPRINT_FIELD, PEER_ADDRESS_FIELD],
         )?;
+    }
+
+    #[test]
+    fn test_granted_device_from_property_names_every_registered_fact(
+        registration in device_registration(),
+    ) {
+        let expected = GrantedDevice {
+            name: &registration.name,
+            role: registration.role,
+            kind: registration.kind,
+            key_kind: registration.key_kind,
+            signing_public_key: &registration.signing_public_key,
+            sealing_public_key: &registration.sealing_public_key,
+        };
+
+        prop_assert_eq!(GrantedDevice::from(&registration), expected);
     }
 
     #[test]
@@ -78,10 +102,10 @@ proptest! {
     }
 
     #[test]
-    fn test_sealed_workspace_key_serde_property_needs_every_field(
+    fn test_sealed_workspace_key_serde_property_only_newer_fields_may_miss(
         sealed in sealed_workspace_key(),
     ) {
-        check_required_fields(&sealed, &[])?;
+        check_required_fields(&sealed, &NEWER_KEY_FIELDS)?;
     }
 
     #[test]

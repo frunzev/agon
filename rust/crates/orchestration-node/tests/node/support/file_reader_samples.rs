@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+
 use orchestration_core::device::{
     Device, DeviceKind, DeviceRole, HardwareKeyKind,
 };
@@ -16,6 +18,13 @@ use super::entity_strategies::sample_time;
 
 pub const ADDRESS: &str = "github.com/acme/app";
 pub const READER_KEY: [u8; 32] = [42; 32];
+pub const RUNNER_SEED: u8 = 250;
+pub const RUNNER_SHAPE: ReaderShape = ReaderShape {
+    role: DeviceRole::Runner,
+    revoked: false,
+    in_workspace: true,
+    signs_address: true,
+};
 
 #[derive(Clone, Copy, Debug)]
 pub struct ReaderShape {
@@ -49,8 +58,8 @@ pub fn build_device(shape: ReaderShape, seed: u8) -> Result<Device, String> {
         .map_err(|problem| problem.to_string())?;
     let address = PeerAddress {
         endpoint_public_key: READER_KEY,
+        door_public_key: READER_KEY,
         direct_addresses: Vec::new(),
-        relay_url: None,
     };
     let mut signed = sign_peer_address(&identity, &address, sample_time());
     if !shape.signs_address {
@@ -71,8 +80,10 @@ pub fn build_device(shape: ReaderShape, seed: u8) -> Result<Device, String> {
         signing_public_key: public.signing_public_key,
         sealing_public_key: public.sealing_public_key,
         workspaces,
+        workspace_proofs: BTreeMap::new(),
         paired_at: sample_time(),
         approved_by: None,
+        grant: None,
         last_seen: sample_time(),
         revoked: shape.revoked,
         peer_address: Some(signed),

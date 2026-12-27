@@ -22,11 +22,12 @@ class DecisionCard extends StatelessWidget {
   final String announcement;
   final Widget? content;
   final List<Widget> buttons;
-  final String note;
+  final String? note;
 
   @override
   Widget build(BuildContext context) {
     final AppColors colors = context.colors;
+    final String? shownNote = note;
     return Semantics(
       container: true,
       liveRegion: true,
@@ -58,7 +59,8 @@ class DecisionCard extends StatelessWidget {
               crossAxisAlignment: WrapCrossAlignment.center,
               children: <Widget>[
                 ...buttons,
-                Text(note, style: context.textStyles.smallMuted),
+                if (shownNote != null)
+                  Text(shownNote, style: context.textStyles.smallMuted),
               ],
             ),
           ],

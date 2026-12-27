@@ -11,6 +11,8 @@ import 'package:agent_orchestration/data/node_backed.dart';
 import 'package:agent_orchestration/data/qr_code_scanner.dart';
 import 'package:agent_orchestration/data/repository/chat_repository.dart';
 import 'package:agent_orchestration/data/workspace_choice_store.dart';
+import 'package:agent_orchestration/desktop/desktop_gate.dart';
+import 'package:agent_orchestration/desktop/voice.dart';
 
 const Duration _serverRetryInterval = Duration(seconds: 30);
 const Duration _pairingPollInterval = Duration(seconds: 2);
@@ -35,6 +37,8 @@ NodeDependencies buildNodeDependencies({
   required AppearanceSetting appearanceSetting,
   required RunnerPresence? runnerPresence,
   required SystemNotifications? systemNotifications,
+  required DesktopGate? desktopGate,
+  required Voice? voice,
 }) {
   final NodeBackedWorkspaceRepository workspaceRepository =
       NodeBackedWorkspaceRepository(
@@ -91,7 +95,7 @@ NodeDependencies buildNodeDependencies({
   final ChatRepository chatRepository = NodeBackedChatRepository(
     channel: channel,
     runSource: taskRepository,
-    workspaceRepository: workspaceRepository,
+    projectRepository: projectRepository,
   );
   final List<NodeSynchronized> accountRepositories = <NodeSynchronized>[
     workspaceRepository,
@@ -109,8 +113,8 @@ NodeDependencies buildNodeDependencies({
   final NodeBackedAgonRepository agonRepository = NodeBackedAgonRepository(
     channel: channel,
     taskRepository: taskRepository,
-    chatRepository: chatRepository,
     workspaceRepository: workspaceRepository,
+    workspaceContents: accountRepositories,
   );
 
   final AppDependencies app = AppDependencies(
@@ -131,6 +135,7 @@ NodeDependencies buildNodeDependencies({
       channel: channel,
       pollInterval: _loginTerminalPollInterval,
     ),
+    networkReachRepository: NodeBackedNetworkReachRepository(channel: channel),
     deviceRepository: deviceRepository,
     pairingRepository: NodeBackedPairingRepository(
       channel: channel,
@@ -151,6 +156,8 @@ NodeDependencies buildNodeDependencies({
     qrCodeScanner: qrCodeScanner,
     runnerPresence: runnerPresence,
     systemNotifications: systemNotifications,
+    desktopGate: desktopGate,
+    voice: voice,
   );
   final NodeSynchronization synchronization = NodeSynchronization(
     channel: channel,

@@ -1,5 +1,6 @@
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/screens/chat/message_box_selects.dart';
+import 'package:agent_orchestration/widgets/forms/select_entry.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/message_box_menus.dart';
@@ -30,6 +31,34 @@ Future<void> pairTwoRunners(
   pairRunners(world, captures.texts);
 }
 
+Future<void> pairOfflineRunner(
+  MainAgentUiWorld world,
+  StepCaptures captures,
+  DataTable table,
+) async {
+  final [String onlineRunnerName, String offlineRunnerName] = captures.texts;
+  world.replaceDependencies(
+    buildRunnersUiDependencies(
+      runners: <PairedRunner>[
+        (name: onlineRunnerName, isOnline: true),
+        (name: offlineRunnerName, isOnline: false),
+      ],
+      tasks: const <RunningTask>[],
+    ),
+  );
+}
+
+Future<void> pairPausedRunner(
+  MainAgentUiWorld world,
+  StepCaptures captures,
+  DataTable table,
+) async {
+  pairRunners(world, captures.texts);
+  await world.dependencies.runnerRepository.pauseRunner(
+    identifyScenarioRunnerDevice(captures.texts.last),
+  );
+}
+
 Future<void> openRunnerChoice(
   MainAgentUiWorld world,
   StepCaptures captures,
@@ -45,6 +74,13 @@ Future<void> checkOfferedRunners(
   DataTable table,
 ) async {
   expect(listMenuOptions(world.tester), captures.texts);
+}
+
+List<String> listChoosableRunners(WidgetTester tester) {
+  return <String>[
+    for (final SelectOption<Object?> option in readMenuOptions(tester))
+      if (option.isEnabled) option.label,
+  ];
 }
 
 Future<void> chooseRunner(

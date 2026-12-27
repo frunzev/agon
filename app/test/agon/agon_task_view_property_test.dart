@@ -21,6 +21,7 @@ void main() {
 
       final FoundTasks view = FoundTasks(shuffled.join(' ').toUpperCase());
 
+      expect(view.activity, endsWith(' for “${view.words}”'));
       expect(view.matches('Before ${words.join(' and ')} after'), isTrue);
       expect(view.matches(''), isFalse);
     }

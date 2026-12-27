@@ -1,6 +1,5 @@
 import 'dart:math';
 import 'dart:typed_data';
-import 'dart:ui' as ui;
 
 import 'package:agent_orchestration/screens/files/file_frames.dart';
 import 'package:agent_orchestration/screens/files/image_preview.dart';
@@ -8,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/gallery/gallery_file_texts.dart';
+import '../../support/picture_samples.dart';
 import '../../support/random_inputs.dart';
 import 'file_property_inputs.dart';
 import 'support/decoded_image_previews.dart';
@@ -29,26 +29,6 @@ _ImageSides _randomSides(Random random) {
     1 => (width: shortSide, height: longSide ~/ 4 + 1),
     _ => (width: shortSide * 20, height: shortSide * 20),
   };
-}
-
-Future<Uint8List> _encodePng(_ImageSides sides) async {
-  final ui.PictureRecorder recorder = ui.PictureRecorder();
-  final Canvas canvas = Canvas(recorder);
-  final Rect area = Rect.fromLTWH(
-    0,
-    0,
-    sides.width.toDouble(),
-    sides.height.toDouble(),
-  );
-  canvas.drawRect(area, Paint()..color = const Color(0xFF14B8A6));
-  final ui.Picture picture = recorder.endRecording();
-  final ui.Image image = await picture.toImage(sides.width, sides.height);
-  final ByteData? encoded = await image.toByteData(
-    format: ui.ImageByteFormat.png,
-  );
-  image.dispose();
-  picture.dispose();
-  return encoded!.buffer.asUint8List();
 }
 
 Uint8List _randomUnreadableBytes(Random random) {
@@ -86,7 +66,7 @@ void main() {
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final _ImageSides sides = _randomSides(random);
       final Uint8List bytes = (await tester.runAsync(
-        () => _encodePng(sides),
+        () => encodeSamplePicture(width: sides.width, height: sides.height),
       ))!;
 
       await pumpAndDecodePreview(

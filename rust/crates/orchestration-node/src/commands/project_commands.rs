@@ -19,10 +19,12 @@ use super::local_folder_creation::create_local_folder;
 use crate::command_reply::encode_reply;
 use crate::node::Node;
 use crate::node_error::NodeError;
+use crate::server_client::SignedServerClient;
 
-pub(super) const PROJECT_COMMAND_NAMES: [&str; 7] = [
+pub(super) const PROJECT_COMMAND_NAMES: [&str; 8] = [
     "list_projects",
     "create_project",
+    "update_project",
     "list_repositories",
     "create_repository",
     "remove_repository",
@@ -49,6 +51,11 @@ pub(super) enum ProjectCommand {
         name: String,
         repositories: Vec<RepositoryInput>,
         #[serde(default)]
+        approval_policy: Option<ApprovalPolicy>,
+    },
+    UpdateProject {
+        project_id: ProjectId,
+        name: String,
         approval_policy: Option<ApprovalPolicy>,
     },
     ListRepositories {
@@ -87,6 +94,7 @@ pub(super) async fn handle_project_command(
     let device_id = session.identity.device_id();
     match command {
         ProjectCommand::ListProjects { workspace_id } => {
+            session.keyring.key_for(workspace_id)?;
             let projects = client.list_projects().await?;
             let tasks = client.list_tasks().await?;
             encode_reply(&build_project_views(&projects, &tasks, workspace_id))
@@ -110,11 +118,22 @@ pub(super) async fn handle_project_command(
                 repositories: checked_repositories,
                 approval_policy,
             };
-            let request = SaveProjectRequest {
-                project: project.clone(),
+            save_project(&client, project).await
+        }
+        ProjectCommand::UpdateProject {
+            project_id,
+            name,
+            approval_policy,
+        } => {
+            validate_name(&name)?;
+            let projects = client.list_projects().await?;
+            let known_project = find_project(&projects, project_id)?;
+            let project = Project {
+                name,
+                approval_policy,
+                ..known_project.clone()
             };
-            client.save_project(&request).await?;
-            encode_reply(&project)
+            save_project(&client, project).await
         }
         ProjectCommand::ListRepositories { project_id } => {
             let projects = client.list_projects().await?;
@@ -166,6 +185,15 @@ pub(super) fn find_project(
         })
 }
 
+async fn save_project(
+    client: &SignedServerClient<'_>,
+    project: Project,
+) -> Result<Value, NodeError> {
+    let request = SaveProjectRequest { project };
+    client.save_project(&request).await?;
+    encode_reply(&request.project)
+}
+
 fn check_repository(
     repository: &RepositoryInput,
     device_id: &DeviceId,
@@ -190,11 +218,11 @@ fn build_project_views(
     tasks: &[Task],
     workspace_id: WorkspaceId,
 ) -> Vec<ProjectView> {
+    let workspace_projects = projects
+        .iter()
+        .filter(|project| project.workspace_id == workspace_id);
     let mut project_views = Vec::new();
-    for project in projects {
-        if project.workspace_id != workspace_id {
-            continue;
-        }
+    for project in workspace_projects {
         let project_place = TaskPlace::InProject {
             project_id: project.id,
         };

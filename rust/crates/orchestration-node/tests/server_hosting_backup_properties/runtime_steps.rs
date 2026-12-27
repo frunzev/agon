@@ -8,7 +8,7 @@ use crate::support::hosting_steps::{
     HOSTED_WORKSPACE_NAME, HOSTING_DEVICE_NAME,
 };
 use crate::support::runtime_commands::run_on_runtime;
-use crate::support::test_device::{RELAY_DISABLED, describe, read_text};
+use crate::support::test_device::{THIS_COMPUTER, describe, read_text};
 
 const RUNNER_OFF: &str = "off";
 const HOSTING_ROLE: &str = "client";
@@ -23,7 +23,7 @@ pub fn start_runtime(
         "data_directory": data_directory,
         "machine_identity": { "named": data_directory },
         "identity_store": "file",
-        "peer_relay": RELAY_DISABLED,
+        "link_network": THIS_COMPUTER,
         "runner": RUNNER_OFF,
         "app_server_port": app_server_port,
     });

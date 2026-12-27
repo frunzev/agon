@@ -5,7 +5,8 @@ use orchestration_core::identifiers::DeviceId;
 use orchestration_core::local_folders::{LocalFolder, render_local_address};
 use orchestration_core::run::StepStatus;
 use orchestration_runner::approval_notes::{
-    describe_automatic_push, describe_push, describe_step_start, note_in_log,
+    describe_automatic_push, describe_denied_push, describe_push,
+    describe_step_start, note_in_log,
 };
 use proptest::prelude::*;
 
@@ -19,6 +20,18 @@ fn any_policy() -> impl Strategy<Value = ApprovalPolicy> {
         Just(ApprovalPolicy::AskBeforeRiskyActions),
         Just(ApprovalPolicy::NeverAsk),
     ]
+}
+
+fn render_folder_address(
+    device: String,
+    path: &str,
+) -> Result<String, TestCaseError> {
+    let folder = LocalFolder {
+        device_id: DeviceId(device),
+        path: path.to_owned(),
+    };
+    render_local_address(&folder)
+        .map_err(|problem| TestCaseError::fail(problem.to_string()))
 }
 
 fn count_log_lines(events: &[RunEvent]) -> usize {
@@ -52,17 +65,29 @@ proptest! {
         device in "[0-9a-f]{32}",
         path in FOLDER_PATTERN,
     ) {
-        let folder = LocalFolder {
-            device_id: DeviceId(device),
-            path: path.clone(),
-        };
-        let address = render_local_address(&folder)
-            .map_err(|problem| TestCaseError::fail(problem.to_string()))?;
+        let address = render_folder_address(device, &path)?;
 
         let text = describe_push(2, &branch, &address);
 
         let expected =
             format!("Pushed 2 commits to {branch} in {path} on this computer");
+        prop_assert_eq!(text, expected);
+    }
+
+    #[test]
+    fn test_describe_denied_push_property_a_folder_reads_as_a_path_here(
+        branch in BRANCH_PATTERN,
+        device in "[0-9a-f]{32}",
+        path in FOLDER_PATTERN,
+    ) {
+        let address = render_folder_address(device, &path)?;
+
+        let text = describe_denied_push(&branch, &address);
+
+        let expected = format!(
+            "The push to {branch} in {path} on this computer was denied, so \
+             nothing was pushed."
+        );
         prop_assert_eq!(text, expected);
     }
 

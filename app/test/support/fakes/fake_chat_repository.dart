@@ -12,6 +12,7 @@ import 'package:agent_orchestration/data/rules/unicode_white_space.dart';
 import 'package:flutter/foundation.dart';
 
 import '../attached_file_samples.dart';
+import '../gallery/gallery_file_texts.dart';
 import '../record_changes.dart';
 
 final class FakeChatRepository extends ChangeNotifier
@@ -75,10 +76,15 @@ final class FakeChatRepository extends ChangeNotifier
   }
 
   @override
-  Future<AttachedFile> attachFile(String path) async {
+  Future<AttachedFile> attachFile(RunId runId, String path) async {
     return AttachedFile(
       id: buildAttachedFileId(_attachedFileCount += 1),
       name: path.split('/').last,
     );
+  }
+
+  @override
+  Future<Uint8List> readPicture(RunId runId, AttachedFile file) async {
+    return galleryIconBytes;
   }
 }

@@ -1,7 +1,7 @@
 use std::collections::BTreeMap;
 
 use axum::http::StatusCode;
-use chrono::TimeDelta;
+use chrono::{DateTime, TimeDelta};
 use orchestration_api::work::{RepositoryPatch, RunAssignment, RunEvent};
 use orchestration_core::run::StepStatus;
 use orchestration_core::workflow::{StepKind, Workflow};
@@ -109,7 +109,8 @@ async fn claim_after_holders_fall_silent(
     let rescuer = &started.runners[RESCUER_INDEX];
     let heartbeat = heartbeat_with(&[], RESCUER_SLOTS, 0);
     send_heartbeat(test, rescuer, &heartbeat).await;
-    requeue_abandoned_steps(&test.server).expect("the requeue pass works");
+    requeue_abandoned_steps(&test.server, DateTime::UNIX_EPOCH)
+        .expect("the requeue pass works");
     let mut claimed = Vec::new();
     while let Some(assignment) = claim_step(test, rescuer).await {
         claimed.push(assignment);

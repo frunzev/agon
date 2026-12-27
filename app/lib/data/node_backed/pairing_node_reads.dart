@@ -12,6 +12,10 @@ import 'package:agent_orchestration/data/node_backed/mapping.dart';
 import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
 import 'package:agent_orchestration/data/repository/record_not_found.dart';
 
+const String _wordsDifferedExplanation =
+    'The words differed, so this device was not paired. Start again with a '
+    'new code.';
+
 Future<node.PairingRequestScreen?> readPairingRequestWhileCurrent({
   required NodeCommandChannel channel,
   required String code,
@@ -53,15 +57,38 @@ Future<String?> findApproverName({
   }
 }
 
+Future<void> _passOnWordsAnswer({
+  required NodeCommandChannel channel,
+  required WaitingJoin? waitingJoin,
+}) async {
+  switch (waitingJoin) {
+    case WaitingJoin(
+      wordsAnswer: JoinWordsAnswer.match,
+      :final List<String> fingerprintWords,
+    ):
+      await executeNodeCommand(
+        channel,
+        ConfirmJoinWordsCommand(fingerprintWords: fingerprintWords),
+      );
+    case WaitingJoin(wordsAnswer: JoinWordsAnswer.differ):
+      await executeNodeCommand(channel, const RefuseJoinWordsCommand());
+      throw PeopleFacingRefusal(_wordsDifferedExplanation);
+    case WaitingJoin(wordsAnswer: null) || null:
+      return;
+  }
+}
+
 Future<PairingOutcome> waitForJoinAnswer({
   required NodeCommandChannel channel,
   required node.PendingJoin pending,
   required Duration pollInterval,
   required List<String> runnerLabels,
   required void Function(WaitingJoin? waitingJoin) showWaitingJoin,
+  required WaitingJoin? Function() findWaitingJoin,
 }) async {
   while (true) {
     await Future<void>.delayed(pollInterval);
+    await _passOnWordsAnswer(channel: channel, waitingJoin: findWaitingJoin());
     final node.JoinStatusView status = await executeNodeCommand(
       channel,
       const JoinStatusCommand(),

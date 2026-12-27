@@ -6,7 +6,7 @@ use orchestration_security::pairing::{
 use proptest::collection::vec;
 use proptest::prelude::*;
 
-pub const CANONICAL_CODE_PATTERN: &str = "[0-9A-HJKMNP-TV-Z]{6}";
+pub const CANONICAL_CODE_PATTERN: &str = "[0-9A-HJKMNP-TV-Z]{10}";
 
 #[derive(Debug)]
 pub struct TranscriptSides<'sides> {

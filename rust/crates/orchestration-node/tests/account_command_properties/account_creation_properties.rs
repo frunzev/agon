@@ -6,15 +6,17 @@ use crate::account_command_properties::account_steps::{
     blank_text_strategy, has_data_file, read_error, read_status,
     start_device_and_server,
 };
+use crate::support::pairing_code_samples::displayed_code_strategy;
 use crate::support::test_device::{
     TestDevice, UNREACHABLE_SERVER_ADDRESS, fail,
 };
 
 const EMPTY_SETUP_CODE: &str = "the setup code cannot be empty";
+const NEEDS_A_CLIENT: &str = "only a client device can create the account";
+const RUNNER_ROLE: &str = "runner";
 const NOT_AN_ADDRESS: &str = "is not an http, https or peer address";
 const UNREACHABLE_PREFIX: &str = "could not reach the app server";
 const WRONG_SETUP_CODE: &str = "the setup code is wrong";
-const SETUP_CODE_SYMBOLS: &str = "[A-HJ-NP-Z2-9]{3}-[A-HJ-NP-Z2-9]{3}";
 
 fn unparsable_address_strategy() -> impl Strategy<Value = String> {
     prop_oneof![
@@ -30,7 +32,7 @@ fn unparsable_address_strategy() -> impl Strategy<Value = String> {
 }
 
 fn wrong_setup_code_strategy() -> impl Strategy<Value = String> {
-    (SETUP_CODE_SYMBOLS, SETUP_CODE_SYMBOLS).prop_map(
+    (displayed_code_strategy(), displayed_code_strategy()).prop_map(
         |(first_half, second_half)| format!("{first_half}-{second_half}"),
     )
 }
@@ -63,6 +65,26 @@ proptest! {
         prop_assert!(server.recorded_requests().is_empty());
         assert_nothing_remembered(&device)?;
         prop_assert_eq!(&read_status(&device)?["device_id"], &Value::Null);
+    }
+
+    #[test]
+    fn test_create_account_property_a_runner_alone_founds_nothing(
+        attempt_count in 1_usize..3,
+    ) {
+        let (device, server) = start_device_and_server()?;
+        let mut request = AccountRequest::for_server(&server)?;
+        let founding_role = request.role.clone();
+        request.role = RUNNER_ROLE.to_owned();
+
+        for _ in 0..attempt_count {
+            let reply = device.send(&request.to_command());
+            prop_assert_eq!(read_error(&reply), NEEDS_A_CLIENT);
+        }
+        prop_assert!(server.recorded_requests().is_empty());
+        assert_nothing_remembered(&device)?;
+        request.role = founding_role;
+        let created = device.run(&request.to_command());
+        prop_assert!(created.is_ok(), "{created:?}");
     }
 
     #[test]

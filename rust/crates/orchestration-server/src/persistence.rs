@@ -3,6 +3,7 @@ use std::fs::{self, OpenOptions};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 
+use chrono::{DateTime, Utc};
 use orchestration_security::identity::DeviceIdentity;
 
 use crate::error::ServerError;
@@ -42,6 +43,14 @@ impl StateStorage {
         self.write_atomically(STATE_FILE_NAME, &state_bytes)
     }
 
+    pub fn read_saved_at(&self) -> Result<DateTime<Utc>, ServerError> {
+        let state_path = self.data_directory.join(STATE_FILE_NAME);
+        let state_details =
+            fs::metadata(&state_path).map_err(storage_error)?;
+        let saved_at = state_details.modified().map_err(storage_error)?;
+        Ok(DateTime::from(saved_at))
+    }
+
     pub fn load_or_create_identity(
         &self,
     ) -> Result<DeviceIdentity, ServerError> {
@@ -65,6 +74,9 @@ impl StateStorage {
         }
         let saved_text =
             fs::read_to_string(&setup_code_path).map_err(storage_error)?;
+        if SetupCode::is_earlier_code(&saved_text) {
+            return Ok(None);
+        }
         let setup_code = SetupCode::parse(&saved_text).ok_or_else(|| {
             ServerError::Storage(
                 "the saved setup code is malformed".to_owned(),
@@ -98,17 +110,20 @@ impl StateStorage {
     ) -> Result<(), ServerError> {
         fs::create_dir_all(&self.data_directory).map_err(storage_error)?;
         let final_path = self.data_directory.join(file_name);
-        let temporary_path = final_path.with_extension(TEMPORARY_EXTENSION);
-        write_private_file(&temporary_path, contents)
-            .map_err(storage_error)?;
-        fs::rename(&temporary_path, &final_path).map_err(storage_error)
+        replace_private_file(&final_path, contents).map_err(storage_error)
     }
 }
 
-pub(crate) fn write_private_file(
+pub(crate) fn replace_private_file(
     path: &Path,
     contents: &[u8],
 ) -> io::Result<()> {
+    let temporary_path = path.with_extension(TEMPORARY_EXTENSION);
+    write_private_file(&temporary_path, contents)?;
+    fs::rename(&temporary_path, path)
+}
+
+fn write_private_file(path: &Path, contents: &[u8]) -> io::Result<()> {
     let mut options = OpenOptions::new();
     options.write(true).create(true).truncate(true);
     #[cfg(unix)]

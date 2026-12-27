@@ -13,7 +13,7 @@ use crate::safe_paths::is_plain_absolute_path;
 use crate::slugs::slugify;
 use crate::worktree_commands::{
     add_kept_branch_worktree_command, add_worktree_command, clone_command,
-    delete_branch_command, fetch_command, remove_worktree_command,
+    fetch_command,
 };
 
 const FALLBACK_TITLE_SLUG: &str = "task";
@@ -47,8 +47,6 @@ pub struct RepositoryWorktreePlan {
     pub fetch_command: CommandSpecification,
     pub add_worktree_command: CommandSpecification,
     pub add_kept_branch_worktree_command: CommandSpecification,
-    pub remove_worktree_command: CommandSpecification,
-    pub delete_branch_command: CommandSpecification,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -202,11 +200,6 @@ fn plan_repository(
             branch,
             &worktree,
         ),
-        remove_worktree_command: remove_worktree_command(
-            &cached_clone,
-            &worktree,
-        ),
-        delete_branch_command: delete_branch_command(&cached_clone, branch),
         address: repository.address.clone(),
         cached_clone,
         worktree,

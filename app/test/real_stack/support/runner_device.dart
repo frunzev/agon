@@ -4,15 +4,13 @@ import 'package:agent_orchestration/bridge/codecs/json_values.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../bridge/support/local_orchestration_server.dart';
+import 'fake_agent_surroundings.dart';
 import 'runner_node_process.dart';
 import 'stack_folders.dart';
 
 const String localRepositoryAddress = 'local.test/acme/app';
 const String releaseFileName = 'release';
 const String resumedFileName = 'resumed.txt';
-const String _fakeAgentFolder = 'test/real_stack/fake_agent';
-const String _searchPathVariable = 'PATH';
-const String _recordsVariable = 'AGENT_RECORDS';
 const String _runnerLabel = 'mac';
 const String _runnerRole = 'runner';
 const String _approvedState = 'approved';
@@ -35,14 +33,12 @@ final class RunnerDevice {
     required Directory workingDirectory,
     required String deviceName,
   }) async {
-    final Directory records = Directory('${workingDirectory.path}/records')
-      ..createSync();
+    final FakeAgentSurroundings surroundings = FakeAgentSurroundings.prepareIn(
+      workingDirectory,
+    );
     final Directory originRoot = Directory('${workingDirectory.path}/origin')
       ..createSync();
     final Directory origin = await _createLocalOrigin(originRoot);
-    final String inheritedPath =
-        Platform.environment[_searchPathVariable] ?? '';
-    final String fakeAgentPath = '${Directory.current.path}/$_fakeAgentFolder';
     final int appServerPort = await findFreePort();
 
     final RunnerNodeProcess node = await RunnerNodeProcess.start(
@@ -50,8 +46,8 @@ final class RunnerDevice {
         'data_directory': '${workingDirectory.path}/runner',
         'machine_identity': <String, Object?>{'named': deviceName},
         'identity_store': 'hardware_or_file',
-        'peer_relay': 'disabled',
         'app_server_port': appServerPort,
+        'runner_claim_seconds': 1,
         'runner': <String, Object?>{
           'labels': <String>[_runnerLabel],
           'slot_capacity': 1,
@@ -59,16 +55,13 @@ final class RunnerDevice {
           'clone_url_template': 'file://${originRoot.path}/{address}',
         },
       },
-      environment: <String, String>{
-        _searchPathVariable: '$fakeAgentPath:$inheritedPath',
-        _recordsVariable: records.path,
-      },
+      surroundings: surroundings,
     );
     addTearDown(node.stop);
     return RunnerDevice._(
       deviceName: deviceName,
       node: node,
-      recordsDirectory: records,
+      recordsDirectory: surroundings.records,
       originDirectory: origin,
     );
   }
@@ -95,6 +88,22 @@ final class RunnerDevice {
       'fingerprint_words',
       decodeText,
     );
+  }
+
+  Future<void> confirmJoinWords(List<String> words) async {
+    await node.run(<String, Object?>{
+      'command': 'confirm_join_words',
+      'fingerprint_words': words,
+    });
+  }
+
+  Future<bool> confirmShownJoinWords() async {
+    final List<String> words = await readJoinWords();
+    if (words.isEmpty) {
+      return false;
+    }
+    await confirmJoinWords(words);
+    return true;
   }
 
   Future<String?> readJoinProblem({

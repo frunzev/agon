@@ -1,8 +1,10 @@
+mod highest_term;
+
 use std::fs;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
-use orchestration_api::accounts::AccountView;
+use orchestration_api::accounts::{AccountView, DeviceRegistration};
 use orchestration_core::agent_place::AgentPlace;
 use orchestration_core::server_group::ServerGroup;
 use orchestration_security::pairing::PairingPublicKeys;
@@ -14,6 +16,7 @@ use crate::file_removal::remove_file_if_present;
 use crate::file_replacement::{new_file_options, replace_file_atomically};
 use crate::node_error::NodeError;
 use crate::place_offers::StoredOffers;
+use highest_term::HIGHEST_TERM_FILE_NAME;
 
 const ACCOUNT_FILE_NAME: &str = "account.json";
 const PENDING_JOIN_FILE_NAME: &str = "pending-join.json";
@@ -25,6 +28,9 @@ const HOSTED_SERVER_FILE_NAME: &str = "hosted-app-server.json";
 const HOSTED_SERVER_DIRECTORY_NAME: &str = "hosted-app-server";
 const SERVER_GROUP_FILE_NAME: &str = "server-group.json";
 const AGENT_PLACE_FILE_NAME: &str = "agent-place.json";
+const LINK_PORT_FILE_NAME: &str = "link-port.json";
+const NETWORK_REACH_FILE_NAME: &str = "network-reach.json";
+const TRUSTED_DEVICES_FILE_NAME: &str = "trusted-devices.json";
 const ACCOUNT_RECORD_NAME: &str = "account";
 const PENDING_JOIN_RECORD_NAME: &str = "pending join";
 const SERVER_RECORD_NAME: &str = "server address";
@@ -33,11 +39,13 @@ const SERVER_GROUP_RECORD_NAME: &str = "server group";
 const AGENT_PLACE_RECORD_NAME: &str = "agent places";
 pub(crate) const REPOSITORY_CACHE_DIRECTORY_NAME: &str = "repository-cache";
 pub(crate) const WORKTREES_DIRECTORY_NAME: &str = "worktrees";
-const DEVICE_RECORD_FILE_NAMES: [&str; 4] = [
+const DEVICE_RECORD_FILE_NAMES: [&str; 6] = [
     ACCOUNT_FILE_NAME,
+    TRUSTED_DEVICES_FILE_NAME,
     PENDING_JOIN_FILE_NAME,
     SERVER_FILE_NAME,
     SERVER_GROUP_FILE_NAME,
+    HIGHEST_TERM_FILE_NAME,
 ];
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -50,6 +58,10 @@ pub struct PendingJoin {
     pub approver: PairingPublicKeys,
     #[serde(default)]
     pub approver_commitment: Vec<u8>,
+    #[serde(default)]
+    pub confirmed_words: Vec<String>,
+    #[serde(default)]
+    pub asked_device: Option<DeviceRegistration>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -135,6 +147,11 @@ impl DeviceFiles {
         )
     }
 
+    pub fn remove_app_server(&self) -> Result<(), NodeError> {
+        remove_file_if_present(&self.data_directory.join(SERVER_FILE_NAME))?;
+        Ok(())
+    }
+
     pub fn load_server_group(&self) -> Result<Option<ServerGroup>, NodeError> {
         let path = self.data_directory.join(SERVER_GROUP_FILE_NAME);
         read_device_record(&path, SERVER_GROUP_RECORD_NAME)
@@ -151,6 +168,21 @@ impl DeviceFiles {
     #[must_use]
     pub fn hosted_server_directory(&self) -> PathBuf {
         self.data_directory.join(HOSTED_SERVER_DIRECTORY_NAME)
+    }
+
+    #[must_use]
+    pub fn trusted_devices_path(&self) -> PathBuf {
+        self.data_directory.join(TRUSTED_DEVICES_FILE_NAME)
+    }
+
+    #[must_use]
+    pub fn link_port_path(&self) -> PathBuf {
+        self.data_directory.join(LINK_PORT_FILE_NAME)
+    }
+
+    #[must_use]
+    pub fn network_reach_path(&self) -> PathBuf {
+        self.data_directory.join(NETWORK_REACH_FILE_NAME)
     }
 
     #[must_use]
@@ -226,7 +258,7 @@ impl DeviceFiles {
     }
 }
 
-fn read_device_record<Stored: DeserializeOwned>(
+pub(crate) fn read_device_record<Stored: DeserializeOwned>(
     path: &Path,
     record_name: &'static str,
 ) -> Result<Option<Stored>, NodeError> {

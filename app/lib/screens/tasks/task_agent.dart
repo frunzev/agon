@@ -9,6 +9,7 @@ import 'package:agent_orchestration/data/rules/offered_choice.dart';
 import 'package:agent_orchestration/data/rules/run_lifecycle.dart';
 import 'package:agent_orchestration/data/rules/run_step_agents.dart';
 import 'package:agent_orchestration/data/rules/task_groups.dart';
+import 'package:agent_orchestration/presentation/agent_choice_text.dart';
 import 'package:agent_orchestration/presentation/doer_text.dart';
 import 'package:agent_orchestration/screens/chat/message_box_selects.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
@@ -51,7 +52,7 @@ class TaskAgentLabel extends StatelessWidget {
         buildAgentMonogram(choice.agent),
         Flexible(
           child: Text(
-            _describeModel(),
+            _describeAgent(),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
@@ -60,10 +61,22 @@ class TaskAgentLabel extends StatelessWidget {
     );
   }
 
-  String _describeModel() {
+  String _describeAgent() {
+    final String subscriptionName = choice.subscription.label;
+    final String? modelName = _findModelName();
+    if (modelName == null) {
+      return subscriptionName;
+    }
+    if (choice.subscription.isFirst) {
+      return modelName;
+    }
+    return '$subscriptionName$agentPartSeparator$modelName';
+  }
+
+  String? _findModelName() {
     final AgentOffer? offer = catalog.findOffer(choice.agent);
     if (offer == null) {
-      return choice.agent.label;
+      return null;
     }
 
     final String? modelIdentifier = fitChoiceToOffer(choice, offer).model;
@@ -72,6 +85,6 @@ class TaskAgentLabel extends StatelessWidget {
         return model.name;
       }
     }
-    return offer.name;
+    return null;
   }
 }

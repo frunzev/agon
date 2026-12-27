@@ -1,3 +1,5 @@
+use std::net::{IpAddr, SocketAddr};
+
 use axum::http::StatusCode;
 use orchestration_api::accounts::{RevokeDeviceRequest, revocation_statement};
 use orchestration_api::routes::{HEALTH, SERVER_GROUP};
@@ -5,6 +7,7 @@ use orchestration_api::server_group::ServerGroupView;
 use orchestration_api::updates::AuditView;
 use orchestration_core::device::DeviceRole;
 use orchestration_core::server_group::ServerStanding;
+use proptest::collection::vec;
 use proptest::prelude::*;
 
 use crate::fixtures::{create_account, identity_from_seed, pair_device};
@@ -29,7 +32,7 @@ proptest! {
 
     #[test]
     fn test_register_member_property_a_moved_server_keeps_one_membership(
-        relay_name in "[a-z]{1,12}",
+        new_places in vec(any::<(IpAddr, u16)>(), 1..4),
     ) {
         let fixture = block_on(start_group());
         let group_before =
@@ -39,8 +42,8 @@ proptest! {
             .find_member(&backup_id)
             .cloned()
             .expect("the backup is a member");
-        moved.address.relay_url =
-            Some(format!("https://{relay_name}.example.org/"));
+        moved.address.direct_addresses =
+            new_places.into_iter().map(SocketAddr::from).collect();
 
         for _ in 0..2 {
             let joined = block_on(join_group(

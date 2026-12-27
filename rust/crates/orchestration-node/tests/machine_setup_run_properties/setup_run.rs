@@ -1,5 +1,5 @@
-use std::io::{BufRead, BufReader, Read};
-use std::process::{Child, ChildStdout, Command, Stdio};
+use std::io::{BufRead, BufReader, Read, Write};
+use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
 
 use crate::support::node_process::kill_if_running;
 use crate::support::test_device::describe;
@@ -9,6 +9,7 @@ const SETUP_PROGRAM: &str = env!("CARGO_BIN_EXE_orchestration_node_setup");
 #[derive(Debug)]
 pub struct SetupRun {
     program: Child,
+    keyboard: ChildStdin,
     terminal: BufReader<ChildStdout>,
 }
 
@@ -23,14 +24,16 @@ impl SetupRun {
     pub fn start(arguments: &[String]) -> Result<Self, String> {
         let mut program = Command::new(SETUP_PROGRAM)
             .args(arguments)
-            .stdin(Stdio::null())
+            .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
             .spawn()
             .map_err(describe)?;
+        let keyboard = program.stdin.take().ok_or("nothing can be typed")?;
         let output = program.stdout.take().ok_or("the setup has no output")?;
         Ok(Self {
             program,
+            keyboard,
             terminal: BufReader::new(output),
         })
     }
@@ -39,6 +42,10 @@ impl SetupRun {
         let mut line = String::new();
         self.terminal.read_line(&mut line).map_err(describe)?;
         Ok(line.trim_end().to_owned())
+    }
+
+    pub fn type_line(&mut self, line: &str) -> Result<(), String> {
+        writeln!(self.keyboard, "{line}").map_err(describe)
     }
 
     pub fn finish(mut self) -> Result<FinishedSetup, String> {

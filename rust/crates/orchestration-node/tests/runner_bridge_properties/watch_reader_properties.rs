@@ -2,7 +2,9 @@ use std::thread;
 
 use orchestration_node::live_link_messages::RunnerMessage;
 use proptest::prelude::*;
+use serde_json::json;
 
+use crate::node_runtime_properties::watch_desk::LOCAL_NETWORK_LINK;
 use crate::runner_bridge_properties::scripted_desk::{
     QUIET_PAUSE, ScriptedDesk, is_linked_view, open_scripted_desk,
     session_events, watch_in_parallel,
@@ -55,7 +57,7 @@ proptest! {
         let shown = desk.show_run().map_err(fail)?;
         let view = desk.watch().map_err(fail)?;
 
-        prop_assert_eq!(&shown["link"], &serde_json::json!("direct"));
+        prop_assert_eq!(&shown["link"], &json!(LOCAL_NETWORK_LINK));
         prop_assert!(is_linked_view(&view), "{}", view);
     }
 

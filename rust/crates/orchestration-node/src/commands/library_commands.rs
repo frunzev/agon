@@ -82,6 +82,7 @@ pub(super) async fn handle_library_command(
     let client = session.client();
     match command {
         LibraryCommand::ListSkills { workspace_id } => {
+            session.keyring.key_for(workspace_id)?;
             let stored_skills = client.list_skills().await?;
             let usable_skills = list_usable_skills(
                 &session.keyring,
@@ -160,6 +161,7 @@ async fn list_rules_in(
     client: &SignedServerClient<'_>,
     workspace_id: WorkspaceId,
 ) -> Result<Vec<Rule>, NodeError> {
+    session.keyring.key_for(workspace_id)?;
     let mut usable_rules = Vec::new();
     for rule in client.list_rules().await? {
         if workspace_scope_includes(&rule.scope.workspaces, workspace_id) {
@@ -199,11 +201,11 @@ fn list_usable_skills(
     stored_skills: &[Skill],
     workspace_id: WorkspaceId,
 ) -> Vec<Skill> {
+    let scoped_skills = stored_skills.iter().filter(|skill| {
+        workspace_scope_includes(&skill.scope.workspaces, workspace_id)
+    });
     let mut usable_skills = Vec::new();
-    for skill in stored_skills {
-        if !workspace_scope_includes(&skill.scope.workspaces, workspace_id) {
-            continue;
-        }
+    for skill in scoped_skills {
         match open_skill(keyring, skill) {
             Ok(opened_skill) => usable_skills.push(opened_skill),
             Err(UnreadableSealedText) => log_left_out_skill(skill.id),

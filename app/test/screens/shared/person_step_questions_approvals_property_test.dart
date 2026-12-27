@@ -17,8 +17,6 @@ import '../../support/gallery/gallery_moments.dart';
 import '../../support/random_inputs.dart';
 import 'support/person_step_question_scenes.dart';
 
-const String _separator = ' · ';
-
 PersonStepCard _buildApprovalsCard(
   QuestionScene scene,
   OpenPersonStep openStep,
@@ -31,6 +29,7 @@ PersonStepCard _buildApprovalsCard(
 
 void _expectCardWithoutRun(PersonStepCard card, OpenPersonStep openStep) {
   expect(card.contextLine, describeAskedTime(openStep.askedAt, galleryNow));
+  expect(card.runLink, isNull);
   expect(card.incomingResults, isEmpty);
 }
 
@@ -63,10 +62,8 @@ void main() {
       );
       final String asked = describeAskedTime(openStep.askedAt, galleryNow);
       expect(runLabel, isNotNull);
-      expect(
-        card.contextLine,
-        '$runLabel$_separator${lowercaseFirstLetter(asked)}',
-      );
+      expect(card.runLink?.label, runLabel);
+      expect(card.contextLine, lowercaseFirstLetter(asked));
     }
   });
 

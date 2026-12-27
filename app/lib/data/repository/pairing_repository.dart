@@ -6,6 +6,7 @@ import 'package:agent_orchestration/data/models/pairing.dart';
 
 const String noShowingPairingCode = 'No pairing code is showing';
 const String noDeviceWaitingToPair = 'No device is waiting to be paired';
+const String noWordsToCompare = 'There are no words to compare yet';
 
 abstract interface class PairingRepository implements Listenable {
   PairingSession? findActiveSession();
@@ -21,6 +22,8 @@ abstract interface class PairingRepository implements Listenable {
   Future<void> cancelPairing();
 
   WaitingJoin? findWaitingJoin();
+
+  void answerJoinWords(JoinWordsAnswer answer);
 
   Future<PairingOutcome> joinWithCode({
     required String? serverAddress,

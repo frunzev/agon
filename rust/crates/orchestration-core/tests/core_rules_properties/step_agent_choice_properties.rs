@@ -11,7 +11,7 @@ use proptest::prelude::*;
 use proptest::sample::select;
 
 use crate::core_rules_properties::agent_choice_strategies::{
-    EVERY_EFFORT, offered_choice,
+    EVERY_EFFORT, any_subscription_number, offered_choice,
 };
 use crate::entity_strategies::agent_kind;
 use crate::routing_fixtures::routing_agent;
@@ -20,10 +20,12 @@ use crate::workflow_strategies::workflow_from_parts;
 const STEP_NUMBER: u128 = 1;
 const MODEL_LINE_START: &str = "    model: ";
 const EFFORT_LINE_START: &str = "    effort: ";
+const SUBSCRIPTION_LINE_START: &str = "    subscription: ";
 
 fn step_with(choice: AgentChoice) -> WorkflowAgent {
     WorkflowAgent {
         kind: Some(choice.agent),
+        subscription: choice.subscription,
         model: choice.model,
         effort: choice.effort,
         ..routing_agent(STEP_NUMBER, StepKind::Agent)
@@ -44,11 +46,13 @@ fn read_line(document: &str, line_start: &str) -> Option<String> {
 fn any_choice() -> impl Strategy<Value = AgentChoice> {
     (
         agent_kind(),
+        option::of(any_subscription_number()),
         option::of("[a-z0-9.-]{1,12}"),
         option::of(select(&EVERY_EFFORT[..])),
     )
-        .prop_map(|(agent, model, effort)| AgentChoice {
+        .prop_map(|(agent, subscription, model, effort)| AgentChoice {
             agent,
+            subscription,
             model,
             effort,
         })
@@ -83,10 +87,10 @@ proptest! {
 
     #[test]
     fn test_validate_workflow_property_refuses_options_without_an_agent(
-        choice in offered_choice(),
+        choice in any_choice(),
         is_person in any::<bool>(),
     ) {
-        prop_assume!(choice.model.is_some() || choice.effort.is_some());
+        prop_assume!(choice != AgentChoice::plain(choice.agent));
         let step = step_with(choice);
         let step = if is_person {
             WorkflowAgent { step_kind: StepKind::Person, ..step }
@@ -103,7 +107,7 @@ proptest! {
 
     #[test]
     fn test_render_workflow_document_property_names_only_a_made_choice(
-        choice in offered_choice(),
+        choice in any_choice(),
     ) {
         let document =
             render_workflow_document(&workflow_of(step_with(choice.clone())));
@@ -114,11 +118,14 @@ proptest! {
         let quoted_model = choice.model.as_deref().map(render_yaml_scalar);
         let model_line = read_line(&document, MODEL_LINE_START);
         prop_assert_eq!(model_line, quoted_model);
+        let number = choice.subscription.map(u32::from);
+        let number_line = read_line(&document, SUBSCRIPTION_LINE_START);
+        prop_assert_eq!(number_line, number.map(|number| number.to_string()));
     }
 
     #[test]
     fn test_render_workflow_document_property_options_only_add_lines(
-        choice in offered_choice(),
+        choice in any_choice(),
     ) {
         let plain = AgentChoice::plain(choice.agent);
         let plain_document =
@@ -129,7 +136,8 @@ proptest! {
         let mut remaining_lines = Vec::new();
         for line in document.lines() {
             let is_option = line.starts_with(MODEL_LINE_START)
-                || line.starts_with(EFFORT_LINE_START);
+                || line.starts_with(EFFORT_LINE_START)
+                || line.starts_with(SUBSCRIPTION_LINE_START);
             if !is_option {
                 remaining_lines.push(line);
             }

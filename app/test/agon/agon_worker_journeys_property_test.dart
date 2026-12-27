@@ -137,7 +137,7 @@ void main() {
     }
   });
 
-  testWidgets('test_carry_out_property_started_runs_are_shown', (
+  testWidgets('test_carry_out_property_started_and_stopped_runs_are_shown', (
     WidgetTester tester,
   ) async {
     final Random random = seededRandom(90303);
@@ -159,6 +159,15 @@ void main() {
       final RunId runId = RunId(reply['run_id']! as String);
       final Run run = rig.dependencies.taskRepository.findRun(runId);
       expect(run.taskId, TaskId(task.id));
+      expect(rig.navigation.currentRoute, TaskRunRoute(runId));
+
+      rig.navigation.openSection(agonRigStart);
+      await rig.carryOut(tester, 'cancel_run', <String, Object?>{
+        'run_id': runId.value,
+      });
+
+      final Run stopped = rig.dependencies.taskRepository.findRun(runId);
+      expect(stopped.status, RunStatus.cancelled);
       expect(rig.navigation.currentRoute, TaskRunRoute(runId));
     }
   });

@@ -21,7 +21,10 @@ const String _taskBranch = 'fix-login';
 const String _taskFile = 'src/login.rs';
 
 Future<void> _saveWorkedTask(ProjectFilesUiWorld world, String title) async {
-  await world.addProjectWithFiles(_taskProject, const <String>[_taskFile]);
+  const List<String> paths = <String>[_taskFile];
+  await world.addProjectWithFiles(_taskProject, paths);
+  await world.addProjectWithFiles(_taskProject, paths, branch: _taskBranch);
+
   final Task task = await world.addTask(title, _taskProject);
   world.addRunOnBranch(task, _taskBranch);
 }

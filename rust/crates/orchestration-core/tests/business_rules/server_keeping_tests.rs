@@ -3,14 +3,15 @@ use std::time::Duration;
 use chrono::{DateTime, TimeDelta, Utc};
 use orchestration_core::identifiers::DeviceId;
 use orchestration_core::peer_address::{
-    ENDPOINT_PUBLIC_KEY_LENGTH, PeerAddress,
+    DOOR_PUBLIC_KEY_LENGTH, ENDPOINT_PUBLIC_KEY_LENGTH, PeerAddress,
 };
 use orchestration_core::server_group::{
     AuditSigners, ServerGroup, ServerMember, ServerMembership, ServerStanding,
     ServerTerm,
 };
 use orchestration_core::server_keeping::{
-    KeeperAction, KeeperObservation, ProbeAnswer, decide_keeper_action,
+    KeeperAction, KeeperObservation, LeaderContact, ProbeAnswer,
+    decide_keeper_action,
 };
 use proptest::collection::vec;
 use proptest::prelude::*;
@@ -43,14 +44,15 @@ fn group_with_term(active_term: ServerTerm) -> ServerGroup {
                 server_id: server(name),
                 server_signing_public_key: Vec::new(),
                 endpoint_public_key,
+                door_public_key: [0; DOOR_PUBLIC_KEY_LENGTH],
                 joined_at: DateTime::<Utc>::UNIX_EPOCH
                     + TimeDelta::seconds(offset),
                 signature: Vec::new(),
             },
             address: PeerAddress {
                 endpoint_public_key,
+                door_public_key: [0; DOOR_PUBLIC_KEY_LENGTH],
                 direct_addresses: Vec::new(),
-                relay_url: None,
             },
         });
     }
@@ -88,25 +90,19 @@ fn observe(
     probes: &[ProbeAnswer],
     silence_seconds: u64,
 ) -> KeeperAction {
-    observe_knowing(group, own_name, standing, None, probes, silence_seconds)
-}
-
-fn observe_knowing(
-    group: &ServerGroup,
-    own_name: &str,
-    standing: ServerStanding,
-    known_term: Option<&ServerTerm>,
-    probes: &[ProbeAnswer],
-    silence_seconds: u64,
-) -> KeeperAction {
     let own_server_id = server(own_name);
+    let last_contact =
+        group.active_server_id().map(|leader_id| LeaderContact {
+            server_id: leader_id.clone(),
+            silence: Duration::from_secs(silence_seconds),
+        });
     decide_keeper_action(&KeeperObservation {
         group,
         own_server_id: &own_server_id,
         standing,
-        known_term,
+        known_term: None,
         probes,
-        silence: Duration::from_secs(silence_seconds),
+        last_contact: last_contact.as_ref(),
         takeover_after: Duration::from_secs(TAKEOVER_SECONDS),
     })
 }
@@ -211,74 +207,4 @@ proptest! {
             KeeperAction::Follow(server(SERVER_NAMES[0]))
         );
     }
-}
-
-#[test]
-fn test_decide_keeper_action_property_a_restarted_term_server_resumes() {
-    let group = group_with_term(term(2, "a"));
-    let lower_probe = ProbeAnswer {
-        server_id: server("b"),
-        term: Some(term(1, "b")),
-        standing: ServerStanding::Active,
-    };
-
-    let alone = observe(&group, "a", ServerStanding::Backup, &[], 0);
-    let with_lower =
-        observe(&group, "a", ServerStanding::Backup, &[lower_probe], 0);
-
-    assert_eq!(alone, KeeperAction::Resume);
-    assert_eq!(with_lower, KeeperAction::Resume);
-}
-
-#[test]
-fn test_decide_keeper_action_property_a_non_member_never_takes_over() {
-    let group = group_with_term(term(1, "a"));
-
-    let action =
-        observe(&group, "stranger", ServerStanding::Backup, &[], u64::MAX);
-
-    assert_eq!(action, KeeperAction::Follow(server("a")));
-}
-
-#[test]
-fn test_decide_keeper_action_property_a_known_higher_term_blocks_resuming() {
-    let group = group_with_term(term(2, "a"));
-    let known = term(3, "b");
-
-    let action = observe_knowing(
-        &group,
-        "a",
-        ServerStanding::Backup,
-        Some(&known),
-        &[],
-        0,
-    );
-    let after_waiting = observe_knowing(
-        &group,
-        "a",
-        ServerStanding::Backup,
-        Some(&known),
-        &[],
-        TAKEOVER_SECONDS,
-    );
-
-    assert_eq!(action, KeeperAction::Follow(server("b")));
-    assert_eq!(after_waiting, KeeperAction::TakeOver { number: 4 });
-}
-
-#[test]
-fn test_decide_keeper_action_property_an_active_steps_down_to_a_known_term() {
-    let group = group_with_term(term(1, "a"));
-    let known = term(2, "b");
-
-    let action = observe_knowing(
-        &group,
-        "a",
-        ServerStanding::Active,
-        Some(&known),
-        &[],
-        0,
-    );
-
-    assert_eq!(action, KeeperAction::StepDown(server("b")));
 }

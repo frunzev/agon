@@ -21,6 +21,12 @@ Future<void> tapSendButton(WidgetTester tester) async {
   await pumpFrames(tester);
 }
 
+Future<void> sendInComposer(WidgetTester tester, String message) async {
+  await tester.enterText(findComposerField(), message);
+  await tester.pump();
+  await tapSendButton(tester);
+}
+
 EditableText readComposerInput(WidgetTester tester) {
   return tester.widget(
     find.descendant(

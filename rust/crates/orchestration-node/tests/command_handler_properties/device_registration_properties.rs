@@ -8,7 +8,7 @@ use crate::support::test_device::{TestDevice, fail};
 use crate::support::test_server::TestServer;
 
 const REGISTRATION_CASES: u32 = 2;
-const ROLE_NAMES: [&str; 3] = ["client", "runner", "client_and_runner"];
+const FOUNDING_ROLES: [&str; 2] = ["client", "client_and_runner"];
 const COMPUTER_KIND: &str = "computer";
 const SOFTWARE_KEY_KIND: &str = "software";
 
@@ -51,7 +51,7 @@ fn register(
 }
 
 fn role_strategy() -> impl Strategy<Value = &'static str> {
-    prop::sample::select(ROLE_NAMES.to_vec())
+    prop::sample::select(FOUNDING_ROLES.to_vec())
 }
 
 proptest! {

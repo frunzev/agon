@@ -38,7 +38,7 @@ void main() {
         pageTitle: siteProjectName,
       );
       expect(find.text(_sitePath), findsOneWidget);
-      expect(find.text('1 repo · 0 tasks'), findsOneWidget);
+      expect(find.text('1 repo · no tasks'), findsOneWidget);
       expect(find.text('Read and push'), findsOneWidget);
 
       await executeOnNode(
@@ -55,7 +55,7 @@ void main() {
       );
       await waitUntilShown(tester, find.text(_docsPath));
       expect(find.text(_sitePath), findsOneWidget);
-      expect(find.text('2 repos · 0 tasks'), findsOneWidget);
+      expect(find.text('2 repos · no tasks'), findsOneWidget);
       expect(find.text('Read only'), findsOneWidget);
 
       await executeOnNode(
@@ -68,7 +68,7 @@ void main() {
       );
       await waitUntilGone(tester, find.text(_sitePath));
       expect(find.text(_docsPath), findsOneWidget);
-      expect(find.text('1 repo · 0 tasks'), findsOneWidget);
+      expect(find.text('1 repo · no tasks'), findsOneWidget);
       await stack.close(tester);
     },
     skip: isStackMissing,

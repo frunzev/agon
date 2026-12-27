@@ -18,8 +18,8 @@ import 'support/random_devices_page.dart';
 
 RunnerNotices _buildNotices(AppDependencies dependencies) {
   return RunnerNotices(
-    runnerRepository: dependencies.runnerRepository,
     deviceRepository: dependencies.deviceRepository,
+    runnerRepository: dependencies.runnerRepository,
     workspaceRepository: dependencies.workspaceRepository,
   );
 }
@@ -70,6 +70,7 @@ Widget _randomAddDialog(Random random) {
 Widget _randomRevokeDialog(Random random) {
   return RevokeDeviceDialog(
     device: randomDeviceRecord(random, approvedBy: null),
+    role: randomHostileText(random),
     workspaceNames: randomHostileText(random),
     lastSeen: randomHostileText(random),
     pairing: randomHostileText(random),
@@ -88,11 +89,11 @@ void main() {
       final RunnerNotices notices = _buildNotices(dependencies);
 
       expect(
-        identical(notices.runnerRepository, dependencies.runnerRepository),
+        identical(notices.deviceRepository, dependencies.deviceRepository),
         isTrue,
       );
       expect(
-        identical(notices.deviceRepository, dependencies.deviceRepository),
+        identical(notices.runnerRepository, dependencies.runnerRepository),
         isTrue,
       );
       expect(

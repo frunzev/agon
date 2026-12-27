@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:agent_orchestration/data/models/agent_login.dart';
+import 'package:agent_orchestration/data/models/agent_subscription.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/presentation/agent_login_text.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -56,7 +57,10 @@ void main() {
       );
       final int titlesWhileChecking = find
           .text(
-            describeAgentLoginTitle(agent: AgentKind.claudeCode, place: place),
+            describeAgentLoginTitle(
+              subscription: const AgentSubscription(AgentKind.claudeCode),
+              place: place,
+            ),
           )
           .evaluate()
           .length;
@@ -67,7 +71,10 @@ void main() {
       expect(titlesWhileChecking, 0);
       expect(
         find.text(
-          describeAgentLoginTitle(agent: AgentKind.claudeCode, place: place),
+          describeAgentLoginTitle(
+            subscription: const AgentSubscription(AgentKind.claudeCode),
+            place: place,
+          ),
         ),
         findsOneWidget,
       );
@@ -99,7 +106,7 @@ void main() {
       expect(
         unknownText,
         describeAgentLogin(
-          agent: AgentKind.claudeCode,
+          subscription: const AgentSubscription(AgentKind.claudeCode),
           place: place,
           status: unknownLoginStatus,
         ).statusText,
@@ -107,7 +114,7 @@ void main() {
       expect(
         readShownStatusText(tester),
         describeAgentLogin(
-          agent: AgentKind.claudeCode,
+          subscription: const AgentSubscription(AgentKind.claudeCode),
           place: place,
           status: status,
         ).statusText,

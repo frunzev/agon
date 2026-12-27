@@ -69,16 +69,24 @@ fn a_failed_codex_login_names_codex() {
 }
 
 #[test]
-fn only_claude_code_logs_in_for_containers() {
+fn only_the_first_claude_code_logs_in_for_containers() {
     let nodes = start_or_panic();
 
     let codex = start_login(&nodes, "codex", "container");
     let gemini = start_login(&nodes, "gemini_cli", "container");
+    let second_claude = nodes.run(&json!({
+        "command": "start_agent_login",
+        "agent": "claude_code",
+        "subscription": 2,
+        "place": "container",
+    }));
     let open_login = nodes.run(&json!({ "command": "read_agent_login" }));
 
     let codex_problem = "Codex can log in only on this computer";
     let gemini_problem = "Gemini CLI can log in only on this computer";
+    let claude_problem = "Claude Code can log in only on this computer";
     assert_eq!(codex, Err(codex_problem.to_owned()));
     assert_eq!(gemini, Err(gemini_problem.to_owned()));
+    assert_eq!(second_claude, Err(claude_problem.to_owned()));
     assert_eq!(open_login, Ok(Value::Null));
 }

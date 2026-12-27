@@ -15,8 +15,8 @@ use orchestration_core::workspace::Project;
 use uuid::Uuid;
 
 use crate::fixtures::{
-    Account, SEALED_DETAILS, SEALED_KEY_BYTES, one_agent_task, sample_project,
-    save_task,
+    Account, SEALED_DETAILS, one_agent_task, sample_project, save_task,
+    sealed_key_for,
 };
 use crate::test_client::{TestResponse, TestServer};
 
@@ -87,9 +87,8 @@ pub async fn create_workspace(
 ) -> WorkspaceId {
     let workspace_id = WorkspaceId(Uuid::new_v4());
     let request = CreateWorkspaceRequest {
-        workspace_id,
         name: name.to_owned(),
-        sealed_workspace_key: SEALED_KEY_BYTES.to_vec(),
+        sealed_workspace_key: sealed_key_for(workspace_id),
     };
     let response = test.post(&account.owner, "/workspaces", &request).await;
     assert_eq!(response.status, StatusCode::CREATED, "{response:?}");

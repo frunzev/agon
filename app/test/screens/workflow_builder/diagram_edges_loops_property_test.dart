@@ -18,7 +18,7 @@ const double _extraGap = AppSpacing.space6;
 List<Rect> _listStepBoxes(Workflow workflow) {
   return <Rect>[
     for (final WorkflowAgent agent in workflow.agents)
-      findNodeRect(agent.position),
+      findNodeRect(agent.position, nodeHeight: CanvasMetrics.nodeHeight),
   ];
 }
 
@@ -140,14 +140,27 @@ void main() {
         final EdgeRoute route = describeDiagramEdges(
           agents: <WorkflowAgent>[target, source],
           connections: <AgentConnection>[loop],
+          nodeHeight: CanvasMetrics.nodeHeight,
         ).single.route;
 
         expect(
-          doesRouteEnterBox(route, findNodeRect(source.position)),
+          doesRouteEnterBox(
+            route,
+            findNodeRect(
+              source.position,
+              nodeHeight: CanvasMetrics.nodeHeight,
+            ),
+          ),
           isFalse,
         );
         expect(
-          doesRouteEnterBox(route, findNodeRect(target.position)),
+          doesRouteEnterBox(
+            route,
+            findNodeRect(
+              target.position,
+              nodeHeight: CanvasMetrics.nodeHeight,
+            ),
+          ),
           isFalse,
         );
       }

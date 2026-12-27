@@ -140,7 +140,7 @@ async fn list_repository_branches(
 ) -> Result<Value, NodeError> {
     let client = session.client();
     let runners = client.list_runners().await?;
-    let devices = client.list_devices().await?;
+    let devices = session.list_devices().await?;
     let search = SourceSearch {
         node,
         session,
@@ -158,7 +158,7 @@ async fn ask_runner(
     runner_id: &DeviceId,
     request: FileRequest,
 ) -> Result<FileAnswer, NodeError> {
-    let devices = session.client().list_devices().await?;
+    let devices = session.list_devices().await?;
     let runner = find_runner_device(&devices, runner_id)?;
     ask_holder_for_files(node, session, runner, request).await
 }

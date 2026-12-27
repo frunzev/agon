@@ -23,9 +23,29 @@ void main() {
 
       expect(fitting, contains(placement));
       expect(fitting.contains(AgonPlacement.panel), layoutSize.isLarge);
-      if (fitting.contains(chosen)) {
-        expect(placement, chosen);
-      }
+      expect(
+        placement,
+        fitting.contains(chosen) ? chosen : AgonPlacement.popup,
+      );
+    }
+  });
+
+  test('test_list_fitting_placements_property_popup_then_right', () {
+    final Random random = seededRandom(1700602);
+
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final LayoutSize layoutSize = LayoutSize.forWidth(
+        randomWidth(random, least: narrowestWidth, most: widestWidth),
+      );
+
+      final List<String> labels = <String>[
+        for (final AgonPlacement placement in listFittingPlacements(
+          layoutSize,
+        ))
+          placement.label,
+      ];
+
+      expect(labels, <String>['Popup', if (layoutSize.isLarge) 'Right']);
     }
   });
 }

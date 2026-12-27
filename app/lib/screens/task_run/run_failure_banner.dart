@@ -60,8 +60,7 @@ class RunFailureBanner extends StatelessWidget {
 
   String _describeRetry(String? runnerName) {
     if (failure.retryRunsOnSameRunner && runnerName != null) {
-      return 'A retry runs on $runnerName too, because the step is pinned to '
-          'it.';
+      return 'A retry runs on $runnerName too.';
     }
     return 'A retry can run on any matching runner.';
   }

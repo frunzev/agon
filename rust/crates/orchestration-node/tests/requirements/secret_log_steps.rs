@@ -1,8 +1,8 @@
 use orchestration_requirements::feature_model::DataTable;
 use orchestration_requirements::scenario_running::StepDefinition;
 use orchestration_requirements::step_pattern::StepCaptures;
-use serde_json::Value;
 
+use crate::fleet_text::{LOG_OF_RUN, list_texts_in};
 use crate::fleet_work::{CLAIM_LIMIT, ask_agent_to_log, show_run};
 use crate::link_steps::require_name;
 use crate::runners_steps::captured;
@@ -44,15 +44,6 @@ fn printed_secret(world: &SecureWorld) -> Result<&PrintedSecret, String> {
     printed.ok_or_else(|| "no agent printed a secret".to_owned())
 }
 
-fn read_log_texts(run: &Value) -> Vec<String> {
-    let log = run["log"].as_array().cloned().unwrap_or_default();
-    let mut log_texts = Vec::new();
-    for line in log {
-        log_texts.push(line["text"].as_str().unwrap_or_default().to_owned());
-    }
-    log_texts
-}
-
 fn open_task(
     world: &mut SecureWorld,
     captures: &StepCaptures,
@@ -65,7 +56,8 @@ fn open_task(
     let text_after = printed.text_after.clone();
     let fleet = world.fleet()?;
     let shown_log = wait_for(CLAIM_LIMIT, "the printed line", || {
-        let log_texts = read_log_texts(&show_run(fleet, &run_id)?);
+        let run = show_run(fleet, &run_id)?;
+        let log_texts = list_texts_in(&run, LOG_OF_RUN);
         let has_printed_line = log_texts.iter().any(|text| {
             text.starts_with(&text_before) && text.ends_with(&text_after)
         });

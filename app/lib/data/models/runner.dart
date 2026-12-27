@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 
-import 'package:agent_orchestration/data/models/agent_kind.dart';
 import 'package:agent_orchestration/data/models/agent_place.dart';
+import 'package:agent_orchestration/data/models/agent_subscription.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/runner_agent.dart';
 import 'package:agent_orchestration/data/models/wire_named.dart';
@@ -11,7 +11,6 @@ export 'package:agent_orchestration/data/models/runner_agent.dart';
 
 enum RunnerLink implements WireNamed {
   direct('direct'),
-  relay('relay'),
   localNetwork('local_network'),
   unreachable('unreachable');
 
@@ -69,10 +68,10 @@ final class Runner {
   final List<String> allowedHosts;
   final List<RunnerAgent> agents;
 
-  bool canRun(AgentKind agent) {
+  bool canRun(AgentSubscription subscription) {
     return agents.any(
       (RunnerAgent reported) =>
-          reported.agent == agent &&
+          reported.subscription == subscription &&
           reported.state == AgentLoginState.loggedIn,
     );
   }

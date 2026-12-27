@@ -5,6 +5,9 @@
 #include <gdk/gdkx.h>
 #endif
 
+#include "desktop/computer_channel.h"
+#include "desktop/desktop_surface.h"
+#include "desktop/window_channel.h"
 #include "flutter/generated_plugin_registrant.h"
 #include "runner_presence_channel.h"
 #include "tray_icon.h"
@@ -24,6 +27,9 @@ struct _MyApplication {
   char** dart_entrypoint_arguments;
   TrayIcon* tray_icon;
   FlMethodChannel* presence_channel;
+  DesktopSurface* desktop_surface;
+  FlMethodChannel* computer_channel;
+  FlMethodChannel* window_channel;
 };
 
 G_DEFINE_TYPE(MyApplication, my_application, GTK_TYPE_APPLICATION)
@@ -35,7 +41,8 @@ static void first_frame_cb(MyApplication* self, FlView* view) {
 static gboolean window_delete_event_cb(GtkWidget* window,
                                        GdkEvent* event,
                                        MyApplication* self) {
-  if (!tray_icon_is_shown(self->tray_icon)) {
+  if (!tray_icon_is_shown(self->tray_icon) &&
+      !desktop_surface_shows_round_button(self->desktop_surface)) {
     return FALSE;
   }
 
@@ -104,6 +111,10 @@ static void my_application_activate(GApplication* application) {
       fl_engine_get_binary_messenger(fl_view_get_engine(view));
   self->presence_channel =
       runner_presence_channel_new(messenger, self->tray_icon);
+  self->desktop_surface = desktop_surface_new(messenger);
+  self->computer_channel = computer_channel_new(
+      messenger, desktop_surface_get_cursor(self->desktop_surface));
+  self->window_channel = window_channel_new(messenger, window);
 
   gtk_widget_grab_focus(GTK_WIDGET(view));
 }
@@ -139,6 +150,9 @@ static void my_application_dispose(GObject* object) {
   MyApplication* self = MY_APPLICATION(object);
   g_clear_pointer(&self->dart_entrypoint_arguments, g_strfreev);
   g_clear_object(&self->presence_channel);
+  g_clear_object(&self->computer_channel);
+  g_clear_object(&self->window_channel);
+  g_clear_pointer(&self->desktop_surface, desktop_surface_free);
   g_clear_pointer(&self->tray_icon, tray_icon_free);
   G_OBJECT_CLASS(my_application_parent_class)->dispose(object);
 }

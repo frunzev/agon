@@ -2,8 +2,7 @@ use axum::http::StatusCode;
 use orchestration_api::catalog::SaveWorkflowRequest;
 use orchestration_api::routes::{TASKS, WORKFLOWS};
 use orchestration_api::work::{
-    RunEvent, SaveTaskRequest, SendChatMessageRequest, TaskStart,
-    UpdateTaskRequest,
+    SaveTaskRequest, SendChatMessageRequest, TaskStart, UpdateTaskRequest,
 };
 use orchestration_core::agent_catalog::{AGENT_CATALOG, AgentOffer};
 use orchestration_core::agent_choice::{AgentChoice, AgentEffort};
@@ -22,7 +21,7 @@ use crate::fixtures::{
     save_task, send_heartbeat, workspace_task,
 };
 use crate::follow_up_fixtures::person_message;
-use crate::run_fixtures::{post_events, run_path, start_claimed_run};
+use crate::run_fixtures::{run_path, start_claimed_run};
 use crate::test_client::{TestServer, block_on};
 use crate::workflow_fixtures::{release_workflow, workflow_agent};
 
@@ -138,16 +137,6 @@ async fn try_sending_message(choice: AgentChoice) -> (StatusCode, Run) {
     (response.status, stored_run)
 }
 
-async fn try_relaying_message(choice: AgentChoice) -> StatusCode {
-    let test = TestServer::start();
-    let claimed = start_claimed_run(&test).await;
-    let message = choosing_message(&test, choice);
-    let events = vec![RunEvent::ChatAppended { message }];
-    let (status, _run) =
-        post_events(&test, &claimed.holder, &claimed.run, events).await;
-    status
-}
-
 pub fn choosing_message(
     test: &TestServer,
     choice: AgentChoice,
@@ -185,6 +174,7 @@ fn runner_agent_strategy() -> impl Strategy<Value = RunnerAgent> {
     ]);
     (agent, place, state).prop_map(|(agent, place, state)| RunnerAgent {
         agent,
+        subscription: None,
         place,
         state,
     })
@@ -231,11 +221,9 @@ proptest! {
         choice in select(known_choices()),
     ) {
         let fits = choice.agent == AgentKind::ClaudeCode;
-        let relayed_status = block_on(try_relaying_message(choice.clone()));
         let (status, run) = block_on(try_sending_message(choice.clone()));
 
         prop_assert_eq!(status.is_success(), fits);
-        prop_assert_eq!(relayed_status.is_success(), fits);
         let mut stored_choices = Vec::new();
         for message in run.chat {
             stored_choices.extend(message.choice);

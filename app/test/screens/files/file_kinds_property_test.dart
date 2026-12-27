@@ -17,6 +17,13 @@ const List<String> _codeExtensions = <String>[
 ];
 const List<String> _markdownExtensions = <String>['md', 'markdown'];
 const List<String> _mediaExtensions = <String>['mp4', 'mp3', 'zip', 'pdf'];
+const Set<String> _pictureExtensions = <String>{
+  'png',
+  'jpg',
+  'jpeg',
+  'gif',
+  'webp',
+};
 const Set<String> _articles = <String>{'a', 'an'};
 
 String _randomExtension(Random random) {
@@ -44,6 +51,27 @@ void main() {
       final String name = '${randomHostileFileStem(random)}.$extension';
 
       expect(readFileExtension(name), extension.toLowerCase(), reason: name);
+    }
+  });
+
+  test('test_has_picture_name_property_only_picture_endings_count', () {
+    final Random random = seededRandom(99203);
+
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final String extension = _randomExtension(random);
+      final String stem = randomHostileFileStem(random);
+
+      expect(
+        hasPictureName('$stem.${_randomCasing(random, extension)}'),
+        _pictureExtensions.contains(extension.toLowerCase()),
+        reason: extension,
+      );
+      for (final String known in _pictureExtensions) {
+        expect(
+          hasPictureName('$stem.${_randomCasing(random, known)}'),
+          isTrue,
+        );
+      }
     }
   });
 

@@ -41,7 +41,8 @@ async fn open_watch(
     runner: &Device,
     run_id: RunId,
 ) -> Result<PeerLink, NodeError> {
-    let mut link = open_checked_link(&peer_side.endpoint, runner).await?;
+    let link_point = peer_side.link_point();
+    let mut link = open_checked_link(&link_point, runner).await?;
     let request = encode_link_message(&ClientMessage::Watch { run_id })?;
     link.sender.send_frame(&request).await?;
 
@@ -59,6 +60,10 @@ async fn open_watch(
             NodeError::MalformedLinkMessage(EVENTS_BEFORE_ANSWER.to_owned()),
         ),
     }
+}
+
+pub(crate) fn is_worked_on_by(run: &Run, device_id: &DeviceId) -> bool {
+    find_active_runner(run) == Some(device_id)
 }
 
 fn find_active_runner(run: &Run) -> Option<&DeviceId> {

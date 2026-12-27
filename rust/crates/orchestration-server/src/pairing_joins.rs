@@ -1,5 +1,4 @@
 use axum::Json;
-use axum::body::Bytes;
 use axum::extract::State;
 use axum::http::StatusCode;
 use chrono::{DateTime, Utc};
@@ -20,10 +19,12 @@ use crate::pairing_transcripts::approver_keys_of;
 use crate::runners::PresenceWatch;
 use crate::server::SharedServer;
 use crate::stored_state::{JoinOutcome, JoinRecord, StoredState};
+use crate::taken_link_keys::refuse_taken_device_keys;
+use crate::unsigned_body::UnsignedBody;
 
 pub async fn join_pairing(
     State(server): State<SharedServer>,
-    body: Bytes,
+    UnsignedBody(body): UnsignedBody,
 ) -> Result<(StatusCode, Json<JoinAccepted>), ServerError> {
     let request: JoinRequest = parse_json_body(&body)?;
     let joining_id = device_id_for(&request.device.signing_public_key);
@@ -63,11 +64,19 @@ fn record_join(
     watch: &PresenceWatch<'_>,
 ) -> Result<Change<JoinAccepted>, ServerError> {
     let opened = open_join(state, &request.code, watch.now)?;
-    let device = register_device(&request.device, None, watch.now)?;
+    let device = register_device(&request.device, watch.now)?;
     if state.devices.contains_key(&device.id) {
         return Err(ServerError::Conflict(
             "this device is already paired".to_owned(),
         ));
+    }
+    if let Some(signed_address) = &device.peer_address {
+        refuse_taken_device_keys(
+            state,
+            &device.id,
+            &signed_address.address,
+            watch.now,
+        )?;
     }
     refuse_machine_in_use(
         state,
@@ -79,6 +88,7 @@ fn record_join(
 
     let join = JoinRecord {
         session: opened.session,
+        started_by: opened.trusted_device_id,
         registration: request.device.clone(),
         joiner_nonce: None,
         approver_nonce: None,
@@ -143,7 +153,11 @@ fn describe_join_status(
         .get(&join_id)
         .ok_or(ServerError::NotFound("the join request"))?;
     match &join.outcome {
-        JoinOutcome::Approved { device_id } => {
+        JoinOutcome::Approved {
+            device_id,
+            introduction,
+            approval_signature,
+        } => {
             let account = Box::new(build_account_view(state, device_id)?);
             let approver_nonce = join.approver_nonce.clone().ok_or(
                 ServerError::Internal("the approved join has no nonce"),
@@ -151,6 +165,8 @@ fn describe_join_status(
             Ok(JoinStatus::Approved {
                 account,
                 approver_nonce,
+                introduction: introduction.clone(),
+                approval_signature: approval_signature.clone(),
             })
         }
         JoinOutcome::Rejected => Ok(JoinStatus::Rejected),

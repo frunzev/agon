@@ -1,15 +1,19 @@
+use std::sync::{Mutex, PoisonError};
+
+use orchestration_node::link_point::LinkPoint;
 use orchestration_node::live_link_messages::{
     ClientMessage, FileRequest, RepositoryReference, RunnerMessage,
 };
-use orchestration_p2p::peer_endpoint::PeerEndpoint;
 use serde_json::{Value, json};
 
 use crate::runner_bridge_properties::file_host_fixture::FileHost;
-use crate::support::direct_endpoint::bind_direct_endpoint;
 use crate::support::git_origin::LOCAL_REPOSITORY_ADDRESS;
+use crate::support::link_points::open_point;
 use crate::support::live_link_exchange::exchange_message;
 use crate::support::runner_access::test_runtime;
 use crate::support::test_device::describe;
+
+static ONE_PLACE_PER_DEVICE: Mutex<()> = Mutex::new(());
 
 pub fn repository_of(
     host: &FileHost,
@@ -29,27 +33,27 @@ pub fn own_repository(host: &FileHost) -> Result<RepositoryReference, String> {
 
 pub fn ask_raw(
     host: &FileHost,
-    secret_key: [u8; 32],
     request: FileRequest,
 ) -> Result<RunnerMessage, String> {
+    let _only_place = ONE_PLACE_PER_DEVICE
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner);
     let runtime = test_runtime()?;
     runtime.block_on(async {
-        let endpoint = bind_direct_endpoint(secret_key).await?;
-        let asked = ask_over(&endpoint, host, request).await;
-        endpoint.close().await;
+        let client = open_point(&host.client_secret).map_err(describe)?;
+        let asked = ask_over(&client, host, request).await;
+        client.close().await;
         asked
     })
 }
 
 async fn ask_over(
-    endpoint: &PeerEndpoint,
+    client: &LinkPoint,
     host: &FileHost,
     request: FileRequest,
 ) -> Result<RunnerMessage, String> {
-    let mut link = endpoint
-        .connect(&host.runner_address)
-        .await
-        .map_err(describe)?;
+    let calling = client.call_device(&host.runner_address);
+    let mut link = calling.await.map_err(describe)?;
     exchange_message(&mut link, &ClientMessage::Browse { request }).await
 }
 

@@ -7,6 +7,7 @@ use crate::support::hosting_steps::{
     HostingDevice, read_hosted_address, read_server_identity, read_status,
     start_hosting_device,
 };
+use crate::support::pairing_code_samples::displayed_code_strategy;
 use crate::support::pairing_steps::{join_at_address, join_on_local_network};
 use crate::support::test_device::{
     TestDevice, UNREACHABLE_SERVER_ADDRESS, fail, read_text,
@@ -14,7 +15,6 @@ use crate::support::test_device::{
 use crate::support::test_server::TestServer;
 
 const JOIN_CASES: u32 = 2;
-const CODE_PATTERN: &str = "[0-9A-HJKMNP-TV-Z]{3}-[0-9A-HJKMNP-TV-Z]{3}";
 const NO_PENDING_JOIN: &str = "no pairing request from this device is waiting";
 const UNREACHABLE_START: &str = "could not reach the app server";
 const CLIENT_REFUSAL_START: &str = "the app server answered 4";
@@ -98,7 +98,7 @@ proptest! {
 
     #[test]
     fn test_join_server_at_property_an_unreachable_server_leaves_no_join(
-        code in CODE_PATTERN,
+        code in displayed_code_strategy(),
     ) {
         let joining = start_joining_device()?;
 
@@ -110,7 +110,7 @@ proptest! {
 
     #[test]
     fn test_join_server_at_property_an_unissued_code_is_refused(
-        code in CODE_PATTERN,
+        code in displayed_code_strategy(),
     ) {
         let server = TestServer::start().map_err(fail)?;
         let joining = start_joining_device()?;

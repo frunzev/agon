@@ -61,5 +61,6 @@ List<DiagramEdge> describeRandomEdges(Random random) {
   return describeDiagramEdges(
     agents: agents,
     connections: workflow.connections,
+    nodeHeight: CanvasMetrics.nodeHeight,
   );
 }

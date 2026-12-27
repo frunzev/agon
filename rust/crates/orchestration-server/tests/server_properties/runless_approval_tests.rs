@@ -21,7 +21,7 @@ const FEWEST_QUESTIONS: usize = 2;
 const MOST_QUESTIONS: usize = 4;
 const TARGET_PATTERN: &str = "[a-z]{1,12}";
 
-async fn ask_without_a_run(
+pub async fn ask_without_a_run(
     test: &TestServer,
     runner: &DeviceIdentity,
     action: ApprovalAction,

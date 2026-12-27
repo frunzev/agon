@@ -18,6 +18,7 @@ use crate::error::ServerError;
 use crate::events::append_notification;
 use crate::persistence::StateStorage;
 use crate::replica_copies::ReplicaCopyLedger;
+use crate::request_bodies::RequestBodies;
 use crate::request_ledger::{Presence, RequestLedger};
 use crate::settings::ServerSettings;
 use crate::setup_code::SetupCode;
@@ -32,11 +33,11 @@ const POISONED_SETUP_CODE: &str = "the setup code lock is poisoned";
 #[derive(Debug)]
 pub struct Server {
     state: Mutex<StoredState>,
+    request_bodies: RequestBodies,
     request_ledger: Mutex<RequestLedger>,
     replica_copies: Mutex<ReplicaCopyLedger>,
     setup_code: Mutex<Option<SetupCode>>,
     newly_issued_setup_code: Option<String>,
-    started_at: DateTime<Utc>,
     identity: DeviceIdentity,
     clock: Arc<dyn Clock>,
     storage: StateStorage,
@@ -59,13 +60,15 @@ impl Server {
         let latest_revision = watch::Sender::new(stored_state.revision);
         let accepts_writes =
             opens_as_active(&stored_state, &identity.device_id());
+        let mut request_ledger = RequestLedger::default();
+        request_ledger.remember(&stored_state.counted_requests);
         Ok(Self {
             state: Mutex::new(stored_state),
-            request_ledger: Mutex::new(RequestLedger::default()),
+            request_bodies: RequestBodies::default(),
+            request_ledger: Mutex::new(request_ledger),
             replica_copies: Mutex::new(ReplicaCopyLedger::default()),
             setup_code: Mutex::new(prepared_setup.setup_code),
             newly_issued_setup_code: prepared_setup.newly_issued,
-            started_at: clock.now(),
             identity,
             clock,
             storage,
@@ -82,13 +85,12 @@ impl Server {
     }
 
     #[must_use]
-    pub fn started_at(&self) -> DateTime<Utc> {
-        self.started_at
-    }
-
-    #[must_use]
     pub fn newly_issued_setup_code(&self) -> Option<&str> {
         self.newly_issued_setup_code.as_deref()
+    }
+
+    pub(crate) fn request_bodies(&self) -> &RequestBodies {
+        &self.request_bodies
     }
 
     pub fn claim_setup_code(
@@ -186,6 +188,7 @@ impl Server {
             append_notification(&mut draft, record.topic);
         }
         draft.revision = draft.revision.saturating_add(1);
+        draft.counted_requests = self.lock_ledger()?.counted_requests();
         self.replace_state(state, draft)?;
         Ok(applied.outcome)
     }
@@ -219,19 +222,19 @@ impl Server {
         request_signature: &RequestSignature,
         now: DateTime<Utc>,
     ) -> Result<(), ServerError> {
-        let mut request_ledger = self
-            .request_ledger
-            .lock()
-            .map_err(|_| ServerError::Internal(POISONED_LEDGER))?;
-        request_ledger.admit(request_signature, now)
+        self.lock_ledger()?.admit(request_signature, now)
     }
 
     pub fn presence_snapshot(&self) -> Result<Presence, ServerError> {
-        let request_ledger = self
-            .request_ledger
+        Ok(self.lock_ledger()?.presence())
+    }
+
+    fn lock_ledger(
+        &self,
+    ) -> Result<MutexGuard<'_, RequestLedger>, ServerError> {
+        self.request_ledger
             .lock()
-            .map_err(|_| ServerError::Internal(POISONED_LEDGER))?;
-        Ok(request_ledger.presence())
+            .map_err(|_| ServerError::Internal(POISONED_LEDGER))
     }
 
     fn lock_state(&self) -> Result<MutexGuard<'_, StoredState>, ServerError> {

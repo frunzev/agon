@@ -1,9 +1,11 @@
 import 'package:agent_orchestration/agon/agon_changes.dart';
 import 'package:agent_orchestration/agon/agon_command.dart';
+import 'package:agent_orchestration/agon/agon_desktop_steps.dart';
 import 'package:agent_orchestration/agon/agon_item.dart';
 import 'package:agent_orchestration/agon/agon_item_removing.dart';
 import 'package:agent_orchestration/agon/agon_item_writing.dart';
 import 'package:agent_orchestration/agon/agon_task_view.dart';
+import 'package:agent_orchestration/shell/app_section.dart';
 
 const String draftWorkflowCommand = 'draft_workflow';
 const String saveWorkflowCommand = 'save_workflow';
@@ -15,6 +17,8 @@ const LookUpCommand _lookUp = LookUpCommand();
 
 const Map<String, AgonCommand> agonCommands = <String, AgonCommand>{
   'open': OpenItemCommand(),
+  'open_section': OpenSectionCommand(),
+  'open_workspace': OpenWorkspaceCommand(),
   draftWorkflowCommand: DraftWorkflowCommand(),
   searchTasksCommand: ShowTasksCommand(readFoundTasks),
   groupTasksByProjectCommand: ShowTasksCommand(readTasksByProject),
@@ -28,15 +32,20 @@ const Map<String, AgonCommand> agonCommands = <String, AgonCommand>{
   'list_skills': _lookUp,
   'list_rules': _lookUp,
   'list_runners': _lookUp,
-  'build_runner_image': ChangeCommand(buildRunnerImage),
+  'build_runner_image': ChangeCommand(AppSection.devices, buildRunnerImage),
   'list_devices': _lookUp,
   'agent_catalog': _lookUp,
-  'check_local_folder': ChangeCommand(checkLocalFolder),
-  'create_local_folder': ChangeCommand(createLocalFolder),
-  'create_workspace': ChangeCommand(createWorkspace),
-  'change_workspace_approval_policy': ChangeCommand(changeApprovalPolicy),
-  'delete_workspace': ChangeCommand(deleteWorkspace),
+  'check_local_folder': ChangeCommand(AppSection.projects, checkLocalFolder),
+  'create_local_folder': ChangeCommand(AppSection.projects, createLocalFolder),
+  'create_workspace': ChangeCommand(AppSection.settings, createWorkspace),
+  'rename_workspace': ChangeCommand(AppSection.settings, renameWorkspace),
+  'change_workspace_approval_policy': ChangeCommand(
+    AppSection.settings,
+    changeApprovalPolicy,
+  ),
+  'delete_workspace': ChangeCommand(AppSection.settings, deleteWorkspace),
   'create_project': WriteItemCommand(AgonItemKind.project, createProject),
+  'update_project': WriteItemCommand(AgonItemKind.project, updateProject),
   'create_repository': WriteItemCommand(AgonItemKind.project, addRepository),
   'remove_repository': WriteItemCommand(
     AgonItemKind.project,
@@ -45,24 +54,34 @@ const Map<String, AgonCommand> agonCommands = <String, AgonCommand>{
   'delete_project': RemoveItemCommand(AgonItemKind.project, deleteProject),
   'create_task': WriteItemCommand(AgonItemKind.task, createTask),
   'update_task': WriteItemCommand(AgonItemKind.task, updateTask),
-  'start_task': StartRunCommand(startTask),
+  'start_task': ChangeRunCommand(startTask),
   'delete_task': RemoveItemCommand(AgonItemKind.task, deleteTask),
   'create_job': WriteItemCommand(AgonItemKind.job, createJob),
   'update_job': WriteItemCommand(AgonItemKind.job, updateJob),
   'delete_job': RemoveItemCommand(AgonItemKind.job, deleteJob),
-  'cancel_run': ChangeCommand(cancelRun),
-  'retry_run': StartRunCommand(retryRun),
+  'cancel_run': ChangeRunCommand(cancelRun),
+  'retry_run': ChangeRunCommand(retryRun),
   'send_chat_message': MessageTaskAgentCommand(),
   'create_workflow': WriteItemCommand(AgonItemKind.workflow, createWorkflow),
   saveWorkflowCommand: WriteItemCommand(AgonItemKind.workflow, saveWorkflow),
-  'discard_workflow_change': ChangeCommand(discardWorkflowChange),
+  'discard_workflow_change': ChangeCommand(
+    AppSection.workflows,
+    discardWorkflowChange,
+  ),
   'delete_workflow': RemoveItemCommand(AgonItemKind.workflow, deleteWorkflow),
   'create_skill': WriteItemCommand(AgonItemKind.skill, createSkill),
   'update_skill': WriteItemCommand(AgonItemKind.skill, updateSkill),
-  'undo_skill_change': ChangeCommand(undoSkillChange),
+  'undo_skill_change': ChangeCommand(AppSection.skills, undoSkillChange),
   'delete_skill': RemoveItemCommand(AgonItemKind.skill, deleteSkill),
   'create_rule': WriteItemCommand(AgonItemKind.rule, createRule),
   'update_rule': WriteItemCommand(AgonItemKind.rule, updateRule),
-  'set_rule_enabled': ChangeCommand(switchRule),
+  'set_rule_enabled': ChangeCommand(AppSection.rules, switchRule),
   'delete_rule': RemoveItemCommand(AgonItemKind.rule, deleteRule),
+  'look_at_screen': LookAtScreenCommand(),
+  'open_application': UseComputerCommand(readOpenApplication),
+  'move_pointer': UseComputerCommand(readMovePointer),
+  'click': UseComputerCommand(readClick),
+  'scroll': UseComputerCommand(readScroll),
+  'type_text': UseComputerCommand(readTypeText),
+  'press_keys': UseComputerCommand(readPressKeys),
 };

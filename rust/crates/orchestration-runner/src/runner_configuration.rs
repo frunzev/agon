@@ -10,7 +10,6 @@ use crate::agent_sandbox::AgentSandbox;
 use crate::run_guard::HiddenFolders;
 
 const STANDARD_HEARTBEAT_INTERVAL: Duration = Duration::from_secs(15);
-const STANDARD_CLAIM_INTERVAL: Duration = Duration::from_secs(5);
 const STANDARD_CANCELLATION_CHECK_INTERVAL: Duration = Duration::from_secs(2);
 const STANDARD_UNFINISHED_WORK_SAVE_INTERVAL: Duration =
     Duration::from_secs(10);
@@ -53,10 +52,10 @@ pub enum ConfigurationProblem {
 
 impl RunnerIntervals {
     #[must_use]
-    pub fn standard() -> Self {
+    pub fn claiming_every(claim: Duration) -> Self {
         Self {
             heartbeat: STANDARD_HEARTBEAT_INTERVAL,
-            claim: STANDARD_CLAIM_INTERVAL,
+            claim,
             cancellation_check: STANDARD_CANCELLATION_CHECK_INTERVAL,
             unfinished_work_save: STANDARD_UNFINISHED_WORK_SAVE_INTERVAL,
         }

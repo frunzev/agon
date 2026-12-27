@@ -79,7 +79,7 @@ where
 }
 
 #[test]
-fn test_save_known_account_property_a_new_account_is_saved_as_answered() {
+fn test_begin_account_property_a_new_account_is_saved_as_answered() {
     check_names(|device_name, workspace_name| {
         let server = TestServer::start().map_err(fail)?;
         let device = TestDevice::start().map_err(fail)?;
@@ -102,7 +102,7 @@ fn test_save_known_account_property_a_new_account_is_saved_as_answered() {
 }
 
 #[test]
-fn test_save_known_account_property_a_second_creation_keeps_the_first() {
+fn test_begin_account_property_a_second_creation_keeps_the_first() {
     check_names(|device_name, workspace_name| {
         let server = TestServer::start().map_err(fail)?;
         let device = TestDevice::start().map_err(fail)?;
@@ -127,7 +127,7 @@ fn test_save_known_account_property_a_second_creation_keeps_the_first() {
 }
 
 #[test]
-fn test_save_known_account_property_a_joined_account_holds_the_key() {
+fn test_begin_account_property_a_joined_account_holds_the_key() {
     let mut runner = TestRunner::new(Config::with_cases(ACCOUNT_CASES));
     let outcome = runner.run(&(0..=MOST_STATUS_READS), |status_reads| {
         let prepared = prepare_workspace().map_err(fail)?;

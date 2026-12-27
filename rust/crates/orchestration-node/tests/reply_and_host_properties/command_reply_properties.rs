@@ -29,7 +29,7 @@ fn node_error_strategy() -> impl Strategy<Value = NodeError> {
     prop_oneof![
         tricky_text_strategy().prop_map(NodeError::InvalidCommand),
         tricky_text_strategy().prop_map(NodeError::Startup),
-        tricky_text_strategy().prop_map(NodeError::MalformedRendezvousRecord),
+        tricky_text_strategy().prop_map(NodeError::MalformedLinkMessage),
         LazyJust::new(|| NodeError::NoServerAcceptedCode),
     ]
 }

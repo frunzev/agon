@@ -5,8 +5,11 @@ import 'package:agent_orchestration/agon/agon_typing.dart';
 import 'package:agent_orchestration/agon/agon_work.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
+import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
 import 'package:agent_orchestration/presentation/work_fields.dart';
 
+const String stoppedByUserProblem =
+    'The user pressed stop, so this was not done';
 const String _detailsLabel = 'Details';
 const Duration _addingAStep = Duration(milliseconds: 500);
 
@@ -14,15 +17,22 @@ String describeFieldWriting(String fieldLabel) {
   if (fieldLabel == _detailsLabel) {
     return 'Writing what to do';
   }
-  return 'Writing "$fieldLabel"';
+  return 'Writing “$fieldLabel”';
 }
 
+enum _CarryingOut { nothing, commands, stopped }
+
 final class AgonStage extends ChangeNotifier {
+  _CarryingOut _carryingOut = _CarryingOut.nothing;
   AgonWork? _work;
   String? _taskMessage;
   String? _activity;
   WorkflowAgentId? _addingStepId;
   AgonTaskView? _taskView;
+
+  bool get isCarryingOut => _carryingOut == _CarryingOut.commands;
+
+  bool get isStopped => _carryingOut == _CarryingOut.stopped;
 
   AgonWork? get work => _work;
 
@@ -33,6 +43,23 @@ final class AgonStage extends ChangeNotifier {
   WorkflowAgentId? get addingStepId => _addingStepId;
 
   AgonTaskView? get taskView => _taskView;
+
+  void startCarryingOut() {
+    _carryingOut = _CarryingOut.commands;
+    notifyListeners();
+  }
+
+  void stopCarryingOut() {
+    _carryingOut = _CarryingOut.stopped;
+    notifyListeners();
+  }
+
+  void finishCarryingOut() {
+    _carryingOut = _CarryingOut.nothing;
+    _activity = null;
+    _addingStepId = null;
+    notifyListeners();
+  }
 
   void open(AgonWork work) {
     _showWork(work);
@@ -52,7 +79,7 @@ final class AgonStage extends ChangeNotifier {
       if (shownFields.add(_identifyField(field))) {
         _activity = describeFieldWriting(field.label);
         _showPart(work, shownFields, shownSteps);
-        await Future<void>.delayed(measureTyping(field.text));
+        await _waitOrRefuseWhenStopped(measureTyping(field.text));
       }
     }
     for (final WorkflowAgent step in work.steps) {
@@ -60,7 +87,7 @@ final class AgonStage extends ChangeNotifier {
         _activity = 'Adding the step ${step.name}';
         _addingStepId = step.id;
         _showPart(work, shownFields, shownSteps);
-        await Future<void>.delayed(_addingAStep);
+        await _waitOrRefuseWhenStopped(_addingAStep);
       }
     }
     _activity = null;
@@ -71,7 +98,7 @@ final class AgonStage extends ChangeNotifier {
   Future<void> typeTaskMessage(String text) async {
     _taskMessage = text;
     notifyListeners();
-    await Future<void>.delayed(measureTyping(text));
+    await _waitOrRefuseWhenStopped(measureTyping(text));
   }
 
   void finishTaskMessage() {
@@ -83,8 +110,18 @@ final class AgonStage extends ChangeNotifier {
     _taskView = view;
     _activity = view.activity;
     notifyListeners();
-    await Future<void>.delayed(measureTyping(view.words));
+    await _waitOrRefuseWhenStopped(measureTyping(view.words));
 
+    _activity = null;
+    notifyListeners();
+  }
+
+  void showActivity(String activity) {
+    _activity = activity;
+    notifyListeners();
+  }
+
+  void finishActivity() {
     _activity = null;
     notifyListeners();
   }
@@ -98,6 +135,13 @@ final class AgonStage extends ChangeNotifier {
     _work = null;
     _activity = null;
     notifyListeners();
+  }
+
+  Future<void> _waitOrRefuseWhenStopped(Duration waitingTime) async {
+    await Future<void>.delayed(waitingTime);
+    if (isStopped) {
+      throw PeopleFacingRefusal(stoppedByUserProblem);
+    }
   }
 
   String _identifyField(ItemField field) => '${field.label}\n${field.text}';

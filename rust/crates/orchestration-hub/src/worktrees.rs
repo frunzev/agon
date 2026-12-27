@@ -8,9 +8,13 @@ use thiserror::Error;
 use crate::cached_clones::record_clone_address;
 use crate::clone_locks::{CloneLocks, hold_lock};
 use crate::command_specification::CommandSpecification;
+use crate::git_folder_escapes::{GitFolderProblem, refuse_git_folder_escapes};
+use crate::git_settings::make_git_settings_protectable;
 use crate::workspace_mounts::{GIT_DIRECTORY_NAME, WorkspaceMounts};
 use crate::worktree_commands::{
-    list_task_branches_command, prune_worktrees_command,
+    continue_pushed_branch_command, find_pushed_branch_command,
+    find_unpushed_commit_command, list_task_branches_command,
+    prune_worktrees_command,
 };
 use crate::worktree_plan::{RepositoryWorktreePlan, WorktreePlan};
 
@@ -56,6 +60,10 @@ pub enum WorktreeError {
     },
     #[error("the folder {0:?} is taken by a file or a link, not a folder")]
     BlockedFolder(PathBuf),
+    #[error("the git settings {0:?} are missing or are only a link")]
+    DisguisedGitSettings(PathBuf),
+    #[error(transparent)]
+    GitFolder(#[from] GitFolderProblem),
     #[error("could not start git: {0}")]
     StartGit(#[source] io::Error),
     #[error("git {arguments} failed: {output}")]
@@ -109,60 +117,6 @@ fn list_project_folders(plan: &WorktreePlan) -> Vec<String> {
     project_folders
 }
 
-pub fn remove_worktrees(
-    plan: &WorktreePlan,
-    clone_locks: &CloneLocks,
-) -> Result<(), WorktreeError> {
-    run_git_for_each_repository(
-        plan,
-        clone_locks,
-        remove_checked_out_worktree,
-    )?;
-
-    if plan.task_folder.exists() {
-        fs::remove_dir_all(&plan.task_folder).map_err(|source| {
-            WorktreeError::ChangeFolder {
-                path: plan.task_folder.clone(),
-                source,
-            }
-        })?;
-    }
-    Ok(())
-}
-
-pub fn delete_task_branches(
-    plan: &WorktreePlan,
-    clone_locks: &CloneLocks,
-) -> Result<(), WorktreeError> {
-    run_git_for_each_repository(plan, clone_locks, |repository| {
-        run_git(&repository.delete_branch_command)
-    })
-}
-
-fn run_git_for_each_repository(
-    plan: &WorktreePlan,
-    clone_locks: &CloneLocks,
-    run_repository_git: impl Fn(
-        &RepositoryWorktreePlan,
-    ) -> Result<(), WorktreeError>,
-) -> Result<(), WorktreeError> {
-    for repository in &plan.repositories {
-        let clone_lock = clone_locks.lock_for(&repository.cached_clone);
-        let _exclusive_clone_access = hold_lock(&clone_lock);
-        run_repository_git(repository)?;
-    }
-    Ok(())
-}
-
-fn remove_checked_out_worktree(
-    repository: &RepositoryWorktreePlan,
-) -> Result<(), WorktreeError> {
-    if is_git_checkout(&repository.worktree) {
-        return run_git(&repository.remove_worktree_command);
-    }
-    Ok(())
-}
-
 fn prepare_repository_worktree(
     repository: &RepositoryWorktreePlan,
     branch: &str,
@@ -171,15 +125,20 @@ fn prepare_repository_worktree(
     let clone_lock = clone_locks.lock_for(&repository.cached_clone);
     let _exclusive_clone_access = hold_lock(&clone_lock);
     ensure_not_blocked(&repository.worktree)?;
-    if is_git_checkout(&repository.worktree) {
-        return Ok(WorktreeOrigin::Reused);
-    }
-
-    if is_git_checkout(&repository.cached_clone) {
-        run_git(&repository.fetch_command)?;
-    } else {
+    let has_worktree = is_git_checkout(&repository.worktree);
+    let has_clone = is_git_checkout(&repository.cached_clone);
+    if !has_worktree && !has_clone {
         run_git(&repository.clone_command)?;
     }
+    let git_folder = repository.cached_clone.join(GIT_DIRECTORY_NAME);
+    make_git_settings_protectable(&resolve_folder(&git_folder)?)?;
+    if has_worktree {
+        return Ok(WorktreeOrigin::Reused);
+    }
+    if has_clone {
+        run_git(&repository.fetch_command)?;
+    }
+
     let recording =
         record_clone_address(&repository.cached_clone, &repository.address);
     if let Err(source) = recording {
@@ -200,6 +159,22 @@ fn add_task_worktree(
     let task_branches =
         read_git_output(&list_task_branches_command(cached_clone))?;
     let is_branch_kept = task_branches.lines().any(|listed| listed == branch);
+    let is_branch_pushed =
+        has_git_output(&find_pushed_branch_command(cached_clone, branch))?;
+    let has_unpushed_commit = is_branch_kept
+        && is_branch_pushed
+        && has_git_output(&find_unpushed_commit_command(
+            cached_clone,
+            branch,
+        ))?;
+
+    if is_branch_pushed && !has_unpushed_commit {
+        return run_git(&continue_pushed_branch_command(
+            cached_clone,
+            branch,
+            &repository.worktree,
+        ));
+    }
     if is_branch_kept {
         return run_git(&repository.add_kept_branch_worktree_command);
     }
@@ -245,12 +220,19 @@ pub(crate) fn run_git(
     Ok(())
 }
 
+fn has_git_output(
+    command: &CommandSpecification,
+) -> Result<bool, WorktreeError> {
+    Ok(!read_git_output(command)?.is_empty())
+}
+
 pub(crate) fn read_git_output(
     command: &CommandSpecification,
 ) -> Result<String, WorktreeError> {
     let mut git = Command::new(&command.program);
     git.args(&command.arguments).envs(&command.environment);
     if let Some(directory) = &command.working_directory {
+        refuse_git_folder_escapes(&directory.join(GIT_DIRECTORY_NAME))?;
         git.current_dir(directory);
     }
 

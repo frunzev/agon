@@ -6,6 +6,7 @@ import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/workspace.dart';
 import 'package:agent_orchestration/data/rules/device_roles.dart';
+import 'package:agent_orchestration/desktop/desktop_gate.dart';
 import 'package:agent_orchestration/screens/settings.dart';
 import 'package:agent_orchestration/widgets/app_page.dart';
 import 'package:agent_orchestration/widgets/mixed_text.dart';
@@ -55,6 +56,7 @@ class _WorkspaceSettingsScreenState extends State<WorkspaceSettingsScreen> {
     final String? peerAddressProblem = widget.dependencies.deviceRepository
         .findPeerAddressProblem();
     final RunnerPresence? startAtLoginPresence = _findStartAtLoginPresence();
+    final DesktopGate? desktopGate = widget.dependencies.desktopGate;
 
     return AppPage(
       children: <Widget>[
@@ -74,9 +76,12 @@ class _WorkspaceSettingsScreenState extends State<WorkspaceSettingsScreen> {
           onSelected: _selectTab,
         ),
         _buildTab(workspace),
+        if (_selectedTab == SettingsTab.agents && desktopGate != null)
+          ComputerControlSection(control: desktopGate.control),
         if (_selectedTab == SettingsTab.server)
           ConnectionsSection(
             runners: widget.dependencies.runnerRepository.listRunners(),
+            networkReachRepository: widget.dependencies.networkReachRepository,
           ),
         if (_selectedTab == SettingsTab.server && startAtLoginPresence != null)
           StartAtLoginSection(runnerPresence: startAtLoginPresence),

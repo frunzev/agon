@@ -1,6 +1,6 @@
 use std::collections::BTreeSet;
-use std::path::Path;
 
+use orchestration_hub::clone_worktrees::CloneWorktree;
 use orchestration_runner::agents_file::AGENTS_FILE_NAME;
 use orchestration_runner::unfinished_work::{
     UnfinishedWorkError, apply_repository_patch, read_repository_patch,
@@ -19,14 +19,14 @@ const PATCH_FILE_HEADER: &str = "diff --git a/";
 const BROKEN_PATCH: &str = "diff --git a/none b/none\nnot a patch\n";
 
 fn read_patch(
-    worktree: &Path,
+    worktree: &CloneWorktree,
 ) -> TestResult<Result<String, UnfinishedWorkError>> {
     let runtime = Runtime::new()?;
     Ok(runtime.block_on(read_repository_patch(worktree)))
 }
 
 fn apply_patch(
-    worktree: &Path,
+    worktree: &CloneWorktree,
     patch: &str,
 ) -> TestResult<Result<(), UnfinishedWorkError>> {
     let runtime = Runtime::new()?;
@@ -42,7 +42,7 @@ fn a_clean_checkout_has_no_unfinished_work() -> TestResult<()> {
         project_agents_file: ProjectAgentsFile::Absent,
     };
     let checkout = check_out_repository(changes.project_agents_file)?;
-    let patch = read_patch(&checkout.worktree)??;
+    let patch = read_patch(&checkout.clone_worktree)??;
     assert_eq!(patch, "");
     Ok(())
 }
@@ -50,7 +50,7 @@ fn a_clean_checkout_has_no_unfinished_work() -> TestResult<()> {
 #[test]
 fn a_patch_that_does_not_fit_is_refused() -> TestResult<()> {
     let checkout = check_out_repository(ProjectAgentsFile::Absent)?;
-    let applied = apply_patch(&checkout.worktree, BROKEN_PATCH)?;
+    let applied = apply_patch(&checkout.clone_worktree, BROKEN_PATCH)?;
     assert!(
         matches!(applied, Err(UnfinishedWorkError::Git(_))),
         "{applied:?}"
@@ -68,7 +68,7 @@ proptest! {
         let checkout = check_out_repository(changes.project_agents_file)
             .map_err(to_case_error)?;
         leave_changes(&checkout.worktree, &changes).map_err(to_case_error)?;
-        let patch = read_patch(&checkout.worktree)
+        let patch = read_patch(&checkout.clone_worktree)
             .map_err(to_case_error)?
             .map_err(to_case_error)?;
         let agents_file_header =

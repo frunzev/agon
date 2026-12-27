@@ -50,7 +50,7 @@ fn list_person_messages(
 }
 
 #[test]
-fn test_send_over_live_link_property_without_a_link_the_server_keeps_it() {
+fn test_handle_run_command_property_the_server_keeps_every_chat() {
     let cases = vec(MESSAGE_PATTERN, 1..=MOST_MESSAGES);
     check_on_workspace(&cases, |prepared, texts| {
         let device = &prepared.device;
@@ -75,7 +75,7 @@ fn test_send_over_live_link_property_without_a_link_the_server_keeps_it() {
 }
 
 #[test]
-fn test_send_over_live_link_property_a_blank_message_reaches_nobody() {
+fn test_handle_run_command_property_a_blank_message_reaches_nobody() {
     check_on_workspace(&BLANK_PATTERN, |prepared, blank_text| {
         let device = &prepared.device;
         let place = open_work_place(device).map_err(fail)?;
@@ -102,7 +102,7 @@ fn test_send_over_live_link_property_a_blank_message_reaches_nobody() {
 }
 
 #[test]
-fn test_send_over_live_link_property_the_server_only_sees_ciphertext() {
+fn test_handle_run_command_property_the_server_only_sees_ciphertext() {
     check_on_workspace(&"[a-z]{16,24}", |prepared, secret_text| {
         let device = &prepared.device;
         let place = open_work_place(device).map_err(fail)?;

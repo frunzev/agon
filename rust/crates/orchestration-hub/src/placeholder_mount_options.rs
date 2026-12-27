@@ -1,12 +1,13 @@
 use std::path::Path;
 
 use crate::safe_paths::is_plain_absolute_path;
-use crate::sandbox::{SandboxError, bind_mount, breaks_mount_syntax};
+use crate::sandbox::{
+    SandboxError, breaks_mount_syntax, read_only_bind_mount,
+};
 use crate::workspace_mounts::{
     CONTAINER_WORKSPACE_DIRECTORY, PlaceholderMount, WorkspaceMounts,
 };
 
-const READ_ONLY_OPTION: &str = "readonly";
 const TARGET_SEPARATOR: &str = "/";
 
 pub(crate) fn describe_placeholder_mounts(
@@ -17,9 +18,7 @@ pub(crate) fn describe_placeholder_mounts(
         let target =
             describe_covered_target(&mounts.task_folder, placeholder_mount)?;
         let source = placeholder_mount.placeholder.display().to_string();
-        let read_only_mount =
-            format!("{},{READ_ONLY_OPTION}", bind_mount(&source, &target));
-        descriptions.push(read_only_mount);
+        descriptions.push(read_only_bind_mount(&source, &target));
     }
     Ok(descriptions)
 }

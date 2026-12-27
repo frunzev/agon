@@ -1,10 +1,10 @@
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
+use orchestration_core::peer_address::PeerAddress;
+use orchestration_node::link_point::LinkPoint;
 use orchestration_node::live_link_messages::{
     ClientMessage, RunnerMessage, decode_link_message, encode_link_message,
 };
-use orchestration_p2p::peer_address::PeerAddress;
-use orchestration_p2p::peer_endpoint::PeerEndpoint;
 use orchestration_p2p::peer_link::{
     PeerLink, PeerLinkReceiver, PeerLinkSender,
 };
@@ -23,7 +23,6 @@ pub enum Opening {
     Accept,
     AcceptThenSend(Vec<RunnerMessage>),
     AcceptThenClose,
-    AcceptThenStopListening,
 }
 
 #[derive(Debug)]
@@ -35,16 +34,19 @@ pub struct ScriptedRunner {
 }
 
 impl ScriptedRunner {
-    pub fn start(opening: Opening) -> Result<Self, String> {
+    pub fn start(
+        opening: Opening,
+        client_address: PeerAddress,
+    ) -> Result<Self, String> {
         let ListeningPeer {
             runtime,
-            endpoint,
-            address,
-        } = start_listening_peer()?;
+            link_point,
+        } = start_listening_peer(client_address)?;
+        let address = link_point.address();
         let received = ReceivedMessages::default();
         let open_links = OpenLinks::default();
         runtime.spawn(accept_every_link(
-            endpoint,
+            link_point,
             Arc::clone(&received),
             Arc::clone(&open_links),
             opening,
@@ -102,11 +104,12 @@ impl ScriptedRunner {
 }
 
 async fn accept_every_link(
-    endpoint: PeerEndpoint,
+    link_point: LinkPoint,
     received: ReceivedMessages,
     open_links: OpenLinks,
     opening: Opening,
 ) {
+    let endpoint = link_point.endpoint();
     while let Ok(link) = endpoint.accept().await {
         open_link(link, &received, &open_links, &opening).await;
     }
@@ -142,11 +145,6 @@ async fn open_link(
         }
         Opening::AcceptThenClose => {
             let _closed = link.sender.close().await;
-            return;
-        }
-        Opening::AcceptThenStopListening => {
-            drop(link.receiver);
-            open_links.lock().await.push(link.sender);
             return;
         }
     }

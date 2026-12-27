@@ -10,12 +10,15 @@ import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
+import 'package:agent_orchestration/data/models/workspace.dart';
+import 'package:agent_orchestration/data/repository/workspace_repository.dart';
 import 'package:agent_orchestration/presentation/pairing_text.dart';
 import 'package:agent_orchestration/screens/requirements/requirement_messages.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/agon_item_arguments.dart';
 import '../support/fakes.dart';
 import '../support/random_inputs.dart';
 import '../support/sample_records.dart';
@@ -60,12 +63,34 @@ void main() {
         section.label,
       );
       expect(_readShownPage(SectionRoute(section)), <String, Object?>{
+        'workspace': describeOpenWorkspace(dependencies),
         'section': section.label,
       });
       expect(_readShownPage(AgonWorkRoute(section)), <String, Object?>{
+        'workspace': describeOpenWorkspace(dependencies),
         'section': section.label,
         'page': 'your draft',
       });
+    }
+  });
+
+  test('test_add_shown_page_property_names_the_open_workspace', () async {
+    final AppDependencies dependencies = buildGalleryDependencies();
+    final WorkspaceRepository workspaces = dependencies.workspaceRepository;
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final Workspace opened = await workspaces.createWorkspace(
+        name: 'team-$i',
+      );
+      await workspaces.switchWorkspace(opened.id);
+
+      final String message = addShownPage(
+        message: 'what runs here?',
+        route: const SectionRoute(AppSection.tasks),
+        dependencies: dependencies,
+      );
+
+      expect(message, contains(opened.id.value));
+      expect(message, contains(opened.name));
     }
   });
 
@@ -75,6 +100,7 @@ void main() {
     for (final Device device in dependencies.deviceRepository.listDevices()) {
       final RunnerTerminalRoute route = RunnerTerminalRoute(device.id);
       expect(_readShownPage(route), <String, Object?>{
+        'workspace': describeOpenWorkspace(dependencies),
         'section': route.section.label,
         'page': 'terminal',
         'device_id': device.id.value,
@@ -142,6 +168,10 @@ void main() {
       expect(
         describeShownPlace(WorkflowDetailRoute(workflow.id), dependencies),
         'the workflow ${workflow.name}',
+      );
+      expect(
+        describeShownPlace(WorkflowChangeRoute(workflow.id), dependencies),
+        workflow.name,
       );
     }
     for (final Device device in dependencies.deviceRepository.listDevices()) {

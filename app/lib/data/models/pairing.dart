@@ -4,13 +4,13 @@ import 'package:agent_orchestration/data/models/runner.dart';
 final class PairingSession {
   const PairingSession({
     required this.code,
+    required this.serverAddress,
     required this.expiresAt,
-    required this.rendezvousProblem,
   });
 
   final String code;
+  final String serverAddress;
   final DateTime expiresAt;
-  final String? rendezvousProblem;
 }
 
 final class PairingRequest {
@@ -33,12 +33,26 @@ final class PairingRequest {
   final String? replacedDeviceName;
 }
 
+enum JoinWordsAnswer { match, differ }
+
 final class WaitingJoin {
-  WaitingJoin({required this.code, required List<String> fingerprintWords})
-    : fingerprintWords = List<String>.unmodifiable(fingerprintWords);
+  WaitingJoin({
+    required this.code,
+    required List<String> fingerprintWords,
+    required this.wordsAnswer,
+  }) : fingerprintWords = List<String>.unmodifiable(fingerprintWords);
 
   final String code;
   final List<String> fingerprintWords;
+  final JoinWordsAnswer? wordsAnswer;
+
+  WaitingJoin answered(JoinWordsAnswer answer) {
+    return WaitingJoin(
+      code: code,
+      fingerprintWords: fingerprintWords,
+      wordsAnswer: answer,
+    );
+  }
 }
 
 final class PairingOutcome {

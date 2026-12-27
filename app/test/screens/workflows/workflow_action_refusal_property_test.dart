@@ -11,10 +11,12 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../support/app_harness.dart';
 import '../../support/fakes.dart';
 import '../../support/gallery/gallery_identifiers.dart';
+import '../../support/list_harness.dart';
 import '../support/planned_refusal.dart';
 import '../support/refused_action_properties.dart';
 import '../support/refusing_work_repositories.dart';
 import '../support/refusing_workflow_apps.dart';
+import 'workflow_detail_scene.dart';
 
 const WorkflowId _changedWorkflowId = GalleryWorkflowIds.trainRanker;
 const SectionRoute _workflowsRoute = SectionRoute(AppSection.workflows);
@@ -44,7 +46,9 @@ final class _WorkflowPage {
     required Size size,
     required PlannedRefusal refusal,
   }) async {
-    final AppDependencies gallery = buildGalleryDependencies();
+    final AppDependencies gallery = buildDependenciesWithProjects(
+      oneDetailProject,
+    );
     navigation = await pumpApp(
       tester,
       size: size,

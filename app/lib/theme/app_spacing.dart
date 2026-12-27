@@ -29,6 +29,7 @@ abstract final class AppSizes {
   static const double icon = 20;
   static const double iconDense = 16;
   static const double iconSmall = 16;
+  static const double iconMenu = 14;
   static const double iconChevron = 12;
   static const double iconStroke = 1.75;
   static const double iconViewBox = 24;
@@ -42,7 +43,7 @@ abstract final class AppSizes {
   static const double dialogMaximumHeightShare = 0.92;
   static const double chatWidth = 832;
   static const double logMaximumHeight = 384;
-  static const double listEndColumnMinimumWidth = 128;
+  static const double listEndColumnMinimumWidth = 160;
   static const double listActionColumnMinimumWidth = 96;
   static const double tagInputFieldMinimumWidth = 128;
   static const double factColumnMinimumWidth = 128;

@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../data/rules/support/random_file_patches.dart';
 import '../../support/form_finders.dart';
+import '../../support/picture_samples.dart';
 import '../../support/random_inputs.dart';
 import '../task_run/support/random_step_conversations.dart';
 import 'support/random_chat_conversations.dart';
@@ -65,6 +66,7 @@ Future<void> _pumpFileWorks(
       runnerName: 'mac-studio',
       currentAction: null,
       onFileOpened: openedPaths.add,
+      readPicture: readSamplePicture,
     ),
   );
 }

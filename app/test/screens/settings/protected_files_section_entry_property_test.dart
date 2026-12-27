@@ -140,7 +140,7 @@ void main() {
     }
   });
 
-  testWidgets('test_build_entry_row_property_field_is_plain_monospace_text', (
+  testWidgets('test_build_entry_row_property_field_reads_as_on_the_page', (
     WidgetTester tester,
   ) async {
     final Random random = seededRandom(310945);
@@ -156,8 +156,9 @@ void main() {
       );
       expect(field.autocorrect, isFalse);
       expect(field.enableSuggestions, isFalse);
-      expect(field.style?.fontFamily, AppFontFamilies.monospace);
-      expect(field.decoration?.hintText, protectedFilesHint);
+      final Text hint = tester.widget<Text>(find.text(protectedFilesHint));
+      expect(field.style?.fontFamily, isNot(AppFontFamilies.monospace));
+      expect(hint.style?.fontFamily, isNot(AppFontFamilies.monospace));
     }
   });
 

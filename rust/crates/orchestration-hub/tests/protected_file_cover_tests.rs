@@ -8,6 +8,7 @@ use orchestration_core::device::SandboxKind;
 use orchestration_core::protected_files::ProtectedFiles;
 use orchestration_core::protected_paths::is_protected_path;
 use orchestration_hub::command_specification::CommandSpecification;
+use orchestration_hub::container_network::ContainerNetwork;
 use orchestration_hub::protected_file_covers::{
     container_home_directory, cover_protected_files,
 };
@@ -94,7 +95,7 @@ fn container_mount_values(
         &settings,
         &agent_command(),
         mounts,
-        &[],
+        &ContainerNetwork::Closed,
     )?;
     let mut mount_values = Vec::new();
     for (position, argument) in wrapped.arguments.iter().enumerate() {
@@ -211,7 +212,7 @@ fn test_wrap_in_sandbox_property_local_process_ignores_placeholders()
         &settings,
         &agent_command(),
         &covered,
-        &[],
+        &ContainerNetwork::Closed,
     )?;
 
     assert_eq!(wrapped.program, "claude");

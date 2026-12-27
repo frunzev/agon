@@ -48,7 +48,6 @@ Workspace renameAsSpare(Workspace workspace) {
   return Workspace(
     id: WorkspaceId('spare-${workspace.id.value}'),
     name: 'spare-${workspace.name}',
-    appServerAddress: workspace.appServerAddress,
     protectedFiles: workspace.protectedFiles,
     approvalPolicy: workspace.approvalPolicy,
   );

@@ -5,9 +5,7 @@ use orchestration_requirements::scenario_running::StepDefinition;
 use orchestration_requirements::step_pattern::StepCaptures;
 use serde_json::{Value, json};
 
-use crate::approvals_world::{
-    APPROVED, ApprovalsWorld, describe_decision, wait_for_approval_of,
-};
+use crate::approvals_world::{APPROVED, ApprovalsWorld, describe_decision};
 use crate::fleet_text::{describe, read_text};
 use crate::git_origin::{LOCAL_REPOSITORY_ADDRESS, run_git};
 use crate::project_folder_steps::start_folder_repository;
@@ -25,7 +23,7 @@ const DEVICE_SEPARATOR: char = ':';
 const DEVICE_PARTS: usize = 3;
 const CHANGED_FILE: &str = "notes.txt";
 
-fn change_a_file_and_finish(
+pub fn change_a_file_and_finish(
     world: &mut ApprovalsWorld,
     title: &str,
 ) -> Result<(), String> {
@@ -35,6 +33,21 @@ fn change_a_file_and_finish(
     let write = json!({ "order": "write_file", "path": path, "text": "new" });
     world.agents.order(title, &write)?;
     world.agents.order(title, &json!({ "order": "finish" }))
+}
+
+pub fn finish_with_one_commit(
+    world: &mut ApprovalsWorld,
+    title: &str,
+) -> Result<(), String> {
+    world.agents.start_agent(title)?;
+    change_a_file_and_finish(world, title)
+}
+
+pub fn wait_for_finished_run(
+    world: &mut ApprovalsWorld,
+) -> Result<Value, String> {
+    let title = world.last_title()?;
+    world.agents.wait_for_run_status(&title, "done")
 }
 
 fn read_branch(run: &Value, named_branch: &str) -> Result<String, String> {
@@ -59,8 +72,7 @@ fn push_by_itself(
     _table: &DataTable,
 ) -> Result<(), String> {
     let title = name_task_branch(world, captures)?;
-    world.agents.start_agent(&title)?;
-    change_a_file_and_finish(world, &title)
+    finish_with_one_commit(world, &title)
 }
 
 fn check_push_happened(
@@ -68,8 +80,7 @@ fn check_push_happened(
     _captures: &StepCaptures,
     _table: &DataTable,
 ) -> Result<(), String> {
-    let title = world.last_title()?;
-    let run = world.agents.wait_for_run_status(&title, "done")?;
+    let run = wait_for_finished_run(world)?;
     let named_branch = world.named_branch.clone().ok_or("nothing pushed")?;
     let branch = read_branch(&run, &named_branch)?;
     let origin = world
@@ -147,10 +158,9 @@ fn approve_push_of_one_commit(
     let title = name_task_branch(world, captures)?;
     world.agents.start_agent_on(&title, FOLDER_OWNER)?;
     change_a_file_and_finish(world, &title)?;
-    let run_id = world.agents.run_id(&title)?;
-    let fleet = world.agents.fleet()?;
-    let approval_id = wait_for_approval_of(fleet, &run_id)?;
-    fleet.run(&describe_decision(&approval_id, APPROVED))?;
+    let approval_id = world.wait_for_approval_of(&title)?;
+    let approval = describe_decision(&approval_id, APPROVED);
+    world.agents.fleet()?.run(&approval)?;
     Ok(())
 }
 
@@ -170,8 +180,7 @@ fn check_task_says(
     _table: &DataTable,
 ) -> Result<(), String> {
     let expected_text = captured(captures, 0)?;
-    let title = world.last_title()?;
-    let run = world.agents.wait_for_run_status(&title, "done")?;
+    let run = wait_for_finished_run(world)?;
     let named_branch = world.named_branch.clone().ok_or("nothing pushed")?;
     let branch = read_branch(&run, &named_branch)?;
     let place = world.push_place.clone().ok_or("no place to push to")?;

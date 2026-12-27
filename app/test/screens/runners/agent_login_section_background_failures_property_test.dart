@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:agent_orchestration/data/models/agent_login.dart';
+import 'package:agent_orchestration/data/models/agent_subscription.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/presentation/agent_login_text.dart';
 import 'package:flutter/widgets.dart';
@@ -70,14 +71,17 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(
         find.text(
-          describeAgentLoginTitle(agent: AgentKind.claudeCode, place: place),
+          describeAgentLoginTitle(
+            subscription: const AgentSubscription(AgentKind.claudeCode),
+            place: place,
+          ),
         ),
         findsOneWidget,
       );
       expect(
         readShownStatusText(tester),
         describeAgentLogin(
-          agent: AgentKind.claudeCode,
+          subscription: const AgentSubscription(AgentKind.claudeCode),
           place: place,
           status: unknownLoginStatus,
         ).statusText,
@@ -104,7 +108,7 @@ void main() {
       expect(
         readShownStatusText(tester),
         describeAgentLogin(
-          agent: AgentKind.claudeCode,
+          subscription: const AgentSubscription(AgentKind.claudeCode),
           place: place,
           status: status,
         ).statusText,
@@ -207,7 +211,7 @@ void main() {
       expect(
         readShownStatusText(tester),
         describeAgentLogin(
-          agent: AgentKind.claudeCode,
+          subscription: const AgentSubscription(AgentKind.claudeCode),
           place: place,
           status: status,
         ).statusText,

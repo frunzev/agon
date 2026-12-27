@@ -1,45 +1,92 @@
-use iroh::endpoint::{Connection, RecvStream, SendStream, VarInt};
+use std::sync::Arc;
+
+use orchestration_core::device::RunnerLink;
+use orchestration_core::peer_address::ENDPOINT_PUBLIC_KEY_LENGTH;
+use quinn::{Connection, ConnectionError, RecvStream, SendStream};
 use tokio::io::{Join, join};
 
+use crate::door::Door;
+use crate::link_encryption::read_remote_key;
+use crate::open_connections::OpenConnection;
 use crate::peer_error::PeerError;
+use crate::trusted_receive_stream::TrustedReceiveStream;
 
-const CONNECTION_CLOSED_CODE: VarInt = VarInt::from_u32(0);
-const CONNECTION_CLOSED_REASON: &[u8] = b"connection closed";
-
-pub type PeerStream = Join<RecvStream, SendStream>;
+pub type PeerStream = Join<TrustedReceiveStream, SendStream>;
 
 #[derive(Clone, Debug)]
 pub struct PeerConnection {
-    connection: Connection,
+    open: Arc<OpenConnection>,
+    door: Arc<Door>,
 }
 
 impl PeerConnection {
-    pub(crate) fn new(connection: Connection) -> Self {
-        Self { connection }
+    pub(crate) fn new(
+        connection: Connection,
+        door: Arc<Door>,
+    ) -> Result<Self, PeerError> {
+        let remote_public_key = read_remote_key(&connection)?;
+        let open =
+            Arc::new(OpenConnection::new(connection, remote_public_key));
+        door.admit(&open)?;
+        Ok(Self { open, door })
+    }
+
+    #[must_use]
+    pub fn remote_public_key(&self) -> [u8; ENDPOINT_PUBLIC_KEY_LENGTH] {
+        self.open.remote_public_key
     }
 
     pub async fn open_stream(&self) -> Result<PeerStream, PeerError> {
-        let (send_stream, receive_stream) = self.connection.open_bi().await?;
-        Ok(join(receive_stream, send_stream))
+        let (send_stream, receive_stream) =
+            self.open.connection.open_bi().await?;
+        Ok(self.join_streams(receive_stream, send_stream))
     }
 
     pub async fn accept_stream(&self) -> Result<PeerStream, PeerError> {
         let (send_stream, receive_stream) =
-            self.connection.accept_bi().await?;
-        Ok(join(receive_stream, send_stream))
+            self.open.connection.accept_bi().await?;
+        if self.is_closed_by_this_device() {
+            return Err(ConnectionError::LocallyClosed.into());
+        }
+        Ok(self.join_streams(receive_stream, send_stream))
+    }
+
+    fn join_streams(
+        &self,
+        receive_stream: RecvStream,
+        send_stream: SendStream,
+    ) -> PeerStream {
+        let connection = Arc::clone(&self.open);
+        let trusted = TrustedReceiveStream::new(receive_stream, connection);
+        join(trusted, send_stream)
+    }
+
+    #[must_use]
+    pub fn link_kind(&self) -> RunnerLink {
+        if self.is_closed() {
+            return RunnerLink::Unreachable;
+        }
+        self.door.link_kind(&self.open.remote_public_key)
     }
 
     #[must_use]
     pub fn is_closed(&self) -> bool {
-        self.connection.close_reason().is_some()
+        self.open.is_closed()
     }
 
     pub async fn closed(&self) {
-        self.connection.closed().await;
+        self.open.connection.closed().await;
     }
 
-    pub fn close(&self) {
-        self.connection
-            .close(CONNECTION_CLOSED_CODE, CONNECTION_CLOSED_REASON);
+    pub fn cut_off(&self) {
+        self.open.cut_off();
+    }
+
+    pub(crate) fn say_goodbye(&self) {
+        self.open.say_goodbye();
+    }
+
+    pub(crate) fn is_closed_by_this_device(&self) -> bool {
+        self.open.is_closed_by_this_device()
     }
 }

@@ -14,8 +14,6 @@ runner = ["dep:orchestration-hub", "dep:orchestration-runner"]
 app-server = [
   "dep:orchestration-server",
   "dep:axum",
-  "hyper/server",
-  "hyper-util/service",
   "tokio/net",
 ]
 
@@ -26,6 +24,7 @@ required-features = ["runner", "app-server"]
 
 [dependencies]
 axum = { version = "0.8.9", optional = true }
+base64 = "0.22.1"
 chrono = { version = "0.4.45", features = ["serde"] }
 hex = "0.4.3"
 http-body-util = "0.1.5"
@@ -41,7 +40,7 @@ orchestration-runner = { version = "0.1.0", path = "../orchestration-runner", op
 orchestration-security = { version = "0.1.0", path = "../orchestration-security" }
 orchestration-server = { version = "0.1.0", path = "../orchestration-server", optional = true }
 reqwest = { version = "0.13.5", default-features = false, features = ["rustls-no-provider"] }
-rustls = { version = "0.23.46", default-features = false, features = ["ring", "std", "tls12"] }
+rustls = { version = "0.23.49", default-features = false, features = ["aws_lc_rs", "std", "tls12"] }
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"
 tempfile = "3.27.0"
@@ -62,11 +61,10 @@ apple-native-keyring-store = { version = "1.0.2", features = ["protected"] }
 windows-native-keyring-store = "1.1.0"
 
 [target.'cfg(target_os = "linux")'.dependencies]
-zbus-secret-service-keyring-store = { version = "1.0.1", features = ["crypto-rust"] }
+zbus-secret-service-keyring-store = { version = "2.0.0", features = ["crypto-rust"] }
 
 [dev-dependencies]
 axum = "0.8.9"
-iroh = "1.4.1"
 orchestration-requirements = { path = "../orchestration-requirements" }
 orchestration-server = { path = "../orchestration-server" }
 proptest = "1.12.0"

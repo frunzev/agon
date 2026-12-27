@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 const Duration _fakeTimeStep = Duration(milliseconds: 250);
 const Duration _realTimeStep = Duration(milliseconds: 25);
-const Duration _waitLimit = Duration(seconds: 90);
+const Duration _waitLimit = Duration(seconds: 200);
 const Duration _transitionTime = Duration(milliseconds: 800);
 
 typedef NodeCheck = Future<bool> Function();

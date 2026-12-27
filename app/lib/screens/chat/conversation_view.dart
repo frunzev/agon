@@ -5,6 +5,7 @@ import 'package:agent_orchestration/data/models/tool_activity.dart';
 import 'package:agent_orchestration/data/rules/run_files.dart';
 import 'package:agent_orchestration/presentation/step_round_text.dart';
 import 'package:agent_orchestration/presentation/time_phrases.dart';
+import 'package:agent_orchestration/screens/chat/attached_picture.dart';
 import 'package:agent_orchestration/screens/chat/chat_message_views.dart';
 import 'package:agent_orchestration/screens/chat/entry_file_changes.dart';
 import 'package:agent_orchestration/screens/chat/file_change_view.dart';
@@ -28,6 +29,7 @@ class ConversationView extends StatelessWidget {
     required this.runnerName,
     required this.currentAction,
     required this.onFileOpened,
+    required this.readPicture,
     this.closing = const <Widget>[],
     super.key,
   });
@@ -38,6 +40,7 @@ class ConversationView extends StatelessWidget {
   final String runnerName;
   final String? currentAction;
   final ValueChanged<String> onFileOpened;
+  final PictureReading readPicture;
   final List<Widget> closing;
 
   @override
@@ -58,7 +61,6 @@ class ConversationView extends StatelessWidget {
         reverse: true,
         primary: false,
         physics: const ReadingPositionPhysics(),
-        padding: const EdgeInsets.only(bottom: AppSpacing.space4),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: AppSpacing.space5,
@@ -118,12 +120,14 @@ class ConversationView extends StatelessWidget {
         speaker: step.name,
         text: entry.speech,
         cursor: CursorVisibility.hidden,
+        readPicture: readPicture,
         textStyle: buildRunMessageStyle(context),
       ),
       PersonMessageEntry() => UserMessageView(
         message: entry.message,
         runnerName: runnerName,
         availableWidth: availableWidth,
+        readPicture: readPicture,
         textStyle: buildRunMessageStyle(context),
       ),
       EarlierRoundEntry() => _buildEarlierRound(context, entry),

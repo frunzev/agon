@@ -9,7 +9,7 @@ use proptest::prelude::*;
 use serde_json::Value;
 
 use crate::account_strategies::{
-    account_view, bytes, joining_device, sealed_workspace_key,
+    account_view, bytes, device_grant, joining_device, sealed_workspace_key,
     signed_peer_address, text, timestamp,
 };
 use crate::wire_checks::{
@@ -42,24 +42,38 @@ fn pairing_request_view() -> impl Strategy<Value = PairingRequestView> {
 }
 
 fn approve_pairing_request() -> impl Strategy<Value = ApprovePairingRequest> {
-    (vec(sealed_workspace_key(), 0..MAXIMUM_KEYS), bytes()).prop_map(
-        |(sealed_workspace_keys, approval_signature)| ApprovePairingRequest {
-            sealed_workspace_keys,
-            approval_signature,
-        },
+    (
+        device_grant(),
+        bytes(),
+        vec(sealed_workspace_key(), 0..MAXIMUM_KEYS),
+        bytes(),
     )
+        .prop_map(
+            |(grant, introduction, sealed_keys, approval_signature)| {
+                ApprovePairingRequest {
+                    grant,
+                    introduction,
+                    sealed_workspace_keys: sealed_keys,
+                    approval_signature,
+                }
+            },
+        )
 }
 
 fn join_status() -> impl Strategy<Value = JoinStatus> {
     prop_oneof![
         option::of(bytes())
             .prop_map(|approver_nonce| JoinStatus::Waiting { approver_nonce }),
-        (account_view(), bytes()).prop_map(|(account, approver_nonce)| {
-            JoinStatus::Approved {
-                account: Box::new(account),
-                approver_nonce,
+        (account_view(), bytes(), bytes(), bytes()).prop_map(
+            |(account, approver_nonce, introduction, approval_signature)| {
+                JoinStatus::Approved {
+                    account: Box::new(account),
+                    approver_nonce,
+                    introduction,
+                    approval_signature,
+                }
             }
-        }),
+        ),
         Just(JoinStatus::Rejected),
         Just(JoinStatus::Expired),
     ]
@@ -154,12 +168,16 @@ proptest! {
     fn test_join_status_serde_property_approved_writes_the_account_inline(
         account in account_view(),
         approver_nonce in bytes(),
+        introduction in bytes(),
+        approval_signature in bytes(),
     ) {
         let account_object = serde_json::to_value(&account)?;
         let nonce_list = serde_json::to_value(&approver_nonce)?;
         let status = JoinStatus::Approved {
             account: Box::new(account),
             approver_nonce,
+            introduction,
+            approval_signature,
         };
 
         let encoded = serde_json::to_value(&status)?;

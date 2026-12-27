@@ -16,7 +16,8 @@ use crate::executor_support::{
 use crate::fake_agent::{
     local_configuration, prepare_agent_folders, read_calls, read_prompt,
 };
-use crate::fake_server::{CancellationRule, FakeServer};
+use crate::fake_server::FakeServer;
+use crate::server_rules::CancellationRule;
 use crate::support::TestResult;
 
 const REPLAYED_SESSION: &str = "5f0c3e2a-9b1d-4c7e-8a6f-2d4b1e9c7a30";

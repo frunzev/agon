@@ -1,5 +1,6 @@
 use std::path::Path;
 
+use orchestration_hub::clone_worktrees::CloneWorktree;
 use orchestration_runner::branch_pusher::{BranchPusher, GitBranchPusher};
 use orchestration_runner::git_command::GitError;
 use orchestration_runner::uncommitted_changes::commit_uncommitted_changes;
@@ -15,6 +16,7 @@ pub type GitOutcome<Value> = Result<Value, GitError>;
 pub const CHANGE_SUBJECT: &str = "build: changes from Codex";
 
 const TASK_BRANCH: &str = "task/fenced-push";
+const GIT_FOLDER: &str = ".git";
 
 #[derive(Clone, Copy, Debug)]
 pub enum RunnerGitOperation {
@@ -31,9 +33,17 @@ pub fn operation_strategy() -> impl Strategy<Value = RunnerGitOperation> {
     ]
 }
 
+fn describe_checkout(folder: &Path) -> CloneWorktree {
+    CloneWorktree {
+        folder: folder.to_path_buf(),
+        clone_git_folder: folder.join(GIT_FOLDER),
+    }
+}
+
 pub fn commit_changes(folder: &Path) -> Result<GitOutcome<()>, TestCaseError> {
     let runtime = Runtime::new().map_err(fail)?;
-    let committing = commit_uncommitted_changes(folder, CHANGE_SUBJECT);
+    let checkout = describe_checkout(folder);
+    let committing = commit_uncommitted_changes(&checkout, CHANGE_SUBJECT);
     Ok(runtime.block_on(committing))
 }
 
@@ -41,14 +51,16 @@ pub fn list_unpushed_commits(
     folder: &Path,
 ) -> Result<GitOutcome<Vec<String>>, TestCaseError> {
     let runtime = Runtime::new().map_err(fail)?;
-    Ok(runtime.block_on(list_unpushed_commit_subjects(folder)))
+    let checkout = describe_checkout(folder);
+    Ok(runtime.block_on(list_unpushed_commit_subjects(&checkout)))
 }
 
 pub fn push_task_branch(
     folder: &Path,
 ) -> Result<GitOutcome<()>, TestCaseError> {
     let runtime = Runtime::new().map_err(fail)?;
-    let pushing = GitBranchPusher.push_branch(folder, TASK_BRANCH);
+    let checkout = describe_checkout(folder);
+    let pushing = GitBranchPusher.push_branch(&checkout, TASK_BRANCH);
     Ok(runtime.block_on(pushing))
 }
 

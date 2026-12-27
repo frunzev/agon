@@ -6,11 +6,13 @@ use orchestration_core::server_group::ServerGroup;
 use crate::change::Change;
 use crate::device_registration::name_device;
 use crate::error::ServerError;
+use crate::memberships::{require_device_access, require_whole_account};
 use crate::server_group_changes::{drop_member, trusted_client};
 use crate::stored_state::StoredState;
 
 pub fn request_backup(
     state: &mut StoredState,
+    caller_id: &DeviceId,
     device_id: &DeviceId,
 ) -> Result<Change<ServerGroup>, ServerError> {
     if state.server_group.term.is_none() {
@@ -24,6 +26,7 @@ pub fn request_backup(
             "only a computer can keep a backup of the app server",
         ));
     }
+    require_device_access(state, caller_id, device)?;
     let event_text =
         format!("Asked {} to keep a backup of the app server", device.name);
 
@@ -32,6 +35,7 @@ pub fn request_backup(
     if is_member || state.requested_backups.contains(device_id) {
         return Ok(Change::unchanged(group));
     }
+    require_whole_account(state, device_id)?;
     state.requested_backups.insert(device_id.clone());
     Ok(Change::recorded(
         group,
@@ -42,8 +46,14 @@ pub fn request_backup(
 
 pub fn withdraw_backup(
     state: &mut StoredState,
+    caller_id: &DeviceId,
     device_id: &DeviceId,
 ) -> Result<Change<ServerGroup>, ServerError> {
+    let device = state
+        .devices
+        .get(device_id)
+        .ok_or(ServerError::NotFound("the device"))?;
+    require_device_access(state, caller_id, device)?;
     let was_only_requested = state.requested_backups.remove(device_id);
     if !was_only_requested {
         return drop_member(state, device_id);

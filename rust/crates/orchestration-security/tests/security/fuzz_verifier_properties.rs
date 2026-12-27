@@ -12,9 +12,10 @@ use orchestration_security::request_signing::{
 use proptest::collection::vec;
 use proptest::prelude::*;
 
+use crate::signer_support::receiver_strategy;
 use crate::support::{
     approval_request_strategy, decision_strategy, fuzz_bytes_strategy,
-    message_strategy, moment_strategy, short_text_strategy,
+    moment_strategy, short_text_strategy,
 };
 
 const LONGEST_FUZZ_CHAIN: usize = 4;
@@ -133,26 +134,28 @@ proptest! {
         device_id in any::<String>(),
         timestamp in moment_strategy(),
         nonce in any::<[u8; 16]>(),
+        body_hash in any::<[u8; 32]>(),
         signature in fuzz_bytes_strategy(),
         signer_key in fuzz_bytes_strategy(),
+        receiver in receiver_strategy(),
         method in any::<String>(),
         path in short_text_strategy(),
-        body in message_strategy(),
         now in moment_strategy(),
     ) {
         let request_signature = RequestSignature {
             device_id: DeviceId(device_id),
             timestamp,
             nonce,
+            body_hash,
             signature,
         };
 
         let verification = verify_request(
             &request_signature,
             &signer_key,
+            &receiver,
             &method,
             &path,
-            &body,
             now,
         );
 

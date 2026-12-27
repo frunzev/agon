@@ -15,6 +15,8 @@ import '../../support/random_nowhere_scopes.dart';
 import '../../support/sample_scopes.dart';
 import 'project_rules_inputs.dart';
 
+const int _mostUnusedRules = 30;
+
 void main() {
   test('test_find_project_rules_property_keeps_the_rule_order', () {
     final Random random = seededRandom(1050901);
@@ -102,6 +104,20 @@ void main() {
       expect(countedRules, rules.length);
       expect(counts.contains(' on'), rules.any((Rule rule) => rule.enabled));
       expect(counts.contains(' off'), rules.any((Rule rule) => !rule.enabled));
+    }
+  });
+
+  test('test_offer_unused_rules_property_names_their_number', () {
+    final Random random = seededRandom(1833901);
+
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final int unusedCount = 1 + random.nextInt(_mostUnusedRules);
+      final String verb = unusedCount == 1 ? 'is' : 'are';
+
+      expect(
+        offerUnusedRules(unusedCount),
+        allOf(startsWith('Show $unusedCount rule'), endsWith(' $verb off')),
+      );
     }
   });
 }

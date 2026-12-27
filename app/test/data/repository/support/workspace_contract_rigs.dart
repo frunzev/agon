@@ -158,7 +158,6 @@ String describeContractWorkspace(
   return jsonEncode(<Object?>[
     implementation.findKey(workspace.id),
     workspace.name,
-    workspace.appServerAddress,
     _describePatterns(implementation, workspace.protectedFiles),
     workspace.approvalPolicy.name,
   ]);

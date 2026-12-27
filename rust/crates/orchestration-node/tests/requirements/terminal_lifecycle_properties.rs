@@ -12,7 +12,7 @@ const TWO_MACHINES: &[&str] = &[MACHINE_PATTERN, MACHINE_PATTERN];
 const CLIENT_ROLE: &str = "client";
 const MOST_OPEN_SHELLS: usize = 8;
 const FULL_RUNNER_PROBLEM: &str = "already has 8 open terminals";
-const LOST_TRUST_PROBLEM: &str = "not a trusted client";
+const OPENED_AFTER_REVOKING: &str = "a revoked client opened a terminal";
 const CLOSED_PROBLEM: &str = "the terminal is closed";
 const TOO_LONG_PROBLEM: &str = "the typed text is too long";
 const INTERRUPT_KEY: &str = "\u{3}";
@@ -68,9 +68,13 @@ fn check_revoked_client_loses_the_shell(
     fleet.run(&revoking)?;
 
     wait_until_process_ends(&process_id)?;
-    let ended = shell.wait_for_end(&mut fleet)?;
-    let problem = ended["problem"].as_str().unwrap_or_default().to_owned();
-    expect_problem(Err(problem), LOST_TRUST_PROBLEM)
+    shell.wait_for_end(&mut fleet)?;
+    let opened_again =
+        OpenedShell::open(&mut fleet, &machine_names[1], &machine_names[0]);
+    match opened_again {
+        Ok(_) => Err(OPENED_AFTER_REVOKING.to_owned()),
+        Err(_) => Ok(()),
+    }
 }
 
 fn check_open_shells_are_bounded(runner_name: &str) -> Result<(), String> {

@@ -7,8 +7,10 @@ use orchestration_core::identifiers::DeviceId;
 use orchestration_core::server_group::{
     ServerGroup, ServerMember, ServerStanding, ServerTerm,
 };
+use orchestration_security::trust_record::TrustRecord;
 
 use super::Server;
+use crate::copy_trust::{list_returning_devices, remember_revocations};
 use crate::error::ServerError;
 use crate::persistence::StateStorage;
 use crate::replica_check::verify_replica;
@@ -26,11 +28,14 @@ impl Server {
         data_directory: &Path,
         replica_bytes: &[u8],
         source_server_id: &DeviceId,
-    ) -> Result<(), ServerError> {
+        trust: &TrustRecord,
+    ) -> Result<TrustRecord, ServerError> {
         let storage = StateStorage::new(data_directory.to_path_buf());
         let identity = storage.load_or_create_identity()?;
         let offered = parse_replica(replica_bytes)?;
-        verify_replica(&StoredState::default(), &offered, source_server_id)?;
+        let current = StoredState::default();
+        let learned =
+            verify_replica(&current, &offered, source_server_id, trust)?;
         let lists_this_server = offered
             .server_group
             .find_member(&identity.device_id())
@@ -40,14 +45,16 @@ impl Server {
                 "the copy does not list this app server".to_owned(),
             ));
         }
-        storage.save_state(&offered)
+        storage.save_state(&offered)?;
+        Ok(learned)
     }
 
     pub fn install_replica(
         &self,
         replica_bytes: &[u8],
         source_server_id: &DeviceId,
-    ) -> Result<(), ServerError> {
+        trust: &TrustRecord,
+    ) -> Result<TrustRecord, ServerError> {
         let offered = parse_replica(replica_bytes)?;
         let state = self.lock_state()?;
         if self.standing() == ServerStanding::Active {
@@ -55,8 +62,22 @@ impl Server {
                 "an active app server takes no copies".to_owned(),
             ));
         }
-        verify_replica(&state, &offered, source_server_id)?;
-        self.replace_state(state, offered)
+        let learned =
+            verify_replica(&state, &offered, source_server_id, trust)?;
+        self.lock_ledger()?.remember(&offered.counted_requests);
+        self.replace_state(state, offered)?;
+        Ok(learned)
+    }
+
+    pub fn find_returning_devices(
+        &self,
+        replica_bytes: &[u8],
+        trust: &TrustRecord,
+    ) -> Result<Vec<DeviceId>, ServerError> {
+        let offered = parse_replica(replica_bytes)?;
+        let state = self.lock_state()?;
+        let remembered = remember_revocations(&state, trust);
+        Ok(list_returning_devices(&offered, &remembered))
     }
 
     pub fn take_over(&self, term: &ServerTerm) -> Result<(), ServerError> {
@@ -104,7 +125,9 @@ impl Server {
         caller: &DeviceId,
         member: &ServerMember,
     ) -> Result<ServerGroup, ServerError> {
-        self.apply(caller, |state, _now| admit_member(state, caller, member))
+        self.apply(caller, |state, now| {
+            admit_member(state, caller, member, now)
+        })
     }
 
     pub fn describe_group(&self) -> Result<ServerGroupView, ServerError> {

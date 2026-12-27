@@ -3,10 +3,10 @@ use std::path::PathBuf;
 use orchestration_core::device::RunnerLink;
 use orchestration_core::identifiers::RunId;
 use orchestration_core::peer_address::PeerAddress;
+use orchestration_node::link_point::LinkPoint;
 use orchestration_node::live_link_messages::{
     ClientMessage, RunnerMessage, decode_link_message, encode_link_message,
 };
-use orchestration_p2p::peer_endpoint::PeerEndpoint;
 use serde_json::{Value, json};
 use tokio::time::timeout;
 
@@ -16,7 +16,7 @@ use crate::fleet_text::describe;
 use crate::fleet_work::{
     PlannedStep, start_workflow_task, wait_for_step_running_on,
 };
-use crate::link_endpoints::{LINK_LIMIT, connect_within_limit};
+use crate::link_endpoints::LINK_LIMIT;
 use crate::link_world::ConnectionOutcome;
 
 const WATCHED_STEP: &str = "work";
@@ -111,11 +111,12 @@ pub fn find_device_id(fleet: &Fleet, name: &str) -> Result<String, String> {
 }
 
 pub async fn ask_to_watch(
-    endpoint: &PeerEndpoint,
+    link_point: &LinkPoint,
     runner_address: &PeerAddress,
     run_id: RunId,
 ) -> Result<(RunnerMessage, RunnerLink), String> {
-    let mut link = connect_within_limit(endpoint, runner_address).await?;
+    let calling = link_point.call_device(runner_address).await;
+    let mut link = calling.map_err(describe)?;
     let watch = ClientMessage::Watch { run_id };
     let frame = encode_link_message(&watch).map_err(describe)?;
     link.sender.send_frame(&frame).await.map_err(describe)?;
@@ -127,7 +128,7 @@ pub async fn ask_to_watch(
     Ok((message, link.sender.link_kind()))
 }
 
-pub fn read_watch_reply(
+pub fn read_runner_reply(
     outcome: Result<(RunnerMessage, RunnerLink), String>,
 ) -> ConnectionOutcome {
     match outcome {

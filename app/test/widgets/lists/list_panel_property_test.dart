@@ -75,6 +75,31 @@ void main() {
     }
   });
 
+  testWidgets('test_list_panel_property_rows_start_inside_the_line', (
+    WidgetTester tester,
+  ) async {
+    final Random random = seededRandom(1500703);
+
+    for (int i = 0; i < widgetPropertyIterations; i += 1) {
+      await pumpScrollableAtWidth(
+        tester,
+        width: randomWidth(random, least: narrowestWidth, most: widestWidth),
+        child: const ListPanel(child: SizedBox(height: 40)),
+      );
+
+      final Rect panel = tester.getRect(find.byType(ListPanel));
+      final Rect content = tester.getRect(
+        find.descendant(
+          of: find.byType(ListPanel),
+          matching: find.byWidgetPredicate(
+            (Widget widget) => widget is SizedBox && widget.height == 40,
+          ),
+        ),
+      );
+      expect(content, panel.deflate(AppBorders.thin));
+    }
+  });
+
   testWidgets('test_stacked_list_property_one_line_between_rows', (
     WidgetTester tester,
   ) async {

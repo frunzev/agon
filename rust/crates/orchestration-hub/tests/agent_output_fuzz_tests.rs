@@ -125,6 +125,8 @@ fn has_only_meaningful_text(events: &[AgentEvent]) -> bool {
             output_length <= MAXIMUM_OUTPUT_CHARACTERS
         }
         AgentEvent::Finished
+        | AgentEvent::ShowedPicture(_)
+        | AgentEvent::AttachedFile(_)
         | AgentEvent::AskedForApproval(_)
         | AgentEvent::ListedSlashCommands(_) => true,
     })

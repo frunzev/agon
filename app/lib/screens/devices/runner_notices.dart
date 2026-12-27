@@ -22,26 +22,30 @@ const String _tryNowLabel = 'Try now';
 
 String? describeRunnerSummary({
   required List<Runner> runners,
-  required AppServerState serverState,
+  required AppServerStatus server,
 }) {
   if (runners.isEmpty) {
     return null;
   }
-  if (serverState == AppServerState.unreachable) {
-    return 'Runners: ${describeReachableRunners(runners)}';
+  if (server.state == AppServerState.unreachable) {
+    final String reachableRunners = describeReachableRunners(
+      runners: runners,
+      server: server,
+    );
+    return 'Runners: $reachableRunners';
   }
   return 'Runners: ${describeRunnerFleet(runners)}';
 }
 
 class RunnerNotices {
   const RunnerNotices({
-    required this.runnerRepository,
     required this.deviceRepository,
+    required this.runnerRepository,
     required this.workspaceRepository,
   });
 
-  final RunnerRepository runnerRepository;
   final DeviceRepository deviceRepository;
+  final RunnerRepository runnerRepository;
   final WorkspaceRepository workspaceRepository;
 
   List<Widget> buildNotices(BuildContext context) {
@@ -53,8 +57,7 @@ class RunnerNotices {
     return <Widget>[
       if (thisRunnerProblem != null)
         _buildThisRunnerProblem(context, thisRunnerProblem),
-      if (isServerDown && runners.isNotEmpty)
-        _buildServerDownBanner(context, runners, server),
+      if (isServerDown) _buildServerDownBanner(context, server, runners),
     ];
   }
 
@@ -101,24 +104,21 @@ class RunnerNotices {
 
   Widget _buildServerDownBanner(
     BuildContext context,
-    List<Runner> runners,
     AppServerStatus server,
+    List<Runner> runners,
   ) {
-    final DeviceNames deviceNames = DeviceNames(
-      deviceRepository.listDevices(),
+    final String outage = describeServerOutage(
+      runners: runners,
+      server: server,
+      deviceNames: DeviceNames(deviceRepository.listDevices()),
     );
-    final List<String> waitingNames = <String>[
-      for (final Runner runner in runners)
-        if (findRunnerReach(runner, server.state) == RunnerReach.needsServer)
-          deviceNames.describeDevice(runner.deviceId),
-    ];
 
     return NoticeBanner(
       tone: BannerTone.attention,
       icon: AppIconKind.alert,
       title: _serverDownTitle,
       body: <Widget>[
-        Text(describeServerDownNotice(waitingNames)),
+        if (runners.isNotEmpty) Text(outage),
         Text(describeServerRetry(server), style: context.textStyles.bodyMuted),
       ],
       actions: <Widget>[

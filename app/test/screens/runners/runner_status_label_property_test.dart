@@ -1,61 +1,39 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/data/models/runner.dart';
+import 'package:agent_orchestration/data/rules/runner_reach.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/presentation/runner_text.dart';
 import 'package:agent_orchestration/screens/runners/runner_status_label.dart';
 import 'package:agent_orchestration/widgets/status_label.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../../support/record_changes.dart';
+import '../../support/gallery/gallery_workspaces.dart';
 import '../../support/random_inputs.dart';
+import '../../support/record_changes.dart';
 import '../../support/sample_runners.dart';
 
-const Set<String> _knownStatusTexts = <String>{
-  'Online',
-  'Paused',
-  'Offline',
-  'Unreachable',
-};
 const String _summarySeparator = ' · ';
 
+StatusLabel _buildLabelWithServer(Runner runner) {
+  return buildRunnerStatusLabel(
+    runner: runner,
+    reach: findRunnerReach(runner: runner, server: galleryAppServerStatus),
+  );
+}
+
 void main() {
-  test('test_build_runner_status_label_property_every_reach_has_a_label', () {
-    final Random random = seededRandom(108101);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final Runner runner = randomRunner(random);
-      final Set<String> shownTexts = <String>{};
-
-      for (final RunnerReach reach in RunnerReach.values) {
-        final StatusLabel label = buildRunnerStatusLabel(
-          runner: runner,
-          reach: reach,
-        );
-        expect(_knownStatusTexts, contains(label.text));
-        expect(label.icon, isNotNull);
-        shownTexts.add(label.text);
-      }
-
-      expect(shownTexts, hasLength(RunnerReach.values.length));
-    }
-  });
-
   test('test_build_runner_status_label_property_agrees_with_the_summary', () {
     final Random random = seededRandom(108102);
 
-    for (final RunnerInReach sample in generateRunnersInReach(random)) {
+    for (final Runner runner in generateRunners(random)) {
       final String summary = describeRunnerSummary(
-        runner: sample.runner,
-        reach: sample.reach,
+        runner: runner,
         lastSeen: randomText(random),
       );
       final String summaryState = summary.split(_summarySeparator).first;
 
-      final StatusLabel label = buildRunnerStatusLabel(
-        runner: sample.runner,
-        reach: sample.reach,
-      );
+      final StatusLabel label = _buildLabelWithServer(runner);
 
       expect(label.text, summaryState, reason: summary);
     }
@@ -64,21 +42,15 @@ void main() {
   test('test_build_runner_status_label_property_pausing_shows_only_if_up', () {
     final Random random = seededRandom(108103);
 
-    for (final RunnerInReach sample in generateRunnersInReach(random)) {
-      final RunnerReach reach = sample.reach;
-      final StatusLabel accepting = buildRunnerStatusLabel(
-        runner: sample.runner.asAcceptingNewRuns(),
-        reach: reach,
+    for (final Runner runner in generateRunners(random)) {
+      final StatusLabel accepting = _buildLabelWithServer(
+        runner.asAcceptingNewRuns(),
       );
-      final StatusLabel paused = buildRunnerStatusLabel(
-        runner: sample.runner.asPaused(),
-        reach: reach,
-      );
+      final StatusLabel paused = _buildLabelWithServer(runner.asPaused());
 
-      final bool isReachable = reach == RunnerReach.reachable;
-      expect(accepting.text == paused.text, !isReachable);
-      expect(accepting.tone == StatusTone.normal, isReachable);
-      expect(accepting.icon == AppIconKind.online, isReachable);
+      expect(accepting.text == paused.text, !runner.online);
+      expect(accepting.tone == StatusTone.normal, runner.online);
+      expect(accepting.icon == AppIconKind.online, runner.online);
       expect(paused.tone, StatusTone.muted);
       expect(paused.icon, isNot(AppIconKind.online));
     }

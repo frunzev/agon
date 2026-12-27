@@ -1,5 +1,6 @@
 use std::collections::VecDeque;
 use std::future::{pending, ready};
+use std::path::Path;
 use std::sync::Mutex;
 
 use orchestration_api::catalog::ImproveSkillRequest;
@@ -14,23 +15,11 @@ use orchestration_core::run::ChatMessage;
 use orchestration_runner::runner_server::{RunnerServer, ServerError};
 
 use crate::event_queries::{asked_questions, has_logged};
+use crate::held_files::HeldFiles;
 use crate::person_messages::PersonMessages;
-use crate::server_refusals::{ServerCall, ServerRefusals, refuse};
+use crate::server_refusals::{ServerCall, ServerRefusals};
+use crate::server_rules::{ApprovalAnswer, CancellationRule};
 use crate::support::hold;
-
-#[derive(Clone, Copy, Debug)]
-pub enum ApprovalAnswer {
-    Decide(ApprovalDecision),
-    NeverDecide,
-}
-
-#[derive(Clone, Debug)]
-pub enum CancellationRule {
-    Never,
-    WhenLogContains(String),
-    WhenApprovalRequested,
-    WhenAskedMoreThan(usize),
-}
 
 #[derive(Debug, Default)]
 struct RecordedState {
@@ -47,7 +36,7 @@ pub struct FakeServer {
     cancellation_rule: CancellationRule,
     person_messages: PersonMessages,
     forgotten_work: ForgottenWork,
-    attached_file: Option<(AttachedFileId, Vec<u8>)>,
+    held_files: HeldFiles,
     is_refusing_skill_proposals: bool,
     refusals: ServerRefusals,
     state: Mutex<RecordedState>,
@@ -66,7 +55,7 @@ impl FakeServer {
             cancellation_rule: CancellationRule::Never,
             person_messages: PersonMessages::saying(&[]),
             forgotten_work: ForgottenWork::default(),
-            attached_file: None,
+            held_files: HeldFiles::default(),
             is_refusing_skill_proposals: false,
             refusals: ServerRefusals::none(),
             state: Mutex::new(state),
@@ -136,10 +125,18 @@ impl FakeServer {
         file_id: AttachedFileId,
         contents: &[u8],
     ) -> Self {
-        Self {
-            attached_file: Some((file_id, contents.to_vec())),
-            ..self
-        }
+        self.held_files.save(file_id, contents);
+        self
+    }
+
+    pub fn planting_link_while_read(
+        self,
+        place: &Path,
+        target: &Path,
+    ) -> Self {
+        let held_files =
+            self.held_files.planting_link_while_read(place, target);
+        Self { held_files, ..self }
     }
 
     pub fn refusing_skill_proposals(self) -> Self {
@@ -281,12 +278,16 @@ impl RunnerServer for FakeServer {
         _run_id: RunId,
         file_id: AttachedFileId,
     ) -> impl Future<Output = Result<Vec<u8>, ServerError>> + Send {
-        match &self.attached_file {
-            Some((held_id, contents)) if *held_id == file_id => {
-                ready(Ok(contents.clone()))
-            }
-            _ => ready(Err(refuse())),
-        }
+        ready(self.held_files.read(file_id))
+    }
+
+    fn save_attached_file(
+        &self,
+        _run_id: RunId,
+        contents: &[u8],
+    ) -> impl Future<Output = Result<AttachedFileId, ServerError>> + Send {
+        let accepted = self.refusals.check_call(ServerCall::FileSaving);
+        ready(accepted.map(|()| self.held_files.save_new(contents)))
     }
 
     fn is_run_stopped(

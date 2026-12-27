@@ -1,9 +1,7 @@
 use orchestration_requirements::feature_model::DataTable;
 use orchestration_requirements::scenario_running::StepDefinition;
 use orchestration_requirements::step_pattern::StepCaptures;
-use serde_json::json;
 
-use crate::fleet_text::read_text;
 use crate::link_steps::require_name;
 use crate::link_world::LinkWorld;
 use crate::live_log::{describe_live_line, wait_for_live_line};
@@ -14,8 +12,6 @@ use crate::watched_runs::{
 };
 
 const WORKSPACE_RUNNER_NAME: &str = "workspace-runner";
-const OTHER_WORKSPACE_NAME: &str = "other-place";
-const CLIENT_ROLE: &str = "client";
 const TRUST_REFUSALS: [&str; 2] =
     ["the run belongs to another runner", "not a trusted client"];
 
@@ -76,15 +72,8 @@ fn place_client_outside_workspace(
     _table: &DataTable,
 ) -> Result<(), String> {
     require_name(&captured(captures, 1)?, &world.workspace_name())?;
-    let fleet = world.fleet()?;
-    let create = json!({
-        "command": "create_workspace",
-        "name": OTHER_WORKSPACE_NAME,
-    });
-    let other_workspace = fleet.run(&create)?;
-    let other_workspace_id = read_text(&other_workspace, "/id")?;
     let client_name = captured(captures, 0)?;
-    fleet.pair_machine_into(&client_name, CLIENT_ROLE, &other_workspace_id)
+    world.fleet()?.pair_client_elsewhere(&client_name)
 }
 
 fn watch_as_client(
@@ -133,11 +122,10 @@ fn ask_to_watch_from(
 fn ask_to_watch_as_runner(
     world: &mut LinkWorld,
     captures: &StepCaptures,
-    _table: &DataTable,
+    table: &DataTable,
 ) -> Result<(), String> {
-    let runner_name = captured(captures, 0)?;
-    world.fleet()?.pair_runner(&runner_name)?;
-    ask_to_watch_from(world, &runner_name, &captured(captures, 1)?)
+    world.fleet()?.pair_runner(&captured(captures, 0)?)?;
+    ask_to_watch_as_machine(world, captures, table)
 }
 
 fn ask_to_watch_as_machine(

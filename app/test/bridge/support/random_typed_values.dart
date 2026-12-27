@@ -26,6 +26,14 @@ DeviceId randomDeviceId(Random random) {
   return DeviceId(randomDeviceIdText(random));
 }
 
+Set<DeviceId> randomDeviceIds(Random random) {
+  final Set<DeviceId> deviceIds = <DeviceId>{};
+  for (final Object? idText in randomListOf(random, randomDeviceIdText)) {
+    deviceIds.add(DeviceId(idText! as String));
+  }
+  return deviceIds;
+}
+
 WorkflowId randomWorkflowId(Random random) {
   return WorkflowId(randomUuidText(random));
 }

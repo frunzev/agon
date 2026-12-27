@@ -3,6 +3,8 @@ import 'package:agent_orchestration/agon/agon_task_view.dart';
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/models/run.dart';
+import 'package:agent_orchestration/desktop/desktop_step.dart';
+import 'package:agent_orchestration/shell/app_section.dart';
 
 typedef AgonItemWriting = Future<String> Function(
   AppDependencies dependencies,
@@ -12,7 +14,7 @@ typedef AgonItemRemoving = Future<void> Function(
   AppDependencies dependencies,
   JsonObject arguments,
 );
-typedef AgonRunStarting = Future<Run> Function(
+typedef AgonRunChanging = Future<Run> Function(
   AppDependencies dependencies,
   JsonObject arguments,
 );
@@ -22,6 +24,7 @@ typedef AgonChanging = Future<JsonObject?> Function(
 );
 
 typedef AgonTaskViewReading = AgonTaskView Function(JsonObject arguments);
+typedef DesktopStepReading = DesktopStep Function(JsonObject arguments);
 
 sealed class AgonCommand {
   const AgonCommand();
@@ -33,6 +36,14 @@ final class LookUpCommand extends AgonCommand {
 
 final class OpenItemCommand extends AgonCommand {
   const OpenItemCommand();
+}
+
+final class OpenSectionCommand extends AgonCommand {
+  const OpenSectionCommand();
+}
+
+final class OpenWorkspaceCommand extends AgonCommand {
+  const OpenWorkspaceCommand();
 }
 
 final class ShowTasksCommand extends AgonCommand {
@@ -59,18 +70,29 @@ final class RemoveItemCommand extends AgonCommand {
   final AgonItemRemoving remove;
 }
 
-final class StartRunCommand extends AgonCommand {
-  const StartRunCommand(this.start);
+final class ChangeRunCommand extends AgonCommand {
+  const ChangeRunCommand(this.change);
 
-  final AgonRunStarting start;
+  final AgonRunChanging change;
 }
 
 final class ChangeCommand extends AgonCommand {
-  const ChangeCommand(this.change);
+  const ChangeCommand(this.section, this.change);
 
+  final AppSection section;
   final AgonChanging change;
 }
 
 final class MessageTaskAgentCommand extends AgonCommand {
   const MessageTaskAgentCommand();
+}
+
+final class LookAtScreenCommand extends AgonCommand {
+  const LookAtScreenCommand();
+}
+
+final class UseComputerCommand extends AgonCommand {
+  const UseComputerCommand(this.readStep);
+
+  final DesktopStepReading readStep;
 }

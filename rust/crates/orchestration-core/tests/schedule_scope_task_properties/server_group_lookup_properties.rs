@@ -28,14 +28,12 @@ proptest! {
         signed_key in any::<[u8; ENDPOINT_PUBLIC_KEY_LENGTH]>(),
         address_key in any::<[u8; ENDPOINT_PUBLIC_KEY_LENGTH]>(),
         direct_addresses in vec(any::<SocketAddr>(), 0..MOST_ADDRESSES),
-        relay_url in proptest::option::of("[a-z:/.]{0,12}"),
     ) {
         let mut plain = member_for("a", 0);
         plain.membership.endpoint_public_key = signed_key;
         plain.address.endpoint_public_key = address_key;
         let mut listening = plain.clone();
         listening.address.direct_addresses = direct_addresses;
-        listening.address.relay_url = relay_url;
 
         prop_assert_eq!(
             listening.has_signed_address(),
@@ -58,6 +56,21 @@ proptest! {
         member.membership.server_signing_public_key = signing_key;
 
         prop_assert!(member.has_signed_address());
+    }
+
+    #[test]
+    fn test_term_number_property_an_unfounded_group_is_never_ahead(
+        group in any_group(),
+    ) {
+        let unfounded = ServerGroup {
+            term: None,
+            ..group.clone()
+        };
+
+        prop_assert!(unfounded.term_number() <= group.term_number());
+        if let Some(term) = &group.term {
+            prop_assert_eq!(group.term_number(), term.number);
+        }
     }
 
     #[test]

@@ -14,6 +14,7 @@ import 'package:agent_orchestration/bridge/commands/pairing_commands.dart'
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/rules/setup_input_rules.dart';
 import 'package:agent_orchestration/screens/pairing/fingerprint_words.dart';
+import 'package:agent_orchestration/screens/setup/join_words_panel.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -74,11 +75,10 @@ void main() {
           ),
         ),
       );
-      final node.StartedPairing started = await askNode(
+      final node.PairingRequestScreen session = await askNode(
         tester,
         () => _askHost(host, const node.StartPairingCommand()),
       );
-      final node.PairingRequestScreen session = started.screen;
 
       await tapWhenShown(tester, find.text('Client only'));
       await tapAndWait(
@@ -105,6 +105,8 @@ void main() {
         tester.widget<FingerprintWords>(find.byType(FingerprintWords)).words,
         joining?.fingerprintWords,
       );
+      await tapWhenShown(tester, find.text(wordsMatchLabel));
+      await waitUntilGone(tester, find.text(wordsMatchLabel));
       await askNode(
         tester,
         () => _askHost(

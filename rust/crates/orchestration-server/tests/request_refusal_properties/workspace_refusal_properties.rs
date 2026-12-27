@@ -1,5 +1,5 @@
 use axum::http::StatusCode;
-use orchestration_api::accounts::AccountView;
+use orchestration_api::accounts::{AccountView, SealedWorkspaceKey};
 use orchestration_api::catalog::{
     AddWorkspaceDeviceRequest, CreateWorkspaceRequest,
 };
@@ -9,7 +9,7 @@ use proptest::prelude::*;
 
 use crate::claim_fixtures::create_account_with_runner;
 use crate::deletion_fixtures::{create_workspace, workspace_path};
-use crate::fixtures::{create_account, read_workspace};
+use crate::fixtures::{create_account, read_workspace, sealed_key_for};
 use crate::requeue_fixtures::revoke_runner;
 use crate::saved_state::read_state;
 use crate::test_client::{TestServer, block_on};
@@ -34,9 +34,11 @@ proptest! {
                 test.get(&account.owner, ACCOUNTS).await.json();
             let stored = read_workspace(&test, &account).await;
             let request = CreateWorkspaceRequest {
-                workspace_id: stored.id,
                 name,
-                sealed_workspace_key: sealed_key,
+                sealed_workspace_key: SealedWorkspaceKey {
+                    sealed_key,
+                    ..sealed_key_for(stored.id)
+                },
             };
             let response =
                 test.post(&account.owner, WORKSPACES, &request).await;
@@ -63,7 +65,10 @@ proptest! {
             assert_eq!(revoked, StatusCode::OK);
             let request = AddWorkspaceDeviceRequest {
                 device_id: runner.device_id(),
-                sealed_workspace_key: sealed_key,
+                sealed_workspace_key: SealedWorkspaceKey {
+                    sealed_key,
+                    ..sealed_key_for(workspace_id)
+                },
             };
             let path = format!("{}/devices", workspace_path(workspace_id));
             let response = test.post(&account.owner, &path, &request).await;

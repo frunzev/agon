@@ -14,7 +14,7 @@ import 'package:agent_orchestration/presentation/device_data_text.dart';
 import 'package:agent_orchestration/presentation/device_names.dart';
 import 'package:agent_orchestration/presentation/server_group_text.dart';
 import 'package:agent_orchestration/screens/settings/machine_backup_switch.dart';
-import 'package:agent_orchestration/screens/settings/periodic_refresh.dart';
+import 'package:agent_orchestration/widgets/periodic_refresh.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_data.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_main.dart';
 import 'package:agent_orchestration/widgets/lists/responsive_list.dart';

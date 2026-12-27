@@ -24,6 +24,7 @@ const List<String> _refusedPatterns = <String>[
 enum WorkspaceContractAction {
   switchWorkspace,
   createWorkspace,
+  renameWorkspace,
   deleteWorkspace,
   saveProtectedFiles,
   resetProtectedFiles,
@@ -117,6 +118,7 @@ Future<Object?> _performKeyed(
   ContractWorkspaceImplementation implementation,
   WorkspaceContractAction action,
   String key,
+  String name,
   List<String> patterns,
   ApprovalPolicy approvalPolicy,
 ) {
@@ -124,6 +126,11 @@ Future<Object?> _performKeyed(
   return switch (action) {
     WorkspaceContractAction.switchWorkspace =>
       implementation.repository.switchWorkspace(workspaceId),
+    WorkspaceContractAction.renameWorkspace =>
+      implementation.repository.renameWorkspace(
+        workspaceId: workspaceId,
+        name: name,
+      ),
     WorkspaceContractAction.deleteWorkspace =>
       implementation.repository.deleteWorkspace(workspaceId),
     WorkspaceContractAction.saveProtectedFiles =>
@@ -146,12 +153,19 @@ Future<List<WorkspaceOutcome>> performKeyedOnEveryWorkspaceRepository(
   required WorkspaceContractAction action,
   required String key,
 }) {
+  final String name = randomWorkspaceName(random);
   final List<String> patterns = randomContractPatterns(random);
   final ApprovalPolicy approvalPolicy = pickOne(random, ApprovalPolicy.values);
   return runOnEveryWorkspaceRepository(
     world,
-    (ContractWorkspaceImplementation implementation) =>
-        _performKeyed(implementation, action, key, patterns, approvalPolicy),
+    (ContractWorkspaceImplementation implementation) => _performKeyed(
+      implementation,
+      action,
+      key,
+      name,
+      patterns,
+      approvalPolicy,
+    ),
   );
 }
 

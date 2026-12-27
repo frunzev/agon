@@ -1,5 +1,10 @@
+use orchestration_core::identifiers::WorkspaceId;
+use serde_json::Value;
+
+use crate::backup_machines::BackupMachine;
 use crate::checked_links::{AttackerProbe, CheckedConnection, ImpostorProbe};
 use crate::chip_machines::ChipMachine;
+use crate::fleet_machines::PendingJoin;
 use crate::watched_runs::{WatchOutcome, WatchedRun};
 
 #[derive(Debug, Default)]
@@ -12,6 +17,11 @@ pub struct TrustState {
     pub machine_with_chip: Option<String>,
     pub asking_machine: Option<ChipMachine>,
     pub pairing_outcome: Option<Result<(), String>>,
+    pub pending_join: Option<PendingJoin>,
+    pub made_up_workspace: Option<WorkspaceId>,
+    pub account_status: Option<Value>,
+    pub guest: Option<BackupMachine>,
+    pub impostor_name: Option<String>,
 }
 
 impl TrustState {

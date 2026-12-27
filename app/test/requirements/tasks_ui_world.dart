@@ -27,10 +27,11 @@ const Map<String, (TaskStatus, StepStatus?)> scenarioTaskStates =
       'is done': (TaskStatus.done, StepStatus.done),
     };
 
-final class TasksUiWorld {
+final class TasksUiWorld implements PageUiWorld {
   TasksUiWorld({required WidgetTester tester})
     : app = MainAgentUiWorld(tester: tester);
 
+  @override
   final MainAgentUiWorld app;
   final List<Task> tasks = <Task>[];
   final List<Run> runs = <Run>[];
@@ -54,6 +55,10 @@ final class TasksUiWorld {
   }
 
   Future<void> openTasks() => _openPage(const SectionRoute(AppSection.tasks));
+
+  Future<void> openApprovals() {
+    return _openPage(const SectionRoute(AppSection.approvals));
+  }
 
   Future<void> openTask(String title) {
     final Task task = tasks.singleWhere((Task task) => task.title == title);

@@ -15,7 +15,6 @@ import '../support/node_wire_names.dart';
 import '../support/random_account_json.dart';
 import '../support/random_catalog_json.dart';
 import '../support/wire_json_edits.dart';
-import 'support/peer_relay_choices.dart';
 
 const String _passedEnvironmentField = 'passed_environment';
 const Set<String> _nodeRunnerFields = <String>{
@@ -219,7 +218,6 @@ void main() {
         dataDirectory: _sampleDataDirectory,
         identityStore: const HardwareOrFileIdentityStore(),
         runner: fromNode,
-        peerRelay: pickOne(random, peerRelayChoices),
       );
       final JsonObject sentConfiguration = decodeObject(
         jsonDecode(jsonEncode(configuration.toJson())),

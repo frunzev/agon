@@ -22,6 +22,10 @@ abstract interface class NativeWindow implements OnTopSwitch {
   Widget showContent(Widget content);
 
   void bringToFront();
+
+  void showAsPopup();
+
+  void close();
 }
 
 typedef ClosedWindowListener = void Function(NativeWindow closedWindow);

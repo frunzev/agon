@@ -40,6 +40,8 @@ final class FakeRunnerRepository extends ChangeNotifier
 
   final DeviceRepository _deviceRepository;
   final WorkspaceRepository _workspaceRepository;
+  final Map<DeviceId, RunnerLink> linksFoundNow = <DeviceId, RunnerLink>{};
+  int linkCheckCount = 0;
   List<Runner> _runners;
   List<PlaceOffer>? _thisDeviceOffers;
   String? _thisRunnerProblem;
@@ -71,6 +73,12 @@ final class FakeRunnerRepository extends ChangeNotifier
   @override
   Future<Runner> resumeRunner(DeviceId deviceId) async {
     return _storeRunner(findRunner(deviceId).asAcceptingNewRuns());
+  }
+
+  @override
+  Future<RunnerLink> checkLink(DeviceId deviceId) async {
+    linkCheckCount += 1;
+    return linksFoundNow[deviceId] ?? findRunner(deviceId).link;
   }
 
   @override

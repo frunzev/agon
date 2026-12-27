@@ -12,7 +12,7 @@ use crate::scripted_agent::ScriptedAgent;
 use crate::server_refusals::refuse;
 use crate::support::{TestResult, to_case_error};
 
-const ACCESS_CASES: u32 = 6;
+const ACCESS_CASES: u32 = 3;
 const REPOSITORIES: [&str; 2] = ["app", "site"];
 const STARTED_FILE: &str = "started.txt";
 

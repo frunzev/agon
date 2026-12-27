@@ -1,4 +1,6 @@
-use orchestration_api::accounts::{AccountView, SealedWorkspaceKey};
+use orchestration_api::accounts::{
+    AccountView, DeviceRegistration, SealedWorkspaceKey,
+};
 use orchestration_core::approval::ApprovalPolicy;
 use orchestration_core::identifiers::WorkspaceId;
 use orchestration_core::protected_files::ProtectedFiles;
@@ -8,6 +10,7 @@ use orchestration_node::device_files::{
 };
 use orchestration_security::pairing::PairingPublicKeys;
 use proptest::collection::vec;
+use proptest::option;
 use proptest::prelude::*;
 use serde_json::{Value, json};
 use uuid::Uuid;
@@ -20,6 +23,7 @@ const HOSTILE_TEXT_PATTERN: &str =
 const LONGEST_UNRELATED_CONTENT: usize = 64;
 const LONGEST_BYTES: usize = 48;
 const MOST_WORKSPACES: usize = 3;
+const MOST_WORDS: usize = 5;
 const LONGEST_LONG_TEXT: usize = 4096;
 
 pub fn hostile_text_strategy() -> BoxedStrategy<String> {
@@ -37,16 +41,41 @@ fn bytes_strategy() -> impl Strategy<Value = Vec<u8>> {
     vec(any::<u8>(), 0..LONGEST_BYTES)
 }
 
+fn registration_strategy() -> impl Strategy<Value = DeviceRegistration> {
+    (reader_shape(), 1_u8..=u8::MAX, hostile_text_strategy()).prop_filter_map(
+        "the device is built",
+        |(shape, seed, name)| {
+            let device = build_device(shape, seed).ok()?;
+            Some(DeviceRegistration {
+                name,
+                role: device.role,
+                kind: device.kind,
+                key_kind: device.key_kind,
+                signing_public_key: device.signing_public_key,
+                sealing_public_key: device.sealing_public_key,
+                machine_fingerprint: device.machine_fingerprint,
+                peer_address: device.peer_address,
+            })
+        },
+    )
+}
+
 pub fn pending_join_strategy() -> impl Strategy<Value = PendingJoin> {
     (
         any::<u128>(),
         hostile_text_strategy(),
         bytes_strategy(),
         (bytes_strategy(), bytes_strategy()),
-        bytes_strategy(),
+        (
+            bytes_strategy(),
+            vec(hostile_text_strategy(), 0..MOST_WORDS),
+            option::of(registration_strategy()),
+        ),
     )
         .prop_map(
-            |(number, display_code, nonce, (signing, sealing), commitment)| {
+            |(number, display_code, nonce, (signing, sealing), agreed)| {
+                let (approver_commitment, confirmed_words, asked_device) =
+                    agreed;
                 PendingJoin {
                     join_id: Uuid::from_u128(number),
                     display_code,
@@ -55,7 +84,9 @@ pub fn pending_join_strategy() -> impl Strategy<Value = PendingJoin> {
                         signing_public_key: signing,
                         sealing_public_key: sealing,
                     },
-                    approver_commitment: commitment,
+                    approver_commitment,
+                    confirmed_words,
+                    asked_device,
                 }
             },
         )
@@ -86,12 +117,24 @@ fn workspace_strategy() -> impl Strategy<Value = Workspace> {
 }
 
 fn sealed_key_strategy() -> impl Strategy<Value = SealedWorkspaceKey> {
-    (any::<u128>(), bytes_strategy()).prop_map(|(number, sealed_key)| {
-        SealedWorkspaceKey {
-            workspace_id: WorkspaceId(Uuid::from_u128(number)),
-            sealed_key,
-        }
-    })
+    (
+        any::<u128>(),
+        bytes_strategy(),
+        bytes_strategy(),
+        bytes_strategy(),
+        bytes_strategy(),
+    )
+        .prop_map(
+            |(number, sealed_key, sender, signature, membership_proof)| {
+                SealedWorkspaceKey {
+                    workspace_id: WorkspaceId(Uuid::from_u128(number)),
+                    sealed_key,
+                    sender_signing_public_key: sender,
+                    signature,
+                    membership_proof,
+                }
+            },
+        )
 }
 
 pub fn account_strategy() -> impl Strategy<Value = AccountView> {

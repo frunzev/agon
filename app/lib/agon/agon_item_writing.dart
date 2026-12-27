@@ -109,6 +109,29 @@ Future<String> createProject(
   return created.id.value;
 }
 
+ApprovalPolicy? _decodeProjectPolicy(Object? json) {
+  if (json == null) {
+    return null;
+  }
+  return ApprovalPolicy.decode(json);
+}
+
+Future<String> updateProject(
+  AppDependencies dependencies,
+  JsonObject arguments,
+) async {
+  final Project updated = await dependencies.projectRepository.updateProject(
+    _readProjectId(arguments),
+    name: readField(arguments, 'name', decodeText),
+    approvalPolicy: readField(
+      arguments,
+      'approval_policy',
+      _decodeProjectPolicy,
+    ),
+  );
+  return updated.id.value;
+}
+
 Future<String> addRepository(
   AppDependencies dependencies,
   JsonObject arguments,

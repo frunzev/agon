@@ -35,6 +35,7 @@ String _randomLongText(Random random) {
 RevokeDeviceDialog _randomDialog(Random random) {
   return RevokeDeviceDialog(
     device: randomDeviceRecord(random, approvedBy: null),
+    role: _randomLongText(random),
     workspaceNames: _randomLongText(random),
     lastSeen: _randomLongText(random),
     pairing: _randomLongText(random),
@@ -78,7 +79,7 @@ void main() {
         'Revoke ${dialog.device.name}?',
         _warning,
         ..._factTerms,
-        dialog.device.role.label,
+        dialog.role,
         dialog.workspaceNames,
         dialog.lastSeen,
         dialog.pairing,
@@ -152,6 +153,7 @@ void main() {
 
     for (int i = 0; i < propertyIterations; i += 1) {
       final Device device = randomDeviceRecord(random, approvedBy: null);
+      final String role = randomHostileText(random);
       final String workspaceNames = randomHostileText(random);
       final String lastSeen = randomHostileText(random);
       final String pairing = randomHostileText(random);
@@ -159,6 +161,7 @@ void main() {
 
       final RevokeDeviceDialog dialog = RevokeDeviceDialog(
         device: device,
+        role: role,
         workspaceNames: workspaceNames,
         lastSeen: lastSeen,
         pairing: pairing,
@@ -166,6 +169,7 @@ void main() {
       );
 
       expect(identical(dialog.device, device), isTrue);
+      expect(dialog.role, role);
       expect(dialog.workspaceNames, workspaceNames);
       expect(dialog.lastSeen, lastSeen);
       expect(dialog.pairing, pairing);

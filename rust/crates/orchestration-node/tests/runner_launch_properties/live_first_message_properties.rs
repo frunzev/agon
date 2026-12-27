@@ -1,10 +1,10 @@
 use std::time::Duration;
 
 use orchestration_core::identifiers::RunId;
+use orchestration_node::link_point::LinkPoint;
 use orchestration_node::live_link_messages::{
     ClientMessage, RunnerMessage, decode_link_message,
 };
-use orchestration_p2p::peer_endpoint::PeerEndpoint;
 use orchestration_p2p::peer_link::PeerLink;
 use proptest::prelude::*;
 use uuid::Uuid;
@@ -13,6 +13,7 @@ use crate::runner_host_properties::live_link_steps::{
     LinkSide, ask, collect_frames_until_end, link_side, open_link,
     receive_message, receive_message_from, send_client_message,
 };
+use crate::runner_launch_properties::launch_desk::unknown_run_refusal;
 use crate::support::test_device::{describe, fail};
 
 const FIRST_MESSAGE_CASES: u32 = 2;
@@ -26,15 +27,6 @@ const SILENT_REASON: &str =
 fn unclaimed_watch(number: u128) -> ClientMessage {
     ClientMessage::Watch {
         run_id: RunId(Uuid::from_u128(number)),
-    }
-}
-
-fn unclaimed_refusal(number: u128) -> RunnerMessage {
-    RunnerMessage::Refused {
-        reason: format!(
-            "claimed run {} was not found",
-            Uuid::from_u128(number)
-        ),
     }
 }
 
@@ -76,9 +68,9 @@ async fn open_silent_links(
 
 async fn close_before_asking(
     side: &LinkSide,
-    endpoint: &PeerEndpoint,
+    caller: &LinkPoint,
 ) -> Result<RunnerMessage, String> {
-    let link = open_link(endpoint, side.host).await?;
+    let link = open_link(caller, side.host).await?;
     let PeerLink {
         sender,
         mut receiver,
@@ -135,7 +127,7 @@ proptest! {
             .block_on(ask_after_pause(side, pause, number))
             .map_err(fail)?;
 
-        prop_assert_eq!(reply, unclaimed_refusal(number));
+        prop_assert_eq!(reply, unknown_run_refusal(number));
     }
 
     #[test]
@@ -154,7 +146,7 @@ proptest! {
     }
 
     #[test]
-    fn test_read_first_message_property_a_stranger_closing_hears_the_same(
+    fn test_read_first_message_property_another_runner_closing_hears_the_same(
         attempt_count in 1_usize..3,
     ) {
         let side = link_side().map_err(fail)?;
@@ -162,7 +154,7 @@ proptest! {
         for _ in 0..attempt_count {
             let reply = side
                 .runtime
-                .block_on(close_before_asking(side, &side.stranger))
+                .block_on(close_before_asking(side, &side.other_runner))
                 .map_err(fail)?;
             prop_assert_eq!(reply, refusal(CLOSED_EARLY_REASON));
         }
@@ -182,6 +174,6 @@ proptest! {
             ask(&side.client, side.host, &unclaimed_watch(number)).await
         });
 
-        prop_assert_eq!(reply.map_err(fail)?, unclaimed_refusal(number));
+        prop_assert_eq!(reply.map_err(fail)?, unknown_run_refusal(number));
     }
 }

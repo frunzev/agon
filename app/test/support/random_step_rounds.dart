@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 
+import 'gallery/gallery_runs.dart';
 import 'random_branching_workflows.dart';
 import 'random_inputs.dart';
 
@@ -28,6 +29,14 @@ List<EarlierRound> randomEarlierRounds(Random random, int count) {
   return <EarlierRound>[
     for (int i = 0; i < count; i += 1) randomEarlierRound(random),
   ];
+}
+
+Run buildRunWithSteps(List<RunStep> steps) {
+  return galleryRunningRun.withProgress(
+    nextStatus: RunStatus.running,
+    nextSteps: steps,
+    nextFinishedAt: null,
+  );
 }
 
 RunStep buildAgentRunStep({

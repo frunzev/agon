@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+
 use chrono::{DateTime, Utc};
 use orchestration_api::accounts::{DeviceRegistration, JoiningDevice};
 use orchestration_core::device::{
@@ -24,8 +26,10 @@ fn device_of_kind(name: String, kind: DeviceKind) -> Device {
         signing_public_key: vec![1, 2, 3],
         sealing_public_key: vec![4, 5, 6],
         workspaces: Vec::new(),
+        workspace_proofs: BTreeMap::new(),
         paired_at: DateTime::<Utc>::UNIX_EPOCH,
         approved_by: None,
+        grant: None,
         last_seen: DateTime::<Utc>::UNIX_EPOCH,
         revoked: false,
         peer_address: None,
@@ -42,6 +46,7 @@ fn registration_of_kind(name: String, kind: DeviceKind) -> DeviceRegistration {
         signing_public_key: vec![1, 2, 3],
         sealing_public_key: vec![4, 5, 6],
         machine_fingerprint: None,
+        peer_address: None,
     }
 }
 

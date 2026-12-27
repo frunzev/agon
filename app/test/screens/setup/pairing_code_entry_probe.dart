@@ -21,7 +21,7 @@ const String pairingCodeLabel = 'Pairing code';
 const String _crockfordSymbols = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 const List<String> _codeSeparators = <String>['', '', '-', ' ', ' '];
 const List<String> _foreignSymbols = <String>['U', 'u', '#', '!', '_', '😀'];
-const int _codeLength = 6;
+const int _codeLength = 10;
 const int _largestNameNumber = 1000;
 const List<String> _deviceKinds = <String>['Mac', 'PC', 'computer', 'phone'];
 
@@ -44,6 +44,7 @@ final class ScriptedPairingRepository extends ChangeNotifier
     implements PairingRepository {
   final List<String> joinedCodes = <String>[];
   final List<String?> joinedServerAddresses = <String?>[];
+  final List<JoinWordsAnswer> wordsAnswers = <JoinWordsAnswer>[];
   final PlannedRefusal joinRefusal = PlannedRefusal();
   Completer<void>? pendingJoin;
   WaitingJoin? waitingJoin;
@@ -87,6 +88,12 @@ final class ScriptedPairingRepository extends ChangeNotifier
 
   @override
   WaitingJoin? findWaitingJoin() => waitingJoin;
+
+  @override
+  void answerJoinWords(JoinWordsAnswer answer) {
+    wordsAnswers.add(answer);
+    showWaitingJoin(waitingJoin?.answered(answer));
+  }
 }
 
 final class PairingCodeEntryProbe {

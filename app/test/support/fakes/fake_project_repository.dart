@@ -1,3 +1,4 @@
+import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/data/repository/app_server_refusal.dart';
@@ -114,6 +115,25 @@ final class FakeProjectRepository extends ChangeNotifier
     _projects = appendRecord(_projects, project);
     notifyListeners();
     return project;
+  }
+
+  @override
+  Future<Project> updateProject(
+    ProjectId projectId, {
+    required String name,
+    required ApprovalPolicy? approvalPolicy,
+  }) async {
+    final Project stored = findProject(projectId);
+
+    return _storeProject(
+      Project(
+        id: stored.id,
+        workspaceId: stored.workspaceId,
+        name: requireValidTrimmedName(name),
+        repositories: stored.repositories,
+        approvalPolicy: approvalPolicy,
+      ),
+    );
   }
 
   @override

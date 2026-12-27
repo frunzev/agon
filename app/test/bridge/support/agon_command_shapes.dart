@@ -14,7 +14,7 @@ import 'random_typed_values.dart';
 const List<CommandShape> agonCommandShapes = <CommandShape>[
   CommandShape(
     commandName: 'find_agon_chat',
-    argumentFields: <String>{'workspace_id'},
+    argumentFields: <String>{},
     buildCommand: _buildFindAgonChat,
     buildReplyJson: _randomFoundChatJson,
     encodeReply: _encodeFoundChat,
@@ -29,7 +29,7 @@ const List<CommandShape> agonCommandShapes = <CommandShape>[
 ];
 
 NodeCommand<Object?> _buildFindAgonChat(Random random) {
-  return FindAgonChatCommand(workspaceId: randomWorkspaceId(random));
+  return const FindAgonChatCommand();
 }
 
 NodeCommand<Object?> _buildStartAgonChat(Random random) {
@@ -46,6 +46,7 @@ Object? _randomFoundChatJson(Random random) {
     return null;
   }
   return <String, Object?>{
+    'workspace_id': randomUuidText(random),
     'run_id': randomUuidText(random),
     'first_message': randomText(random),
     'choice': randomAgentChoiceJson(random),

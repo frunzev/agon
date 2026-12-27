@@ -5,22 +5,23 @@ use orchestration_core::approval::{
     ApprovalDecision, ApprovalRequest, SignedDecision,
 };
 use orchestration_core::device::Device;
-use orchestration_core::identifiers::ApprovalId;
+use orchestration_core::identifiers::{ApprovalId, WorkspaceId};
 use orchestration_security::decisions::verify_decision;
 
+use super::file_readers::is_trusted_client;
+use super::node_runner_server::NodeRunnerServer;
 use super::transient_retry::retry_transient;
-use crate::device_roles::can_decide_approvals;
-use crate::node::Node;
 use crate::node_error::NodeError;
 use crate::server_client::SignedServerClient;
 
 const DECISION_CHECK_INTERVAL: Duration = Duration::from_secs(1);
 
 pub(super) async fn wait_for_decision(
-    node: &Node,
+    server: &NodeRunnerServer,
     request: &CreateApprovalRequest,
 ) -> Result<ApprovalDecision, NodeError> {
-    let session = node.open_session()?;
+    let session = server.node().open_session()?;
+    let workspace_id = find_asking_workspace(server, request)?;
     let client = session.client();
     let created = retry_transient(|| client.create_approval(request)).await?;
 
@@ -39,10 +40,25 @@ pub(super) async fn wait_for_decision(
                 "the approval no longer matches the request".to_owned(),
             ));
         }
-        let devices = retry_transient(|| client.list_devices()).await?;
-        verify_trusted_decision(&approval, signed_decision, &devices)?;
+        let devices = retry_transient(|| session.list_devices()).await?;
+        verify_trusted_decision(
+            &approval,
+            signed_decision,
+            &devices,
+            workspace_id,
+        )?;
         return Ok(signed_decision.decision);
     }
+}
+
+fn find_asking_workspace(
+    server: &NodeRunnerServer,
+    request: &CreateApprovalRequest,
+) -> Result<WorkspaceId, NodeError> {
+    let run_id = request.run_id.ok_or_else(|| {
+        NodeError::UntrustedDecision("no run asks for it".to_owned())
+    })?;
+    server.find_claimed_workspace(run_id)
 }
 
 async fn read_approval(
@@ -63,11 +79,11 @@ fn verify_trusted_decision(
     approval: &ApprovalRequest,
     signed_decision: &SignedDecision,
     devices: &[Device],
+    workspace_id: WorkspaceId,
 ) -> Result<(), NodeError> {
     let decider = devices.iter().find(|device| {
         device.id == signed_decision.decided_by
-            && !device.revoked
-            && can_decide_approvals(device.role)
+            && is_trusted_client(device, workspace_id)
     });
     let Some(decider) = decider else {
         return Err(NodeError::UntrustedDecision(

@@ -1,7 +1,9 @@
 use orchestration_core::identifiers::DeviceId;
 use orchestration_core::server_group::ServerTerm;
 use orchestration_security::audit::verify_chain_suffix;
+use orchestration_security::trust_record::TrustRecord;
 
+use crate::copy_trust::learn_from_copy;
 use crate::error::ServerError;
 use crate::server_group_trust::check_group;
 use crate::stored_state::StoredState;
@@ -18,15 +20,17 @@ pub fn verify_replica(
     current: &StoredState,
     offered: &StoredState,
     source_server_id: &DeviceId,
-) -> Result<(), ServerError> {
+    trust: &TrustRecord,
+) -> Result<TrustRecord, ServerError> {
     let offered_term = check_group(offered)?;
     if &offered_term.server_id != source_server_id {
         return Err(refuse("the copy does not come from its term's server"));
     }
-    keeps_audit_signers(current, offered)?;
-
+    let learned = learn_from_copy(current, offered, trust)?;
     let comparison =
         compare_terms(offered_term, current.server_group.term.as_ref());
+    keeps_audit_signers(current, offered, comparison)?;
+
     let signers = &offered.server_group.audit_signers;
     let verified_length = match comparison {
         TermComparison::Lower => {
@@ -45,7 +49,7 @@ pub fn verify_replica(
     };
     verify_chain_suffix(&offered.audit_log, verified_length, signers)
         .map_err(|problem| refuse(&problem.to_string()))?;
-    Ok(())
+    Ok(learned)
 }
 
 fn compare_terms(
@@ -67,16 +71,21 @@ fn compare_terms(
 fn keeps_audit_signers(
     current: &StoredState,
     offered: &StoredState,
+    comparison: TermComparison,
 ) -> Result<(), ServerError> {
     let offered_signers = &offered.server_group.audit_signers;
     for (server_id, key) in &current.server_group.audit_signers {
-        if offered_signers.get(server_id) != Some(key) {
+        let is_kept = match offered_signers.get(server_id) {
+            Some(offered_key) => offered_key == key,
+            None => comparison != TermComparison::Same,
+        };
+        if !is_kept {
             return Err(refuse("the copy drops an audit signer"));
         }
     }
     Ok(())
 }
 
-fn refuse(reason: &str) -> ServerError {
+pub fn refuse(reason: &str) -> ServerError {
     ServerError::Conflict(format!("the copy was refused: {reason}"))
 }

@@ -1,10 +1,14 @@
 import 'package:agent_orchestration/data/models/agent_login.dart';
+import 'package:agent_orchestration/data/models/agent_subscription.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/screens/runners/login_terminal_panel.dart';
 import 'package:agent_orchestration/screens/settings.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
 import 'package:agent_orchestration/widgets/lists/list_group.dart';
+import 'package:agent_orchestration/widgets/lists/list_row_main.dart';
+import 'package:agent_orchestration/widgets/lists/responsive_list.dart';
+import 'package:agent_orchestration/widgets/lists/list_row_data.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -55,7 +59,7 @@ Future<void> _logInOnRunner(
   world.replaceDependencies(
     reportLoginState(
       dependencies: world.dependencies,
-      agent: findOfferNamed(agentName).agent,
+      subscription: findSubscriptionNamed(agentName),
       state: AgentLoginState.loggedIn,
     ),
   );
@@ -69,18 +73,37 @@ Future<void> _openAgentSettings(
   await world.openApp(const SectionRoute(AppSection.settings));
 }
 
-Finder _findInGroup(String groupLabel, String text) {
+Finder _findAgentGroup(String groupLabel) {
+  return find.byWidgetPredicate(
+    (Widget widget) => widget is ListGroup && widget.label == groupLabel,
+  );
+}
+
+List<String> listAgentTitles(WidgetTester tester, String groupLabel) {
+  final Finder group = _findAgentGroup(groupLabel);
+  if (group.evaluate().isEmpty) {
+    return const <String>[];
+  }
+  final ResponsiveList list =
+      tester.widget<ListGroup>(group).list as ResponsiveList;
+  return <String>[
+    for (final ListRowData row in list.rows) (row.main as ListRowMain).title,
+  ];
+}
+
+Finder findInAgentGroup(String groupLabel, String text) {
   return find.descendant(
-    of: find.byWidgetPredicate(
-      (Widget widget) => widget is ListGroup && widget.label == groupLabel,
-    ),
+    of: _findAgentGroup(groupLabel),
     matching: find.text(text),
   );
 }
 
 void _expectAddedOn(String agentName, String computerName) {
-  expect(_findInGroup(addedAgentsLabel, agentName), findsOneWidget);
-  expect(_findInGroup(addedAgentsLabel, 'On $computerName'), findsOneWidget);
+  expect(findInAgentGroup(addedAgentsLabel, agentName), findsOneWidget);
+  expect(
+    findInAgentGroup(addedAgentsLabel, 'On $computerName'),
+    findsOneWidget,
+  );
 }
 
 Future<void> _checkAddedOn(
@@ -98,8 +121,8 @@ Future<void> _checkNotAdded(
   DataTable table,
 ) async {
   final String agentName = captures.texts.single;
-  expect(_findInGroup(notAddedAgentsLabel, agentName), findsOneWidget);
-  expect(_findInGroup(addedAgentsLabel, agentName), findsNothing);
+  expect(findInAgentGroup(notAddedAgentsLabel, agentName), findsOneWidget);
+  expect(findInAgentGroup(addedAgentsLabel, agentName), findsNothing);
 }
 
 Future<void> _addAgentHere(
@@ -107,7 +130,16 @@ Future<void> _addAgentHere(
   StepCaptures captures,
   DataTable table,
 ) async {
-  final AgentKind agent = findOfferNamed(captures.texts.single).agent;
+  final AgentSubscription added = findSubscriptionNamed(captures.texts.single);
+  final ScriptedAgentLoginRepository logins = await openSettingsWithoutLogins(
+    world,
+  );
+  await addThroughSettings(world, logins, added);
+}
+
+Future<ScriptedAgentLoginRepository> openSettingsWithoutLogins(
+  MainAgentUiWorld world,
+) async {
   final DeviceId thisDeviceId = world.dependencies.deviceRepository
       .currentDevice()
       .id;
@@ -131,13 +163,45 @@ Future<void> _addAgentHere(
   );
 
   await world.openApp(const SectionRoute(AppSection.settings));
-  final Finder addButtons = _findInGroup(notAddedAgentsLabel, addAgentLabel);
-  await tapVisible(world.tester, addButtons.at(agent.index));
+  return logins;
+}
+
+Future<void> openAddAgentDialog(
+  MainAgentUiWorld world,
+  AgentSubscription added,
+) async {
+  final String rowTitle = added.isFirst
+      ? added.label
+      : describeAnotherAgent(added.agent);
+  final int rowIndex = listAgentTitles(
+    world.tester,
+    notAddedAgentsLabel,
+  ).indexOf(rowTitle);
+  final Finder addButtons = findInAgentGroup(
+    notAddedAgentsLabel,
+    addAgentLabel,
+  );
+  await tapVisible(world.tester, addButtons.at(rowIndex));
   await pumpFrames(world.tester);
-  expect(find.text(describeAddAgentTitle(agent)), findsOneWidget);
+  expect(find.text(describeAddAgentTitle(added)), findsOneWidget);
+}
+
+Future<void> startToAddThroughSettings(
+  MainAgentUiWorld world,
+  AgentSubscription added,
+) async {
+  await openAddAgentDialog(world, added);
   await tapVisible(world.tester, find.text(logInAndAddLabel));
   await pumpFrames(world.tester);
   expect(find.byType(LoginTerminalPanel), findsOneWidget);
+}
+
+Future<void> addThroughSettings(
+  MainAgentUiWorld world,
+  ScriptedAgentLoginRepository logins,
+  AgentSubscription added,
+) async {
+  await startToAddThroughSettings(world, added);
 
   await logins.finishLogin();
   await pumpFrames(world.tester);

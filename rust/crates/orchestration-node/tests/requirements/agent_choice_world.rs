@@ -15,6 +15,7 @@ pub struct AgentChoiceWorld {
     pub doer: Option<Value>,
     pub refusal: Option<String>,
     pub expected_state: Option<&'static str>,
+    pub last_listed: Option<u64>,
 }
 
 impl AgentChoiceWorld {
@@ -55,6 +56,11 @@ impl AgentChoiceWorld {
     }
 
     pub fn start_planned_task(&mut self) -> Result<(), String> {
+        self.fleet()?.pair_runner(OWN_RUNNER_NAME)?;
+        self.start_task_on_paired_runner()
+    }
+
+    pub fn start_task_on_paired_runner(&mut self) -> Result<(), String> {
         let doer = self.planned_doer()?;
         let fleet = self.fleet()?;
         fleet.run(&json!({
@@ -62,7 +68,6 @@ impl AgentChoiceWorld {
             "workspace_id": fleet.workspace_id,
             "patterns": [],
         }))?;
-        fleet.pair_runner(OWN_RUNNER_NAME)?;
         let task_id = self.create_task(&doer)?;
         start_created_task(self.fleet()?, &task_id)?;
         Ok(())

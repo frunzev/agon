@@ -1,10 +1,10 @@
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
-use orchestration_core::repository_files::FilePreview;
-use orchestration_hub::file_previews::describe_file_preview;
-use orchestration_hub::image_dimensions::{
+use orchestration_core::image_dimensions::{
     ImageDimensions, read_image_dimensions,
 };
+use orchestration_core::repository_files::FilePreview;
+use orchestration_hub::file_previews::describe_file_preview;
 use proptest::collection::vec;
 use proptest::prelude::*;
 
@@ -144,8 +144,8 @@ proptest! {
 
     #[test]
     fn test_describe_file_preview_property_sends_images_as_base64(
-        width in 1..u32::MAX,
-        height in 1..u32::MAX,
+        width in 1_u32..7_000,
+        height in 1_u32..7_000,
         tail in vec(any::<u8>(), 0..64),
     ) {
         let mut content = build_png_header(width, height);

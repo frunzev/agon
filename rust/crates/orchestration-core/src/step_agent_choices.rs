@@ -15,7 +15,9 @@ pub(crate) fn validate_step_agent_choices(
 fn validate_step_agent_choice(
     step: &WorkflowAgent,
 ) -> Result<(), WorkflowProblem> {
-    let has_options = step.model.is_some() || step.effort.is_some();
+    let has_options = step.model.is_some()
+        || step.effort.is_some()
+        || step.subscription.is_some();
     if !has_options {
         return Ok(());
     }

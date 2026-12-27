@@ -66,11 +66,7 @@ Future<PairedSigner> startPairedSigner(
     stack: stack,
     session: session,
   );
-  await waitUntilNodeAgrees(
-    tester,
-    description: 'the signing device join approved',
-    check: signer.isApproved,
-  );
+  await finishApprovedJoin(tester, device: signer);
 
   final DeviceId deviceId = await askNode(
     tester,

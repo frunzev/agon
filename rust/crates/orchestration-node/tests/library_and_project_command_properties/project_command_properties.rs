@@ -4,16 +4,15 @@ use serde_json::{Value, json};
 
 use crate::library_and_project_command_properties::library_desk::valid_name_strategy;
 use crate::library_and_project_command_properties::project_desk::{
-    PROJECT_CASES, add_repository, create_project, find_project_view,
-    list_projects, list_repositories, remove_repository, repository_strategy,
-    spelling_strategy,
+    INVALID_PROJECT_NAMES, PROJECT_CASES, add_repository, create_project,
+    find_project_view, list_projects, list_repositories, remove_repository,
+    repository_strategy, spelling_strategy,
 };
 use crate::support::prepared_workspace_checks::check_on_prepared_workspace;
 use crate::support::test_device::fail;
 
 const MOST_REPOSITORIES: usize = 3;
 const DEFAULT_BRANCH: &str = "main";
-const INVALID_PROJECT_NAMES: [&str; 4] = ["", "Billing", "my app", "app_2"];
 
 fn canonical_addresses(repositories: &Value) -> Vec<Value> {
     let listed = repositories.as_array().cloned().unwrap_or_default();

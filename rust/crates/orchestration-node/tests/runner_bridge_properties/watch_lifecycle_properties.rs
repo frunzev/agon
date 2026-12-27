@@ -160,6 +160,23 @@ proptest! {
     }
 
     #[test]
+    fn test_keep_devices_known_property_a_revoked_runner_loses_the_watch(
+        _seed in any::<u8>(),
+    ) {
+        let desk = open_scripted_desk(Opening::Accept).map_err(fail)?;
+        let linked = desk.watch().map_err(fail)?;
+
+        desk.revoke_runner().map_err(fail)?;
+        let lost = desk.wait_until_lost();
+        let watched_again = desk.watch().map_err(fail)?;
+
+        prop_assert!(is_linked_view(&linked), "{}", linked);
+        prop_assert!(lost.is_ok(), "{:?}", lost);
+        prop_assert!(!is_linked_view(&watched_again), "{}", watched_again);
+        prop_assert_eq!(desk.runner.count_watches(), 1);
+    }
+
+    #[test]
     fn test_record_unreachable_property_keeps_undelivered_events(
         event_count in 1..MOST_EVENTS,
     ) {

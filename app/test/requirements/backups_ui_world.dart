@@ -2,6 +2,7 @@ import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/models/app_server_group.dart';
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
+import 'package:agent_orchestration/data/models/old_copy.dart';
 import 'package:agent_orchestration/screens/settings.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_main.dart';
 import 'package:agent_orchestration/widgets/mixed_text.dart';
@@ -10,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fixed_clock.dart';
 import '../screens/settings/support/settings_screen_harness.dart';
+import '../startup/support/pending_app_starts.dart';
 import '../support/app_harness.dart';
 import '../support/fakes.dart';
 import '../support/gallery/gallery_identifiers.dart';
@@ -41,6 +43,8 @@ final class BackupsUiWorld {
   BackupsUiWorld({required this.tester});
 
   final WidgetTester tester;
+  final PendingAppStarts appStarts = PendingAppStarts();
+  OldCopy? oldCopy;
   final Map<String, DeviceRole> _machines = <String, DeviceRole>{};
   final Map<String, int> _changesBehind = <String, int>{};
   late FakeWorkspaceRepository _workspaces;

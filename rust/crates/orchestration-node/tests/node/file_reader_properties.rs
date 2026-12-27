@@ -10,8 +10,8 @@ use proptest::prelude::*;
 
 use crate::support::entity_strategies::sample_time;
 use crate::support::file_reader_samples::{
-    ADDRESS, READER_KEY, ReaderShape, build_device, project, reader_shape,
-    reference,
+    ADDRESS, READER_KEY, RUNNER_SEED, RUNNER_SHAPE, ReaderShape, build_device,
+    project, reader_shape, reference,
 };
 use crate::support::test_device::fail;
 
@@ -39,6 +39,25 @@ fn build_runner(device_id: &DeviceId, online: bool, cached: bool) -> Runner {
     }
 }
 
+fn judge_reader(
+    shape: ReaderShape,
+    seed: u8,
+    reader_key: &[u8; 32],
+    address: &str,
+) -> Result<Result<(), NodeError>, TestCaseError> {
+    let device = build_device(shape, seed).map_err(fail)?;
+    let runner = build_device(RUNNER_SHAPE, RUNNER_SEED).map_err(fail)?;
+    let runner_id = runner.id.clone();
+
+    Ok(check_file_reader(
+        &[device, runner],
+        &runner_id,
+        &[project()],
+        reader_key,
+        &reference(address),
+    ))
+}
+
 fn shift(moment: DateTime<Utc>, minutes: i64) -> DateTime<Utc> {
     moment - Duration::minutes(minutes)
 }
@@ -49,14 +68,7 @@ proptest! {
         shape in reader_shape(),
         seed in 1_u8..200,
     ) {
-        let device = build_device(shape, seed).map_err(fail)?;
-
-        let verdict = check_file_reader(
-            &[device],
-            &[project()],
-            &READER_KEY,
-            &reference(ADDRESS),
-        );
+        let verdict = judge_reader(shape, seed, &READER_KEY, ADDRESS)?;
 
         let is_client = shape.role != DeviceRole::Runner;
         let is_trusted = is_client
@@ -74,14 +86,7 @@ proptest! {
         shape in reader_shape(),
         seed in 1_u8..200,
     ) {
-        let device = build_device(shape, seed).map_err(fail)?;
-
-        let verdict = check_file_reader(
-            &[device],
-            &[project()],
-            &STRANGER_KEY,
-            &reference(ADDRESS),
-        );
+        let verdict = judge_reader(shape, seed, &STRANGER_KEY, ADDRESS)?;
 
         prop_assert!(matches!(verdict, Err(NodeError::UntrustedFileReader)));
     }
@@ -98,14 +103,8 @@ proptest! {
             in_workspace: true,
             signs_address: true,
         };
-        let device = build_device(shape, seed).map_err(fail)?;
 
-        let verdict = check_file_reader(
-            &[device],
-            &[project()],
-            &READER_KEY,
-            &reference(&address),
-        );
+        let verdict = judge_reader(shape, seed, &READER_KEY, &address)?;
 
         prop_assert!(matches!(
             verdict,
@@ -133,8 +132,9 @@ proptest! {
         ];
         let address = format!("local:{}:{folder}", owner.id.0);
 
-        let holders =
-            find_repository_holders(&runners, &[owner.clone(), other], &address);
+        let devices = [owner.clone(), other];
+
+        let holders = find_repository_holders(&runners, &devices, &address);
 
         prop_assert_eq!(holders.len(), 1);
         prop_assert_eq!(&holders[0].device_id, &owner.id);

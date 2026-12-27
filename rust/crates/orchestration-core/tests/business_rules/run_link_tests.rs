@@ -9,7 +9,6 @@ use crate::run_fixtures::run_with_steps;
 fn any_link() -> impl Strategy<Value = RunnerLink> {
     prop_oneof![
         Just(RunnerLink::Direct),
-        Just(RunnerLink::Relay),
         Just(RunnerLink::LocalNetwork),
         Just(RunnerLink::Unreachable),
     ]

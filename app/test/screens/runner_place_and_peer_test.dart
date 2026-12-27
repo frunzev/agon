@@ -30,7 +30,7 @@ void main() {
     final Random random = seededRandom(10111);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final String? problem = random.nextBool()
-          ? 'the relay refused ${random.nextInt(1000)}'
+          ? 'the network refused ${random.nextInt(1000)}'
           : null;
       await tester.pumpWidget(const SizedBox.shrink());
       await pumpApp(

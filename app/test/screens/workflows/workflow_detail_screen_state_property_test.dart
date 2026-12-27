@@ -30,6 +30,7 @@ Future<DetailPage> _openStartablePage(
     random: random,
     workflow: randomSignableWorkflow(random),
     change: null,
+    projects: oneDetailProject,
     taskHold: taskHold,
     taskRefusal: taskRefusal,
   );

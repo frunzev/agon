@@ -1,75 +1,33 @@
-use std::fs;
-use std::path::PathBuf;
-
-use orchestration_node::node_runtime::NodeRuntime;
 use proptest::prelude::*;
-use serde_json::{Value, json};
-use tempfile::TempDir;
 
-use crate::hosting_problem_kind_properties::kind_reading::{
-    SERVER_FAILED_KIND, read_kind,
-};
 use crate::hosting_properties::backup_group::{
     STEADY_TAKEOVER_SECONDS, start_backup_group,
 };
 use crate::hosting_properties::hosting_desk::{
-    heavy_cases, hosting_configuration, read_hosted_peer_address,
-    read_loopback_health, start_node_with, stop_and_keep_data,
+    heavy_cases, read_hosted_peer_address, read_loopback_health,
 };
-use crate::node_leftover_properties::hosting_problem_steps::read_status_on;
 use crate::restart_reachability_properties::moved_servers::{
     ServerOnNewPort, host_a_server_on_a_new_port,
 };
 use crate::restart_reachability_properties::restart_support::{
-    check_health_at, read_hosted_ipv4_port, restart_keeping_the_port_free,
+    read_hosted_ipv4_port, restart_keeping_the_port_free,
     restart_with_the_port_taken,
 };
 use crate::support::hosting_steps::{
-    HEALTHY_ANSWER_START, HostingDevice, hosted_server_files,
-    start_hosting_device,
+    HEALTHY_ANSWER_START, HostingDevice, start_hosting_device,
 };
-use crate::support::test_device::{fail, read_success};
-
-const PEER_PORT_FILE_NAME: &str = "peer-port.json";
-
-struct StoppedHost {
-    data_directory: TempDir,
-    port_record: PathBuf,
-    port: u16,
-}
-
-impl StoppedHost {
-    fn configuration(&self) -> Value {
-        hosting_configuration(self.data_directory.path(), self.port)
-    }
-}
-
-fn stop_a_new_host() -> Result<StoppedHost, String> {
-    let HostingDevice { device, port, .. } = start_hosting_device()?;
-    let [server_directory, _record] = hosted_server_files(&device);
-    Ok(StoppedHost {
-        data_directory: stop_and_keep_data(device),
-        port_record: server_directory.join(PEER_PORT_FILE_NAME),
-        port,
-    })
-}
-
-fn hosts_a_server(runtime: &NodeRuntime) -> Result<bool, TestCaseError> {
-    let status_command = json!({ "command": "status" }).to_string();
-    let reply_text = runtime.handle_command(&status_command);
-    let reply: Value = serde_json::from_str(&reply_text).map_err(fail)?;
-    let status = read_success(&reply).map_err(fail)?;
-    Ok(!status["hosted_server_address"].is_null())
-}
+use crate::support::server_access::check_health_as;
+use crate::support::test_device::fail;
 
 proptest! {
     #![proptest_config(heavy_cases(1))]
 
     #[test]
-    fn test_bind_on_remembered_port_property_restarts_keep_the_ipv4_port(
+    fn test_reopen_front_door_property_restarts_keep_the_ipv4_port(
         restart_count in 1_usize..3,
     ) {
-        let HostingDevice { mut device, .. } = start_hosting_device().map_err(fail)?;
+        let hosting = start_hosting_device().map_err(fail)?;
+        let HostingDevice { mut device, .. } = hosting;
         let first_port = read_hosted_ipv4_port(&device).map_err(fail)?;
 
         for _ in 0..restart_count {
@@ -80,7 +38,7 @@ proptest! {
     }
 
     #[test]
-    fn test_bind_on_remembered_port_property_a_moved_port_is_kept_next_time(
+    fn test_reopen_front_door_property_a_moved_port_is_kept_next_time(
         restart_count in 1_usize..3,
     ) {
         let ServerOnNewPort { moved, old_port, moved_port } =
@@ -97,25 +55,7 @@ proptest! {
     }
 
     #[test]
-    fn test_describe_unreadable_port_property_a_folder_is_not_called_damage(
-        _round in 0_u8..1,
-    ) {
-        let stopped = stop_a_new_host().map_err(fail)?;
-        let record_path = &stopped.port_record;
-        fs::remove_file(record_path).map_err(fail)?;
-        fs::create_dir(record_path).map_err(fail)?;
-
-        let configuration = stopped.configuration();
-        let runtime = start_node_with(&configuration).map_err(fail)?;
-        let status = read_status_on(&runtime).map_err(fail)?;
-
-        prop_assert_eq!(read_kind(&status), json!(SERVER_FAILED_KIND));
-        prop_assert!(!hosts_a_server(&runtime)?);
-        prop_assert!(record_path.is_dir());
-    }
-
-    #[test]
-    fn test_bind_hosted_endpoint_property_a_moved_server_still_serves(
+    fn test_hosted_endpoint_open_property_a_moved_server_still_serves(
         _round in 0_u8..1,
     ) {
         let hosting = start_hosting_device().map_err(fail)?;
@@ -126,7 +66,7 @@ proptest! {
         let health = read_loopback_health(port).map_err(fail)?;
         let new_address =
             read_hosted_peer_address(&moved.device).map_err(fail)?;
-        let answered = check_health_at(&new_address);
+        let answered = check_health_as(&moved.device, &new_address);
 
         prop_assert!(health.starts_with(HEALTHY_ANSWER_START), "{health}");
         prop_assert_eq!(answered, Ok(()));
@@ -137,24 +77,26 @@ proptest! {
     }
 
     #[test]
-    fn test_bind_hosted_endpoint_property_the_old_address_answers_a_restart(
+    fn test_hosted_endpoint_open_property_the_old_address_answers_a_restart(
         restart_count in 1_usize..3,
     ) {
-        let HostingDevice { mut device, .. } = start_hosting_device().map_err(fail)?;
+        let hosting = start_hosting_device().map_err(fail)?;
+        let HostingDevice { mut device, .. } = hosting;
         let first_address =
             read_hosted_peer_address(&device).map_err(fail)?;
 
         for _ in 0..restart_count {
             let restarted =
                 restart_keeping_the_port_free(device).map_err(fail)?;
-            let answered = check_health_at(&first_address);
+            let answered =
+                check_health_as(&restarted.device, &first_address);
             prop_assert_eq!(answered, Ok(()));
             device = restarted.device;
         }
     }
 
     #[test]
-    fn test_bind_hosted_endpoint_property_a_backup_keeps_its_port(
+    fn test_hosted_endpoint_open_property_a_backup_keeps_its_port(
         _round in 0_u8..1,
     ) {
         let group =

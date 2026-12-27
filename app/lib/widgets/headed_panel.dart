@@ -32,7 +32,13 @@ class HeadedPanel extends StatelessWidget {
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[_buildHead(colors), body],
+        children: <Widget>[
+          DefaultTextStyle.merge(
+            style: context.textStyles.small,
+            child: _buildHead(colors),
+          ),
+          body,
+        ],
       ),
     );
   }
@@ -52,7 +58,7 @@ class HeadedPanel extends StatelessWidget {
       child: Row(
         spacing: AppSpacing.space2,
         children: <Widget>[
-          AppIcon(icon, size: AppIconSize.small),
+          AppIcon(icon),
           Expanded(child: title),
           ...actions,
         ],

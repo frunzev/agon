@@ -6,8 +6,8 @@ use serde_json::{Value, json};
 
 use crate::node_runtime_properties::fake_runner::RunnerAnswer;
 use crate::node_runtime_properties::watch_desk::{
-    NO_ACTIVE_RUNNER, UNREACHABLE_LINK, open_unclaimed_desk,
-    read_watch_problem, watch_run,
+    LOCAL_NETWORK_LINK, NO_ACTIVE_RUNNER, UNREACHABLE_LINK,
+    open_unclaimed_desk, read_watch_problem, watch_run,
 };
 use crate::runner_bridge_properties::scripted_desk::{
     is_linked_view, open_scripted_desk, read_events, session_events,
@@ -69,7 +69,7 @@ proptest! {
         }
 
         for view in &views {
-            prop_assert_eq!(&view["link"], &json!("direct"));
+            prop_assert_eq!(&view["link"], &json!(LOCAL_NETWORK_LINK));
             prop_assert_eq!(&view["problem"], &Value::Null);
             prop_assert_eq!(&view["link_lost_at"], &Value::Null);
         }

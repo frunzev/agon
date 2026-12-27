@@ -20,27 +20,26 @@ fn address_order_strategy() -> impl Strategy<Value = Vec<usize>> {
 fn arrange_addresses(
     server: &CountingPeerServer,
     order: &[usize],
-) -> Result<Vec<SocketAddr>, TestCaseError> {
-    let port = server.ipv4_port().map_err(fail)?;
-    let direct_addresses = loopback_direct_addresses(port);
+) -> Vec<SocketAddr> {
+    let direct_addresses = loopback_direct_addresses(server.port());
     let mut arranged = Vec::new();
     for position in order {
         arranged.push(direct_addresses[*position]);
     }
-    Ok(arranged)
+    arranged
 }
 
 proptest! {
     #![proptest_config(search_cases())]
 
     #[test]
-    fn test_describe_server_identity_property_more_addresses_ask_no_more(
+    fn test_next_server_address_property_more_addresses_ask_no_more(
         order in address_order_strategy(),
         first_count in 1..LOOPBACK_ADDRESS_COUNT,
     ) {
         let server = CountingPeerServer::start().map_err(fail)?;
-        let port = server.ipv4_port().map_err(fail)?;
-        let arranged = arrange_addresses(&server, &order)?;
+        let port = server.port();
+        let arranged = arrange_addresses(&server, &order);
         let mut announcer = Announcer::start().map_err(fail)?;
         for known_count in [first_count, LOOPBACK_ADDRESS_COUNT] {
             let known = &arranged[..known_count];

@@ -1,3 +1,4 @@
+import 'package:agent_orchestration/data/models/agent_choice.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
@@ -19,8 +20,8 @@ Workflow? findWorkflowForDoer(TaskDoer doer, List<Workflow> workflows) {
 
 String describeDoer(TaskDoer doer, List<Workflow> workflows) {
   switch (doer) {
-    case OneAgentDoer(:final AgentKind agent):
-      return agent.label;
+    case OneAgentDoer(:final AgentChoice choice):
+      return choice.subscription.label;
     case WorkflowDoer():
       return 'workflow ${findWorkflowForDoer(doer, workflows)!.name}';
   }

@@ -1,4 +1,5 @@
 use axum::http::{Method, StatusCode};
+use chrono::DateTime;
 use orchestration_api::accounts::{
     AccountView, CreateAccountRequest, DeviceRegistration, PairingRequestView,
 };
@@ -9,8 +10,8 @@ use proptest::prelude::*;
 use uuid::Uuid;
 
 use crate::fixtures::{
-    OWNER_SEED, account_request_for, create_account, identity_from_seed,
-    registration_for,
+    OWNER_SEED, account_request_for, create_account, grant_for,
+    identity_from_seed, registration_for,
 };
 use crate::pairing_fixtures::{approve_session, join_session, start_pairing};
 use crate::test_client::{TestServer, block_on, encode_json};
@@ -35,7 +36,11 @@ fn account_request_of_kind(
         kind,
         ..request.device
     };
-    CreateAccountRequest { device, ..request }
+    CreateAccountRequest {
+        grant: grant_for(&owner, &device, DateTime::UNIX_EPOCH),
+        device,
+        ..request
+    }
 }
 
 proptest! {

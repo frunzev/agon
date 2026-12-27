@@ -1,12 +1,16 @@
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
-use orchestration_core::runner_agents::AgentLoginState;
+use orchestration_core::runner_agents::{AgentLoginState, RunnerAgent};
 use orchestration_core::workflow::AgentKind;
 use tokio::task::spawn_blocking;
 use tokio::time::timeout;
 
+use super::agent_programs::AgentEnvironment;
+use super::extra_logins::check_extra_logins;
 use super::login_states::read_login_state;
+use super::subscription_folders::SubscriptionFolders;
+use crate::node_error::NodeError;
 
 const STATUS_LIMIT: Duration = Duration::from_secs(20);
 const FRESH_FOR: Duration = Duration::from_secs(60);
@@ -23,14 +27,16 @@ pub struct LocalLogins {
     pub gemini_cli: AgentLoginState,
 }
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Debug)]
 struct CheckedLogins {
     checked_at: Instant,
     logins: LocalLogins,
+    extra_logins: Vec<RunnerAgent>,
 }
 
-#[derive(Debug, Default)]
+#[derive(Debug)]
 pub(crate) struct KnownLogins {
+    subscription_folders: SubscriptionFolders,
     latest: Mutex<Option<CheckedLogins>>,
     refreshing: tokio::sync::Mutex<()>,
 }
@@ -47,29 +53,58 @@ impl LocalLogins {
 }
 
 impl KnownLogins {
+    pub(crate) fn of_subscriptions(
+        subscription_folders: SubscriptionFolders,
+    ) -> Self {
+        Self {
+            subscription_folders,
+            latest: Mutex::new(None),
+            refreshing: tokio::sync::Mutex::new(()),
+        }
+    }
+
+    pub(crate) const fn subscription_folders(&self) -> &SubscriptionFolders {
+        &self.subscription_folders
+    }
+
+    pub(crate) fn list_extra_logins(&self) -> Vec<RunnerAgent> {
+        match &*self.lock_latest() {
+            Some(checked) => checked.extra_logins.clone(),
+            None => Vec::new(),
+        }
+    }
+
     pub(crate) fn read_latest(&self) -> LocalLogins {
-        match *self.lock_latest() {
+        match &*self.lock_latest() {
             Some(checked) => checked.logins,
             None => UNCHECKED_LOGINS,
         }
     }
 
-    pub(crate) async fn refresh_when_stale(&self) {
+    pub(crate) async fn refresh_when_stale(&self) -> Result<(), NodeError> {
         let Ok(_only_check) = self.refreshing.try_lock() else {
-            return;
+            return Ok(());
         };
         let is_fresh = self
             .lock_latest()
+            .as_ref()
             .is_some_and(|checked| checked.checked_at.elapsed() < FRESH_FOR);
         if !is_fresh {
-            self.check_again().await;
+            self.check_again().await?;
         }
+        Ok(())
     }
 
-    pub(crate) async fn check_again(&self) -> LocalLogins {
-        let checked = check_logins().await;
-        *self.lock_latest() = Some(checked);
-        checked.logins
+    pub(crate) async fn check_again(&self) -> Result<LocalLogins, NodeError> {
+        let extra_logins =
+            check_extra_logins(&self.subscription_folders).await?;
+        let logins = check_logins().await;
+        *self.lock_latest() = Some(CheckedLogins {
+            checked_at: Instant::now(),
+            logins,
+            extra_logins,
+        });
+        Ok(logins)
     }
 
     fn lock_latest(&self) -> MutexGuard<'_, Option<CheckedLogins>> {
@@ -77,24 +112,24 @@ impl KnownLogins {
     }
 }
 
-async fn check_logins() -> CheckedLogins {
+async fn check_logins() -> LocalLogins {
     let (claude_code, codex, gemini_cli) = tokio::join!(
-        ask_in_time(AgentKind::ClaudeCode),
-        ask_in_time(AgentKind::Codex),
-        ask_in_time(AgentKind::GeminiCli),
+        ask_in_time(AgentKind::ClaudeCode, AgentEnvironment::new()),
+        ask_in_time(AgentKind::Codex, AgentEnvironment::new()),
+        ask_in_time(AgentKind::GeminiCli, AgentEnvironment::new()),
     );
-    CheckedLogins {
-        checked_at: Instant::now(),
-        logins: LocalLogins {
-            claude_code,
-            codex,
-            gemini_cli,
-        },
+    LocalLogins {
+        claude_code,
+        codex,
+        gemini_cli,
     }
 }
 
-async fn ask_in_time(agent: AgentKind) -> AgentLoginState {
-    let asking = spawn_blocking(move || read_login_state(agent));
+pub(super) async fn ask_in_time(
+    agent: AgentKind,
+    environment: AgentEnvironment,
+) -> AgentLoginState {
+    let asking = spawn_blocking(move || read_login_state(agent, &environment));
     match timeout(STATUS_LIMIT, asking).await {
         Ok(Ok(state)) => state,
         _ => AgentLoginState::Unknown,

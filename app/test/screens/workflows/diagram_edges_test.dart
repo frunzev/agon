@@ -6,7 +6,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_branching_workflows.dart';
 import '../../support/random_inputs.dart';
-import '../../support/random_workflows.dart';
 import '../workflow_builder/support/random_diagram_layouts.dart';
 
 void main() {
@@ -18,6 +17,7 @@ void main() {
       final List<DiagramEdge> edges = describeDiagramEdges(
         agents: workflow.agents,
         connections: workflow.connections,
+        nodeHeight: CanvasMetrics.nodeHeight,
       );
 
       expect(edges.length, workflow.connections.length);
@@ -53,10 +53,7 @@ void main() {
     final Random random = seededRandom(9805);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final EdgeCurve curve = buildEdgeCurve(
-        from: randomCanvasPosition(random),
-        to: randomCanvasPosition(random),
-      );
+      final EdgeCurve curve = randomDrawnCurve(random, reach: farCanvasReach);
 
       expect(findCurvePoint(curve, 0), curve.start);
       expect(findCurvePoint(curve, 1), curve.end);

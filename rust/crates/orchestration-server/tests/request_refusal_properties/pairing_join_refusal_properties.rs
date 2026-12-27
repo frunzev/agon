@@ -5,13 +5,15 @@ use proptest::prelude::*;
 use crate::fixtures::{
     Account, create_account, identity_from_seed, registration_for,
 };
+use crate::helper_device::pair_helper;
 use crate::pairing_fixtures::{
     approve_session, join_session, read_join_status, send_approval, send_join,
     start_pairing,
 };
-use crate::saved_state::restart_after_change;
+use crate::saved_state::{read_state, restart_after_change};
 use crate::started_pairing::{
-    JOINING_NAME, joining_registration, start_runner_pairing,
+    JOINING_NAME, JOINING_SEED, join_started_pairing, joining_registration,
+    start_runner_pairing,
 };
 use crate::test_client::{TestResponse, TestServer, block_on};
 
@@ -141,32 +143,66 @@ proptest! {
         let test = TestServer::start();
         let (first, second, device_count) = block_on(async {
             let account = create_account(&test).await;
+            let helper = pair_helper(&test, &account).await;
             let registration = joining_registration();
-            let mut codes = Vec::new();
-            for _position in 0..2 {
-                let session = start_pairing(&test, &account).await;
+            let mut pairings = Vec::new();
+            for approver in [&account, &helper] {
+                let session = start_pairing(&test, approver).await;
                 join_session(&test, &session.code, registration.clone()).await;
-                codes.push(session.code);
+                pairings.push((approver, session.code));
             }
             if approves_last_code_first {
-                codes.reverse();
+                pairings.reverse();
             }
+            let (approver, code) = &pairings[0];
             let first =
-                approve_session(&test, &account, &codes[0], &registration)
-                    .await;
+                approve_session(&test, approver, code, &registration).await;
+            let (approver, code) = &pairings[1];
             let second =
-                approve_session(&test, &account, &codes[1], &registration)
-                    .await;
+                send_approval(&test, approver, code, &registration).await;
             (first, second, count_devices(&test, &account).await)
         });
 
         prop_assert_eq!(first.status, StatusCode::OK);
-        prop_assert_eq!(second.status, StatusCode::CONFLICT);
+        prop_assert_eq!(second.status, StatusCode::NOT_FOUND);
         prop_assert_eq!(
             second.error_message(),
+            "the pairing session was not found"
+        );
+        prop_assert_eq!(device_count, 3);
+    }
+
+    #[test]
+    fn test_approve_pairing_property_a_paired_device_is_never_replaced(
+        name in "[a-z][a-z0-9-]{0,20}",
+    ) {
+        let test = TestServer::start();
+        let (started, _accepted) = join_started_pairing(&test);
+        let owner_id = started.account.owner.device_id();
+        let joining_id = identity_from_seed(JOINING_SEED).device_id();
+        let restarted = restart_after_change(&test, |state| {
+            let paired_meanwhile = Device {
+                id: joining_id.clone(),
+                name,
+                ..state.devices[&owner_id].clone()
+            };
+            state.devices.insert(joining_id, paired_meanwhile);
+        });
+        let before = read_state(&restarted);
+
+        let response = block_on(send_approval(
+            &restarted,
+            &started.account,
+            &started.session.code,
+            &started.registration,
+        ));
+
+        prop_assert_eq!(response.status, StatusCode::CONFLICT);
+        prop_assert_eq!(
+            response.error_message(),
             "this device is already paired"
         );
-        prop_assert_eq!(device_count, 2);
+        prop_assert_eq!(read_state(&restarted), before);
     }
 
     #[test]

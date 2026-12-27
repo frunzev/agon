@@ -2,8 +2,9 @@ use proptest::prelude::*;
 use serde_json::Value;
 
 use crate::account_command_properties::account_steps::{
-    AccountRequest, NODE_CASES, collect_names, read_field_names, read_status,
-    role_strategy, start_device_and_server, valid_name_strategy,
+    AccountRequest, NODE_CASES, collect_names, founding_role_strategy,
+    read_field_names, read_status, start_device_and_server,
+    valid_name_strategy,
 };
 use crate::support::test_device::fail;
 
@@ -44,7 +45,7 @@ proptest! {
     fn test_summarize_account_property_keeps_sealed_keys_out_of_the_reply(
         device_name in valid_name_strategy(),
         workspace_name in valid_name_strategy(),
-        role in role_strategy(),
+        role in founding_role_strategy(),
     ) {
         let (_, created, status) =
             create_named_account(&device_name, &workspace_name, role)?;
@@ -61,7 +62,7 @@ proptest! {
     fn test_summarize_account_property_mirrors_the_requested_account(
         device_name in valid_name_strategy(),
         workspace_name in valid_name_strategy(),
-        role in role_strategy(),
+        role in founding_role_strategy(),
     ) {
         let (request, created, _) =
             create_named_account(&device_name, &workspace_name, role)?;
@@ -83,7 +84,7 @@ proptest! {
     fn test_summarize_account_property_status_agrees_with_the_creation(
         device_name in valid_name_strategy(),
         workspace_name in valid_name_strategy(),
-        role in role_strategy(),
+        role in founding_role_strategy(),
     ) {
         let (_, created, status) =
             create_named_account(&device_name, &workspace_name, role)?;

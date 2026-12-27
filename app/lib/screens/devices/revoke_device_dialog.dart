@@ -11,6 +11,7 @@ enum RevokeChoice { keep, revoke }
 class RevokeDeviceDialog extends StatelessWidget {
   const RevokeDeviceDialog({
     required this.device,
+    required this.role,
     required this.workspaceNames,
     required this.lastSeen,
     required this.pairing,
@@ -18,6 +19,7 @@ class RevokeDeviceDialog extends StatelessWidget {
   });
 
   final Device device;
+  final String role;
   final String workspaceNames;
   final String lastSeen;
   final String pairing;
@@ -35,10 +37,7 @@ class RevokeDeviceDialog extends StatelessWidget {
         ),
         FactList(
           facts: <Fact>[
-            Fact(
-              term: 'Role',
-              description: <TextSegment>[TextSegment(device.role.label)],
-            ),
+            Fact(term: 'Role', description: <TextSegment>[TextSegment(role)]),
             Fact(
               term: 'Used in',
               description: <TextSegment>[TextSegment(workspaceNames)],

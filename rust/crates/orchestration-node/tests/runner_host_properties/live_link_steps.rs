@@ -3,10 +3,11 @@ use std::time::Duration;
 
 use orchestration_api::work::RunEvent;
 use orchestration_core::identifiers::RunId;
+use orchestration_node::link_point::LinkPoint;
 use orchestration_node::live_link_messages::{
     ClientMessage, RunnerMessage, decode_link_message, encode_link_message,
 };
-use orchestration_p2p::peer_endpoint::PeerEndpoint;
+use orchestration_p2p::endpoint_secret::EndpointSecret;
 use orchestration_p2p::peer_link::{PeerLink, PeerLinkReceiver};
 use tokio::runtime::{Builder, Runtime};
 use tokio::time::{Instant, timeout};
@@ -15,14 +16,16 @@ use crate::runner_bridge_properties::file_host_fixture::{
     FileHost, file_host,
 };
 use crate::runner_host_properties::run_view_steps::finish_new_run;
-use crate::support::direct_endpoint::bind_direct_endpoint;
-use crate::support::test_device::describe;
+use crate::runner_launch_properties::launch_desk::wait_for_own_address;
+use crate::support::link_points::open_point;
+use crate::support::test_device::{TestDevice, describe};
+use crate::support::two_nodes::{RunnerJoin, pair_runner};
 
 pub const REPLY_LIMIT: Duration = Duration::from_secs(20);
 pub const QUIET_PERIOD: Duration = Duration::from_secs(3);
 const LINK_LIMIT: Duration = Duration::from_secs(30);
 const LINK_WORKER_THREADS: usize = 4;
-const STRANGER_SECRET: [u8; 32] = [91; 32];
+const OTHER_RUNNER_NAME: &str = "other-runner";
 const RUNNER_HUNG_UP: &str = "the runner hung up";
 const LINK_STAYED_OPEN: &str = "the runner kept the link open";
 
@@ -30,8 +33,8 @@ const LINK_STAYED_OPEN: &str = "the runner kept the link open";
 pub struct LinkSide {
     pub host: &'static FileHost,
     pub runtime: Runtime,
-    pub client: PeerEndpoint,
-    pub stranger: PeerEndpoint,
+    pub client: LinkPoint,
+    pub other_runner: LinkPoint,
     pub shared_run: RunId,
     pub lone_run: RunId,
     lone_run_turn: Mutex<()>,
@@ -59,28 +62,47 @@ fn open_link_side() -> Result<LinkSide, String> {
         .enable_all()
         .build()
         .map_err(describe)?;
-    let client = runtime.block_on(bind_direct_endpoint(host.client_secret))?;
-    let stranger = runtime.block_on(bind_direct_endpoint(STRANGER_SECRET))?;
+    let other_runner_secret = pair_another_runner(host)?;
+    let (client, other_runner) = {
+        let _entered = runtime.enter();
+        (
+            open_point(&host.client_secret).map_err(describe)?,
+            open_point(&other_runner_secret).map_err(describe)?,
+        )
+    };
     let shared_run = finish_new_run(host)?;
     let lone_run = finish_new_run(host)?;
     Ok(LinkSide {
         host,
         runtime,
         client,
-        stranger,
+        other_runner,
         shared_run,
         lone_run,
         lone_run_turn: Mutex::new(()),
     })
 }
 
+fn pair_another_runner(host: &FileHost) -> Result<EndpointSecret, String> {
+    let runner = TestDevice::start()?;
+    pair_runner(RunnerJoin {
+        server_address: &host.nodes.server.address,
+        client: &host.nodes.client,
+        run_on_runner: &|command| runner.run(command),
+        workspace_id: &host.nodes.workspace_id,
+        device_name: OTHER_RUNNER_NAME,
+    })?;
+    wait_for_own_address(&runner)?;
+    runner.load_peer_secret()
+}
+
 pub async fn open_link(
-    endpoint: &PeerEndpoint,
+    caller: &LinkPoint,
     host: &FileHost,
 ) -> Result<PeerLink, String> {
-    let connecting = endpoint.connect(&host.runner_address);
-    let connected = timeout(LINK_LIMIT, connecting).await.map_err(describe)?;
-    connected.map_err(describe)
+    let calling = caller.call_device(&host.runner_address);
+    let answer = timeout(LINK_LIMIT, calling).await.map_err(describe)?;
+    answer.map_err(describe)
 }
 
 pub async fn send_frame(
@@ -142,11 +164,11 @@ pub async fn count_frames_until_end(
 }
 
 pub async fn ask(
-    endpoint: &PeerEndpoint,
+    caller: &LinkPoint,
     host: &FileHost,
     message: &ClientMessage,
 ) -> Result<RunnerMessage, String> {
-    let mut link = open_link(endpoint, host).await?;
+    let mut link = open_link(caller, host).await?;
     send_client_message(&mut link, message).await?;
     receive_message(&mut link).await
 }

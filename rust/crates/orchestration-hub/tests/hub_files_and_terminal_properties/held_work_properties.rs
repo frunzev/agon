@@ -36,6 +36,7 @@ fn any_held_work() -> impl Strategy<Value = HeldWork> {
         |(task_folders, task_branches)| HeldWork {
             task_folders,
             task_branches,
+            ..HeldWork::default()
         },
     )
 }

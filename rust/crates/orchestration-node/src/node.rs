@@ -1,6 +1,8 @@
 mod account_updates;
 mod agent_login_access;
 mod app_server_access;
+mod device_session;
+mod earlier_account;
 mod hosting_problem_access;
 mod identity_access;
 mod terminal_access;
@@ -11,52 +13,39 @@ use std::sync::{MutexGuard, PoisonError};
 #[cfg(feature = "app-server")]
 use std::time::Duration;
 
-use orchestration_api::accounts::AccountView;
+#[cfg(feature = "app-server")]
+use chrono::{DateTime, Utc};
 use orchestration_core::agent_place::AgentPlace;
 use orchestration_security::identity::DeviceIdentity;
 
 use crate::agent_credentials::AgentCredentials;
 #[cfg(feature = "runner")]
-use crate::agent_login::{AgentLoginDesk, KnownLogins};
+use crate::agent_login::{AgentLoginDesk, KnownLogins, SubscriptionFolders};
 #[cfg(feature = "app-server")]
 use crate::app_server_hosting::HostedAppServer;
 use crate::approver_pairings::ApproverPairings;
-use crate::code_rendezvous::PublishedCodes;
 use crate::content_sealing::WorkspaceKeyring;
 use crate::device_files::DeviceFiles;
+use crate::device_trust::TrustedDevices;
 use crate::hosting_problem::{HostingProblem, describe_failed_start};
 use crate::identity_store::{
     IdentityStore, KeyProtection, SecureHardware, detect_secure_hardware,
     open_identity_store,
 };
 use crate::machine_identity::find_machine_fingerprint;
-use crate::node_configuration::{NodeConfiguration, PeerRelayChoice};
+use crate::node_configuration::NodeConfiguration;
 use crate::node_error::NodeError;
 use crate::peer_side::PeerSide;
 use crate::place_offers::normalize_offers;
 use crate::runner_state::RunnerState;
 #[cfg(feature = "app-server")]
 use crate::server_address::ServerAddress;
-use crate::server_client::{PeerDialer, ServerClient, SignedServerClient};
+use crate::server_client::{PeerDialer, ServerClient};
 use crate::terminals::NodeTerminals;
 use app_server_access::connect_recorded_server;
+pub use device_session::DeviceSession;
 
 type CachedIdentity = Option<Arc<DeviceIdentity>>;
-
-#[derive(Debug)]
-pub struct DeviceSession {
-    pub identity: Arc<DeviceIdentity>,
-    pub account: AccountView,
-    pub keyring: WorkspaceKeyring,
-    pub server: ServerClient,
-}
-
-impl DeviceSession {
-    #[must_use]
-    pub fn client(&self) -> SignedServerClient<'_> {
-        self.server.signed(&self.identity)
-    }
-}
 
 #[derive(Debug)]
 pub struct Node {
@@ -68,13 +57,12 @@ pub struct Node {
     #[cfg(feature = "runner")]
     known_logins: KnownLogins,
     device_files: DeviceFiles,
+    trusted_devices: Arc<TrustedDevices>,
     account_updates: tokio::sync::Mutex<()>,
     cached_identity: Mutex<CachedIdentity>,
     app_server: RwLock<Option<ServerClient>>,
     server_dialer: Arc<PeerDialer>,
-    peer_relay: PeerRelayChoice,
     machine_fingerprint: Option<String>,
-    published_codes: Arc<PublishedCodes>,
     approver_pairings: ApproverPairings,
     peer_side: OnceLock<Arc<PeerSide>>,
     runner_state: RunnerState,
@@ -109,8 +97,9 @@ impl Node {
         let runner_state = RunnerState::new(device_files.load_agent_offers()?);
         let agent_credentials =
             Arc::new(AgentCredentials::open(Arc::clone(&identity_store))?);
-        let relay_choice = configuration.peer_relay.to_relay_choice();
-        let server_dialer = Arc::new(PeerDialer::new(relay_choice));
+        let trusted_devices =
+            TrustedDevices::kept_in(device_files.trusted_devices_path());
+        let server_dialer = Arc::new(PeerDialer::default());
         let recorded_server =
             connect_recorded_server(&device_files, &server_dialer, None);
         let (app_server, hosting_problem) = match recorded_server {
@@ -124,17 +113,20 @@ impl Node {
             #[cfg(feature = "runner")]
             agent_login_desk: AgentLoginDesk::default(),
             #[cfg(feature = "runner")]
-            known_logins: KnownLogins::default(),
+            known_logins: KnownLogins::of_subscriptions(
+                SubscriptionFolders::kept_in(
+                    configuration.data_directory.clone(),
+                ),
+            ),
             device_files,
+            trusted_devices: Arc::new(trusted_devices),
             account_updates: tokio::sync::Mutex::new(()),
             cached_identity: Mutex::new(None),
             app_server: RwLock::new(app_server),
             server_dialer,
-            peer_relay: configuration.peer_relay.clone(),
             machine_fingerprint: find_machine_fingerprint(
                 &configuration.machine_identity,
             ),
-            published_codes: Arc::default(),
             approver_pairings: ApproverPairings::default(),
             peer_side: OnceLock::new(),
             runner_state,
@@ -176,20 +168,12 @@ impl Node {
     }
 
     #[cfg(feature = "app-server")]
-    pub(crate) fn peer_relay(&self) -> &PeerRelayChoice {
-        &self.peer_relay
+    pub(crate) fn shared_trusted_devices(&self) -> Arc<TrustedDevices> {
+        Arc::clone(&self.trusted_devices)
     }
 
     pub(crate) fn machine_fingerprint(&self) -> Option<String> {
         self.machine_fingerprint.clone()
-    }
-
-    pub(crate) fn crosses_networks(&self) -> bool {
-        self.peer_relay != PeerRelayChoice::Disabled
-    }
-
-    pub(crate) fn published_codes(&self) -> Arc<PublishedCodes> {
-        Arc::clone(&self.published_codes)
     }
 
     pub(crate) fn approver_pairings(&self) -> &ApproverPairings {
@@ -210,6 +194,7 @@ impl Node {
             identity,
             account,
             keyring,
+            trusted_devices: Arc::clone(&self.trusted_devices),
             server: self.app_server()?,
         })
     }
@@ -260,6 +245,16 @@ impl Node {
     pub(crate) fn hosted_server_address(&self) -> Option<ServerAddress> {
         let hosted_slot = self.lock_hosted_app_server();
         hosted_slot.as_ref().map(HostedAppServer::public_address)
+    }
+
+    #[cfg(feature = "app-server")]
+    pub(crate) fn find_waiting_copy(&self) -> Option<DateTime<Utc>> {
+        let hosted_slot = self.lock_hosted_app_server();
+        hosted_slot
+            .as_ref()?
+            .takeover_asking()
+            .read()
+            .copy_saved_at()
     }
 
     #[cfg(feature = "app-server")]

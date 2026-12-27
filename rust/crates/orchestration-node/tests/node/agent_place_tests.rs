@@ -8,12 +8,14 @@ use crate::support::fake_engine::{
     EngineAnswers, EngineRunner, MISSING_IMAGE, READY_ENGINE, STOPPED_ENGINE,
     container_sandbox, local_sandbox,
 };
-use crate::support::reachable_workspace::start_reachable_workspace;
-use crate::support::test_device::{TestDevice, read_success};
+use crate::support::folder_checks::prepared_or_panic;
+use crate::support::test_device::{
+    RUNNER_CLAIM_SECONDS, TestDevice, read_success,
+};
 use crate::support::waiting::wait_for;
 
 const HEARTBEAT_LIMIT: Duration = Duration::from_secs(20);
-const LONGER_THAN_A_CLAIM_INTERVAL: Duration = Duration::from_secs(7);
+const SEVERAL_CLAIMS: Duration = Duration::from_secs(3 * RUNNER_CLAIM_SECONDS);
 const PARSING_CASES: u32 = 1;
 const NOT_A_RUNNER: &str = "this device cannot run tasks";
 const NO_OFFERS: &str = "a runner offers at least one place for agents to run";
@@ -106,7 +108,7 @@ fn offering_only_a_stopped_docker_shows_the_problem_and_stops() {
     let status = started.read_status();
     let offers = list_offers(&started);
     let requests_when_chosen = started.count_runner_requests();
-    thread::sleep(LONGER_THAN_A_CLAIM_INTERVAL);
+    thread::sleep(SEVERAL_CLAIMS);
 
     assert_eq!(chosen, Ok(Value::Null));
     assert_eq!(status["runner_problem"], json!(STOPPED_PROBLEM), "{status}");
@@ -161,9 +163,9 @@ fn offering_nothing_is_refused() {
 
 #[test]
 fn a_device_that_runs_no_agents_refuses_the_offers() {
-    let workspace = start_reachable_workspace();
+    let prepared = prepared_or_panic();
 
-    let reply = workspace.device.send(&json!({
+    let reply = prepared.device.send(&json!({
         "command": "choose_agent_offers",
         "offers": ["local_process"],
     }));

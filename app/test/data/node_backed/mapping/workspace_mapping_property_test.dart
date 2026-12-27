@@ -58,7 +58,6 @@ void main() {
 
       expect(workspace.id, wire.id);
       expect(workspace.name, wire.name);
-      expect(workspace.appServerAddress, wire.appServerAddress);
       expect(workspace.protectedFiles, wire.protectedFiles);
     }
   });

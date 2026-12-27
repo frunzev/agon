@@ -18,6 +18,7 @@ import 'package:agent_orchestration/screens/shared/scoped_library_screen.dart';
 import 'package:agent_orchestration/screens/skills/skill_history_section.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
+import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/widgets/app_page.dart';
 import 'package:agent_orchestration/widgets/code_block.dart';
 import 'package:agent_orchestration/widgets/fact_list.dart';
@@ -61,12 +62,6 @@ class SkillDetailScreen extends ScopedLibraryScreen {
   Widget buildPage(BuildContext context, ScopeCatalog catalog) {
     final Skill skill = skillRepository.findSkill(skillId);
     final List<Workflow> workflows = workflowRepository.listWorkflows();
-    final String users = describeSkillUsers(
-      skillId: skill.id,
-      workflows: workflows,
-      jobs: jobRepository.listJobs(),
-      tasks: taskRepository.listTasks(),
-    );
 
     return AppPage(
       children: <Widget>[
@@ -78,49 +73,63 @@ class SkillDetailScreen extends ScopedLibraryScreen {
             onPressed: () => navigation.returnTo(_skillsRoute),
           ),
         ),
-        SplitLayout(
-          start: PageSection(
-            title: 'How agents use it',
-            children: <Widget>[
-              FactList(
-                facts: <Fact>[
-                  Fact(
-                    term: 'When agents use it',
-                    description: <TextSegment>[TextSegment(skill.usage.label)],
-                  ),
-                  Fact(
-                    term: 'Agents may improve it',
-                    description: <TextSegment>[
-                      TextSegment(skill.improvement.label),
-                    ],
-                  ),
-                  Fact.chips(
-                    term: 'Applies to',
-                    chips: describeScopeChips(skill.scope, catalog),
-                  ),
-                  Fact(
-                    term: 'Used by',
-                    description: <TextSegment>[TextSegment(users)],
-                  ),
-                ],
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: AppSpacing.space6,
+          children: <Widget>[
+            SplitLayout(
+              start: PageSection(
+                title: 'How agents use it',
+                children: <Widget>[_buildFacts(skill, workflows, catalog)],
               ),
-            ],
-          ),
-          end: PageSection(
-            title: 'Instructions',
-            children: <Widget>[WrappedCodeBlock(text: skill.instructions)],
-          ),
+              end: PageSection(
+                title: 'Instructions',
+                children: <Widget>[WrappedCodeBlock(text: skill.instructions)],
+              ),
+            ),
+            SplitLayout(
+              start: SkillHistorySection(
+                history: skill.history,
+                taskRepository: taskRepository,
+                workflows: workflows,
+                now: clock.now(),
+                onUndo: () => _undoLatestAgentChange(context, skill),
+              ),
+              end: const SizedBox.shrink(),
+            ),
+          ],
         ),
-        SplitLayout(
-          start: SkillHistorySection(
-            history: skill.history,
-            taskRepository: taskRepository,
-            workflows: workflows,
-            now: clock.now(),
-            onUndo: () => _undoLatestAgentChange(context, skill),
-          ),
-          end: const SizedBox.shrink(),
+      ],
+    );
+  }
+
+  Widget _buildFacts(
+    Skill skill,
+    List<Workflow> workflows,
+    ScopeCatalog catalog,
+  ) {
+    final String users = describeSkillUsers(
+      skillId: skill.id,
+      workflows: workflows,
+      jobs: jobRepository.listJobs(),
+      tasks: taskRepository.listTasks(),
+    );
+
+    return FactList(
+      facts: <Fact>[
+        Fact(
+          term: 'When agents use it',
+          description: <TextSegment>[TextSegment(skill.usage.label)],
         ),
+        Fact(
+          term: 'Agents may improve it',
+          description: <TextSegment>[TextSegment(skill.improvement.label)],
+        ),
+        Fact.chips(
+          term: 'Applies to',
+          chips: describeScopeChips(skill.scope, catalog),
+        ),
+        Fact(term: 'Used by', description: <TextSegment>[TextSegment(users)]),
       ],
     );
   }

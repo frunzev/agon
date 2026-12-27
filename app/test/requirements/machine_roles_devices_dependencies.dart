@@ -105,7 +105,6 @@ AppDependencies buildDevicesPageDependencies({
       clock: base.clock,
       deviceRepository: devices,
       joinOutcome: galleryPairingOutcome,
-      startedPairingRendezvousProblem: null,
     ),
   );
 }

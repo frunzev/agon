@@ -46,6 +46,7 @@ const List<_ReplyContract> _replyContracts = <_ReplyContract>[
         'server_reachable',
         'app_servers',
         'offline_devices',
+        'answering_devices',
       ],
       optionalFields: <String>[
         'server_address',
@@ -56,7 +57,6 @@ const List<_ReplyContract> _replyContracts = <_ReplyContract>[
         'account',
         'pending_join',
         'peer',
-        'rendezvous_problem',
         'runner_settings',
       ],
       defaultedListFields: _noFields,
@@ -70,8 +70,8 @@ const List<_ReplyContract> _replyContracts = <_ReplyContract>[
   _ReplyContract(
     commandName: 'retry_server',
     fields: WireFields(
-      requiredFields: <String>['reachable', 'checked_at'],
-      optionalFields: <String>['problem'],
+      requiredFields: <String>['reachable', 'checked_at', 'answering_devices'],
+      optionalFields: <String>['problem', 'old_copy_saved_at'],
       defaultedListFields: _noFields,
     ),
   ),
@@ -80,6 +80,10 @@ const List<_ReplyContract> _replyContracts = <_ReplyContract>[
     fields: _appServersFields,
   ),
   _ReplyContract(commandName: 'stop_server_backup', fields: _appServersFields),
+  _ReplyContract(
+    commandName: 'take_over_app_server',
+    fields: _appServersFields,
+  ),
   _ReplyContract(
     commandName: 'poll_events',
     fields: WireFields(

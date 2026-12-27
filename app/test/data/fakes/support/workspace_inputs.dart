@@ -54,7 +54,6 @@ Workspace buildSampleWorkspace(Random random, int index) {
   return Workspace(
     id: WorkspaceId('seeded-workspace-$index'),
     name: 'team-$index',
-    appServerAddress: galleryAppServerStatus.address,
     protectedFiles: randomPatterns(random),
     approvalPolicy: pickOne(random, ApprovalPolicy.values),
   );

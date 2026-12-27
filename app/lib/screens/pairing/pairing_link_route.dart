@@ -35,14 +35,6 @@ RouteLine buildPairingLinkRoute({
         badgeLabel: 'Same network',
         badgeIcon: AppIconKind.lock,
       );
-    case RunnerLink.relay:
-      return RouteLine(
-        startName: startName,
-        endName: endName,
-        path: RoutePath.relay,
-        badgeLabel: 'Relay',
-        badgeIcon: AppIconKind.lock,
-      );
     case RunnerLink.unreachable:
       return RouteLine(
         startName: startName,

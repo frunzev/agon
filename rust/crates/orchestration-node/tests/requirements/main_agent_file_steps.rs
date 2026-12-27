@@ -6,7 +6,9 @@ use crate::agent_starts::read_agent_starts;
 use crate::agon_talk::AGON_KEY;
 use crate::main_agent_world::MainAgentWorld;
 use crate::runners_steps::captured;
-use crate::task_window_file_steps::{attach_file_to, find_place};
+use crate::task_window_file_steps::{
+    SENT_CONTENTS, attach_file_to, find_place,
+};
 
 const FILES_FOLDER: &str = "/.agon-files/";
 const PERMISSION_TO_OPEN: &str = "open each file at its path";
@@ -18,7 +20,8 @@ fn tell_agon_with_file(
 ) -> Result<(), String> {
     let text = captured(captures, 0)?;
     let file_name = captured(captures, 1)?;
-    let message = attach_file_to(world.fleet()?, &text, &file_name)?;
+    let message =
+        attach_file_to(world.fleet()?, &text, &file_name, SENT_CONTENTS)?;
     world.hear_words(&message, "It says hello.")
 }
 

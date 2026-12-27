@@ -2,10 +2,27 @@ import 'package:flutter/material.dart';
 
 import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
+import 'package:agent_orchestration/theme/app_typography.dart';
+import 'package:agent_orchestration/theme/layout_density.dart';
 import 'package:agent_orchestration/theme/theme_context.dart';
 
 const double _hoverBlend = 0.1;
 const Color _darkeningColor = Color(0xFF000000);
+const EdgeInsets _touchButtonPadding = EdgeInsets.symmetric(
+  horizontal: AppSpacing.space4 + AppBorders.thin,
+  vertical: AppSpacing.space2 + AppBorders.thin,
+);
+const EdgeInsets _denseButtonPadding = EdgeInsets.symmetric(
+  horizontal: AppSpacing.space3 + AppBorders.thin,
+  vertical: AppSpacing.space1 + AppBorders.thin,
+);
+
+EdgeInsets buttonPaddingFor(LayoutDensity layoutDensity) {
+  if (layoutDensity.isTouch) {
+    return _touchButtonPadding;
+  }
+  return _denseButtonPadding;
+}
 
 enum ButtonTone {
   secondary,
@@ -69,10 +86,11 @@ ButtonStyle buildAppButtonStyle(
   required ButtonTone tone,
   required EdgeInsets padding,
   required Size minimumSize,
+  double cornerRadius = AppRadii.control,
 }) {
   final AppColors colors = context.colors;
   final TextStyle labelStyle = DefaultTextStyle.of(context).style
-      .merge(context.textStyles.bodyMedium);
+      .copyWith(fontWeight: AppFontWeights.medium);
 
   return ButtonStyle(
     minimumSize: WidgetStatePropertyAll<Size>(minimumSize),
@@ -98,11 +116,13 @@ ButtonStyle buildAppButtonStyle(
           color: colors.action,
           width: AppBorders.selected,
         ),
+        if (tone == ButtonTone.pressed)
+          WidgetState.any: BorderSide(color: colors.action),
       },
     ),
-    shape: const WidgetStatePropertyAll<OutlinedBorder>(
+    shape: WidgetStatePropertyAll<OutlinedBorder>(
       RoundedRectangleBorder(
-        borderRadius: BorderRadius.all(Radius.circular(AppRadii.control)),
+        borderRadius: BorderRadius.circular(cornerRadius),
       ),
     ),
     textStyle: WidgetStatePropertyAll<TextStyle>(labelStyle),

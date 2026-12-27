@@ -4,6 +4,7 @@ use std::path::{Path, PathBuf};
 
 use sha2::{Digest, Sha256};
 
+use crate::folder_entries::list_folder_entries;
 use crate::workspace_mounts::GIT_DIRECTORY_NAME;
 
 const KEPT_ADDRESS_PUNCTUATION: char = '-';
@@ -89,17 +90,8 @@ pub fn record_clone_address(
 pub fn list_cached_repositories(
     cache_root: &Path,
 ) -> Result<Vec<String>, io::Error> {
-    let folder_entries = match fs::read_dir(cache_root) {
-        Ok(folder_entries) => folder_entries,
-        Err(problem) if problem.kind() == io::ErrorKind::NotFound => {
-            return Ok(Vec::new());
-        }
-        Err(problem) => return Err(problem),
-    };
-
     let mut addresses = Vec::new();
-    for folder_entry in folder_entries {
-        let folder_entry = folder_entry?;
+    for folder_entry in list_folder_entries(cache_root)? {
         let folder = folder_entry.path();
         if !folder.join(GIT_DIRECTORY_NAME).is_dir() {
             continue;

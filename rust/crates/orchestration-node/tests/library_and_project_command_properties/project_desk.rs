@@ -5,6 +5,8 @@ use crate::support::command_builders::PreparedWorkspace;
 
 pub const PROJECT_CASES: u32 = 2;
 pub const CANONICAL_HOST: &str = "github.com";
+pub const INVALID_PROJECT_NAMES: [&str; 4] =
+    ["", "Billing", "my app", "app_2"];
 const ACCESS_LEVELS: [&str; 2] = ["read_only", "push_after_approval"];
 const OWNER_PATTERN: &str = "[a-z][a-z0-9]{0,8}";
 const SPELLINGS: [&str; 4] = [

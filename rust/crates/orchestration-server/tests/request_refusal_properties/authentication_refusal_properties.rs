@@ -16,6 +16,7 @@ const MALFORMED_VALUE_PATTERN: &str = "[g-z]{1,40}";
 enum SigningHeader {
     Timestamp,
     Nonce,
+    BodyHash,
     Signature,
 }
 
@@ -23,6 +24,7 @@ fn any_signing_header() -> impl Strategy<Value = SigningHeader> {
     prop_oneof![
         Just(SigningHeader::Timestamp),
         Just(SigningHeader::Nonce),
+        Just(SigningHeader::BodyHash),
         Just(SigningHeader::Signature),
     ]
 }
@@ -39,6 +41,10 @@ fn replace_header(
         },
         SigningHeader::Nonce => RequestHeaderValues {
             nonce: value,
+            ..header_values
+        },
+        SigningHeader::BodyHash => RequestHeaderValues {
+            body_hash: value,
             ..header_values
         },
         SigningHeader::Signature => RequestHeaderValues {
@@ -105,7 +111,7 @@ proptest! {
         prop_assert_eq!(response.status, StatusCode::UNPROCESSABLE_ENTITY);
         prop_assert_eq!(
             response.error_message(),
-            "the request body is unreadable"
+            "the request body is too large"
         );
     }
 }

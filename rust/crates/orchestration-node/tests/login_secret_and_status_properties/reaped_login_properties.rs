@@ -11,7 +11,7 @@ use tempfile::TempDir;
 
 use crate::login_secret_and_status_properties::foreign_reaper::start_foreign_reaper;
 use crate::login_secret_and_status_properties::login_records::{
-    FAILED_STATE, STOPPED_PROBLEM,
+    FAILED_STATE, STOPPED_PROBLEM, TERMINAL_PROBLEM,
 };
 use crate::runner_launch_properties::launch_desk::{
     local_settings, open_launch_desk,
@@ -33,7 +33,6 @@ const ENDED_RECORD_NAME: &str = "login-ended";
 const LOGIN_LIMIT: Duration = Duration::from_secs(120);
 const REAPING_PAUSE: Duration = Duration::from_millis(300);
 const RUNNING_STATE: &str = "running";
-const TERMINAL_PROBLEM: &str = "the login terminal failed: ";
 
 #[derive(Debug)]
 struct ReapedLogins {

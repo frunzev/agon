@@ -18,20 +18,11 @@ class AgonActivityLine extends StatelessWidget {
     }
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.space3,
-        0,
-        AppSpacing.space3,
-        AppSpacing.space2,
-      ),
+      padding: const EdgeInsets.only(bottom: AppSpacing.space2),
       child: Row(
         spacing: AppSpacing.space2,
         children: <Widget>[
-          AppIcon(
-            AppIconKind.agon,
-            size: AppIconSize.small,
-            color: context.colors.action,
-          ),
+          AppIcon(AppIconKind.agon, color: context.colors.action),
           Expanded(
             child: Text(shownActivity, style: context.textStyles.smallMuted),
           ),

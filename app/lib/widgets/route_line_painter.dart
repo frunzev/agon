@@ -5,18 +5,15 @@ import 'package:agent_orchestration/theme/app_spacing.dart';
 
 const double _endDotRadius = 2.8;
 const double _endDotInset = AppSpacing.space1;
-const double _dashLength = 9;
-const double _dashGap = 6;
 const double _dotSpacing = AppBorders.route * 2;
 
 enum RoutePath {
   direct,
-  relay,
   broken;
 
   Color colorIn(AppColors colors) {
     return switch (this) {
-      RoutePath.direct || RoutePath.relay => colors.ink,
+      RoutePath.direct => colors.ink,
       RoutePath.broken => colors.danger,
     };
   }
@@ -43,8 +40,6 @@ final class RouteLinePainter extends CustomPainter {
           Offset(size.width, middle),
           linePaint,
         );
-      case RoutePath.relay:
-        _paintDashes(canvas, size.width, middle, linePaint);
       case RoutePath.broken:
         _paintDots(canvas, size.width, middle, dotPaint);
     }
@@ -55,15 +50,6 @@ final class RouteLinePainter extends CustomPainter {
       _endDotRadius,
       dotPaint,
     );
-  }
-
-  void _paintDashes(Canvas canvas, double width, double middle, Paint paint) {
-    for (double start = 0; start < width; start += _dashLength + _dashGap) {
-      final double end = start + _dashLength < width
-          ? start + _dashLength
-          : width;
-      canvas.drawLine(Offset(start, middle), Offset(end, middle), paint);
-    }
   }
 
   void _paintDots(Canvas canvas, double width, double middle, Paint paint) {

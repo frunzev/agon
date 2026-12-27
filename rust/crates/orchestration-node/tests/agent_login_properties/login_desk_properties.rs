@@ -13,7 +13,7 @@ use crate::agent_login_properties::login_steps::{
 use crate::support::test_device::fail;
 
 const NO_LOGIN_PROBLEM: &str = "no login is open";
-const OPEN_LOGIN_PROBLEM: &str = "a login is already open";
+pub const OPEN_LOGIN_PROBLEM: &str = "a login is already open";
 const LONG_LIVED_TOKEN_NAME: &str = "long_lived_token";
 const MODEL_CASES: u32 = 1;
 const MAXIMUM_REPEATS: usize = 3;

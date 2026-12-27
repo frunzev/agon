@@ -16,15 +16,22 @@ use crate::main_agent_chat_steps::{
     CHAT_STEPS, ask_for_state, ask_what_is_running, tell_all_to_commit,
     tell_oauth,
 };
+use crate::main_agent_device_steps::DEVICE_STEPS;
 use crate::main_agent_file_steps::MAIN_AGENT_FILE_STEPS;
 use crate::main_agent_item_steps::{
     ITEM_STEPS, ask_for_the_project, create_requested, delete_requested,
-    edit_requested,
+    edit_requested, rename_requested,
 };
 use crate::main_agent_run_checks::RUN_CHECK_STEPS;
 use crate::main_agent_run_steps::{
     RUN_STEPS, control_run, design_workflow, set_step_runner, start_open_item,
     start_workflow_in_project,
+};
+use crate::main_agent_subscription_steps::{
+    MAIN_AGENT_SUBSCRIPTION_STEPS, give_to_subscription_requested,
+};
+use crate::main_agent_workspace_steps::{
+    OTHER_TASKS_REQUEST_OPENING, WORKSPACE_STEPS, ask_for_outside_work,
 };
 use crate::main_agent_world::MainAgentWorld;
 use crate::runners_steps::captured;
@@ -65,8 +72,15 @@ fn tell_agon(
         "tell Fix login to use OAuth" => {
             tell_oauth(world, &request, "Fix login")
         }
+        "tell the login agent to use OAuth" => {
+            let message = world.add_open_page(&request)?;
+            tell_oauth(world, &message, "Fix login")
+        }
         "tell both to commit their work" => {
             tell_all_to_commit(world, &request)
+        }
+        _ if request.starts_with(OTHER_TASKS_REQUEST_OPENING) => {
+            ask_for_outside_work(world, &request)
         }
         _ => change_an_item(world, &request),
     }
@@ -76,8 +90,10 @@ fn change_an_item(
     world: &mut MainAgentWorld,
     request: &str,
 ) -> Result<(), String> {
-    let is_handled =
-        create_requested(world, request)? || delete_requested(world, request)?;
+    let is_handled = create_requested(world, request)?
+        || give_to_subscription_requested(world, request)?
+        || delete_requested(world, request)?
+        || rename_requested(world, request)?;
     if is_handled {
         return Ok(());
     }
@@ -139,6 +155,9 @@ pub fn list_main_agent_steps() -> Vec<StepDefinition<MainAgentWorld>> {
         CHAT_STEPS,
         CHAT_CHECK_STEPS,
         MAIN_AGENT_FILE_STEPS,
+        MAIN_AGENT_SUBSCRIPTION_STEPS,
+        WORKSPACE_STEPS,
+        DEVICE_STEPS,
     ])
 }
 

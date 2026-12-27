@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
+import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
@@ -19,6 +20,7 @@ import '../../support/app_harness.dart';
 import '../../support/fake_task_work_links.dart';
 import '../../support/fakes.dart';
 import '../../support/gallery/gallery_moments.dart';
+import '../../support/gallery/gallery_workspaces.dart';
 import '../support/held_save_repositories.dart';
 import '../support/planned_refusal.dart';
 import '../support/random_width_routes.dart';
@@ -28,6 +30,7 @@ import 'random_workflow_records.dart';
 const SectionRoute detailWorkflowsRoute = SectionRoute(AppSection.workflows);
 
 final DateTime detailNow = galleryNow;
+final List<Project> oneDetailProject = <Project>[galleryProjects.first];
 
 typedef DetailPage = ({
   Workflow workflow,
@@ -55,6 +58,7 @@ Future<DetailPage> openDetailPage(
   required Random random,
   required Workflow workflow,
   required WorkflowChange? change,
+  required List<Project> projects,
   required SaveHold? taskHold,
   required PlannedRefusal? taskRefusal,
 }) async {
@@ -80,8 +84,10 @@ Future<DetailPage> openDetailPage(
   if (taskRefusal != null) {
     shownTasks = RefusingTaskRepository(stored: tasks, refusal: taskRefusal);
   }
+  final AppDependencies gallery = buildGalleryDependencies();
   final AppDependencies dependencies = replaceRepositories(
-    buildGalleryDependencies(),
+    gallery,
+    projectRepository: buildProjectRepositoryOver(gallery, projects),
     workflowRepository: workflows,
     taskRepository: shownTasks,
   );
@@ -110,6 +116,7 @@ Future<DetailPage> openRandomDetailPage(WidgetTester tester, Random random) {
     random: random,
     workflow: workflow,
     change: hasChange ? randomChangeOf(random, workflow) : null,
+    projects: oneDetailProject,
     taskHold: null,
     taskRefusal: null,
   );

@@ -15,11 +15,15 @@ import 'project_files_ui_world.dart';
 const String _shownProject = 'api';
 const String _shownFile = 'README.md';
 
+Finder findFileRow(String entryName) {
+  return find.byWidgetPredicate(
+    (Widget widget) => widget is FileTreeRow && widget.name == entryName,
+  );
+}
+
 Finder _findRowIcon(String entryName, AppIconKind kind) {
   return find.descendant(
-    of: find.byWidgetPredicate(
-      (Widget widget) => widget is FileTreeRow && widget.name == entryName,
-    ),
+    of: findFileRow(entryName),
     matching: find.byWidgetPredicate(
       (Widget widget) => widget is AppIcon && widget.kind == kind,
     ),

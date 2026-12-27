@@ -31,9 +31,10 @@ const PAIRING_NAMES: [&str; 7] = [
     "join_with_code",
     "join_status",
 ];
-const PROJECT_NAMES: [&str; 7] = [
+const PROJECT_NAMES: [&str; 8] = [
     "list_projects",
     "create_project",
+    "update_project",
     "list_repositories",
     "create_repository",
     "remove_repository",

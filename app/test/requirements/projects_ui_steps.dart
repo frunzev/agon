@@ -10,7 +10,10 @@ import '../support/form_finders.dart';
 import 'gherkin/feature_model.dart' hide Rule;
 import 'gherkin/scenario_running.dart';
 import 'gherkin/step_pattern.dart';
+import 'page_ui_steps.dart';
+import 'project_icon_ui_steps.dart';
 import 'projects_ui_world.dart';
+import 'rule_page_ui_steps.dart';
 
 typedef ProjectsUiStep = StepDefinition<ProjectsUiWorld>;
 
@@ -19,6 +22,8 @@ const String _ruleOfOtherProject = 'Only for the other project';
 
 List<ProjectsUiStep> listProjectsSteps() {
   return <ProjectsUiStep>[
+    ...rulePageSteps,
+    ...projectIconSteps,
     const ProjectsUiStep(
       pattern: 'the project {string} follows {int} rules',
       handler: _addFollowedRules,
@@ -34,6 +39,14 @@ List<ProjectsUiStep> listProjectsSteps() {
     const ProjectsUiStep(
       pattern: 'the rule {string} is for all projects',
       handler: _addRuleOfAllProjects,
+    ),
+    const ProjectsUiStep(
+      pattern: 'the rule {string} is off in the project {string}',
+      handler: _addUnusedRule,
+    ),
+    const ProjectsUiStep(
+      pattern: 'the user presses {string}',
+      handler: _pressText,
     ),
     const ProjectsUiStep(
       pattern: 'the user opens the rules from the project {string}',
@@ -103,8 +116,7 @@ Future<void> _addRulesOnAndOff(
     await world.addRuleOnlyFor('Rule on $i', projectName);
   }
   for (int i = 0; i < disabledCount; i += 1) {
-    final Rule rule = await world.addRuleOnlyFor('Rule off $i', projectName);
-    await world.app.dependencies.ruleRepository.turnRuleOff(rule.id);
+    await world.addUnusedRuleFor('Rule off $i', projectName);
   }
 }
 
@@ -123,6 +135,18 @@ Future<void> _addRuleOfAllProjects(
 ) async {
   await world.addRule(captures.texts.single, const AllProjects());
 }
+
+Future<void> _addUnusedRule(
+  ProjectsUiWorld world,
+  StepCaptures captures,
+  DataTable table,
+) => world.addUnusedRuleFor(captures.texts.first, captures.texts.last);
+
+Future<void> _pressText(
+  ProjectsUiWorld world,
+  StepCaptures captures,
+  DataTable table,
+) => pressOn(world.tester, find.text(captures.texts.single));
 
 Future<void> _openRules(
   ProjectsUiWorld world,

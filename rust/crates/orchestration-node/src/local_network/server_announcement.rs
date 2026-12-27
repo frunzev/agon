@@ -2,8 +2,11 @@ use std::fmt;
 use std::time::Duration;
 
 use mdns_sd::{ServiceDaemon, ServiceInfo};
+use orchestration_p2p::front_door::FrontDoor;
 
-use super::{APP_SERVER_SERVICE_TYPE, SERVER_ADDRESS_PROPERTY};
+use super::{
+    APP_SERVER_SERVICE_TYPE, SERVER_ADDRESS_PROPERTY, start_service_daemon,
+};
 use crate::node_error::NodeError;
 use crate::server_address::ServerAddress;
 
@@ -20,7 +23,7 @@ impl ServerAnnouncement {
     pub(crate) fn start(
         server_identifier: &str,
         server_address: &ServerAddress,
-        peer_port: u16,
+        front_door: &FrontDoor,
     ) -> Result<Self, NodeError> {
         let instance_name =
             format!("{INSTANCE_NAME_PREFIX}{server_identifier}");
@@ -34,13 +37,13 @@ impl ServerAnnouncement {
             &instance_name,
             &host_name,
             (),
-            peer_port,
+            front_door.place().port(),
             &properties[..],
         );
         let service = service?.enable_addr_auto();
 
         let service_name = service.get_fullname().to_owned();
-        let daemon = ServiceDaemon::new()?;
+        let daemon = start_service_daemon(front_door)?;
         let announcement = Self {
             daemon,
             service_name,

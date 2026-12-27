@@ -58,7 +58,7 @@ class _TerminalPanelState extends State<TerminalPanel> {
       ),
       actions: <Widget>[
         ?widget.moveButton,
-        AppIconButton.quiet(
+        AppIconButton.panelHead(
           label: closeTerminalLabel,
           icon: AppIconKind.close,
           onPressed: widget.onClosed,

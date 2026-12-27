@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import 'package:agent_orchestration/data/models/agent_kind.dart';
 import 'package:agent_orchestration/data/models/agent_place.dart';
+import 'package:agent_orchestration/data/models/agent_subscription.dart';
 import 'package:agent_orchestration/data/models/wire_named.dart';
 
 enum AgentLoginState implements WireNamed {
@@ -24,20 +25,26 @@ final class RunnerAgent {
     required this.agent,
     required this.place,
     required this.state,
+    this.subscriptionNumber = firstSubscriptionNumber,
   });
 
   final AgentKind agent;
+  final int subscriptionNumber;
   final AgentPlace place;
   final AgentLoginState state;
+
+  AgentSubscription get subscription {
+    return AgentSubscription(agent, subscriptionNumber);
+  }
 
   @override
   bool operator ==(Object other) {
     return other is RunnerAgent &&
-        other.agent == agent &&
+        other.subscription == subscription &&
         other.place == place &&
         other.state == state;
   }
 
   @override
-  int get hashCode => Object.hash(agent, place, state);
+  int get hashCode => Object.hash(subscription, place, state);
 }

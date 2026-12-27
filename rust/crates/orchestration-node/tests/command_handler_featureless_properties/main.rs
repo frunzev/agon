@@ -14,6 +14,8 @@ mod server_opening;
 mod test_server;
 #[path = "../node/support/thread_serving.rs"]
 mod thread_serving;
+#[path = "../node/support/words_confirmation.rs"]
+mod words_confirmation;
 
 mod featureless_node;
 mod hosting_refusal_properties;

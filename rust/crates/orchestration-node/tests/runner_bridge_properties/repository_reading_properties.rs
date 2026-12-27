@@ -37,7 +37,7 @@ fn top_level_names() -> BTreeSet<String> {
 
 fn raw_refusal(request: FileRequest) -> Result<String, TestCaseError> {
     let host = file_host().map_err(fail)?;
-    let answer = ask_raw(host, host.client_secret, request).map_err(fail)?;
+    let answer = ask_raw(host, request).map_err(fail)?;
     refusal_reason(answer)
 }
 

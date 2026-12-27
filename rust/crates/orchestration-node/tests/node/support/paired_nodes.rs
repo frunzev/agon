@@ -4,6 +4,7 @@ use tempfile::TempDir;
 
 use super::error_description::describe;
 use super::hardware_node::HardwareNode;
+use super::join_finishing::finish_join;
 use super::json_text::read_text;
 use super::test_server::TestServer;
 
@@ -43,7 +44,7 @@ impl PairedNodes {
             "code": session["code"],
             "workspace_ids": [account["workspaces"][0]["id"]],
         }))?;
-        let joined = runner.run(&json!({ "command": "join_status" }))?;
+        let joined = finish_join(&|command| runner.run(command))?;
 
         Ok(Self {
             server,

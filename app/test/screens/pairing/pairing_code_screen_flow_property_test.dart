@@ -18,22 +18,18 @@ const String _pageTitle = 'Pair a device';
 const String _pageSummary =
     'Pair it once, then use it in any of your workspaces.';
 const String _stepsTitle = 'On the new device';
+const String _enterCodeStep =
+    'Enter this code or scan the QR code. On another network, paste the '
+    'pairing link.';
 const List<String> _newDeviceSteps = <String>[
   'Open the app and choose how the device will be used.',
-  'Enter this code, or scan the QR code with a phone.',
+  _enterCodeStep,
   'Come back here, check four words match, then approve.',
 ];
 const String _cancelLabel = 'Cancel';
 const String _expiredText = 'This code expired.';
 const int _largestStepCount = 6;
 const int _largestElapsedSeconds = 400;
-
-String? _randomProblem(Random random) {
-  if (random.nextBool()) {
-    return null;
-  }
-  return 'relay ${randomWordPhrase(random)} ${random.nextInt(1000)}';
-}
 
 PairingCodeScreen _buildScreen(
   AppDependencies dependencies,
@@ -42,7 +38,6 @@ PairingCodeScreen _buildScreen(
 ) {
   return PairingCodeScreen(
     pairingRepository: dependencies.pairingRepository,
-    workspaceRepository: dependencies.workspaceRepository,
     clock: dependencies.clock,
     navigation: navigation,
     key: key,
@@ -55,7 +50,6 @@ Future<void> _changeRandomly(
 ) {
   switch (random.nextInt(3)) {
     case 0:
-      pairing.startedProblem = _randomProblem(random);
       return pairing.startPairing();
     case 1:
       final int seconds = random.nextInt(_largestElapsedSeconds);
@@ -69,15 +63,7 @@ Future<void> _changeRandomly(
 
 void _expectPageFollowsTheSession(ScriptedPairingRepository pairing) {
   final PairingSession? live = pairing.findActiveSession();
-  final String? problem = live?.rendezvousProblem;
 
-  expect(
-    find.byType(RendezvousProblemBanner),
-    findsNWidgets(problem == null ? 0 : 1),
-  );
-  if (problem != null) {
-    expect(find.text(problem), findsOneWidget);
-  }
   expect(find.byType(PairingQrCode), findsNWidgets(live == null ? 0 : 1));
   expect(find.text(_expiredText), findsNWidgets(live == null ? 1 : 0));
   if (live != null) {
@@ -105,10 +91,6 @@ void main() {
       );
 
       expect(screen.pairingRepository, same(dependencies.pairingRepository));
-      expect(
-        screen.workspaceRepository,
-        same(dependencies.workspaceRepository),
-      );
       expect(screen.clock, same(dependencies.clock));
       expect(screen.navigation, same(navigation));
     }
@@ -140,7 +122,7 @@ void main() {
         tester,
         size: randomPairingWindow(random),
         route: const PairingCodeRoute(),
-        session: buildLiveSession(problem: null),
+        session: buildLiveSession(),
         request: null,
       );
 
@@ -161,7 +143,7 @@ void main() {
         tester,
         size: size,
         route: const PairingCodeRoute(),
-        session: random.nextBool() ? buildLiveSession(problem: null) : null,
+        session: random.nextBool() ? buildLiveSession() : null,
         request: null,
       );
 
@@ -175,8 +157,8 @@ void main() {
     }
   });
 
-  testWidgets('test_pairing_code_screen_build_page_property_banner_and_'
-      'card_follow_every_session_change', (WidgetTester tester) async {
+  testWidgets('test_pairing_code_screen_build_page_property_card_'
+      'follows_every_session_change', (WidgetTester tester) async {
     final Random random = seededRandom(104505);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
@@ -184,7 +166,7 @@ void main() {
         tester,
         size: randomPairingWindow(random),
         route: const PairingCodeRoute(),
-        session: buildLiveSession(problem: _randomProblem(random)),
+        session: buildLiveSession(),
         request: null,
       );
       _expectPageFollowsTheSession(page.pairing);
@@ -208,9 +190,7 @@ void main() {
 
       for (int i = 0; i < widgetPropertyIterations; i += 1) {
         final Size size = randomPairingWindow(random);
-        final PairingSession session = buildLiveSession(
-          problem: _randomProblem(random),
-        );
+        final PairingSession session = buildLiveSession();
 
         await openPairingPage(
           tester,

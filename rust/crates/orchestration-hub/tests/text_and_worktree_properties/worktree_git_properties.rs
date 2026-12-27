@@ -4,8 +4,7 @@ use std::path::{Path, PathBuf};
 
 use orchestration_core::identifiers::TaskId;
 use orchestration_hub::cached_clones::cached_clone_folder;
-use orchestration_hub::held_work::{HeldWork, TaskBranch, list_held_work};
-use orchestration_hub::leftover_removal::remove_forgotten_tasks;
+use orchestration_hub::held_work::{HeldWork, list_held_work};
 use orchestration_hub::workspace_mounts::GIT_DIRECTORY_NAME;
 use orchestration_hub::worktree_roots::WorktreeRoots;
 use proptest::prelude::*;
@@ -15,7 +14,7 @@ use crate::hub_files_and_terminal_properties::held_folders::{
     create_cached_clone, create_held_folders, task_folder_name, to_case_error,
 };
 use crate::text_and_worktree_properties::worktree_folders::{
-    CaseResult, GIT_CASES, branch_exists, git,
+    CaseResult, GIT_CASES, branch_exists, forget_branch, git,
 };
 
 const ENCLOSING_FOLDER_NAME: &str = "enclosing";
@@ -109,19 +108,11 @@ proptest! {
         slug in any_slug(),
     ) {
         let enclosed = create_enclosed_clone(&address, &slug, task_id)?;
-        let held_work = HeldWork {
-            task_folders: Vec::new(),
-            task_branches: vec![TaskBranch {
-                cached_clone: enclosed.cached_clone,
-                branch: enclosed.branch.clone(),
-                task_id,
-            }],
-        };
 
-        let removal =
-            remove_forgotten_tasks(&held_work, &BTreeSet::from([task_id]));
+        let problems =
+            forget_branch(&enclosed.cached_clone, &enclosed.branch, task_id);
 
-        prop_assert!(removal.is_err());
+        prop_assert!(!problems.is_empty());
         prop_assert!(branch_exists(&enclosed.enclosing, &enclosed.branch)?);
     }
 }

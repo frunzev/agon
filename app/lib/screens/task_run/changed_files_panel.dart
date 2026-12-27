@@ -56,7 +56,7 @@ class _ChangedFilesPanelState extends State<ChangedFilesPanel> {
         ),
       ),
       actions: <Widget>[
-        AppIconButton.quiet(
+        AppIconButton.panelHead(
           label: closeChangesLabel,
           icon: AppIconKind.close,
           onPressed: widget.onClosed,

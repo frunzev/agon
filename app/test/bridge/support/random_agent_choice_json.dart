@@ -7,6 +7,15 @@ import '../../support/random_inputs.dart';
 import 'node_json_primitives.dart';
 import 'node_wire_names.dart';
 
+const int _mostExtraSubscriptions = 5;
+
+Map<String, Object?> randomSubscriptionJson(Random random) {
+  return <String, Object?>{
+    if (random.nextBool())
+      'subscription': 2 + random.nextInt(_mostExtraSubscriptions),
+  };
+}
+
 Map<String, Object?> randomModelAndEffortJson(Random random) {
   return <String, Object?>{
     if (random.nextBool()) 'model': randomText(random),
@@ -35,6 +44,7 @@ AgentChoice randomChoiceOf(Random random, AgentKind agent) {
 Map<String, Object?> randomRunnerAgentJson(Random random) {
   return <String, Object?>{
     'agent': pickOne(random, nodeAgentKinds),
+    ...randomSubscriptionJson(random),
     'place': pickOne(random, nodeAgentPlaces),
     'state': pickOne(random, nodeAgentLoginStates),
   };

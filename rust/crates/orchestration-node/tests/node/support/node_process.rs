@@ -77,6 +77,12 @@ impl NodeProcess {
         Ok(exit.success())
     }
 
+    pub fn crash(mut self) -> Result<(), String> {
+        self.child.kill().map_err(describe)?;
+        self.child.wait().map_err(describe)?;
+        Ok(())
+    }
+
     fn lock_pipes(&self) -> MutexGuard<'_, ProcessPipes> {
         self.pipes.lock().unwrap_or_else(PoisonError::into_inner)
     }

@@ -39,7 +39,6 @@ FakePairingRepository buildContractFakePairing({
       gitlessFolderPaths: const <String>{},
     ),
     joinOutcome: galleryPairingOutcome,
-    startedPairingRendezvousProblem: null,
   );
 }
 

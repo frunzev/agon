@@ -4,6 +4,7 @@ use proptest::prelude::*;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
+use uuid::Uuid;
 
 fn encode(message: &impl Serialize) -> Result<Value, TestCaseError> {
     serde_json::to_value(message)
@@ -63,7 +64,11 @@ pub fn check_snake_case_keys(
     let keys = collect_object_keys(&encode(message)?);
 
     for key in keys {
-        prop_assert!(is_snake_case(&key), "{key:?} is not snake_case");
+        let is_field_name = Uuid::parse_str(&key).is_err();
+        prop_assert!(
+            !is_field_name || is_snake_case(&key),
+            "{key:?} is not snake_case"
+        );
     }
     Ok(())
 }

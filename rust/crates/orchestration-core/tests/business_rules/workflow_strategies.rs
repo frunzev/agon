@@ -51,6 +51,7 @@ pub fn workflow_agent(
         id,
         name,
         kind: None,
+        subscription: None,
         model: None,
         effort: None,
         task: String::new(),

@@ -1,3 +1,4 @@
+use orchestration_api::accounts::PAIR_AGAIN_REFUSAL;
 use orchestration_node::node_error::NodeError;
 use proptest::prelude::*;
 use serde_json::{Value, json};
@@ -6,11 +7,13 @@ pub const ERROR_FIELD: &str = "error";
 pub const ERROR_KIND_FIELD: &str = "error_kind";
 pub const SUCCESS_FIELD: &str = "ok";
 pub const NO_ACCOUNT_KIND: &str = "no_account";
+pub const PAIR_AGAIN_KIND: &str = "pair_again";
+pub const SERVER_UNREACHABLE_KIND: &str = "server_unreachable";
 pub const NO_ACCOUNT_MESSAGE: &str = "this device has no account yet";
 pub const NO_ACCOUNT_COMMANDS: [&str; 3] =
     ["list_workspaces", "list_devices", POLL_EVENTS_COMMAND];
 const POLL_EVENTS_COMMAND: &str = "poll_events";
-const ERROR_SHAPE_COUNT: usize = 8;
+const ERROR_SHAPE_COUNT: usize = 10;
 const LINE_BREAKS: [char; 2] = ['\n', '\r'];
 
 #[derive(Clone, Debug)]
@@ -33,12 +36,23 @@ impl ErrorRecipe {
             },
             5 => NodeError::NoAppServer,
             6 => NodeError::AccountExists,
+            7 => NodeError::NotLetIn,
+            8 => NodeError::ServerRejected {
+                status: 403,
+                message: text,
+            },
             _ => NodeError::UnknownCommand(text),
         }
     }
 
-    pub fn is_no_account(&self) -> bool {
-        self.shape == 0
+    pub fn expected_kind(&self) -> Option<&'static str> {
+        match self.shape {
+            0 => Some(NO_ACCOUNT_KIND),
+            3 => Some(SERVER_UNREACHABLE_KIND),
+            7 => Some(PAIR_AGAIN_KIND),
+            8 if self.text == PAIR_AGAIN_REFUSAL => Some(PAIR_AGAIN_KIND),
+            _ => None,
+        }
     }
 }
 
@@ -46,6 +60,8 @@ pub fn error_recipe_strategy() -> impl Strategy<Value = ErrorRecipe> {
     let text = prop_oneof![
         Just(NO_ACCOUNT_MESSAGE.to_owned()),
         Just(NO_ACCOUNT_KIND.to_owned()),
+        Just(PAIR_AGAIN_REFUSAL.to_owned()),
+        Just(PAIR_AGAIN_KIND.to_owned()),
         any::<String>(),
     ];
     (0..ERROR_SHAPE_COUNT, text)
@@ -54,7 +70,7 @@ pub fn error_recipe_strategy() -> impl Strategy<Value = ErrorRecipe> {
 
 pub fn kindless_recipe_strategy() -> impl Strategy<Value = ErrorRecipe> {
     error_recipe_strategy()
-        .prop_filter("kindless", |recipe| !recipe.is_no_account())
+        .prop_filter("kindless", |recipe| recipe.expected_kind().is_none())
 }
 
 pub fn build_account_command(name: &str, after: u64) -> Value {

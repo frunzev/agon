@@ -43,7 +43,7 @@ fn install_old_copy(stored_addresses: &[String]) -> Vec<String> {
     fixture
         .backup
         .server
-        .install_replica(&replica_bytes, &source_id)
+        .install_replica(&replica_bytes, &source_id, &fixture.trust)
         .expect("the old copy installs");
 
     let installed_state = fixture

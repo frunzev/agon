@@ -1,0 +1,61 @@
+import 'package:flutter/material.dart';
+
+import 'package:agent_orchestration/data/models/old_copy.dart';
+import 'package:agent_orchestration/presentation/time_phrases.dart';
+import 'package:agent_orchestration/startup/startup_pages.dart';
+import 'package:agent_orchestration/startup/use_old_copy_dialog.dart';
+import 'package:agent_orchestration/widgets/app_button.dart';
+import 'package:agent_orchestration/widgets/app_dialog.dart';
+
+class OldCopyPage extends StatelessWidget {
+  const OldCopyPage({
+    required this.copy,
+    required this.onRetry,
+    required this.onUseCopy,
+    super.key,
+  });
+
+  final OldCopy copy;
+  final VoidCallback onRetry;
+  final VoidCallback onUseCopy;
+
+  @override
+  Widget build(BuildContext context) {
+    final String age = describeTimeSince(copy.savedAt, copy.seenAt);
+
+    return StartupChoicePage(
+      title: silentServerTitle,
+      message:
+          'This computer keeps a copy of it. Last change in the copy: $age. '
+          'Newer work is not in it.',
+      choices: <Widget>[
+        AppButton.primary(label: retryStartupLabel, onPressed: onRetry),
+        _UseOldCopyButton(onConfirmed: onUseCopy),
+      ],
+    );
+  }
+}
+
+class _UseOldCopyButton extends StatelessWidget {
+  const _UseOldCopyButton({required this.onConfirmed});
+
+  final VoidCallback onConfirmed;
+
+  @override
+  Widget build(BuildContext context) {
+    return AppButton.secondary(
+      label: useOldCopyLabel,
+      onPressed: () => _askBeforeUsing(context),
+    );
+  }
+
+  Future<void> _askBeforeUsing(BuildContext context) async {
+    final OldCopyChoice? choice = await showAppDialog<OldCopyChoice>(
+      context: context,
+      builder: (BuildContext _) => const UseOldCopyDialog(),
+    );
+    if (choice == OldCopyChoice.useCopy) {
+      onConfirmed();
+    }
+  }
+}

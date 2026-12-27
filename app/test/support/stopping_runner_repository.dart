@@ -49,6 +49,11 @@ final class StoppingRunnerRepository extends ChangeNotifier
   Future<Runner> resumeRunner(DeviceId deviceId) async => findRunner(deviceId);
 
   @override
+  Future<RunnerLink> checkLink(DeviceId deviceId) async {
+    return findRunner(deviceId).link;
+  }
+
+  @override
   List<PlaceOffer>? findThisDeviceOffers() => null;
 
   @override

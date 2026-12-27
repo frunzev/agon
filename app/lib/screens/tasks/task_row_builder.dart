@@ -66,7 +66,7 @@ final class TaskRowBuilder {
 
   Widget _buildEnd(BuildContext context, ListedTask listed) {
     if (listed.question != null) {
-      return AppButton.secondary(
+      return AppButton.primary(
         label: answerLabel,
         onPressed: () => _openTask(listed.task),
       );

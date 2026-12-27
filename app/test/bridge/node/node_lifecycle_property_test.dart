@@ -18,7 +18,6 @@ import '../support/arbitrary_json.dart';
 import '../support/hostile_texts.dart';
 import '../support/no_runner.dart';
 import '../support/scripted_node_transport.dart';
-import 'support/peer_relay_choices.dart';
 import 'support/random_start_configurations.dart';
 
 const int _firstSeed = 6277000;
@@ -96,7 +95,6 @@ NodeStartConfiguration _realConfiguration(Directory folder) {
     dataDirectory: folder.absolute.path,
     identityStore: const HardwareOrFileIdentityStore(),
     runner: const NoRunner(),
-    peerRelay: const DisabledPeerRelay(),
   );
 }
 

@@ -14,7 +14,7 @@ use crate::test_client::{START_TIME_SECONDS, block_on};
 pub const WRITE_TABLE_VARIABLE: &str = "WRITE_SHARED_LIVE_RUN_CASES";
 const TABLE_PATH: &str = "tests/fixtures/live_run_event_cases.json";
 const CASE_COUNT: u64 = 64;
-const FIRST_CASE_SEED: u64 = 70_331;
+const FIRST_CASE_SEED: u64 = 70_395;
 
 #[derive(Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SharedPostedEvent {

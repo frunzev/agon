@@ -10,6 +10,8 @@ import '../support/random_inputs.dart';
 const String _storedKey = 'appearance';
 
 void main() {
+  tearDown(() => SharedPreferences.setMockInitialValues(<String, Object>{}));
+
   test('test_save_appearance_property_round_trips', () async {
     final Random random = seededRandom(88241);
     SharedPreferences.setMockInitialValues(<String, Object>{});

@@ -9,6 +9,7 @@ import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/pairing.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/task.dart';
+import 'package:agent_orchestration/data/models/workspace.dart';
 import 'package:agent_orchestration/data/repository/record_not_found.dart';
 import 'package:agent_orchestration/presentation/pairing_text.dart';
 import 'package:agent_orchestration/screens/files/repository_file_paths.dart';
@@ -53,7 +54,7 @@ String describeShownPlace(AppRoute route, AppDependencies dependencies) {
       RepositoryFileRoute(:final String path) => fileNameOf(path),
       ProjectRequirementsRoute() => 'the requirements of $name',
       ProjectRulesRoute() => '$name rules',
-      WorkflowDetailRoute() || WorkflowChangeRoute() => 'the workflow $name',
+      WorkflowDetailRoute() => 'the workflow $name',
       RunnerDetailRoute(:final DeviceId deviceId) =>
         dependencies.deviceRepository.findDevice(deviceId).name,
       RunnerTerminalRoute(:final DeviceId runnerId) =>
@@ -69,7 +70,13 @@ String describeShownPlace(AppRoute route, AppDependencies dependencies) {
 
 JsonObject _describeShownPage(AppRoute route, AppDependencies dependencies) {
   final AgonItem? item = _findShownItem(route, dependencies);
+  final Workspace workspace = dependencies.workspaceRepository
+      .currentWorkspace();
   return <String, Object?>{
+    'workspace': <String, Object?>{
+      'id': workspace.id.value,
+      'name': workspace.name,
+    },
     'section': route.section.label,
     if (item != null) 'item': encodeAgonItem(item),
     if (route is AgonWorkRoute) 'page': 'your draft',

@@ -37,7 +37,6 @@ final class RunnerDetailPage {
     required this.runners,
     required this.tasks,
     required this.jobs,
-    required this.serverState,
     required this.runnerId,
   });
 
@@ -45,7 +44,6 @@ final class RunnerDetailPage {
   final FakeRunnerRepository runners;
   final FakeTaskRepository tasks;
   final FakeJobRepository jobs;
-  final AppServerState serverState;
   final DeviceId runnerId;
 
   Runner findRunner() => runners.findRunner(runnerId);
@@ -142,7 +140,6 @@ Future<RunnerDetailPage> openRandomRunnerPage(
     runners: runners,
     tasks: tasks,
     jobs: jobs,
-    serverState: serverState,
     runnerId: runnerId,
   );
 }

@@ -24,9 +24,11 @@ class SelectOptionTile<T> extends StatelessWidget {
   Widget build(BuildContext context) {
     final AppColors colors = context.colors;
     final Widget? leading = option.leading;
-    final double minimumHeight = AppSizes.controlHeightFor(
-      LayoutDensity.of(context),
-    );
+    final LayoutDensity layoutDensity = LayoutDensity.of(context);
+    final double minimumHeight = AppSizes.controlHeightFor(layoutDensity);
+    final TextStyle labelStyle = option.isEnabled
+        ? context.textStyles.body
+        : context.textStyles.bodyMuted;
 
     return Semantics(
       button: true,
@@ -47,18 +49,15 @@ class SelectOptionTile<T> extends StatelessWidget {
             ),
             child: Row(
               children: <Widget>[
-                ?leading,
+                if (leading != null)
+                  DefaultTextStyle.merge(style: labelStyle, child: leading),
                 if (leading != null) const SizedBox(width: AppSpacing.space3),
-                Expanded(child: _buildText(context)),
+                Expanded(child: _buildText(context, labelStyle)),
                 const SizedBox(width: AppSpacing.space3),
                 if (isSelected)
-                  AppIcon(
-                    AppIconKind.check,
-                    size: AppIconSize.small,
-                    color: colors.action,
-                  )
+                  AppIcon(AppIconKind.check, color: colors.action)
                 else
-                  const SizedBox(width: AppSizes.iconSmall),
+                  SizedBox(width: AppSizes.iconFor(layoutDensity)),
               ],
             ),
           ),
@@ -67,19 +66,14 @@ class SelectOptionTile<T> extends StatelessWidget {
     );
   }
 
-  Widget _buildText(BuildContext context) {
+  Widget _buildText(BuildContext context, TextStyle labelStyle) {
     final String? detail = option.detail;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        Text(
-          option.label,
-          style: option.isEnabled
-              ? context.textStyles.body
-              : context.textStyles.bodyMuted,
-        ),
+        Text(option.label, style: labelStyle),
         if (detail != null)
           Text(
             detail,

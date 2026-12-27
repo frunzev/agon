@@ -22,13 +22,12 @@ import 'package:agent_orchestration/data/node_backed/identifier_order.dart';
 import 'package:agent_orchestration/data/node_backed/mapping.dart';
 import 'package:agent_orchestration/data/node_backed/workspace_loading.dart';
 import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
-import 'package:agent_orchestration/data/repository/record_not_found.dart';
+import 'package:agent_orchestration/data/repository/workspace_lookups.dart';
 import 'package:agent_orchestration/data/repository/workspace_repository.dart';
 import 'package:agent_orchestration/data/rules/record_lists.dart';
 import 'package:agent_orchestration/data/rules/trimmed_names.dart';
 import 'package:agent_orchestration/data/workspace_choice_store.dart';
 
-const String _workspaceKind = 'workspace';
 const Set<node.ChangeArea> _workspaceAreas = <node.ChangeArea>{
   node.ChangeArea.account,
   node.ChangeArea.workspaces,
@@ -36,6 +35,7 @@ const Set<node.ChangeArea> _workspaceAreas = <node.ChangeArea>{
 };
 
 final class NodeBackedWorkspaceRepository extends ChangeNotifier
+    with WorkspaceLookups
     implements WorkspaceRepository, NodeSynchronized {
   NodeBackedWorkspaceRepository({
     required NodeCommandChannel channel,
@@ -97,7 +97,7 @@ final class NodeBackedWorkspaceRepository extends ChangeNotifier
   }
 
   @override
-  List<Workspace> listWorkspaces() => _workspaces;
+  List<Workspace> get storedWorkspaces => _workspaces;
 
   @override
   Workspace currentWorkspace() {
@@ -115,7 +115,7 @@ final class NodeBackedWorkspaceRepository extends ChangeNotifier
 
   @override
   Future<Workspace> switchWorkspace(WorkspaceId workspaceId) async {
-    final Workspace workspace = _findWorkspace(workspaceId);
+    final Workspace workspace = findWorkspace(workspaceId);
 
     await _choiceStore.saveChosenWorkspaceId(workspace.id);
     _chosenWorkspaceId = workspace.id;
@@ -129,6 +129,21 @@ final class NodeBackedWorkspaceRepository extends ChangeNotifier
 
     return await _storeWorkspaceFromNode(
       CreateWorkspaceCommand(workspaceName: trimmedName),
+    );
+  }
+
+  @override
+  Future<Workspace> renameWorkspace({
+    required WorkspaceId workspaceId,
+    required String name,
+  }) async {
+    final Workspace known = findWorkspace(workspaceId);
+
+    return await _storeWorkspaceFromNode(
+      RenameWorkspaceCommand(
+        workspaceId: known.id,
+        workspaceName: requireValidTrimmedName(name),
+      ),
     );
   }
 
@@ -154,22 +169,13 @@ final class NodeBackedWorkspaceRepository extends ChangeNotifier
     required WorkspaceId workspaceId,
     required ApprovalPolicy approvalPolicy,
   }) async {
-    final Workspace known = _findWorkspace(workspaceId);
+    final Workspace known = findWorkspace(workspaceId);
 
     return await _storeWorkspaceFromNode(
       ChangeWorkspaceApprovalPolicyCommand(
         workspaceId: known.id,
         approvalPolicy: approvalPolicy,
       ),
-    );
-  }
-
-  Workspace _findWorkspace(WorkspaceId workspaceId) {
-    return findRecord(
-      _workspaces,
-      matches: (Workspace candidate) => candidate.id == workspaceId,
-      kind: _workspaceKind,
-      identifier: workspaceId.value,
     );
   }
 

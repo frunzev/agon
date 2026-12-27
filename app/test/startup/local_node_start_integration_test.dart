@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:agent_orchestration/background/channel_presence.dart';
+import 'package:agent_orchestration/data/models/old_copy.dart';
 import 'package:agent_orchestration/presentation/problem_text.dart';
 import 'package:agent_orchestration/startup/first_setup_route.dart';
 import 'package:agent_orchestration/startup/node_app_start.dart';
@@ -15,9 +16,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../bridge/native/support/bundled_node_library.dart';
+import '../real_stack/support/fake_agent_surroundings.dart';
 import '../support/random_inputs.dart';
 
 const int _startIterations = 3;
+const int _mostLooks = 3;
 const Duration _stageCheckInterval = Duration(milliseconds: 20);
 const Timeout _startTimeout = Timeout(Duration(minutes: 3));
 const MethodChannel _presenceChannel = MethodChannel(
@@ -42,10 +45,26 @@ Future<StartedApp> _waitUntilStarted(NodeStartup startup) async {
   return (stage as StartupFinished).started;
 }
 
+Future<void> _expectNoRunningNode(Future<Object?> asking) {
+  return expectLater(
+    asking,
+    throwsA(
+      isA<Object>().having(
+        (Object problem) => problem.toString(),
+        'problem',
+        contains(notStartedMessagePrefix),
+      ),
+    ),
+  );
+}
+
 NodeStartup _buildNodeStartup() {
   return NodeStartup(
     startApp: startNodeApp,
     startAppAsNewDevice: startNodeAppAsNewDevice,
+    startAppOnOldCopy: startNodeAppOnOldCopy,
+    startAppOnRunningNode: startNodeAppOnRunningNode,
+    findOldCopy: findNodeOldCopy,
   );
 }
 
@@ -57,6 +76,7 @@ void main() {
 
   setUp(() {
     supportFolder = Directory.systemTemp.createTempSync('local_node_start_');
+    enterFakeAgentSurroundings(FakeAgentSurroundings.prepareIn(supportFolder));
     presenceCalls.clear();
     messenger.setMockMethodCallHandler(
       _supportFolderChannel,
@@ -110,6 +130,41 @@ void main() {
           unregisterLoginItemMethod,
         ]);
         await startup.stopBeforeExit();
+      }
+    },
+    skip: readBundledLibrarySkipReason(),
+    timeout: _startTimeout,
+  );
+
+  test(
+    'test_find_node_old_copy_property_no_look_starts_the_node_anew',
+    () async {
+      DynamicLibrary.open(bundledLibraryPath());
+      final Random random = seededRandom(95233);
+
+      for (int i = 0; i < _startIterations; i += 1) {
+        final NodeStartup startup = _buildNodeStartup();
+        startup.start();
+        await _waitUntilStarted(startup);
+        final int lookCount = 1 + random.nextInt(_mostLooks);
+
+        for (int look = 0; look < lookCount; look += 1) {
+          final OldCopyFinding finding = await findNodeOldCopy();
+          expect(finding.oldCopy, isNull);
+          expect(finding.isServerBack, isFalse);
+        }
+        final StartedApp openedAgain = await startNodeAppOnRunningNode();
+        expect(
+          openedAgain.navigation.currentRoute,
+          chooseFirstSetupRoute(defaultTargetPlatform),
+        );
+        await startup.stopBeforeExit();
+
+        for (int look = 0; look < lookCount; look += 1) {
+          await _expectNoRunningNode(findNodeOldCopy());
+        }
+        await _expectNoRunningNode(startNodeAppOnOldCopy());
+        await _expectNoRunningNode(startNodeAppOnRunningNode());
       }
     },
     skip: readBundledLibrarySkipReason(),

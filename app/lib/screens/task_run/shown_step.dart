@@ -1,6 +1,6 @@
 import 'package:agent_orchestration/data/models/run.dart';
 
-RunStep? _findLatestStartedStep(List<RunStep> steps) {
+RunStep? _findLatestStartedStep(Iterable<RunStep> steps) {
   RunStep? latestStep;
   DateTime? latestStart;
   for (final RunStep step in steps) {
@@ -28,6 +28,17 @@ RunStep chooseDefaultShownStep(Run run) {
     }
   }
   return _findLatestStartedStep(run.steps) ?? run.steps.first;
+}
+
+RunStep findStepWithWork({required Run run, required RunStep shownStep}) {
+  if (shownStep.status != StepStatus.waitingForPerson) {
+    return shownStep;
+  }
+
+  final Iterable<RunStep> earlierSteps = run.steps.take(
+    run.steps.indexOf(shownStep),
+  );
+  return _findLatestStartedStep(earlierSteps) ?? shownStep;
 }
 
 RunStep findShownStep({required Run run, required String? chosenStepName}) {

@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../support/random_inputs.dart';
 import '../../support/widget_harness.dart';
 import 'support/random_diagram_layouts.dart';
+import 'support/step_box_finder.dart';
 
 const Size _wholeDiagram = Size(4600, 1400);
 
@@ -32,12 +33,6 @@ Future<void> _pumpDiagram(
   );
 }
 
-Finder _findNode(WorkflowAgentId stepId) {
-  return find.byWidgetPredicate(
-    (Widget widget) => widget is AgentNodeBox && widget.node.stepId == stepId,
-  );
-}
-
 void main() {
   testWidgets('test_workflow_diagram_property_a_tap_names_the_pressed_step', (
     WidgetTester tester,
@@ -54,7 +49,7 @@ void main() {
       );
 
       for (final WorkflowAgent agent in workflow.agents) {
-        await tester.tap(_findNode(agent.id));
+        await tester.tap(findStepBox(agent.id));
       }
 
       expect(pressedSteps, <WorkflowAgentId>[

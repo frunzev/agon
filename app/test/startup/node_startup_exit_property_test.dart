@@ -13,6 +13,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../bridge/support/hostile_texts.dart';
 import '../bridge/support/scripted_node_transport.dart';
 import '../support/fakes.dart';
+import '../support/gallery_startup.dart';
 import '../support/random_inputs.dart';
 import 'support/quiet_running_node.dart';
 
@@ -35,6 +36,9 @@ Future<NodeStartup> _startWith(AppStart startApp) async {
   final NodeStartup startup = NodeStartup(
     startApp: startApp,
     startAppAsNewDevice: startApp,
+    startAppOnOldCopy: startApp,
+    startAppOnRunningNode: startApp,
+    findOldCopy: findNoOldCopy,
   );
   startup.start();
   await pumpEventQueue();

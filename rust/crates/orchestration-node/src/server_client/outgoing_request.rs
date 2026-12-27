@@ -1,5 +1,12 @@
 use std::time::Duration;
 
+use chrono::Utc;
+use orchestration_api::routes::{
+    BODY_HASH_HEADER, DEVICE_HEADER, NONCE_HEADER, SIGNATURE_HEADER,
+    TIMESTAMP_HEADER,
+};
+use orchestration_security::identity::DeviceIdentity;
+use orchestration_security::request_signing::{RequestReceiver, sign_request};
 use reqwest::Method;
 use serde::Serialize;
 
@@ -67,10 +74,28 @@ impl OutgoingRequest {
         Self { timeout, ..self }
     }
 
-    pub(super) fn with_headers(self, extra: Vec<RequestHeader>) -> Self {
-        let mut headers = self.headers;
-        headers.extend(extra);
-        Self { headers, ..self }
+    pub(super) fn signed_for(
+        mut self,
+        receiver: &RequestReceiver,
+        identity: &DeviceIdentity,
+    ) -> Result<Self, NodeError> {
+        let signed = sign_request(
+            identity,
+            receiver,
+            self.method.as_str(),
+            &self.path,
+            Utc::now(),
+            &self.body,
+        );
+        let header_values = signed?.to_header_values();
+        self.headers.extend([
+            (DEVICE_HEADER, header_values.device_id),
+            (TIMESTAMP_HEADER, header_values.timestamp),
+            (NONCE_HEADER, header_values.nonce),
+            (BODY_HASH_HEADER, header_values.body_hash),
+            (SIGNATURE_HEADER, header_values.signature),
+        ]);
+        Ok(self)
     }
 }
 

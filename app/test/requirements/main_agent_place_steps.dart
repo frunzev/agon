@@ -1,5 +1,4 @@
 import 'package:agent_orchestration/data/models/agon_placement.dart';
-import 'package:agent_orchestration/screens/agon/agon_chat_view.dart';
 import 'package:agent_orchestration/screens/agon/agon_frame.dart';
 import 'package:agent_orchestration/screens/agon/agon_message_box.dart';
 import 'package:agent_orchestration/screens/chat/chat_message_views.dart';
@@ -79,20 +78,6 @@ Future<void> writeFromASection(
   await world.openApp(_openPage);
   await world.writeToAgon('what is running?');
   await pumpFrames(world.tester);
-}
-
-Future<void> checkChatAboveBox(
-  MainAgentUiWorld world,
-  StepCaptures captures,
-  DataTable table,
-) async {
-  final Rect page = world.tester.getRect(find.byType(AppPage));
-  final Rect chat = world.tester.getRect(find.byType(AgonChatView));
-  final Rect box = world.tester.getRect(find.byType(AgonMessageBox));
-
-  expect(chat.bottom, lessThanOrEqualTo(box.top));
-  expect(page.bottom, lessThanOrEqualTo(chat.top));
-  expect(desktopSize.height - box.bottom, lessThan(_mostSpaceUnderBox));
 }
 
 Future<void> checkPopup(

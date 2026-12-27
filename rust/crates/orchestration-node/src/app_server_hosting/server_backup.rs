@@ -2,15 +2,15 @@ use std::net::TcpListener;
 use std::path::Path;
 use std::time::Duration;
 
+use chrono::Utc;
 use orchestration_api::server_group::JoinServerGroupRequest;
 use orchestration_core::device::DeviceRole;
 use orchestration_core::identifiers::DeviceId;
 use orchestration_core::server_group::{ServerMember, ServerStanding};
-use orchestration_p2p::service_endpoint::ServiceEndpoint;
 use orchestration_server::{REPLICA_WAIT, Server, StateStorage};
 
 use super::group_keeping::sign_own_member;
-use super::hosted_endpoint::bind_hosted_endpoint;
+use super::hosted_endpoint::HostedEndpoint;
 use super::hosted_listener::bind_hosted_listener;
 use super::hosting_logging::{BACKUP_CLEANUP_FAILURE, log_failure};
 use super::{HostedAppServer, forget_hosted_app_server, keep_server_group};
@@ -50,12 +50,13 @@ pub(super) async fn copy_app_server(
     };
     let listener = bind_hosted_listener(record.port)?;
     let server_directory = node.device_files().hosted_server_directory();
-    let endpoint =
-        bind_hosted_endpoint(&server_directory, node.peer_relay()).await?;
+    let front_door = node.peer_side()?.front_door();
+    let endpoint = HostedEndpoint::open(front_door, &server_directory)?;
     let server_identity = StateStorage::new(server_directory.clone())
         .load_or_create_identity()?;
     let server_key = server_identity.public_identity().signing_public_key;
-    let member = sign_own_member(&session.identity, &endpoint, server_key);
+    let member =
+        sign_own_member(&session.identity, &endpoint, server_key, Utc::now());
     let copied =
         join_and_copy(session, member, &leader_id, &server_directory).await;
     if let Err(problem) = copied {
@@ -63,7 +64,7 @@ pub(super) async fn copy_app_server(
         abandon_backup(node, session).await;
         return Err(problem);
     }
-    let serving = serve_backup(node, listener, endpoint, &record);
+    let serving = serve_backup(node, listener, endpoint, &record, &leader_id);
     if let Err(problem) = serving {
         abandon_backup(node, session).await;
         return Err(problem);
@@ -104,19 +105,28 @@ async fn join_and_copy(
         .fetch_replica(WHOLE_STATE_REVISION, longest_wait)
         .await?
         .ok_or(NodeError::NoServerCopy)?;
-    Server::seed_replica(server_directory, &replica_bytes, leader_id)?;
-    Ok(())
+    session.trusted_devices.change(|record| {
+        *record = Server::seed_replica(
+            server_directory,
+            &replica_bytes,
+            leader_id,
+            record,
+        )?;
+        Ok(())
+    })
 }
 
 fn serve_backup(
     node: &Node,
     listener: TcpListener,
-    endpoint: ServiceEndpoint,
+    endpoint: HostedEndpoint,
     record: &HostedServerRecord,
+    leader_id: &DeviceId,
 ) -> Result<(), NodeError> {
     let server_directory = node.device_files().hosted_server_directory();
-    let hosted =
+    let mut hosted =
         HostedAppServer::start(listener, endpoint, &server_directory)?;
+    hosted.reach_leader(leader_id);
     *node.lock_hosted_app_server() = Some(hosted);
     node.device_files().save_hosted_server(record)?;
     keep_server_group(node)

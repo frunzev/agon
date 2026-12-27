@@ -48,7 +48,7 @@ pub(crate) async fn run_assigned_step<S: RunnerServer, P: BranchPusher>(
 fn name_repository_folders(workspace: &RunWorkspace) -> Vec<String> {
     let mut folders = Vec::new();
     for checkout in &workspace.checkouts {
-        if let Some(folder) = checkout.worktree.file_name() {
+        if let Some(folder) = checkout.worktree.folder.file_name() {
             folders.push(folder.to_string_lossy().into_owned());
         }
     }

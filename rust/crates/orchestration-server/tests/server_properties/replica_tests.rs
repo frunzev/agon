@@ -26,13 +26,15 @@ pub fn install_state(
     state: &StoredState,
 ) -> Result<(), ServerError> {
     let replica_bytes = serde_json::to_vec(state).expect("the copy encodes");
+    let source_id = fixture.active.server.device_id();
     fixture
         .backup
         .server
-        .install_replica(&replica_bytes, &fixture.active.server.device_id())
+        .install_replica(&replica_bytes, &source_id, &fixture.trust)
+        .map(|_learned| ())
 }
 
-fn is_conflict(outcome: &Result<(), ServerError>) -> bool {
+fn is_conflict<Outcome>(outcome: &Result<Outcome, ServerError>) -> bool {
     matches!(outcome, Err(ServerError::Conflict(_)))
 }
 
@@ -46,8 +48,9 @@ proptest! {
         let fixture = block_on(start_group());
 
         let source_id = fixture.active.server.device_id();
-        let installed =
-            fixture.backup.server.install_replica(&replica_bytes, &source_id);
+        let installed = fixture.backup.server.install_replica(
+            &replica_bytes, &source_id, &fixture.trust,
+        );
 
         prop_assert!(matches!(installed, Err(ServerError::Invalid(_))));
     }
@@ -83,10 +86,12 @@ fn test_install_replica_property_refuses_a_copy_from_another_server() {
     let replica_bytes = serde_json::to_vec(&fetch_active_state(&fixture))
         .expect("the copy encodes");
 
-    let installed = fixture
-        .backup
-        .server
-        .install_replica(&replica_bytes, &fixture.backup.server.device_id());
+    let backup = &fixture.backup.server;
+    let installed = backup.install_replica(
+        &replica_bytes,
+        &backup.device_id(),
+        &fixture.trust,
+    );
 
     assert!(is_conflict(&installed), "{installed:?}");
 }
@@ -111,10 +116,12 @@ fn test_install_replica_property_refuses_writes_on_an_active_server() {
     let state = fetch_active_state(&fixture);
     let replica_bytes = serde_json::to_vec(&state).expect("the copy encodes");
 
-    let installed = fixture
-        .active
-        .server
-        .install_replica(&replica_bytes, &fixture.active.server.device_id());
+    let active = &fixture.active.server;
+    let installed = active.install_replica(
+        &replica_bytes,
+        &active.device_id(),
+        &fixture.trust,
+    );
 
     assert!(is_conflict(&installed), "{installed:?}");
 }
@@ -134,15 +141,17 @@ fn test_seed_replica_property_writes_a_verified_copy_listing_the_server() {
         fixture.backup.directory.path(),
         &replica_bytes,
         &source_id,
+        &fixture.trust,
     );
     let unlisted = Server::seed_replica(
         unlisted_directory.path(),
         &replica_bytes,
         &source_id,
+        &fixture.trust,
     );
     let reopened = fixture.backup.restart();
 
-    assert_eq!(seeded, Ok(()));
+    assert!(seeded.is_ok(), "{seeded:?}");
     assert!(is_conflict(&unlisted), "{unlisted:?}");
     assert_eq!(
         reopened.server.snapshot_state(),

@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import 'package:agent_orchestration/data/models/agent_choice.dart';
+import 'package:agent_orchestration/data/models/agent_subscription.dart';
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
@@ -14,14 +15,25 @@ sealed class TaskDoer {
 }
 
 final class OneAgentDoer extends TaskDoer {
-  const OneAgentDoer(this.agent, {this.model, this.effort});
+  const OneAgentDoer(
+    this.agent, {
+    this.subscriptionNumber = firstSubscriptionNumber,
+    this.model,
+    this.effort,
+  });
 
   final AgentKind agent;
+  final int subscriptionNumber;
   final String? model;
   final AgentEffort? effort;
 
   AgentChoice get choice {
-    return AgentChoice(agent: agent, model: model, effort: effort);
+    return AgentChoice(
+      agent: agent,
+      subscriptionNumber: subscriptionNumber,
+      model: model,
+      effort: effort,
+    );
   }
 
   @override

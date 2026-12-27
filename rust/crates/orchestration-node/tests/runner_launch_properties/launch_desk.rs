@@ -3,7 +3,7 @@ use std::time::Duration;
 use orchestration_core::identifiers::RunId;
 use orchestration_core::peer_address::PeerAddress;
 use orchestration_node::live_link_messages::{ClientMessage, RunnerMessage};
-use orchestration_security::peer_addresses::generate_peer_secret;
+use orchestration_p2p::endpoint_secret::EndpointSecret;
 use serde_json::{Value, json};
 use tokio::time::timeout;
 use uuid::Uuid;
@@ -11,10 +11,11 @@ use uuid::Uuid;
 use crate::runner_launch_properties::engine_desk::{
     CLAIM_PATH, HEARTBEAT_PATH, RUNNER_LIMIT,
 };
-use crate::support::direct_endpoint::bind_direct_endpoint;
+use crate::support::client_pairing::{JoiningClient, pair_joining_client};
+use crate::support::link_points::open_point;
 use crate::support::live_link_exchange::exchange_message;
 use crate::support::runner_access::test_runtime;
-use crate::support::test_device::{TestDevice, describe};
+use crate::support::test_device::{TestDevice, describe, read_text};
 use crate::support::test_server::TestServer;
 use crate::support::waiting::wait_for;
 
@@ -22,6 +23,7 @@ pub const LAUNCH_CASES: u32 = 1;
 pub const QUIET_PERIOD: Duration = Duration::from_secs(2);
 pub const SILENCE_LIMIT: Duration = Duration::from_secs(5);
 const ANSWER_LIMIT: Duration = Duration::from_secs(20);
+const ASKER_NAME: &str = "asking-laptop";
 
 #[derive(Debug)]
 pub struct LaunchDesk {
@@ -104,13 +106,30 @@ pub fn unknown_run_refusal(number: u128) -> RunnerMessage {
     }
 }
 
-async fn ask_over_a_fresh_endpoint(
+pub fn pair_an_asker(desk: &LaunchDesk) -> Result<EndpointSecret, String> {
+    let asker = TestDevice::start()?;
+    let status = desk.device.run(&json!({ "command": "status" }))?;
+    pair_joining_client(
+        &|command| desk.device.run(command),
+        &|command| asker.run(command),
+        &JoiningClient {
+            name: ASKER_NAME,
+            server_address: &desk.server.address,
+            workspace_id: &read_text(&status, "/account/workspaces/0/id")?,
+        },
+    )?;
+    wait_for_own_address(&asker)?;
+    asker.load_peer_secret()
+}
+
+async fn ask_about_a_run(
+    asker_secret: &EndpointSecret,
     address: &PeerAddress,
     number: u128,
 ) -> Result<RunnerMessage, String> {
-    let peer_secret = generate_peer_secret().map_err(describe)?;
-    let endpoint = bind_direct_endpoint(*peer_secret).await?;
-    let mut link = endpoint.connect(address).await.map_err(describe)?;
+    let asker = open_point(asker_secret).map_err(describe)?;
+    let calling = asker.call_device(address);
+    let mut link = calling.await.map_err(describe)?;
     let watch = ClientMessage::Watch {
         run_id: RunId(Uuid::from_u128(number)),
     };
@@ -118,19 +137,21 @@ async fn ask_over_a_fresh_endpoint(
 }
 
 pub fn ask_live_host(
+    asker_secret: &EndpointSecret,
     address: &PeerAddress,
     number: u128,
     limit: Duration,
 ) -> Result<RunnerMessage, String> {
     let runtime = test_runtime()?;
-    let asking = ask_over_a_fresh_endpoint(address, number);
+    let asking = ask_about_a_run(asker_secret, address, number);
     let answered = runtime.block_on(async { timeout(limit, asking).await });
     answered.map_err(describe)?
 }
 
 pub fn ask_live_host_patiently(
+    asker_secret: &EndpointSecret,
     address: &PeerAddress,
     number: u128,
 ) -> Result<RunnerMessage, String> {
-    ask_live_host(address, number, ANSWER_LIMIT)
+    ask_live_host(asker_secret, address, number, ANSWER_LIMIT)
 }

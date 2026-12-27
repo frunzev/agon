@@ -20,8 +20,9 @@ Rect _includeCurveLabel(Rect bounds, EdgeRoute curve, String? label) {
 Rect findDiagramBounds({
   required List<CanvasPosition> positions,
   required List<DiagramEdge> edges,
+  required double nodeHeight,
 }) {
-  Rect bounds = findNodesBounds(positions);
+  Rect bounds = findNodesBounds(positions, nodeHeight: nodeHeight);
 
   for (final DiagramEdge edge in edges) {
     final EdgeRoute route = edge.route;

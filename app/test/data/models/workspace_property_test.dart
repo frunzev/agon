@@ -17,7 +17,6 @@ ModelFieldValues _randomWorkspaceFields(Random random) {
   return <Object?>[
     randomWorkspaceId(random),
     randomHostileText(random),
-    randomHostileText(random),
     randomHostileTexts(random),
     pickOne(random, ApprovalPolicy.values),
   ];
@@ -27,19 +26,13 @@ Workspace _buildWorkspace(ModelFieldValues fieldValues) {
   return Workspace(
     id: fieldValues[0]! as WorkspaceId,
     name: fieldValues[1]! as String,
-    appServerAddress: fieldValues[2]! as String,
-    protectedFiles: fieldValues[3]! as List<String>,
-    approvalPolicy: fieldValues[4]! as ApprovalPolicy,
+    protectedFiles: fieldValues[2]! as List<String>,
+    approvalPolicy: fieldValues[3]! as ApprovalPolicy,
   );
 }
 
 ModelFieldValues _readWorkspaceFieldsBesidesPolicy(Workspace workspace) {
-  return <Object?>[
-    workspace.id,
-    workspace.name,
-    workspace.appServerAddress,
-    workspace.protectedFiles,
-  ];
+  return <Object?>[workspace.id, workspace.name, workspace.protectedFiles];
 }
 
 ModelFieldValues _readWorkspaceFields(Workspace workspace) {
@@ -56,7 +49,6 @@ Workspace _buildWorkspaceWithProtectedFiles(
   return Workspace(
     id: randomWorkspaceId(random),
     name: randomHostileText(random),
-    appServerAddress: randomHostileText(random),
     protectedFiles: protectedFiles,
     approvalPolicy: pickOne(random, ApprovalPolicy.values),
   );
@@ -96,18 +88,21 @@ void main() {
         pickOne(random, AppServerState.values),
         randomPreciseMoment(random),
         Duration(milliseconds: random.nextInt(_largestRetryMilliseconds)),
+        randomDeviceIds(random),
       ],
       construct: (ModelFieldValues fieldValues) => AppServerStatus(
         address: fieldValues[0]! as String,
         state: fieldValues[1]! as AppServerState,
         lastConnectedAt: fieldValues[2]! as DateTime,
         retryInterval: fieldValues[3]! as Duration,
+        answeringDevices: fieldValues[4]! as Set<DeviceId>,
       ),
       readFieldValues: (AppServerStatus status) => <Object?>[
         status.address,
         status.state,
         status.lastConnectedAt,
         status.retryInterval,
+        status.answeringDevices,
       ],
     ),
   );

@@ -1,10 +1,11 @@
 use std::time::{Duration, Instant};
 
 use proptest::prelude::*;
-use serde_json::{Value, json};
+use serde_json::json;
 
 use crate::node_runtime_properties::forged_workspace::list_device_views;
 use crate::support::command_builders::prepare_workspace;
+use crate::support::pairing_code_samples::displayed_code_strategy;
 use crate::support::pairing_steps::{
     join_at_address, pair_into_workspace, start_pairing,
 };
@@ -14,52 +15,12 @@ const PAIRING_CASES: u32 = 2;
 const MOST_TRIES: usize = 3;
 const UNKNOWN_SESSION: &str = "the pairing session was not found";
 const PLAIN_REFUSAL_LIMIT: Duration = Duration::from_secs(15);
-const CODE_PATTERN: &str = "[0-9A-HJKMNP-TV-Z]{3}-[0-9A-HJKMNP-TV-Z]{3}";
-
-fn read_rendezvous_problem(device: &TestDevice) -> Result<Value, String> {
-    let status = device.run(&json!({ "command": "status" }))?;
-    Ok(status["rendezvous_problem"].clone())
-}
-
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(PAIRING_CASES))]
 
     #[test]
-    fn test_published_codes_property_a_started_node_has_no_problem(
-        read_count in 1..=MOST_TRIES,
-    ) {
-        let device = TestDevice::start().map_err(fail)?;
-
-        for _ in 0..read_count {
-            let problem = read_rendezvous_problem(&device).map_err(fail)?;
-            prop_assert_eq!(problem, Value::Null);
-        }
-    }
-
-    #[test]
-    fn test_published_codes_property_local_pairing_leaves_no_problem(
-        pairing_count in 1..=MOST_TRIES,
-    ) {
-        let prepared = prepare_workspace().map_err(fail)?;
-
-        for _ in 0..pairing_count {
-            let session = start_pairing(&prepared).map_err(fail)?;
-            prepared
-                .device
-                .run(&json!({
-                    "command": "cancel_pairing",
-                    "code": session["code"],
-                }))
-                .map_err(fail)?;
-            let problem =
-                read_rendezvous_problem(&prepared.device).map_err(fail)?;
-            prop_assert_eq!(problem, Value::Null);
-        }
-    }
-
-    #[test]
-    fn test_crosses_networks_property_a_wrong_code_is_refused_plainly(
-        code in CODE_PATTERN,
+    fn test_join_with_code_property_a_wrong_code_is_refused_plainly(
+        code in displayed_code_strategy(),
         try_count in 1..=MOST_TRIES,
     ) {
         let prepared = prepare_workspace().map_err(fail)?;
@@ -82,21 +43,7 @@ proptest! {
     }
 
     #[test]
-    fn test_crosses_networks_property_local_pairing_shows_a_code(
-        _seed in any::<u8>(),
-    ) {
-        let prepared = prepare_workspace().map_err(fail)?;
-
-        let session = start_pairing(&prepared).map_err(fail)?;
-
-        let display_code = read_text(&session, "/display_code").map_err(fail)?;
-        prop_assert!(!display_code.trim().is_empty());
-        let problem = read_rendezvous_problem(&prepared.device).map_err(fail)?;
-        prop_assert_eq!(problem, Value::Null);
-    }
-
-    #[test]
-    fn test_crosses_networks_property_a_local_join_needs_no_relay(
+    fn test_join_with_code_property_an_approved_join_is_listed(
         _seed in any::<u8>(),
     ) {
         let prepared = prepare_workspace().map_err(fail)?;
@@ -114,7 +61,7 @@ proptest! {
 
     #[test]
     fn test_approver_pairings_property_an_unknown_code_has_no_request(
-        code in CODE_PATTERN,
+        code in displayed_code_strategy(),
     ) {
         let prepared = prepare_workspace().map_err(fail)?;
 

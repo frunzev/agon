@@ -58,56 +58,43 @@ Offset findLabelCentre(EdgeRoute route) {
   }
 }
 
-LoopRoute _routeLoop({
-  required CanvasPosition from,
-  required CanvasPosition to,
-  required Map<WorkflowAgentId, CanvasPosition> positions,
-  required String? label,
-}) {
-  final Size labelSize = label == null ? Size.zero : measureEdgeLabel(label);
-
-  return routeLoopEdge(
-    source: findNodeRect(from),
-    target: findNodeRect(to),
-    nodes: <Rect>[
-      for (final CanvasPosition position in positions.values)
-        findNodeRect(position),
-    ],
-    labelSize: labelSize,
-  );
-}
-
 DiagramEdge _describeEdge({
   required AgentConnection connection,
-  required Map<WorkflowAgentId, CanvasPosition> positions,
+  required Map<WorkflowAgentId, Rect> nodes,
   required EdgeLine line,
 }) {
-  final CanvasPosition? from = positions[connection.from];
-  final CanvasPosition? to = positions[connection.to];
-  if (from == null || to == null) {
+  final Rect? source = nodes[connection.from];
+  final Rect? target = nodes[connection.to];
+  if (source == null || target == null) {
     throw StateError('A connection points to an agent that is not drawn');
   }
 
   final String? label = describeConnectionLabel(connection);
   final EdgeRoute route = line == EdgeLine.dashed
-      ? _routeLoop(from: from, to: to, positions: positions, label: label)
-      : buildEdgeCurve(from: from, to: to);
+      ? routeLoopEdge(
+          source: source,
+          target: target,
+          nodes: nodes.values.toList(),
+          labelSize: label == null ? Size.zero : measureEdgeLabel(label),
+        )
+      : connectPoints(start: source.bottomCenter, end: target.topCenter);
   return DiagramEdge(route: route, label: label, line: line);
 }
 
 List<DiagramEdge> describeDiagramEdges({
   required List<WorkflowAgent> agents,
   required List<AgentConnection> connections,
+  required double nodeHeight,
 }) {
-  final Map<WorkflowAgentId, CanvasPosition> positions =
-      <WorkflowAgentId, CanvasPosition>{
-        for (final WorkflowAgent agent in agents) agent.id: agent.position,
-      };
+  final Map<WorkflowAgentId, Rect> nodes = <WorkflowAgentId, Rect>{
+    for (final WorkflowAgent agent in agents)
+      agent.id: findNodeRect(agent.position, nodeHeight: nodeHeight),
+  };
   return <DiagramEdge>[
     for (final AgentConnection connection in connections)
       _describeEdge(
         connection: connection,
-        positions: positions,
+        nodes: nodes,
         line: connection.isLoop ? EdgeLine.dashed : EdgeLine.solid,
       ),
   ];

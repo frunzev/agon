@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:math';
 
-import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/screens/task_run/run_page_header.dart';
 import 'package:agent_orchestration/screens/task_run/run_retry_button.dart';
 import 'package:agent_orchestration/screens/task_run/task_run_screen.dart';
@@ -9,91 +8,22 @@ import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
 import 'package:agent_orchestration/shell/app_shell.dart';
-import 'package:agent_orchestration/shell/problem_messenger.dart';
-import 'package:agent_orchestration/startup/node_app_start.dart';
-import 'package:agent_orchestration/startup/node_startup.dart';
 import 'package:agent_orchestration/widgets/forms/composer_button.dart';
-import 'package:agent_orchestration/windows/app_window_list.dart';
 import 'package:agent_orchestration/windows/app_window_page.dart';
-import 'package:agent_orchestration/windows/app_windows_host.dart';
 import 'package:agent_orchestration/windows/open_app_window.dart';
 import 'package:agent_orchestration/windows/run_window_screen.dart';
-import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/app_harness.dart';
-import '../support/fakes.dart';
 import '../support/gallery/gallery_identifiers.dart';
+import '../support/hosted_windows.dart';
 import '../support/random_inputs.dart';
-import '../support/recording_native_windows.dart';
-import '../support/widget_harness.dart';
-
-const Size _twoWindowsSize = Size(desktopWidth * 2, desktopHeight);
-
-final class _HostedWindows {
-  _HostedWindows({required this.dependencies})
-    : nativeWindows = RecordingNativeWindows() {
-    windowList = AppWindowList(nativeWindows: nativeWindows);
-    startup = NodeStartup(
-      startApp: _startWithSharedDependencies,
-      startAppAsNewDevice: _startWithSharedDependencies,
-    );
-  }
-
-  final AppDependencies dependencies;
-  final RecordingNativeWindows nativeWindows;
-  final ProblemMessenger problemMessenger = ProblemMessenger();
-  late final AppWindowList windowList;
-  late final NodeStartup startup;
-  int startCount = 0;
-
-  Future<StartedApp> _startWithSharedDependencies() async {
-    startCount += 1;
-    return StartedApp(
-      dependencies: dependencies,
-      navigation: AppNavigation(
-        initialRoute: const SectionRoute(AppSection.tasks),
-      ),
-      runningNode: null,
-    );
-  }
-
-  Widget buildHost() {
-    return AppWindowsHost(
-      windowList: windowList,
-      nativeWindows: nativeWindows,
-      startup: startup,
-      problemMessenger: problemMessenger,
-    );
-  }
-}
-
-Future<_HostedWindows> _pumpHost(WidgetTester tester) async {
-  final _HostedWindows hosted = _HostedWindows(
-    dependencies: buildGalleryDependencies(),
-  );
-  useViewSize(tester, _twoWindowsSize);
-  hosted.startup.start();
-  hosted.windowList.openStartingWindow();
-  await tester.pumpWidget(hosted.buildHost());
-  await pumpFrames(tester);
-  return hosted;
-}
-
-List<AppNavigation> _listNavigations(WidgetTester tester) {
-  return <AppNavigation>[
-    for (final AppShell shell in tester.widgetList<AppShell>(
-      find.byType(AppShell),
-    ))
-      shell.navigation,
-  ];
-}
 
 void main() {
   testWidgets('test_app_windows_host_property_windows_share_repositories', (
     WidgetTester tester,
   ) async {
-    final _HostedWindows hosted = await _pumpHost(tester);
+    final HostedWindows hosted = await pumpHostedWindows(tester);
     hosted.windowList.openSectionWindow();
     await pumpFrames(tester);
 
@@ -111,10 +41,10 @@ void main() {
     WidgetTester tester,
   ) async {
     final Random random = seededRandom(8101);
-    final _HostedWindows hosted = await _pumpHost(tester);
+    final HostedWindows hosted = await pumpHostedWindows(tester);
     hosted.windowList.openSectionWindow();
     await pumpFrames(tester);
-    final List<AppNavigation> navigations = _listNavigations(tester);
+    final List<AppNavigation> navigations = listWindowNavigations(tester);
     final int movedIndex = random.nextInt(navigations.length);
 
     navigations[movedIndex].openRoute(
@@ -132,10 +62,10 @@ void main() {
   testWidgets('test_app_windows_host_property_windows_stay_in_sync', (
     WidgetTester tester,
   ) async {
-    final _HostedWindows hosted = await _pumpHost(tester);
+    final HostedWindows hosted = await pumpHostedWindows(tester);
     hosted.windowList.openSectionWindow();
     await pumpFrames(tester);
-    for (final AppNavigation navigation in _listNavigations(tester)) {
+    for (final AppNavigation navigation in listWindowNavigations(tester)) {
       navigation.openRoute(const TaskRunRoute(GalleryRunIds.release42));
     }
     await pumpFrames(tester);
@@ -154,7 +84,7 @@ void main() {
     WidgetTester tester,
   ) async {
     final Random random = seededRandom(8102);
-    final _HostedWindows hosted = await _pumpHost(tester);
+    final HostedWindows hosted = await pumpHostedWindows(tester);
     hosted.windowList.openRunWindow(
       runId: GalleryRunIds.release42,
       title: 'release #42',
@@ -180,8 +110,8 @@ void main() {
   testWidgets('test_app_windows_host_property_run_page_opens_run_window', (
     WidgetTester tester,
   ) async {
-    final _HostedWindows hosted = await _pumpHost(tester);
-    _listNavigations(tester).single
+    final HostedWindows hosted = await pumpHostedWindows(tester);
+    listWindowNavigations(tester).single
         .openRoute(const TaskRunRoute(GalleryRunIds.release42));
     await pumpFrames(tester);
 
@@ -192,7 +122,7 @@ void main() {
     expect(find.byType(RunWindowScreen), findsOneWidget);
     expect(find.byType(TaskRunScreen), findsOneWidget);
     expect(
-      _listNavigations(tester).single.currentRoute,
+      listWindowNavigations(tester).single.currentRoute,
       const SectionRoute(AppSection.tasks),
     );
   });
@@ -200,7 +130,7 @@ void main() {
   testWidgets('test_app_windows_host_property_agon_opens_beside_the_run', (
     WidgetTester tester,
   ) async {
-    final _HostedWindows hosted = await _pumpHost(tester);
+    final HostedWindows hosted = await pumpHostedWindows(tester);
     hosted.windowList.openRunWindow(
       runId: GalleryRunIds.release42,
       title: 'release #42',
@@ -212,12 +142,12 @@ void main() {
         .onAgonChosen();
     await pumpFrames(tester);
 
-    final AppNavigation navigation = _listNavigations(tester).last;
+    final AppNavigation navigation = listWindowNavigations(tester).last;
     expect(hosted.windowList.windows.last.page, isA<SectionWindowPage>());
     expect(
       navigation.currentRoute,
       const TaskRunRoute(GalleryRunIds.release42),
     );
-    expect(navigation.isAgonAskedHere, isTrue);
+    expect(navigation.isAgonOpen, isTrue);
   });
 }

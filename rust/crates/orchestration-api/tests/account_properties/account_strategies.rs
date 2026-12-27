@@ -8,11 +8,12 @@ use orchestration_core::approval::ApprovalPolicy;
 use orchestration_core::device::{
     Device, DeviceKind, DeviceRole, HardwareKeyKind,
 };
+use orchestration_core::device_grant::DeviceGrant;
 use orchestration_core::identifiers::{DeviceId, WorkspaceId};
 use orchestration_core::peer_address::{PeerAddress, SignedPeerAddress};
 use orchestration_core::protected_files::ProtectedFiles;
 use orchestration_core::workspace::Workspace;
-use proptest::collection::vec;
+use proptest::collection::{btree_map, vec};
 use proptest::option;
 use proptest::prelude::*;
 use uuid::Uuid;
@@ -76,18 +77,28 @@ pub fn device_registration() -> impl Strategy<Value = DeviceRegistration> {
         hardware_key_kind(),
         bytes(),
         bytes(),
+        option::of(signed_peer_address()),
     )
-        .prop_map(|(name, role, kind, key_kind, signing, sealing)| {
-            DeviceRegistration {
+        .prop_map(
+            |(
                 name,
                 role,
                 kind,
                 key_kind,
-                signing_public_key: signing,
-                sealing_public_key: sealing,
+                signing_public_key,
+                sealing_public_key,
+                peer_address,
+            )| DeviceRegistration {
+                name,
+                role,
+                kind,
+                key_kind,
+                signing_public_key,
+                sealing_public_key,
                 machine_fingerprint: None,
-            }
-        })
+                peer_address,
+            },
+        )
 }
 
 pub fn joining_device() -> impl Strategy<Value = JoiningDevice> {
@@ -112,12 +123,21 @@ pub fn joining_device() -> impl Strategy<Value = JoiningDevice> {
 }
 
 pub fn sealed_workspace_key() -> impl Strategy<Value = SealedWorkspaceKey> {
-    (workspace_identifier(), bytes()).prop_map(|(workspace_id, sealed_key)| {
-        SealedWorkspaceKey {
+    (workspace_identifier(), bytes(), bytes(), bytes(), bytes()).prop_map(
+        |(
             workspace_id,
             sealed_key,
-        }
-    })
+            sender_signing_public_key,
+            signature,
+            membership_proof,
+        )| SealedWorkspaceKey {
+            workspace_id,
+            sealed_key,
+            sender_signing_public_key,
+            signature,
+            membership_proof,
+        },
+    )
 }
 
 pub fn signed_peer_address() -> impl Strategy<Value = SignedPeerAddress> {
@@ -126,8 +146,8 @@ pub fn signed_peer_address() -> impl Strategy<Value = SignedPeerAddress> {
     (
         device_identifier(),
         any::<[u8; 32]>(),
+        any::<[u8; 32]>(),
         vec(socket_address, 0..MAXIMUM_ITEMS),
-        option::of(text()),
         timestamp(),
         bytes(),
     )
@@ -135,16 +155,16 @@ pub fn signed_peer_address() -> impl Strategy<Value = SignedPeerAddress> {
             |(
                 device_id,
                 endpoint_public_key,
+                door_public_key,
                 direct_addresses,
-                relay_url,
                 published_at,
                 signature,
             )| SignedPeerAddress {
                 device_id,
                 address: PeerAddress {
                     endpoint_public_key,
+                    door_public_key,
                     direct_addresses,
-                    relay_url,
                 },
                 published_at,
                 signature,
@@ -152,10 +172,27 @@ pub fn signed_peer_address() -> impl Strategy<Value = SignedPeerAddress> {
         )
 }
 
+pub fn device_grant() -> impl Strategy<Value = DeviceGrant> {
+    (bytes(), timestamp(), bytes()).prop_map(
+        |(approver_signing_public_key, granted_at, signature)| DeviceGrant {
+            approver_signing_public_key,
+            granted_at,
+            signature,
+        },
+    )
+}
+
 fn device() -> impl Strategy<Value = Device> {
     (
-        (device_identifier(), device_registration()),
-        vec(workspace_identifier(), 0..MAXIMUM_ITEMS),
+        (
+            device_identifier(),
+            device_registration(),
+            option::of(device_grant()),
+        ),
+        (
+            vec(workspace_identifier(), 0..MAXIMUM_ITEMS),
+            btree_map(workspace_identifier(), bytes(), 0..MAXIMUM_ITEMS),
+        ),
         (timestamp(), timestamp()),
         option::of(device_identifier()),
         any::<bool>(),
@@ -163,8 +200,8 @@ fn device() -> impl Strategy<Value = Device> {
     )
         .prop_map(
             |(
-                (id, registration),
-                workspaces,
+                (id, registration, grant),
+                (workspaces, workspace_proofs),
                 (paired_at, last_seen),
                 approved_by,
                 revoked,
@@ -178,8 +215,10 @@ fn device() -> impl Strategy<Value = Device> {
                 signing_public_key: registration.signing_public_key,
                 sealing_public_key: registration.sealing_public_key,
                 workspaces,
+                workspace_proofs,
                 paired_at,
                 approved_by,
+                grant,
                 last_seen,
                 revoked,
                 peer_address,

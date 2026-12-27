@@ -20,14 +20,17 @@ pub const SERVER_FILE_NAME: &str = "app-server.json";
 pub const HOSTED_SERVER_FILE_NAME: &str = "hosted-app-server.json";
 pub const SERVER_GROUP_FILE_NAME: &str = "server-group.json";
 pub const AGENT_PLACE_FILE_NAME: &str = "agent-place.json";
-pub const DEVICE_RECORD_NAMES: [&str; 4] = [
+pub const TRUSTED_DEVICES_FILE_NAME: &str = "trusted-devices.json";
+pub const DEVICE_RECORD_NAMES: [&str; 5] = [
     ACCOUNT_FILE_NAME,
+    TRUSTED_DEVICES_FILE_NAME,
     PENDING_JOIN_FILE_NAME,
     SERVER_FILE_NAME,
     SERVER_GROUP_FILE_NAME,
 ];
-pub const RECORD_FILE_NAMES: [&str; 6] = [
+pub const RECORD_FILE_NAMES: [&str; 7] = [
     ACCOUNT_FILE_NAME,
+    TRUSTED_DEVICES_FILE_NAME,
     PENDING_JOIN_FILE_NAME,
     SERVER_FILE_NAME,
     HOSTED_SERVER_FILE_NAME,

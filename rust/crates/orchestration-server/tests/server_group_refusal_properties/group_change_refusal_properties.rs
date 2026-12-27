@@ -16,7 +16,7 @@ use crate::test_client::{TestServer, block_on};
 
 const REFUSAL_CASES: u32 = 6;
 const OTHER_DEVICE_SEEDS: std::ops::Range<u8> = 100..200;
-const NEW_ENDPOINT_FILLS: std::ops::Range<u8> = 20..200;
+const NEW_ENDPOINT_FILLS: std::ops::Range<u8> = 20..56;
 const MOST_TERM_NUMBER: u64 = 1_000;
 
 proptest! {

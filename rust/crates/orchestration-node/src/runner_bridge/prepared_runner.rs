@@ -1,5 +1,6 @@
 use std::collections::BTreeMap;
 use std::path::Path;
+use std::time::Duration;
 
 use orchestration_core::identifiers::DeviceId;
 use orchestration_runner::runner_configuration::RunnerConfiguration;
@@ -27,6 +28,7 @@ impl PreparedRunner {
     pub(super) fn prepare(
         starting_settings: RunnerSettings,
         data_directory: &Path,
+        claim_interval: Duration,
     ) -> Result<Self, NodeError> {
         let process_environment: BTreeMap<String, String> =
             std::env::vars().collect();
@@ -36,6 +38,7 @@ impl PreparedRunner {
             &starting_settings,
             std::slice::from_ref(&starting_settings.sandbox),
             data_directory,
+            claim_interval,
             &process_environment,
         )?;
         Ok(Self {

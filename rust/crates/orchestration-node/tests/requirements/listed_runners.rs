@@ -12,7 +12,10 @@ pub fn list_runners(fleet: &Fleet) -> Result<Vec<Value>, String> {
     Ok(runners["runners"].as_array().cloned().unwrap_or_default())
 }
 
-fn is_runner_online(fleet: &Fleet, device_id: &str) -> Result<bool, String> {
+pub fn is_runner_online(
+    fleet: &Fleet,
+    device_id: &str,
+) -> Result<bool, String> {
     let listed = list_runners(fleet)?;
     Ok(listed.iter().any(|entry| {
         let runner = &entry["runner"];

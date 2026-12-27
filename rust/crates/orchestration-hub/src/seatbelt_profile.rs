@@ -1,6 +1,6 @@
 use std::path::Path;
 
-const OPENING_RULES: [&str; 8] = [
+const OPENING_RULES: [&str; 11] = [
     "(version 1)",
     "(allow default)",
     "(deny network*)",
@@ -10,6 +10,17 @@ const OPENING_RULES: [&str; 8] = [
     "(deny file-write*)",
     "(allow file-write* (subpath \"/dev\") (subpath \"/private/tmp\") \
      (subpath \"/private/var/folders\"))",
+    "(deny mach-lookup \
+     (global-name-prefix \"com.apple.windowserver\") \
+     (global-name-prefix \"com.apple.CARenderServer\") \
+     (global-name-prefix \"com.apple.replayd\") \
+     (global-name-prefix \"com.apple.screencaptureui\") \
+     (global-name-prefix \"com.apple.axserver\") \
+     (global-name-prefix \"com.apple.iohideventsystem\") \
+     (global-name-prefix \"com.apple.testmanagerd\") \
+     (global-name-prefix \"com.apple.pasteboard\"))",
+    "(deny iokit-open* (iokit-user-client-class-regex #\"^IOHID\"))",
+    "(deny device-camera device-microphone)",
 ];
 const RULE_SEPARATOR: &str = "\n";
 const PARAMETER_OPTION: &str = "-D";
@@ -55,6 +66,21 @@ impl SeatbeltProfile {
         self.add_rule("deny file-write*", "subpath", path);
     }
 
+    pub(crate) fn keep_in_place(&mut self, folder: &Path) {
+        self.add_rule("deny file-write-unlink", "literal", folder);
+    }
+
+    pub(crate) fn hide_matching_paths(&mut self, expression: &str) {
+        self.add_expression_rule(
+            "deny file-read-data file-write*",
+            expression,
+        );
+    }
+
+    pub(crate) fn keep_matching_folders_in_place(&mut self, expression: &str) {
+        self.add_expression_rule("deny file-write-unlink", expression);
+    }
+
     pub(crate) fn into_arguments(self) -> Vec<String> {
         let mut arguments = Vec::new();
         for parameter in self.parameters {
@@ -64,6 +90,11 @@ impl SeatbeltProfile {
         arguments.push(PROFILE_OPTION.to_owned());
         arguments.push(self.rules.join(RULE_SEPARATOR));
         arguments
+    }
+
+    fn add_expression_rule(&mut self, verdict: &str, expression: &str) {
+        self.rules
+            .push(format!("({verdict} (regex #\"{expression}\"))"));
     }
 
     fn add_rule(&mut self, verdict: &str, filter: &str, path: &Path) {

@@ -7,6 +7,7 @@ use super::build_box::{
     BuildBox, build_search_path_from, configure_build_box, start_build_box,
 };
 use super::node_process::{EnvironmentVariable, NodeProcess, ProcessSetup};
+use super::own_runners::list_own_runners;
 use super::test_device::describe;
 use super::test_server::TestServer;
 
@@ -153,10 +154,7 @@ impl EngineRunner {
     }
 
     pub fn list_runners(&self) -> Result<Value, String> {
-        self.runner.run(&json!({
-            "command": "list_runners",
-            "workspace_id": "00000000-0000-0000-0000-000000000000",
-        }))
+        list_own_runners(|command| self.runner.run(command))
     }
 
     pub fn choose_offers(&self, offers: &Value) -> Result<Value, String> {

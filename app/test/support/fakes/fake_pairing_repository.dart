@@ -10,9 +10,10 @@ import 'package:agent_orchestration/data/rules/setup_input_rules.dart';
 import 'package:flutter/foundation.dart';
 
 import '../fakes.dart';
+import '../gallery/gallery_workspaces.dart';
 
 const Duration _pairingLifetime = Duration(minutes: 5);
-const String _freshPairingCode = '9QX-3MD';
+const String _freshPairingCode = '9QX3M-D4F7K';
 const List<int> _fakePublicKey = <int>[0];
 
 final class FakePairingRepository extends ChangeNotifier
@@ -24,18 +25,15 @@ final class FakePairingRepository extends ChangeNotifier
     required Clock clock,
     required FakeDeviceRepository deviceRepository,
     required PairingOutcome joinOutcome,
-    required String? startedPairingRendezvousProblem,
   }) : _session = session,
        _request = request,
        _clock = clock,
        _deviceRepository = deviceRepository,
-       _joinOutcome = joinOutcome,
-       _startedPairingRendezvousProblem = startedPairingRendezvousProblem;
+       _joinOutcome = joinOutcome;
 
   final Clock _clock;
   final FakeDeviceRepository _deviceRepository;
   final PairingOutcome _joinOutcome;
-  final String? _startedPairingRendezvousProblem;
   PairingSession? _session;
   PairingRequest? _request;
 
@@ -53,8 +51,8 @@ final class FakePairingRepository extends ChangeNotifier
     final DateTime now = _clock.now();
     final PairingSession session = PairingSession(
       code: _freshPairingCode,
+      serverAddress: galleryAppServerStatus.address,
       expiresAt: now.add(_pairingLifetime),
-      rendezvousProblem: _startedPairingRendezvousProblem,
     );
 
     _session = session;
@@ -115,6 +113,11 @@ final class FakePairingRepository extends ChangeNotifier
 
   @override
   WaitingJoin? findWaitingJoin() => null;
+
+  @override
+  void answerJoinWords(JoinWordsAnswer answer) {
+    throw PeopleFacingRefusal(noWordsToCompare);
+  }
 
   @override
   Future<PairingOutcome> joinWithCode({

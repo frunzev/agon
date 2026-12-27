@@ -6,9 +6,11 @@ use orchestration_requirements::scenario_running::{
 use crate::bound_features::SERVER_TAG;
 use crate::fleet_text::describe;
 use crate::machine_communication_steps::join_step_tables;
+use crate::workflow_answer_steps::ANSWER_STEPS;
 use crate::workflow_availability_steps::AVAILABILITY_STEPS;
 use crate::workflow_creation_steps::CREATION_STEPS;
 use crate::workflow_result_steps::RESULT_STEPS;
+use crate::workflow_round_steps::ROUND_STEPS;
 use crate::workflow_runner_steps::RUNNER_CHOICE_STEPS;
 use crate::workflow_time_steps::TIME_STEPS;
 use crate::workflow_version_steps::VERSION_STEPS;
@@ -24,6 +26,8 @@ pub fn list_workflow_steps() -> Vec<StepDefinition<WorkflowsWorld>> {
         RESULT_STEPS,
         TIME_STEPS,
         VERSION_STEPS,
+        ANSWER_STEPS,
+        ROUND_STEPS,
     ])
 }
 

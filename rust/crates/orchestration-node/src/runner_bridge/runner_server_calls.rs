@@ -51,7 +51,7 @@ impl RunnerServer for NodeRunnerServer {
         &self,
         request: &CreateApprovalRequest,
     ) -> Result<ApprovalDecision, ServerError> {
-        wait_for_decision(self.node(), request)
+        wait_for_decision(self, request)
             .await
             .map_err(ServerError::from)
     }
@@ -81,6 +81,16 @@ impl RunnerServer for NodeRunnerServer {
         file_id: AttachedFileId,
     ) -> Result<Vec<u8>, ServerError> {
         self.read_opened_file(run_id, file_id)
+            .await
+            .map_err(ServerError::from)
+    }
+
+    async fn save_attached_file(
+        &self,
+        run_id: RunId,
+        contents: &[u8],
+    ) -> Result<AttachedFileId, ServerError> {
+        self.save_sealed_file(run_id, contents)
             .await
             .map_err(ServerError::from)
     }

@@ -15,15 +15,15 @@ import 'package:agent_orchestration/data/node_backed.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/rules/everywhere_scope.dart';
-import '../../bridge/node/support/peer_relay_choices.dart';
 import '../../bridge/support/host_node_files.dart';
 import '../../bridge/support/local_orchestration_server.dart';
 import '../../bridge/support/no_runner.dart';
+import '../../bridge/support/own_computer_node.dart';
 import '../../support/memory_workspace_choice_store.dart';
 
 const Duration _pollInterval = Duration(milliseconds: 200);
 const Timeout _integrationTimeout = Timeout(Duration(minutes: 3));
-final RegExp _displayedPairingCode = RegExp(r'^[0-9A-Z]{3}-[0-9A-Z]{3}$');
+final RegExp _displayedPairingCode = RegExp(r'^[0-9A-Z]{5}-[0-9A-Z]{5}$');
 
 void main() {
   final String libraryPath = hostLibraryPath();
@@ -43,12 +43,11 @@ void main() {
       final NativeNodeTransport transport = NativeNodeTransport(
         source: LibraryFile(path: libraryPath),
       );
-      await startNode(
+      await startNodeOnThisComputer(
         transport: transport,
         configuration: NodeStartConfiguration(
           dataDirectory: '${workingDirectory.path}/node',
           identityStore: const HardwareOrFileIdentityStore(),
-          peerRelay: const DisabledPeerRelay(),
           runner: const NoRunner(),
           appServerPort: appServerPort,
         ),

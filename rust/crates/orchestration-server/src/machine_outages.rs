@@ -10,15 +10,15 @@ use crate::server::Server;
 use crate::stored_state::StoredState;
 
 #[derive(Debug)]
-struct OutageWatch {
-    presence: Presence,
-    watching_since: DateTime<Utc>,
-    now: DateTime<Utc>,
-    silence_limit: TimeDelta,
+pub struct OutageWatch {
+    pub presence: Presence,
+    pub watching_since: DateTime<Utc>,
+    pub now: DateTime<Utc>,
+    pub silence_limit: TimeDelta,
 }
 
 impl OutageWatch {
-    fn went_out(&self, device_id: &DeviceId) -> bool {
+    pub fn went_out(&self, device_id: &DeviceId) -> bool {
         let last_heard = self
             .presence
             .get(device_id)

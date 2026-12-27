@@ -1,10 +1,12 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/data/models/agent_login.dart';
+import 'package:agent_orchestration/data/models/agent_subscription.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/presentation/agent_login_text.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../screens/runners/agent_login_probe.dart';
 import '../support/random_inputs.dart';
 
 const List<String> _loginFailures = <String>[
@@ -12,15 +14,6 @@ const List<String> _loginFailures = <String>[
   'Invalid API key · Please run /login',
   'the drafting run did not finish: Not logged in · Please run /login',
 ];
-
-AgentLoginStatus _randomStatus(Random random) {
-  return AgentLoginStatus(
-    claudeLogin: pickOne(random, AgentLoginState.values),
-    containerCredential: random.nextBool()
-        ? null
-        : pickOne(random, AgentCredentialKind.values),
-  );
-}
 
 List<AgentLoginAction> _expectedActions(
   AgentPlace place,
@@ -69,10 +62,10 @@ void main() {
     final Random random = seededRandom(9503);
     for (int i = 0; i < propertyIterations; i += 1) {
       final AgentPlace place = pickOne(random, AgentPlace.values);
-      final AgentLoginStatus status = _randomStatus(random);
+      final AgentLoginStatus status = randomLoginStatus(random);
 
       final AgentLoginDescription description = describeAgentLogin(
-        agent: AgentKind.claudeCode,
+        subscription: const AgentSubscription(AgentKind.claudeCode),
         place: place,
         status: status,
       );
@@ -90,10 +83,10 @@ void main() {
     final Random random = seededRandom(9504);
     for (int i = 0; i < propertyIterations; i += 1) {
       final AgentPlace place = pickOne(random, AgentPlace.values);
-      final AgentLoginStatus status = _randomStatus(random);
+      final AgentLoginStatus status = randomLoginStatus(random);
 
       final List<AgentLoginAction> actions = chooseAgentLoginActions(
-        agent: AgentKind.claudeCode,
+        subscription: const AgentSubscription(AgentKind.claudeCode),
         place: place,
         status: status,
       );

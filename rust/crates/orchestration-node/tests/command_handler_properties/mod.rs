@@ -26,3 +26,4 @@ mod refused_device_properties;
 pub(crate) mod shape_checks;
 mod terminal_handler_properties;
 mod terminal_shapes;
+mod workspace_rename_properties;

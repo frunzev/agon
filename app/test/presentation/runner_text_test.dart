@@ -12,27 +12,6 @@ import '../support/random_inputs.dart';
 import '../support/sample_runners.dart';
 
 void main() {
-  test('test_find_runner_reach_property_offline_wins_relay_needs_server', () {
-    final Random random = seededRandom(9407);
-
-    for (final RunnerUnderServer sample in generateRunnersUnderServers(
-      random,
-    )) {
-      final Runner runner = sample.runner;
-      final AppServerState state = sample.serverState;
-      final RunnerReach reach = findRunnerReach(runner, state);
-
-      if (!runner.online) {
-        expect(reach, RunnerReach.offline);
-      } else if (state == AppServerState.unreachable &&
-          runner.link == RunnerLink.relay) {
-        expect(reach, RunnerReach.needsServer);
-      } else {
-        expect(reach, RunnerReach.reachable);
-      }
-    }
-  });
-
   test('test_count_free_slots_property_bounded_by_reachable_totals', () {
     final Random random = seededRandom(9408);
 
@@ -70,24 +49,6 @@ void main() {
     );
   });
 
-  test('test_describe_reachable_runners_property_counts_without_server', () {
-    final Random random = seededRandom(9410);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final List<Runner> runners = randomRunners(random);
-      final int reachable = runners.where((Runner runner) {
-        return findRunnerReach(runner, AppServerState.unreachable) ==
-            RunnerReach.reachable;
-      }).length;
-
-      expect(
-        describeReachableRunners(runners),
-        '$reachable of ${runners.length} reachable',
-      );
-    }
-    expect(describeReachableRunners(galleryRunners), '2 of 4 reachable');
-  });
-
   test('test_describe_runner_offers_property_every_offer_set_is_distinct', () {
     final Random random = seededRandom(9410);
     final Set<String> allTexts = <String>{};
@@ -112,65 +73,6 @@ void main() {
       allTexts.add(described);
     }
     expect(allTexts.length, 4);
-  });
-
-  test('test_describe_runner_summary_property_reach_leads_the_summary', () {
-    final Random random = seededRandom(9411);
-
-    for (final RunnerInReach sample in generateRunnersInReach(random)) {
-      final Runner runner = sample.runner;
-      final String summary = describeRunnerSummary(
-        runner: runner,
-        reach: sample.reach,
-        lastSeen: '3 days ago',
-      );
-
-      switch (sample.reach) {
-        case RunnerReach.reachable:
-          final String state = runner.acceptingNewRuns ? 'Online' : 'Paused';
-          final String slotNoun = runner.slotsTotal == 1 ? 'slot' : 'slots';
-          expect(
-            summary,
-            '$state · ${runner.slotsBusy} of ${runner.slotsTotal} '
-            '$slotNoun busy',
-          );
-        case RunnerReach.offline:
-          expect(summary, 'Offline · last seen 3 days ago');
-        case RunnerReach.needsServer:
-          expect(summary, startsWith('Unreachable · '));
-      }
-    }
-  });
-
-  test('test_describe_server_down_notice_property_names_every_waiting', () {
-    final Random random = seededRandom(9412);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final List<String> names = <String>[
-        for (int index = 0; index < random.nextInt(4); index += 1)
-          'runner-$index',
-      ];
-      final String notice = describeServerDownNotice(names);
-
-      expect(notice, startsWith('Runners on this network still work.'));
-      for (final String name in names) {
-        expect(notice.contains(name), isTrue);
-      }
-      expect(
-        notice.contains('wait until the server is back.'),
-        names.isNotEmpty,
-      );
-    }
-    expect(
-      describeServerDownNotice(const <String>['gpu-box']),
-      'Runners on this network still work. Runs for gpu-box wait until '
-      'the server is back.',
-    );
-    expect(
-      describeServerDownNotice(const <String>['a', 'b', 'c']),
-      'Runners on this network still work. Runs for a, b and c wait until '
-      'the server is back.',
-    );
   });
 
   test('test_describe_server_retry_property_clock_and_interval', () {

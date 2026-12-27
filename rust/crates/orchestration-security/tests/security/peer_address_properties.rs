@@ -1,7 +1,7 @@
 use std::net::{Ipv4Addr, SocketAddr};
 
 use orchestration_core::peer_address::{
-    ENDPOINT_PUBLIC_KEY_LENGTH, PeerAddress,
+    DOOR_PUBLIC_KEY_LENGTH, ENDPOINT_PUBLIC_KEY_LENGTH, PeerAddress,
 };
 use orchestration_security::error::SecurityError;
 use orchestration_security::identity::DeviceIdentity;
@@ -24,16 +24,18 @@ fn peer_address_strategy() -> impl Strategy<Value = PeerAddress> {
         });
     (
         any::<[u8; ENDPOINT_PUBLIC_KEY_LENGTH]>(),
+        any::<[u8; DOOR_PUBLIC_KEY_LENGTH]>(),
         vec(direct_address, 0..MOST_DIRECT_ADDRESSES),
-        proptest::option::of("https://[a-z]{1,8}\\.example/"),
     )
-        .prop_map(|(endpoint_public_key, direct_addresses, relay_url)| {
-            PeerAddress {
-                endpoint_public_key,
-                direct_addresses,
-                relay_url,
-            }
-        })
+        .prop_map(
+            |(endpoint_public_key, door_public_key, direct_addresses)| {
+                PeerAddress {
+                    endpoint_public_key,
+                    door_public_key,
+                    direct_addresses,
+                }
+            },
+        )
 }
 
 proptest! {
@@ -74,15 +76,26 @@ proptest! {
     fn test_verify_peer_address_property_rejects_a_changed_address(
         secret in secret_strategy(),
         address in peer_address_strategy(),
-        other_key in any::<[u8; ENDPOINT_PUBLIC_KEY_LENGTH]>(),
+        other_address in peer_address_strategy(),
+        kept_parts in any::<[bool; 3]>(),
         published_at in moment_strategy(),
     ) {
-        prop_assume!(other_key != address.endpoint_public_key);
         let identity = DeviceIdentity::from_secret_bytes(&secret)?;
         let signer_key = identity.public_identity().signing_public_key;
         let mut signed = sign_peer_address(&identity, &address, published_at);
 
-        signed.address.endpoint_public_key = other_key;
+        let [keeps_endpoint_key, keeps_door_key, keeps_places] = kept_parts;
+        if !keeps_endpoint_key {
+            signed.address.endpoint_public_key =
+                other_address.endpoint_public_key;
+        }
+        if !keeps_door_key {
+            signed.address.door_public_key = other_address.door_public_key;
+        }
+        if !keeps_places {
+            signed.address.direct_addresses = other_address.direct_addresses;
+        }
+        prop_assume!(signed.address != address);
 
         let verification = verify_peer_address(&signed, &signer_key);
         prop_assert_eq!(verification, Err(SecurityError::InvalidSignature));

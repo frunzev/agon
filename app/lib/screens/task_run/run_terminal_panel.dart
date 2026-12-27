@@ -28,9 +28,6 @@ TerminalPlace? findStepTerminalPlace({
         offersTerminal(
           runner: runner,
           thisDevice: dependencies.deviceRepository.currentDevice(),
-          serverState: dependencies.workspaceRepository
-              .findAppServerStatus()
-              .state,
         );
     if (isOffered) {
       return TerminalPlace.taskFolder(
@@ -73,7 +70,7 @@ class RunTerminalPanel extends StatelessWidget {
   }
 
   Widget _buildMoveButton() {
-    return AppIconButton.quiet(
+    return AppIconButton.panelHead(
       label: side == PanelSide.left
           ? moveTerminalRightLabel
           : moveTerminalLeftLabel,

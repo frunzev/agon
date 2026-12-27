@@ -1,18 +1,20 @@
 use std::collections::BTreeMap;
 
 use orchestration_hub::command_specification::CommandSpecification;
+use orchestration_hub::container_network::ContainerNetwork;
 use orchestration_hub::sandbox::{
     ContainerEngine, ContainerSettings, SandboxError,
 };
 use proptest::prelude::*;
 
 use crate::sandbox_and_screen_properties::hostile_mounts::{
-    DockerMount, HostileMounts, WORKSPACE, any_hostile_name,
+    DockerMount, GIT_SETTINGS, HostileMounts, WORKSPACE, any_hostile_name,
     any_mounts_named_by, any_safe_name, container_options, intended_mounts,
     mount_values, read_mount_like_docker,
 };
 use crate::sandbox_support::{
-    any_engine, any_hosts, any_inner_command, any_settings, wrap_in_container,
+    any_engine, any_inner_command, any_network, any_settings,
+    wrap_in_container,
 };
 
 const AGENT_PROGRAM: &str = "claude";
@@ -40,8 +42,12 @@ pub fn read_wrapped_mounts(
 ) -> Result<Vec<Option<DockerMount>>, SandboxError> {
     let command = agent_command(&["--mount"]);
     let settings = agent_settings(ContainerEngine::Docker);
-    let wrapped =
-        wrap_in_container(&settings, &command, &hostile.mounts, &[])?;
+    let wrapped = wrap_in_container(
+        &settings,
+        &command,
+        &hostile.mounts,
+        &ContainerNetwork::Closed,
+    )?;
     let mut docker_mounts = Vec::new();
     for value in mount_values(container_options(&wrapped, &command)) {
         docker_mounts.push(read_mount_like_docker(&value));
@@ -54,6 +60,12 @@ fn read_or_fail(
 ) -> Result<Vec<Option<DockerMount>>, TestCaseError> {
     read_wrapped_mounts(hostile)
         .map_err(|problem| TestCaseError::fail(problem.to_string()))
+}
+
+fn count_read_only(hostile: &HostileMounts) -> usize {
+    let settings_count =
+        hostile.mounts.git_directories.len() * GIT_SETTINGS.len();
+    settings_count + hostile.mounts.placeholder_mounts.len()
 }
 
 fn intended(hostile: &HostileMounts) -> Vec<Option<DockerMount>> {
@@ -86,10 +98,10 @@ proptest! {
         (settings, program) in any_settings(),
         command in any_inner_command(),
         hostile in any_mounts_named_by(any_safe_name()),
-        hosts in any_hosts(),
+        network in any_network(),
     ) {
         let wrapped =
-            wrap_in_container(&settings, &command, &hostile.mounts, &hosts)
+            wrap_in_container(&settings, &command, &hostile.mounts, &network)
                 .map_err(|problem| TestCaseError::fail(problem.to_string()))?;
 
         let options = container_options(&wrapped, &command);
@@ -136,7 +148,7 @@ proptest! {
     }
 
     #[test]
-    fn test_describe_mounts_property_only_placeholders_are_read_only(
+    fn test_describe_mounts_property_git_settings_and_covers_are_read_only(
         hostile in any_mounts_named_by(any_safe_name()),
     ) {
         let docker_mounts = read_or_fail(&hostile)?;
@@ -145,9 +157,8 @@ proptest! {
         for docker_mount in docker_mounts.iter().flatten() {
             read_only_count += usize::from(docker_mount.is_read_only);
         }
-        let placeholder_count = hostile.mounts.placeholder_mounts.len();
         let writable_count = docker_mounts.len() - read_only_count;
-        prop_assert_eq!(read_only_count, placeholder_count);
+        prop_assert_eq!(read_only_count, count_read_only(&hostile));
         prop_assert_eq!(
             writable_count,
             1 + hostile.mounts.git_directories.len(),
@@ -172,12 +183,12 @@ proptest! {
         };
 
         let workspace_child = format!("{WORKSPACE}/");
-        for docker_mount in docker_mounts.iter().flatten() {
+        let first_cover =
+            docker_mounts.len() - hostile.mounts.placeholder_mounts.len();
+        for docker_mount in docker_mounts[first_cover..].iter().flatten() {
             let target = &docker_mount.target;
-            if docker_mount.is_read_only {
-                prop_assert!(target.starts_with(&workspace_child));
-                prop_assert!(!target.contains("/../"));
-            }
+            prop_assert!(target.starts_with(&workspace_child));
+            prop_assert!(!target.contains("/../"));
         }
     }
 
@@ -188,16 +199,19 @@ proptest! {
     ) {
         let command = agent_command(&[]);
         let settings = agent_settings(engine);
-        let wrapped =
-            wrap_in_container(&settings, &command, &hostile.mounts, &[])
-                .map_err(|problem| TestCaseError::fail(problem.to_string()))?;
+        let wrapped = wrap_in_container(
+            &settings,
+            &command,
+            &hostile.mounts,
+            &ContainerNetwork::Closed,
+        )
+        .map_err(|problem| TestCaseError::fail(problem.to_string()))?;
 
         let values = mount_values(container_options(&wrapped, &command));
-        let placeholder_count = hostile.mounts.placeholder_mounts.len();
-        let first_cover = values.len() - placeholder_count;
+        let first_read_only = values.len() - count_read_only(&hostile);
         for (position, value) in values.iter().enumerate() {
-            let is_cover = position >= first_cover;
-            prop_assert_eq!(value.ends_with(",readonly"), is_cover);
+            let is_read_only = position >= first_read_only;
+            prop_assert_eq!(value.ends_with(",readonly"), is_read_only);
             prop_assert!(value.starts_with("type=bind,source="));
         }
     }

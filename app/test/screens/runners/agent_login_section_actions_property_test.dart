@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/data/models/agent_login.dart';
+import 'package:agent_orchestration/data/models/agent_subscription.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/presentation/agent_login_text.dart';
 import 'package:agent_orchestration/screens/runners/login_terminal_panel.dart';
@@ -18,17 +19,19 @@ const AgentLoginStatus _notLoggedIn = AgentLoginStatus(
   containerCredential: null,
 );
 
+List<AgentLoginAction> _listClaudeActions(LoginSectionCase sectionCase) {
+  return chooseAgentLoginActions(
+    subscription: const AgentSubscription(AgentKind.claudeCode),
+    place: sectionCase.place,
+    status: sectionCase.status,
+  );
+}
+
 LoginSectionCase _randomCaseWithActions(Random random) {
   while (true) {
-    final AgentPlace place = pickOne(random, AgentPlace.values);
-    final AgentLoginStatus status = randomLoginStatus(random);
-    final List<AgentLoginAction> actions = chooseAgentLoginActions(
-      agent: AgentKind.claudeCode,
-      place: place,
-      status: status,
-    );
-    if (actions.isNotEmpty) {
-      return (place: place, status: status);
+    final LoginSectionCase sectionCase = randomLoginSectionCase(random);
+    if (_listClaudeActions(sectionCase).isNotEmpty) {
+      return sectionCase;
     }
   }
 }
@@ -51,11 +54,7 @@ Future<_PumpedAction> _pumpRandomAction(
   );
   final AgentLoginAction action = pickOne(
     random,
-    chooseAgentLoginActions(
-      agent: AgentKind.claudeCode,
-      place: actionCase.place,
-      status: actionCase.status,
-    ),
+    _listClaudeActions(actionCase),
   );
   return (actionCase: actionCase, repository: repository, action: action);
 }
@@ -100,11 +99,7 @@ void main() {
       final LoginSectionCase actionCase = _randomCaseWithActions(random);
       await pumpLoginSectionCase(tester, random, actionCase);
 
-      for (final AgentLoginAction action in chooseAgentLoginActions(
-        agent: AgentKind.claudeCode,
-        place: actionCase.place,
-        status: actionCase.status,
-      )) {
+      for (final AgentLoginAction action in _listClaudeActions(actionCase)) {
         final AppButton button = tester.widget<AppButton>(
           find.widgetWithText(AppButton, describeAgentLoginAction(action)),
         );
@@ -158,7 +153,7 @@ void main() {
       await tapLoginButton(tester, label);
 
       final String title = describeAgentLoginTitle(
-        agent: AgentKind.claudeCode,
+        subscription: const AgentSubscription(AgentKind.claudeCode),
         place: pumped.actionCase.place,
       );
       expect(find.text(title), findsWidgets);

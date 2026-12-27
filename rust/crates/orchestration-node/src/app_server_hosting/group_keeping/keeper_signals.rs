@@ -1,17 +1,8 @@
-use orchestration_core::peer_address::PeerAddress;
 use orchestration_core::server_group::ServerTerm;
-use orchestration_p2p::service_endpoint::ServiceEndpoint;
 use orchestration_server::ServerError;
 use reqwest::StatusCode;
 
 use crate::node_error::NodeError;
-
-pub(crate) fn describe_own_address(endpoint: &ServiceEndpoint) -> PeerAddress {
-    let mut address = endpoint.peer_address();
-    address.direct_addresses.sort();
-    address.direct_addresses.dedup();
-    address
-}
 
 impl From<ServerError> for NodeError {
     fn from(problem: ServerError) -> Self {
@@ -23,13 +14,11 @@ pub(super) fn remember_term(
     known_term: &mut Option<ServerTerm>,
     seen: Option<&ServerTerm>,
 ) {
-    let Some(seen) = seen else {
-        return;
-    };
-    let is_higher =
-        known_term.as_ref().is_none_or(|known| seen.outranks(known));
-    if is_higher {
-        *known_term = Some(seen.clone());
+    let higher_term = seen.filter(|seen| {
+        known_term.as_ref().is_none_or(|known| seen.outranks(known))
+    });
+    if let Some(higher_term) = higher_term {
+        *known_term = Some(higher_term.clone());
     }
 }
 

@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/data/models/agent_kind.dart';
+import 'package:agent_orchestration/data/models/agent_subscription.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/presentation/login_computers.dart';
@@ -49,7 +50,7 @@ Future<FakeAgentLoginRepository> _pumpDialog(
     tester,
     random: random,
     child: AddAgentDialog(
-      agent: agent,
+      subscription: AgentSubscription(agent),
       computers: computers,
       repository: repository,
     ),

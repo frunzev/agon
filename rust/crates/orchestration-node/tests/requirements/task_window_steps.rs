@@ -4,10 +4,10 @@ use orchestration_requirements::scenario_running::{
     StepDefinition, run_tagged_scenarios,
 };
 use orchestration_requirements::step_pattern::StepCaptures;
-use serde_json::json;
+use serde_json::{Value, json};
 
 use crate::agent_message_steps::AGENT_MESSAGE_STEPS;
-use crate::bound_features::RUNNER_TAG;
+use crate::bound_features::{RUNNER_TAG, SERVER_TAG};
 use crate::fleet_text::describe;
 use crate::lost_chat_steps::LOST_CHAT_STEPS;
 use crate::machine_communication_steps::join_step_tables;
@@ -15,12 +15,14 @@ use crate::runners_steps::captured;
 use crate::slash_command_steps::SLASH_COMMAND_STEPS;
 use crate::task_agents::find_repository_folder;
 use crate::task_window_file_steps::TASK_WINDOW_FILE_STEPS;
+use crate::task_window_picture_steps::TASK_WINDOW_PICTURE_STEPS;
 use crate::task_window_world::TaskWindowWorld;
 
 pub const TASK_WINDOW_FEATURE: &str = "task-window.feature";
 const EDIT_TOOL: &str = "Edit";
 const EDITING_OPENING: &str = "Editing ";
 const EXTRA_LINES: u64 = 8;
+const LIVE_TRIES: usize = 3;
 
 fn place_path_in_repository(
     world: &TaskWindowWorld,
@@ -37,6 +39,27 @@ fn describe_line(number: u64) -> String {
 
 fn describe_changed_line(number: u64) -> String {
     format!("changed line {number}")
+}
+
+fn describe_edit(path: &str, old_text: &str, new_text: &str) -> Value {
+    json!({
+        "order": "edit_file",
+        "path": path,
+        "old": old_text,
+        "new": new_text,
+    })
+}
+
+fn shows_change(
+    line: &Value,
+    path: &str,
+    old_text: &str,
+    new_text: &str,
+) -> bool {
+    let diff = &line["tool_output"]["file_diffs"][0];
+    let shown_change = diff["patch"].as_str().unwrap_or_default();
+    let expected_change = format!("-{old_text}\n+{new_text}");
+    diff["path"] == path && shown_change.contains(&expected_change)
 }
 
 fn compose_numbered_lines(line_count: u64) -> String {
@@ -71,12 +94,8 @@ fn start_editing(
     _table: &DataTable,
 ) -> Result<(), String> {
     let (title, path) = find_edited_place(world, captures)?;
-    let edit = json!({
-        "order": "edit_file",
-        "path": path,
-        "old": describe_line(1),
-        "new": describe_changed_line(1),
-    });
+    let edit =
+        describe_edit(&path, &describe_line(1), &describe_changed_line(1));
     world.agents.order(&title, &edit)
 }
 
@@ -120,13 +139,14 @@ fn change_line(
         "text": compose_numbered_lines(number + EXTRA_LINES),
     });
     world.agents.order(&title, &write)?;
-    world.wait_for_first_diff(&path)?;
-    let edit = json!({
-        "order": "edit_file",
-        "path": path,
-        "old": describe_line(number),
-        "new": describe_changed_line(number),
-    });
+    world.wait_for_line(|line| {
+        line["tool_output"]["file_diffs"][0]["path"] == path.as_str()
+    })?;
+    let edit = describe_edit(
+        &path,
+        &describe_line(number),
+        &describe_changed_line(number),
+    );
     world.agents.order(&title, &edit)?;
     world.edited_path = Some(path);
     Ok(())
@@ -145,14 +165,24 @@ fn check_diff_shows(
     let number = read_line_number(captures)?;
     let old_line = describe_line(number);
     let new_line = describe_changed_line(number);
-    let expected_change = format!("-{old_line}\n+{new_line}");
     let path = world.edited_path.clone().ok_or("no line was changed")?;
-    world.check_line_shows_live(|line| {
-        let diff = &line["tool_output"]["file_diffs"][0];
-        let shown_change = diff["patch"].as_str().unwrap_or_default();
-        diff["path"] == path.as_str()
-            && shown_change.contains(&expected_change)
-    })
+    let title = world.last_title()?;
+    let undo = describe_edit(&path, &new_line, &old_line);
+    let change = describe_edit(&path, &old_line, &new_line);
+    let is_change =
+        |line: &Value| shows_change(line, &path, &old_line, &new_line);
+
+    for _ in 1..LIVE_TRIES {
+        if world.check_line_shows_live(is_change).is_ok() {
+            return Ok(());
+        }
+        world.agents.order(&title, &undo)?;
+        world.wait_for_line(|line| {
+            shows_change(line, &path, &new_line, &old_line)
+        })?;
+        world.agents.order(&title, &change)?;
+    }
+    world.check_line_shows_live(is_change)
 }
 
 const LIVE_CHANGE_STEPS: &[StepDefinition<TaskWindowWorld>] = &[
@@ -188,6 +218,7 @@ pub fn list_task_window_steps() -> Vec<StepDefinition<TaskWindowWorld>> {
         AGENT_MESSAGE_STEPS,
         SLASH_COMMAND_STEPS,
         TASK_WINDOW_FILE_STEPS,
+        TASK_WINDOW_PICTURE_STEPS,
         LOST_CHAT_STEPS,
     ])
 }
@@ -202,5 +233,14 @@ fn task_window_runner_scenarios_pass() -> Result<(), String> {
     let steps = list_task_window_steps();
     let create_world = TaskWindowWorld::default;
     run_tagged_scenarios(&feature, RUNNER_TAG, &steps, create_world)
+        .map_err(describe)
+}
+
+#[test]
+fn task_window_server_scenarios_pass() -> Result<(), String> {
+    let feature = load_task_window_feature()?;
+    let steps = list_task_window_steps();
+    let create_world = TaskWindowWorld::default;
+    run_tagged_scenarios(&feature, SERVER_TAG, &steps, create_world)
         .map_err(describe)
 }

@@ -1,5 +1,5 @@
 use std::future::pending;
-use std::io::{Read, Write};
+use std::io::{self, Read, Write};
 use std::net::TcpStream;
 use std::sync::Arc;
 use std::time::Duration;
@@ -22,6 +22,7 @@ const LOOPBACK_ANY_PORT: &str = "127.0.0.1:0";
 const HEALTHY_ANSWER_START: &str = "HTTP/1.1 200";
 const HOSTING_CASES: u32 = 6;
 const STOP_LIMIT: Duration = Duration::from_secs(5);
+const PATIENCE: Duration = Duration::from_secs(2);
 
 fn read_health_answer(authority: &str) -> String {
     let mut connection =
@@ -94,23 +95,22 @@ fn prepare_hosting() -> Hosting {
     }
 }
 
-#[test]
-fn test_serve_app_server_property_answers_until_the_task_stops() {
-    let test = TestServer::start();
-    let Hosting {
-        runtime,
-        listener,
-        authority,
-    } = prepare_hosting();
-    let server = Arc::clone(&test.server);
+fn begin_conversation(authority: &str) -> io::Result<TcpStream> {
+    let mut connection = TcpStream::connect(authority)?;
+    connection.set_read_timeout(Some(PATIENCE))?;
+    let request = format!("GET /health HTTP/1.1\r\nHost: {authority}\r\n\r\n");
+    connection.write_all(request.as_bytes())?;
+    let mut answer_start = [0; HEALTHY_ANSWER_START.len()];
+    connection.read_exact(&mut answer_start)?;
+    Ok(connection)
+}
 
-    let serving = runtime.spawn(serve_app_server(listener, server, pending()));
-    let answer = read_health_answer(&authority);
-    serving.abort();
-    let stopped = runtime.block_on(serving);
-
-    assert!(answer.starts_with(HEALTHY_ANSWER_START), "{answer}");
-    assert!(stopped.is_err_and(|ending| ending.is_cancelled()));
+fn is_cut(mut conversation: TcpStream) -> bool {
+    let mut rest = Vec::new();
+    match conversation.read_to_end(&mut rest) {
+        Ok(_) => true,
+        Err(problem) => problem.kind() == io::ErrorKind::ConnectionReset,
+    }
 }
 
 proptest! {
@@ -140,7 +140,28 @@ proptest! {
             .block_on(async { timeout(STOP_LIMIT, serving).await });
 
         prop_assert!(answer.starts_with(HEALTHY_ANSWER_START), "{answer}");
-        prop_assert!(matches!(stopped, Ok(Ok(Ok(())))), "{stopped:?}");
+        prop_assert!(matches!(stopped, Ok(Ok(()))), "{stopped:?}");
         prop_assert!(TcpStream::connect(&authority).is_err());
+    }
+
+    #[test]
+    fn test_serve_app_server_property_an_end_cuts_every_conversation(
+        caller_count in 1_usize..5,
+    ) {
+        let test = TestServer::start();
+        let Hosting { runtime, listener, authority } = prepare_hosting();
+        let server = Arc::clone(&test.server);
+        let serving =
+            runtime.spawn(serve_app_server(listener, server, pending()));
+        let mut conversations = Vec::new();
+        for _ in 0..caller_count {
+            conversations.push(begin_conversation(&authority)?);
+        }
+
+        serving.abort();
+        let ending = runtime.block_on(serving);
+
+        prop_assert!(ending.is_err_and(|ending| ending.is_cancelled()));
+        prop_assert!(conversations.into_iter().all(is_cut));
     }
 }

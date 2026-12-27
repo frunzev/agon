@@ -21,11 +21,7 @@ class MessageBoxNote extends StatelessWidget {
       child: Row(
         spacing: AppSpacing.space2,
         children: <Widget>[
-          AppIcon(
-            icon,
-            size: AppIconSize.small,
-            color: context.colors.inkMuted,
-          ),
+          AppIcon(icon, color: context.colors.inkMuted),
           Expanded(child: Text(text, style: context.textStyles.smallMuted)),
         ],
       ),

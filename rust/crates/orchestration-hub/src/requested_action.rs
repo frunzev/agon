@@ -1,6 +1,7 @@
 use std::path::Path;
 
 use orchestration_core::approval::ApprovalAction;
+use orchestration_core::yaml_text::is_hidden_character;
 
 use crate::claude_control::ToolPermissionRequest;
 use crate::command_label::label_shell_command;
@@ -13,6 +14,7 @@ use crate::tool_description::{DetailKind, read_first_line};
 const SHELL_TOOL_NAME: &str = "Bash";
 const DESCRIPTION_FIELD: &str = "description";
 const MAXIMUM_SUMMARY_CHARACTERS: usize = 80;
+const LAYOUT_CHARACTERS: [char; 2] = ['\n', '\t'];
 
 const IMPERATIVE_VERBS: [(&str, &str); 9] = [
     ("Edit", "Edit"),
@@ -36,7 +38,8 @@ pub fn describe_requested_action(
         Some((detail, _)) => detail.to_owned(),
         None => request.input.to_string(),
     };
-    let command = relate_to_task_folder(&requested_input, task_folder);
+    let readable_input = relate_to_task_folder(&requested_input, task_folder);
+    let command = write_out_hidden_characters(&readable_input);
 
     let agent_description = read_agent_description(request, task_folder);
     let summary = agent_description.unwrap_or_else(|| {
@@ -99,7 +102,21 @@ fn label_tool_use(
 }
 
 fn fit_on_one_line(text: &str) -> String {
-    shorten_to_characters(read_first_line(text), MAXIMUM_SUMMARY_CHARACTERS)
+    let first_line = write_out_hidden_characters(read_first_line(text));
+    shorten_to_characters(&first_line, MAXIMUM_SUMMARY_CHARACTERS)
+}
+
+fn write_out_hidden_characters(text: &str) -> String {
+    let mut visible_text = String::new();
+    for character in text.chars() {
+        let is_layout = LAYOUT_CHARACTERS.contains(&character);
+        if is_hidden_character(character) && !is_layout {
+            visible_text.extend(character.escape_unicode());
+        } else {
+            visible_text.push(character);
+        }
+    }
+    visible_text
 }
 
 fn find_telling_detail(

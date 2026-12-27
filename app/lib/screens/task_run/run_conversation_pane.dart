@@ -1,8 +1,12 @@
+import 'dart:typed_data';
+
 import 'package:flutter/widgets.dart';
 
 import 'package:agent_orchestration/data/app_dependencies.dart';
+import 'package:agent_orchestration/data/models/attached_file.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/task.dart';
+import 'package:agent_orchestration/data/rules/asked_commands.dart';
 import 'package:agent_orchestration/data/rules/place_offers.dart';
 import 'package:agent_orchestration/data/rules/task_groups.dart';
 import 'package:agent_orchestration/presentation/device_names.dart';
@@ -46,14 +50,21 @@ class RunConversationPane extends StatelessWidget {
       runners: dependencies.runnerRepository.listRunners(),
     );
     return RunConversationView(
-      run: run,
+      run: correctCommandLines(
+        run: run,
+        approvals: dependencies.approvalRepository.listApprovals(),
+      ),
       step: shownStep,
-      conversation: dependencies.chatRepository.findConversation(run.id),
+      conversation: hideNotesOfLog(
+        run: run,
+        conversation: dependencies.chatRepository.findConversation(run.id),
+      ),
       runnerName: describeStepRunnerName(
         step: shownStep,
         deviceNames: deviceNames,
       ),
       onFileOpened: onFileOpened,
+      readPicture: _readPicture,
       closing: <Widget>[
         if (isMissingPlace)
           NoPlaceState(
@@ -69,6 +80,10 @@ class RunConversationPane extends StatelessWidget {
           ),
       ],
     );
+  }
+
+  Future<Uint8List> _readPicture(AttachedFile file) {
+    return dependencies.chatRepository.readPicture(run.id, file);
   }
 
   void _openDevices() {

@@ -69,6 +69,7 @@ node.TaskArguments _buildJobTask(StackWithProject opened, String title) {
     projectId: opened.project.id,
     title: title,
     details: _jobDetails,
+    doer: claudeCodeDoer,
     agentPlace: node.AgentPlace.localProcess,
   );
 }

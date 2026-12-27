@@ -49,13 +49,6 @@ fn send_message(
     }))
 }
 
-fn find_chat(desk: &AgonDesk) -> Result<Value, String> {
-    desk.prepared.device.run(&json!({
-        "command": "find_agon_chat",
-        "workspace_id": desk.prepared.workspace_id,
-    }))
-}
-
 #[test]
 fn test_agent_catalog_property_every_device_reads_the_whole_catalogue() {
     let device = TestDevice::start();
@@ -81,7 +74,7 @@ fn test_start_agon_chat_property_runs_with_any_offered_choice() {
             &started["runs_on"],
             &json!({ "kind": "any_free_runner" })
         );
-        prop_assert_eq!(find_chat(&desk), Ok(started));
+        prop_assert_eq!(desk.find_chat(), Ok(started));
         Ok(())
     });
 
@@ -100,7 +93,7 @@ fn test_send_chat_message_property_changes_only_the_same_agent() {
 
         let sent = send_message(&desk, &chat, &next);
 
-        let shown = find_chat(&desk).map_err(fail)?;
+        let shown = desk.find_chat().map_err(fail)?;
         let is_same_agent = first["agent"] == next["agent"];
         prop_assert_eq!(sent.is_ok(), is_same_agent, "{:?}", sent);
         let expected = if is_same_agent { next } else { first };

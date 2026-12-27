@@ -2,33 +2,23 @@ use std::collections::BTreeSet;
 use std::fs;
 
 use orchestration_hub::held_work::list_held_work;
-use orchestration_hub::leftover_removal::{
-    remove_forgotten_tasks, remove_unused_clones,
-};
+use orchestration_hub::leftover_removal::remove_unused_clones;
 use orchestration_hub::worktree_plan::{WorktreeLifetime, WorktreePlan};
-use orchestration_hub::worktree_roots::WorktreeRoots;
 use proptest::prelude::*;
 
-use crate::git_support::{RunnerFolders, numbered_task_id};
+use crate::git_support::RunnerFolders;
 use crate::hub_files_and_terminal_properties::held_folders::{
     TASK_BRANCH_PREFIX, any_address, any_slug, any_task_id,
     create_cached_clone, create_held_folders, task_folder_name, to_case_error,
 };
 use crate::text_and_worktree_properties::worktree_folders::{
-    CaseResult, GIT_CASES, branch_exists, create, create_origins, plan_task,
-    prepare_folders,
+    CaseResult, GIT_CASES, branch_exists, create, create_origins, forget_task,
+    plan_task, prepare_folders, roots_of,
 };
 use crate::worktree_support::any_hostile_title;
 
 const FIRST_TASK: u128 = 0x9999_0000_0000_4000_8000_0000_0000_0009;
 const SECOND_TASK: u128 = 0xaaaa_0000_0000_4000_8000_0000_0000_000a;
-
-fn roots_of(folders: &RunnerFolders) -> WorktreeRoots {
-    WorktreeRoots {
-        cache_root: folders.cache_root.clone(),
-        worktrees_root: folders.worktrees_root.clone(),
-    }
-}
 
 fn two_tasks(
     title: &str,
@@ -41,14 +31,6 @@ fn two_tasks(
     create(&first)?;
     create(&second)?;
     Ok((folders, first, second))
-}
-
-fn forget_first_task(folders: &RunnerFolders) -> CaseResult<()> {
-    let held_work =
-        list_held_work(&roots_of(folders)).map_err(to_case_error)?;
-    let first_id = numbered_task_id(FIRST_TASK).map_err(to_case_error)?;
-    remove_forgotten_tasks(&held_work, &BTreeSet::from([first_id]))
-        .map_err(to_case_error)
 }
 
 proptest! {
@@ -95,9 +77,10 @@ proptest! {
     ) {
         let (folders, first, second) = two_tasks(&title)?;
 
-        remove_unused_clones(&roots_of(&folders), &[other_address])
-            .map_err(to_case_error)?;
+        let problems =
+            remove_unused_clones(&roots_of(&folders), &[other_address]);
 
+        prop_assert!(problems.is_empty(), "{problems:?}");
         prop_assert!(first.repositories[0].cached_clone.exists());
         prop_assert!(
             first.repositories[0].worktree.join("README.md").is_file()
@@ -114,7 +97,7 @@ proptest! {
         let (folders, first, _second) = two_tasks(&title)?;
         fs::remove_dir_all(&first.task_folder).map_err(to_case_error)?;
 
-        forget_first_task(&folders)?;
+        forget_task(&folders, FIRST_TASK)?;
 
         prop_assert!(!branch_exists(
             &first.repositories[0].cached_clone,

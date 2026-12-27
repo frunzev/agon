@@ -1,3 +1,4 @@
+use std::fs;
 use std::future::pending;
 use std::net::TcpListener as StandardTcpListener;
 use std::path::Path;
@@ -8,7 +9,7 @@ use std::time::Duration;
 use chrono::TimeDelta;
 use orchestration_server::{
     Clock, EVENTS_LONG_POLL_TIMEOUT, Server, ServerSettings, ServerTimings,
-    SharedServer, StoredState, serve_app_server,
+    SharedServer, StoredState, SystemClock, serve_app_server,
 };
 use tempfile::TempDir;
 use tokio::sync::oneshot;
@@ -21,6 +22,7 @@ use crate::thread_serving::{
 use crate::waiting::wait_for;
 
 const SERVER_NAME: &str = "fleet server";
+const STATE_FILE_NAME: &str = "state.json";
 const REBIND_LIMIT: Duration = Duration::from_secs(20);
 
 pub const FLEET_TIMINGS: ServerTimings = ServerTimings {
@@ -74,6 +76,19 @@ impl FleetServer {
         Ok(())
     }
 
+    pub fn rewrite_state(
+        &mut self,
+        change: impl FnOnce(&mut StoredState),
+    ) -> Result<(), String> {
+        self.stop();
+        let mut state = self.read_stored_state()?;
+        change(&mut state);
+        let state_path = self.data_directory.path().join(STATE_FILE_NAME);
+        let state_bytes = serde_json::to_vec(&state).map_err(describe)?;
+        fs::write(state_path, state_bytes).map_err(describe)?;
+        self.restart(Arc::new(SystemClock))
+    }
+
     fn stop(&mut self) {
         if let Some(shutdown) = self.shutdown.take() {
             let _already_stopped = shutdown.send(());
@@ -119,7 +134,10 @@ fn serve(
     let served_server = Arc::clone(server);
     spawn_serving_thread(
         listener,
-        |listener| serve_app_server(listener, served_server, pending()),
+        |listener| async {
+            serve_app_server(listener, served_server, pending()).await;
+            Ok(())
+        },
         SERVER_NAME,
     )
 }

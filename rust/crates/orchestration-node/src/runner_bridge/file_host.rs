@@ -21,10 +21,11 @@ pub(crate) async fn answer_file_request(
 ) -> Result<FileAnswer, NodeError> {
     let session = server.node().open_session()?;
     let client = session.client();
-    let devices = client.list_devices().await?;
+    let devices = session.list_devices().await?;
     let projects = client.list_projects().await?;
+    let runner_id = &session.account.device.id;
     let repository = request.repository();
-    check_file_reader(&devices, &projects, reader_key, repository)?;
+    check_file_reader(&devices, runner_id, &projects, reader_key, repository)?;
     read_repository_copy(&session, &projects, cache_root, request).await
 }
 

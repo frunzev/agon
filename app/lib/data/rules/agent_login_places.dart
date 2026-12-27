@@ -1,4 +1,5 @@
 import 'package:agent_orchestration/data/models/agent_kind.dart';
+import 'package:agent_orchestration/data/models/agent_subscription.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 
 List<AgentKind> listAgentsWithLogin(AgentPlace place) {
@@ -8,9 +9,33 @@ List<AgentKind> listAgentsWithLogin(AgentPlace place) {
   };
 }
 
-AgentPlace? findLoginPlace(AgentKind agent, List<PlaceOffer> offers) {
+List<AgentSubscription> listSubscriptionsWithLogin(
+  AgentPlace place,
+  List<RunnerAgent> extraLogins,
+) {
+  final List<AgentSubscription> subscriptions = <AgentSubscription>[];
+  for (final AgentKind agent in listAgentsWithLogin(place)) {
+    subscriptions.add(AgentSubscription(agent));
+
+    for (final RunnerAgent extra in extraLogins) {
+      if (extra.agent == agent && extra.place == place) {
+        subscriptions.add(extra.subscription);
+      }
+    }
+  }
+  return subscriptions;
+}
+
+AgentPlace? findLoginPlace(
+  AgentSubscription subscription,
+  List<PlaceOffer> offers,
+) {
   for (final PlaceOffer offer in offers) {
-    if (listAgentsWithLogin(offer.place).contains(agent)) {
+    final bool hasLoginThere = listAgentsWithLogin(offer.place)
+        .contains(subscription.agent);
+    final bool canBeKeptThere =
+        subscription.isFirst || offer.place == AgentPlace.localProcess;
+    if (hasLoginThere && canBeKeptThere) {
       return offer.place;
     }
   }

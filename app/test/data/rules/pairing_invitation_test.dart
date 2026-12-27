@@ -7,6 +7,14 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 
+const List<String> _spacesAround = <String>['', ' ', '  ', '\t', '\n'];
+const Set<String> _knownRefusals = <String>{
+  'This is not a pairing code',
+  'This pairing code needs a newer app',
+  'This pairing code is incomplete',
+  'This pairing code has a broken server address',
+};
+
 PairingInvitation randomInvitation(Random random) {
   String serverAddress = _randomServerAddress(random);
   while (describeServerAddressProblem(serverAddress) != null) {
@@ -20,6 +28,12 @@ PairingInvitation randomInvitation(Random random) {
 
 String _randomServerAddress(Random random) {
   return 'https://${randomWordPhrase(random)}${randomText(random)}';
+}
+
+String _putSpacesAround(Random random, String text) {
+  final String before = pickOne(random, _spacesAround);
+  final String after = pickOne(random, _spacesAround);
+  return '$before$text$after';
 }
 
 String mutateText(Random random, String text) {
@@ -59,11 +73,11 @@ void main() {
     expect(
       encodePairingInvitation(
         const PairingInvitation(
-          code: '4F7-K2Q',
+          code: '4F7K2-Q9XMD',
           serverAddress: 'https://relay.acme.dev',
         ),
       ),
-      'agent-orchestration:pair?v=1&code=4F7-K2Q'
+      'agent-orchestration:pair?v=1&code=4F7K2-Q9XMD'
       '&server=https%3A%2F%2Frelay.acme.dev',
     );
   });
@@ -83,7 +97,46 @@ void main() {
     }
   });
 
-  test('test_decode_pairing_invitation_fuzz_property_only_format_errors', () {
+  test(
+    'test_decode_pairing_invitation_property_spaces_around_are_ignored',
+    () {
+      final Random random = seededRandom(9715);
+
+      for (int i = 0; i < propertyIterations; i += 1) {
+        final PairingInvitation invitation = randomInvitation(random);
+        final String link = encodePairingInvitation(invitation);
+
+        final PairingInvitation decoded = decodePairingInvitation(
+          _putSpacesAround(random, link),
+        );
+
+        expect(decoded.code, invitation.code);
+        expect(decoded.serverAddress, invitation.serverAddress);
+      }
+    },
+  );
+
+  test('test_is_pairing_link_property_knows_every_invitation', () {
+    final Random random = seededRandom(9716);
+
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final String link = encodePairingInvitation(randomInvitation(random));
+
+      expect(isPairingLink(_putSpacesAround(random, link)), isTrue);
+    }
+  });
+
+  test('test_is_pairing_link_property_other_text_is_no_link', () {
+    final Random random = seededRandom(9717);
+
+    for (int i = 0; i < propertyIterations; i += 1) {
+      expect(isPairingLink(randomText(random)), isFalse);
+      expect(isPairingLink(_randomServerAddress(random)), isFalse);
+    }
+  });
+
+  test('test_decode_pairing_invitation_fuzz_property_every_refusal_is_'
+      'explained', () {
     final Random random = seededRandom(9714);
 
     for (int i = 0; i < propertyIterations; i += 1) {
@@ -95,8 +148,8 @@ void main() {
       try {
         final PairingInvitation decoded = decodePairingInvitation(text);
         expect(decoded.code, isA<String>());
-      } on FormatException {
-        continue;
+      } on FormatException catch (refusal) {
+        expect(_knownRefusals, contains(refusal.message));
       }
     }
   });

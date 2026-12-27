@@ -1,7 +1,7 @@
 use chrono::{DateTime, TimeDelta, Utc};
 use orchestration_core::identifiers::DeviceId;
 use orchestration_core::peer_address::{
-    ENDPOINT_PUBLIC_KEY_LENGTH, PeerAddress,
+    DOOR_PUBLIC_KEY_LENGTH, ENDPOINT_PUBLIC_KEY_LENGTH, PeerAddress,
 };
 use orchestration_core::server_group::{
     AuditSigners, ServerGroup, ServerMember, ServerMembership, ServerTerm,
@@ -46,13 +46,14 @@ pub fn member_for(server_name: &str, joined_second: i64) -> ServerMember {
             server_id: server(server_name),
             server_signing_public_key: Vec::new(),
             endpoint_public_key,
+            door_public_key: [0; DOOR_PUBLIC_KEY_LENGTH],
             joined_at: joined_at(joined_second),
             signature: Vec::new(),
         },
         address: PeerAddress {
             endpoint_public_key,
+            door_public_key: [0; DOOR_PUBLIC_KEY_LENGTH],
             direct_addresses: Vec::new(),
-            relay_url: None,
         },
     }
 }

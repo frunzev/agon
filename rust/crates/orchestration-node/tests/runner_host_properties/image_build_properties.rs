@@ -1,8 +1,14 @@
+use std::collections::BTreeSet;
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 
-use orchestration_node::runner_bridge::build_local_image;
+use orchestration_node::runner_bridge::{
+    HostFacts, build_local_image, choose_local_image, detect_container_sandbox,
+};
+use orchestration_node::runner_settings::{
+    ContainerEngineChoice, SandboxSettings,
+};
 use proptest::prelude::*;
 use tempfile::TempDir;
 
@@ -29,6 +35,59 @@ fn write_builder(
     fs::set_permissions(&builder_path, permissions).map_err(describe)?;
     let program = builder_path.to_str().ok_or("the path is not text")?;
     Ok(program.to_owned())
+}
+
+fn any_host_facts() -> impl Strategy<Value = HostFacts> {
+    let engine_programs =
+        prop::sample::subsequence(vec!["docker", "podman"], 0..=2);
+    engine_programs.prop_map(|programs| HostFacts {
+        operating_system: "macos".to_owned(),
+        architecture: "aarch64".to_owned(),
+        processor_count: 1,
+        programs_found: programs
+            .into_iter()
+            .map(str::to_owned)
+            .collect::<BTreeSet<String>>(),
+    })
+}
+
+proptest! {
+    #[test]
+    fn test_choose_local_image_property_a_chosen_container_is_kept(
+        facts in any_host_facts(),
+        engine in prop_oneof![
+            Just(ContainerEngineChoice::Docker),
+            Just(ContainerEngineChoice::Podman),
+        ],
+        image in IMAGE_PATTERN,
+    ) {
+        let sandbox = SandboxSettings::Container {
+            engine,
+            image: image.clone(),
+            allowed_hosts: Vec::new(),
+        };
+
+        prop_assert_eq!(choose_local_image(sandbox, &facts), (engine, image));
+    }
+
+    #[test]
+    fn test_choose_local_image_property_agents_on_the_computer_get_the_default(
+        facts in any_host_facts(),
+    ) {
+        let (engine, image) =
+            choose_local_image(SandboxSettings::LocalProcess, &facts);
+
+        let offered = detect_container_sandbox(&facts);
+        let is_offered = matches!(
+            offered,
+            SandboxSettings::Container {
+                engine: offered_engine,
+                image: offered_image,
+                ..
+            } if offered_engine == engine && offered_image == image
+        );
+        prop_assert!(is_offered, "{engine:?} {image}");
+    }
 }
 
 proptest! {

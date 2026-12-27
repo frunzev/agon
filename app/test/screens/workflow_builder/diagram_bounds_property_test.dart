@@ -54,6 +54,7 @@ List<DiagramEdge> _edgesOf(Workflow workflow) {
   return describeDiagramEdges(
     agents: workflow.agents,
     connections: workflow.connections,
+    nodeHeight: CanvasMetrics.nodeHeight,
   );
 }
 
@@ -71,6 +72,7 @@ void main() {
       final Rect bounds = findDiagramBounds(
         positions: _positionsOf(workflow),
         edges: edges,
+        nodeHeight: CanvasMetrics.nodeHeight,
       );
 
       final Rect allowed = bounds.inflate(_tolerance);
@@ -102,14 +104,19 @@ void main() {
       final Rect empty = findDiagramBounds(
         positions: const <CanvasPosition>[],
         edges: const <DiagramEdge>[],
+        nodeHeight: CanvasMetrics.nodeHeight,
       );
       final Rect lone = findDiagramBounds(
         positions: <CanvasPosition>[position],
         edges: const <DiagramEdge>[],
+        nodeHeight: CanvasMetrics.nodeHeight,
       );
 
       expect(empty, Rect.zero);
-      expect(lone, findNodeRect(position));
+      expect(
+        lone,
+        findNodeRect(position, nodeHeight: CanvasMetrics.nodeHeight),
+      );
       expect(lone.isFinite, isTrue);
     }
   });
@@ -134,10 +141,12 @@ void main() {
       final Rect bounds = findDiagramBounds(
         positions: positions,
         edges: edges,
+        nodeHeight: CanvasMetrics.nodeHeight,
       );
       final Rect shuffled = findDiagramBounds(
         positions: shuffledPositions,
         edges: shuffledEdges,
+        nodeHeight: CanvasMetrics.nodeHeight,
       );
 
       expect(shuffled, bounds);
@@ -160,9 +169,16 @@ void main() {
       final Rect bounds = findDiagramBounds(
         positions: _positionsOf(unlabelled),
         edges: _edgesOf(unlabelled),
+        nodeHeight: CanvasMetrics.nodeHeight,
       );
 
-      expect(bounds, findNodesBounds(_positionsOf(unlabelled)));
+      expect(
+        bounds,
+        findNodesBounds(
+          _positionsOf(unlabelled),
+          nodeHeight: CanvasMetrics.nodeHeight,
+        ),
+      );
     }
   });
 
@@ -179,10 +195,12 @@ void main() {
       final Rect withLabels = findDiagramBounds(
         positions: _positionsOf(labelled),
         edges: _edgesOf(labelled),
+        nodeHeight: CanvasMetrics.nodeHeight,
       );
       final Rect withoutLabels = findDiagramBounds(
         positions: _positionsOf(unlabelled),
         edges: _edgesOf(unlabelled),
+        nodeHeight: CanvasMetrics.nodeHeight,
       );
 
       expect(withLabels.expandToInclude(withoutLabels), withLabels);

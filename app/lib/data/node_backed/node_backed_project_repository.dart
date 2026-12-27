@@ -7,6 +7,7 @@ import 'package:agent_orchestration/bridge/codecs/workspace_values.dart'
 import 'package:agent_orchestration/bridge/commands/deletion_commands.dart';
 import 'package:agent_orchestration/bridge/commands/project_commands.dart';
 import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
+import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/data/models/workspace.dart';
@@ -104,6 +105,28 @@ final class NodeBackedProjectRepository extends ChangeNotifier
     ]);
     notifyListeners();
     return project;
+  }
+
+  @override
+  Future<Project> updateProject(
+    ProjectId projectId, {
+    required String name,
+    required ApprovalPolicy? approvalPolicy,
+  }) async {
+    final Project known = findProject(projectId);
+    final String trimmedName = requireValidTrimmedName(name);
+
+    final int change = _fetches.startLocalChange();
+    final node.Project updated = await executeNodeCommand(
+      _channel,
+      UpdateProjectCommand(
+        projectId: known.id,
+        projectName: trimmedName,
+        approvalPolicy: approvalPolicy,
+      ),
+    );
+
+    return _storeProject(mapProjectFromNode(updated), change);
   }
 
   @override

@@ -7,7 +7,6 @@ import 'package:agent_orchestration/data/repository/record_not_found.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
-import '../fakes/support/catalog_twin_steps.dart';
 import '../fakes/support/project_inputs.dart';
 import 'support/contract_step_failures.dart';
 import 'support/project_contract_rigs.dart';
@@ -17,27 +16,6 @@ const String _typePrefix = 'test_project_repository';
 
 Repository _randomNewRepository(Random random) {
   return randomRepositoryAt(random, randomCanonicalAddress(random));
-}
-
-Future<void> _expectMissingProjectRefused(
-  Random random,
-  ProjectStep Function(ProjectId projectId) buildStep,
-) async {
-  final ProjectContractWorld world = await buildProjectWorldAfterRandomSteps(
-    random,
-  );
-
-  final List<ProjectStepOutcome> outcomes = await runOnProjectRepositories(
-    world,
-    buildStep(missingTwinProjectId),
-  );
-
-  for (final ProjectStepOutcome outcome in outcomes) {
-    expect(outcome.failure, isNotNull, reason: outcome.name);
-  }
-  expectSameProjectOutcome(outcomes, label: missingTwinProjectId.value);
-  expectProjectListingsAgree(world);
-  closeProjectContractWorld(world);
 }
 
 Future<Project> _createEmptyProject(
@@ -126,7 +104,7 @@ void main() {
     final Random random = seededRandom(85713);
     for (int i = 0; i < projectSequenceIterations; i += 1) {
       final Repository repository = _randomNewRepository(random);
-      await _expectMissingProjectRefused(
+      await expectMissingProjectRefused(
         random,
         (ProjectId projectId) =>
             (ProjectRepository projects) =>
@@ -195,7 +173,7 @@ void main() {
     final Random random = seededRandom(85716);
     for (int i = 0; i < projectSequenceIterations; i += 1) {
       final String address = randomCanonicalAddress(random);
-      await _expectMissingProjectRefused(
+      await expectMissingProjectRefused(
         random,
         (ProjectId projectId) =>
             (ProjectRepository projects) =>
@@ -243,7 +221,7 @@ void main() {
       'refused_alike', () async {
     final Random random = seededRandom(85718);
     for (int i = 0; i < projectSequenceIterations; i += 1) {
-      await _expectMissingProjectRefused(
+      await expectMissingProjectRefused(
         random,
         (ProjectId projectId) =>
             (ProjectRepository projects) => projects.deleteProject(projectId),

@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../screens/pairing/pairing_flow_harness.dart';
 import '../screens/setup/pairing_code_entry_probe.dart' as setup_probe;
 import '../support/app_harness.dart';
+import '../support/fakes.dart';
 import '../support/gallery/gallery_pairing.dart';
 import '../support/gallery/gallery_workspaces.dart';
 import '../support/widget_harness.dart';
@@ -19,7 +20,12 @@ import 'gherkin/requirement_files.dart';
 import 'gherkin/scenario_running.dart';
 import 'gherkin/step_pattern.dart';
 import 'gherkin/tag_selection.dart';
+import 'machine_communication_networks_steps.dart';
+import 'machine_communication_pair_again_steps.dart';
+import 'machine_communication_reach_steps.dart';
+import 'machine_communication_terminal_steps.dart';
 import 'machine_communication_ui_world.dart';
+import 'machine_communication_words_steps.dart';
 
 typedef MachineCommunicationUiStep =
     StepDefinition<MachineCommunicationUiWorld>;
@@ -27,6 +33,9 @@ typedef MachineCommunicationUiStep =
 const DeviceRole _joiningRole = DeviceRole.runner;
 const String _joiningDeviceKind = 'computer';
 const int _fingerprintWordCount = 4;
+final RegExp _longPairingCode = RegExp(
+  r'^[0-9A-HJKMNP-TV-Z]{5}-[0-9A-HJKMNP-TV-Z]{5}$',
+);
 
 Scenario findMachineCommunicationUiScenario(String scenarioName) {
   final Feature feature = loadRequirementFeature(
@@ -42,6 +51,11 @@ Scenario findMachineCommunicationUiScenario(String scenarioName) {
 
 List<MachineCommunicationUiStep> listMachineCommunicationUiSteps() {
   return const <MachineCommunicationUiStep>[
+    ...machineCommunicationNetworksSteps,
+    ...machineCommunicationPairAgainSteps,
+    ...machineCommunicationReachSteps,
+    ...machineCommunicationTerminalSteps,
+    ...machineCommunicationWordsSteps,
     MachineCommunicationUiStep(
       pattern: 'the client {string} is paired',
       handler: _pairClient,
@@ -53,6 +67,14 @@ List<MachineCommunicationUiStep> listMachineCommunicationUiSteps() {
     MachineCommunicationUiStep(
       pattern: '{string} and {string} show the same four fingerprint words',
       handler: _checkSameWordsShown,
+    ),
+    MachineCommunicationUiStep(
+      pattern: 'the user starts to pair a machine on {string}',
+      handler: _startPairing,
+    ),
+    MachineCommunicationUiStep(
+      pattern: '{string} shows a code of ten characters in two groups of five',
+      handler: _checkLongCode,
     ),
   ];
 }
@@ -71,6 +93,28 @@ Future<void> _askToJoin(
   DataTable table,
 ) async {
   world.joiningMachineName = captures.texts.single;
+}
+
+Future<void> _startPairing(
+  MachineCommunicationUiWorld world,
+  StepCaptures captures,
+  DataTable table,
+) async {
+  await pumpApp(
+    world.tester,
+    size: desktopSize,
+    route: const PairingCodeRoute(),
+    dependencies: buildGalleryDependencies(),
+  );
+  await pumpFrames(world.tester);
+}
+
+Future<void> _checkLongCode(
+  MachineCommunicationUiWorld world,
+  StepCaptures captures,
+  DataTable table,
+) async {
+  expect(find.textContaining(_longPairingCode), findsOneWidget);
 }
 
 List<String> _readShownWords(WidgetTester tester) {
@@ -114,6 +158,7 @@ Future<List<String>> _readJoinerWords(
   final WaitingJoin waitingJoin = WaitingJoin(
     code: galleryPairingSession.code,
     fingerprintWords: world.transcriptWords,
+    wordsAnswer: null,
   );
   pairing.showWaitingJoin(waitingJoin);
 

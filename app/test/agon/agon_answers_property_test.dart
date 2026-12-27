@@ -6,6 +6,7 @@ import 'package:agent_orchestration/data/models/agon_chat.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../screens/agon/support/fixed_agon_chat.dart';
 import '../support/random_inputs.dart';
 import '../support/scripted_agon.dart';
 
@@ -16,16 +17,6 @@ List<String> _randomAnswers(Random random) {
     for (int i = 0; i <= random.nextInt(_mostAnswers); i += 1)
       'answer $i ${randomWordPhrase(random)}'.trim(),
   ];
-}
-
-ChatMessage _write(ChatAuthor author, String text) {
-  return ChatMessage(
-    at: DateTime.utc(2026),
-    author: author,
-    text: text,
-    isError: false,
-    waitingToSend: false,
-  );
 }
 
 void main() {
@@ -54,8 +45,11 @@ void main() {
       final AgonChat chat = AgonChat(
         turn: turn,
         messages: <ChatMessage>[
-          _write(ChatAuthor.agent, writeAgonQuestion('Which?', answers)),
-          if (isAnswered) _write(ChatAuthor.you, answers.first),
+          writeAgonChatMessage(
+            ChatAuthor.agent,
+            writeAgonQuestion('Which?', answers),
+          ),
+          if (isAnswered) writeAgonChatMessage(ChatAuthor.you, answers.first),
         ],
       );
 

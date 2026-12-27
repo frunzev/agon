@@ -5,6 +5,7 @@ import 'package:agent_orchestration/bridge/codecs/agent_login_values.dart'
 import 'package:agent_orchestration/bridge/commands/agent_login_commands.dart';
 import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
 import 'package:agent_orchestration/data/models/agent_login.dart';
+import 'package:agent_orchestration/data/models/agent_subscription.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/node_backed/background_node_work.dart';
 import 'package:agent_orchestration/data/node_backed/fetch_sequence.dart';
@@ -50,10 +51,18 @@ final class NodeBackedAgentLoginRepository extends ChangeNotifier
   }
 
   @override
-  Future<void> openTerminal(AgentKind agent, AgentPlace place) async {
+  Future<void> openTerminal(
+    AgentKind agent,
+    AgentPlace place, {
+    int subscriptionNumber = firstSubscriptionNumber,
+  }) async {
     await executeNodeCommand(
       _channel,
-      StartAgentLoginCommand(agent: agent, place: place),
+      StartAgentLoginCommand(
+        agent: agent,
+        place: place,
+        subscriptionNumber: subscriptionNumber,
+      ),
     );
     _openedTerminals += 1;
     final int openedTerminal = _openedTerminals;
@@ -84,6 +93,15 @@ final class NodeBackedAgentLoginRepository extends ChangeNotifier
   @override
   Future<void> forgetCredential() async {
     await executeNodeCommand(_channel, const ForgetAgentCredentialCommand());
+    await checkStatus();
+  }
+
+  @override
+  Future<void> removeSubscription(AgentSubscription subscription) async {
+    await executeNodeCommand(
+      _channel,
+      RemoveAgentSubscriptionCommand(subscription: subscription),
+    );
     await checkStatus();
   }
 

@@ -1,7 +1,9 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
+import 'package:agent_orchestration/agon/agon_session.dart';
 import 'package:agent_orchestration/background/platform_runner_presence.dart';
 import 'package:agent_orchestration/background/platform_system_notifications.dart';
 import 'package:agent_orchestration/background/runner_presence.dart';
@@ -15,7 +17,11 @@ import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/appearance_setting.dart';
 import 'package:agent_orchestration/data/clock.dart';
 import 'package:agent_orchestration/data/models/device.dart';
+import 'package:agent_orchestration/data/models/old_copy.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
+import 'package:agent_orchestration/data/repository/app_server_unreachable.dart';
+import 'package:agent_orchestration/desktop/desktop_gate_opening.dart';
+import 'package:agent_orchestration/desktop/platform_computer.dart';
 import 'package:agent_orchestration/scanning/camera_qr_code_scanner.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
@@ -26,12 +32,19 @@ import 'package:agent_orchestration/startup/first_setup_route.dart';
 import 'package:agent_orchestration/startup/hosting_problem.dart';
 import 'package:agent_orchestration/startup/local_node_start.dart';
 import 'package:agent_orchestration/startup/running_node.dart';
+import 'package:agent_orchestration/startup/startup_pages.dart';
 import 'package:agent_orchestration/storage.dart';
 import 'package:agent_orchestration/windows/several_windows_support.dart';
 import 'package:agent_orchestration/windows/title_bar_appearance.dart';
 
+const FlutterSecureStorage _desktopSecretStorage = FlutterSecureStorage(
+  mOptions: MacOsOptions(usesDataProtectionKeychain: false),
+);
+
+typedef _NodeOpening = Future<NodeCommandChannel> Function();
+
 final class StartedApp {
-  const StartedApp({
+  StartedApp({
     required this.dependencies,
     required this.navigation,
     required this.runningNode,
@@ -40,9 +53,20 @@ final class StartedApp {
   final AppDependencies dependencies;
   final AppNavigation navigation;
   final RunningNode? runningNode;
+  late final AgonSession agonSession = AgonSession(dependencies: dependencies);
 }
 
-Future<StartedApp> startNodeApp() async {
+Future<StartedApp> startNodeApp() => _openNodeApp(_startNode);
+
+Future<StartedApp> startNodeAppOnOldCopy() {
+  return _openNodeApp(() => takeOverOnNode(openLocalNodeChannel()));
+}
+
+Future<StartedApp> startNodeAppOnRunningNode() {
+  return _openNodeApp(() async => openLocalNodeChannel());
+}
+
+Future<StartedApp> _openNodeApp(_NodeOpening openNode) async {
   final AppearanceSetting appearanceSetting = await AppearanceSetting.load(
     const SharedPreferencesAppearanceStore(),
   );
@@ -50,7 +74,7 @@ Future<StartedApp> startNodeApp() async {
     TitleBarAppearance(appearanceSetting).start();
   }
 
-  final NodeCommandChannel channel = await _startNode();
+  final NodeCommandChannel channel = await openNode();
   final NodeDependencies nodeDependencies = buildNodeDependencies(
     channel: channel,
     clock: const SystemClock(),
@@ -63,6 +87,11 @@ Future<StartedApp> startNodeApp() async {
     systemNotifications: findPlatformSystemNotifications(
       defaultTargetPlatform,
     ),
+    desktopGate: await openDesktopGate(
+      computer: findPlatformComputer(defaultTargetPlatform),
+      secrets: const SecureSecretStore(storage: _desktopSecretStorage),
+    ),
+    voice: findPlatformVoice(defaultTargetPlatform),
   );
   return await startAppOnNode(
     channel: channel,
@@ -95,6 +124,9 @@ Future<StartedApp> startAppOnNode({
     );
   }
   await _keepRunnerPresence(runnerPresence: runnerPresence, account: account);
+  if (!status.serverReachable) {
+    throw AppServerUnreachable(silentServerTitle);
+  }
   await _synchronize(nodeDependencies);
   final AppNavigation navigation = AppNavigation(
     initialRoute: const SectionRoute(AppSection.tasks),
@@ -135,6 +167,29 @@ Future<StartedApp> startNodeAppAsNewDevice() async {
     await runnerPresence.remove();
   }
   return await startNodeApp();
+}
+
+Future<NodeCommandChannel> takeOverOnNode(NodeCommandChannel channel) async {
+  await executeNodeCommand(channel, const TakeOverAppServerCommand());
+  return channel;
+}
+
+Future<OldCopyFinding> findNodeOldCopy() {
+  return findOldCopyOnNode(openLocalNodeChannel());
+}
+
+Future<OldCopyFinding> findOldCopyOnNode(NodeCommandChannel channel) async {
+  final node.ServerHealthView health = await executeNodeCommand(
+    channel,
+    const RetryServerCommand(),
+  );
+  final DateTime? savedAt = health.oldCopySavedAt;
+  return OldCopyFinding(
+    isServerBack: health.reachable,
+    oldCopy: savedAt == null
+        ? null
+        : OldCopy(savedAt: savedAt, seenAt: health.checkedAt),
+  );
 }
 
 Future<NodeCommandChannel> _startNode() {

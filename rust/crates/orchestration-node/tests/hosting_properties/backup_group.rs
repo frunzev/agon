@@ -42,21 +42,24 @@ pub struct PairedDevice {
     pub workspace_id: String,
 }
 
+fn pair_with_host(
+    hosting: &TestDevice,
+    joining: &TestDevice,
+    workspace_id: &str,
+    device_name: &str,
+) -> Result<(), String> {
+    let address = read_hosted_address(hosting)?;
+    pair_client_at(hosting, joining, &address, workspace_id, device_name)
+}
+
 pub fn pair_a_keeping_device(
     takeover_seconds: u64,
 ) -> Result<PairedDevice, String> {
     let hosting = start_hosting_device()?;
     let workspace_id = read_text(&hosting.account, "/workspaces/0/id")?;
-    let address = read_hosted_address(&hosting.device)?;
     let port = pick_free_port()?;
     let device = TestDevice::start_keeping(port, takeover_seconds)?;
-    pair_client_at(
-        &hosting.device,
-        &device,
-        &address,
-        &workspace_id,
-        BACKUP_NAME,
-    )?;
+    pair_with_host(&hosting.device, &device, &workspace_id, BACKUP_NAME)?;
     Ok(PairedDevice {
         hosting,
         device,
@@ -94,6 +97,17 @@ impl BackupGroup {
         read_own_group(&self.backup, self.backup_port)
     }
 
+    pub fn pair_another_device(
+        &self,
+        device_name: &str,
+    ) -> Result<TestDevice, String> {
+        let port = pick_free_port()?;
+        let device = TestDevice::start_keeping(port, READY_TAKEOVER_SECONDS)?;
+        let hosting = &self.hosting.device;
+        pair_with_host(hosting, &device, &self.workspace_id, device_name)?;
+        Ok(device)
+    }
+
     pub fn write_and_wait_for_copy(&self) -> Result<Value, String> {
         let number = WRITTEN_PROJECTS.fetch_add(1, Ordering::SeqCst);
         let name = format!("{PROJECT_PREFIX}-{number}");
@@ -118,7 +132,7 @@ impl BackupGroup {
         let stopped = hosting.device.stop();
         wait_until_standing(&backup, "active", TAKEOVER_LIMIT)?;
         Ok(TakenOverGroup {
-            _stopped: stopped,
+            former_host: stopped,
             backup,
             backup_port,
         })
@@ -127,7 +141,7 @@ impl BackupGroup {
 
 #[derive(Debug)]
 pub struct TakenOverGroup {
-    _stopped: StoppedDevice,
+    pub former_host: StoppedDevice,
     pub backup: TestDevice,
     pub backup_port: u16,
 }

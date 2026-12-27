@@ -1,8 +1,8 @@
-use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 use std::thread;
 
 use orchestration_core::agent_place::AgentPlace;
+use orchestration_core::agent_subscription::ExtraSubscriptionNumber;
 use orchestration_core::workflow::AgentKind;
 use orchestration_hub::command_specification::CommandSpecification;
 use orchestration_hub::interactive_terminal::{
@@ -13,12 +13,15 @@ use orchestration_hub::process_supervisor::{ProcessExit, SupervisorError};
 use serde::Serialize;
 use tokio::sync::mpsc::Receiver;
 
+use super::agent_programs::AgentEnvironment;
 use super::gemini_login_ending::stop_once_logged_in;
+use super::login_logging::log_unsettled_login;
 use super::login_outcome::{LoginOutcome, decide_login_outcome};
 use super::login_progress::{
     LOGIN_TERMINAL_SIZE, LoginEnding, LoginProgress, lock_progress,
 };
 use super::login_states::has_gemini_login_file;
+use super::login_target::LoginTarget;
 use super::login_words::{LoginWords, choose_login_words};
 use super::long_lived_tokens::hide_long_lived_tokens;
 use crate::agent_credentials::AgentCredentials;
@@ -39,6 +42,8 @@ pub enum LoginState {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct AgentLoginView {
     pub agent: AgentKind,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub subscription: Option<ExtraSubscriptionNumber>,
     pub place: AgentPlace,
     pub command: String,
     pub lines: Vec<String>,
@@ -48,16 +53,14 @@ pub struct AgentLoginView {
 
 #[derive(Debug)]
 struct LoginFollower {
-    agent: AgentKind,
-    place: AgentPlace,
+    target: LoginTarget,
     progress: Arc<Mutex<LoginProgress>>,
     credentials: Arc<AgentCredentials>,
 }
 
 #[derive(Debug)]
 pub(crate) struct LoginSession {
-    agent: AgentKind,
-    place: AgentPlace,
+    target: LoginTarget,
     words: LoginWords,
     keyboard: TerminalKeyboard,
     stopper: TerminalStopper,
@@ -66,36 +69,34 @@ pub(crate) struct LoginSession {
 
 impl LoginSession {
     pub(crate) fn start(
-        agent: AgentKind,
-        place: AgentPlace,
+        target: LoginTarget,
         credentials: Arc<AgentCredentials>,
     ) -> Result<Self, NodeError> {
-        let words = choose_login_words(agent, place)?;
+        let words = choose_login_words(target.agent, target.place)?;
         let terminal = start_interactive_terminal(
-            &describe_login_command(words),
+            &describe_login_command(words, &target.environment),
             LOGIN_TERMINAL_SIZE,
             WAITING_OUTPUT_LIMIT,
         )?;
         let progress = Arc::new(Mutex::new(LoginProgress::default()));
         let follower = LoginFollower {
-            agent,
-            place,
+            target: target.clone(),
             progress: Arc::clone(&progress),
             credentials,
         };
         let output = terminal.output;
         let process = terminal.process;
         thread::spawn(move || follower.follow(output, process));
-        if agent == AgentKind::GeminiCli {
+        if target.agent == AgentKind::GeminiCli {
+            let environment = target.environment.clone();
             let stopper = terminal.stopper.clone();
             let watched_progress = Arc::clone(&progress);
             thread::spawn(move || {
-                stop_once_logged_in(stopper, &watched_progress);
+                stop_once_logged_in(stopper, &watched_progress, &environment);
             });
         }
         Ok(Self {
-            agent,
-            place,
+            target,
             words,
             keyboard: terminal.keyboard,
             stopper: terminal.stopper,
@@ -105,6 +106,10 @@ impl LoginSession {
 
     pub(crate) fn has_ended(&self) -> bool {
         lock_progress(&self.progress).ending.is_some()
+    }
+
+    pub(crate) fn is_stop_requested(&self) -> bool {
+        lock_progress(&self.progress).is_stop_requested
     }
 
     pub(crate) fn view(&self) -> AgentLoginView {
@@ -123,8 +128,9 @@ impl LoginSession {
             }
         };
         AgentLoginView {
-            agent: self.agent,
-            place: self.place,
+            agent: self.target.agent,
+            subscription: self.target.subscription,
+            place: self.target.place,
             command: self.words.join(WORD_SEPARATOR),
             lines,
             state,
@@ -138,10 +144,10 @@ impl LoginSession {
 
     pub(crate) fn stop(&mut self) -> Result<(), NodeError> {
         let mut progress = lock_progress(&self.progress);
+        progress.is_stop_requested = true;
         if progress.has_exited {
             return Ok(());
         }
-        progress.is_stop_requested = true;
         drop(progress);
 
         let stopped = self.stopper.stop();
@@ -174,8 +180,9 @@ impl LoginFollower {
             progress.has_exited = true;
             (progress.seen_token.clone(), progress.is_stop_requested)
         };
-        let is_in_gemini =
-            self.agent == AgentKind::GeminiCli && has_gemini_login_file();
+        let agent = self.target.agent;
+        let is_in_gemini = agent == AgentKind::GeminiCli
+            && has_gemini_login_file(&self.target.environment);
         let ending = match exit {
             _ if is_in_gemini => LoginEnding::Finished,
             Ok(ProcessExit::KilledBySignal(_)) if is_stop_requested => {
@@ -183,13 +190,33 @@ impl LoginFollower {
             }
             Ok(exit) => {
                 let token = seen_token.as_deref().map(String::as_str);
-                let outcome =
-                    decide_login_outcome(self.agent, self.place, &exit, token);
+                let outcome = decide_login_outcome(
+                    agent,
+                    self.target.place,
+                    &exit,
+                    token,
+                );
                 self.settle(outcome)
             }
             Err(problem) => LoginEnding::Failed(problem.to_string()),
         };
+        let ending = self.settle_subscription(ending);
         lock_progress(&self.progress).ending = Some(ending);
+    }
+
+    fn settle_subscription(&self, ending: LoginEnding) -> LoginEnding {
+        let settled = match ending {
+            LoginEnding::Finished => self.target.keep_folder(),
+            LoginEnding::Failed(_) => self.target.discard_folder(),
+        };
+        let Err(problem) = settled else {
+            return ending;
+        };
+        log_unsettled_login(&problem);
+        match ending {
+            LoginEnding::Finished => LoginEnding::Failed(problem.to_string()),
+            LoginEnding::Failed(_) => ending,
+        }
     }
 
     fn settle(&self, outcome: LoginOutcome) -> LoginEnding {
@@ -206,12 +233,15 @@ impl LoginFollower {
     }
 }
 
-fn describe_login_command(words: LoginWords) -> CommandSpecification {
+fn describe_login_command(
+    words: LoginWords,
+    environment: &AgentEnvironment,
+) -> CommandSpecification {
     let arguments = words[1..].iter().map(ToString::to_string).collect();
     CommandSpecification {
         program: words[0].to_owned(),
         arguments,
-        environment: BTreeMap::new(),
+        environment: environment.clone(),
         working_directory: None,
     }
 }

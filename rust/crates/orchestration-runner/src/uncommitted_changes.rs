@@ -1,10 +1,9 @@
-use std::path::Path;
-
 use orchestration_core::agent_kind_label::describe_agent_kind;
 use orchestration_core::workflow::AgentKind;
+use orchestration_hub::clone_worktrees::CloneWorktree;
 
-use crate::agents_file::AGENTS_FILE_NAME;
-use crate::git_command::{GitError, run_git};
+use crate::change_staging::stage_changes;
+use crate::git_command::{GitError, locate_live_index, run_git};
 
 pub const COMMITTER_NAME: &str = "Agon Runner";
 pub const COMMITTER_EMAIL: &str = "runner@agents-orchestration.invalid";
@@ -28,12 +27,11 @@ pub fn combine_change_commit_subjects(step_subjects: &[String]) -> String {
 }
 
 pub async fn commit_uncommitted_changes(
-    worktree: &Path,
+    worktree: &CloneWorktree,
     subject: &str,
 ) -> Result<(), GitError> {
-    run_git(worktree, &["add", "--all"]).await?;
-    let unstage_agents_file = ["reset", "--quiet", "--", AGENTS_FILE_NAME];
-    run_git(worktree, &unstage_agents_file).await?;
+    let live_index = locate_live_index(worktree)?;
+    stage_changes(worktree, &live_index).await?;
 
     let staged_files =
         run_git(worktree, &["diff", "--cached", "--name-only"]).await?;

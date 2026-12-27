@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+
 use chrono::{DateTime, Utc};
 use orchestration_api::accounts::DeviceRegistration;
 use orchestration_core::device::{Device, DeviceRole};
@@ -7,11 +9,11 @@ use orchestration_security::identity::{KEY_LENGTH, device_id_for};
 
 use crate::error::ServerError;
 use crate::machine_registrations::require_valid_fingerprint;
+use crate::peer_addresses::require_signed_address;
 use crate::stored_state::StoredState;
 
 pub fn register_device(
     registration: &DeviceRegistration,
-    approved_by: Option<DeviceId>,
     now: DateTime<Utc>,
 ) -> Result<Device, ServerError> {
     validate_name(&registration.name)?;
@@ -24,8 +26,15 @@ pub fn register_device(
         ));
     }
 
+    if let Some(signed_address) = &registration.peer_address {
+        require_signed_address(
+            signed_address,
+            &registration.signing_public_key,
+        )?;
+    }
+
     Ok(Device {
-        peer_address: None,
+        peer_address: registration.peer_address.clone(),
         id: device_id_for(&registration.signing_public_key),
         name: registration.name.clone(),
         role: registration.role,
@@ -34,8 +43,10 @@ pub fn register_device(
         signing_public_key: registration.signing_public_key.clone(),
         sealing_public_key: registration.sealing_public_key.clone(),
         workspaces: Vec::new(),
+        workspace_proofs: BTreeMap::new(),
         paired_at: now,
-        approved_by,
+        approved_by: None,
+        grant: None,
         last_seen: now,
         revoked: false,
         machine_fingerprint: registration.machine_fingerprint.clone(),

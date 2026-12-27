@@ -3,6 +3,7 @@ use orchestration_node::node_runtime::NodeRuntime;
 use orchestration_requirements::feature_model::DataTable;
 use orchestration_requirements::scenario_running::StepDefinition;
 use orchestration_requirements::step_pattern::StepCaptures;
+use orchestration_security::pairing::PairingCode;
 use serde_json::{Value, json};
 use tempfile::TempDir;
 
@@ -15,7 +16,6 @@ use crate::secure_request_steps::{pair_client, pair_runner};
 
 const JOINING_ROLE: &str = "runner";
 const APPROVED_STATE: &str = "approved";
-const JOINING_CODE: &str = "4F7-K2Q";
 const JOINING_DEVICE_NAME: &str = "new-machine";
 const UNENCRYPTED_REFUSAL: &str = "not encrypted";
 
@@ -137,16 +137,17 @@ fn set_server_address(
         "data_directory": data_folder.path(),
         "machine_identity": { "named": data_folder.path() },
         "identity_store": "file",
-        "peer_relay": "disabled",
+        "link_network": "this_computer",
         "runner": "off",
     });
     let device = NodeConfiguration::from_json(&configuration.to_string())
         .and_then(|choices| NodeRuntime::start_on_hardware(&choices, None))
         .map_err(describe)?;
+    let joining_code = PairingCode::generate().map_err(describe)?;
     let join = json!({
         "command": "join_with_code",
         "server_address": captured(captures, 0)?,
-        "code": JOINING_CODE,
+        "code": joining_code.display(),
         "device_name": JOINING_DEVICE_NAME,
         "role": "client",
     });

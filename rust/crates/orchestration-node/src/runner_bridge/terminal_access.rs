@@ -33,7 +33,10 @@ pub fn check_terminal_client(
         .workspaces
         .iter()
         .all(|workspace_id| client.workspaces.contains(workspace_id));
-    if !can_decide_approvals(client.role) || !shares_every_workspace {
+    let may_open = can_decide_approvals(client.role)
+        && !runner.workspaces.is_empty()
+        && shares_every_workspace;
+    if !may_open {
         return Err(NodeError::UntrustedTerminalClient);
     }
     Ok(())

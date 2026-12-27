@@ -3,8 +3,8 @@ use serde_json::Value;
 
 use crate::account_command_properties::account_steps::{
     ACCOUNT_FILE_NAME, AccountRequest, NODE_CASES, WORKSPACE_NAME,
-    has_data_file, invalid_name_strategy, read_error, read_status,
-    role_strategy, start_device_and_server, start_device_with_account,
+    founding_role_strategy, has_data_file, invalid_name_strategy, read_error,
+    read_status, start_device_and_server, start_device_with_account,
     valid_name_strategy,
 };
 use crate::support::test_device::{TestDevice, fail};
@@ -65,7 +65,7 @@ proptest! {
     fn test_ensure_new_account_property_refuses_a_second_account(
         device_name in valid_name_strategy(),
         workspace_name in valid_name_strategy(),
-        role in role_strategy(),
+        role in founding_role_strategy(),
     ) {
         let (device, server, created) = start_device_with_account()?;
         let other_server = TestServer::start().map_err(fail)?;

@@ -1,6 +1,7 @@
 pub(crate) mod approval_desk;
 pub(crate) mod approval_forging_server;
 mod approval_waiting_properties;
+mod chat_watcher_properties;
 mod configuration_building_properties;
 mod credential_passing_properties;
 mod damaged_device_record_properties;
@@ -9,10 +10,12 @@ pub(crate) mod file_host_fixture;
 mod file_host_properties;
 pub(crate) mod file_host_steps;
 mod file_requests;
+mod guest_reading_properties;
 mod peer_publishing_properties;
 mod peer_side_properties;
 mod peer_side_steps;
 mod place_offer_properties;
+mod placed_devices;
 mod repository_copy_properties;
 mod repository_reading_properties;
 pub(crate) mod runner_settings_samples;
@@ -20,7 +23,7 @@ mod sandbox_description_properties;
 mod scripted_desk;
 mod scripted_runner;
 #[cfg(unix)]
-mod shell_desk;
+pub(crate) mod shell_desk;
 #[cfg(unix)]
 mod shell_leaving_properties;
 #[cfg(unix)]

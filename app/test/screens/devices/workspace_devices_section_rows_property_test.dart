@@ -5,10 +5,9 @@ import 'package:agent_orchestration/data/models/app_server_group.dart';
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
-import 'package:agent_orchestration/data/models/workspace.dart';
+import 'package:agent_orchestration/data/rules/runner_reach.dart';
 import 'package:agent_orchestration/presentation/device_data_text.dart';
 import 'package:agent_orchestration/presentation/device_text.dart';
-import 'package:agent_orchestration/presentation/runner_text.dart';
 import 'package:agent_orchestration/screens/runners.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
@@ -42,8 +41,11 @@ final class _MemberRow {
     return device.id == dependencies.deviceRepository.currentDevice().id;
   }
 
-  AppServerState get serverState {
-    return dependencies.workspaceRepository.findAppServerStatus().state;
+  RunnerReach findReach(Runner shownRunner) {
+    return findRunnerReach(
+      runner: shownRunner,
+      server: dependencies.workspaceRepository.findAppServerStatus(),
+    );
   }
 
   void expectShows(String text) {
@@ -118,12 +120,10 @@ void _expectRunnerMeta(_MemberRow memberRow) {
     );
     return;
   }
-  final RunnerReach reach = findRunnerReach(runner, memberRow.serverState);
-  final String status = buildRunnerStatusLabel(
-    runner: runner,
-    reach: reach,
-  ).text;
-  memberRow.expectShows(status);
+  final RunnerReach reach = memberRow.findReach(runner);
+  memberRow.expectShows(
+    buildRunnerStatusLabel(runner: runner, reach: reach).text,
+  );
   expect(findTextInRow(memberRow.row, _noSlotsText), findsNothing);
 }
 
@@ -136,18 +136,24 @@ void _expectSlots(_MemberRow memberRow) {
     of: memberRow.row,
     matching: find.byType(SlotsIndicator),
   );
-  switch (findRunnerReach(runner, memberRow.serverState)) {
+  if (memberRow.findReach(runner) != RunnerReach.reachable) {
+    expect(indicator, findsNothing);
+    return;
+  }
+  final Element shownElement = indicator.evaluate().single;
+  final SlotsIndicator shown = shownElement.widget as SlotsIndicator;
+  expect(shown.total, runner.slotsTotal);
+  expect(shown.busy, runner.slotsBusy);
+}
+
+String _describeSlotsByModel(Runner runner, RunnerReach reach) {
+  switch (reach) {
     case RunnerReach.reachable:
-      final Element shownElement = indicator.evaluate().single;
-      final SlotsIndicator shown = shownElement.widget as SlotsIndicator;
-      expect(shown.total, runner.slotsTotal);
-      expect(shown.busy, runner.slotsBusy);
+      return '${runner.slotsBusy} of ${runner.slotsTotal} busy';
+    case RunnerReach.unreachable:
+      return _unknownSlotsText;
     case RunnerReach.offline:
-      expect(indicator, findsNothing);
-      memberRow.expectShows(_noneFreeText);
-    case RunnerReach.needsServer:
-      expect(indicator, findsNothing);
-      memberRow.expectShows(_unknownSlotsText);
+      return _noneFreeText;
   }
 }
 
@@ -230,13 +236,13 @@ void main() {
     );
   });
 
-  testWidgets('test_build_slots_property_follow_runner_reach', (
+  testWidgets('test_build_slots_property_only_reached_runners_show_slots', (
     WidgetTester tester,
   ) async {
     await _checkEveryMemberRow(tester, seed: 73207, check: _expectSlots);
   });
 
-  testWidgets('test_build_slots_property_busy_count_is_written_out', (
+  testWidgets('test_build_slots_property_reach_decides_what_is_written', (
     WidgetTester tester,
   ) async {
     await _checkEveryMemberRow(
@@ -247,40 +253,11 @@ void main() {
         if (runner == null) {
           return;
         }
-        final RunnerReach reach = findRunnerReach(
+        final String slots = _describeSlotsByModel(
           runner,
-          memberRow.serverState,
+          memberRow.findReach(runner),
         );
-        final String busyText =
-            '${runner.slotsBusy} of ${runner.slotsTotal} busy';
-        final Finder busy = find.descendant(
-          of: memberRow.row,
-          matching: find.byWidgetPredicate(
-            (Widget widget) =>
-                widget is Semantics && widget.properties.label == busyText,
-          ),
-        );
-        final bool isReachable = reach == RunnerReach.reachable;
-        expect(busy, isReachable ? findsOneWidget : findsNothing);
-      },
-    );
-  });
-
-  testWidgets('test_build_slots_property_unreachable_server_hides_relays', (
-    WidgetTester tester,
-  ) async {
-    await _checkEveryMemberRow(
-      tester,
-      seed: 73209,
-      check: (_MemberRow memberRow) {
-        final Runner? runner = memberRow.runner;
-        final bool waitsForServer =
-            runner != null &&
-            runner.online &&
-            runner.link == RunnerLink.relay &&
-            memberRow.serverState == AppServerState.unreachable;
-        final Finder unknown = findTextInRow(memberRow.row, _unknownSlotsText);
-        expect(unknown, waitsForServer ? findsOneWidget : findsNothing);
+        expect(findSlotsInRow(memberRow.row, slots), findsOneWidget);
       },
     );
   });

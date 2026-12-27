@@ -98,29 +98,46 @@ pub fn sign_workflow(fleet: &Fleet, workflow_id: &str) -> Result<(), String> {
     Ok(())
 }
 
+pub fn describe_task_with_workflow(
+    fleet: &Fleet,
+    title: &str,
+    details: &str,
+    workflow_id: &str,
+) -> Value {
+    json!({
+        "workspace_id": fleet.workspace_id,
+        "project_id": fleet.project_id,
+        "title": title,
+        "details": details,
+        "doer": { "kind": "workflow", "workflow_id": workflow_id },
+        "runs_on": { "kind": "any_free_runner" },
+        "agent_place": fleet.agent_place,
+        "skills": [],
+        "uses_automatic_skills": false,
+        "approval_policy": "never_ask",
+    })
+}
+
+pub fn create_described_task(
+    fleet: &Fleet,
+    task: &Value,
+) -> Result<String, String> {
+    let created = fleet.run(&json!({
+        "command": "create_task",
+        "start": "later",
+        "task": task,
+    }))?;
+    read_text(&created, "/id")
+}
+
 pub fn create_task_with_workflow(
     fleet: &Fleet,
     title: &str,
     details: &str,
     workflow_id: &str,
 ) -> Result<String, String> {
-    let task = fleet.run(&json!({
-        "command": "create_task",
-        "start": "later",
-        "task": {
-            "workspace_id": fleet.workspace_id,
-            "project_id": fleet.project_id,
-            "title": title,
-            "details": details,
-            "doer": { "kind": "workflow", "workflow_id": workflow_id },
-            "runs_on": { "kind": "any_free_runner" },
-            "agent_place": "local_process",
-            "skills": [],
-            "uses_automatic_skills": false,
-            "approval_policy": "never_ask",
-        },
-    }))?;
-    read_text(&task, "/id")
+    let task = describe_task_with_workflow(fleet, title, details, workflow_id);
+    create_described_task(fleet, &task)
 }
 
 pub fn start_created_task(

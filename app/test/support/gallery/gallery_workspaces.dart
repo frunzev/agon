@@ -23,14 +23,12 @@ final List<Workspace> galleryWorkspaces = List<Workspace>.unmodifiable(
     Workspace(
       id: GalleryWorkspaceIds.acme,
       name: 'acme',
-      appServerAddress: _appServerAddress,
       protectedFiles: _acmeProtectedFiles,
       approvalPolicy: ApprovalPolicy.neverAsk,
     ),
     Workspace(
       id: GalleryWorkspaceIds.personal,
       name: 'personal',
-      appServerAddress: _appServerAddress,
       protectedFiles: defaultProtectedPatterns,
       approvalPolicy: ApprovalPolicy.neverAsk,
     ),

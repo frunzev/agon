@@ -7,6 +7,7 @@ use proptest::prelude::*;
 
 pub const WORKSPACE: &str = "/workspace";
 pub const MOUNT_OPTION: &str = "--mount";
+pub const GIT_SETTINGS: [&str; 2] = ["hooks", "config"];
 pub const BREAKING_CHARACTERS: [char; 4] = [',', '"', '\n', '\r'];
 const SAFE_NAME_PATTERN: &str =
     r"[a-z0-9 '=:;$\\\téA中😀_-][a-z0-9 .'=:;$\\\téA中😀_-]{0,7}";
@@ -152,6 +153,17 @@ pub fn intended_mounts(hostile: &HostileMounts) -> Vec<DockerMount> {
             target: shown,
             is_read_only: false,
         });
+    }
+    for git_directory in &mounts.git_directories {
+        for settings_name in GIT_SETTINGS {
+            let shown =
+                git_directory.join(settings_name).display().to_string();
+            intended.push(DockerMount {
+                source: shown.clone(),
+                target: shown,
+                is_read_only: true,
+            });
+        }
     }
     let covers = mounts.placeholder_mounts.iter().zip(&hostile.covered_names);
     for (placeholder_mount, names) in covers {

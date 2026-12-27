@@ -6,8 +6,8 @@ use serde_json::json;
 
 use crate::event_queries::{chat_texts, log_texts};
 use crate::speech_relay_properties::speech_relay_support::{
-    SAID_PREFIX, any_speech_parts, gemini_speech_lines, join_speech,
-    relay_until_output_ends,
+    SAID_PREFIX, any_agent, any_speech_parts, gemini_speech_lines,
+    join_speech, relay_until_output_ends,
 };
 use crate::support::to_case_error;
 
@@ -22,14 +22,6 @@ fn any_command() -> impl Strategy<Value = String> {
 
 fn any_printed_line() -> impl Strategy<Value = String> {
     "[a-zA-Z][a-zA-Z0-9 .:]{0,30}[a-zA-Z0-9.]"
-}
-
-fn any_agent() -> impl Strategy<Value = AgentKind> {
-    prop_oneof![
-        Just(AgentKind::ClaudeCode),
-        Just(AgentKind::Codex),
-        Just(AgentKind::GeminiCli),
-    ]
 }
 
 fn any_turn() -> impl Strategy<Value = SpeechAndCommand> {

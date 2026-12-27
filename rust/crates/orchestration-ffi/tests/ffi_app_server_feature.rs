@@ -33,7 +33,7 @@ fn try_to_host(workspace_name: &str) -> Result<HostingAttempt, TestCaseError> {
         "data_directory": data_directory.path(),
         "machine_identity": { "named": data_directory.path() },
         "identity_store": "hardware_or_file",
-        "peer_relay": "disabled",
+        "link_network": "this_computer",
         "runner": "off",
     }));
 

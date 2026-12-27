@@ -58,13 +58,17 @@ pub const RUNNER_SHAPES: [DartShape; 3] = [
     },
 ];
 
-pub const SERVER_BACKUP_SHAPES: [DartShape; 2] = [
+pub const SERVER_BACKUP_SHAPES: [DartShape; 3] = [
     DartShape {
         name: "start_server_backup",
         fields: &[],
     },
     DartShape {
         name: "stop_server_backup",
+        fields: &[],
+    },
+    DartShape {
+        name: "take_over_app_server",
         fields: &[],
     },
 ];
@@ -136,7 +140,7 @@ pub const WORKFLOW_SHAPES: [DartShape; 5] = [
 pub const AGON_CHAT_SHAPES: [DartShape; 2] = [
     DartShape {
         name: "find_agon_chat",
-        fields: &[("workspace_id", Identifier)],
+        fields: &[],
     },
     DartShape {
         name: "start_agon_chat",

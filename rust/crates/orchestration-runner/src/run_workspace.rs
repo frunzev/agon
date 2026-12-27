@@ -1,4 +1,3 @@
-use std::path::PathBuf;
 use std::sync::Arc;
 
 use orchestration_api::work::RunAssignment;
@@ -6,7 +5,10 @@ use orchestration_core::agents_markdown::render_agents_markdown;
 use orchestration_core::workspace::Repository;
 use orchestration_hub::clone_locks::CloneLocks;
 use orchestration_hub::clone_source::CloneSource;
-use orchestration_hub::workspace_mounts::WorkspaceMounts;
+use orchestration_hub::clone_worktrees::CloneWorktree;
+use orchestration_hub::workspace_mounts::{
+    GIT_DIRECTORY_NAME, WorkspaceMounts,
+};
 use orchestration_hub::worktree_plan::{WorktreePlan, plan_worktree};
 use orchestration_hub::worktrees::{
     PreparedWorkspace, WorktreeOrigin, create_worktrees,
@@ -22,7 +24,7 @@ use crate::worktree_locks::{SharedWorkingSteps, WorktreeLocks};
 use crate::worktree_request::describe_worktree_request;
 
 pub(crate) struct RepositoryCheckout {
-    pub(crate) worktree: PathBuf,
+    pub(crate) worktree: CloneWorktree,
     pub(crate) repository: Repository,
     pub(crate) origin: WorktreeOrigin,
 }
@@ -64,12 +66,16 @@ pub(crate) async fn prepare_run_workspace(
         .zip(&request.repositories)
         .zip(prepared_worktrees)
     {
+        let worktree = CloneWorktree {
+            folder: planned.worktree.clone(),
+            clone_git_folder: planned.cached_clone.join(GIT_DIRECTORY_NAME),
+        };
         if prepared_worktree.origin == WorktreeOrigin::Reused {
-            restore_project_agents_file(&planned.worktree).await?;
+            restore_project_agents_file(&worktree).await?;
         }
-        write_agents_file(&planned.worktree, &rules_markdown)?;
+        write_agents_file(&worktree.folder, &rules_markdown)?;
         checkouts.push(RepositoryCheckout {
-            worktree: planned.worktree.clone(),
+            worktree,
             repository: repository.clone(),
             origin: prepared_worktree.origin,
         });

@@ -169,6 +169,7 @@ List<DiagramEdge> describeSavedEdges(Workflow workflow) {
   return describeDiagramEdges(
     agents: workflow.agents,
     connections: workflow.connections,
+    nodeHeight: CanvasMetrics.nodeHeight,
   );
 }
 
@@ -186,7 +187,10 @@ List<DiagramNode> describeSavedNodes(Workflow workflow) {
 }
 
 Rect findAgentRect(Workflow workflow, WorkflowAgentId agentId) {
-  return findNodeRect(workflow.findAgent(agentId).position);
+  return findNodeRect(
+    workflow.findAgent(agentId).position,
+    nodeHeight: CanvasMetrics.nodeHeight,
+  );
 }
 
 EdgeCurve randomDrawnCurve(Random random, {required double reach}) {

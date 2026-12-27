@@ -66,7 +66,8 @@ pub(super) async fn handle_workflow_command(
     let client = session.client();
     match command {
         WorkflowCommand::ListWorkflows { workspace_id } => {
-            let devices = client.list_devices().await?;
+            session.keyring.key_for(workspace_id)?;
+            let devices = session.list_devices().await?;
             let mut workflow_views = Vec::new();
             for listing in client.list_workflows().await? {
                 if !workspace_scope_includes(
@@ -137,7 +138,7 @@ pub(super) async fn show_workflow(
     workflow_id: WorkflowId,
 ) -> Result<WorkflowView, NodeError> {
     let stored_workflow = read_stored_workflow(client, workflow_id).await?;
-    let devices = client.list_devices().await?;
+    let devices = session.list_devices().await?;
     let workflow_view =
         build_workflow_view(&session.keyring, &stored_workflow, &devices)?;
     Ok(workflow_view)

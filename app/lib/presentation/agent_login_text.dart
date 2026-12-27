@@ -1,4 +1,5 @@
 import 'package:agent_orchestration/data/models/agent_login.dart';
+import 'package:agent_orchestration/data/models/agent_subscription.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 
 const String loggedInText = 'Logged in';
@@ -44,26 +45,26 @@ final class AgentLoginDescription {
 }
 
 AgentLoginDescription describeAgentLogin({
-  required AgentKind agent,
+  required AgentSubscription subscription,
   required AgentPlace place,
   required AgentLoginStatus status,
 }) {
   return switch (place) {
     AgentPlace.localProcess => _describeLocalLogin(
-      agent.label,
-      status.findLocalLogin(agent),
+      subscription,
+      status.findLogin(subscription),
     ),
     AgentPlace.container => _describeContainerLogin(status),
   };
 }
 
 List<AgentLoginAction> chooseAgentLoginActions({
-  required AgentKind agent,
+  required AgentSubscription subscription,
   required AgentPlace place,
   required AgentLoginStatus status,
 }) {
   if (place == AgentPlace.localProcess) {
-    if (status.findLocalLogin(agent) == AgentLoginState.notLoggedIn) {
+    if (status.findLogin(subscription) == AgentLoginState.notLoggedIn) {
       return const <AgentLoginAction>[AgentLoginAction.logIn];
     }
     return const <AgentLoginAction>[];
@@ -82,16 +83,18 @@ List<AgentLoginAction> chooseAgentLoginActions({
 }
 
 String describeAgentLoginTitle({
-  required AgentKind agent,
+  required AgentSubscription subscription,
   required AgentPlace place,
 }) {
   return switch (place) {
-    AgentPlace.container => '${agent.label} in Docker',
-    AgentPlace.localProcess => '${agent.label} on this computer',
+    AgentPlace.container => '${subscription.label} in Docker',
+    AgentPlace.localProcess => '${subscription.label} on this computer',
   };
 }
 
-String describeTerminalLabel(AgentKind agent) => '${agent.label} login';
+String describeTerminalLabel(AgentSubscription subscription) {
+  return '${subscription.label} login';
+}
 
 String describeTerminalHint(AgentKind agent) {
   return 'Finish in your browser. Paste the code here if ${agent.label} asks '
@@ -122,34 +125,35 @@ String describeOtherRunnerLoginHint(String runnerName) {
 }
 
 AgentLoginDescription _describeLocalLogin(
-  String agentName,
+  AgentSubscription subscription,
   AgentLoginState login,
 ) {
+  final String subscriptionName = subscription.label;
   return switch (login) {
     AgentLoginState.loggedIn => AgentLoginDescription(
       statusText: loggedInText,
-      detail: 'Agents here use your $agentName login.',
+      detail: 'Agents here use your $subscriptionName login.',
       isReady: true,
     ),
     AgentLoginState.notLoggedIn => AgentLoginDescription(
       statusText: notLoggedInText,
       detail:
-          'Agents here use your $agentName login. Log in once and every '
-          'run uses it.',
+          'Agents here use your $subscriptionName login. Log in once and '
+          'every run uses it.',
       isReady: false,
     ),
     AgentLoginState.notInstalled => AgentLoginDescription(
       statusText: notInstalledText,
       detail:
-          'Install $agentName on this computer, then open this page '
-          'again.',
+          'Install ${subscription.agent.label} on this computer, then open '
+          'this page again.',
       isReady: false,
     ),
     AgentLoginState.unknown => AgentLoginDescription(
       statusText: unknownLoginText,
       detail:
-          "$agentName didn't say whether it is logged in. Open this page "
-          'again to check.',
+          "$subscriptionName didn't say whether it is logged in. Open this "
+          'page again to check.',
       isReady: false,
     ),
   };

@@ -10,7 +10,12 @@ use crate::scenario_variation::{distinct_values, vary_named_scenario};
 
 const PROPERTY_CASES: u32 = 1;
 const TITLE_PATTERN: &str = "[A-Z][a-z]{3,8} [a-z]{3,8}";
+const FILE_NAME_PATTERN: &str = "[a-z][a-z0-9 _-]{0,12}[a-z]\\.[a-z]{1,4}";
 const ONE_MACHINE: &[&str] = &[MACHINE_PATTERN];
+const FILE_MACHINE_AND_TITLE: &[&str] =
+    &[FILE_NAME_PATTERN, MACHINE_PATTERN, TITLE_PATTERN];
+const MACHINE_AND_TWO_TITLES: &[&str] =
+    &[MACHINE_PATTERN, TITLE_PATTERN, TITLE_PATTERN];
 const TWO_MACHINES: &[&str] = &[MACHINE_PATTERN, MACHINE_PATTERN];
 const THREE_MACHINES_AND_TITLE: &[&str] = &[
     MACHINE_PATTERN,
@@ -65,6 +70,54 @@ proptest! {
         let outcome = run_varied_scenario(
             "Only a client machine can keep a backup",
             &["office-pc"],
+            &replacements,
+        );
+        prop_assert_eq!(outcome, Ok(()));
+    }
+
+    #[test]
+    fn test_take_over_property_an_unreached_backup_stays_a_backup(
+        replacements in distinct_values(TWO_MACHINES),
+    ) {
+        let outcome = run_varied_scenario(
+            "A backup that has not reached the app server does not take over",
+            &["laptop", "desktop"],
+            &replacements,
+        );
+        prop_assert_eq!(outcome, Ok(()));
+    }
+
+    #[test]
+    fn test_take_over_property_a_revoked_app_server_stays_out(
+        replacements in distinct_values(TWO_MACHINES),
+    ) {
+        let outcome = run_varied_scenario(
+            "A revoked app server does not take its place back",
+            &["laptop", "desktop"],
+            &replacements,
+        );
+        prop_assert_eq!(outcome, Ok(()));
+    }
+
+    #[test]
+    fn test_take_over_property_sent_files_still_open(
+        replacements in distinct_values(FILE_MACHINE_AND_TITLE),
+    ) {
+        let outcome = run_varied_scenario(
+            "Files sent in chats are still there after a takeover",
+            &["notes.txt", "desktop", "Fix login"],
+            &replacements,
+        );
+        prop_assert_eq!(outcome, Ok(()));
+    }
+
+    #[test]
+    fn test_hold_unknown_work_property_only_deleted_work_goes(
+        replacements in distinct_values(MACHINE_AND_TWO_TITLES),
+    ) {
+        let outcome = run_varied_scenario(
+            "An app server with older data takes no work from a runner",
+            &["office-pc", "Fix login", "Add search"],
             &replacements,
         );
         prop_assert_eq!(outcome, Ok(()));

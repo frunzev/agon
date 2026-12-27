@@ -5,6 +5,7 @@ import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/theme_context.dart';
 import 'package:agent_orchestration/widgets/clickable.dart';
+import 'package:agent_orchestration/widgets/gaps.dart';
 
 class WorkFold extends StatefulWidget {
   const WorkFold.open({required this.title, required this.lines, super.key})
@@ -45,7 +46,7 @@ class _WorkFoldState extends State<WorkFold> {
             child: Clickable(onTap: _toggle, child: _buildTitle(context)),
           ),
           if (_isOpen) const SizedBox(height: AppSpacing.space2),
-          if (_isOpen) ...widget.lines,
+          if (_isOpen) ...spaceVertically(widget.lines, AppSpacing.space1),
         ],
       ),
     );

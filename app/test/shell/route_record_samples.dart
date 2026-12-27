@@ -136,6 +136,7 @@ SampledRoute sampleRecordRoute(Random random, AppDependencies dependencies) {
   final List<(AppRoute, int)> choices = <(AppRoute, int)>[
     (SkillDetailRoute(skillId), 0),
     (RuleDetailRoute(ruleId), 1),
+    (RuleDetailRoute.ofProject(ruleId, projectId), 1),
     (TaskDetailRoute(taskId), 2),
     (JobDetailRoute(jobId), 3),
     (TaskRunRoute(runId), 4),

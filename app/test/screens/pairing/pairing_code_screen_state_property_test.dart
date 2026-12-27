@@ -22,7 +22,6 @@ PairingCodeScreen _buildScreen() {
   final AppDependencies dependencies = buildGalleryDependencies();
   return PairingCodeScreen(
     pairingRepository: dependencies.pairingRepository,
-    workspaceRepository: dependencies.workspaceRepository,
     clock: dependencies.clock,
     navigation: AppNavigation(initialRoute: devicesRoute),
   );
@@ -33,7 +32,7 @@ Future<PairingPage> _openLiveCodePage(WidgetTester tester, Random random) {
     tester,
     size: randomPairingWindow(random),
     route: const PairingCodeRoute(),
-    session: buildLiveSession(problem: null),
+    session: buildLiveSession(),
     request: null,
   );
 }
@@ -83,7 +82,7 @@ void main() {
         tester,
         size: randomPairingWindow(random),
         route: const PairingCodeRoute(),
-        session: random.nextBool() ? buildLiveSession(problem: null) : null,
+        session: random.nextBool() ? buildLiveSession() : null,
         request: null,
       );
 

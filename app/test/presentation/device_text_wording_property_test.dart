@@ -32,7 +32,6 @@ List<Workspace> _randomWorkspaces(Random random) {
       Workspace(
         id: WorkspaceId('workspace-$i-${randomDeviceIdText(random)}'),
         name: 'name$i${randomHostileText(random).replaceAll(',', '')}',
-        appServerAddress: 'peer link',
         protectedFiles: const <String>[],
         approvalPolicy: ApprovalPolicy.neverAsk,
       ),

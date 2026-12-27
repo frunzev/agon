@@ -8,6 +8,7 @@ import 'package:agent_orchestration/data/models/identifiers.dart';
 
 final class AgonChatView implements JsonEncodable {
   const AgonChatView({
+    required this.workspaceId,
     required this.runId,
     required this.firstMessage,
     required this.choice,
@@ -17,6 +18,7 @@ final class AgonChatView implements JsonEncodable {
   factory AgonChatView.fromJson(Object? json) {
     final JsonObject fields = decodeObject(json);
     return AgonChatView(
+      workspaceId: readField(fields, 'workspace_id', decodeWorkspaceId),
       runId: readField(fields, 'run_id', decodeRunId),
       firstMessage: readField(fields, 'first_message', decodeText),
       choice: readField(fields, 'choice', decodeAgentChoice),
@@ -24,6 +26,7 @@ final class AgonChatView implements JsonEncodable {
     );
   }
 
+  final WorkspaceId workspaceId;
   final RunId runId;
   final String firstMessage;
   final AgentChoice choice;
@@ -32,6 +35,7 @@ final class AgonChatView implements JsonEncodable {
   @override
   JsonObject toJson() {
     return <String, Object?>{
+      'workspace_id': workspaceId.value,
       'run_id': runId.value,
       'first_message': firstMessage,
       'choice': encodeAgentChoice(choice),
@@ -45,17 +49,13 @@ AgonChatView? _decodeFoundChat(Object? okValue) {
 }
 
 final class FindAgonChatCommand implements NodeCommand<AgonChatView?> {
-  const FindAgonChatCommand({required this.workspaceId});
-
-  final WorkspaceId workspaceId;
+  const FindAgonChatCommand();
 
   @override
   String get name => 'find_agon_chat';
 
   @override
-  JsonObject get arguments {
-    return <String, Object?>{'workspace_id': workspaceId.value};
-  }
+  JsonObject get arguments => const <String, Object?>{};
 
   @override
   AgonChatView? decodeReply(Object? okValue) => _decodeFoundChat(okValue);

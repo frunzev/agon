@@ -3,12 +3,13 @@ use std::net::{Ipv4Addr, TcpListener};
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
+use crate::hosting_properties::hosting_desk::read_hosted_peer_address;
 use crate::support::hosting_steps::{
-    HOSTED_WORKSPACE_NAME, HOSTING_DEVICE_NAME, PEER_SCHEME_PREFIX,
-    create_hosted_account, pick_free_port, read_hosted_address,
-    read_server_identity, read_status, start_hosting_device,
+    HOSTED_WORKSPACE_NAME, HOSTING_DEVICE_NAME, create_hosted_account,
+    pick_free_port, read_hosted_address, read_server_identity, read_status,
+    start_hosting_device,
 };
-use crate::support::server_access::check_health_at;
+use crate::support::server_access::check_health_as;
 use crate::support::test_device::{TestDevice, fail, read_text};
 
 const INVALID_NAME_CASES: u32 = 2;
@@ -31,19 +32,18 @@ fn test_create_hosted_account_property_the_embedded_server_answers() {
         panic!("the device hosts the app server: {hosting:?}");
     };
 
-    let address = read_hosted_address(&hosting.device);
+    let address = read_hosted_peer_address(&hosting.device);
     let status = read_status(&hosting.device);
 
     let Ok(address) = address else {
         panic!("the status names the hosted address: {address:?}");
     };
-    let health = check_health_at(&address);
+    let health = check_health_as(&hosting.device, &address);
     assert_eq!(
         hosting.account["workspaces"][0]["name"],
         HOSTED_WORKSPACE_NAME
     );
     assert_eq!(hosting.account["device"]["name"], HOSTING_DEVICE_NAME);
-    assert!(address.starts_with(PEER_SCHEME_PREFIX), "{address}");
     assert_eq!(health, Ok(()));
     let reachable = status.map(|status| status["server_reachable"].clone());
     assert_eq!(reachable, Ok(json!(true)));

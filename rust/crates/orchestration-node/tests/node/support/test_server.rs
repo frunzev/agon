@@ -8,7 +8,9 @@ use axum::body::{Body, to_bytes};
 use axum::extract::{Request, State};
 use axum::middleware::{Next, from_fn_with_state};
 use axum::response::Response;
+use orchestration_security::request_signing::RequestReceiver;
 use orchestration_server::{SystemClock, build_router};
+use serde_json::Value;
 use tempfile::TempDir;
 
 use super::error_description::describe;
@@ -20,6 +22,7 @@ use super::thread_serving::{
 
 const REQUEST_BODY_LIMIT: usize = 16 * 1024 * 1024;
 const SERVER_NAME: &str = "test server";
+const STATE_FILE_NAME: &str = "state.json";
 
 #[derive(Clone, Debug)]
 pub struct RecordedRequest {
@@ -56,6 +59,10 @@ impl TestServer {
             data_directory,
             serving: Mutex::new(Some(serving)),
         })
+    }
+
+    pub fn data_folder(&self) -> &Path {
+        self.data_directory.path()
     }
 
     pub fn is_running(&self) -> bool {
@@ -101,8 +108,10 @@ impl TestServer {
     ) -> Result<ServingThread, String> {
         let clock = Arc::new(SystemClock);
         let server = open_server(address, data_directory, clock)?;
-        let router = build_router(Arc::new(server))
-            .layer(from_fn_with_state(Arc::clone(recording), record_request));
+        let router =
+            build_router(Arc::new(server), RequestReceiver::WebServer).layer(
+                from_fn_with_state(Arc::clone(recording), record_request),
+            );
         Ok(spawn_serving_thread(
             standard_listener,
             |listener| axum::serve(listener, router).into_future(),
@@ -112,6 +121,20 @@ impl TestServer {
 
     fn lock_serving(&self) -> MutexGuard<'_, Option<ServingThread>> {
         self.serving.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    pub fn rewrite_stored_state(
+        &self,
+        change: fn(&mut Value),
+    ) -> Result<(), String> {
+        self.stop()?;
+        let state_path = self.data_directory.path().join(STATE_FILE_NAME);
+        let stored_bytes = fs::read(&state_path).map_err(describe)?;
+        let mut state: Value =
+            serde_json::from_slice(&stored_bytes).map_err(describe)?;
+        change(&mut state);
+        fs::write(&state_path, state.to_string()).map_err(describe)?;
+        self.start_again()
     }
 
     pub fn recorded_requests(&self) -> Vec<RecordedRequest> {

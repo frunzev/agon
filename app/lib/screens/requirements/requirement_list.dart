@@ -63,24 +63,29 @@ class RequirementList extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         for (int i = 0; i < scenarios.length; i += 1) ...<Widget>[
-          if (i > 0) const RowDivider(),
+          if (i > 0 && !_isOpen(scenarios[i - 1])) const RowDivider(),
           _buildRow(scenarios[i]),
         ],
       ],
     );
   }
 
+  RequirementKey _findKey(RequirementScenario scenario) {
+    return keyForScenario(load.repositoryAddress, scenario);
+  }
+
+  bool _isOpen(RequirementScenario scenario) {
+    return openKeys.contains(_findKey(scenario));
+  }
+
   Widget _buildRow(RequirementScenario scenario) {
-    final RequirementKey key = keyForScenario(
-      load.repositoryAddress,
-      scenario,
-    );
+    final RequirementKey key = _findKey(scenario);
     return RequirementRow(
       scenario: scenario,
       requirementKey: key,
       review: reviews[key],
       findings: findAgentFindings(load.findings, scenario),
-      isOpen: openKeys.contains(key),
+      isOpen: _isOpen(scenario),
       onToggle: () => onToggle(key),
       actions: actions,
     );

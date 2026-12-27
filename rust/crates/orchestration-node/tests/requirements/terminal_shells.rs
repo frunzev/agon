@@ -12,6 +12,8 @@ use crate::waiting::wait_for;
 
 const PROCESS_LINE_START: &str = "shell-process-";
 const ENTER_KEY: &str = "\r";
+const SIGNAL_PROGRAM: &str = "kill";
+const PROBE_ONLY: &str = "-0";
 
 #[derive(Clone, Debug)]
 pub struct OpenedShell {
@@ -136,10 +138,10 @@ impl OpenedShell {
 
 pub fn wait_until_process_ends(process_id: &str) -> Result<(), String> {
     wait_for(CLAIM_LIMIT, "the shell to end", || {
-        let listing = Command::new("ps")
-            .args(["-p", process_id])
+        let probing = Command::new(SIGNAL_PROGRAM)
+            .args([PROBE_ONLY, process_id])
             .output()
             .map_err(describe)?;
-        Ok((!listing.status.success()).then_some(()))
+        Ok((!probing.status.success()).then_some(()))
     })
 }

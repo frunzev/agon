@@ -10,7 +10,10 @@ use crate::fleet_text::describe;
 use crate::fleet_work::{CLAIM_LIMIT, write_agent_request};
 use crate::waiting::wait_for;
 
-const PROGRAM_TEXT: &str = include_str!("conversing-agent.pl");
+const PROGRAM_TEXT: &str = concat!(
+    include_str!("conversing-agent-input.pl"),
+    include_str!("conversing-agent.pl"),
+);
 const PROGRAM_NAMES: [&str; 3] = ["claude", "codex", "gemini"];
 const GEMINI_PROGRAM: &str = "gemini";
 const PROGRAM_MODE: u32 = 0o755;

@@ -7,7 +7,8 @@ use orchestration_node::node_runtime::NodeRuntime;
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
-use crate::support::test_device::TestDevice;
+use crate::support::own_runners::list_own_runners;
+use crate::support::test_device::{RUNNER_CLAIM_SECONDS, TestDevice};
 use crate::support::test_server::{RecordedRequest, TestServer};
 use crate::support::waiting::wait_for;
 
@@ -15,7 +16,7 @@ const HEARTBEAT_PATH: &str = "/runners/heartbeat";
 const CLAIM_PATH: &str = "/runners/claim";
 const HEARTBEAT_LIMIT: Duration = Duration::from_secs(20);
 const QUIET_PERIOD: Duration = Duration::from_secs(1);
-const LONGER_THAN_A_CLAIM_INTERVAL: Duration = Duration::from_secs(7);
+const SEVERAL_CLAIMS: Duration = Duration::from_secs(3 * RUNNER_CLAIM_SECONDS);
 const RELATIVE_DATA_DIRECTORY: &str = "relative-runner-data";
 const SLOT_CASES: u32 = 1;
 
@@ -66,10 +67,7 @@ fn a_runner_node_announces_itself_once_its_account_exists() {
     };
 
     let announced = wait_for_first_heartbeat(&server);
-    let runners = device.run(&json!({
-        "command": "list_runners",
-        "workspace_id": "00000000-0000-0000-0000-000000000000",
-    }));
+    let runners = list_own_runners(|command| device.run(command));
 
     assert_eq!(announced, Ok(()));
     assert!(runners.is_ok(), "{runners:?}");
@@ -90,7 +88,8 @@ fn a_client_only_node_never_starts_the_runner() {
 
 #[test]
 fn stopping_the_node_stops_the_runner_loop() {
-    let Ok((server, device)) = start_runner_with_account("runner") else {
+    let Ok((server, device)) = start_runner_with_account("client_and_runner")
+    else {
         panic!("the runner node starts with an account");
     };
     let Ok(()) = wait_for_first_heartbeat(&server) else {
@@ -99,7 +98,7 @@ fn stopping_the_node_stops_the_runner_loop() {
 
     drop(device);
     let requests_when_stopped = count_runner_requests(&server);
-    thread::sleep(LONGER_THAN_A_CLAIM_INTERVAL);
+    thread::sleep(SEVERAL_CLAIMS);
 
     assert_eq!(count_runner_requests(&server), requests_when_stopped);
 }
@@ -182,8 +181,7 @@ fn a_runner_without_settings_reports_detected_settings() {
     let Ok(device) = TestDevice::start_detecting_runner() else {
         panic!("the device starts");
     };
-    let Ok(_) = device.create_account_with_role(&server, "acme", "runner")
-    else {
+    let Ok(_) = device.create_account(&server, "acme") else {
         panic!("the account is created");
     };
 

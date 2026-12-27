@@ -4,6 +4,11 @@ import 'package:agent_orchestration/screens/workflow_builder.dart';
 import 'package:agent_orchestration/screens/workflow_builder/dashed_line.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 
+const DashPattern _loopDashes = (
+  dashLength: AppSpacing.space2,
+  gapLength: AppSpacing.space1,
+);
+
 class DiagramEdgesPainter extends CustomPainter {
   const DiagramEdgesPainter({required this.edges, required this.color});
 
@@ -21,14 +26,14 @@ class DiagramEdgesPainter extends CustomPainter {
     final Paint stroke = Paint();
     stroke.color = color;
     stroke.style = PaintingStyle.stroke;
-    stroke.strokeWidth = AppBorders.thin;
+    stroke.strokeWidth = AppBorders.selected;
 
     final Path path = buildEdgePath(route);
     switch (line) {
       case EdgeLine.solid:
         canvas.drawPath(path, stroke);
       case EdgeLine.dashed:
-        paintDashedLine(canvas, path, stroke);
+        paintDashedLine(canvas, path, stroke, _loopDashes);
     }
 
     if (route is LoopRoute) {

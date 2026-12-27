@@ -91,7 +91,7 @@ class _LoginTerminalPanelState extends State<LoginTerminalPanel> {
     ];
 
     return Semantics(
-      label: describeTerminalLabel(widget.terminal.agent),
+      label: describeTerminalLabel(widget.terminal.subscription),
       liveRegion: true,
       child: ConstrainedBox(
         constraints: const BoxConstraints(
@@ -122,7 +122,7 @@ class _LoginTerminalPanelState extends State<LoginTerminalPanel> {
             decoration: InputDecoration(
               hintText: terminalPlaceholder,
               semanticCounterText: describeTerminalLabel(
-                widget.terminal.agent,
+                widget.terminal.subscription,
               ),
             ),
           ),

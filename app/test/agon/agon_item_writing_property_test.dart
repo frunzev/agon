@@ -4,6 +4,7 @@ import 'package:agent_orchestration/agon/agon_item.dart';
 import 'package:agent_orchestration/agon/agon_item_lookup.dart';
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
 import 'package:agent_orchestration/data/app_dependencies.dart';
+import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/data/repository/record_not_found.dart';
@@ -20,6 +21,15 @@ const List<AgonItemKind> _editedKinds = <AgonItemKind>[
   AgonItemKind.skill,
   AgonItemKind.rule,
 ];
+
+Future<Project> _saveProject(AppDependencies dependencies, int number) async {
+  final AgonItem saved = await saveAgonItem(
+    kind: AgonItemKind.project,
+    title: 'Item $number',
+    dependencies: dependencies,
+  );
+  return dependencies.projectRepository.findProject(ProjectId(saved.id));
+}
 
 String _randomTitle(Random random, int number) {
   return 'Item $number ${random.nextInt(1000)}';
@@ -92,6 +102,60 @@ void main() {
       expect(
         dependencies.workflowRepository.findWorkflow(WorkflowId(savedId)).name,
         nextName,
+      );
+    }
+  });
+
+  test('test_update_project_property_the_repositories_stay', () async {
+    final Random random = seededRandom(90204);
+
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final AppDependencies dependencies = buildGalleryDependencies();
+      final Project before = await _saveProject(dependencies, i);
+      final String nextName = 'next-${random.nextInt(1000)}';
+      final ApprovalPolicy? policy = pickOne(random, <ApprovalPolicy?>[
+        null,
+        ...ApprovalPolicy.values,
+      ]);
+
+      final String changedId = await writeAsAgon(
+        'update_project',
+        dependencies,
+        <String, Object?>{
+          'project_id': before.id.value,
+          'name': nextName,
+          'approval_policy': policy?.wireName,
+        },
+      );
+
+      final Project after = dependencies.projectRepository.findProject(
+        before.id,
+      );
+      expect(changedId, before.id.value);
+      expect(after.name, nextName);
+      expect(after.approvalPolicy, policy);
+      expect(after.repositories, before.repositories);
+    }
+  });
+
+  test('test_update_project_property_a_missing_policy_is_refused', () async {
+    final Random random = seededRandom(90205);
+
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final AppDependencies dependencies = buildGalleryDependencies();
+      final Project before = await _saveProject(dependencies, i);
+
+      await expectLater(
+        writeAsAgon('update_project', dependencies, <String, Object?>{
+          'project_id': before.id.value,
+          'name': 'next-${random.nextInt(1000)}',
+        }),
+        throwsFormatException,
+      );
+
+      expect(
+        dependencies.projectRepository.findProject(before.id).name,
+        before.name,
       );
     }
   });

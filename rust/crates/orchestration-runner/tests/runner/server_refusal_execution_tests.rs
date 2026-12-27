@@ -9,8 +9,9 @@ use crate::approval_strategies::any_policy;
 use crate::claude_runs::ClaudeScenario;
 use crate::event_queries::{chat_texts, failure_reasons, step_results};
 use crate::fake_agent::{has_agent_records, read_calls};
-use crate::fake_server::{CancellationRule, FakeServer};
+use crate::fake_server::FakeServer;
 use crate::server_refusals::{ServerCall, ServerRefusals, refuse};
+use crate::server_rules::CancellationRule;
 use crate::support::to_case_error;
 
 const REFUSAL_CASES: u32 = 4;

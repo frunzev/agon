@@ -14,6 +14,11 @@ abstract interface class WorkspaceRepository implements Listenable {
 
   Future<Workspace> createWorkspace({required String name});
 
+  Future<Workspace> renameWorkspace({
+    required WorkspaceId workspaceId,
+    required String name,
+  });
+
   Future<void> deleteWorkspace(WorkspaceId workspaceId);
 
   Future<Workspace> saveProtectedFiles({

@@ -15,24 +15,27 @@ import 'rules_screen_page.dart';
 List<String> _modelScopeChips(Scope scope) {
   final WorkspaceScope workspaces = scope.workspaces;
   final ProjectScope projects = scope.projects;
-  final List<String> chips = <String>[];
-  if (workspaces is OnlyWorkspaces) {
-    if (workspaces.workspaces.isEmpty) {
-      return const <String>['Nowhere'];
-    }
-    for (final WorkspaceId workspaceId in workspaces.workspaces) {
-      chips.add(galleryCatalog.nameOfWorkspace(workspaceId));
-    }
+  final bool hasNoWorkspace =
+      workspaces is OnlyWorkspaces && workspaces.workspaces.isEmpty;
+  final bool hasNoProject =
+      projects is OnlyProjects && projects.projects.isEmpty;
+  if (hasNoWorkspace || hasNoProject) {
+    return const <String>['Nowhere'];
   }
+
   if (projects is OnlyProjects) {
-    if (projects.projects.isEmpty) {
-      return const <String>['Nowhere'];
-    }
-    for (final ProjectId projectId in projects.projects) {
-      chips.add(galleryCatalog.nameOfProject(projectId));
-    }
+    return <String>[
+      for (final ProjectId projectId in projects.projects)
+        galleryCatalog.nameOfProject(projectId),
+    ];
   }
-  return chips;
+  if (workspaces is OnlyWorkspaces) {
+    return <String>[
+      for (final WorkspaceId workspaceId in workspaces.workspaces)
+        galleryCatalog.nameOfWorkspace(workspaceId),
+    ];
+  }
+  return const <String>[];
 }
 
 List<List<String>> _readRowChips(WidgetTester tester) {

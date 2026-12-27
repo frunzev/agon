@@ -4,7 +4,7 @@ use std::path::PathBuf;
 use orchestration_requirements::feature_model::DataTable;
 use orchestration_requirements::scenario_running::StepDefinition;
 use orchestration_requirements::step_pattern::StepCaptures;
-use serde_json::json;
+use serde_json::{Value, json};
 
 use crate::agent_runs::FILES_HEADING;
 use crate::fleet::Fleet;
@@ -14,20 +14,33 @@ use crate::runners_steps::captured;
 use crate::task_agents::find_repository_folder;
 use crate::task_window_world::TaskWindowWorld;
 
-const SENT_CONTENTS: &[u8] = &[0x89, b'P', b'N', b'G', 0, b'\n', 0xff];
+pub const SENT_CONTENTS: &[u8] = &[0x89, b'P', b'N', b'G', 0, b'\n', 0xff];
 const NO_FILE_SENT: &str = "no file was sent";
 
 pub fn attach_file_to(
     fleet: &Fleet,
     text: &str,
     file_name: &str,
+    contents: &[u8],
+) -> Result<String, String> {
+    let run_command = |command: &Value| fleet.run(command);
+    let workspace_id = &fleet.workspace_id;
+    attach_file_through(&run_command, workspace_id, text, file_name, contents)
+}
+
+pub fn attach_file_through(
+    run_command: &dyn Fn(&Value) -> Result<Value, String>,
+    workspace_id: &str,
+    text: &str,
+    file_name: &str,
+    contents: &[u8],
 ) -> Result<String, String> {
     let folder = tempfile::tempdir().map_err(describe)?;
     let path = folder.path().join(file_name);
-    fs::write(&path, SENT_CONTENTS).map_err(describe)?;
-    let file = fleet.run(&json!({
+    fs::write(&path, contents).map_err(describe)?;
+    let file = run_command(&json!({
         "command": "attach_file",
-        "workspace_id": fleet.workspace_id,
+        "workspace_id": workspace_id,
         "path": path,
     }))?;
 
@@ -50,7 +63,8 @@ pub fn send_file(
     file_name: &str,
 ) -> Result<(), String> {
     let title = world.last_title()?;
-    let message = attach_file_to(world.agents.fleet()?, text, file_name)?;
+    let fleet = world.agents.fleet()?;
+    let message = attach_file_to(fleet, text, file_name, SENT_CONTENTS)?;
     world.sent_text = Some(text.to_owned());
     world.agents.send_message(&title, &message)
 }

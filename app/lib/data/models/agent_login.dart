@@ -1,5 +1,6 @@
 import 'package:agent_orchestration/data/models/agent_kind.dart';
 import 'package:agent_orchestration/data/models/agent_place.dart';
+import 'package:agent_orchestration/data/models/agent_subscription.dart';
 import 'package:agent_orchestration/data/models/runner_agent.dart';
 import 'package:agent_orchestration/data/models/wire_named.dart';
 
@@ -40,12 +41,14 @@ final class AgentLoginStatus {
     required this.containerCredential,
     this.codexLogin = AgentLoginState.unknown,
     this.geminiLogin = AgentLoginState.unknown,
+    this.extraLogins = const <RunnerAgent>[],
   });
 
   final AgentLoginState claudeLogin;
   final AgentLoginState codexLogin;
   final AgentLoginState geminiLogin;
   final AgentCredentialKind? containerCredential;
+  final List<RunnerAgent> extraLogins;
 
   AgentLoginState findLocalLogin(AgentKind agent) {
     return switch (agent) {
@@ -53,6 +56,19 @@ final class AgentLoginStatus {
       AgentKind.codex => codexLogin,
       AgentKind.geminiCli => geminiLogin,
     };
+  }
+
+  AgentLoginState findLogin(AgentSubscription subscription) {
+    if (subscription.isFirst) {
+      return findLocalLogin(subscription.agent);
+    }
+
+    for (final RunnerAgent extra in extraLogins) {
+      if (extra.subscription == subscription) {
+        return extra.state;
+      }
+    }
+    return AgentLoginState.unknown;
   }
 }
 
@@ -64,12 +80,18 @@ final class LoginTerminal {
     required List<String> lines,
     required this.state,
     required this.problem,
+    this.subscriptionNumber = firstSubscriptionNumber,
   }) : lines = List<String>.unmodifiable(lines);
 
   final AgentKind agent;
+  final int subscriptionNumber;
   final AgentPlace place;
   final String command;
   final List<String> lines;
   final LoginTerminalState state;
   final String? problem;
+
+  AgentSubscription get subscription {
+    return AgentSubscription(agent, subscriptionNumber);
+  }
 }

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:agent_orchestration/presentation/identifier_text.dart';
+import 'package:agent_orchestration/screens/files/files_page_parts.dart';
 import 'package:agent_orchestration/screens/requirements/requirement_scenarios.dart';
 import 'package:agent_orchestration/widgets/forms/select_field.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -120,7 +121,10 @@ void main() {
           refusal.problem;
 
       await tapBoardButton(tester, _refreshLabel);
-      expect(find.text(refusal.explanation), findsOneWidget);
+      expect(
+        find.widgetWithText(FilesProblem, refusal.explanation),
+        findsOneWidget,
+      );
       expect(find.text(loadingText), findsNothing);
       expect(readRows(tester), isEmpty);
 

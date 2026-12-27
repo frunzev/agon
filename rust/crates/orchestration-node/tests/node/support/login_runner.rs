@@ -7,9 +7,9 @@ use tempfile::TempDir;
 
 use super::git_origin::{LOCAL_REPOSITORY_ADDRESS, create_local_origin};
 use super::local_app_server::create_account_command;
-use super::node_process::{NodeProcess, ProcessSetup};
+use super::node_process::{EnvironmentVariable, NodeProcess, ProcessSetup};
 use super::task_runs::read_done_run;
-use super::test_device::{describe, read_text};
+use super::test_device::{RUNNER_CLAIM_SECONDS, describe, read_text};
 use super::test_server::TestServer;
 use super::waiting::wait_for;
 
@@ -45,6 +45,8 @@ pub struct LoginRunner {
     pub data: TempDir,
     agent_place: Value,
     project_id: Option<String>,
+    configuration: Value,
+    environment: Vec<EnvironmentVariable>,
     _origin_root: TempDir,
 }
 
@@ -77,6 +79,16 @@ fn choose_search_path(presence: ClaudePresence) -> Result<String, String> {
     }
 }
 
+fn start_runner(
+    configuration: &Value,
+    environment: &[EnvironmentVariable],
+) -> Result<NodeProcess, String> {
+    NodeProcess::start(&ProcessSetup {
+        configuration,
+        environment,
+    })
+}
+
 impl LoginRunner {
     pub fn start(
         sandbox: &Value,
@@ -93,7 +105,8 @@ impl LoginRunner {
             "data_directory": data.path(),
             "machine_identity": { "named": data.path() },
             "identity_store": "hardware_or_file",
-            "peer_relay": "disabled",
+            "link_network": "this_computer",
+            "runner_claim_seconds": RUNNER_CLAIM_SECONDS,
             "runner": {
                 "labels": ["mac"],
                 "slot_capacity": 1,
@@ -101,14 +114,11 @@ impl LoginRunner {
                 "clone_url_template": clone_template,
             },
         });
-        let environment = [
+        let environment = vec![
             (SEARCH_PATH_VARIABLE, choose_search_path(presence)?),
             (RECORDS_VARIABLE, records.path().display().to_string()),
         ];
-        let runner = NodeProcess::start(&ProcessSetup {
-            configuration: &configuration,
-            environment: &environment,
-        })?;
+        let runner = start_runner(&configuration, &environment)?;
         let setup_code = server.read_setup_code()?;
         let account = runner
             .run(&create_account_command(&server.address, &setup_code))?;
@@ -121,8 +131,22 @@ impl LoginRunner {
             data,
             agent_place: sandbox["kind"].clone(),
             project_id: None,
+            configuration,
+            environment,
             _origin_root: origin_root,
         })
+    }
+
+    pub fn restart(self) -> Result<Self, String> {
+        self.runner.stop()?;
+        let runner = start_runner(&self.configuration, &self.environment)?;
+        Ok(Self { runner, ..self })
+    }
+
+    pub fn restart_after_crash(self) -> Result<Self, String> {
+        self.runner.crash()?;
+        let runner = start_runner(&self.configuration, &self.environment)?;
+        Ok(Self { runner, ..self })
     }
 
     pub fn run(&self, command: &Value) -> Result<Value, String> {

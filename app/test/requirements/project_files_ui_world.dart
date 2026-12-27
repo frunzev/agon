@@ -5,13 +5,13 @@ import 'package:agent_orchestration/data/models/repository_files.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/models/tool_activity.dart';
-import 'package:agent_orchestration/data/repository/project_repository.dart';
 import 'package:agent_orchestration/data/rules/local_folder_address.dart';
 import 'package:agent_orchestration/data/rules/run_files.dart';
 import 'package:agent_orchestration/screens/tasks/task_page.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../screens/files/files_screen_repositories.dart';
 import '../support/rules/local_folder_rendering.dart';
 import '../support/agon_item_arguments.dart';
 import '../support/app_harness.dart';
@@ -22,15 +22,17 @@ import '../support/recording_native_windows.dart';
 import '../support/run_copies.dart';
 import '../support/run_window_harness.dart';
 import 'live_task_world.dart';
+import 'main_agent_ui_world.dart';
 import 'projects_ui_world.dart';
 
 const String _homeMark = '~';
+const String _repositoryHost = 'github.com';
 const String _folderBranch = 'main';
 const String shownFileText = 'Written in the folder';
 
 String nameFileOf(String folder) => 'notes of ${describeFolderName(folder)}';
 
-final class ProjectFilesUiWorld {
+final class ProjectFilesUiWorld implements PageUiWorld {
   ProjectFilesUiWorld({required WidgetTester tester})
     : projects = ProjectsUiWorld(tester: tester);
 
@@ -42,9 +44,19 @@ final class ProjectFilesUiWorld {
   final Map<String, FilesFromRunner> _heldSources =
       <String, FilesFromRunner>{};
   final List<FakeRepositoryFile> _heldFiles = <FakeRepositoryFile>[];
+  final ScreenFileRepository _files = ScreenFileRepository(
+    FakeFileRepository(
+      sources: const <String, RepositoryFileSource>{},
+      files: const <FakeRepositoryFile>[],
+    ),
+  );
   late LiveTasks _live;
+  List<Object?> copiedTexts = const <Object?>[];
 
   WidgetTester get tester => projects.tester;
+
+  @override
+  MainAgentUiWorld get app => projects.app;
 
   AppRoute get shownRoute => projects.app.navigation.currentRoute;
 
@@ -74,9 +86,29 @@ final class ProjectFilesUiWorld {
       deviceId: computerId,
       path: folder.replaceFirst(_homeMark, ''),
     );
-    final ProjectRepository repository =
-        projects.app.dependencies.projectRepository;
-    await repository.addRepository(
+    await _addRepository(projectId, address);
+    await projects.app.dependencies.projectRepository.removeRepository(
+      projectId,
+      describeRepositoryOf(projectName),
+    );
+    _folderAddresses[folder] = address;
+  }
+
+  Future<void> addRepositoryWithFile(
+    String projectName, {
+    required String repositoryPath,
+    required String filePath,
+  }) async {
+    final String address = '$_repositoryHost/$repositoryPath';
+    await _addRepository(
+      await projects.findOrAddProject(projectName),
+      address,
+    );
+    _holdFiles(address, <String>[filePath], branch: _folderBranch);
+  }
+
+  Future<void> _addRepository(ProjectId projectId, String address) {
+    return projects.app.dependencies.projectRepository.addRepository(
       projectId,
       Repository(
         address: address,
@@ -84,32 +116,42 @@ final class ProjectFilesUiWorld {
         agentAccess: AgentAccess.pushAfterApproval,
       ),
     );
-    await repository.removeRepository(
-      projectId,
-      describeRepositoryOf(projectName),
-    );
-    _folderAddresses[folder] = address;
   }
 
   void letComputerAnswer(String folder) {
-    _holdFiles(_folderAddresses[folder]!, <String>[nameFileOf(folder)]);
+    _holdFiles(_folderAddresses[folder]!, <String>[
+      nameFileOf(folder),
+    ], branch: _folderBranch);
   }
 
   Future<void> addProjectWithFiles(
     String projectName,
-    List<String> paths,
-  ) async {
+    List<String> paths, {
+    String branch = _folderBranch,
+  }) async {
     await projects.findOrAddProject(projectName);
-    _holdFiles(describeRepositoryOf(projectName), paths);
+    _holdFiles(describeRepositoryOf(projectName), paths, branch: branch);
   }
 
-  void _holdFiles(String repositoryAddress, List<String> paths) {
+  Future<void> bringRunnerOnline(String projectName, String filePath) async {
+    await addProjectWithFiles(projectName, <String>[filePath]);
+    _answerFiles(await projects.findOrAddProject(projectName));
+  }
+
+  void _holdFiles(
+    String repositoryAddress,
+    List<String> paths, {
+    required String branch,
+  }) {
     final Device computer = projects.app.dependencies.deviceRepository
         .currentDevice();
     _heldSources[repositoryAddress] = FilesFromRunner(
       runnerId: computer.id,
       runnerName: computer.name,
-      branches: const <String>[_folderBranch],
+      branches: <String>{
+        ...?_heldSources[repositoryAddress]?.branches,
+        branch,
+      }.toList(),
       taskBranches: const <String>[],
     );
     for (final String path in paths) {
@@ -119,6 +161,7 @@ final class ProjectFilesUiWorld {
           path: path,
           size: shownFileText.length,
           preview: const TextFilePreview(shownFileText),
+          branch: branch,
         ),
       );
     }
@@ -143,7 +186,7 @@ final class ProjectFilesUiWorld {
     final ProjectId projectId = await projects.findOrAddProject(projectName);
     _installFiles(projectId);
     await projects.app.openApp(ProjectRoute(projectId));
-    await tapVisible(tester, find.byTooltip('Browse files'));
+    await tapVisible(tester, find.byTooltip('Browse files').first);
     await pumpFrames(tester);
   }
 
@@ -195,22 +238,22 @@ final class ProjectFilesUiWorld {
   }
 
   void _installFiles(ProjectId projectId) {
-    final String shownAddress = projects.app.dependencies.projectRepository
-        .findProject(projectId)
-        .repositories
-        .single
-        .address;
+    _answerFiles(projectId);
     projects.app.replaceDependencies(
-      replaceRepositories(
-        projects.app.dependencies,
-        fileRepository: FakeFileRepository(
-          sources: <String, RepositoryFileSource>{
-            shownAddress: FilesWithoutRunner(holders: _offlineHolders),
-            ..._heldSources,
-          },
-          files: _heldFiles,
-        ),
-      ),
+      replaceRepositories(projects.app.dependencies, fileRepository: _files),
+    );
+  }
+
+  void _answerFiles(ProjectId projectId) {
+    final Project project = projects.app.dependencies.projectRepository
+        .findProject(projectId);
+    _files.answers = FakeFileRepository(
+      sources: <String, RepositoryFileSource>{
+        for (final Repository repository in project.repositories)
+          repository.address: FilesWithoutRunner(holders: _offlineHolders),
+        ..._heldSources,
+      },
+      files: _heldFiles,
     );
   }
 

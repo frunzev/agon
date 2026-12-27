@@ -13,6 +13,7 @@ use git_support::{
 use orchestration_core::device::SandboxKind;
 use orchestration_hub::clone_locks::CloneLocks;
 use orchestration_hub::command_specification::CommandSpecification;
+use orchestration_hub::container_network::ContainerNetwork;
 use orchestration_hub::sandbox::{
     ContainerEngine, ContainerSettings, wrap_in_sandbox,
 };
@@ -23,6 +24,7 @@ use proptest::prelude::*;
 
 const PARALLEL_TASKS: u128 = 6;
 const GIT_POINTER_PREFIX: &str = "gitdir: ";
+const GIT_SETTINGS: [&str; 2] = ["hooks", "config"];
 
 #[derive(Debug)]
 struct SandboxedTask {
@@ -96,13 +98,21 @@ fn sandbox_new_task(
             .ok_or("the worktree has no git pointer")?;
         worktree_pointers.push(PathBuf::from(target));
     }
+    for git_directory in &git_directories {
+        for settings_name in GIT_SETTINGS {
+            let settings = git_directory.join(settings_name);
+            let shown = settings.display().to_string();
+            let mount = bind_mount(&settings, &shown);
+            expected_mount_values.push(format!("{mount},readonly"));
+        }
+    }
 
     let wrapped = wrap_in_sandbox(
         SandboxKind::Container,
         &container_settings(),
         &agent_command(),
         &prepared.mounts,
-        &[],
+        &ContainerNetwork::Closed,
     )?;
     Ok(SandboxedTask {
         mount_values: mount_values(&wrapped.arguments),

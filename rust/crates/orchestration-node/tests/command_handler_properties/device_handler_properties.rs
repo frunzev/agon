@@ -15,7 +15,6 @@ use crate::support::test_device::fail;
 const POLICY_NAMES: [&str; 2] = ["ask_before_risky_actions", "never_ask"];
 const FORBIDDEN_START: &str = "the app server answered 403:";
 const CLIENT_REFUSAL_START: &str = "the app server answered 4";
-const CONFLICT_START: &str = "the app server answered 409:";
 const DEVICE_TEXT_PATTERN: &str = "\\PC{1,24}";
 const ROUTE_SAFE_DEVICE_PATTERN: &str = "[a-z0-9-]{1,24}";
 const ROUTE_HOSTILE_DEVICE_PATTERN: &str = "[a-z]{0,4}[ ./?#][a-z]{0,4}";
@@ -239,20 +238,16 @@ proptest! {
             "workspace_id": unknown_workspace_id,
             "device_id": own_device_id,
         })));
-        let own_workspace = read_problem(prepared.device.run(&json!({
+        let renewed_key = prepared.device.run(&json!({
             "command": "add_device_to_workspace",
             "workspace_id": prepared.workspace_id,
             "device_id": own_device_id,
-        })));
+        }));
 
         let missing_key = format!(
             "this device holds no key for workspace {unknown_workspace_id}"
         );
         prop_assert_eq!(unknown_workspace, missing_key);
-        prop_assert!(
-            own_workspace.starts_with(CONFLICT_START),
-            "{}",
-            own_workspace
-        );
+        prop_assert!(renewed_key.is_ok(), "{:?}", renewed_key);
     }
 }

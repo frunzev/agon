@@ -1,17 +1,19 @@
 #!/bin/sh
+login_record="${CODEX_HOME:-$AGENT_RECORDS}/codex-logged-in"
+
 case "$1 $2" in
   "login status")
     while [ -f "$AGENT_RECORDS/held-status" ]; do
       sleep 0.1
     done
-    [ -f "$AGENT_RECORDS/codex-logged-in" ]
+    [ -f "$login_record" ]
     exit $?
     ;;
   "login ")
     printf 'Paste code here if prompted > '
     read -r code
     [ -n "$code" ] || exit 1
-    : > "$AGENT_RECORDS/codex-logged-in"
+    : > "$login_record"
     printf 'Successfully logged in\n'
     exit 0
     ;;

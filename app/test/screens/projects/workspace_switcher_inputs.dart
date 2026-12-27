@@ -46,7 +46,6 @@ List<Workspace> randomWorkspaces(Random random) {
       Workspace(
         id: WorkspaceId(identifier),
         name: randomWorkspaceName(random),
-        appServerAddress: galleryAppServerStatus.address,
         protectedFiles: const <String>[],
         approvalPolicy: ApprovalPolicy.neverAsk,
       ),

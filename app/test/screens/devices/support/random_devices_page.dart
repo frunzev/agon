@@ -33,8 +33,6 @@ import '../../support/refused_action_properties.dart';
 const WorkspaceId devicesPageWorkspaceId = GalleryWorkspaceIds.acme;
 const String workspaceSectionTitle = 'In acme';
 const String allDevicesSectionTitle = 'All your devices';
-const String _serverAddress = 'relay.acme.dev';
-const int _longestRetrySeconds = 120;
 const int _mostChangesBehind = 50;
 
 Device buildLiveMember(Device record, {required DeviceRole role}) {
@@ -90,15 +88,6 @@ List<Runner> _randomPageRunners(Random random, List<Device> devices) {
   ];
 }
 
-AppServerStatus randomServerStatus(Random random) {
-  return AppServerStatus(
-    address: _serverAddress,
-    state: pickOne(random, AppServerState.values),
-    lastConnectedAt: random.nextBool() ? null : randomPreciseMoment(random),
-    retryInterval: Duration(seconds: 1 + random.nextInt(_longestRetrySeconds)),
-  );
-}
-
 BackupCopy? _randomBackupCopy(Random random) {
   if (random.nextBool()) {
     return null;
@@ -145,6 +134,7 @@ String? _randomRunnerProblem(Random random) {
 AppDependencies buildRandomDevicesDependencies(Random random) {
   final AppDependencies gallery = buildGalleryDependencies();
   final List<Device> devices = randomPageDevices(random);
+  final List<Runner> runners = _randomPageRunners(random, devices);
   final DeviceId thisDeviceId = devices.first.id;
   final FakeDeviceRepository deviceRepository = FakeDeviceRepository(
     devices: devices,
@@ -155,7 +145,7 @@ AppDependencies buildRandomDevicesDependencies(Random random) {
   final FakeWorkspaceRepository workspaceRepository = FakeWorkspaceRepository(
     workspaces: galleryWorkspaces,
     currentWorkspaceId: devicesPageWorkspaceId,
-    appServerStatus: randomServerStatus(random),
+    appServerStatus: randomServerStatusFor(random, runners),
     appServerGroup: _randomServerGroup(random, devices),
     currentDeviceId: thisDeviceId,
     clock: gallery.clock,
@@ -166,7 +156,7 @@ AppDependencies buildRandomDevicesDependencies(Random random) {
     deviceRepository: deviceRepository,
     workspaceRepository: workspaceRepository,
     runnerRepository: FakeRunnerRepository(
-      runners: _randomPageRunners(random, devices),
+      runners: runners,
       deviceRepository: deviceRepository,
       workspaceRepository: workspaceRepository,
       thisDeviceOffers: _randomOffers(random),
@@ -178,7 +168,6 @@ AppDependencies buildRandomDevicesDependencies(Random random) {
       clock: gallery.clock,
       deviceRepository: deviceRepository,
       joinOutcome: galleryPairingOutcome,
-      startedPairingRendezvousProblem: null,
     ),
   );
 }
@@ -226,6 +215,23 @@ Future<AppNavigation> pumpCompactDevicesPage(
   );
 }
 
+Future<AppNavigation> pumpWideDevicesPage(
+  WidgetTester tester, {
+  required Random random,
+  required AppDependencies dependencies,
+}) {
+  final double width = randomWidth(
+    random,
+    least: desktopWidth,
+    most: widestWidth,
+  );
+  return _pumpDevicesPageAt(
+    tester,
+    size: Size(width, desktopHeight),
+    dependencies: dependencies,
+  );
+}
+
 List<Device> listLiveMembers(AppDependencies dependencies) {
   final List<Device> devices = dependencies.deviceRepository.listDevices();
   return listWorkspaceMembers(
@@ -249,6 +255,17 @@ Finder findSectionRow(String sectionTitle, DeviceId deviceId) {
 
 Finder findTextInRow(Finder row, String text) {
   return find.descendant(of: row, matching: find.text(text));
+}
+
+Finder findSlotsInRow(Finder row, String slots) {
+  return find.descendant(
+    of: row,
+    matching: find.byWidgetPredicate(
+      (Widget widget) =>
+          (widget is Text && widget.data == slots) ||
+          (widget is Semantics && widget.properties.label == slots),
+    ),
+  );
 }
 
 Future<AppDependencies> pumpRandomDevicesPage(

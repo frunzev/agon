@@ -8,13 +8,14 @@ class AppDelegate: FlutterAppDelegate {
   private let engine = FlutterEngine(name: engineName, project: nil)
   private var runnerPresence: RunnerPresenceChannel?
   private var windowChannel: WindowChannel?
-  private var folderChannel: FolderChannel?
   private var systemNotifications: SystemNotificationChannel?
+  private var computerChannel: ComputerChannel?
+  private var desktopSurface: DesktopSurfaceChannel?
+  private var voiceChannel: VoiceChannel?
 
   override func applicationDidFinishLaunching(_ notification: Notification) {
     let windows = WindowChannel(messenger: engine.binaryMessenger)
     windowChannel = windows
-    folderChannel = FolderChannel(messenger: engine.binaryMessenger)
     runnerPresence = RunnerPresenceChannel(
       messenger: engine.binaryMessenger,
       menuBarItem: MenuBarItem(onOpen: windows.reopen),
@@ -25,6 +26,7 @@ class AppDelegate: FlutterAppDelegate {
       onOpen: windows.showStartingWindow
     )
     systemNotifications = notifications
+    prepareDesktop(windows: windows)
     engine.run(withEntrypoint: nil)
     notifications.reportForegroundAfterChange()
     RegisterGeneratedPlugins(registry: engine)
@@ -33,8 +35,24 @@ class AppDelegate: FlutterAppDelegate {
   override func applicationShouldTerminateAfterLastWindowClosed(
     _ sender: NSApplication
   ) -> Bool {
-    let keepsRunning = runnerPresence?.keepsAppRunning ?? false
-    return !keepsRunning
+    let isInMenuBar = runnerPresence?.keepsAppRunning ?? false
+    let isOnDesktop = desktopSurface?.roundButton.isShown ?? false
+    return !isInMenuBar && !isOnDesktop
+  }
+
+  private func prepareDesktop(windows: WindowChannel) {
+    let cursor = AgonCursorPanel()
+    let surface = DesktopSurfaceChannel(
+      messenger: engine.binaryMessenger,
+      cursor: cursor
+    )
+    windows.placePopup = surface.roundButton.placeBelow
+    desktopSurface = surface
+    computerChannel = ComputerChannel(
+      messenger: engine.binaryMessenger,
+      cursor: cursor
+    )
+    voiceChannel = VoiceChannel(messenger: engine.binaryMessenger)
   }
 
   override func applicationShouldHandleReopen(

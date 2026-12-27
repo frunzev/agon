@@ -1,9 +1,12 @@
 use std::sync::Arc;
 use std::time::Duration;
 
+use orchestration_p2p::network_watch::get_if_addrs;
 use tokio::runtime::Runtime;
 use tokio::time::timeout;
 
+#[cfg(feature = "runner")]
+use crate::agent_login::settle_left_logins;
 #[cfg(feature = "app-server")]
 use crate::app_server_hosting::{
     restart_recorded_app_server, stop_hosted_app_server,
@@ -13,10 +16,15 @@ use crate::command_reply::render_error_reply;
 use crate::command_reply::render_node_error_reply;
 use crate::commands::dispatch_command;
 use crate::identity_store::{SecureHardware, detect_secure_hardware};
+use crate::link_network::{
+    keep_watching_networks, read_network_reach, reopen_front_door,
+};
 use crate::node::Node;
 use crate::node_configuration::NodeConfiguration;
 use crate::node_error::NodeError;
-use crate::peer_side::{PeerSide, start_announcer};
+use crate::peer_side::{
+    PeerSide, ReachChoice, keep_devices_known, start_announcer,
+};
 #[cfg(feature = "runner")]
 use crate::runner_bridge::RunnerLauncher;
 #[cfg(not(feature = "runner"))]
@@ -54,27 +62,50 @@ impl NodeRuntime {
             return Err(NodeError::RunnerUnavailable);
         }
         #[cfg(feature = "runner")]
-        let runner_launcher = RunnerLauncher::prepare(
-            configuration.runner.as_ref(),
-            &configuration.data_directory,
-        )?;
+        let runner_launcher = RunnerLauncher::prepare(configuration)?;
         let runtime = tokio::runtime::Builder::new_multi_thread()
             .enable_all()
             .build()
             .map_err(NodeError::RuntimeNotStarted)?;
         let node = Arc::new(Node::open_on_hardware(configuration, hardware)?);
+        #[cfg(feature = "runner")]
+        runtime.block_on(settle_left_logins(
+            node.known_logins().subscription_folders(),
+        ));
+        let _entered_runtime = runtime.enter();
+        let link_network = configuration.link_network;
+        let reach_path = node.device_files().network_reach_path();
+        let chosen_reach = read_network_reach(&reach_path);
+        let front_door = reopen_front_door(
+            link_network,
+            &node.device_files().link_port_path(),
+            chosen_reach,
+        )?;
+        let reach_choice = ReachChoice::new(
+            &front_door,
+            link_network,
+            &reach_path,
+            chosen_reach,
+        );
+        let peer_side =
+            PeerSide::open(front_door.clone(), reach_choice, &node)?;
+        let peer_side = Arc::new(peer_side);
+        node.attach_peer_side(Arc::clone(&peer_side));
         #[cfg(feature = "app-server")]
         restart_off_the_calling_thread(&runtime, &node)?;
         #[cfg(not(feature = "app-server"))]
         if node.device_files().load_hosted_server()?.is_some() {
             return Err(NodeError::HostingUnavailable);
         }
-        let peer_side = Arc::new(PeerSide::bind(
-            &runtime,
-            &node,
-            &configuration.peer_relay,
-        )?);
-        node.attach_peer_side(Arc::clone(&peer_side));
+        runtime.spawn(keep_watching_networks(
+            front_door,
+            link_network,
+            get_if_addrs,
+        ));
+        runtime.spawn(keep_devices_known(
+            Arc::clone(&node),
+            Arc::clone(&peer_side),
+        ));
         start_announcer(&runtime, Arc::clone(&node), Arc::clone(&peer_side));
 
         #[cfg(feature = "runner")]
@@ -114,12 +145,12 @@ impl Drop for NodeRuntime {
     fn drop(&mut self) {
         #[cfg(feature = "runner")]
         self.runner_launcher.stop(&self.runtime);
-        let endpoint = Arc::clone(&self.peer_side.endpoint);
+        let link_point = self.peer_side.link_point();
         let node = Arc::clone(&self.node);
         let closing = async move {
             #[cfg(feature = "app-server")]
             stop_hosted_app_server(&node).await;
-            tokio::join!(endpoint.close(), node.server_dialer().close());
+            link_point.close().await;
         };
         let bounded_closing =
             async move { timeout(ENDPOINT_CLOSE_LIMIT, closing).await };

@@ -18,6 +18,7 @@ import 'package:agent_orchestration/data/repository/chat_repository.dart';
 import 'package:agent_orchestration/data/repository/device_repository.dart';
 import 'package:agent_orchestration/data/repository/file_repository.dart';
 import 'package:agent_orchestration/data/repository/job_repository.dart';
+import 'package:agent_orchestration/data/repository/network_reach_repository.dart';
 import 'package:agent_orchestration/data/repository/pairing_repository.dart';
 import 'package:agent_orchestration/data/repository/person_step_repository.dart';
 import 'package:agent_orchestration/data/repository/project_repository.dart';
@@ -28,6 +29,8 @@ import 'package:agent_orchestration/data/repository/task_repository.dart';
 import 'package:agent_orchestration/data/repository/terminal_repository.dart';
 import 'package:agent_orchestration/data/repository/workflow_repository.dart';
 import 'package:agent_orchestration/data/repository/workspace_repository.dart';
+import 'package:agent_orchestration/desktop/desktop_gate.dart';
+import 'package:agent_orchestration/desktop/voice.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_notice_card.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
@@ -96,11 +99,14 @@ AppDependencies replaceRepositories(
   RunnerRepository? runnerRepository,
   AgentCatalogRepository? agentCatalogRepository,
   AgentLoginRepository? agentLoginRepository,
+  NetworkReachRepository? networkReachRepository,
   AgonRepository? agonRepository,
   QrCodeScanner? qrCodeScanner,
   RunnerPresence? runnerPresence,
   AppearanceSetting? appearanceSetting,
   SystemNotifications? systemNotifications,
+  DesktopGate? desktopGate,
+  Voice? voice,
 }) {
   return AppDependencies(
     clock: clock ?? base.clock,
@@ -122,6 +128,8 @@ AppDependencies replaceRepositories(
     agentCatalogRepository:
         agentCatalogRepository ?? base.agentCatalogRepository,
     agentLoginRepository: agentLoginRepository ?? base.agentLoginRepository,
+    networkReachRepository:
+        networkReachRepository ?? base.networkReachRepository,
     deviceRepository: deviceRepository ?? base.deviceRepository,
     pairingRepository: pairingRepository ?? base.pairingRepository,
     fileRepository: fileRepository ?? base.fileRepository,
@@ -135,6 +143,8 @@ AppDependencies replaceRepositories(
     runnerPresence: runnerPresence ?? base.runnerPresence,
     appearanceSetting: appearanceSetting ?? base.appearanceSetting,
     systemNotifications: systemNotifications ?? base.systemNotifications,
+    desktopGate: desktopGate ?? base.desktopGate,
+    voice: voice ?? base.voice,
   );
 }
 

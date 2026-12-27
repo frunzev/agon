@@ -1,7 +1,9 @@
+use std::net::SocketAddr;
 use std::path::PathBuf;
 
 use orchestration_core::device::SandboxKind;
 use orchestration_hub::command_specification::CommandSpecification;
+use orchestration_hub::container_network::ContainerNetwork;
 use orchestration_hub::sandbox::{
     ContainerEngine, ContainerSettings, SandboxError, wrap_in_sandbox,
 };
@@ -40,8 +42,11 @@ pub fn any_mounts() -> impl Strategy<Value = WorkspaceMounts> {
     )
 }
 
-pub fn any_hosts() -> impl Strategy<Value = Vec<String>> {
-    proptest::collection::vec("[a-z0-9][a-z0-9.-]{0,19}", 0..4)
+pub fn any_network() -> impl Strategy<Value = ContainerNetwork> {
+    let gate = any::<([u8; 4], u16)>().prop_map(SocketAddr::from);
+    let gated = ("[a-z][a-z0-9-]{0,19}", gate)
+        .prop_map(|(name, gate)| ContainerNetwork::Gated { name, gate });
+    prop_oneof![Just(ContainerNetwork::Closed), gated]
 }
 
 pub fn any_inner_command() -> impl Strategy<Value = CommandSpecification> {
@@ -72,7 +77,7 @@ pub fn wrap_in_container(
     settings: &ContainerSettings,
     command: &CommandSpecification,
     mounts: &WorkspaceMounts,
-    hosts: &[String],
+    network: &ContainerNetwork,
 ) -> Result<CommandSpecification, SandboxError> {
-    wrap_in_sandbox(SandboxKind::Container, settings, command, mounts, hosts)
+    wrap_in_sandbox(SandboxKind::Container, settings, command, mounts, network)
 }

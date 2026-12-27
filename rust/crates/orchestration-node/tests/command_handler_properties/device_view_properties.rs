@@ -33,7 +33,7 @@ const DART_DEVICE_FIELDS: [&str; 11] = [
 ];
 const DART_WORKSPACE_VIEW_FIELDS: [&str; 3] =
     ["workspace", "project_count", "runner_count"];
-const ROLE_NAMES: [&str; 3] = ["client", "runner", "client_and_runner"];
+const FOUNDING_ROLES: [&str; 2] = ["client", "client_and_runner"];
 const MOST_PROJECTS: usize = 3;
 const INVALID_NAME_PATTERN: &str =
     "|[A-Z ]{1,8}|[a-z]{41,48}|[a-z]{1,4}[_./ \u{e9}][a-z]{0,4}";
@@ -166,7 +166,7 @@ proptest! {
 
     #[test]
     fn test_build_workspace_views_property_counts_only_runner_roles(
-        role in prop::sample::select(ROLE_NAMES.to_vec()),
+        role in prop::sample::select(FOUNDING_ROLES.to_vec()),
     ) {
         let (_server, device) = start_device_with_role(role).map_err(fail)?;
 

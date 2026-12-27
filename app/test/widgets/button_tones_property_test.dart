@@ -63,8 +63,7 @@ void main() {
   ) async {
     final Random random = seededRandom(1500301);
 
-    for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final ButtonTone tone = pickOne(random, ButtonTone.values);
+    for (final ButtonTone tone in ButtonTone.values) {
       final bool isEnabled = random.nextBool();
       final Widget button = _buildButton(tone, isEnabled ? () {} : null);
       await pumpScrollableAtWidth(
@@ -85,7 +84,10 @@ void main() {
           : tone.disabledFillIn(lightAppColors);
       final OutlinedBorder shape = surface.shape! as OutlinedBorder;
       expect(surface.color, expectedFill, reason: '$tone $isEnabled');
-      expect(shape.side, BorderSide.none, reason: '$tone $isEnabled');
+      final BorderSide expectedSide = tone == ButtonTone.pressed
+          ? BorderSide(color: lightAppColors.action)
+          : BorderSide.none;
+      expect(shape.side, expectedSide, reason: '$tone $isEnabled');
     }
   });
 
@@ -114,7 +116,7 @@ void main() {
                   icon: icon,
                   onPressed: () => pressCount += 1,
                 )
-              : AppIconButton.secondary(
+              : AppIconButton.roundQuiet(
                   label: label,
                   icon: icon,
                   onPressed: () => pressCount += 1,

@@ -31,7 +31,8 @@ async fn exchange_file_request(
     runner: &Device,
     request: FileRequest,
 ) -> Result<FileAnswer, NodeError> {
-    let mut link = open_checked_link(&peer_side.endpoint, runner).await?;
+    let link_point = peer_side.link_point();
+    let mut link = open_checked_link(&link_point, runner).await?;
     let frame = encode_link_message(&ClientMessage::Browse { request })?;
     link.sender.send_frame(&frame).await?;
 

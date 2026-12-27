@@ -21,6 +21,7 @@ use crate::run_starts::{
     sync_task_status,
 };
 use crate::run_tokens::withdraw_ended_tokens;
+use crate::run_workspaces::works_on_run;
 use crate::server::SharedServer;
 use crate::stored_state::{RunRecord, StoredState};
 use crate::tasks::require_task_access;
@@ -104,7 +105,9 @@ pub async fn send_chat_message(
     let message_request: SendChatMessageRequest =
         parse_json_body(&request.body)?;
     let run_id = RunId(run_uuid);
-    let run = server.apply(&request.caller.device_id, |state, _now| {
+    let caller_id = &request.caller.device_id;
+    let run = server.apply(caller_id, |state, _now| {
+        require_run_access(state, caller_id, find_run(state, run_id)?)?;
         send_person_message(state, run_id, &message_request)
     })?;
     Ok(Json(run))
@@ -118,7 +121,9 @@ fn change_client_run(
 ) -> Result<Json<Run>, ServerError> {
     request.caller.require_client()?;
     let run_id = RunId(run_uuid);
-    let run = server.apply(&request.caller.device_id, |state, now| {
+    let caller_id = &request.caller.device_id;
+    let run = server.apply(caller_id, |state, now| {
+        require_run_access(state, caller_id, find_run(state, run_id)?)?;
         change(state, run_id, now)
     })?;
     Ok(Json(run))
@@ -146,16 +151,36 @@ fn read_visible_run(
     run_id: RunId,
 ) -> Result<Run, ServerError> {
     let record = find_run(state, run_id)?;
-    if !can_see_run(caller, record) {
+    if !can_see_run(state, caller, record) {
         return Err(ServerError::Forbidden(
-            "the run belongs to another runner",
+            "the run belongs to another runner or workspace",
         ));
     }
     Ok(record.run.clone())
 }
 
-fn can_see_run(caller: &AuthenticatedDevice, record: &RunRecord) -> bool {
-    caller.is_client() || holds_step(&record.run, &caller.device_id)
+fn can_see_run(
+    state: &StoredState,
+    caller: &AuthenticatedDevice,
+    record: &RunRecord,
+) -> bool {
+    let caller_id = &caller.device_id;
+    let is_own_work = works_on_run(state, record, caller_id);
+    let is_client_with_access = caller.is_client()
+        && require_run_access(state, caller_id, record).is_ok();
+    is_own_work || is_client_with_access
+}
+
+pub fn require_run_access(
+    state: &StoredState,
+    caller_id: &DeviceId,
+    record: &RunRecord,
+) -> Result<(), ServerError> {
+    let task = state
+        .tasks
+        .get(&record.run.task_id)
+        .ok_or(ServerError::NotFound("the task"))?;
+    require_task_access(state, caller_id, task)
 }
 
 fn visible_runs(
@@ -166,7 +191,7 @@ fn visible_runs(
     let mut runs: Vec<Run> = state
         .runs
         .values()
-        .filter(|record| can_see_run(caller, record))
+        .filter(|record| can_see_run(state, caller, record))
         .filter(|record| task_id.is_none_or(|id| record.run.task_id == id))
         .map(|record| record.run.clone())
         .collect();

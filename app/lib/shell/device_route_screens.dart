@@ -61,7 +61,6 @@ Widget buildPairingCodeScreen({
 }) {
   return PairingCodeScreen(
     pairingRepository: dependencies.pairingRepository,
-    workspaceRepository: dependencies.workspaceRepository,
     clock: dependencies.clock,
     navigation: navigation,
   );

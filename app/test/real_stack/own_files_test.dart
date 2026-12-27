@@ -18,7 +18,6 @@ import 'support/task_steps.dart';
 const String _cachedCloneFolderName = 'local_2etest_2facme_2fapp';
 const String _readmeName = 'README.md';
 const String _readmeText = 'hello';
-const String _selfDialProblem = 'Connecting to ourself';
 
 node.RunnerSettings _runAgentsHere() {
   return node.RunnerSettings(
@@ -88,10 +87,6 @@ void main() {
         find.textContaining(_readmeText, findRichText: true),
       );
 
-      expect(
-        find.textContaining(_selfDialProblem, findRichText: true),
-        findsNothing,
-      );
       await stack.close(tester);
     },
     skip: isStackMissing,

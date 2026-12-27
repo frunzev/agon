@@ -1,0 +1,71 @@
+import 'dart:async';
+import 'dart:math';
+
+import 'package:agent_orchestration/agon/agon_note.dart';
+import 'package:agent_orchestration/agon/agon_results_message.dart';
+import 'package:agent_orchestration/data/models/attached_file.dart';
+import 'package:agent_orchestration/data/rules/attached_files.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../desktop/support/desktop_rig.dart';
+import '../support/attached_file_samples.dart';
+import '../support/random_inputs.dart';
+
+AgonResult _seePicture(AttachedFile picture) {
+  return AgonResult(
+    command: 'look_at_screen',
+    item: null,
+    reply: null,
+    problem: null,
+    picture: picture,
+  );
+}
+
+void main() {
+  test(
+    'test_write_agon_results_property_pictures_need_an_open_screen',
+    () async {
+      final Random random = seededRandom(7801);
+      for (int i = 0; i < propertyIterations; i += 1) {
+        final DesktopRig rig = await DesktopRig.openAllowed();
+        final List<AttachedFile> pictures = randomAttachedFiles(random);
+        final List<AgonResult> results = <AgonResult>[
+          ...pictures.map(_seePicture),
+          AgonResult(
+            command: 'list_tasks',
+            item: null,
+            reply: randomText(random),
+            problem: null,
+          ),
+        ];
+        final int closing = random.nextInt(4);
+        switch (closing) {
+          case 0:
+            unawaited(rig.control.forbid());
+          case 1:
+            rig.control.turnPrivateOn();
+          case 2:
+            rig.control.enterSecretField();
+        }
+
+        final String message = writeAgonResults(
+          results: results,
+          desktopControl: rig.control,
+        );
+        final AgonNote? note = readAgonNote(message);
+
+        expect(
+          readAttachedFiles(message).files,
+          closing == 3 ? pictures : isEmpty,
+        );
+        expect((note! as AgonResultsNote).results, hasLength(results.length));
+        expect(
+          readAttachedFiles(
+            writeAgonResults(results: results, desktopControl: null),
+          ).files,
+          isEmpty,
+        );
+      }
+    },
+  );
+}

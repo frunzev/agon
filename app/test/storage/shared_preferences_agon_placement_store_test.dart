@@ -25,14 +25,16 @@ void main() {
     }
   });
 
-  test('test_decode_property_the_former_both_becomes_a_popup', () async {
-    SharedPreferences.setMockInitialValues(<String, Object>{
-      'agon_placement': 'both',
-    });
+  test('test_decode_property_former_places_become_a_popup', () async {
     const SharedPreferencesAgonPlacementStore store =
         SharedPreferencesAgonPlacementStore();
 
-    expect(await store.readPlacement(), AgonPlacement.popup);
+    for (final String formerName in const <String>['both', 'bottom']) {
+      SharedPreferences.setMockInitialValues(<String, Object>{
+        'agon_placement': formerName,
+      });
+      expect(await store.readPlacement(), AgonPlacement.popup);
+    }
     for (final AgonPlacement placement in AgonPlacement.values) {
       expect(AgonPlacement.decode(placement.wireName), placement);
     }

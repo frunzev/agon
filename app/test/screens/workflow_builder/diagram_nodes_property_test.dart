@@ -160,8 +160,15 @@ void main() {
         expect(spread[j].position.vertical, steps[j].position.vertical);
         for (int k = 0; k < j; k += 1) {
           expect(
-            findNodeRect(spread[j].position)
-                .overlaps(findNodeRect(spread[k].position)),
+            findNodeRect(
+              spread[j].position,
+              nodeHeight: CanvasMetrics.nodeHeight,
+            ).overlaps(
+              findNodeRect(
+                spread[k].position,
+                nodeHeight: CanvasMetrics.nodeHeight,
+              ),
+            ),
             isFalse,
           );
         }

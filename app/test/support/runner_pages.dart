@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
+import 'package:agent_orchestration/data/repository/runner_repository.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
 import 'package:agent_orchestration/widgets/forms/check_choice_list_field.dart';
@@ -73,7 +74,7 @@ Set<AgentPlace>? findTickedPlaces(WidgetTester tester) {
 Future<void> openRunnerPage(
   WidgetTester tester, {
   required DeviceId runnerId,
-  required FakeRunnerRepository runners,
+  required RunnerRepository runners,
 }) async {
   await tester.pumpWidget(const SizedBox.shrink());
   await pumpApp(

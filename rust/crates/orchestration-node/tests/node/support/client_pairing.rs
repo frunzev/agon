@@ -1,5 +1,7 @@
 use serde_json::{Value, json};
 
+use super::words_confirmation::confirm_words_of;
+
 const CLIENT_ROLE: &str = "client";
 
 pub type CommandRunner<'device> =
@@ -28,7 +30,8 @@ pub fn pair_joining_client(
         "command": "pairing_request",
         "code": session["code"],
     }))?;
-    run_on_joining(&json!({ "command": "join_status" }))?;
+    let shown = run_on_joining(&json!({ "command": "join_status" }))?;
+    run_on_joining(&confirm_words_of(&shown))?;
     run_on_host(&json!({
         "command": "approve_pairing",
         "code": session["code"],

@@ -15,19 +15,22 @@ class PairingQrCode extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return QrImageView(
-      data: encodePairingInvitation(invitation),
-      size: _qrCodeExtent,
-      padding: const EdgeInsets.all(AppSpacing.space3),
-      backgroundColor: AppColors.qrPaper,
-      semanticsLabel: 'QR code for ${invitation.code}',
-      eyeStyle: const QrEyeStyle(
-        eyeShape: QrEyeShape.square,
-        color: AppColors.qrInk,
-      ),
-      dataModuleStyle: const QrDataModuleStyle(
-        dataModuleShape: QrDataModuleShape.square,
-        color: AppColors.qrInk,
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(AppRadii.control),
+      child: QrImageView(
+        data: encodePairingInvitation(invitation),
+        size: _qrCodeExtent,
+        padding: const EdgeInsets.all(AppSpacing.space3),
+        backgroundColor: AppColors.qrPaper,
+        semanticsLabel: 'QR code for ${invitation.code}',
+        eyeStyle: const QrEyeStyle(
+          eyeShape: QrEyeShape.square,
+          color: AppColors.qrInk,
+        ),
+        dataModuleStyle: const QrDataModuleStyle(
+          dataModuleShape: QrDataModuleShape.square,
+          color: AppColors.qrInk,
+        ),
       ),
     );
   }

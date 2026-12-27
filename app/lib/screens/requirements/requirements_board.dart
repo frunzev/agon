@@ -8,6 +8,7 @@ import 'package:agent_orchestration/data/repository/file_repository.dart';
 import 'package:agent_orchestration/data/repository/requirement_review_repository.dart';
 import 'package:agent_orchestration/presentation/identifier_text.dart';
 import 'package:agent_orchestration/presentation/problem_text.dart';
+import 'package:agent_orchestration/screens/files/files_page_parts.dart';
 import 'package:agent_orchestration/screens/requirements/requirement_detail.dart';
 import 'package:agent_orchestration/screens/requirements/requirement_filter_bar.dart';
 import 'package:agent_orchestration/screens/requirements/requirement_filters.dart';
@@ -188,8 +189,7 @@ class _RequirementsBoardState extends State<RequirementsBoard> {
             ),
           ],
         ),
-        if (problem != null)
-          Text(problem, style: context.textStyles.bodyMuted),
+        if (problem != null) FilesProblem(text: problem),
         ..._buildRequirements(context),
       ],
     );

@@ -32,7 +32,11 @@ void main() {
       );
       expect(tester.takeException(), isNull);
       expect(find.byType(TaskRunScreen), findsOneWidget);
-      expect(chat.step.name, chooseDefaultShownStep(scene.run).name);
+      final RunStep stepWithWork = findStepWithWork(
+        run: scene.run,
+        shownStep: chooseDefaultShownStep(scene.run),
+      );
+      expect(chat.step.name, stepWithWork.name);
     }
   });
 
@@ -58,7 +62,11 @@ void main() {
       final ConversationView chat = tester.widget(
         find.byType(ConversationView),
       );
-      expect(chat.step.name, step.name);
+      final RunStep stepWithWork = findStepWithWork(
+        run: scene.run,
+        shownStep: step,
+      );
+      expect(chat.step.name, stepWithWork.name);
     }
   });
 

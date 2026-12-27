@@ -11,7 +11,8 @@ use proptest::prelude::TestCaseError;
 use tokio::runtime::Runtime;
 
 use crate::fake_agent::{AgentFolders, local_configuration};
-use crate::fake_server::{ApprovalAnswer, CancellationRule, FakeServer};
+use crate::fake_server::FakeServer;
+use crate::server_rules::{ApprovalAnswer, CancellationRule};
 use crate::support::{TestResult, to_case_error};
 
 pub const RUN_NUMBER: u128 = 0x9001;

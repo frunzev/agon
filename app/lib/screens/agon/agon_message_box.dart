@@ -11,6 +11,8 @@ import 'package:agent_orchestration/data/listed_tasks.dart';
 import 'package:agent_orchestration/data/models/agent_catalog.dart';
 import 'package:agent_orchestration/data/models/agent_choice.dart';
 import 'package:agent_orchestration/data/models/agon_chat.dart';
+import 'package:agent_orchestration/desktop/desktop_control.dart';
+import 'package:agent_orchestration/desktop/desktop_question.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/product_name.dart';
 import 'package:agent_orchestration/screens/agon/agon_activity_line.dart';
@@ -19,8 +21,11 @@ import 'package:agent_orchestration/screens/chat/message_box_room.dart';
 import 'package:agent_orchestration/screens/chat/message_box_selects.dart';
 import 'package:agent_orchestration/screens/chat/message_files.dart';
 import 'package:agent_orchestration/screens/chat/runner_select.dart';
+import 'package:agent_orchestration/screens/desktop/desktop_question_card.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
+import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/widgets/context_chip.dart';
+import 'package:agent_orchestration/widgets/wrap_with_last_at_end.dart';
 
 const String _idleHint = 'Ask Agon to build, change or run something';
 const String _answerHint = 'Or write your answer';
@@ -32,6 +37,7 @@ class AgonMessageBox extends StatelessWidget {
     required this.settings,
     required this.files,
     required this.room,
+    required this.contextChip,
     required this.placeSelect,
     required this.onSend,
     required this.onStop,
@@ -43,6 +49,7 @@ class AgonMessageBox extends StatelessWidget {
   final AgonMessageSettings settings;
   final MessageFiles files;
   final MessageBoxRoom room;
+  final ContextChip? contextChip;
   final Widget? placeSelect;
   final MessageSending onSend;
   final VoidCallback onStop;
@@ -50,7 +57,8 @@ class AgonMessageBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Listenable.merge(<Listenable>[
+      listenable: Listenable.merge(<Listenable?>[
+        dependencies.desktopGate?.control,
         navigation,
         settings,
         dependencies.agonRepository,
@@ -71,15 +79,26 @@ class AgonMessageBox extends StatelessWidget {
 
   Widget _buildBox(BuildContext context, Widget? _) {
     final AgonChat? chat = dependencies.agonRepository.chat;
-    final bool isWorking = chat?.turn == AgonTurn.working;
+    final bool isWorking =
+        chat?.turn == AgonTurn.working || dependencies.agonStage.isCarryingOut;
     final bool isAsked = listOpenAnswers(chat).isNotEmpty;
     final String idleHint = isAsked ? _answerHint : _idleHint;
+    final DesktopControl? control = dependencies.desktopGate?.control;
+    final DesktopQuestion? question = control?.openQuestion;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         AgonActivityLine(activity: dependencies.agonStage.activity),
+        if (control != null && question != null) ...<Widget>[
+          DesktopQuestionCard(
+            key: ObjectKey(question),
+            control: control,
+            question: question,
+          ),
+          const SizedBox(height: AppSpacing.space3),
+        ],
         ChatComposer(
           agentName: productName,
           hint: isWorking ? null : idleHint,
@@ -91,6 +110,7 @@ class AgonMessageBox extends StatelessWidget {
           mentionable: listAgonMentions(dependencies),
           onSend: onSend,
           onStop: isWorking ? onStop : null,
+          voice: dependencies.voice,
         ),
       ],
     );
@@ -102,17 +122,12 @@ class AgonMessageBox extends StatelessWidget {
       dependencies,
     );
 
-    return Row(
+    return WrapWithLastAtEnd(
+      spacing: AppSpacing.space1,
+      runSpacing: AppSpacing.space1,
       children: <Widget>[
-        Expanded(
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: ContextChip(
-              icon: AppIconKind.eye,
-              label: 'Agon sees $shownPlace',
-            ),
-          ),
-        ),
+        contextChip ??
+            ContextChip(icon: AppIconKind.eye, label: 'Agon sees $shownPlace'),
         ?placeSelect,
       ],
     );
@@ -127,7 +142,7 @@ class AgonMessageBox extends StatelessWidget {
 
     final RunnerMenu runnerMenu = RunnerMenu(
       dependencies: dependencies,
-      agent: choice.agent,
+      subscription: choice.subscription,
       switching: settings.continuedChat == null
           ? RunnerSwitching.possible
           : RunnerSwitching.needsNewChat,

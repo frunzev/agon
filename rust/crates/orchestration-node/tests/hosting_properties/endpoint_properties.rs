@@ -7,7 +7,6 @@ use proptest::prelude::*;
 use crate::hosting_properties::hosting_desk::{
     heavy_cases, read_hosted_peer_address, shared_hosting,
 };
-use crate::hosting_properties::shared_peer_link::check_health_on_shared_link;
 use crate::support::hosting_steps::{
     HostingDevice, hosted_server_files, start_hosting_device,
 };
@@ -31,16 +30,7 @@ proptest! {
     #![proptest_config(heavy_cases(2))]
 
     #[test]
-    fn test_bind_hosted_endpoint_property_the_peer_link_answers_health(
-        request_count in 1_usize..5,
-    ) {
-        let answered = check_health_on_shared_link(request_count);
-
-        prop_assert_eq!(answered, Ok(()));
-    }
-
-    #[test]
-    fn test_bind_hosted_endpoint_property_a_disabled_relay_publishes_no_relay(
+    fn test_hosted_endpoint_open_property_names_places_on_this_computer_only(
         _round in 0_u8..2,
     ) {
         let hosting = shared_hosting().map_err(fail)?;
@@ -48,18 +38,19 @@ proptest! {
         let peer_address =
             read_hosted_peer_address(&hosting.device).map_err(fail)?;
 
-        prop_assert_eq!(&peer_address.relay_url, &None);
         prop_assert!(!peer_address.direct_addresses.is_empty());
         for direct_address in &peer_address.direct_addresses {
+            prop_assert!(direct_address.ip().is_loopback());
             prop_assert_ne!(direct_address.port(), 0);
         }
     }
 
     #[test]
-    fn test_bind_hosted_endpoint_property_restarts_keep_the_peer_key(
+    fn test_hosted_endpoint_open_property_restarts_keep_the_peer_key(
         restart_count in 1_usize..3,
     ) {
-        let HostingDevice { mut device, .. } = start_hosting_device().map_err(fail)?;
+        let hosting = start_hosting_device().map_err(fail)?;
+        let HostingDevice { mut device, .. } = hosting;
         let first = read_hosted_peer_address(&device).map_err(fail)?;
 
         for _ in 0..restart_count {
@@ -91,7 +82,8 @@ proptest! {
     fn test_find_or_create_server_secret_property_restarts_keep_the_secret(
         restart_count in 1_usize..3,
     ) {
-        let HostingDevice { mut device, .. } = start_hosting_device().map_err(fail)?;
+        let hosting = start_hosting_device().map_err(fail)?;
+        let HostingDevice { mut device, .. } = hosting;
         let first_secret = fs::read(find_peer_secret(&device)).map_err(fail)?;
 
         for _ in 0..restart_count {

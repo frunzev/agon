@@ -1,6 +1,7 @@
 use orchestration_api::accounts::{
     JoinAccepted, PairingCommitment, PairingNonce, PairingSessionCreated,
 };
+use orchestration_core::device_grant::GrantedDevice;
 use proptest::prelude::*;
 use uuid::Uuid;
 
@@ -114,6 +115,22 @@ proptest! {
     #[test]
     fn test_pairing_nonce_serde_property_needs_the_nonce(nonce in bytes()) {
         check_required_fields(&PairingNonce { nonce }, &[])?;
+    }
+
+    #[test]
+    fn test_granted_device_from_property_names_every_joining_fact(
+        joining in joining_device(),
+    ) {
+        let expected = GrantedDevice {
+            name: &joining.name,
+            role: joining.role,
+            kind: joining.kind,
+            key_kind: joining.key_kind,
+            signing_public_key: &joining.signing_public_key,
+            sealing_public_key: &joining.sealing_public_key,
+        };
+
+        prop_assert_eq!(GrantedDevice::from(&joining), expected);
     }
 
     #[test]

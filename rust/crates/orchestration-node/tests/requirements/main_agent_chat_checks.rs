@@ -24,7 +24,7 @@ fn count_readers(
     Ok(readers.count())
 }
 
-fn check_every_agent_read(
+pub fn check_every_agent_read(
     world: &mut MainAgentWorld,
     titles: &[String],
     text: &str,

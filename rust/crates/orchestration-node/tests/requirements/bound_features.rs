@@ -6,6 +6,7 @@ use crate::machine_communication_steps::MACHINE_COMMUNICATION_FEATURE;
 use crate::machine_roles_steps::MACHINE_ROLES_FEATURE;
 use crate::main_agent_steps::MAIN_AGENT_FEATURE;
 use crate::notifications_steps::NOTIFICATIONS_FEATURE;
+use crate::pairing_link_steps::PAIRING_FEATURE;
 use crate::project_files_steps::PROJECT_FILES_FEATURE;
 use crate::runners_steps::RUNNERS_FEATURE;
 use crate::secure_by_default_steps::SECURE_BY_DEFAULT_FEATURE;
@@ -18,6 +19,10 @@ use crate::workflows_steps::WORKFLOWS_FEATURE;
 pub const SERVER_TAG: &str = "@server";
 pub const RUNNER_TAG: &str = "@runner";
 pub const CLI_TAG: &str = "@cli";
+const LINK_TAG: &str = "@link";
+const DOORKEEPER_TAG: &str = "@doorkeeper";
+const GUARD_TAG: &str = "@guard";
+const DESKTOP_FEATURE: &str = "agon-on-the-desktop.feature";
 
 pub const BOUND_FEATURE_TAGS: &[(&str, &str)] = &[
     (RUNNERS_FEATURE, SERVER_TAG),
@@ -26,6 +31,8 @@ pub const BOUND_FEATURE_TAGS: &[(&str, &str)] = &[
     (MACHINE_ROLES_FEATURE, CLI_TAG),
     (MACHINE_COMMUNICATION_FEATURE, SERVER_TAG),
     (MACHINE_COMMUNICATION_FEATURE, RUNNER_TAG),
+    (MACHINE_COMMUNICATION_FEATURE, LINK_TAG),
+    (MACHINE_COMMUNICATION_FEATURE, DOORKEEPER_TAG),
     (SECURE_BY_DEFAULT_FEATURE, SERVER_TAG),
     (SECURE_BY_DEFAULT_FEATURE, RUNNER_TAG),
     (WORKFLOWS_FEATURE, SERVER_TAG),
@@ -33,7 +40,6 @@ pub const BOUND_FEATURE_TAGS: &[(&str, &str)] = &[
     (AGENT_CHOICE_FEATURE, SERVER_TAG),
     (AGENT_CHOICE_FEATURE, RUNNER_TAG),
     (TASKS_FEATURE, SERVER_TAG),
-    (TASKS_FEATURE, RUNNER_TAG),
     (PROJECT_FILES_FEATURE, SERVER_TAG),
     (PROJECT_FILES_FEATURE, RUNNER_TAG),
     (TERMINAL_FEATURE, SERVER_TAG),
@@ -41,10 +47,12 @@ pub const BOUND_FEATURE_TAGS: &[(&str, &str)] = &[
     (BACKUPS_FEATURE, SERVER_TAG),
     (APPROVALS_FEATURE, SERVER_TAG),
     (APPROVALS_FEATURE, RUNNER_TAG),
+    (TASK_WINDOW_FEATURE, SERVER_TAG),
     (TASK_WINDOW_FEATURE, RUNNER_TAG),
     (NOTIFICATIONS_FEATURE, SERVER_TAG),
     (JOBS_FEATURE, SERVER_TAG),
-    (JOBS_FEATURE, RUNNER_TAG),
     (SKILLS_FEATURE, SERVER_TAG),
     (SKILLS_FEATURE, RUNNER_TAG),
+    (DESKTOP_FEATURE, GUARD_TAG),
+    (PAIRING_FEATURE, SERVER_TAG),
 ];

@@ -29,6 +29,11 @@ const List<String> _nothingReplyCommandNames = <String>[
 
 const List<ModelledCommandRow> _runnerCommandRows = <ModelledCommandRow>[
   ModelledCommandRow(
+    typeName: 'runner_link_command',
+    commandName: 'runner_link',
+    build: _buildRunnerLink,
+  ),
+  ModelledCommandRow(
     typeName: 'list_runners_command',
     commandName: 'list_runners',
     build: _buildListRunners,
@@ -126,6 +131,17 @@ ModelledCommand _buildChooseAgentOffers(Random random) {
     givenFields: <Object?>[offers],
     keptFields: <Object?>[command.offers],
     expectedArguments: <String, Object?>{'offers': offerNames},
+  );
+}
+
+ModelledCommand _buildRunnerLink(Random random) {
+  final DeviceId deviceId = DeviceId(randomHostileText(random));
+  return modelSingleFieldCommand<RunnerLinkCommand, DeviceId>(
+    wireField: 'device_id',
+    wireText: deviceId.value,
+    givenField: deviceId,
+    construct: (DeviceId deviceId) => RunnerLinkCommand(deviceId: deviceId),
+    readField: (RunnerLinkCommand command) => command.deviceId,
   );
 }
 

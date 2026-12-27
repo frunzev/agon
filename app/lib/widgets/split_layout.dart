@@ -5,8 +5,7 @@ import 'package:agent_orchestration/theme/layout_size.dart';
 
 enum SplitProportion {
   narrowStart(2, 3),
-  wideStart(3, 2),
-  widestStart(7, 3);
+  wideStart(3, 2);
 
   SplitProportion(this.startFlex, this.endFlex);
 

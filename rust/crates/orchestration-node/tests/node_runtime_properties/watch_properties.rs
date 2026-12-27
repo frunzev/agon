@@ -14,8 +14,8 @@ use crate::node_runtime_properties::refusal_desk::{
 };
 use crate::node_runtime_properties::watch_desk::{
     NO_ACTIVE_RUNNER, UNREACHABLE_LINK, WatchDesk, change_claimed_step,
-    open_unclaimed_desk, open_watch_desk, read_watch_problem,
-    watch_claimed_run, watch_run,
+    claim_own_run, open_own_run_desk, open_unclaimed_desk, open_watch_desk,
+    read_watch_problem, watch_claimed_run, watch_run,
 };
 use crate::support::test_device::fail;
 
@@ -30,6 +30,13 @@ fn finished_status_strategy() -> impl Strategy<Value = StepStatus> {
         StepStatus::Done,
         StepStatus::Failed,
         StepStatus::Skipped,
+    ])
+}
+
+fn active_status_strategy() -> impl Strategy<Value = StepStatus> {
+    prop::sample::select(vec![
+        StepStatus::Running,
+        StepStatus::WaitingForApproval,
     ])
 }
 
@@ -196,5 +203,31 @@ proptest! {
             prop_assert_eq!(problem, NO_ACTIVE_RUNNER);
         }
         prop_assert!(desk.fake_runner.received().is_empty());
+    }
+
+    #[test]
+    fn test_handle_live_command_property_an_own_run_needs_no_link(
+        early_watch_count in 0..=MOST_WATCHES,
+        watch_count in 1..=MOST_WATCHES,
+        status in active_status_strategy(),
+    ) {
+        let desk = open_own_run_desk().map_err(fail)?;
+        let device = &desk.prepared.device;
+        for _ in 0..early_watch_count {
+            let view = watch_run(device, &desk.run_id).map_err(fail)?;
+            prop_assert_eq!(read_watch_problem(&view), NO_ACTIVE_RUNNER);
+        }
+        claim_own_run(&desk, status).map_err(fail)?;
+
+        for _ in 0..watch_count {
+            let view = watch_run(device, &desk.run_id).map_err(fail)?;
+            let expected = json!({
+                "link": UNREACHABLE_LINK,
+                "link_lost_at": null,
+                "problem": null,
+                "events": [],
+            });
+            prop_assert_eq!(view, expected);
+        }
     }
 }

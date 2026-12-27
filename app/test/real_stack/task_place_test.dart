@@ -12,7 +12,7 @@ import 'support/task_steps.dart';
 
 const String _dockerTitle = 'Build the docs in a container';
 const String _ranInDockerFileName = 'ran-in-docker';
-const Duration _waitingPeriod = Duration(seconds: 12);
+const Duration _waitingPeriod = Duration(seconds: 3);
 const List<String> _bothOffers = <String>['local_process', 'container'];
 
 Future<void> _offerDockerToo(WidgetTester tester, RunnerDevice runner) {

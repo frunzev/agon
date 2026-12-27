@@ -15,11 +15,7 @@ const MAXIMUM_LINK_CHANGES: usize = 8;
 const UNREACHABLE_WIRE_NAME: &str = "unreachable";
 
 fn connected_link() -> impl Strategy<Value = RunnerLink> {
-    prop_oneof![
-        Just(RunnerLink::Direct),
-        Just(RunnerLink::Relay),
-        Just(RunnerLink::LocalNetwork),
-    ]
+    prop_oneof![Just(RunnerLink::Direct), Just(RunnerLink::LocalNetwork),]
 }
 
 fn runner_link() -> impl Strategy<Value = RunnerLink> {

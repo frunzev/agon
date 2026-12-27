@@ -4,6 +4,7 @@ import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/presentation/approval_policy_text.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/design_folder.dart';
 import '../support/random_inputs.dart';
 import 'support/plain_shown_text.dart';
 
@@ -49,7 +50,7 @@ void main() {
 
       expect(settingsText, contains(title));
     }
-  });
+  }, skip: readDesignFolderSkipReason());
 
   test('test_describe_approval_policy_detail_property_is_plain_sentences_'
       'apart_from_the_title', () {
@@ -76,7 +77,7 @@ void main() {
 
       expect(settingsText, contains('$title $detail'));
     }
-  });
+  }, skip: readDesignFolderSkipReason());
 
   test('test_describe_approval_policy_menu_detail_property_follows_its_'
       'title_in_the_design', () {
@@ -89,7 +90,7 @@ void main() {
       expectPlainLabel(detail);
       expect(menuText, contains('$title $detail'));
     }
-  });
+  }, skip: readDesignFolderSkipReason());
 
   test('test_describe_approval_policy_detail_property_speaks_of_commands_'
       'and_pushes', () {
@@ -115,7 +116,7 @@ void main() {
       expect(position, greaterThan(previousPosition), reason: title);
       previousPosition = position;
     }
-  });
+  }, skip: readDesignFolderSkipReason());
 
   test('test_approval_policy_choice_order_property_cannot_be_changed', () {
     final Random random = seededRandom(91403);

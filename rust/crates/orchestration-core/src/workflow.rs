@@ -1,6 +1,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::agent_choice::AgentEffort;
+use crate::agent_subscription::ExtraSubscriptionNumber;
 use crate::approval::ApprovalPolicy;
 use crate::device::RunnerTarget;
 use crate::identifiers::{DeviceId, SkillId, WorkflowAgentId, WorkflowId};
@@ -38,6 +39,8 @@ pub struct WorkflowAgent {
     #[serde(default)]
     pub step_kind: StepKind,
     pub kind: Option<AgentKind>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub subscription: Option<ExtraSubscriptionNumber>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub model: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]

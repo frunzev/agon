@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import 'package:agent_orchestration/data/models/agent_kind.dart';
+import 'package:agent_orchestration/data/models/agent_subscription.dart';
 import 'package:agent_orchestration/data/models/wire_named.dart';
 
 enum AgentEffort implements WireNamed {
@@ -20,28 +21,48 @@ enum AgentEffort implements WireNamed {
 
 @immutable
 final class AgentChoice {
-  const AgentChoice({required this.agent, this.model, this.effort});
+  const AgentChoice({
+    required this.agent,
+    this.subscriptionNumber = firstSubscriptionNumber,
+    this.model,
+    this.effort,
+  });
 
   final AgentKind agent;
+  final int subscriptionNumber;
   final String? model;
   final AgentEffort? effort;
 
+  AgentSubscription get subscription {
+    return AgentSubscription(agent, subscriptionNumber);
+  }
+
   AgentChoice withModel(String? nextModel) {
-    return AgentChoice(agent: agent, model: nextModel, effort: effort);
+    return AgentChoice(
+      agent: agent,
+      subscriptionNumber: subscriptionNumber,
+      model: nextModel,
+      effort: effort,
+    );
   }
 
   AgentChoice withEffort(AgentEffort? nextEffort) {
-    return AgentChoice(agent: agent, model: model, effort: nextEffort);
+    return AgentChoice(
+      agent: agent,
+      subscriptionNumber: subscriptionNumber,
+      model: model,
+      effort: nextEffort,
+    );
   }
 
   @override
   bool operator ==(Object other) {
     return other is AgentChoice &&
-        other.agent == agent &&
+        other.subscription == subscription &&
         other.model == model &&
         other.effort == effort;
   }
 
   @override
-  int get hashCode => Object.hash(agent, model, effort);
+  int get hashCode => Object.hash(subscription, model, effort);
 }

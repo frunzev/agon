@@ -16,6 +16,7 @@ use crate::runner_process::{RunnerFolders, RunnerProcess};
 
 pub const CLIENT_DEVICE_NAME: &str = "air-laptop";
 pub const WORKSPACE_NAME: &str = "acme";
+const THIS_COMPUTER_PLACE: &str = "local_process";
 const PROJECT_NAME: &str = "acme-app";
 
 #[derive(Debug)]
@@ -25,6 +26,7 @@ pub struct Fleet {
     pub project_id: String,
     pub records: TempDir,
     pub runners: BTreeMap<String, FleetRunner>,
+    pub agent_place: &'static str,
     client: NodeRuntime,
     client_data: TempDir,
     origin_root: TempDir,
@@ -50,7 +52,7 @@ impl Fleet {
             "data_directory": client_data.path(),
             "machine_identity": { "named": client_data.path() },
             "identity_store": "file",
-            "peer_relay": "disabled",
+            "link_network": "this_computer",
             "runner": "off",
         });
         let client = NodeConfiguration::from_json(&configuration.to_string())
@@ -92,6 +94,7 @@ impl Fleet {
             project_id,
             records: TempDir::new().map_err(describe)?,
             runners: BTreeMap::new(),
+            agent_place: THIS_COMPUTER_PLACE,
             client,
             client_data,
             origin_root,

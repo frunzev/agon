@@ -3,8 +3,10 @@ import 'dart:math';
 import 'package:agent_orchestration/data/models/agent_catalog.dart';
 import 'package:agent_orchestration/data/models/agent_choice.dart';
 import 'package:agent_orchestration/data/models/agent_kind.dart';
+import 'package:agent_orchestration/data/models/agent_subscription.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/rules/agent_standing.dart';
+import 'package:agent_orchestration/data/rules/known_subscriptions.dart';
 import 'package:agent_orchestration/data/rules/offered_choice.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -24,6 +26,7 @@ void main() {
       );
       final AgentChoice wanted = AgentChoice(
         agent: pickOne(random, AgentKind.values),
+        subscriptionNumber: randomSubscription(random).number,
         model: random.nextBool()
             ? pickOne(random, models.toList())
             : randomAgentChoice(random).model,
@@ -36,6 +39,7 @@ void main() {
         (EffortLevel level) => level.effort,
       );
       expect(fitted.agent, offer.agent);
+      expect(fitted.subscriptionNumber, wanted.subscriptionNumber);
       expect(models, contains(fitted.model));
       expect(
         fitted.effort,
@@ -55,11 +59,17 @@ void main() {
 
       for (int i = 0; i < propertyIterations; i += 1) {
         final List<Runner> runners = randomReportingRunners(random);
-        final Iterable<AgentKind> usableAgents = AgentKind.values.where(
-          (AgentKind agent) =>
-              findAgentStanding(agent: agent, runners: runners) !=
-              AgentStanding.notAdded,
-        );
+        final List<AgentSubscription> usableAgents = <AgentSubscription>[
+          for (final AgentKind agent in AgentKind.values)
+            for (final AgentSubscription subscription
+                in listKnownSubscriptions(agent, runners))
+              if (findAgentStanding(
+                    subscription: subscription,
+                    runners: runners,
+                  ) !=
+                  AgentStanding.notAdded)
+                subscription,
+        ];
 
         final AgentChoice? choice = findDefaultChoice(
           catalog: galleryAgentCatalog,
@@ -68,7 +78,7 @@ void main() {
 
         expect(choice == null, usableAgents.isEmpty);
         if (choice != null) {
-          expect(usableAgents, contains(choice.agent));
+          expect(usableAgents, contains(choice.subscription));
           final AgentOffer offer = galleryAgentCatalog.findOffer(
             choice.agent,
           )!;

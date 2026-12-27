@@ -4,8 +4,21 @@ if [ -z "$AGENT_RECORDS" ]; then
   exit 5
 fi
 
+case "$*" in
+  *" --entrypoint "*)
+    echo 127.0.0.1:1
+    exec sleep 600
+    ;;
+esac
+
 case "$1" in
-  info | image) exit 0 ;;
+  info | network | ps) exit 0 ;;
+  image)
+    case "$3" in
+      *:never) exit 1 ;;
+    esac
+    exit 0
+    ;;
   run) shift ;;
   *) exit 7 ;;
 esac
@@ -22,7 +35,7 @@ while [ $# -gt 0 ]; do
       esac
       shift 2
       ;;
-    --label | --workdir | --env) shift 2 ;;
+    --dns | --env | --label | --network | --workdir) shift 2 ;;
     --rm | --interactive) shift ;;
     *) break ;;
   esac

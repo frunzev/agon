@@ -1,3 +1,4 @@
+use std::collections::BTreeSet;
 use std::time::Duration;
 
 use axum::Json;
@@ -5,12 +6,14 @@ use axum::extract::State;
 use axum::http::{StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use orchestration_api::server_group::{
-    JoinServerGroupRequest, ReplicaQuery, ServerGroupView,
+    JoinServerGroupRequest, ReplicaQuery, ServerGroupView, StoredFile,
 };
-use orchestration_core::identifiers::DeviceId;
+use orchestration_core::identifiers::{AttachedFileId, DeviceId, WorkspaceId};
 use orchestration_core::server_group::ServerGroup;
 use tokio::time::timeout;
+use uuid::Uuid;
 
+use crate::attached_files::open_storage;
 use crate::authentication::SignedRequest;
 use crate::backup_requests::{request_backup, withdraw_backup};
 use crate::change::Change;
@@ -26,6 +29,7 @@ const JSON_CONTENT_TYPE: &str = "application/json";
 
 type BackupChange = fn(
     &mut StoredState,
+    &DeviceId,
     &DeviceId,
 ) -> Result<Change<ServerGroup>, ServerError>;
 
@@ -67,8 +71,9 @@ fn change_backup(
 ) -> Result<Json<ServerGroupView>, ServerError> {
     request.caller.require_client()?;
     let device_id = DeviceId(device_text);
-    server.apply(&request.caller.device_id, |state, _now| {
-        change(state, &device_id)
+    let caller_id = &request.caller.device_id;
+    server.apply(caller_id, |state, _now| {
+        change(state, caller_id, &device_id)
     })?;
     Ok(Json(server.describe_group()?))
 }
@@ -94,17 +99,8 @@ pub async fn fetch_replica(
     QueryValue(query): QueryValue<ReplicaQuery>,
     request: SignedRequest,
 ) -> Result<Response, ServerError> {
-    let caller = &request.caller.device_id;
-    let is_member = server.read(|state| {
-        let member = state.server_group.find_member_of_device(caller);
-        Ok(member.is_some())
-    });
-    if !is_member? {
-        return Err(ServerError::Forbidden(
-            "only a device keeping the app server can copy it",
-        ));
-    }
-    server.record_copy_request(caller, query.after)?;
+    require_server_member(&server, &request)?;
+    server.record_copy_request(&request.caller.device_id, query.after)?;
 
     let mut revisions = server.subscribe_to_revisions();
     let newer_revision = revisions.wait_for(|latest| *latest > query.after);
@@ -119,4 +115,37 @@ pub async fn fetch_replica(
         .read(|state| serde_json::to_vec(state).map_err(storage_error))?;
     let content_type = [(header::CONTENT_TYPE, JSON_CONTENT_TYPE)];
     Ok((content_type, replica_bytes).into_response())
+}
+
+pub async fn list_stored_files(
+    State(server): State<SharedServer>,
+    request: SignedRequest,
+) -> Result<Json<BTreeSet<StoredFile>>, ServerError> {
+    require_server_member(&server, &request)?;
+    Ok(Json(open_storage(&server).list()?))
+}
+
+pub async fn show_stored_file(
+    State(server): State<SharedServer>,
+    PathValue((workspace_uuid, file_uuid)): PathValue<(Uuid, Uuid)>,
+    request: SignedRequest,
+) -> Result<Vec<u8>, ServerError> {
+    require_server_member(&server, &request)?;
+    open_storage(&server)
+        .read(WorkspaceId(workspace_uuid), AttachedFileId(file_uuid))
+}
+
+fn require_server_member(
+    server: &SharedServer,
+    request: &SignedRequest,
+) -> Result<(), ServerError> {
+    let caller = &request.caller.device_id;
+    server.read(|state| {
+        if state.server_group.find_member_of_device(caller).is_none() {
+            return Err(ServerError::Forbidden(
+                "only a device keeping the app server can copy it",
+            ));
+        }
+        Ok(())
+    })
 }

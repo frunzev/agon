@@ -9,7 +9,7 @@ use crate::pairing::word_list::FINGERPRINT_WORD_LIST;
 
 pub const FINGERPRINT_WORD_COUNT: usize = 4;
 const WORDS_DOMAIN: &str = "agents-orchestration/pairing-words/1";
-const APPROVAL_DOMAIN: &str = "agents-orchestration/pairing-approval/1";
+const APPROVAL_DOMAIN: &str = "agents-orchestration/pairing-approval/2";
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PairingPublicKeys {
@@ -40,7 +40,7 @@ pub struct PairingTranscript {
 impl PairingTranscript {
     #[must_use]
     pub fn fingerprint_words(&self) -> [&'static str; FINGERPRINT_WORD_COUNT] {
-        let digest = Sha256::digest(self.encode(WORDS_DOMAIN));
+        let digest = Sha256::digest(self.encode(WORDS_DOMAIN, &[]));
 
         std::array::from_fn(|position| {
             FINGERPRINT_WORD_LIST[usize::from(digest[position])]
@@ -50,27 +50,30 @@ impl PairingTranscript {
     pub fn sign_approval(
         &self,
         approver_identity: &DeviceIdentity,
+        introduction: &[u8],
     ) -> Result<Vec<u8>, SecurityError> {
         let signer = PairingPublicKeys::of_identity(approver_identity);
         if signer != self.approver {
             return Err(SecurityError::SignerMismatch);
         }
 
-        Ok(approver_identity.sign(&self.encode(APPROVAL_DOMAIN)))
+        let message = self.encode(APPROVAL_DOMAIN, introduction);
+        Ok(approver_identity.sign(&message))
     }
 
     pub fn verify_approval(
         &self,
+        introduction: &[u8],
         approval_signature: &[u8],
     ) -> Result<(), SecurityError> {
         verify_signature(
             &self.approver.signing_public_key,
-            &self.encode(APPROVAL_DOMAIN),
+            &self.encode(APPROVAL_DOMAIN, introduction),
             approval_signature,
         )
     }
 
-    fn encode(&self, domain: &str) -> Vec<u8> {
+    fn encode(&self, domain: &str, introduction: &[u8]) -> Vec<u8> {
         let canonical_code = String::from(self.code.clone());
         encode_canonical_message(
             domain,
@@ -82,6 +85,7 @@ impl PairingTranscript {
                 &self.approver.sealing_public_key,
                 &self.joiner_nonce,
                 &self.approver_nonce,
+                introduction,
             ],
         )
     }

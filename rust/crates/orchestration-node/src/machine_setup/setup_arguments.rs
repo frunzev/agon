@@ -35,7 +35,10 @@ pub struct SetupArguments {
 
 #[derive(Clone, Debug, PartialEq, Eq, Error)]
 pub enum SetupArgumentProblem {
-    #[error("the role {0} is unknown: choose Client, Runner or Both")]
+    #[error(
+        "the role {0} is unknown: choose Client, Runner or \
+         \"Client and runner\""
+    )]
     UnknownRole(String),
     #[error("{0} is not a setup option")]
     UnknownOption(String),
@@ -52,7 +55,7 @@ pub fn describe_setup_role(role: DeviceRole) -> &'static str {
     match role {
         DeviceRole::Client => "Client",
         DeviceRole::Runner => "Runner",
-        DeviceRole::ClientAndRunner => "Both",
+        DeviceRole::ClientAndRunner => "Client and runner",
     }
 }
 

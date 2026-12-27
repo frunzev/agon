@@ -1,7 +1,12 @@
 import 'dart:math';
 
+import 'package:agent_orchestration/data/models/workflow.dart';
+import 'package:agent_orchestration/presentation/run_text.dart';
+import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/gallery/gallery_workflows.dart';
+import '../support/message_box_menus.dart';
 import '../support/random_inputs.dart';
 import 'bound_features.dart';
 import 'gherkin/feature_model.dart';
@@ -9,7 +14,13 @@ import 'gherkin/literal_variation.dart';
 import 'gherkin/requirement_files.dart';
 import 'gherkin/scenario_running.dart';
 import 'gherkin/tag_selection.dart';
+import 'live_task_world.dart';
+import 'page_ui_steps.dart';
 import 'random_runner_literals.dart';
+import 'tasks_page_ui_steps.dart';
+import 'workflow_page_ui_steps.dart';
+import 'workflow_round_ui_steps.dart';
+import 'workflow_start_ui_steps.dart';
 import 'workflows_ui_steps.dart';
 import 'workflows_ui_world.dart';
 
@@ -24,13 +35,22 @@ const String _newSiteScenario =
 const String _signedVersionScenario =
     'The change says which version runs until it is signed';
 const int _largestHourCount = 99;
+const int _mostChoices = 4;
+const int _largestRoundLimit = 5;
+const List<String> _efforts = <String>['Low', 'Medium', 'High', 'Max'];
 
 typedef LiteralReplacements = Map<String, String> Function(Random random);
 
 Future<void> _runWorkflowsUiScenario(WidgetTester tester, Scenario scenario) {
   return runScenario<WorkflowsUiWorld>(
     scenario: scenario,
-    steps: listWorkflowsUiSteps(),
+    steps: <WorkflowsUiStep>[
+      ...listWorkflowsUiSteps(),
+      ...workflowPageSteps,
+      ...workflowRoundSteps,
+      ...workflowStartSteps,
+      ...listPageSteps<WorkflowsUiWorld>(),
+    ],
     world: WorkflowsUiWorld(tester: tester),
   );
 }
@@ -97,6 +117,15 @@ Map<String, String> _replaceWorkflowName(Random random) {
   return <String, String>{'Release': randomTaskTitle(random)};
 }
 
+List<Workflow> _listSignedWorkflows() {
+  return <Workflow>[
+    for (final Workflow workflow in galleryWorkflows)
+      if (workflow.signature != null &&
+          workflow.id != galleryWorkflowChanges.single.workflowId)
+        workflow,
+  ];
+}
+
 void main() {
   final Feature feature = loadRequirementFeature(workflowsFeatureFile);
   for (final Scenario scenario in selectTaggedScenarios(feature, uiTag)) {
@@ -158,5 +187,114 @@ void main() {
       random: seededRandom(150107),
       replaceLiterals: _replaceRequestedSite,
     );
+  });
+
+  testWidgets('test_start_now_property_only_the_opened_workflow_runs', (
+    WidgetTester tester,
+  ) async {
+    final Random random = seededRandom(1827301);
+    final List<Workflow> startable = _listSignedWorkflows();
+    for (int i = 0; i < widgetPropertyIterations; i += 1) {
+      final WorkflowsUiWorld world = WorkflowsUiWorld(tester: tester);
+      final Workflow opened = pickOne(random, startable);
+      final Map<Workflow, List<String>> earlierProjects =
+          <Workflow, List<String>>{
+            for (final Workflow workflow in startable)
+              workflow: listProjectsRunning(world, workflow.name),
+          };
+      await world.app.openApp(WorkflowDetailRoute(opened.id));
+
+      await pressOn(tester, findPressable('Start now'));
+      final String project = pickOne(random, listMenuOptions(tester));
+      await chooseMenuOption(tester, project);
+
+      for (final Workflow workflow in startable) {
+        expect(
+          listProjectsRunning(world, workflow.name),
+          unorderedEquals(<String>[
+            ...earlierProjects[workflow]!,
+            if (workflow == opened) project,
+          ]),
+          reason: workflow.name,
+        );
+      }
+    }
+  });
+
+  testWidgets('test_change_step_property_the_signed_version_stays', (
+    WidgetTester tester,
+  ) async {
+    final Random random = seededRandom(1827302);
+    for (int i = 0; i < widgetPropertyIterations; i += 1) {
+      final WorkflowsUiWorld world = WorkflowsUiWorld(tester: tester);
+      final Workflow opened = pickOne(random, _listSignedWorkflows());
+      final String? signedDocument = readSignedDocument(world, opened.name);
+      await world.app.openApp(WorkflowDetailRoute(opened.id));
+
+      await pickSetting(
+        tester,
+        setting: 'Effort',
+        choice: pickOne(random, _efforts),
+      );
+
+      expect(findPressable('Review the change'), findsOneWidget);
+      expect(findPressable('Start now'), findsNothing);
+      expect(readSignedDocument(world, opened.name), signedDocument);
+    }
+  });
+
+  testWidgets('test_answer_property_the_step_gets_exactly_the_pressed_one', (
+    WidgetTester tester,
+  ) async {
+    final Random random = seededRandom(1844201);
+    for (int i = 0; i < widgetPropertyIterations; i += 1) {
+      final WorkflowsUiWorld world = WorkflowsUiWorld(tester: tester);
+      final String title = randomTaskTitle(random);
+      final List<String> choices = randomDistinctTexts(
+        random,
+        count: 2 + random.nextInt(_mostChoices - 1),
+        generateText: randomRunnerName,
+      );
+      final String answer = pickOne(random, choices);
+      askUserInStep(
+        world,
+        stepName: randomRunnerName(random),
+        title: title,
+        choices: choices,
+      );
+      await world.app.openApp(TaskRunRoute(identifyLiveRun(title)));
+
+      await pressOn(tester, findPressable(capitalizeFirstLetter(answer)));
+
+      expect(world.live.questions.givenAnswers, <GivenAnswer>[
+        (runId: identifyLiveRun(title), answer: answer),
+      ]);
+    }
+  });
+
+  testWidgets('test_round_limit_property_the_page_keeps_every_round', (
+    WidgetTester tester,
+  ) async {
+    final Random random = seededRandom(1844202);
+    for (int i = 0; i < widgetPropertyIterations; i += 1) {
+      final WorkflowsUiWorld world = WorkflowsUiWorld(tester: tester);
+      final String title = randomTaskTitle(random);
+      final int roundLimit = 1 + random.nextInt(_largestRoundLimit);
+      reachRoundLimit(
+        world,
+        title: title,
+        source: 'review',
+        target: 'write',
+        roundLimit: roundLimit,
+      );
+
+      await world.app.openApp(TaskRunRoute(identifyLiveRun(title)));
+
+      expect(find.textContaining('Round '), findsNWidgets(roundLimit));
+      expect(
+        find.textContaining('its limit of $roundLimit rounds'),
+        findsOneWidget,
+      );
+    }
   });
 }

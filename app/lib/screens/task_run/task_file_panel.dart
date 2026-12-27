@@ -68,10 +68,12 @@ class _TaskFilePanelState extends State<TaskFilePanel> {
         widget.shownPath,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: context.textStyles.small.merge(AppTextStyles.monospace),
+        style: context.textStyles.small
+            .merge(AppTextStyles.monospace)
+            .copyWith(fontWeight: AppFontWeights.bold),
       ),
       actions: <Widget>[
-        AppIconButton.quiet(
+        AppIconButton.panelHead(
           label: closeFileLabel,
           icon: AppIconKind.close,
           onPressed: widget.onClosed,

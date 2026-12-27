@@ -1,3 +1,4 @@
+import 'package:agent_orchestration/data/models/old_copy.dart';
 import 'package:agent_orchestration/startup/node_app_start.dart';
 
 sealed class StartupStage {
@@ -9,9 +10,10 @@ final class StartupWaiting extends StartupStage {
 }
 
 final class StartupFailed extends StartupStage {
-  const StartupFailed(this.problem);
+  const StartupFailed(this.problem, {required this.oldCopy});
 
   final Object problem;
+  final OldCopy? oldCopy;
 }
 
 final class StartupFinished extends StartupStage {

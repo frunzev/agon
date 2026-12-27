@@ -64,3 +64,30 @@ Feature: Jobs
       Given the job "Nightly check" repeats every day at 02:00
       When the user tells Agon "run it every Monday at 09:00"
       Then the next run of "Nightly check" is 09:00 on the next Monday
+
+  Rule: A user sees how the last run of a job went
+
+    @ui
+    Scenario: The list says that the last run passed
+      Given the last run of the job "Nightly tests" passed
+      When the user opens the jobs screen
+      Then "Nightly tests" shows "Passed"
+
+    @ui
+    Scenario: The list says that the last run failed
+      Given the last run of the job "Nightly tests" failed
+      When the user opens the jobs screen
+      Then "Nightly tests" shows "Failed"
+
+    @ui
+    Scenario: The page of a job opens its last run
+      Given the job "Nightly tests" runs right now
+      When the user opens the page of the job
+      And the user presses "Open the last run"
+      Then the app shows the last run of the job
+
+    @ui
+    Scenario: A job that never ran offers no last run
+      Given the job "Nightly tests" has never run
+      When the user opens the page of the job
+      Then the page does not offer "Open the last run"

@@ -2,10 +2,12 @@ import 'dart:math';
 
 import 'package:agent_orchestration/data/models/agent_kind.dart';
 import 'package:agent_orchestration/data/models/agent_place.dart';
+import 'package:agent_orchestration/data/models/agent_subscription.dart';
 import 'package:agent_orchestration/presentation/agent_login_text.dart';
 import 'package:agent_orchestration/presentation/agent_place_text.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/design_folder.dart';
 import '../support/random_inputs.dart';
 import 'support/plain_shown_text.dart';
 
@@ -58,7 +60,7 @@ void main() {
     for (final AgentPlace place in AgentPlace.values) {
       expect(designText, contains(describeAgentPlaceTitle(place)));
     }
-  });
+  }, skip: readDesignFolderSkipReason());
 
   test('test_describe_agent_place_title_property_reads_inside_the_login_'
       'title', () {
@@ -66,7 +68,7 @@ void main() {
       final String placeTitle = describeAgentPlaceTitle(place);
 
       final String loginTitle = describeAgentLoginTitle(
-        agent: AgentKind.claudeCode,
+        subscription: const AgentSubscription(AgentKind.claudeCode),
         place: place,
       );
 
@@ -99,7 +101,7 @@ void main() {
 
       expect(designText, contains('$title $detail'));
     }
-  });
+  }, skip: readDesignFolderSkipReason());
 
   test('test_describe_agent_place_detail_property_names_docker_only_for_'
       'containers', () {
@@ -154,7 +156,7 @@ void main() {
 
     expect(runnerText, contains(bothOffers));
     expect(devicesText, contains(localOnly));
-  });
+  }, skip: readDesignFolderSkipReason());
 
   test('test_describe_missing_place_title_property_is_a_plain_label_unique_'
       'per_place', () {
@@ -176,7 +178,7 @@ void main() {
     final String title = describeMissingPlaceTitle(AgentPlace.container);
 
     expect(designText, contains(title));
-  });
+  }, skip: readDesignFolderSkipReason());
 
   test('test_describe_missing_place_detail_property_is_plain_sentences', () {
     final Random random = seededRandom(91306);
@@ -208,5 +210,5 @@ void main() {
     final String detail = describeMissingPlaceDetail(AgentPlace.container);
 
     expect(designText, contains('$title $detail'));
-  });
+  }, skip: readDesignFolderSkipReason());
 }

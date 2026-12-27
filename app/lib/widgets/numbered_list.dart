@@ -1,8 +1,8 @@
 import 'package:flutter/widgets.dart';
 
 import 'package:agent_orchestration/theme/app_spacing.dart';
-import 'package:agent_orchestration/theme/theme_context.dart';
 import 'package:agent_orchestration/widgets/gaps.dart';
+import 'package:agent_orchestration/widgets/marked_line.dart';
 
 class NumberedList extends StatelessWidget {
   const NumberedList({required this.entries, super.key});
@@ -15,13 +15,9 @@ class NumberedList extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: spaceVertically(<Widget>[
         for (int index = 0; index < entries.length; index += 1)
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Text('${index + 1}.', style: context.textStyles.bodyBold),
-              const SizedBox(width: AppSpacing.space2),
-              Expanded(child: Text(entries[index])),
-            ],
+          MarkedLine(
+            marker: Text('${index + 1}.'),
+            child: Text(entries[index]),
           ),
       ], AppSpacing.space2),
     );

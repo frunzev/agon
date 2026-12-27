@@ -7,6 +7,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../bridge/support/random_moments.dart';
+import '../../support/picture_samples.dart';
 import '../../support/random_inputs.dart';
 import '../../support/widget_harness.dart';
 import 'support/random_chat_conversations.dart';
@@ -50,6 +51,7 @@ Future<double> _pumpUserMessage(
         message: message,
         runnerName: runnerName,
         availableWidth: width,
+        readPicture: readSamplePicture,
       ),
     ),
   );
@@ -85,6 +87,7 @@ void main() {
         message: message,
         runnerName: runnerName,
         availableWidth: availableWidth,
+        readPicture: readSamplePicture,
       );
 
       expect(identical(view.message, message), isTrue);

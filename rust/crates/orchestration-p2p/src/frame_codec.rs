@@ -1,18 +1,28 @@
+use std::time::Duration;
+
 use thiserror::Error;
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
+use tokio::time::{Instant, timeout, timeout_at};
 
 pub const MAXIMUM_FRAME_SIZE: usize = 16 * 1024 * 1024;
+pub const MAXIMUM_REQUEST_SIZE: usize = 1024 * 1024;
 pub const FRAME_LENGTH_PREFIX_SIZE: usize = 4;
+const PIECE_LENGTH: usize = 64 * 1024;
+const SILENCE_LIMIT: Duration = Duration::from_secs(60);
+const SLOWEST_BYTES_PER_SECOND: usize = 16 * 1024;
 
 pub type FrameLengthPrefix = [u8; FRAME_LENGTH_PREFIX_SIZE];
 
 #[derive(Debug, Error)]
 pub enum FrameError {
-    #[error(
-        "frame payload of {payload_length} bytes exceeds the maximum of \
-         {MAXIMUM_FRAME_SIZE} bytes"
-    )]
+    #[error("a frame of {payload_length} bytes is too large to send")]
     FrameTooLarge { payload_length: usize },
+    #[error("the peer did not take the words in time")]
+    NotTakenInTime,
+    #[error("the peer did not finish its words in time")]
+    NotSentInTime,
+    #[error("an earlier frame on this link was broken off")]
+    BrokenOff,
     #[error("frame stream failed: {0}")]
     Stream(#[from] std::io::Error),
 }
@@ -47,29 +57,111 @@ where
     Writer: AsyncWrite + Unpin,
 {
     let length_prefix = encode_frame_length(payload.len())?;
-    writer.write_all(&length_prefix).await?;
-    writer.write_all(payload).await?;
+    let writing = async {
+        write_in_time(writer, &length_prefix).await?;
+        for piece in payload.chunks(PIECE_LENGTH) {
+            write_in_time(writer, piece).await?;
+        }
+        Ok(())
+    };
+    timeout(longest_frame_time(payload.len()), writing)
+        .await
+        .unwrap_or(Err(FrameError::NotTakenInTime))
+}
+
+async fn write_in_time<Writer>(
+    writer: &mut Writer,
+    piece: &[u8],
+) -> Result<(), FrameError>
+where
+    Writer: AsyncWrite + Unpin,
+{
+    timeout(SILENCE_LIMIT, writer.write_all(piece))
+        .await
+        .map_err(|_| FrameError::NotTakenInTime)??;
     Ok(())
 }
 
-pub async fn read_frame<Reader>(
-    reader: &mut Reader,
-) -> Result<Option<Vec<u8>>, FrameError>
+#[derive(Debug)]
+pub struct FrameReader<Reader> {
+    reader: Reader,
+    longest_payload: usize,
+    is_within_frame: bool,
+}
+
+impl<Reader> FrameReader<Reader>
 where
     Reader: AsyncRead + Unpin,
 {
-    let mut length_prefix: FrameLengthPrefix = [0; FRAME_LENGTH_PREFIX_SIZE];
-    let first_read_length = reader.read(&mut length_prefix).await?;
-    if first_read_length == 0 {
-        return Ok(None);
+    pub fn new(reader: Reader, longest_payload: usize) -> Self {
+        Self {
+            reader,
+            longest_payload,
+            is_within_frame: false,
+        }
     }
 
-    reader
-        .read_exact(&mut length_prefix[first_read_length..])
-        .await?;
-    let payload_length = decode_frame_length(length_prefix)?;
+    pub async fn read_frame(&mut self) -> Result<Option<Vec<u8>>, FrameError> {
+        if self.is_within_frame {
+            return Err(FrameError::BrokenOff);
+        }
+        let mut length_prefix = [0; FRAME_LENGTH_PREFIX_SIZE];
+        let first_read_length = self.reader.read(&mut length_prefix).await?;
+        if first_read_length == 0 {
+            return Ok(None);
+        }
 
+        self.is_within_frame = true;
+        let rest_of_prefix = &mut length_prefix[first_read_length..];
+        let started_at = Instant::now();
+        read_in_time(&mut self.reader, rest_of_prefix).await?;
+        let payload_length = decode_frame_length(length_prefix)?;
+        if payload_length > self.longest_payload {
+            return Err(FrameError::FrameTooLarge { payload_length });
+        }
+        let latest_end = started_at + longest_frame_time(payload_length);
+        let payload =
+            read_payload(&mut self.reader, payload_length, latest_end).await?;
+        self.is_within_frame = false;
+        Ok(Some(payload))
+    }
+}
+
+async fn read_payload<Reader>(
+    reader: &mut Reader,
+    payload_length: usize,
+    latest_end: Instant,
+) -> Result<Vec<u8>, FrameError>
+where
+    Reader: AsyncRead + Unpin,
+{
     let mut payload = vec![0; payload_length];
-    reader.read_exact(&mut payload).await?;
-    Ok(Some(payload))
+    let reading = async {
+        for piece in payload.chunks_mut(PIECE_LENGTH) {
+            read_in_time(reader, piece).await?;
+        }
+        Ok(())
+    };
+    timeout_at(latest_end, reading)
+        .await
+        .unwrap_or(Err(FrameError::NotSentInTime))?;
+    Ok(payload)
+}
+
+async fn read_in_time<Reader>(
+    reader: &mut Reader,
+    piece: &mut [u8],
+) -> Result<(), FrameError>
+where
+    Reader: AsyncRead + Unpin,
+{
+    timeout(SILENCE_LIMIT, reader.read_exact(piece))
+        .await
+        .map_err(|_| FrameError::NotSentInTime)??;
+    Ok(())
+}
+
+fn longest_frame_time(payload_length: usize) -> Duration {
+    let whole_seconds = payload_length / SLOWEST_BYTES_PER_SECOND;
+    SILENCE_LIMIT + Duration::from_secs(whole_seconds as u64)
 }

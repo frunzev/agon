@@ -27,7 +27,7 @@ const double _tallestWindowHeight = 1400;
 
 double _cssButtonBoxHeight(LayoutDensity density) {
   final double lineHeight = shownLineHeightFor(
-    style: lightTextStyles.bodyMedium,
+    style: lightTextStyles.body,
     layoutDensity: density,
   );
   final double blockPadding = density.isTouch

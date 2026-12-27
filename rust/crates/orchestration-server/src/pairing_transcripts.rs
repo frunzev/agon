@@ -1,3 +1,4 @@
+use orchestration_api::accounts::ApprovePairingRequest;
 use orchestration_core::identifiers::DeviceId;
 use orchestration_security::pairing::{PairingPublicKeys, PairingTranscript};
 
@@ -27,7 +28,7 @@ pub fn require_signed_transcript(
     state: &StoredState,
     record: &PairingRecord,
     join: &JoinRecord,
-    approval_signature: &[u8],
+    approval: &ApprovePairingRequest,
 ) -> Result<(), ServerError> {
     let (Some(joiner_nonce), Some(approver_nonce)) =
         (&join.joiner_nonce, &join.approver_nonce)
@@ -46,6 +47,6 @@ pub fn require_signed_transcript(
         approver_nonce: approver_nonce.clone(),
     };
     transcript
-        .verify_approval(approval_signature)
+        .verify_approval(&approval.introduction, &approval.approval_signature)
         .map_err(|_| ServerError::Conflict(MISMATCHED_APPROVAL.to_owned()))
 }

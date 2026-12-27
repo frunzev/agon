@@ -16,6 +16,11 @@ const NativeWindowShape mainWindowShape = NativeWindowShape(
   size: Size(1280, 800),
   smallestSize: Size(LayoutSize.mediumMinimumWidth, 480),
 );
+const NativeWindowShape agonPopupShape = NativeWindowShape(
+  title: productName,
+  size: Size(440, 640),
+  smallestSize: Size(380, 600),
+);
 const Size runWindowSize = Size(480, 720);
 const Size smallestRunWindowSize = Size(360, 420);
 
@@ -24,6 +29,9 @@ final class AppWindowList extends ChangeNotifier implements RunWindowOpener {
     : _nativeWindows = nativeWindows;
 
   final NativeWindows _nativeWindows;
+  late final AppNavigation _popupNavigation = AppNavigation(
+    initialRoute: const SectionRoute(AppSection.tasks),
+  );
   List<OpenAppWindow> _windows = const <OpenAppWindow>[];
 
   List<OpenAppWindow> get windows => _windows;
@@ -66,9 +74,41 @@ final class AppWindowList extends ChangeNotifier implements RunWindowOpener {
     _open(page: SectionWindowPage(navigation), shape: mainWindowShape);
   }
 
+  void openAgonPopup() {
+    final OpenAppWindow? openedPopup = _findWindow<AgonPopupPage>();
+    if (openedPopup != null) {
+      openedPopup.nativeWindow.bringToFront();
+      return;
+    }
+
+    _open(page: AgonPopupPage(_popupNavigation), shape: agonPopupShape);
+    _windows.last.nativeWindow.showAsPopup();
+  }
+
+  void closeAgonPopup() {
+    _findWindow<AgonPopupPage>()?.nativeWindow.close();
+  }
+
+  void toggleAgonPopup() {
+    if (_findWindow<AgonPopupPage>() == null) {
+      openAgonPopup();
+    } else {
+      closeAgonPopup();
+    }
+  }
+
   void showStartingWindow() {
+    final OpenAppWindow? startingWindow = _findWindow<StartingWindowPage>();
+    if (startingWindow == null) {
+      openStartingWindow();
+    } else {
+      startingWindow.nativeWindow.bringToFront();
+    }
+  }
+
+  void reopen() {
     for (final OpenAppWindow window in _windows) {
-      if (window.page is StartingWindowPage) {
+      if (window.page is! AgonPopupPage) {
         window.nativeWindow.bringToFront();
         return;
       }
@@ -76,12 +116,13 @@ final class AppWindowList extends ChangeNotifier implements RunWindowOpener {
     openStartingWindow();
   }
 
-  void reopen() {
-    if (_windows.isEmpty) {
-      openStartingWindow();
-      return;
+  OpenAppWindow? _findWindow<SoughtPage extends AppWindowPage>() {
+    for (final OpenAppWindow window in _windows) {
+      if (window.page is SoughtPage) {
+        return window;
+      }
     }
-    _windows.first.nativeWindow.bringToFront();
+    return null;
   }
 
   OpenAppWindow? _findRunWindow(RunId runId) {

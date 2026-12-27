@@ -1,4 +1,5 @@
 use orchestration_core::identifiers::{RunId, SkillId};
+use orchestration_hub::held_work::UnreadableClone;
 use orchestration_hub::keep_awake::KeepAwakeError;
 use tokio::task::JoinError;
 use tracing::warn;
@@ -44,6 +45,14 @@ pub(crate) fn log_report_failure(run_id: RunId, problem: &ServerError) {
     warn!(run = %run_id.0, %problem, "could not report the run result");
 }
 
+pub(crate) fn log_network_removal_failure(problem: &std::io::Error) {
+    warn!(%problem, "could not remove the network of an ended run");
+}
+
+pub(crate) fn log_network_claim_removal_failure(problem: &std::io::Error) {
+    warn!(%problem, "could not remove the lock of a run's network");
+}
+
 pub(crate) fn log_run_task_failure(problem: &JoinError) {
     warn!(%problem, "a run stopped unexpectedly");
 }
@@ -56,7 +65,15 @@ pub(crate) fn log_leftover_listing_failure(problem: &LeftoverError) {
     warn!(%problem, "could not list the work kept on this runner");
 }
 
-pub(crate) fn log_leftover_removal_failure(problem: &LeftoverError) {
+pub(crate) fn log_unreadable_clone(clone: &UnreadableClone) {
+    warn!(
+        clone = %clone.cached_clone.display(),
+        problem = %clone.reason,
+        "could not list the work kept in a cached repository"
+    );
+}
+
+pub(crate) fn log_leftover_removal_failure(problem: &dyn std::error::Error) {
     warn!(%problem, "could not remove the work of deleted items");
 }
 

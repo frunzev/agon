@@ -3,9 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:agent_orchestration/icons/app_icon.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/theme/app_colors.dart';
-import 'package:agent_orchestration/theme/app_spacing.dart';
-import 'package:agent_orchestration/theme/layout_density.dart';
 import 'package:agent_orchestration/theme/theme_context.dart';
+import 'package:agent_orchestration/widgets/forms/select_button_style.dart';
 import 'package:agent_orchestration/widgets/forms/select_entry.dart';
 import 'package:agent_orchestration/widgets/forms/select_look.dart';
 import 'package:agent_orchestration/widgets/forms/select_menu.dart';
@@ -127,48 +126,12 @@ class _SelectFieldState<T> extends State<SelectField<T>> {
   ButtonStyle _buildStyle(BuildContext context) {
     final AppColors colors = context.colors;
     final SelectLook look = widget.look;
-    final double height = AppSizes.controlHeightFor(LayoutDensity.of(context));
-    final TextStyle textStyle = DefaultTextStyle.of(context).style
-        .merge(look.textStyleIn(context.textStyles));
 
-    return ButtonStyle(
-      minimumSize: WidgetStatePropertyAll<Size>(Size(0, height)),
-      padding: WidgetStatePropertyAll<EdgeInsets>(
-        EdgeInsets.symmetric(
-          horizontal: look.horizontalPadding + AppBorders.thin,
-        ),
-      ),
-      backgroundColor: WidgetStateProperty<Color>.fromMap(
-        <WidgetStatesConstraint, Color>{
-          WidgetState.hovered: look.activeFillIn(colors),
-          WidgetState.any: _isOpen
-              ? look.activeFillIn(colors)
-              : look.fillIn(colors),
-        },
-      ),
-      foregroundColor: WidgetStateProperty<Color>.fromMap(
-        <WidgetStatesConstraint, Color>{
-          WidgetState.hovered: colors.ink,
-          WidgetState.any: _isOpen ? colors.ink : look.textIn(colors),
-        },
-      ),
-      overlayColor: const WidgetStatePropertyAll<Color>(AppColors.transparent),
-      shape: const WidgetStatePropertyAll<OutlinedBorder>(
-        RoundedRectangleBorder(
-          borderRadius: BorderRadius.all(Radius.circular(AppRadii.control)),
-        ),
-      ),
-      side: WidgetStateProperty<BorderSide?>.fromMap(
-        <WidgetStatesConstraint, BorderSide?>{
-          WidgetState.focused: BorderSide(
-            color: colors.action,
-            width: AppBorders.selected,
-          ),
-        },
-      ),
-      textStyle: WidgetStatePropertyAll<TextStyle>(textStyle),
-      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-      mouseCursor: WidgetStateMouseCursor.clickable,
+    return buildSelectButtonStyle(
+      context,
+      look: look,
+      restingFill: _isOpen ? look.activeFillIn(colors) : look.fillIn(colors),
+      restingText: _isOpen ? colors.ink : look.textIn(colors),
     );
   }
 

@@ -3,10 +3,9 @@ use std::time::Duration;
 
 use chrono::Utc;
 use orchestration_api::accounts::PublishPeerAddressRequest;
+use orchestration_core::peer_address::PeerAddress;
 use orchestration_node::server_address::ServerAddress;
 use orchestration_node::server_client::{PeerDialer, ServerClient};
-use orchestration_p2p::peer_address::PeerAddress;
-use orchestration_p2p::peer_configuration::RelayChoice;
 use orchestration_security::identity::DeviceIdentity;
 use orchestration_security::peer_addresses::sign_peer_address;
 use serde_json::{Value, json};
@@ -42,7 +41,7 @@ pub fn publish_address_for(
     address: &PeerAddress,
 ) -> Result<(), String> {
     let runtime = test_runtime()?;
-    let dialer = Arc::new(PeerDialer::new(RelayChoice::Disabled));
+    let dialer = Arc::new(PeerDialer::default());
     let parsed_address =
         ServerAddress::parse(server_address).map_err(describe)?;
     let client =

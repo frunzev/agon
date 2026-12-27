@@ -1,6 +1,9 @@
+use std::fs;
+
 use orchestration_api::work::ForgottenWork;
 use orchestration_core::identifiers::{RunId, TaskId};
 use orchestration_core::run::ChatAuthor;
+use orchestration_hub::subscription_folders::SUBSCRIPTIONS_FOLDER_NAME;
 use orchestration_runner::runner_server::RunnerServer;
 use proptest::prelude::*;
 use uuid::Uuid;
@@ -13,6 +16,7 @@ use crate::runner_launch_properties::server_desk::{
     DETAILS_PATTERN, NO_ACCOUNT, SERVER_CASES, ServerDesk, chat_event,
     missing_claim_reason, open_accountless_runner, server_desk,
 };
+use crate::support::command_builders::prepare_workspace;
 use crate::support::run_chat_texts::read_run_chat_texts;
 use crate::support::runner_access::sample_heartbeat;
 use crate::support::test_device::{describe, fail};
@@ -140,22 +144,20 @@ proptest! {
     }
 
     #[test]
-    fn test_send_heartbeat_property_forgets_only_unknown_held_tasks(
+    fn test_send_heartbeat_property_unknown_held_tasks_are_kept(
         numbers in prop::collection::vec(any::<u128>(), 0..4),
         details in DETAILS_PATTERN,
     ) {
         let ClaimedDesk { desk, runner, assignment } =
             open_claimed_desk(&details).map_err(fail)?;
-        let unknown_tasks: Vec<TaskId> =
-            numbers.into_iter().map(task_id_of).collect();
         let mut heartbeat = sample_heartbeat();
-        heartbeat.held_tasks = unknown_tasks.clone();
+        heartbeat.held_tasks = numbers.into_iter().map(task_id_of).collect();
         heartbeat.held_tasks.push(assignment.task.id);
 
         let forgotten =
             desk.wait(runner.send_heartbeat(&heartbeat)).map_err(fail)?;
 
-        prop_assert_eq!(forgotten.forgotten_tasks, unknown_tasks);
+        prop_assert_eq!(forgotten, ForgottenWork::default());
     }
 
     #[test]
@@ -192,17 +194,36 @@ proptest! {
     }
 
     #[test]
-    fn test_announce_property_names_cached_copies_no_project_uses(
+    fn test_refresh_known_logins_property_unread_logins_stop_no_heartbeat(
+        text in "\\PC{0,20}",
+        heartbeat_count in 1_usize..3,
+    ) {
+        let prepared = prepare_workspace().map_err(fail)?;
+        let data_directory = prepared.device.data_directory.path();
+        fs::write(data_directory.join(SUBSCRIPTIONS_FOLDER_NAME), text)
+            .map_err(fail)?;
+        let runner = prepared.device.open_runner_server().map_err(fail)?;
+        let desk = server_desk().map_err(fail)?;
+        let heartbeat = sample_heartbeat();
+
+        for _ in 0..heartbeat_count {
+            let forgotten =
+                desk.wait(runner.send_heartbeat(&heartbeat)).map_err(fail)?;
+            prop_assert_eq!(forgotten, ForgottenWork::default());
+        }
+    }
+
+    #[test]
+    fn test_announce_property_unknown_cached_copies_are_kept(
         addresses in prop::collection::vec(ADDRESS_PATTERN, 0..4),
     ) {
         let (desk, runner) = open_desk_with_runner().map_err(fail)?;
         let mut heartbeat = sample_heartbeat();
-        heartbeat.cached_repositories = addresses.clone();
+        heartbeat.cached_repositories = addresses;
 
         let forgotten =
             desk.wait(runner.send_heartbeat(&heartbeat)).map_err(fail)?;
 
-        prop_assert_eq!(forgotten.unused_repositories, addresses);
-        prop_assert_eq!(forgotten.forgotten_tasks, Vec::new());
+        prop_assert_eq!(forgotten, ForgottenWork::default());
     }
 }

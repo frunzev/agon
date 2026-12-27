@@ -8,9 +8,10 @@ import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
 import 'package:flutter/widgets.dart';
 
 import '../../data/node_backed/support/pairing_repository_harness.dart';
+import '../../support/gallery/gallery_workspaces.dart';
 
 const Duration pairingLifetime = Duration(minutes: 5);
-const String scriptedFreshCode = 'K7M-2QD';
+const String scriptedFreshCode = 'K7M2Q-D9X4F';
 
 final class ScriptedPairingRepository extends ChangeNotifier
     implements PairingRepository {
@@ -25,7 +26,6 @@ final class ScriptedPairingRepository extends ChangeNotifier
   final Device approvedDevice;
   PairingSession? session;
   PairingRequest? request;
-  String? startedProblem;
   Completer<void>? heldAction;
   String? plannedRefusal;
   final List<String> calls = <String>[];
@@ -69,8 +69,8 @@ final class ScriptedPairingRepository extends ChangeNotifier
     await _waitWhileHeld('start');
     final PairingSession started = PairingSession(
       code: scriptedFreshCode,
+      serverAddress: galleryAppServerStatus.address,
       expiresAt: clock.now().add(pairingLifetime),
-      rendezvousProblem: startedProblem,
     );
     session = started;
     request = null;
@@ -105,6 +105,11 @@ final class ScriptedPairingRepository extends ChangeNotifier
 
   @override
   WaitingJoin? findWaitingJoin() => null;
+
+  @override
+  void answerJoinWords(JoinWordsAnswer answer) {
+    throw UnsupportedError('an approving device does not join');
+  }
 
   @override
   Future<PairingOutcome> joinWithCode({

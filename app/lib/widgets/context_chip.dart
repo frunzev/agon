@@ -38,7 +38,7 @@ class ContextChip extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           spacing: AppSpacing.space1,
           children: <Widget>[
-            AppIcon(icon, size: AppIconSize.chevron),
+            AppIcon(icon, size: AppIconSize.menu),
             Flexible(
               child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
             ),

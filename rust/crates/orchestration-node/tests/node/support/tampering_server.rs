@@ -2,6 +2,7 @@ use std::future::IntoFuture;
 use std::sync::Arc;
 
 use axum::Router;
+use orchestration_security::request_signing::RequestReceiver;
 use orchestration_server::{Clock, build_router};
 use serde_json::Value;
 use tempfile::TempDir;
@@ -27,7 +28,10 @@ impl<Tampering> TamperingServer<Tampering> {
         wrap_router: impl FnOnce(Router) -> Router,
     ) -> Result<Self, String> {
         let opened = open_on_loopback(clock)?;
-        let router = wrap_router(build_router(Arc::new(opened.server)));
+        let router = wrap_router(build_router(
+            Arc::new(opened.server),
+            RequestReceiver::WebServer,
+        ));
         let serving = axum::serve(opened.listener, router).into_future();
         opened.runtime.spawn(serving);
         Ok(Self {

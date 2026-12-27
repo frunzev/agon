@@ -7,7 +7,6 @@ Workspace mapWorkspaceFromNode(node.Workspace workspace) {
   return Workspace(
     id: workspace.id,
     name: workspace.name,
-    appServerAddress: workspace.appServerAddress,
     protectedFiles: workspace.protectedFiles,
     approvalPolicy: workspace.approvalPolicy,
   );

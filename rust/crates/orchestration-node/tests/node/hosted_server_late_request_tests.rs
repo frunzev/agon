@@ -7,13 +7,13 @@ use std::time::Duration;
 use chrono::Utc;
 use orchestration_api::accounts::PublishPeerAddressRequest;
 use orchestration_api::routes::{
-    DEVICE_HEADER, DEVICE_PEER_ADDRESS, NONCE_HEADER, SIGNATURE_HEADER,
-    TIMESTAMP_HEADER,
+    BODY_HASH_HEADER, DEVICE_HEADER, DEVICE_PEER_ADDRESS, NONCE_HEADER,
+    SIGNATURE_HEADER, TIMESTAMP_HEADER,
 };
 use orchestration_node::server_address::ServerAddress;
 use orchestration_security::identity::DeviceIdentity;
 use orchestration_security::peer_addresses::sign_peer_address;
-use orchestration_security::request_signing::sign_request;
+use orchestration_security::request_signing::{RequestReceiver, sign_request};
 use serde_json::{Value, json};
 
 use crate::support::hosting_steps::{
@@ -53,6 +53,7 @@ impl HeldRequest {
         let body = serde_json::to_vec(&request).map_err(describe)?;
         let signature = sign_request(
             identity,
+            &RequestReceiver::WebServer,
             PUT_METHOD,
             DEVICE_PEER_ADDRESS,
             Utc::now(),
@@ -70,11 +71,13 @@ impl HeldRequest {
              {DEVICE_HEADER}: {}\r\n\
              {TIMESTAMP_HEADER}: {}\r\n\
              {NONCE_HEADER}: {}\r\n\
+             {BODY_HASH_HEADER}: {}\r\n\
              {SIGNATURE_HEADER}: {}\r\n\r\n",
             body.len(),
             headers.device_id,
             headers.timestamp,
             headers.nonce,
+            headers.body_hash,
             headers.signature,
         );
         let mut connection = TcpStream::connect((Ipv4Addr::LOCALHOST, port))

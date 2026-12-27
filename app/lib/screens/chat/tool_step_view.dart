@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import 'package:agent_orchestration/data/models/run.dart';
+import 'package:agent_orchestration/data/rules/asked_commands.dart';
 import 'package:agent_orchestration/icons/app_icon.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/presentation/time_phrases.dart';
@@ -12,7 +13,6 @@ import 'package:agent_orchestration/widgets/clickable.dart';
 import 'package:agent_orchestration/widgets/log_block.dart';
 
 const String _editedPrefix = 'Edited ';
-const String _ranPrefix = 'Ran ';
 
 AppIconKind chooseLogLineIcon(LogLine line) {
   if (line.isError) {
@@ -21,8 +21,11 @@ AppIconKind chooseLogLineIcon(LogLine line) {
   if (line.text.startsWith(_editedPrefix)) {
     return AppIconKind.edit;
   }
-  if (line.text.startsWith(_ranPrefix)) {
+  if (line.text.startsWith(ranCommandPrefix)) {
     return AppIconKind.terminal;
+  }
+  if (line.text.startsWith(deniedCommandPrefix)) {
+    return AppIconKind.offline;
   }
   return AppIconKind.check;
 }
@@ -77,15 +80,14 @@ class _ToolStepViewState extends State<ToolStepView> {
     final Color color = line.isError
         ? context.colors.danger
         : context.colors.inkMuted;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppBorders.selected),
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: AppSpacing.space5),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
         spacing: AppSpacing.space2,
         children: <Widget>[
           AppIcon(
             chooseLogLineIcon(line),
-            size: AppIconSize.small,
+            size: AppIconSize.menu,
             color: color,
           ),
           Expanded(
@@ -98,7 +100,9 @@ class _ToolStepViewState extends State<ToolStepView> {
           ),
           Text(
             formatClockTime(line.at),
-            style: context.textStyles.caption.copyWith(color: color),
+            style: context.textStyles.caption
+                .merge(AppTextStyles.monospace)
+                .copyWith(color: color),
           ),
         ],
       ),

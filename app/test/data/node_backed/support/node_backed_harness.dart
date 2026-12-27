@@ -25,7 +25,6 @@ WorkspaceRepository buildSingleWorkspaceRepository() {
       Workspace(
         id: harnessWorkspaceId,
         name: 'home',
-        appServerAddress: _harnessServerAddress,
         protectedFiles: const <String>[],
         approvalPolicy: ApprovalPolicy.neverAsk,
       ),

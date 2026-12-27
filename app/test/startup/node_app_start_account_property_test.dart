@@ -7,6 +7,7 @@ import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
 import 'package:agent_orchestration/data/clock.dart';
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
+import 'package:agent_orchestration/data/repository/app_server_unreachable.dart';
 import 'package:agent_orchestration/data/rules/device_roles.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
@@ -27,9 +28,10 @@ const int _startIterations = 10;
 const String _listCommandPrefix = 'list_';
 
 final class _EmptyAccountNode {
-  _EmptyAccountNode({required this.account});
+  _EmptyAccountNode({required this.account, required this.isServerReachable});
 
   JsonObject? account;
+  final bool isServerReachable;
   final List<String> receivedCommands = <String>[];
 
   JsonObject? _describeDevice() {
@@ -63,12 +65,13 @@ final class _EmptyAccountNode {
     return encodeSuccessReply(switch (name) {
       'status' => <String, Object?>{
         'server_address': null,
-        'server_reachable': false,
+        'server_reachable': isServerReachable,
         'device_id': _describeDevice()?['id'],
         'account': account,
         'pending_join': null,
         'app_servers': describeStandaloneServer(),
         'offline_devices': const <Object?>[],
+        'answering_devices': const <Object?>[],
       },
       'poll_events' => <String, Object?>{
         'changes': const <Object?>[],
@@ -132,6 +135,7 @@ void main() {
       final DeviceRole role = pickOne(random, DeviceRole.values);
       final _EmptyAccountNode simulated = _EmptyAccountNode(
         account: _randomAccountWithRole(random, role),
+        isServerReachable: true,
       );
       final NodeCommandChannel channel = NodeCommandChannel(
         transport: ScriptedNodeTransport(answer: simulated.answer),
@@ -156,13 +160,47 @@ void main() {
     }
   });
 
+  test('test_start_app_on_node_property_a_silent_server_ends_the_start_at_'
+      'once', () async {
+    final Random random = seededRandom(95223);
+
+    for (int i = 0; i < _startIterations; i += 1) {
+      final DeviceRole role = pickOne(random, DeviceRole.values);
+      final _EmptyAccountNode simulated = _EmptyAccountNode(
+        account: _randomAccountWithRole(random, role),
+        isServerReachable: false,
+      );
+      final NodeCommandChannel channel = NodeCommandChannel(
+        transport: ScriptedNodeTransport(answer: simulated.answer),
+      );
+      final RecordedRunnerPresence runnerPresence = RecordedRunnerPresence(
+        isStartAtLoginChosen: true,
+      );
+
+      final Future<StartedApp> start = startAppOnNode(
+        channel: channel,
+        nodeDependencies: _buildNodeDependencies(
+          channel,
+          runnerPresence.presence,
+        ),
+      );
+
+      await expectLater(start, throwsA(isA<AppServerUnreachable>()));
+      expect(simulated.receivedCommands, const <String>['status']);
+      expect(runnerPresence.isKeptInBackground, roleRunsTasks(role));
+    }
+  });
+
   test('test_start_app_on_node_property_a_new_account_starts_the_device_'
       'work', () async {
     final Random random = seededRandom(95222);
 
     for (int i = 0; i < _startIterations; i += 1) {
       final DeviceRole role = pickOne(random, DeviceRole.values);
-      final _EmptyAccountNode simulated = _EmptyAccountNode(account: null);
+      final _EmptyAccountNode simulated = _EmptyAccountNode(
+        account: null,
+        isServerReachable: random.nextBool(),
+      );
       final NodeCommandChannel channel = NodeCommandChannel(
         transport: ScriptedNodeTransport(answer: simulated.answer),
       );

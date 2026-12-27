@@ -13,9 +13,8 @@ import 'package:agent_orchestration/presentation/run_text.dart';
 import 'package:agent_orchestration/presentation/step_round_text.dart';
 import 'package:agent_orchestration/presentation/time_phrases.dart';
 import 'package:agent_orchestration/screens/shared/person_step_card.dart';
+import 'package:agent_orchestration/screens/shared/person_step_heading.dart';
 import 'package:agent_orchestration/screens/shared/run_label_lookup.dart';
-
-const String _separator = ' · ';
 
 String describeAskedTime(DateTime? askedAt, DateTime now) {
   if (askedAt == null) {
@@ -29,11 +28,13 @@ final class PersonStepQuestions {
     required this.taskRepository,
     required this.workflowRepository,
     required this.personStepRepository,
+    required this.onRunOpened,
   });
 
   final TaskRepository taskRepository;
   final WorkflowRepository workflowRepository;
   final PersonStepRepository personStepRepository;
+  final ValueChanged<RunId> onRunOpened;
 
   Widget buildCardInApprovals({
     required OpenPersonStep openStep,
@@ -52,6 +53,7 @@ final class PersonStepQuestions {
         run: null,
         workflow: null,
         contextLine: asked,
+        runLink: null,
       );
     }
 
@@ -61,7 +63,8 @@ final class PersonStepQuestions {
       openStep: openStep,
       run: run,
       workflow: findWorkflowForDoer(task.doer, workflows),
-      contextLine: '$runLabel$_separator${lowercaseFirstLetter(asked)}',
+      contextLine: lowercaseFirstLetter(asked),
+      runLink: RunLink(label: runLabel, onOpened: () => onRunOpened(run.id)),
     );
   }
 
@@ -70,6 +73,7 @@ final class PersonStepQuestions {
     required Run? run,
     required Workflow? workflow,
     required String contextLine,
+    required RunLink? runLink,
   }) {
     return PersonStepCard(
       key: ValueKey<(RunId, String)>((openStep.runId, openStep.stepName)),
@@ -82,6 +86,7 @@ final class PersonStepQuestions {
               stepName: openStep.stepName,
             ),
       contextLine: contextLine,
+      runLink: runLink,
       personStepRepository: personStepRepository,
     );
   }

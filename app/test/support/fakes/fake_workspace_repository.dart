@@ -5,7 +5,7 @@ import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/workspace.dart';
 import 'package:agent_orchestration/data/node_backed/identifier_order.dart';
 import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
-import 'package:agent_orchestration/data/repository/record_not_found.dart';
+import 'package:agent_orchestration/data/repository/workspace_lookups.dart';
 import 'package:agent_orchestration/data/repository/workspace_repository.dart';
 import 'package:agent_orchestration/data/rules/record_lists.dart';
 import 'package:agent_orchestration/data/rules/trimmed_names.dart';
@@ -26,6 +26,7 @@ const String _lastWorkspaceProblem = 'The last workspace cannot be deleted.';
 String _identifyWorkspace(Workspace workspace) => workspace.id.value;
 
 final class FakeWorkspaceRepository extends ChangeNotifier
+    with WorkspaceLookups
     implements WorkspaceRepository {
   FakeWorkspaceRepository({
     required List<Workspace> workspaces,
@@ -48,7 +49,7 @@ final class FakeWorkspaceRepository extends ChangeNotifier
       identify: _identifyWorkspace,
       kind: _workspaceKind,
     );
-    _findWorkspace(currentWorkspaceId);
+    findWorkspace(currentWorkspaceId);
   }
 
   final Clock _clock;
@@ -62,14 +63,14 @@ final class FakeWorkspaceRepository extends ChangeNotifier
   AppServerGroup? groupFoundByRefresh;
 
   @override
-  List<Workspace> listWorkspaces() => _workspaces;
+  List<Workspace> get storedWorkspaces => _workspaces;
 
   @override
-  Workspace currentWorkspace() => _findWorkspace(_currentWorkspaceId);
+  Workspace currentWorkspace() => findWorkspace(_currentWorkspaceId);
 
   @override
   Future<Workspace> switchWorkspace(WorkspaceId workspaceId) async {
-    final Workspace workspace = _findWorkspace(workspaceId);
+    final Workspace workspace = findWorkspace(workspaceId);
 
     _currentWorkspaceId = workspace.id;
     notifyListeners();
@@ -83,7 +84,6 @@ final class FakeWorkspaceRepository extends ChangeNotifier
     final Workspace workspace = Workspace(
       id: _claimCreatedWorkspaceId(),
       name: trimmedName,
-      appServerAddress: _appServerStatus.address,
       protectedFiles: defaultProtectedPatterns,
       approvalPolicy: ApprovalPolicy.neverAsk,
     );
@@ -96,6 +96,18 @@ final class FakeWorkspaceRepository extends ChangeNotifier
     linkedContents?.grantCreatedWorkspace(workspace.id);
     notifyListeners();
     return workspace;
+  }
+
+  @override
+  Future<Workspace> renameWorkspace({
+    required WorkspaceId workspaceId,
+    required String name,
+  }) async {
+    final Workspace stored = findWorkspace(workspaceId);
+
+    return _storeChangedWorkspace(
+      stored.withName(requireValidTrimmedName(name)),
+    );
   }
 
   @override
@@ -126,11 +138,10 @@ final class FakeWorkspaceRepository extends ChangeNotifier
     required WorkspaceId workspaceId,
     required List<String> patterns,
   }) {
-    final Workspace stored = _findWorkspace(workspaceId);
+    final Workspace stored = findWorkspace(workspaceId);
     final Workspace changed = Workspace(
       id: stored.id,
       name: stored.name,
-      appServerAddress: stored.appServerAddress,
       protectedFiles: patterns,
       approvalPolicy: stored.approvalPolicy,
     );
@@ -143,7 +154,7 @@ final class FakeWorkspaceRepository extends ChangeNotifier
     required WorkspaceId workspaceId,
     required ApprovalPolicy approvalPolicy,
   }) async {
-    final Workspace stored = _findWorkspace(workspaceId);
+    final Workspace stored = findWorkspace(workspaceId);
 
     return _storeChangedWorkspace(stored.withApprovalPolicy(approvalPolicy));
   }
@@ -160,7 +171,7 @@ final class FakeWorkspaceRepository extends ChangeNotifier
 
   @override
   Future<void> deleteWorkspace(WorkspaceId workspaceId) async {
-    final Workspace deleted = _findWorkspace(workspaceId);
+    final Workspace deleted = findWorkspace(workspaceId);
     linkedContents?.refuseOutsiderDevice(deleted.id);
     if (_workspaces.length == 1) {
       throw PeopleFacingRefusal(_lastWorkspaceProblem);
@@ -260,15 +271,6 @@ final class FakeWorkspaceRepository extends ChangeNotifier
   bool _isListed(WorkspaceId workspaceId) {
     return _workspaces.any(
       (Workspace workspace) => workspace.id == workspaceId,
-    );
-  }
-
-  Workspace _findWorkspace(WorkspaceId workspaceId) {
-    return findRecord(
-      _workspaces,
-      matches: (Workspace workspace) => workspace.id == workspaceId,
-      kind: _workspaceKind,
-      identifier: workspaceId.value,
     );
   }
 }

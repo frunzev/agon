@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/data/models/agent_login.dart';
+import 'package:agent_orchestration/data/models/agent_subscription.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/repository/agent_login_repository.dart';
 import 'package:agent_orchestration/screens/runners/agent_login_section.dart';
@@ -101,14 +102,18 @@ Future<RecordingAgentLoginRepository> pumpLoginSectionCase(
   return repository;
 }
 
+LoginSectionCase randomLoginSectionCase(Random random) {
+  return (
+    place: pickOne(random, AgentPlace.values),
+    status: randomLoginStatus(random),
+  );
+}
+
 Future<LoginSectionCase> pumpRandomLoginSection(
   WidgetTester tester,
   Random random,
 ) async {
-  final LoginSectionCase sectionCase = (
-    place: pickOne(random, AgentPlace.values),
-    status: randomLoginStatus(random),
-  );
+  final LoginSectionCase sectionCase = randomLoginSectionCase(random);
   await pumpLoginSectionCase(tester, random, sectionCase);
   return sectionCase;
 }
@@ -128,7 +133,7 @@ Future<void> pumpLoginSections(
         for (final AgentPlace place in places)
           AgentLoginSection(
             key: ValueKey<AgentPlace>(place),
-            agent: AgentKind.claudeCode,
+            subscription: const AgentSubscription(AgentKind.claudeCode),
             place: place,
             repository: repository,
           ),

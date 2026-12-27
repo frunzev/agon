@@ -1,10 +1,6 @@
 import 'dart:async';
 import 'dart:math';
 
-import 'package:agent_orchestration/data/models/identifiers.dart';
-import 'package:agent_orchestration/data/models/project.dart';
-import 'package:agent_orchestration/data/models/run.dart';
-import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/screens/workflows/workflow_quick_start.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
@@ -19,21 +15,6 @@ import 'workflow_detail_scene.dart';
 
 const Duration _betweenTwoTaps = Duration(milliseconds: 80);
 
-Future<DetailPage> _openSignedPage(
-  WidgetTester tester,
-  Random random, {
-  required SaveHold? taskHold,
-}) {
-  return openDetailPage(
-    tester,
-    random: random,
-    workflow: randomSignableWorkflow(random),
-    change: null,
-    taskHold: taskHold,
-    taskRefusal: null,
-  );
-}
-
 typedef _HeldStartPage = ({
   DetailPage page,
   SaveHold taskHold,
@@ -45,10 +26,14 @@ Future<_HeldStartPage> _openHeldStartPage(
   Random random,
 ) async {
   final SaveHold taskHold = SaveHold();
-  final DetailPage page = await _openSignedPage(
+  final DetailPage page = await openDetailPage(
     tester,
-    random,
+    random: random,
+    workflow: randomSignableWorkflow(random),
+    change: null,
+    projects: oneDetailProject,
     taskHold: taskHold,
+    taskRefusal: null,
   );
   final Completer<void> hold = Completer<void>();
   taskHold.hold = hold;
@@ -99,35 +84,6 @@ void main() {
       );
 
       expect(page.tasks.listTasks().length, 1);
-    }
-  });
-
-  testWidgets('test_workflow_detail_screen_start_now_property_the_run_does_'
-      'this_workflow_in_the_first_project', (WidgetTester tester) async {
-    final Random random = seededRandom(1220506);
-
-    for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final DetailPage page = await _openSignedPage(
-        tester,
-        random,
-        taskHold: null,
-      );
-      final WorkspaceId workspaceId = page.dependencies.workspaceRepository
-          .currentWorkspace()
-          .id;
-      final Project firstProject = page.dependencies.projectRepository
-          .listProjects(workspaceId)
-          .first;
-
-      await tapDetailButton(tester, startNowLabel);
-
-      final AppRoute shown = page.navigation.currentRoute;
-      expect(shown, isA<TaskRunRoute>());
-      final Run run = page.tasks.findRun((shown as TaskRunRoute).runId);
-      final Task task = page.tasks.findTask(run.taskId);
-      expect(task.doer, WorkflowDoer(page.workflow.id));
-      expect(task.projectId, firstProject.id);
-      expect(task.title, 'Run ${page.workflow.name}');
     }
   });
 

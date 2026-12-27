@@ -1,7 +1,7 @@
 use std::collections::BTreeSet;
 
 use chrono::{DateTime, Utc};
-use orchestration_core::identifiers::DeviceId;
+use orchestration_core::identifiers::{AttachedFileId, DeviceId, WorkspaceId};
 use orchestration_core::server_group::{
     ServerGroup, ServerMember, ServerStanding,
 };
@@ -35,4 +35,13 @@ pub struct JoinServerGroupRequest {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ReplicaQuery {
     pub after: u64,
+}
+
+#[derive(
+    Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize,
+)]
+pub struct StoredFile {
+    pub workspace_id: WorkspaceId,
+    pub file_id: AttachedFileId,
+    pub size: u64,
 }

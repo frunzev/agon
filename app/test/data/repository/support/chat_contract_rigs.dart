@@ -11,6 +11,7 @@ import '../../../screens/support/planned_refusal.dart';
 import '../../../screens/support/refusing_work_repositories.dart';
 import '../../../support/fakes.dart';
 import '../../../support/random_inputs.dart';
+import '../../node_backed/support/projects_of_one_workspace.dart';
 import '../../node_backed/support/simulated_node_replies.dart';
 import '../../node_backed/support/task_repository_rig.dart';
 import 'white_space_inputs.dart';
@@ -49,7 +50,9 @@ Future<ChatContractWorld> buildEveryChatRepository(Random random) async {
       repository: NodeBackedChatRepository(
         channel: buildSimulatedChannel(nodeRig.node.answer),
         runSource: nodeRig.tasks,
-        workspaceRepository: nodeRig.workspaces,
+        projectRepository: ProjectsOfOneWorkspace(
+          nodeRig.workspaces.currentWorkspace().id,
+        ),
       ),
     ),
     (

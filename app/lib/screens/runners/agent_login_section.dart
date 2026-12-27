@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 
 import 'package:agent_orchestration/data/models/agent_login.dart';
+import 'package:agent_orchestration/data/models/agent_subscription.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/node_backed/background_node_work.dart';
 import 'package:agent_orchestration/data/node_backed/node_synchronization_logging.dart';
@@ -26,13 +27,13 @@ const AgentLoginStatus _unknownStatus = AgentLoginStatus(
 
 class AgentLoginSection extends StatefulWidget {
   const AgentLoginSection({
-    required this.agent,
+    required this.subscription,
     required this.place,
     required this.repository,
     super.key,
   });
 
-  final AgentKind agent;
+  final AgentSubscription subscription;
   final AgentPlace place;
   final AgentLoginRepository repository;
 
@@ -47,7 +48,7 @@ class _AgentLoginSectionState extends State<AgentLoginSection> {
   @override
   void initState() {
     super.initState();
-    unawaited(_checkStatus());
+    scheduleMicrotask(_checkStatus);
   }
 
   @override
@@ -83,7 +84,7 @@ class _AgentLoginSectionState extends State<AgentLoginSection> {
   LoginTerminal? _findOwnTerminal() {
     return findLoginTerminal(
       repository: widget.repository,
-      agent: widget.agent,
+      subscription: widget.subscription,
       place: widget.place,
     );
   }
@@ -103,19 +104,22 @@ class _AgentLoginSectionState extends State<AgentLoginSection> {
     }
 
     final AgentLoginDescription description = describeAgentLogin(
-      agent: widget.agent,
+      subscription: widget.subscription,
       place: widget.place,
       status: status,
     );
     final LoginTerminal? terminal = _findOwnTerminal();
     final List<AgentLoginAction> actions = chooseAgentLoginActions(
-      agent: widget.agent,
+      subscription: widget.subscription,
       place: widget.place,
       status: status,
     );
 
     return PageSection(
-      title: describeAgentLoginTitle(agent: widget.agent, place: widget.place),
+      title: describeAgentLoginTitle(
+        subscription: widget.subscription,
+        place: widget.place,
+      ),
       actions: <Widget>[
         StatusLabel(
           text: description.statusText,
@@ -175,7 +179,10 @@ class _AgentLoginSectionState extends State<AgentLoginSection> {
   }) {
     return runShowingRefusal(
       context: context,
-      title: describeAgentLoginTitle(agent: widget.agent, place: widget.place),
+      title: describeAgentLoginTitle(
+        subscription: widget.subscription,
+        place: widget.place,
+      ),
       actionLabel: actionLabel,
       action: action,
     );
@@ -185,7 +192,11 @@ class _AgentLoginSectionState extends State<AgentLoginSection> {
     return _runLoginAction(
       context,
       actionLabel: label,
-      action: () => widget.repository.openTerminal(widget.agent, widget.place),
+      action: () => widget.repository.openTerminal(
+        widget.subscription.agent,
+        widget.place,
+        subscriptionNumber: widget.subscription.number,
+      ),
     );
   }
 

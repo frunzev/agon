@@ -148,7 +148,7 @@ void main() {
       final Finder labels = find.byType(StatusLabel);
       for (int index = 0; index < statuses.length; index += 1) {
         final Rect rect = tester.getRect(labels.at(index));
-        expect(rect.right, closeTo(width - endInset, 0.5));
+        expect(rect.right, closeTo(width - AppBorders.thin - endInset, 0.5));
       }
     }
   });

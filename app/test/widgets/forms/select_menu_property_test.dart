@@ -13,9 +13,43 @@ import '../../support/random_inputs.dart';
 import '../../support/widget_harness.dart';
 
 const double _windowMargin = 8;
+const double _gapBelowButton = 4;
+const double _gapAboveButton = 8;
 const int _optionCount = 5;
 const String _groupLabel = 'Claude Code models';
 const Duration _menuTime = Duration(seconds: 1);
+
+typedef _PlacedMenu = ({Size window, Rect anchor, Rect menu});
+
+_PlacedMenu _placeRandomMenu(Random random) {
+  final Size window = Size(
+    768 + random.nextDouble() * 1200,
+    400 + random.nextDouble() * 900,
+  );
+  final Rect anchor = Rect.fromLTWH(
+    random.nextDouble() * (window.width - 100),
+    random.nextDouble() * (window.height - 40),
+    100,
+    32,
+  );
+  final AnchoredMenuPlacement placement = AnchoredMenuPlacement(
+    anchor: anchor,
+  );
+  final BoxConstraints limits = placement.getConstraintsForChild(
+    BoxConstraints.tight(window),
+  );
+  final Size size = Size(
+    limits.minWidth +
+        random.nextDouble() * (limits.maxWidth - limits.minWidth),
+    random.nextDouble() * limits.maxHeight,
+  );
+
+  return (
+    window: window,
+    anchor: anchor,
+    menu: placement.getPositionForChild(window, size) & size,
+  );
+}
 
 String _labelOf(int value) => 'option $value';
 
@@ -120,36 +154,32 @@ void main() {
     final Random random = seededRandom(1500502);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Size window = Size(
-        768 + random.nextDouble() * 1200,
-        400 + random.nextDouble() * 900,
+      final (:Size window, :Rect anchor, :Rect menu) = _placeRandomMenu(
+        random,
       );
-      final Rect anchor = Rect.fromLTWH(
-        random.nextDouble() * (window.width - 100),
-        random.nextDouble() * (window.height - 40),
-        100,
-        32,
-      );
-      final AnchoredMenuPlacement placement = AnchoredMenuPlacement(
-        anchor: anchor,
-      );
-      final BoxConstraints limits = placement.getConstraintsForChild(
-        BoxConstraints.tight(window),
-      );
-      final Size menu = Size(
-        limits.minWidth +
-            random.nextDouble() * (limits.maxWidth - limits.minWidth),
-        random.nextDouble() * limits.maxHeight,
-      );
-
-      final Rect placed = placement.getPositionForChild(window, menu) & menu;
 
       final Rect safeArea = (Offset.zero & window).deflate(
         _windowMargin - 0.01,
       );
-      expect(safeArea.contains(placed.topLeft), isTrue, reason: '$anchor');
-      expect(safeArea.contains(placed.bottomRight), isTrue, reason: '$anchor');
+      expect(safeArea.contains(menu.topLeft), isTrue, reason: '$anchor');
+      expect(safeArea.contains(menu.bottomRight), isTrue, reason: '$anchor');
       expect(menu.width, greaterThanOrEqualTo(anchor.width));
+    }
+  });
+
+  test('test_choose_top_property_keeps_its_distance_to_the_button', () {
+    final Random random = seededRandom(1500504);
+
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final _PlacedMenu placed = _placeRandomMenu(random);
+      final double spaceBelow = placed.menu.top - placed.anchor.bottom;
+      final double spaceAbove = placed.anchor.top - placed.menu.bottom;
+
+      if (spaceBelow > 0) {
+        expect(spaceBelow, moreOrLessEquals(_gapBelowButton));
+      } else if (placed.menu.top > _windowMargin) {
+        expect(spaceAbove, moreOrLessEquals(_gapAboveButton));
+      }
     }
   });
 

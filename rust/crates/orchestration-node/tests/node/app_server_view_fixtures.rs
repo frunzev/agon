@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+
 use chrono::{DateTime, TimeDelta, Utc};
 use orchestration_api::server_group::ReplicaCopy;
 use orchestration_core::device::{
@@ -5,7 +7,7 @@ use orchestration_core::device::{
 };
 use orchestration_core::identifiers::DeviceId;
 use orchestration_core::peer_address::{
-    ENDPOINT_PUBLIC_KEY_LENGTH, PeerAddress,
+    DOOR_PUBLIC_KEY_LENGTH, ENDPOINT_PUBLIC_KEY_LENGTH, PeerAddress,
 };
 use orchestration_core::server_group::{
     AuditSigners, ServerGroup, ServerMember, ServerMembership, ServerTerm,
@@ -13,6 +15,7 @@ use orchestration_core::server_group::{
 
 fn member_hosted_by(position: usize) -> ServerMember {
     let endpoint_public_key = [0; ENDPOINT_PUBLIC_KEY_LENGTH];
+    let door_public_key = [0; DOOR_PUBLIC_KEY_LENGTH];
     let offset = i64::try_from(position).unwrap_or_default();
     ServerMember {
         membership: ServerMembership {
@@ -20,14 +23,15 @@ fn member_hosted_by(position: usize) -> ServerMember {
             server_id: DeviceId(format!("server-{position}")),
             server_signing_public_key: Vec::new(),
             endpoint_public_key,
+            door_public_key,
             joined_at: DateTime::<Utc>::UNIX_EPOCH
                 + TimeDelta::seconds(offset),
             signature: Vec::new(),
         },
         address: PeerAddress {
             endpoint_public_key,
+            door_public_key,
             direct_addresses: Vec::new(),
-            relay_url: None,
         },
     }
 }
@@ -61,8 +65,10 @@ pub(crate) fn device_with(device_id: DeviceId, role: DeviceRole) -> Device {
         signing_public_key: Vec::new(),
         sealing_public_key: Vec::new(),
         workspaces: Vec::new(),
+        workspace_proofs: BTreeMap::new(),
         paired_at: DateTime::<Utc>::UNIX_EPOCH,
         approved_by: None,
+        grant: None,
         last_seen: DateTime::<Utc>::UNIX_EPOCH,
         revoked: false,
         peer_address: None,

@@ -170,20 +170,30 @@ void main() {
     for (int i = 0; i < propertyIterations; i += 1) {
       final int windowAddress = 1 + random.nextInt(_largestWindowAddress - 1);
       _useOwner(
-        RecordingMacWindowingOwner(tester.view, windowAddress: windowAddress),
+        pickOne(random, <WindowingOwner>[
+          RecordingMacWindowingOwner(
+            tester.view,
+            windowAddress: windowAddress,
+          ),
+          RecordingLinuxWindowingOwner(
+            tester.view,
+            windowAddress: windowAddress,
+          ),
+        ]),
       );
       final NativeWindow window = _openRandomWindow(random);
-      final bool keepsOnTop = random.nextBool();
+      final Map<String, VoidCallback> placings = <String, VoidCallback>{
+        'keepOnTop': window.keepOnTop,
+        'stopKeepingOnTop': window.stopKeepingOnTop,
+        'showAsPopup': window.showAsPopup,
+      };
+      final String method = pickOne(random, placings.keys.toList());
       calls.clear();
 
-      if (keepsOnTop) {
-        window.keepOnTop();
-      } else {
-        window.stopKeepingOnTop();
-      }
+      placings[method]!();
 
       final MethodCall call = calls.single;
-      expect(call.method, keepsOnTop ? 'keepOnTop' : 'stopKeepingOnTop');
+      expect(call.method, method);
       expect(call.arguments, <String, Object>{'window': windowAddress});
     }
   });
@@ -199,6 +209,31 @@ void main() {
 
       expect(window.keepOnTop, throwsUnsupportedError);
       expect(window.stopKeepingOnTop, throwsUnsupportedError);
+      expect(window.showAsPopup, throwsUnsupportedError);
+    }
+  });
+
+  testWidgets('test_close_property_only_the_closed_window_goes', (
+    WidgetTester tester,
+  ) async {
+    final Random random = seededRandom(8307);
+    final RecordingWindowingOwner owner = RecordingWindowingOwner(tester.view);
+    _useOwner(owner);
+
+    for (int i = 0; i < propertyIterations; i += 1) {
+      owner.opened.clear();
+      final List<NativeWindow> windows = <NativeWindow>[
+        _openRandomWindow(random),
+        _openRandomWindow(random),
+      ];
+      final int closedIndex = random.nextInt(windows.length);
+
+      windows[closedIndex].close();
+
+      for (int index = 0; index < windows.length; index += 1) {
+        final List<String> requests = owner.opened[index].requests;
+        expect(requests.contains('destroy'), index == closedIndex);
+      }
     }
   });
 

@@ -10,6 +10,7 @@ import 'gherkin/scenario_running.dart';
 import 'gherkin/tag_selection.dart';
 import 'machine_communication_ui_steps.dart';
 import 'machine_communication_ui_world.dart';
+import 'machine_communication_words_steps.dart';
 import 'random_runner_literals.dart';
 import 'two_runner_scenarios.dart';
 
@@ -23,15 +24,17 @@ Future<void> _runMachineCommunicationUiScenario(
   WidgetTester tester,
   Scenario scenario, {
   required List<String> transcriptWords,
-}) {
-  return runScenario<MachineCommunicationUiWorld>(
+}) async {
+  final MachineCommunicationUiWorld world = MachineCommunicationUiWorld(
+    tester: tester,
+    transcriptWords: transcriptWords,
+  );
+  await runScenario<MachineCommunicationUiWorld>(
     scenario: scenario,
     steps: listMachineCommunicationUiSteps(),
-    world: MachineCommunicationUiWorld(
-      tester: tester,
-      transcriptWords: transcriptWords,
-    ),
+    world: world,
   );
+  await stopOpenJoin(world);
 }
 
 void main() {
@@ -39,10 +42,7 @@ void main() {
     machineCommunicationFeatureFile,
   );
   for (final Scenario scenario in selectTaggedScenarios(feature, uiTag)) {
-    final bool waitsForTerminalFeature = scenario.name == _terminalScenario;
-    testWidgets(scenario.name, skip: waitsForTerminalFeature, (
-      WidgetTester tester,
-    ) async {
+    testWidgets(scenario.name, (WidgetTester tester) async {
       await _runMachineCommunicationUiScenario(
         tester,
         scenario,
@@ -73,6 +73,27 @@ void main() {
         tester,
         variedScenario,
         transcriptWords: transcriptWords,
+      );
+    }
+  });
+
+  testWidgets('test_open_terminal_property_any_runner_takes_commands', (
+    WidgetTester tester,
+  ) async {
+    final Random random = seededRandom(160102);
+    final Scenario scenario = findMachineCommunicationUiScenario(
+      _terminalScenario,
+    );
+    for (int i = 0; i < widgetPropertyIterations; i += 1) {
+      final Scenario variedScenario = varyLaptopAndOtherRunner(
+        random,
+        scenario,
+        otherRunnerLiteral: 'office-pc',
+      );
+      await _runMachineCommunicationUiScenario(
+        tester,
+        variedScenario,
+        transcriptWords: exampleTranscriptWords,
       );
     }
   });

@@ -29,7 +29,7 @@ fn any_broken_configuration() -> impl Strategy<Value = Value> {
     let field = prop_oneof![
         Just("data_directory".to_owned()),
         Just("identity_store".to_owned()),
-        Just("peer_relay".to_owned()),
+        Just("link_network".to_owned()),
         Just("server_address".to_owned()),
         "[a-z_]{1,12}",
     ];

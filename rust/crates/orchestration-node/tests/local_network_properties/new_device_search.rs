@@ -10,7 +10,7 @@ pub fn search_from_new_device(
     servers: &[&CountingPeerServer],
 ) -> Result<Vec<Vec<usize>>, String> {
     let joining = TestDevice::start()?;
-    count_asks_until_asked(&joining, servers)
+    count_asks_until_asked(&joining, servers, &[])
 }
 
 pub fn check_new_device_asks_at_most_once(

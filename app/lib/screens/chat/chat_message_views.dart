@@ -8,7 +8,8 @@ import 'package:agent_orchestration/data/rules/attached_files.dart';
 import 'package:agent_orchestration/icons/app_icon.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/product_name.dart';
-import 'package:agent_orchestration/screens/chat/file_chips.dart';
+import 'package:agent_orchestration/screens/chat/attached_files_view.dart';
+import 'package:agent_orchestration/screens/chat/attached_picture.dart';
 import 'package:agent_orchestration/screens/files/markdown_view.dart';
 import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
@@ -42,6 +43,7 @@ class AgentMessageView extends StatelessWidget {
     required this.speaker,
     required this.text,
     required this.cursor,
+    required this.readPicture,
     this.textStyle,
     super.key,
   });
@@ -49,20 +51,27 @@ class AgentMessageView extends StatelessWidget {
   final String speaker;
   final String text;
   final CursorVisibility cursor;
+  final PictureReading readPicture;
   final TextStyle? textStyle;
 
   @override
   Widget build(BuildContext context) {
+    final MessageContent content = readAttachedFiles(text);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: AppSpacing.space1,
       children: <Widget>[
         Text(speaker, style: context.textStyles.smallMuted),
-        if (text.isNotEmpty)
+        if (content.text.isNotEmpty)
           DefaultTextStyle.merge(
             style: textStyle ?? _buildMessageStyle(context),
-            child: MarkdownView(text: text, maximumWidth: AppSizes.chatWidth),
+            child: MarkdownView(
+              text: content.text,
+              maximumWidth: AppSizes.chatWidth,
+            ),
           ),
+        if (content.files.isNotEmpty)
+          AttachedFilesView(files: content.files, readPicture: readPicture),
         if (cursor == CursorVisibility.shown) const BlinkingCursor(),
       ],
     );
@@ -103,6 +112,7 @@ class UserMessageView extends StatelessWidget {
     required this.message,
     required this.runnerName,
     required this.availableWidth,
+    required this.readPicture,
     this.textStyle,
     super.key,
   });
@@ -110,13 +120,14 @@ class UserMessageView extends StatelessWidget {
   final ChatMessage message;
   final String runnerName;
   final double availableWidth;
+  final PictureReading readPicture;
   final TextStyle? textStyle;
 
   @override
   Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.end,
-      spacing: AppSpacing.space1,
+      spacing: AppSpacing.space5,
       children: <Widget>[
         _buildBubble(context),
         if (message.waitingToSend)
@@ -167,7 +178,8 @@ class UserMessageView extends StatelessWidget {
               content.text,
               style: textStyle ?? _buildMessageStyle(context),
             ),
-          if (content.files.isNotEmpty) FileChips(files: content.files),
+          if (content.files.isNotEmpty)
+            AttachedFilesView(files: content.files, readPicture: readPicture),
         ],
       ),
     );

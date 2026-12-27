@@ -2,11 +2,11 @@ import 'package:flutter/widgets.dart';
 
 import 'package:agent_orchestration/data/models/repository_files.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
-import 'package:agent_orchestration/screens/files/file_frames.dart';
 import 'package:agent_orchestration/screens/files/no_runner_text.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/theme_context.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
+import 'package:agent_orchestration/widgets/empty_state_frame.dart';
 import 'package:agent_orchestration/widgets/mixed_text.dart';
 
 const String tryAgainLabel = 'Try again';
@@ -30,7 +30,7 @@ class NoRunnerView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return EmptySection(
+    return EmptyStateFrame(
       title: describeNoRunnerTitle(repositoryPath),
       children: <Widget>[
         MixedText(

@@ -7,7 +7,7 @@ use orchestration_core::server_group::{
 use proptest::collection::vec;
 use proptest::prelude::*;
 
-use super::address_strategies::peer_address_strategy;
+use super::peer_samples::any_peer_address;
 
 const MOST_MEMBERS: usize = 4;
 
@@ -23,6 +23,7 @@ fn member_at(address: PeerAddress, position: i64) -> ServerMember {
             server_id,
             server_signing_public_key: Vec::new(),
             endpoint_public_key: address.endpoint_public_key,
+            door_public_key: address.door_public_key,
             joined_at: DateTime::<Utc>::UNIX_EPOCH
                 + TimeDelta::seconds(position),
             signature: Vec::new(),
@@ -33,7 +34,7 @@ fn member_at(address: PeerAddress, position: i64) -> ServerMember {
 
 pub fn group_strategy() -> impl Strategy<Value = ServerGroup> {
     (
-        vec(peer_address_strategy(), 1..MOST_MEMBERS),
+        vec(any_peer_address(), 1..MOST_MEMBERS),
         any::<prop::sample::Index>(),
     )
         .prop_map(|(addresses, active_index)| {

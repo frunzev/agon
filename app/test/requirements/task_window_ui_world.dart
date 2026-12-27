@@ -16,15 +16,17 @@ import '../screens/task_run/support/run_page_header_pages.dart';
 import '../support/app_harness.dart';
 import '../support/fakes.dart';
 import '../support/gallery/gallery_moments.dart';
+import '../support/recording_native_windows.dart';
 import '../support/run_copies.dart';
 import '../support/watched_terminals.dart';
 import 'live_task_world.dart';
+import 'main_agent_ui_world.dart';
 import 'workflows_ui_dependencies.dart';
 import 'workflows_ui_screens.dart';
 
 const String _callId = 'latest-call';
 
-final class TaskWindowUiWorld {
+final class TaskWindowUiWorld implements PageUiWorld {
   TaskWindowUiWorld({required this.tester});
 
   final WidgetTester tester;
@@ -33,16 +35,23 @@ final class TaskWindowUiWorld {
   final List<LogLine> log = <LogLine>[];
   final List<ChatMessage> chat = <ChatMessage>[];
   final Map<String, int> lineCountByPath = <String, int>{};
+  late final MainAgentUiWorld mainAgent = MainAgentUiWorld(tester: tester);
+  final RecordingOnTopSwitch onTopSwitch = RecordingOnTopSwitch();
   final PlannedRefusal messageRefusal = PlannedRefusal();
   final PlannedRefusal fileRefusal = PlannedRefusal();
   AgentKind agent = AgentKind.claudeCode;
   List<String> slashCommands = const <String>[];
   ({String title, String text})? askedQuestion;
+  List<Object?> copiedTexts = const <Object?>[];
   AppDependencies? workflowDependencies;
   StepStatus stepStatus = StepStatus.running;
   late AppDependencies dependencies;
   late AppNavigation navigation;
   late String openedTitle;
+  bool isTaskOpen = false;
+
+  @override
+  MainAgentUiWorld get app => mainAgent;
 
   Run get openedRun {
     final Task task = dependencies.taskRepository.listTasks().singleWhere(
@@ -55,6 +64,7 @@ final class TaskWindowUiWorld {
 
   Future<void> openTask(String title) async {
     openedTitle = title;
+    isTaskOpen = true;
     final AppDependencies installed =
         workflowDependencies ?? _installTask(title);
     dependencies = replaceRepositories(

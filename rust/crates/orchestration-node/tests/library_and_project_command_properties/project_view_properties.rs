@@ -14,6 +14,7 @@ use crate::support::runner_access::{
     claim_next_assignment, open_runner, started_task_command, test_runtime,
 };
 use crate::support::test_device::fail;
+use crate::work_command_properties::work_desk::open_work_place;
 
 const MOST_PROJECTS: usize = 3;
 const MOST_TASKS: usize = 3;
@@ -108,6 +109,7 @@ fn test_build_project_views_property_lists_only_the_asked_workspace() {
 
     let outcome = runner.run(&(0..=MOST_PROJECTS), |extra_count| {
         let prepared = prepared_or_panic();
+        let other_place = open_work_place(&prepared.device).map_err(fail)?;
         let mut project_ids = vec![json!(prepared.project_id)];
         for index in 0..extra_count {
             let created = create_project(&prepared, &project_name(index), &[])
@@ -116,10 +118,16 @@ fn test_build_project_views_property_lists_only_the_asked_workspace() {
         }
         let own_views =
             list_projects(&prepared, &prepared.workspace_id).map_err(fail)?;
-        let foreign_views =
-            list_projects(&prepared, FOREIGN_WORKSPACE_ID).map_err(fail)?;
+        let other_views = list_projects(&prepared, &other_place.workspace_id)
+            .map_err(fail)?;
+        let refused = list_projects(&prepared, FOREIGN_WORKSPACE_ID);
 
-        prop_assert!(foreign_views.is_empty(), "{:?}", foreign_views);
+        prop_assert_eq!(other_views.len(), 1);
+        prop_assert_eq!(
+            &other_views[0]["project"]["id"],
+            &json!(other_place.project_id)
+        );
+        prop_assert!(refused.is_err(), "{:?}", refused);
         prop_assert_eq!(own_views.len(), project_ids.len());
         for view in &own_views {
             let workspace_id = &view["project"]["workspace_id"];

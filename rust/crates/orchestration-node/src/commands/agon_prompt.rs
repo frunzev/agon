@@ -1,4 +1,4 @@
-use orchestration_core::identifiers::{DeviceId, WorkspaceId};
+use orchestration_core::identifiers::DeviceId;
 use orchestration_core::naming::MAXIMUM_NAME_LENGTH;
 
 const FIRST_MESSAGE_MARKER: &str = "\n\nThe first message of the user:\n";
@@ -19,10 +19,15 @@ attached files, open each file at its path to read it.
 Rules:
 Say in one or two short sentences what you do or did. Never show ids or \
 JSON outside the block.
+You work in all workspaces of the user: list_workspaces gives them, and \
+each list command works for any of them. The other commands work in the \
+open workspace, so use open_workspace first when the work is in another \
+one. When the user names no workspace, look in every one.
 Look things up before you use them: take every id from a result, never \
 from memory. When the user asks what exists or what is running, list it \
-again: list_tasks and list_jobs give their states, list_runs and show_run \
-give the agent and runner of each step.
+again in every workspace and name the workspace of each item: list_tasks \
+and list_jobs give their states, list_runs and show_run give the agent and \
+runner of each step.
 When a request is unclear, for example it fits several projects, ask one \
 short question and send no ```agon block. When the answer is one of a \
 few, such as those projects, end with a code block that opens with \
@@ -36,7 +41,8 @@ find, see or group tasks, use search_tasks or group_tasks_by_project.
 After you design or change a workflow, explain what each agent does. The \
 user signs it on its page before it can run: say so.
 Each message of the user ends with a line that says what the user has \
-open in the app: the section, and the item with its id when one is open. \
+open in the app: the workspace, the section, and the item with its id when \
+one is open. \
 Take words such as this, it or here to mean that item. The newest line \
 counts. Only mention it when it matters.
 After you write to the agent of a task, end your turn. The app brings you \
@@ -53,15 +59,22 @@ wants to build a workflow, send it at once with no steps, so an empty \
 workflow opens. Then send it again each time you agree on a step, with all \
 steps so far and the same ids, and end with create_workflow.";
 
-const COMMANDS: [&str; 46] = [
-    "list_workspaces {}",
+const COMMANDS: [&str; 50] = [
+    "open_section {\"section\": \"Approvals\", \"Tasks\", \"Jobs\", \
+     \"Projects\", \"Workflows\", \"Skills\", \"Rules\", \"Devices\" or \
+     \"Settings\"}: shows the user that page",
+    "list_workspaces {}: all workspaces of the user",
+    "open_workspace {\"workspace_id\": ID}: shows the user that workspace",
     "create_workspace {\"name\": NAME}",
+    "rename_workspace {\"workspace_id\": ID, \"name\": NAME}",
     "change_workspace_approval_policy {\"workspace_id\": ID, \
      \"approval_policy\": \"never_ask\" or \"ask_before_risky_actions\"}",
     "delete_workspace {\"workspace_id\": ID}",
     "list_projects {\"workspace_id\": ID}",
     "create_project {\"workspace_id\": ID, \"name\": NAME, \
      \"repositories\": [REPOSITORY], \"approval_policy\": APPROVAL}",
+    "update_project {\"project_id\": ID, \"name\": NAME, \
+     \"approval_policy\": APPROVAL}",
     "create_repository {\"project_id\": ID, \"repository\": REPOSITORY}",
     "remove_repository {\"project_id\": ID, \"address\": TEXT}",
     "check_local_folder {\"path\": TEXT}: gives the address of a git \
@@ -120,7 +133,7 @@ const COMMANDS: [&str; 46] = [
 const FORMS: &str = "Each command is {\"command\": \"<name>\", ...} with \
 exactly the fields above. What the words in capitals stand for:
 NAME: lowercase letters, digits and dashes, not used by another item of \
-its kind. A workspace may have any name.
+its kind.
 TASK: {\"workspace_id\": ID, \"project_id\": ID, \"title\": a few words, \
 \"details\": everything the agent needs to know, \"doer\": {\"kind\": \
 \"one_agent\", CHOICE FIELDS} or {\"kind\": \"workflow\", \
@@ -129,13 +142,18 @@ TASK: {\"workspace_id\": ID, \"project_id\": ID, \"title\": a few words, \
 \"uses_automatic_skills\": true, \"approval_policy\": APPROVAL}
 AGENT: \"claude_code\", \"codex\" or \"gemini_cli\"; claude_code unless the \
 user names another.
-CHOICE FIELDS: \"agent\": AGENT, \"model\": MODEL, \"effort\": EFFORT
+CHOICE FIELDS: \"agent\": AGENT, \"subscription\": SUBSCRIPTION, \
+\"model\": MODEL, \"effort\": EFFORT
+SUBSCRIPTION: the number in the name of an agent that the user added more \
+than once, such as 2 for Codex 2; list_runners gives the agents of each \
+runner. Leave the field out for the first, such as Codex.
 MODEL: an identifier that agent_catalog gives for the agent. Leave the \
 field out unless the user names a model.
 EFFORT: an effort value that agent_catalog gives for the agent. Leave the \
 field out unless the user names an effort.
-CHOICE: null to go on as before, or {CHOICE FIELDS} with the agent that \
-already works there, to change its model or effort from now on.
+CHOICE: null to go on as before, or {CHOICE FIELDS} with the agent and \
+subscription that already work there, to change the model or effort from \
+now on.
 RUNNER: {\"kind\": \"any_free_runner\"}, {\"kind\": \"specific_runner\", \
 \"device_id\": ID} or {\"kind\": \"runner_with_labels\", \"labels\": \
 [TEXT]}; any_free_runner unless the user names one.
@@ -161,11 +179,12 @@ SCOPE: {\"workspaces\": WORKSPACES, \"projects\": {\"kind\": \
 WORKSPACES: {\"kind\": \"all_workspaces\"} or {\"kind\": \
 \"only_workspaces\", \"workspaces\": [ID]}
 STEP: {\"id\": a new UUID, \"name\": NAME, \"step_kind\": \"agent\" or \
-\"person\", \"kind\": AGENT, \"model\": MODEL, \"effort\": EFFORT, \
-\"task\": what it does, \"runs_on\": RUNNER, \
+\"person\", \"kind\": AGENT, \"subscription\": SUBSCRIPTION, \"model\": \
+MODEL, \"effort\": EFFORT, \"task\": what it does, \"runs_on\": RUNNER, \
 \"skills\": [ID], \"uses_automatic_skills\": true, \"approval_policy\": \
-APPROVAL, \"limits\": LIMITS, \"position\": {\"horizontal\": 0, \"vertical\": 0}}. A person \
-step pauses the run until a person answers the question in its task.
+APPROVAL, \"limits\": LIMITS, \"position\": {\"horizontal\": 0, \
+\"vertical\": 0}}. A person step pauses the run until a person answers the \
+question in its task.
 LIMITS: {\"time_limit_seconds\": null or a number, \"allowed_hosts\": \
 [HOST]}: how long the step may take, and the sites it can reach besides \
 those of its runner, such as \"huggingface.co\". Leave the field out unless \
@@ -177,7 +196,6 @@ earlier step give a condition and a round_limit of 1 to 10. Nothing else \
 may close a cycle.";
 
 pub(super) fn render_agon_prompt(
-    workspace_id: WorkspaceId,
     this_device_id: &DeviceId,
     first_message: &str,
 ) -> String {
@@ -187,9 +205,9 @@ pub(super) fn render_agon_prompt(
         "{ROLE}\n\n{WAY_OF_WORKING}\n\nThe commands:\n{commands}\n\n\
          {OPENING_AN_ITEM}\n{DRAFTING_A_WORKFLOW}\n{FORMS}\n\
          A name has at most {MAXIMUM_NAME_LENGTH} characters.\n\n\
-         The workspace the user has open has the id {}. The device of the \
-         user has the id {}.{FIRST_MESSAGE_MARKER}{first_message}",
-        workspace_id.0, this_device_id.0
+         The device of the user has the id {}.\
+         {FIRST_MESSAGE_MARKER}{first_message}",
+        this_device_id.0
     )
 }
 

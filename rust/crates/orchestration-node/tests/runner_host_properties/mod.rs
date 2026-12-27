@@ -1,3 +1,5 @@
+pub(crate) mod chat_watch_desk;
+mod chat_watching_properties;
 mod claimant_samples;
 mod damaged_record_properties;
 mod device_record_name_properties;
@@ -9,7 +11,7 @@ mod image_build_properties;
 mod image_name_properties;
 mod image_probe_properties;
 pub(crate) mod image_probe_samples;
-pub(crate) mod live_chat_messages;
+pub(crate) mod live_desk;
 pub(crate) mod live_link_steps;
 mod live_peer_properties;
 mod live_refusal_properties;

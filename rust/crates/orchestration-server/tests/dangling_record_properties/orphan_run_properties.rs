@@ -35,9 +35,11 @@ proptest! {
         });
         let silence =
             ABANDONED_STEP_TIMEOUT + TimeDelta::seconds(extra_seconds);
+        let watching_since = restarted.now();
         restarted.clock.advance(silence);
 
-        let released_count = requeue_abandoned_steps(&restarted.server)?;
+        let released_count =
+            requeue_abandoned_steps(&restarted.server, watching_since)?;
         let event =
             block_on(read_last_audit_event(&restarted, &claimed.account));
 

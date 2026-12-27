@@ -12,7 +12,13 @@ use crate::support::test_server::TestServer;
 const MOST_CHECKS: usize = 4;
 const NO_APP_SERVER: &str = "this device has no app server yet";
 const UNREACHABLE_PREFIX: &str = "could not reach the app server";
-const HEALTH_FIELDS: [&str; 3] = ["reachable", "checked_at", "problem"];
+const HEALTH_FIELDS: [&str; 5] = [
+    "reachable",
+    "checked_at",
+    "problem",
+    "old_copy_saved_at",
+    "answering_devices",
+];
 const UTC_SUFFIX: &str = "Z";
 
 #[derive(Clone, Copy, Debug)]
@@ -148,5 +154,16 @@ proptest! {
         let problem = health["problem"].as_str();
         prop_assert_eq!(problem.is_none(), reachable == Some(true));
         prop_assert!(problem.is_none_or(|text| !text.trim().is_empty()));
+    }
+
+    #[test]
+    fn test_server_health_view_property_no_kept_copy_is_never_offered(
+        stage in server_stage_strategy(),
+    ) {
+        let (device, _server) = reach_server_stage(stage)?;
+
+        let health = retry_server(&device)?;
+
+        prop_assert_eq!(health.get("old_copy_saved_at"), Some(&Value::Null));
     }
 }

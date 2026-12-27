@@ -5,10 +5,10 @@ use proptest::test_runner::Config;
 
 use crate::local_join_attempt_properties::silent_server::SilentServer;
 use crate::support::hosting_steps::NO_SERVER_ACCEPTED_CODE;
+use crate::support::pairing_code_samples::displayed_code_strategy;
 use crate::support::pairing_steps::join_on_local_network;
 use crate::support::test_device::{TestDevice, fail};
 
-const CODE_PATTERN: &str = "[0-9A-HJKMNP-TV-Z]{3}-[0-9A-HJKMNP-TV-Z]{3}";
 const SEARCH_LIMIT: Duration = Duration::from_secs(30);
 const SEARCH_SLACK: Duration = Duration::from_secs(8);
 const BUSY_SERVER_COUNT: usize = 8;
@@ -48,7 +48,7 @@ proptest! {
 
     #[test]
     fn test_join_server_on_local_network_property_a_busy_search_ends_in_time(
-        code in CODE_PATTERN,
+        code in displayed_code_strategy(),
     ) {
         let (_joining, searched_for, _silent_servers) =
             search_on_busy_network(&code)?;

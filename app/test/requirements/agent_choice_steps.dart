@@ -1,6 +1,5 @@
 import 'package:agent_orchestration/data/models/agent_catalog.dart';
 import 'package:agent_orchestration/data/models/agent_choice.dart';
-import 'package:agent_orchestration/data/models/agent_kind.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/screens/agon/agon_message_box.dart';
 import 'package:agent_orchestration/screens/chat/message_box_selects.dart';
@@ -39,11 +38,10 @@ Future<void> addAgent(
   StepCaptures captures,
   DataTable table,
 ) async {
-  final AgentKind agent = findOfferNamed(captures.texts.single).agent;
   world.replaceDependencies(
     reportLoginState(
       dependencies: world.dependencies,
-      agent: agent,
+      subscription: findSubscriptionNamed(captures.texts.single),
       state: AgentLoginState.loggedIn,
     ),
   );
@@ -54,11 +52,10 @@ Future<void> logOutEverywhere(
   StepCaptures captures,
   DataTable table,
 ) async {
-  final AgentKind agent = findOfferNamed(captures.texts.single).agent;
   world.replaceDependencies(
     reportLoginState(
       dependencies: world.dependencies,
-      agent: agent,
+      subscription: findSubscriptionNamed(captures.texts.single),
       state: AgentLoginState.notLoggedIn,
     ),
   );

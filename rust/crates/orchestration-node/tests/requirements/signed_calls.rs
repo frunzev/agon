@@ -2,10 +2,13 @@ use std::io::{Read, Write};
 use std::net::TcpStream;
 
 use chrono::{DateTime, Utc};
+use orchestration_api::routes::{
+    BODY_HASH_HEADER, DEVICE_HEADER, NONCE_HEADER, SIGNATURE_HEADER,
+    TIMESTAMP_HEADER,
+};
 use orchestration_security::identity::DeviceIdentity;
 use orchestration_security::request_signing::{
-    DEVICE_ID_HEADER, NONCE_HEADER, RequestHeaderValues, SIGNATURE_HEADER,
-    TIMESTAMP_HEADER, sign_request,
+    RequestHeaderValues, RequestReceiver, sign_request,
 };
 use serde_json::Value;
 
@@ -44,8 +47,15 @@ pub fn sign_call(
     path: &'static str,
     signed_at: DateTime<Utc>,
 ) -> Result<SignedCall, String> {
-    let signature = sign_request(identity, method, path, signed_at, &[])
-        .map_err(describe)?;
+    let signature = sign_request(
+        identity,
+        &RequestReceiver::WebServer,
+        method,
+        path,
+        signed_at,
+        &[],
+    )
+    .map_err(describe)?;
     Ok(SignedCall {
         method,
         path,
@@ -56,15 +66,16 @@ pub fn sign_call(
 fn render_request(host: &str, call: &SignedCall) -> String {
     let headers = &call.headers;
     format!(
-        "{} {} HTTP/1.1\r\nhost: {host}\r\n{DEVICE_ID_HEADER}: {}\r\n\
+        "{} {} HTTP/1.1\r\nhost: {host}\r\n{DEVICE_HEADER}: {}\r\n\
          {TIMESTAMP_HEADER}: {}\r\n{NONCE_HEADER}: {}\r\n\
-         {SIGNATURE_HEADER}: {}\r\ncontent-length: 0\r\n\
-         connection: close\r\n\r\n",
+         {BODY_HASH_HEADER}: {}\r\n{SIGNATURE_HEADER}: {}\r\n\
+         content-length: 0\r\nconnection: close\r\n\r\n",
         call.method,
         call.path,
         headers.device_id,
         headers.timestamp,
         headers.nonce,
+        headers.body_hash,
         headers.signature,
     )
 }

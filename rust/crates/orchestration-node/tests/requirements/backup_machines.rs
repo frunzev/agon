@@ -1,21 +1,35 @@
 use std::fs;
-use std::net::{Ipv4Addr, TcpListener};
+use std::net::{Ipv4Addr, TcpListener, UdpSocket};
 use std::path::PathBuf;
+use std::sync::Arc;
+use std::time::Duration;
 
+use orchestration_core::identifiers::{AttachedFileId, WorkspaceId};
+use orchestration_node::node::Node;
 use orchestration_node::node_configuration::NodeConfiguration;
 use orchestration_node::node_runtime::NodeRuntime;
+use orchestration_node::server_address::ServerAddress;
+use orchestration_node::server_client::{PeerDialer, ServerClient};
+use orchestration_p2p::endpoint_secret::EndpointSecret;
 use orchestration_security::identity::DeviceIdentity;
+use orchestration_server::AttachedFileStorage;
 use serde_json::{Value, json};
 use tempfile::TempDir;
+use tokio::runtime::Runtime;
 
 use crate::client_pairing::{JoiningClient, pair_joining_client};
 use crate::fleet_text::{describe, read_success, read_text};
 use crate::machine_identities::read_device_identity;
+use crate::saved_peer_secret::load_saved_peer_secret;
+use crate::waiting::wait_for;
 
 pub const TAKEOVER_SECONDS: u64 = 3;
 const ANY_FREE_PORT: u16 = 0;
-const STATE_FILE_PATH: &str = "hosted-app-server/state.json";
+const SERVER_FOLDER_NAME: &str = "hosted-app-server";
+const STATE_FILE_NAME: &str = "state.json";
 const CLIENT_ROLE: &str = "client";
+const IDENTITY_FILE_NAME: &str = "device-identity.key";
+const LEAVING_LIMIT: Duration = Duration::from_secs(10);
 
 #[derive(Debug)]
 pub struct BackupMachine {
@@ -42,21 +56,38 @@ impl BackupMachine {
         Ok(machine)
     }
 
-    pub fn start_again(&mut self) -> Result<(), String> {
+    fn configure(&self) -> Result<NodeConfiguration, String> {
         let configuration = json!({
             "data_directory": self.data_folder.path(),
             "machine_identity": { "named": self.data_folder.path() },
             "identity_store": "file",
-            "peer_relay": "disabled",
+            "link_network": "this_computer",
             "runner": "off",
             "app_server_port": self.port,
             "server_takeover_seconds": TAKEOVER_SECONDS,
         });
-        let runtime = NodeConfiguration::from_json(&configuration.to_string())
-            .and_then(|choices| NodeRuntime::start_on_hardware(&choices, None))
+        NodeConfiguration::from_json(&configuration.to_string())
+            .map_err(describe)
+    }
+
+    pub fn start_again(&mut self) -> Result<(), String> {
+        let runtime = NodeRuntime::start_on_hardware(&self.configure()?, None)
             .map_err(describe)?;
         self.runtime = Some(runtime);
         Ok(())
+    }
+
+    pub fn start_elsewhere(&mut self) -> Result<(), String> {
+        let former_address =
+            ServerAddress::parse(&self.read_hosted_address()?)
+                .map_err(describe)?;
+        self.stop();
+        let former_places = former_address.direct_addresses();
+        let _taken_place =
+            wait_for(LEAVING_LIMIT, "the former address to be free", || {
+                Ok(UdpSocket::bind(former_places).ok())
+            })?;
+        self.start_again()
     }
 
     pub fn stop(&mut self) {
@@ -88,6 +119,25 @@ impl BackupMachine {
         self.run(&json!({ "command": "status" }))
     }
 
+    pub fn read_hosted_address(&self) -> Result<String, String> {
+        read_text(&self.read_status()?, "/hosted_server_address")
+    }
+
+    pub fn ask_to_join(
+        &self,
+        machine_name: &str,
+        shown_pairing: &Value,
+    ) -> Result<(), String> {
+        self.run(&json!({
+            "command": "join_with_code",
+            "server_address": shown_pairing["server_address"],
+            "code": shown_pairing["display_code"],
+            "device_name": machine_name,
+            "role": CLIENT_ROLE,
+        }))?;
+        Ok(())
+    }
+
     pub fn read_device_id(&self) -> Result<String, String> {
         read_text(&self.read_status()?, "/device_id")
     }
@@ -100,12 +150,48 @@ impl BackupMachine {
         read_device_identity(self.data_folder.path())
     }
 
+    pub fn read_peer_secret(&self) -> Result<EndpointSecret, String> {
+        let identity_path = self.data_folder.path().join(IDENTITY_FILE_NAME);
+        load_saved_peer_secret(&identity_path)
+    }
+
     pub fn local_address(&self) -> String {
         format!("http://{}:{}", Ipv4Addr::LOCALHOST, self.port)
     }
 
     fn state_path(&self) -> PathBuf {
-        self.data_folder.path().join(STATE_FILE_PATH)
+        self.server_folder().join(STATE_FILE_NAME)
+    }
+
+    fn server_folder(&self) -> PathBuf {
+        self.data_folder.path().join(SERVER_FOLDER_NAME)
+    }
+
+    pub fn stored_files(&self) -> AttachedFileStorage {
+        AttachedFileStorage::new(&self.server_folder())
+    }
+
+    pub fn open_attached_file(
+        &self,
+        workspace_id: WorkspaceId,
+        file_id: AttachedFileId,
+    ) -> Result<Vec<u8>, String> {
+        let node = Node::open_on_hardware(&self.configure()?, None)
+            .map_err(describe)?;
+        let session = node.open_session().map_err(describe)?;
+        let address = ServerAddress::Web(self.local_address());
+        let dialer = Arc::new(PeerDialer::default());
+        let server =
+            ServerClient::connect(&address, &dialer).map_err(describe)?;
+        let client = server.signed(&session.identity);
+
+        let sealed_contents = Runtime::new()
+            .map_err(describe)?
+            .block_on(client.read_attached_file(workspace_id, file_id))
+            .map_err(describe)?;
+        let workspace_key =
+            session.keyring.key_for(workspace_id).map_err(describe)?;
+        workspace_key.decrypt(&sealed_contents).map_err(describe)
     }
 
     pub fn holds_server_data(&self) -> bool {
@@ -128,11 +214,9 @@ pub fn pair_client(
     joining_name: &str,
     workspace_id: &str,
 ) -> Result<(), String> {
-    let server_address =
-        read_text(&host.read_status()?, "/hosted_server_address")?;
     let client = JoiningClient {
         name: joining_name,
-        server_address: &server_address,
+        server_address: &host.read_hosted_address()?,
         workspace_id,
     };
     pair_joining_client(

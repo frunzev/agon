@@ -39,6 +39,7 @@ Future<DetailPage> _openWorkflow(
     random: random,
     workflow: workflow,
     change: change,
+    projects: oneDetailProject,
     taskHold: null,
     taskRefusal: null,
   );

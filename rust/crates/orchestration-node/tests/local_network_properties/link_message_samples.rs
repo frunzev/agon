@@ -91,7 +91,6 @@ fn terminal_request_strategy() -> impl Strategy<Value = TerminalRequest> {
 pub fn client_message_strategy() -> impl Strategy<Value = ClientMessage> {
     prop_oneof![
         run_id_strategy().prop_map(|run_id| ClientMessage::Watch { run_id }),
-        hostile_text_strategy().prop_map(|text| ClientMessage::Chat { text }),
         file_request_strategy()
             .prop_map(|request| ClientMessage::Browse { request }),
         (terminal_place_strategy(), terminal_size_strategy()).prop_map(
@@ -188,7 +187,6 @@ pub fn runner_message_strategy() -> impl Strategy<Value = RunnerMessage> {
 pub fn name_client_kind(message: &ClientMessage) -> &'static str {
     match message {
         ClientMessage::Watch { .. } => "watch",
-        ClientMessage::Chat { .. } => "chat",
         ClientMessage::Browse { .. } => "browse",
         ClientMessage::OpenTerminal { .. } => "open_terminal",
         ClientMessage::Terminal { .. } => "terminal",

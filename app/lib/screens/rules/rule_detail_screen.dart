@@ -9,18 +9,16 @@ import 'package:agent_orchestration/presentation/scope_text.dart';
 import 'package:agent_orchestration/presentation/time_phrases.dart';
 import 'package:agent_orchestration/screens/shared/scoped_library_screen.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
-import 'package:agent_orchestration/shell/app_section.dart';
 import 'package:agent_orchestration/widgets/app_page.dart';
 import 'package:agent_orchestration/widgets/fact_list.dart';
 import 'package:agent_orchestration/widgets/lead_text.dart';
 import 'package:agent_orchestration/widgets/mixed_text.dart';
 import 'package:agent_orchestration/widgets/page_header.dart';
 
-const SectionRoute _rulesRoute = SectionRoute(AppSection.rules);
-
 class RuleDetailScreen extends ScopedLibraryScreen {
   const RuleDetailScreen({
     required this.ruleId,
+    required this.listRoute,
     required this.ruleRepository,
     required super.workspaceRepository,
     required super.projectRepository,
@@ -29,6 +27,7 @@ class RuleDetailScreen extends ScopedLibraryScreen {
   });
 
   final RuleId ruleId;
+  final AppRoute listRoute;
   final RuleRepository ruleRepository;
 
   @override
@@ -44,7 +43,7 @@ class RuleDetailScreen extends ScopedLibraryScreen {
           title: rule.title,
           backLink: BackLink(
             label: 'Rules',
-            onPressed: () => navigation.returnTo(_rulesRoute),
+            onPressed: () => navigation.returnTo(listRoute),
           ),
         ),
         if (rule.details.isNotEmpty) LeadText(rule.details),

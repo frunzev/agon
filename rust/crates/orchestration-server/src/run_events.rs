@@ -7,7 +7,9 @@ use orchestration_core::agent_conversation::{
     ask_question, list_slash_commands, mark_messages_read,
 };
 use orchestration_core::identifiers::{DeviceId, RunId};
-use orchestration_core::run::{Run, RunFailure, StepStatus};
+use orchestration_core::run::{
+    ChatAuthor, ChatMessage, Run, RunFailure, StepStatus,
+};
 use orchestration_core::run_lifecycle::{apply_step_status, is_step_finished};
 use orchestration_core::run_links::record_link_change;
 use orchestration_core::run_routing::advance_newly_done_steps;
@@ -23,7 +25,8 @@ use crate::run_starts::{
     describe_run, describe_run_detail, find_run_workflow, sync_task_status,
 };
 use crate::run_tokens::withdraw_ended_tokens;
-use crate::runs::{find_run, holds_step};
+use crate::run_workspaces::is_run_runner;
+use crate::runs::find_run;
 use crate::server::SharedServer;
 use crate::stored_state::{RunRecord, StoredState};
 
@@ -52,7 +55,7 @@ fn record_run_events(
     now: DateTime<Utc>,
 ) -> Result<Change<Run>, ServerError> {
     let record = find_run(state, run_id)?;
-    if !is_run_runner(record, runner_id) {
+    if !is_run_runner(state, record, runner_id) {
         return Err(ServerError::Forbidden(
             "the runner holds no step of this run",
         ));
@@ -83,12 +86,13 @@ fn record_run_events(
     Ok(Change::recorded_with_detail(run, topic, event_text, detail))
 }
 
-fn is_run_runner(record: &RunRecord, runner_id: &DeviceId) -> bool {
-    let is_pinned = record
-        .pinned_steps
-        .values()
-        .any(|pinned_runner| pinned_runner == runner_id);
-    is_pinned || holds_step(&record.run, runner_id)
+fn refuse_person_message(message: &ChatMessage) -> Result<(), ServerError> {
+    if message.author == ChatAuthor::You {
+        return Err(ServerError::Forbidden(
+            "a runner cannot write as the person",
+        ));
+    }
+    Ok(())
 }
 
 fn apply_run_event(
@@ -101,6 +105,7 @@ fn apply_run_event(
     let mut run = record.run.clone();
     let changed_run = match event {
         RunEvent::ChatAppended { message } => {
+            refuse_person_message(message)?;
             return append_chat_message(state, &record, message);
         }
         RunEvent::UnfinishedWorkSaved { step_name, changes } => {

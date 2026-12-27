@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/models/agon_action.dart';
+import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
 
 import 'app_harness.dart';
 import 'fakes.dart';
@@ -21,6 +22,7 @@ final class ScriptedAgon {
   ScriptedAgon({this.lookedUp});
 
   Object? lookedUp;
+  String? sendingProblem;
   final List<String> _receivedMessages = <String>[];
   final List<String?> _nextAnswers = <String?>[];
   final List<AgonAction> _lookUps = <AgonAction>[];
@@ -44,11 +46,17 @@ final class ScriptedAgon {
         clock: base.clock,
         answer: _answer,
         lookUp: _lookUp,
+        chatRepository: base.chatRepository,
+        workspaceRepository: base.workspaceRepository,
       ),
     );
   }
 
   String? _answer(String message) {
+    final String? problem = sendingProblem;
+    if (problem != null) {
+      throw PeopleFacingRefusal(problem);
+    }
     _receivedMessages.add(message);
     if (_nextAnswers.isEmpty) {
       return finishedAgonAnswer;

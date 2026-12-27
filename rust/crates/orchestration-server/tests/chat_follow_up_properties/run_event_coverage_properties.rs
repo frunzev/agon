@@ -1,5 +1,5 @@
 use axum::http::StatusCode;
-use chrono::TimeDelta;
+use chrono::{DateTime, TimeDelta};
 use orchestration_api::work::RunEvent;
 use orchestration_core::run::{Run, StepStatus};
 use orchestration_server::{ABANDONED_STEP_TIMEOUT, requeue_abandoned_steps};
@@ -9,7 +9,7 @@ use crate::chat_follow_up_properties::follow_up_desk::{
     FollowUpDesk, open_follow_up_desk, run_endings_strategy, status_shown_for,
 };
 use crate::follow_up_fixtures::{
-    chat_texts, person_message, run_ending_strategy,
+    agent_message, chat_texts, run_ending_strategy,
 };
 use crate::run_fixtures::post_events;
 use crate::test_client::block_on;
@@ -24,7 +24,7 @@ async fn abandon_a_running_latest_run(desk: &FollowUpDesk) -> Run {
     desk.test
         .clock
         .advance(ABANDONED_STEP_TIMEOUT + SILENCE_PAST_TIMEOUT);
-    requeue_abandoned_steps(&desk.test.server)
+    requeue_abandoned_steps(&desk.test.server, DateTime::UNIX_EPOCH)
         .expect("the scheduler pass saves its changes");
     desk.read_run(&started).await
 }
@@ -40,7 +40,7 @@ async fn finish_and_message_in_one_batch(desk: &FollowUpDesk) -> Run {
             status: StepStatus::Done,
         },
         RunEvent::ChatAppended {
-            message: person_message(&desk.test, 0),
+            message: agent_message(&desk.test, 0),
         },
     ];
     let (status, run) =

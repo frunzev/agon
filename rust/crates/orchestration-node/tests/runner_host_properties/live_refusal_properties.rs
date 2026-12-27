@@ -1,14 +1,17 @@
 use std::time::Duration;
 
 use orchestration_core::identifiers::RunId;
+use orchestration_node::link_point::LinkPoint;
 use orchestration_node::live_link_messages::{
-    ClientMessage, FileRequest, RunnerMessage,
+    ClientMessage, FileRequest, RunnerMessage, TerminalRequest,
 };
-use orchestration_p2p::peer_endpoint::PeerEndpoint;
 use proptest::prelude::*;
 use uuid::Uuid;
 
 use crate::runner_bridge_properties::file_host_steps::own_repository;
+use crate::runner_host_properties::live_desk::{
+    LiveDesk, live_desk, unique_text,
+};
 use crate::runner_host_properties::live_link_steps::{
     LinkSide, close_link, count_frames_until_end, has_chat, link_side,
     open_link, receive_message, send_client_message, wait_for_chat, watch,
@@ -19,18 +22,18 @@ const REFUSAL_CASES: u32 = 1;
 
 #[derive(Clone, Debug)]
 enum OneShotRequest {
-    StrangerWatch,
-    StrangerBrowse,
-    ChatFirst(String),
+    OtherRunnerWatch,
+    OtherRunnerBrowse,
+    KeysFirst(String),
     UnclaimedWatch(u128),
     ClientBrowse,
 }
 
 fn refusing_request_strategy() -> impl Strategy<Value = OneShotRequest> {
     prop_oneof![
-        Just(OneShotRequest::StrangerWatch),
-        Just(OneShotRequest::StrangerBrowse),
-        "\\PC{0,20}".prop_map(OneShotRequest::ChatFirst),
+        Just(OneShotRequest::OtherRunnerWatch),
+        Just(OneShotRequest::OtherRunnerBrowse),
+        "\\PC{0,20}".prop_map(OneShotRequest::KeysFirst),
         any::<u128>().prop_map(OneShotRequest::UnclaimedWatch),
     ]
 }
@@ -42,14 +45,13 @@ fn one_shot_request_strategy() -> impl Strategy<Value = OneShotRequest> {
     ]
 }
 
-fn choose_endpoint<'side>(
+fn choose_caller<'side>(
     side: &'side LinkSide,
     request: &OneShotRequest,
-) -> &'side PeerEndpoint {
+) -> &'side LinkPoint {
     match request {
-        OneShotRequest::StrangerWatch | OneShotRequest::StrangerBrowse => {
-            &side.stranger
-        }
+        OneShotRequest::OtherRunnerWatch
+        | OneShotRequest::OtherRunnerBrowse => &side.other_runner,
         _ => &side.client,
     }
 }
@@ -65,15 +67,15 @@ fn build_message(
     request: &OneShotRequest,
 ) -> Result<ClientMessage, String> {
     match request {
-        OneShotRequest::StrangerWatch => Ok(ClientMessage::Watch {
+        OneShotRequest::OtherRunnerWatch => Ok(ClientMessage::Watch {
             run_id: side.shared_run,
         }),
-        OneShotRequest::StrangerBrowse | OneShotRequest::ClientBrowse => {
+        OneShotRequest::OtherRunnerBrowse | OneShotRequest::ClientBrowse => {
             build_branch_browse(side)
         }
-        OneShotRequest::ChatFirst(text) => {
-            Ok(ClientMessage::Chat { text: text.clone() })
-        }
+        OneShotRequest::KeysFirst(keys) => Ok(ClientMessage::Terminal {
+            request: TerminalRequest::TypeKeys { keys: keys.clone() },
+        }),
         OneShotRequest::UnclaimedWatch(number) => Ok(ClientMessage::Watch {
             run_id: RunId(Uuid::from_u128(*number)),
         }),
@@ -86,8 +88,8 @@ async fn ask_and_count_the_rest(
     read_delay: Duration,
 ) -> Result<(RunnerMessage, usize), String> {
     let message = build_message(side, request)?;
-    let endpoint = choose_endpoint(side, request);
-    let mut link = open_link(endpoint, side.host).await?;
+    let caller = choose_caller(side, request);
+    let mut link = open_link(caller, side.host).await?;
     send_client_message(&mut link, &message).await?;
     tokio::time::sleep(read_delay).await;
     let reply = receive_message(&mut link).await?;
@@ -103,22 +105,15 @@ fn ask_now(
     side.runtime.block_on(asking)
 }
 
-async fn chat_and_hear_it(
-    side: &LinkSide,
+async fn post_and_hear_it(
+    desk: &LiveDesk,
     text: &str,
 ) -> Result<Vec<RunnerMessage>, String> {
-    let mut link = watch(side, side.shared_run).await?;
-    let chat = ClientMessage::Chat {
-        text: text.to_owned(),
-    };
-    send_client_message(&mut link, &chat).await?;
+    let mut link = desk.watch().await?;
+    desk.post_chat(text).await?;
     let heard = wait_for_chat(&mut link, text).await?;
     close_link(link).await?;
     Ok(heard)
-}
-
-fn unique_text(generated: &str) -> String {
-    format!("{} {generated}", Uuid::new_v4())
 }
 
 proptest! {
@@ -174,12 +169,12 @@ proptest! {
     fn test_send_message_property_every_frame_to_a_watcher_is_events(
         generated in "[a-z ]{0,20}",
     ) {
-        let side = link_side().map_err(fail)?;
+        let desk = live_desk().map_err(fail)?;
         let text = unique_text(&generated);
 
-        let heard = side
+        let heard = desk
             .runtime
-            .block_on(chat_and_hear_it(side, &text))
+            .block_on(post_and_hear_it(desk, &text))
             .map_err(fail)?;
 
         for message in &heard {
@@ -192,12 +187,12 @@ proptest! {
     fn test_send_message_property_chat_text_survives_the_link(
         generated in "\\PC{0,40}",
     ) {
-        let side = link_side().map_err(fail)?;
+        let desk = live_desk().map_err(fail)?;
         let text = unique_text(&generated);
 
-        let heard = side
+        let heard = desk
             .runtime
-            .block_on(chat_and_hear_it(side, &text))
+            .block_on(post_and_hear_it(desk, &text))
             .map_err(fail)?;
 
         let last_heard = heard.last();

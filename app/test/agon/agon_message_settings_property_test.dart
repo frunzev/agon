@@ -70,7 +70,7 @@ void main() {
         await settings.pickChoice(picked);
 
         final AgentStanding standing = findAgentStanding(
-          agent: picked.agent,
+          subscription: picked.subscription,
           runners: <Runner>[runner],
         );
         final bool lacksAgent = standing == AgentStanding.notAdded;

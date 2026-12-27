@@ -1,9 +1,13 @@
+use orchestration_api::accounts::PAIR_AGAIN_REFUSAL;
 use serde::Serialize;
 use serde_json::{Value, json};
 
 use crate::node_error::NodeError;
 
 const NO_ACCOUNT_KIND: &str = "no_account";
+const PAIR_AGAIN_KIND: &str = "pair_again";
+const SERVER_UNREACHABLE_KIND: &str = "server_unreachable";
+const FORBIDDEN_STATUS: u16 = 403;
 
 #[must_use]
 pub fn render_success_reply(success: &Value) -> String {
@@ -35,10 +39,16 @@ pub fn render_reply(outcome: &Result<Value, NodeError>) -> String {
 }
 
 fn name_error_kind(error: &NodeError) -> Option<&'static str> {
-    if matches!(error, NodeError::NoAccount) {
-        return Some(NO_ACCOUNT_KIND);
+    match error {
+        NodeError::NoAccount => Some(NO_ACCOUNT_KIND),
+        NodeError::NotLetIn => Some(PAIR_AGAIN_KIND),
+        NodeError::ServerRejected {
+            status: FORBIDDEN_STATUS,
+            message,
+        } if message == PAIR_AGAIN_REFUSAL => Some(PAIR_AGAIN_KIND),
+        NodeError::ServerUnreachable(_) => Some(SERVER_UNREACHABLE_KIND),
+        _ => None,
     }
-    None
 }
 
 pub fn encode_reply<View: Serialize>(view: &View) -> Result<Value, NodeError> {

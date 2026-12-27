@@ -67,6 +67,8 @@ AppDependencies _buildApp(SimulatedCatalogNode catalog) {
     runnerPresence: null,
     appearanceSetting: AppearanceSetting(FakeAppearanceStore()),
     systemNotifications: null,
+    desktopGate: null,
+    voice: null,
   ).app;
 }
 

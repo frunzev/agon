@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../../bridge/support/hostile_texts.dart';
 import '../../../bridge/support/random_account_json.dart';
 import '../../../bridge/support/random_moments.dart';
+import '../../../bridge/support/random_typed_values.dart';
 import '../../../support/random_inputs.dart';
 
 const int _largestRetrySeconds = 3600;
@@ -22,6 +23,7 @@ AppServerStatus _randomStatus(Random random) {
     state: pickOne(random, AppServerState.values),
     lastConnectedAt: randomPreciseMoment(random),
     retryInterval: _randomRetryInterval(random),
+    answeringDevices: randomDeviceIds(random),
   );
 }
 
@@ -43,6 +45,8 @@ node.ServerHealthView _randomHealth(Random random, {required bool reachable}) {
     reachable: reachable,
     checkedAt: randomPreciseMoment(random),
     problem: random.nextBool() ? null : randomHostileText(random),
+    oldCopySavedAt: null,
+    answeringDevices: randomDeviceIds(random),
   );
 }
 
@@ -55,6 +59,7 @@ List<Object?> _describeStatus(AppServerStatus? status) {
     status.state,
     status.lastConnectedAt,
     status.retryInterval,
+    status.answeringDevices,
   ];
 }
 
@@ -215,10 +220,14 @@ void main() {
 
       for (int i = 0; i < propertyIterations; i += 1) {
         final AppServerStatus previous = _randomStatus(random);
+        final node.ServerHealthView health = _randomHealth(
+          random,
+          reachable: false,
+        );
 
         final AppServerStatus next = applyServerHealthFromNode(
           previous,
-          _randomHealth(random, reachable: false),
+          health,
         );
 
         expect(_describeStatus(next), <Object?>[
@@ -226,6 +235,7 @@ void main() {
           AppServerState.unreachable,
           previous.lastConnectedAt,
           previous.retryInterval,
+          health.answeringDevices,
         ]);
       }
     },

@@ -63,7 +63,6 @@ class MessageField extends StatelessWidget {
         style: isBare ? buildInputTextStyle(context) : null,
         decoration: _decoration.copyWith(
           hintText: hintText,
-          hintMaxLines: 1,
           enabledBorder: border,
           focusedBorder: border,
         ),

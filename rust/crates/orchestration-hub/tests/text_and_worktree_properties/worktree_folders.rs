@@ -1,8 +1,15 @@
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
+use orchestration_core::identifiers::TaskId;
 use orchestration_hub::clone_locks::CloneLocks;
+use orchestration_hub::held_work::{HeldWork, TaskBranch, list_held_work};
+use orchestration_hub::leftover_removal::remove_forgotten_tasks;
 use orchestration_hub::worktree_plan::{WorktreeLifetime, WorktreePlan};
-use orchestration_hub::worktrees::{PreparedWorkspace, create_worktrees};
+use orchestration_hub::worktree_roots::WorktreeRoots;
+use orchestration_hub::worktrees::{
+    PreparedWorkspace, WorktreeError, create_worktrees,
+};
 use proptest::prelude::*;
 
 use crate::git_support::{
@@ -135,6 +142,42 @@ pub fn create_shaped_task(
 
 pub fn create(plan: &WorktreePlan) -> CaseResult<PreparedWorkspace> {
     create_worktrees(plan, &CloneLocks::default()).map_err(to_case_error)
+}
+
+pub fn roots_of(folders: &RunnerFolders) -> WorktreeRoots {
+    WorktreeRoots {
+        cache_root: folders.cache_root.clone(),
+        worktrees_root: folders.worktrees_root.clone(),
+    }
+}
+
+pub fn forget_task(
+    folders: &RunnerFolders,
+    task_number: u128,
+) -> CaseResult<()> {
+    let held_work =
+        list_held_work(&roots_of(folders)).map_err(to_case_error)?;
+    let task_id = numbered_task_id(task_number).map_err(to_case_error)?;
+    let problems =
+        remove_forgotten_tasks(&held_work, &BTreeSet::from([task_id]));
+    prop_assert!(problems.is_empty(), "{problems:?}");
+    Ok(())
+}
+
+pub fn forget_branch(
+    cached_clone: &Path,
+    branch: &str,
+    task_id: TaskId,
+) -> Vec<WorktreeError> {
+    let held_work = HeldWork {
+        task_branches: vec![TaskBranch {
+            cached_clone: cached_clone.to_path_buf(),
+            branch: branch.to_owned(),
+            task_id,
+        }],
+        ..HeldWork::default()
+    };
+    remove_forgotten_tasks(&held_work, &BTreeSet::from([task_id]))
 }
 
 pub fn git(directory: &Path, arguments: &[&str]) -> CaseResult<String> {

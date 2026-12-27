@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import 'package:agent_orchestration/data/models/conversation.dart';
 import 'package:agent_orchestration/data/models/run.dart';
+import 'package:agent_orchestration/screens/chat/attached_picture.dart';
 import 'package:agent_orchestration/screens/chat/conversation_view.dart';
 import 'package:agent_orchestration/screens/task_run/step_activity.dart';
 import 'package:agent_orchestration/screens/task_run/step_conversation.dart';
@@ -13,6 +14,7 @@ class RunConversationView extends StatelessWidget {
     required this.conversation,
     required this.runnerName,
     required this.onFileOpened,
+    required this.readPicture,
     this.closing = const <Widget>[],
     super.key,
   });
@@ -22,6 +24,7 @@ class RunConversationView extends StatelessWidget {
   final Conversation conversation;
   final String runnerName;
   final ValueChanged<String> onFileOpened;
+  final PictureReading readPicture;
   final List<Widget> closing;
 
   @override
@@ -41,6 +44,7 @@ class RunConversationView extends StatelessWidget {
         conversation: conversation,
       ),
       onFileOpened: onFileOpened,
+      readPicture: readPicture,
       closing: closing,
     );
   }

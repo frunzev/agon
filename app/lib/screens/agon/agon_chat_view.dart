@@ -45,6 +45,7 @@ class AgonChatView extends StatelessWidget {
       listenable: Listenable.merge(<Listenable>[
         dependencies.agonRepository,
         dependencies.taskRepository,
+        dependencies.personStepRepository,
         dependencies.jobRepository,
         dependencies.projectRepository,
         dependencies.workflowRepository,
@@ -65,12 +66,14 @@ class AgonChatView extends StatelessWidget {
     final List<String> openAnswers = listOpenAnswers(chat);
     final List<Widget> views = <Widget>[
       for (final ChatMessage message in chat.messages)
-        ?_buildMessage(message, limits.maxWidth),
+        ?_buildMessage(context, message, limits.maxWidth),
       if (chat.turn == AgonTurn.working)
-        const AgentMessageView(
+        AgentMessageView(
           speaker: productName,
           text: '',
           cursor: CursorVisibility.shown,
+          readPicture: dependencies.agonRepository.readPicture,
+          textStyle: context.textStyles.body,
         ),
       if (openAnswers.isNotEmpty) _buildChoices(openAnswers),
       if (chat.turn == AgonTurn.stopped)
@@ -82,7 +85,7 @@ class AgonChatView extends StatelessWidget {
       child: ListView.separated(
         reverse: true,
         shrinkWrap: true,
-        padding: const EdgeInsets.only(bottom: AppSpacing.space4),
+        padding: EdgeInsets.zero,
         itemCount: views.length,
         separatorBuilder: (BuildContext _, int _) =>
             const SizedBox(height: AppSpacing.space4),
@@ -96,9 +99,12 @@ class AgonChatView extends StatelessWidget {
     return SingleChildScrollView(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: AppSpacing.space3,
+        spacing: AppSpacing.space4,
         children: <Widget>[
-          Text(_introduction, style: context.textStyles.bodyMuted),
+          Padding(
+            padding: const EdgeInsets.all(AppSpacing.space2),
+            child: Text(_introduction, style: context.textStyles.bodyMuted),
+          ),
           _buildChoices(_ideas),
         ],
       ),
@@ -106,20 +112,27 @@ class AgonChatView extends StatelessWidget {
   }
 
   Widget _buildChoices(List<String> choices) {
-    return Wrap(
-      spacing: AppSpacing.space2,
-      runSpacing: AppSpacing.space2,
-      children: <Widget>[
-        for (final String choice in choices)
-          AppButton.secondary(
-            label: choice,
-            onPressed: () => onIdeaChosen(choice),
-          ),
-      ],
+    return Padding(
+      padding: const EdgeInsets.all(AppSpacing.space2),
+      child: Wrap(
+        spacing: AppSpacing.space2,
+        runSpacing: AppSpacing.space2,
+        children: <Widget>[
+          for (final String choice in choices)
+            AppButton.secondary(
+              label: choice,
+              onPressed: () => onIdeaChosen(choice),
+            ),
+        ],
+      ),
     );
   }
 
-  Widget? _buildMessage(ChatMessage message, double availableWidth) {
+  Widget? _buildMessage(
+    BuildContext context,
+    ChatMessage message,
+    double availableWidth,
+  ) {
     if (message.author == ChatAuthor.tool) {
       return null;
     }
@@ -134,9 +147,17 @@ class AgonChatView extends StatelessWidget {
     }
     if (message.author == ChatAuthor.you) {
       return UserMessageView(
-        message: message.withText(readUserWords(message.text)),
+        message: ChatMessage(
+          at: message.at,
+          author: message.author,
+          text: readUserWords(message.text),
+          isError: message.isError,
+          waitingToSend: message.waitingToSend,
+        ),
         runnerName: productName,
         availableWidth: availableWidth,
+        readPicture: dependencies.agonRepository.readPicture,
+        textStyle: context.textStyles.body,
       );
     }
 
@@ -148,6 +169,8 @@ class AgonChatView extends StatelessWidget {
       speaker: productName,
       text: speech,
       cursor: CursorVisibility.hidden,
+      readPicture: dependencies.agonRepository.readPicture,
+      textStyle: context.textStyles.body,
     );
   }
 }

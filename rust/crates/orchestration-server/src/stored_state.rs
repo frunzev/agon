@@ -18,16 +18,22 @@ use orchestration_core::task::Task;
 use orchestration_core::workflow::Workflow;
 use orchestration_core::workspace::{Project, Workspace};
 use orchestration_security::audit::AuditEntry;
+use orchestration_security::identity::device_id_for;
 use orchestration_security::pairing::PairingSession;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
+
+use crate::earlier_records::read_records_with_codes;
+use crate::request_ledger::CountedRequests;
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct StoredState {
     pub devices: BTreeMap<DeviceId, Device>,
     pub workspace_keys: BTreeMap<DeviceId, Vec<SealedWorkspaceKey>>,
     pub workspaces: BTreeMap<WorkspaceId, Workspace>,
+    #[serde(deserialize_with = "read_records_with_codes")]
     pub pairing_sessions: BTreeMap<String, PairingRecord>,
+    #[serde(deserialize_with = "read_records_with_codes")]
     pub joins: BTreeMap<Uuid, JoinRecord>,
     pub projects: BTreeMap<ProjectId, Project>,
     pub workflows: BTreeMap<WorkflowId, WorkflowRecord>,
@@ -51,6 +57,14 @@ pub struct StoredState {
     pub offline_devices: BTreeSet<DeviceId>,
     #[serde(default)]
     pub requested_backups: BTreeSet<DeviceId>,
+    #[serde(default)]
+    pub removed_keepers: BTreeMap<DeviceId, DateTime<Utc>>,
+    #[serde(default)]
+    pub counted_requests: CountedRequests,
+    #[serde(default)]
+    pub deleted_tasks: BTreeSet<TaskId>,
+    #[serde(default)]
+    pub deleted_repositories: BTreeSet<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -65,6 +79,7 @@ pub struct PairingRecord {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct JoinRecord {
     pub session: PairingSession,
+    pub started_by: DeviceId,
     pub registration: DeviceRegistration,
     #[serde(default)]
     pub joiner_nonce: Option<Vec<u8>>,
@@ -73,11 +88,29 @@ pub struct JoinRecord {
     pub outcome: JoinOutcome,
 }
 
+impl JoinRecord {
+    #[must_use]
+    pub fn device_id(&self) -> DeviceId {
+        device_id_for(&self.registration.signing_public_key)
+    }
+
+    #[must_use]
+    pub fn is_approved(&self) -> bool {
+        matches!(self.outcome, JoinOutcome::Approved { .. })
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "state", rename_all = "snake_case")]
 pub enum JoinOutcome {
     Waiting,
-    Approved { device_id: DeviceId },
+    Approved {
+        device_id: DeviceId,
+        #[serde(default)]
+        introduction: Vec<u8>,
+        #[serde(default)]
+        approval_signature: Vec<u8>,
+    },
     Rejected,
 }
 

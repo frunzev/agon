@@ -214,10 +214,8 @@ void main() {
 
       expect(_readWordStyle(tester, soft).fontStyle, FontStyle.italic);
       expect(_readWordStyle(tester, bold).fontWeight, AppFontWeights.bold);
-      expect(
-        _readWordStyle(tester, code).fontFamily,
-        AppFontFamilies.monospace,
-      );
+      final Text shownCode = tester.widget(find.text(code));
+      expect(shownCode.style?.fontFamily, AppFontFamilies.monospace);
     }
   });
 

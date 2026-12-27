@@ -7,14 +7,14 @@ use orchestration_requirements::step_pattern::StepCaptures;
 use serde_json::json;
 
 use crate::approval_setting_steps::APPROVAL_SETTING_STEPS;
-use crate::approvals_world::{
-    APPROVED, ApprovalsWorld, describe_decision, wait_for_approval_of,
-};
+use crate::approvals_world::{APPROVED, ApprovalsWorld, describe_decision};
 use crate::bound_features::{RUNNER_TAG, SERVER_TAG};
 use crate::client_decision_steps::CLIENT_DECISION_STEPS;
 use crate::fleet_text::describe;
 use crate::machine_communication_steps::join_step_tables;
+use crate::outside_client_steps::OUTSIDE_CLIENT_STEPS;
 use crate::push_steps::PUSH_STEPS;
+use crate::repository_access_steps::REPOSITORY_ACCESS_STEPS;
 use crate::runners_steps::captured;
 
 pub const APPROVALS_FEATURE: &str = "approvals.feature";
@@ -28,9 +28,7 @@ fn wait_to_run_command(
     let title = captured(captures, 0)?;
     world.start_asking_agent(&title)?;
     world.run_command(&title, &captured(captures, 1)?)?;
-    let run_id = world.agents.run_id(&title)?;
-    let approval_id = wait_for_approval_of(world.agents.fleet()?, &run_id)?;
-    world.approval_id = Some(approval_id);
+    world.approval_id = Some(world.wait_for_approval_of(&title)?);
     Ok(())
 }
 
@@ -136,8 +134,10 @@ pub fn list_approval_steps() -> Vec<StepDefinition<ApprovalsWorld>> {
     join_step_tables(&[
         DECISION_STEPS,
         CLIENT_DECISION_STEPS,
+        OUTSIDE_CLIENT_STEPS,
         APPROVAL_SETTING_STEPS,
         PUSH_STEPS,
+        REPOSITORY_ACCESS_STEPS,
     ])
 }
 

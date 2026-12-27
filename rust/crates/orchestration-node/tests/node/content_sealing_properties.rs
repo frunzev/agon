@@ -1,6 +1,5 @@
 use std::collections::BTreeMap;
 
-use orchestration_api::accounts::SealedWorkspaceKey;
 use orchestration_api::work::RunEvent;
 use orchestration_core::identifiers::WorkspaceId;
 use orchestration_core::run::{Run, RunStep};
@@ -23,6 +22,7 @@ use crate::support::entity_strategies::{
     sample_workflow, secret_text_strategy, secret_texts_strategy,
 };
 use crate::support::test_device::fail;
+use crate::support::unsigned_keys::unsigned_key;
 
 const SEALING_CASES: u32 = 2;
 
@@ -262,11 +262,9 @@ proptest! {
         let (workspace_key, _) = sample_keyring(workspace_id).map_err(fail)?;
         let sealing_key = identity.public_identity().sealing_public_key;
         let key_bytes = workspace_key.to_bytes();
-        let sealed_key = SealedWorkspaceKey {
-            workspace_id,
-            sealed_key: seal_for(&sealing_key, key_bytes.as_ref())
-                .map_err(fail)?,
-        };
+        let sealed_bytes =
+            seal_for(&sealing_key, key_bytes.as_ref()).map_err(fail)?;
+        let sealed_key = unsigned_key(workspace_id, sealed_bytes);
 
         let keyring =
             WorkspaceKeyring::open_sealed_keys(&identity, &[sealed_key])

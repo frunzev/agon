@@ -1,8 +1,8 @@
 use chrono::{DateTime, Utc};
-use orchestration_node::live_link_messages::ClientMessage;
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
+use crate::node_runtime_properties::watch_desk::LOCAL_NETWORK_LINK;
 use crate::runner_bridge_properties::scripted_desk::{
     ScriptedDesk, is_linked_view, open_scripted_desk,
 };
@@ -41,12 +41,6 @@ fn check_each_end_is_dialed_again(
     Ok(())
 }
 
-fn has_chat(messages: &[ClientMessage]) -> bool {
-    messages
-        .iter()
-        .any(|message| matches!(message, ClientMessage::Chat { .. }))
-}
-
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(WATCH_CASES))]
 
@@ -81,7 +75,7 @@ proptest! {
     }
 
     #[test]
-    fn test_link_report_property_a_live_link_shows_direct(
+    fn test_link_report_property_a_live_link_shows_its_kind(
         look_count in 1_usize..3,
     ) {
         let desk = open_scripted_desk(Opening::Accept).map_err(fail)?;
@@ -93,7 +87,7 @@ proptest! {
         }
 
         for shown in &shown_runs {
-            prop_assert_eq!(&shown["link"], &json!("direct"));
+            prop_assert_eq!(&shown["link"], &json!(LOCAL_NETWORK_LINK));
             prop_assert_eq!(&shown[LOST_AT_FIELD], &Value::Null);
         }
     }
@@ -142,20 +136,6 @@ proptest! {
         let first_lost_at = read_lost_at(&first_loss).map_err(fail)?;
         let second_lost_at = read_lost_at(&second_loss).map_err(fail)?;
         prop_assert!(first_lost_at < second_lost_at);
-    }
-
-    #[test]
-    fn test_lose_link_property_a_lost_link_sends_chat_by_the_server(
-        text in "[A-Za-z][A-Za-z0-9 ]{0,30}",
-    ) {
-        let desk = open_scripted_desk(Opening::Accept).map_err(fail)?;
-        desk.watch().map_err(fail)?;
-        lose_the_link(&desk).map_err(fail)?;
-
-        let sent = desk.send_chat(&text).map_err(fail)?;
-
-        prop_assert_eq!(&sent["text"], &json!(text));
-        prop_assert!(!has_chat(&desk.runner.received()));
     }
 
     #[test]

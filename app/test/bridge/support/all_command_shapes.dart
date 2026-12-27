@@ -10,6 +10,7 @@ import 'device_role_command_shapes.dart';
 import 'edit_command_shapes.dart';
 import 'file_command_shapes.dart';
 import 'library_edit_command_shapes.dart';
+import 'link_command_shapes.dart';
 import 'person_step_command_shapes.dart';
 import 'protected_files_command_shapes.dart';
 import 'requirement_review_command_shapes.dart';
@@ -37,6 +38,7 @@ const List<CommandShape> allCommandShapes = <CommandShape>[
   ...workspaceSettingCommandShapes,
   ...backupRequestCommandShapes,
   ...deviceRoleCommandShapes,
+  ...linkCommandShapes,
 ];
 
 const List<String> nodeCommandNames = <String>[
@@ -48,17 +50,21 @@ const List<String> nodeCommandNames = <String>[
   'forget_this_device',
   'start_server_backup',
   'stop_server_backup',
+  'take_over_app_server',
   'start_pairing',
   'pairing_request',
   'approve_pairing',
   'reject_pairing',
   'cancel_pairing',
   'join_with_code',
+  'confirm_join_words',
+  'refuse_join_words',
   'join_status',
   'list_devices',
   'revoke_device',
   'list_workspaces',
   'create_workspace',
+  'rename_workspace',
   'add_device_to_workspace',
   'remove_device_from_workspace',
   'set_protected_files',
@@ -67,6 +73,7 @@ const List<String> nodeCommandNames = <String>[
   'set_requirement_review',
   'list_projects',
   'create_project',
+  'update_project',
   'list_repositories',
   'create_repository',
   'check_local_folder',
@@ -98,6 +105,7 @@ const List<String> nodeCommandNames = <String>[
   'retry_run',
   'send_chat_message',
   'attach_file',
+  'read_attached_picture',
   'list_approvals',
   'create_approval',
   'decide_approval',
@@ -127,11 +135,15 @@ const List<String> nodeCommandNames = <String>[
   'find_agon_chat',
   'start_agon_chat',
   'agent_catalog',
+  'runner_link',
+  'network_reach',
+  'choose_network_reach',
   'agent_login_status',
   'start_agent_login',
   'read_agent_login',
   'type_agent_login',
   'stop_agent_login',
+  'remove_agent_subscription',
   'save_agent_api_key',
   'forget_agent_credential',
   'list_person_steps',

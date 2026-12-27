@@ -17,6 +17,14 @@ import '../../support/random_inputs.dart';
 import '../../support/sample_records.dart';
 import 'project_rows_inputs.dart';
 
+String _countRepositories(Project project) {
+  return describeCount(
+    project.repositories.length,
+    singular: 'repo',
+    plural: 'repos',
+  );
+}
+
 void main() {
   test('test_collect_project_work_property_runs_of_every_project_task', () {
     final Random random = seededRandom(1050811);
@@ -70,7 +78,7 @@ void main() {
     }
   });
 
-  test('test_describe_project_summary_property_counts_with_grouping', () {
+  test('test_describe_project_summary_property_counts_or_says_no', () {
     final Random random = seededRandom(1050813);
 
     for (int i = 0; i < propertyIterations; i += 1) {
@@ -83,19 +91,18 @@ void main() {
         project,
         ProjectWork(tasks: work.tasks, runs: work.runs),
       );
+      final List<String> parts = summary.split(' · ');
 
-      final String repositories = describeCount(
-        project.repositories.length,
-        singular: 'repo',
-        plural: 'repos',
-      );
-      final String tasks = describeCount(
-        work.tasks.length,
-        singular: 'task',
-        plural: 'tasks',
-      );
-
-      expect(summary, '$repositories · $tasks');
+      expect(parts, <String>[
+        if (project.repositories.isEmpty)
+          'No repos'
+        else
+          _countRepositories(project),
+        if (work.tasks.isEmpty)
+          'no tasks'
+        else
+          describeCount(work.tasks.length, singular: 'task', plural: 'tasks'),
+      ]);
     }
   });
 
@@ -143,13 +150,7 @@ void main() {
       final List<String?> metaTexts = <String?>[
         for (final Widget meta in row.meta) (meta as Text).data,
       ];
-      expect(
-        metaTexts.join(' · '),
-        describeProjectSummary(
-          project,
-          ProjectWork(tasks: const <Task>[], runs: const <Run>[]),
-        ),
-      );
+      expect(metaTexts, <String>[_countRepositories(project), '0 tasks']);
     }
   });
 

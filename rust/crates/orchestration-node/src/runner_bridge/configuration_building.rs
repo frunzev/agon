@@ -1,6 +1,7 @@
 use std::collections::BTreeMap;
 use std::env;
 use std::path::Path;
+use std::time::Duration;
 
 use crate::device_files::{
     REPOSITORY_CACHE_DIRECTORY_NAME, WORKTREES_DIRECTORY_NAME,
@@ -11,6 +12,7 @@ use crate::runner_settings::{
 };
 use orchestration_core::device::{RunnerLink, SandboxKind};
 use orchestration_hub::clone_source::CloneSource;
+use orchestration_hub::container_network::ContainerNetwork;
 use orchestration_hub::local_process_guard::GUARDS_LOCAL_PROCESSES;
 use orchestration_hub::sandbox::{ContainerEngine, ContainerSettings};
 use orchestration_runner::agent_sandbox::AgentSandbox;
@@ -28,6 +30,7 @@ pub fn build_runner_configuration(
     settings: &RunnerSettings,
     offered_sandboxes: &[SandboxSettings],
     data_directory: &Path,
+    claim_interval: Duration,
     process_environment: &BTreeMap<String, String>,
 ) -> Result<RunnerConfiguration, NodeError> {
     let agent_environment =
@@ -51,7 +54,7 @@ pub fn build_runner_configuration(
         },
         worktree_roots,
         clone_source: describe_clone_source(settings)?,
-        intervals: RunnerIntervals::standard(),
+        intervals: RunnerIntervals::claiming_every(claim_interval),
     };
     validate_configuration(&configuration).map_err(|problem| {
         NodeError::Startup(format!("invalid runner settings: {problem}"))
@@ -97,6 +100,7 @@ pub(super) fn describe_sandbox(
             container: unused_container(),
             allowed_hosts: list_local_process_hosts(),
             environment: agent_environment,
+            network: ContainerNetwork::Closed,
         },
         SandboxSettings::Container {
             engine,
@@ -110,6 +114,7 @@ pub(super) fn describe_sandbox(
             },
             allowed_hosts: allowed_hosts.clone(),
             environment: agent_environment,
+            network: ContainerNetwork::Closed,
         },
     }
 }

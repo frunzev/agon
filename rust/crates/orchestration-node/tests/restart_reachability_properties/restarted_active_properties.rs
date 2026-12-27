@@ -1,15 +1,17 @@
 use orchestration_core::server_group::ServerStanding;
-use orchestration_node::server_address::ServerAddress;
 use proptest::prelude::*;
 
 use crate::hosting_properties::backup_group::{
     STEADY_TAKEOVER_SECONDS, start_backup_group,
 };
-use crate::hosting_properties::hosting_desk::{heavy_cases, read_group_at};
+use crate::hosting_properties::hosting_desk::{
+    heavy_cases, read_group_over_peer_link,
+};
 use crate::restart_reachability_properties::restart_support::{
-    check_health_at, restart_keeping_the_port_free, restart_the_active,
+    restart_keeping_the_port_free, restart_the_active,
 };
 use crate::restart_reachability_properties::restarted_backup_checks::check_backup_catches_up_after;
+use crate::support::server_access::check_health_as;
 use crate::support::test_device::fail;
 
 proptest! {
@@ -34,14 +36,11 @@ proptest! {
         let restarted =
             restart_the_active(group, restart_keeping_the_port_free)
                 .map_err(fail)?;
-        let old_address = restarted.active.old_address.clone();
+        let old_address = &restarted.active.old_address;
 
-        let answered = check_health_at(&old_address);
-        let view = read_group_at(
-            &restarted.backup,
-            &ServerAddress::Peer(old_address),
-        )
-        .map_err(fail)?;
+        let answered = check_health_as(&restarted.backup, old_address);
+        let view = read_group_over_peer_link(&restarted.backup, old_address)
+            .map_err(fail)?;
 
         prop_assert_eq!(answered, Ok(()));
         prop_assert_eq!(view.standing, ServerStanding::Active);

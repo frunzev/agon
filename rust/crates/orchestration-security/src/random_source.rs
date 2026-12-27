@@ -3,7 +3,7 @@ use zeroize::Zeroizing;
 
 use crate::error::SecurityError;
 
-pub(crate) fn random_bytes<const LENGTH: usize>()
+pub fn random_bytes<const LENGTH: usize>()
 -> Result<Zeroizing<[u8; LENGTH]>, SecurityError> {
     let mut bytes = Zeroizing::new([0_u8; LENGTH]);
     OsRng

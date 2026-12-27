@@ -168,7 +168,10 @@ void main() {
     for (int i = 0; i < propertyIterations; i += 1) {
       final List<Rect> diagrams = <Rect>[
         Rect.zero,
-        findNodeRect(randomPlacedPosition(random, reach: hugeCanvasReach)),
+        findNodeRect(
+          randomPlacedPosition(random, reach: hugeCanvasReach),
+          nodeHeight: CanvasMetrics.nodeHeight,
+        ),
       ];
       final Size viewport = Size(
         random.nextInt(3) == 0 ? 0 : random.nextDouble() * ordinaryCanvasReach,

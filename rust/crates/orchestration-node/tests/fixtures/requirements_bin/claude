@@ -1,14 +1,29 @@
 #!/bin/sh
 agent_program=claude
 
-if [ "$1 $2" = "auth status" ]; then
-  if [ -f "$HOME/claude-logged-in" ]; then
-    printf '{"loggedIn": true}\n'
+login_mark="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/claude-logged-in"
+
+case "$1 $2" in
+  "auth status")
+    if [ -f "$login_mark" ]; then
+      printf '{"loggedIn": true}\n'
+      exit 0
+    fi
+    printf '{"loggedIn": false}\n'
+    exit 1
+    ;;
+  "auth login")
+    read -r code
+    [ -n "$code" ] || exit 1
+    mkdir -p "$(dirname "$login_mark")"
+    printf '%s\n' "$code" > "$login_mark"
     exit 0
-  fi
-  printf '{"loggedIn": false}\n'
-  exit 1
-fi
+    ;;
+  "auth logout")
+    rm -f "$login_mark"
+    exit 0
+    ;;
+esac
 
 announce_session() {
   printf '{"type":"system","subtype":"init","session_id":"agent-%s"}\n' "$$"

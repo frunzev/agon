@@ -6,16 +6,17 @@ import 'package:agent_orchestration/data/models/person_step.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/repository/person_step_repository.dart';
 import 'package:agent_orchestration/data/rules/unicode_white_space.dart';
-import 'package:agent_orchestration/icons/app_icon.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/presentation/problem_text.dart';
 import 'package:agent_orchestration/presentation/run_text.dart';
-import 'package:agent_orchestration/theme/app_colors.dart';
+import 'package:agent_orchestration/screens/shared/person_step_heading.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/app_typography.dart';
 import 'package:agent_orchestration/theme/field_theme.dart';
 import 'package:agent_orchestration/theme/theme_context.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
+import 'package:agent_orchestration/widgets/attention_card.dart';
+import 'package:agent_orchestration/widgets/forms/field_problem.dart';
 import 'package:agent_orchestration/widgets/forms/message_field.dart';
 import 'package:agent_orchestration/widgets/gaps.dart';
 
@@ -34,6 +35,7 @@ class PersonStepCard extends StatefulWidget {
     required this.incomingResults,
     required this.contextLine,
     required this.personStepRepository,
+    this.runLink,
     super.key,
   });
 
@@ -41,6 +43,7 @@ class PersonStepCard extends StatefulWidget {
   final List<RunStep> incomingResults;
   final String? contextLine;
   final PersonStepRepository personStepRepository;
+  final RunLink? runLink;
 
   @override
   State<PersonStepCard> createState() => _PersonStepCardState();
@@ -62,70 +65,34 @@ class _PersonStepCardState extends State<PersonStepCard> {
     final OpenPersonStep openStep = widget.openStep;
     final String? problem = _problem;
 
-    final AppColors colors = context.colors;
-    final Widget card = Container(
-      clipBehavior: Clip.antiAlias,
+    final Widget card = ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: AppSizes.measure),
-      decoration: BoxDecoration(
-        color: colors.raised,
-        border: Border.all(color: colors.line),
-        borderRadius: BorderRadius.circular(AppRadii.panel),
-      ),
-      child: Container(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.space5,
-          vertical: AppSpacing.space4,
-        ),
-        decoration: BoxDecoration(
-          border: Border(
-            left: BorderSide(color: colors.attention, width: AppBorders.route),
-          ),
-        ),
+      child: AttentionCard(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: spaceVertically(<Widget>[
-            _buildHeading(context),
+            PersonStepHeading(
+              title: describeQuestionTitle(openStep.stepName),
+              contextLine: widget.contextLine,
+              runLink: widget.runLink,
+            ),
             Text(openStep.question, style: context.textStyles.body),
             ..._buildIncomingResults(),
             if (openStep.choices.isNotEmpty) _buildChoiceButtons(openStep),
-            _buildWrittenAnswer(),
-            if (problem != null)
-              Text(
-                problem,
-                style: context.textStyles.small.copyWith(
-                  color: context.colors.danger,
-                ),
-              ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: AppSpacing.space2,
+              children: <Widget>[
+                _buildWrittenAnswer(),
+                if (problem != null) FieldProblem(problem),
+              ],
+            ),
           ], AppSpacing.space4),
         ),
       ),
     );
 
     return Align(alignment: Alignment.centerLeft, child: card);
-  }
-
-  Widget _buildHeading(BuildContext context) {
-    final String? contextLine = widget.contextLine;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: AppSpacing.space1,
-      children: <Widget>[
-        Row(
-          spacing: AppSpacing.space2,
-          children: <Widget>[
-            AppIcon(AppIconKind.person, color: context.colors.attention),
-            Expanded(
-              child: Text(
-                describeQuestionTitle(widget.openStep.stepName),
-                style: context.textStyles.bodyBold,
-              ),
-            ),
-          ],
-        ),
-        if (contextLine != null)
-          Text(contextLine, style: context.textStyles.smallMuted),
-      ],
-    );
   }
 
   List<Widget> _buildIncomingResults() {
@@ -182,25 +149,27 @@ class _PersonStepCardState extends State<PersonStepCard> {
         ? null
         : _sendWrittenAnswer;
 
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: <Widget>[
-        Expanded(
-          child: MessageField(
-            controller: _answerController,
-            hintText: writtenAnswerHint,
-            fieldLabel: writtenAnswerLabel,
-            onSend: sendWrittenAnswer,
-            border: _problem == null ? null : _buildProblemBorder(),
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: AppSpacing.space2,
+        children: <Widget>[
+          Expanded(
+            child: MessageField(
+              controller: _answerController,
+              hintText: writtenAnswerHint,
+              fieldLabel: writtenAnswerLabel,
+              onSend: sendWrittenAnswer,
+              border: _problem == null ? null : _buildProblemBorder(),
+            ),
           ),
-        ),
-        const SizedBox(width: AppSpacing.space2),
-        AppButton.primary(
-          label: sendAnswerLabel,
-          icon: AppIconKind.send,
-          onPressed: sendWrittenAnswer,
-        ),
-      ],
+          AppButton.primary(
+            label: sendAnswerLabel,
+            icon: AppIconKind.send,
+            onPressed: sendWrittenAnswer,
+          ),
+        ],
+      ),
     );
   }
 

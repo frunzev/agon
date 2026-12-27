@@ -2,23 +2,21 @@ use proptest::prelude::*;
 use proptest::test_runner::{Config, TestRunner};
 use serde_json::{Value, json};
 
-use crate::rendezvous_pairing_properties::approver_desk::{
+use crate::approver_pairing_properties::approver_desk::{
     APPROVED_STATE, ApproverDesk, JoinedPairing, PairingEnding, WAITING_STATE,
-    read_approver_words, read_joiner_status, read_joiner_words, start_pairing,
+    read_approver_words, read_joiner_status, read_joiner_words,
+    refusing_endings, start_pairing,
 };
-use crate::rendezvous_pairing_properties::desk_cases::{
+use crate::approver_pairing_properties::desk_cases::{
     check_joined_pairings, check_on_desk,
 };
+use crate::support::join_finishing::finish_join;
 use crate::support::pairing_steps::join_at_address;
 use crate::support::test_device::{TestDevice, fail, read_text};
 
 const JOIN_CASES: u32 = 2;
 const MOST_READS: usize = 3;
 const NO_PENDING_JOIN: &str = "no pairing request from this device is waiting";
-
-fn ending_strategy() -> impl Strategy<Value = PairingEnding> {
-    prop_oneof![Just(PairingEnding::Cancel), Just(PairingEnding::Reject)]
-}
 
 fn end_and_read_status(
     desk: &ApproverDesk,
@@ -77,7 +75,8 @@ fn test_read_join_status_property_an_approval_is_reported_once() {
                 read_approver_words(&desk.approver, &joined.code)
                     .map_err(fail)?;
             desk.approve(&desk.approver, &joined.code).map_err(fail)?;
-            let approved = read_joiner_status(&joined.joiner).map_err(fail)?;
+            let approved = finish_join(&|command| joined.joiner.run(command))
+                .map_err(fail)?;
 
             prop_assert_eq!(&approved["state"], &json!(APPROVED_STATE));
             prop_assert_eq!(&approved["fingerprint_words"], &approver_words);
@@ -92,7 +91,7 @@ fn test_read_join_status_property_an_approval_is_reported_once() {
 
 #[test]
 fn test_ended_join_property_an_ended_join_shows_only_its_state() {
-    let drawn = (ending_strategy(), any::<bool>());
+    let drawn = (refusing_endings(), any::<bool>());
 
     check_joined_pairings(
         JOIN_CASES,
@@ -118,7 +117,7 @@ fn test_ended_join_property_an_ended_join_shows_only_its_state() {
 fn test_ended_join_property_an_ended_join_is_forgotten() {
     check_joined_pairings(
         JOIN_CASES,
-        &ending_strategy(),
+        &refusing_endings(),
         |desk, joined, ending| {
             end_and_read_status(desk, joined, ending)?;
             let again = read_joiner_status(&joined.joiner);
@@ -137,7 +136,7 @@ fn test_ended_join_property_an_ended_join_is_forgotten() {
 fn test_ended_join_property_the_joiner_can_join_again_after_an_ending() {
     check_joined_pairings(
         JOIN_CASES,
-        &ending_strategy(),
+        &refusing_endings(),
         |desk, joined, ending| {
             end_and_read_status(desk, joined, ending)?;
             let second_session =
@@ -183,12 +182,10 @@ fn test_compute_joiner_words_property_both_sides_show_the_same_words() {
 fn test_compute_joiner_words_property_each_pairing_shows_its_own_words() {
     check_on_desk(JOIN_CASES, &Just(()), |desk, ()| {
         let first = desk.start_and_join().map_err(fail)?;
-        let second = desk.start_and_join().map_err(fail)?;
-        let first_code = first.session["code"].clone();
-        let second_code = second.session["code"].clone();
-        read_approver_words(&desk.approver, &first_code).map_err(fail)?;
-        read_approver_words(&desk.approver, &second_code).map_err(fail)?;
+        read_approver_words(&desk.approver, &first.code).map_err(fail)?;
         let first_words = read_joiner_words(&first.joiner).map_err(fail)?;
+        let second = desk.start_and_join().map_err(fail)?;
+        read_approver_words(&desk.approver, &second.code).map_err(fail)?;
         let second_words = read_joiner_words(&second.joiner).map_err(fail)?;
 
         prop_assert_ne!(first_words, second_words);

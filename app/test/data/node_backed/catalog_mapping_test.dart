@@ -21,7 +21,6 @@ void main() {
       final Workspace workspace = mapWorkspaceFromNode(wire);
       expect(workspace.id, wire.id);
       expect(workspace.name, wire.name);
-      expect(workspace.appServerAddress, wire.appServerAddress);
       expect(workspace.approvalPolicy, wire.approvalPolicy);
       expect(workspace.protectedFiles, wire.protectedFiles);
     }

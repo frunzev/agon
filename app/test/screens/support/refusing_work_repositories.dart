@@ -68,8 +68,13 @@ final class RefusingChatRepository implements ChatRepository {
   }
 
   @override
-  Future<AttachedFile> attachFile(String path) {
-    return fileRefusal.refuseOr(() => stored.attachFile(path));
+  Future<AttachedFile> attachFile(RunId runId, String path) {
+    return fileRefusal.refuseOr(() => stored.attachFile(runId, path));
+  }
+
+  @override
+  Future<Uint8List> readPicture(RunId runId, AttachedFile file) {
+    return fileRefusal.refuseOr(() => stored.readPicture(runId, file));
   }
 }
 
@@ -132,6 +137,11 @@ final class RefusingRunnerRepository implements RunnerRepository {
   @override
   Future<Runner> resumeRunner(DeviceId deviceId) {
     return refusal.refuseOr(() => stored.resumeRunner(deviceId));
+  }
+
+  @override
+  Future<RunnerLink> checkLink(DeviceId deviceId) {
+    return refusal.refuseOr(() => stored.checkLink(deviceId));
   }
 
   @override

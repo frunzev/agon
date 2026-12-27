@@ -1,31 +1,41 @@
+use orchestration_security::pairing::{
+    FINGERPRINT_WORD_COUNT, PAIRING_CODE_GROUP_LENGTH, PAIRING_CODE_LENGTH,
+};
 use serde_json::json;
 
 use crate::support::command_builders::{
     create_task_command, prepare_workspace,
 };
+use crate::support::join_finishing::finish_join;
 use crate::support::pairing_steps::{
     JOINING_NAME, StartedJoin, join_with_code, read_both_words, start_join,
     start_pairing,
 };
 use crate::support::test_device::TestDevice;
 
+const SHOWN_CODE_COUNT: usize = 16;
 const SECRET_DETAILS: &str = "secret details only devices can read";
 
 #[test]
-fn start_pairing_shows_the_code_with_a_dash() {
+fn test_start_pairing_property_every_code_is_shown_in_two_groups() {
     let Ok(prepared) = prepare_workspace() else {
         panic!("the workspace is prepared");
     };
 
-    let session = start_pairing(&prepared);
+    for _session_number in 0..SHOWN_CODE_COUNT {
+        let session = start_pairing(&prepared);
 
-    let Ok(session) = session else {
-        panic!("pairing starts: {session:?}");
-    };
-    let code = session["code"].as_str().unwrap_or_default();
-    let display_code = session["display_code"].as_str().unwrap_or_default();
-    assert_eq!(code.len(), 6);
-    assert_eq!(display_code, format!("{}-{}", &code[..3], &code[3..]));
+        let Ok(session) = session else {
+            panic!("pairing starts: {session:?}");
+        };
+        let code = session["code"].as_str().unwrap_or_default();
+        let display_code =
+            session["display_code"].as_str().unwrap_or_default();
+        assert_eq!(code.len(), PAIRING_CODE_LENGTH);
+        let (first_group, second_group) =
+            code.split_at(PAIRING_CODE_GROUP_LENGTH);
+        assert_eq!(display_code, format!("{first_group}-{second_group}"));
+    }
 }
 
 #[test]
@@ -50,7 +60,10 @@ fn both_devices_compute_the_same_fingerprint_words() {
     let Ok(shown) = shown else {
         panic!("both devices show words: {shown:?}");
     };
-    assert_eq!(shown.joiner_words.as_array().map(Vec::len), Some(4));
+    assert_eq!(
+        shown.joiner_words.as_array().map(Vec::len),
+        Some(FINGERPRINT_WORD_COUNT)
+    );
     assert_eq!(shown.approver_words, shown.joiner_words);
     let Ok(request) = request else {
         panic!("the request is read again: {request:?}");
@@ -106,7 +119,7 @@ fn a_paired_device_opens_content_sealed_by_the_trusted_device() {
         "code": session["code"],
         "workspace_ids": [prepared.workspace_id],
     }));
-    let status = joining_device.run(&json!({ "command": "join_status" }));
+    let status = finish_join(&|command| joining_device.run(command));
     let tasks = joining_device.run(&json!({
         "command": "list_tasks",
         "workspace_id": prepared.workspace_id,

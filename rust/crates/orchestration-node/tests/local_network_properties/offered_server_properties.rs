@@ -16,7 +16,7 @@ fn announce_into(
     announcer: &mut Announcer,
     server: &CountingPeerServer,
 ) -> Result<(), String> {
-    let port = server.ipv4_port()?;
+    let port = server.port();
     announcer.announce_server_address(&server.announced_address(), port)
 }
 
@@ -42,7 +42,8 @@ proptest! {
 
         let (counts, late_announcer) = thread::scope(|scope| {
             let announcing = scope.spawn(|| announce_later(&late));
-            let counts = count_asks_until_asked(&joining, &[&early, &late]);
+            let servers = [&early, &late];
+            let counts = count_asks_until_asked(&joining, &servers, &[]);
             (counts, announcing.join())
         });
 

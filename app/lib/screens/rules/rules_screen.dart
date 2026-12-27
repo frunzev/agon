@@ -86,7 +86,7 @@ class RulesScreen extends ScopedLibraryScreen {
     ScopeCatalog catalog,
   ) {
     final RuleDetailRoute rulePage = RuleDetailRoute(rule.id);
-    final List<String> chips = listLimitingPlaces(rule.scope, catalog);
+    final List<String> chips = listNarrowestPlaces(rule.scope, catalog);
 
     return ListRowData(
       key: ValueKey<RuleId>(rule.id),

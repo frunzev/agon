@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/data/models/agent_login.dart';
+import 'package:agent_orchestration/data/models/agent_subscription.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/presentation/agent_login_text.dart';
 import 'package:agent_orchestration/screens/runners/agent_login_section.dart';
@@ -47,7 +48,7 @@ void main() {
       );
 
       final AgentLoginSection section = AgentLoginSection(
-        agent: AgentKind.claudeCode,
+        subscription: const AgentSubscription(AgentKind.claudeCode),
         place: place,
         repository: repository,
       );
@@ -72,7 +73,10 @@ void main() {
 
       expect(
         find.text(
-          describeAgentLoginTitle(agent: AgentKind.claudeCode, place: place),
+          describeAgentLoginTitle(
+            subscription: const AgentSubscription(AgentKind.claudeCode),
+            place: place,
+          ),
         ),
         findsOneWidget,
       );
@@ -81,7 +85,7 @@ void main() {
           expect(
             find.text(
               describeAgentLoginTitle(
-                agent: AgentKind.claudeCode,
+                subscription: const AgentSubscription(AgentKind.claudeCode),
                 place: other,
               ),
             ),
@@ -102,7 +106,7 @@ void main() {
       await _pumpOne(tester, random, place: place, status: status);
 
       final AgentLoginDescription description = describeAgentLogin(
-        agent: AgentKind.claudeCode,
+        subscription: const AgentSubscription(AgentKind.claudeCode),
         place: place,
         status: status,
       );
@@ -123,7 +127,7 @@ void main() {
 
     for (int i = 0; i < propertyIterations; i += 1) {
       final AgentLoginSection section = AgentLoginSection(
-        agent: AgentKind.claudeCode,
+        subscription: const AgentSubscription(AgentKind.claudeCode),
         place: pickOne(random, AgentPlace.values),
         repository: buildLoginRepository(randomLoginStatus(random)),
       );
@@ -245,7 +249,10 @@ void main() {
       );
       expect(
         find.text(
-          describeAgentLoginTitle(agent: AgentKind.claudeCode, place: place),
+          describeAgentLoginTitle(
+            subscription: const AgentSubscription(AgentKind.claudeCode),
+            place: place,
+          ),
         ),
         findsNothing,
       );
@@ -255,7 +262,10 @@ void main() {
 
       expect(
         find.text(
-          describeAgentLoginTitle(agent: AgentKind.claudeCode, place: place),
+          describeAgentLoginTitle(
+            subscription: const AgentSubscription(AgentKind.claudeCode),
+            place: place,
+          ),
         ),
         findsOneWidget,
       );

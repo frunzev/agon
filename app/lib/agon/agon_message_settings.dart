@@ -3,12 +3,13 @@ import 'package:flutter/foundation.dart';
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/models/agent_catalog.dart';
 import 'package:agent_orchestration/data/models/agent_choice.dart';
-import 'package:agent_orchestration/data/models/agent_kind.dart';
+import 'package:agent_orchestration/data/models/agent_subscription.dart';
 import 'package:agent_orchestration/data/models/agon_chat.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/rules/agent_standing.dart';
 import 'package:agent_orchestration/data/rules/device_runners.dart';
+import 'package:agent_orchestration/data/rules/known_subscriptions.dart';
 import 'package:agent_orchestration/data/rules/offered_choice.dart';
 
 final class AgonMessageSettings extends ChangeNotifier {
@@ -30,7 +31,7 @@ final class AgonMessageSettings extends ChangeNotifier {
     final AgentOffer? offer = wanted == null
         ? null
         : _catalog.findOffer(wanted.agent);
-    if (wanted == null || offer == null) {
+    if (wanted == null || offer == null || _isRemoved(wanted.subscription)) {
       return findDefaultChoice(catalog: _catalog, runners: _runners);
     }
     return fitChoiceToOffer(wanted, offer);
@@ -38,8 +39,9 @@ final class AgonMessageSettings extends ChangeNotifier {
 
   AgonChat? get continuedChat {
     final AgonChat? chat = _dependencies.agonRepository.chat;
-    final AgentKind? chatAgent = chat?.choice?.agent;
-    final bool startsAnew = chatAgent != null && chatAgent != choice?.agent;
+    final AgentSubscription? chatAgent = chat?.choice?.subscription;
+    final bool startsAnew =
+        chatAgent != null && chatAgent != choice?.subscription;
     return startsAnew ? null : chat;
   }
 
@@ -63,7 +65,7 @@ final class AgonMessageSettings extends ChangeNotifier {
 
   Future<void> pickChoice(AgentChoice picked) async {
     _pickedChoice = picked;
-    if (_lacksAgent(_pickedRunner, picked.agent)) {
+    if (_lacksAgent(_pickedRunner, picked.subscription)) {
       _pickedRunner = const AnyFreeRunner();
     }
     notifyListeners();
@@ -81,7 +83,11 @@ final class AgonMessageSettings extends ChangeNotifier {
     super.dispose();
   }
 
-  bool _lacksAgent(RunnerTarget target, AgentKind agent) {
+  bool _isRemoved(AgentSubscription wanted) {
+    return !listKnownSubscriptions(wanted.agent, _runners).contains(wanted);
+  }
+
+  bool _lacksAgent(RunnerTarget target, AgentSubscription subscription) {
     if (target is! SpecificRunner) {
       return false;
     }
@@ -91,7 +97,10 @@ final class AgonMessageSettings extends ChangeNotifier {
       deviceId: deviceId,
     );
     return runner != null &&
-        findAgentStanding(agent: agent, runners: <Runner>[runner]) ==
+        findAgentStanding(
+              subscription: subscription,
+              runners: <Runner>[runner],
+            ) ==
             AgentStanding.notAdded;
   }
 }

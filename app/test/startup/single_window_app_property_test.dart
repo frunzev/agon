@@ -33,6 +33,9 @@ Future<NodeStartup> _pumpGate(
   final NodeStartup startup = NodeStartup(
     startApp: scriptedStarts.startOnce,
     startAppAsNewDevice: scriptedStarts.startOnce,
+    startAppOnOldCopy: scriptedStarts.startOnce,
+    startAppOnRunningNode: scriptedStarts.startOnce,
+    findOldCopy: findNoOldCopy,
   );
   final Size windowSize = Size(
     randomWidth(random, least: narrowestWidth, most: widestWidth),
@@ -46,6 +49,8 @@ Future<NodeStartup> _pumpGate(
   );
   return startup;
 }
+
+void _ignore() {}
 
 Future<void> _settle(WidgetTester tester) async {
   await tester.pump();
@@ -125,6 +130,28 @@ void main() {
       final AppShell shell = tester.widget<AppShell>(find.byType(AppShell));
       expect(identical(shell.dependencies, latestStart.dependencies), isTrue);
       expect(identical(shell.navigation, latestStart.navigation), isTrue);
+    }
+  });
+
+  testWidgets('test_build_single_window_gate_property_the_agon_session_'
+      'outlives_the_window', (WidgetTester tester) async {
+    final Random random = seededRandom(95304);
+
+    for (int i = 0; i < widgetPropertyIterations; i += 1) {
+      final _ScriptedStarts scriptedStarts = _ScriptedStarts();
+      await _pumpGate(tester, scriptedStarts, random);
+      final StartedApp started = await startGallery();
+      scriptedStarts.pendingStarts.single.complete(started);
+      await _settle(tester);
+      final AppShell shell = tester.widget<AppShell>(find.byType(AppShell));
+
+      await tester.pumpWidget(const SizedBox());
+
+      expect(identical(shell.agonSession, started.agonSession), isTrue);
+      expect(
+        () => started.agonSession.messageSettings.addListener(_ignore),
+        returnsNormally,
+      );
     }
   });
 }

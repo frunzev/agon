@@ -12,8 +12,8 @@ use proptest::prelude::*;
 use uuid::Uuid;
 
 use crate::fixtures::{
-    Account, SEALED_KEY_BYTES, create_account, create_project, one_agent_task,
-    sample_project,
+    Account, create_account, create_project, one_agent_task, sample_project,
+    sealed_key_for,
 };
 use crate::library_fixtures::{sample_rule, sample_skill};
 use crate::test_client::TestServer;
@@ -97,10 +97,10 @@ pub async fn perform_operation(
             test.post_empty(owner, "/pairing/sessions").await
         }
         Operation::CreateWorkspace => {
+            let workspace_id = WorkspaceId(Uuid::new_v4());
             let request = CreateWorkspaceRequest {
-                workspace_id: WorkspaceId(Uuid::new_v4()),
                 name: "personal".to_owned(),
-                sealed_workspace_key: SEALED_KEY_BYTES.to_vec(),
+                sealed_workspace_key: sealed_key_for(workspace_id),
             };
             test.post(owner, "/workspaces", &request).await
         }

@@ -1,18 +1,16 @@
 use std::thread;
 
 use orchestration_core::repository_files::RepositoryBranches;
-use orchestration_node::live_link_messages::{
-    ClientMessage, FileAnswer, RunnerMessage,
-};
+use orchestration_node::live_link_messages::{FileAnswer, RunnerMessage};
 use proptest::prelude::*;
 
 use crate::runner_bridge_properties::scripted_desk::{
-    LINK_LIMIT, QUIET_PAUSE, ScriptedDesk, is_linked_view, open_scripted_desk,
-    session_events, watch_in_parallel,
+    QUIET_PAUSE, is_linked_view, open_scripted_desk, session_events,
+    watch_in_parallel,
 };
 use crate::runner_bridge_properties::scripted_runner::Opening;
+use crate::support::run_chat_texts::read_run_chat_texts;
 use crate::support::test_device::fail;
-use crate::support::waiting::wait_for;
 
 const WATCH_CASES: u32 = 1;
 const MOST_EVENTS: usize = 6;
@@ -20,26 +18,6 @@ const MOST_MESSAGES: usize = 4;
 const CHAT_PATTERN: &str =
     "[A-Za-z\u{e9}\u{4e16}][A-Za-z0-9 \u{e9}\u{4e16}]{0,24}";
 const UNREADABLE_FRAME: &[u8] = b"{ not a runner message";
-
-fn chat_texts(messages: &[ClientMessage]) -> Vec<String> {
-    let mut texts = Vec::new();
-    for message in messages {
-        if let ClientMessage::Chat { text } = message {
-            texts.push(text.clone());
-        }
-    }
-    texts
-}
-
-fn wait_for_chats(
-    desk: &ScriptedDesk,
-    chat_count: usize,
-) -> Result<Vec<String>, String> {
-    wait_for(LINK_LIMIT, "the chat to reach the runner", || {
-        let texts = chat_texts(&desk.runner.received());
-        Ok((texts.len() >= chat_count).then_some(texts))
-    })
-}
 
 fn files_answer() -> RunnerMessage {
     RunnerMessage::Answered {
@@ -53,33 +31,7 @@ proptest! {
     #![proptest_config(ProptestConfig::with_cases(WATCH_CASES))]
 
     #[test]
-    fn test_send_chat_property_a_linked_run_sends_over_the_link(
-        text in CHAT_PATTERN,
-    ) {
-        let desk = open_scripted_desk(Opening::Accept).map_err(fail)?;
-        desk.watch().map_err(fail)?;
-
-        desk.send_chat(&text).map_err(fail)?;
-        let texts = wait_for_chats(&desk, 1).map_err(fail)?;
-
-        prop_assert_eq!(texts, vec![text]);
-    }
-
-    #[test]
-    fn test_send_chat_property_an_unwatched_run_goes_by_the_server(
-        text in CHAT_PATTERN,
-    ) {
-        let desk = open_scripted_desk(Opening::Accept).map_err(fail)?;
-
-        let sent = desk.send_chat(&text);
-        std::thread::sleep(QUIET_PAUSE);
-
-        prop_assert!(sent.is_ok(), "{:?}", sent);
-        prop_assert_eq!(desk.runner.received(), vec![]);
-    }
-
-    #[test]
-    fn test_send_chat_property_messages_arrive_once_in_order(
+    fn test_handle_run_command_property_a_watched_run_chats_by_the_server(
         texts in prop::collection::vec(CHAT_PATTERN, 1..MOST_MESSAGES),
     ) {
         let desk = open_scripted_desk(Opening::Accept).map_err(fail)?;
@@ -88,11 +40,11 @@ proptest! {
         for text in &texts {
             desk.send_chat(text).map_err(fail)?;
         }
-        let arrived = wait_for_chats(&desk, texts.len()).map_err(fail)?;
-        std::thread::sleep(QUIET_PAUSE);
+        let shown = desk.show_run().map_err(fail)?;
+        thread::sleep(QUIET_PAUSE);
 
-        prop_assert_eq!(arrived, texts.clone());
-        prop_assert_eq!(chat_texts(&desk.runner.received()), texts);
+        prop_assert_eq!(read_run_chat_texts(&shown["run"]), texts);
+        prop_assert_eq!(desk.runner.received().len(), 1);
     }
 
     #[test]
@@ -154,24 +106,6 @@ proptest! {
         let collected = desk.collect_events(event_count).map_err(fail)?;
 
         prop_assert_eq!(collected, events);
-    }
-
-    #[test]
-    fn test_lock_table_property_parallel_watches_end_linked(
-        text in CHAT_PATTERN,
-    ) {
-        let desk = open_scripted_desk(Opening::Accept).map_err(fail)?;
-        let replies = watch_in_parallel(&desk);
-
-        let view = desk.watch().map_err(fail)?;
-        desk.send_chat(&text).map_err(fail)?;
-        let texts = wait_for_chats(&desk, 1).map_err(fail)?;
-
-        for reply in replies {
-            prop_assert!(reply.is_ok(), "{:?}", reply);
-        }
-        prop_assert!(is_linked_view(&view), "{}", view);
-        prop_assert_eq!(texts, vec![text]);
     }
 
     #[test]

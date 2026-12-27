@@ -4,7 +4,6 @@ import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
-import 'package:agent_orchestration/data/models/workspace.dart';
 import 'package:agent_orchestration/data/rules/agent_login_places.dart';
 import 'package:agent_orchestration/presentation/agent_place_text.dart';
 import 'package:agent_orchestration/presentation/device_text.dart';
@@ -39,7 +38,6 @@ String _describeExpectedSummary(RunnerDetailPage page) {
   );
   return describeRunnerSummary(
     runner: runner,
-    reach: findRunnerReach(runner, page.serverState),
     lastSeen: lastSeen.toLowerCase(),
   );
 }
@@ -221,7 +219,7 @@ void main() {
     }
   });
 
-  testWidgets('test_build_page_property_summary_names_the_reach', (
+  testWidgets('test_build_page_property_summary_says_when_offline', (
     WidgetTester tester,
   ) async {
     final Random random = seededRandom(108807);
@@ -230,12 +228,6 @@ void main() {
       final RunnerDetailPage page = await openAnyRunnerPage(tester, random);
       final Runner runner = page.findRunner();
 
-      final bool waitsForServer =
-          runner.online &&
-          runner.link == RunnerLink.relay &&
-          page.serverState == AppServerState.unreachable;
-      final Matcher waiting = waitsForServer ? findsOneWidget : findsNothing;
-      expect(find.text('Unreachable · waits for the app server'), waiting);
       final Matcher offline = runner.online ? findsNothing : findsOneWidget;
       expect(find.textContaining('Offline · last seen '), offline);
     }

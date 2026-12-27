@@ -3,8 +3,12 @@ use orchestration_requirements::scenario_running::StepDefinition;
 use orchestration_requirements::step_pattern::StepCaptures;
 use serde_json::{Value, json};
 
-use crate::agon_items::{TASK_KIND, find_item, list_command};
+use crate::agon_items::{TASK_KIND, list_command};
 use crate::agon_talk::{AGON_KEY, plan_answer, read_last_message, write_note};
+use crate::agon_workspaces::{
+    WorkspaceTasks, describe_listings, find_workspace_of,
+    list_tasks_everywhere,
+};
 use crate::fleet_text::read_text;
 use crate::fleet_work::{CLAIM_LIMIT, show_run};
 use crate::main_agent_chat_checks::check_words;
@@ -26,21 +30,17 @@ pub fn write_to_task_agents(
     titles: &[&str],
     text: &str,
 ) -> Result<(), String> {
-    let look_up = list_command(world.fleet()?, TASK_KIND);
-    let listings = world.watch_commands(request, &[look_up])?;
-    let workspace_id = world.fleet()?.workspace_id.clone();
+    let everywhere = list_tasks_everywhere(world, request)?;
     let mut messages = Vec::new();
     for title in titles {
-        find_item(TASK_KIND, &listings[0], title)?;
         messages.push(json!({
             "command": "send_chat_message",
-            "workspace_id": workspace_id,
+            "workspace_id": find_workspace_of(&everywhere, title)?,
             "run_id": world.find_task_agent(title)?.run_id,
             "text": format!("{AGON_OPENING}{text}"),
         }));
     }
-    let note = write_note(&json!({ "results": listings }));
-    world.watch_commands(&note, &messages)?;
+    world.watch_commands(&describe_listings(&everywhere), &messages)?;
     Ok(())
 }
 
@@ -81,30 +81,40 @@ pub fn ask_what_is_running(
     world: &mut MainAgentWorld,
     question: &str,
 ) -> Result<(), String> {
-    let fleet = world.fleet()?;
-    let look_ups = [
-        list_command(fleet, TASK_KIND),
-        json!({ "command": "list_devices" }),
-    ];
-    let listings = world.watch_commands(question, &look_ups)?;
+    let everywhere = list_tasks_everywhere(world, question)?;
+    let list_devices = json!({ "command": "list_devices" });
+    let devices = world
+        .watch_commands(&describe_listings(&everywhere), &[list_devices])?;
     let mut sentences = Vec::new();
-    for entry in listings[0]["tasks"].as_array().into_iter().flatten() {
+    for place in &everywhere {
+        sentences.extend(describe_working_agents(place, &devices[0])?);
+    }
+    let note = write_note(&json!({ "results": devices }));
+    world.hear_words(&note, &sentences.join(". "))
+}
+
+fn describe_working_agents(
+    place: &WorkspaceTasks,
+    devices: &Value,
+) -> Result<Vec<String>, String> {
+    let mut sentences = Vec::new();
+    for entry in place.listing["tasks"].as_array().into_iter().flatten() {
         let current_step = &entry["latest_run"]["current_step"];
-        let devices = listings[1].as_array().into_iter().flatten();
-        let mut runners = devices.map(|listed| &listed["device"]);
+        let listed_devices = devices.as_array().into_iter().flatten();
+        let mut runners = listed_devices.map(|listed| &listed["device"]);
         let runner =
             runners.find(|device| device["id"] == current_step["runner"]);
         if let Some(runner) = runner {
             sentences.push(format!(
-                "{} works on {} on {}",
+                "{} works on {} on {} in {}",
                 name_agent(&entry["task"]),
                 read_text(&entry["task"], "/title")?,
                 read_text(runner, "/name")?,
+                place.workspace_name,
             ));
         }
     }
-    let note = write_note(&json!({ "results": listings }));
-    world.hear_words(&note, &sentences.join(". "))
+    Ok(sentences)
 }
 
 fn name_agent(task: &Value) -> &str {

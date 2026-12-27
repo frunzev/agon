@@ -5,10 +5,11 @@ use proptest::prelude::*;
 use serde_json::{Value, json};
 
 use crate::device_file_properties::role_device::{
-    CLIENT_ROLE_NAMES, ROLE_NAMES, RUNNER_ROLE_NAMES, RoleDevice,
+    CLIENT_ROLE_NAMES, RUNNER_ROLE_NAMES, RoleDevice,
 };
 use crate::support::file_reader_samples::{
-    ADDRESS, ReaderShape, build_device, project, reader_shape, reference,
+    ADDRESS, RUNNER_SEED, RUNNER_SHAPE, ReaderShape, build_device, project,
+    reader_shape, reference,
 };
 use crate::support::test_device::fail;
 
@@ -18,8 +19,13 @@ const WORKSPACE_NAME_PATTERN: &str = "[a-z]{3,12}";
 
 fn may_read_files(shape: ReaderShape) -> Result<bool, TestCaseError> {
     let device = build_device(shape, 1).map_err(fail)?;
-    let verdict =
-        check_reader_access(&device, &[project()], &reference(ADDRESS));
+    let runner = build_device(RUNNER_SHAPE, RUNNER_SEED).map_err(fail)?;
+    let verdict = check_reader_access(
+        &runner,
+        &device,
+        &[project()],
+        &reference(ADDRESS),
+    );
     if let Err(problem) = &verdict {
         let is_untrusted = matches!(problem, NodeError::UntrustedFileReader);
         prop_assert!(is_untrusted, "{:?}", problem);
@@ -83,7 +89,7 @@ proptest! {
 
     #[test]
     fn test_can_run_tasks_property_only_runner_roles_are_counted(
-        role in prop::sample::select(ROLE_NAMES.to_vec()),
+        role in prop::sample::select(CLIENT_ROLE_NAMES.to_vec()),
     ) {
         let device = RoleDevice::start(role).map_err(fail)?;
 
@@ -122,7 +128,7 @@ proptest! {
 
     #[test]
     fn test_can_run_tasks_property_matches_the_listed_device_roles(
-        role in prop::sample::select(ROLE_NAMES.to_vec()),
+        role in prop::sample::select(CLIENT_ROLE_NAMES.to_vec()),
     ) {
         let device = RoleDevice::start(role).map_err(fail)?;
 

@@ -6,8 +6,7 @@ use proptest::prelude::*;
 use crate::follow_up_fixtures::{
     RunEnding, active_step_status_strategy, change_step_status, chat_texts,
     claim_assignment, count_waiting_steps, end_run, numbered_text,
-    relay_person_message, run_ending_strategy, send_person_message,
-    start_claimed_workspace_run,
+    run_ending_strategy, send_person_message, start_claimed_workspace_run,
 };
 use crate::run_fixtures::start_claimed_run;
 use crate::test_client::{TestServer, block_on};
@@ -60,36 +59,32 @@ proptest! {
     }
 
     #[test]
-    fn test_post_run_events_property_a_relayed_message_wakes_a_finished_run(
+    fn test_send_chat_message_property_messages_wake_a_finished_run(
         ending in run_ending_strategy(),
-        relayed_count in 1_usize..4,
+        message_count in 1_usize..4,
     ) {
         let test = TestServer::start();
-        let (relayed, holder_claim) = block_on(async {
+        let (woken_runs, holder_claim) = block_on(async {
             let claimed = start_claimed_run(&test).await;
+            let owner = &claimed.account.owner;
             change_step_status(&test, &claimed, StepStatus::Running).await;
             end_run(&test, &claimed, ending).await;
-            let mut relayed = Vec::new();
-            for position in 0..relayed_count {
-                relayed.push(
-                    relay_person_message(&test, &claimed, position).await,
+            let mut woken_runs = Vec::new();
+            for position in 0..message_count {
+                let run = &claimed.run;
+                woken_runs.push(
+                    send_person_message(&test, owner, run, position).await,
                 );
             }
             let holder_claim =
                 claim_assignment(&test, &claimed.holder).await;
-            (relayed, holder_claim)
+            (woken_runs, holder_claim)
         });
 
-        for (status, _run) in &relayed {
-            prop_assert_eq!(*status, StatusCode::OK);
-        }
-        let last_run = relayed
-            .last()
-            .and_then(|(_status, run)| run.clone())
-            .expect("the relayed message is stored");
-        prop_assert_eq!(chat_texts(&last_run), expected_texts(relayed_count));
+        let last_run = woken_runs.last().expect("a message was sent");
+        prop_assert_eq!(chat_texts(last_run), expected_texts(message_count));
         prop_assert_eq!(last_run.status, RunStatus::Queued);
-        prop_assert_eq!(count_waiting_steps(&last_run), 1);
+        prop_assert_eq!(count_waiting_steps(last_run), 1);
         let holder_claim = holder_claim.expect("the holder gets it");
         let expected_follow_up = FollowUp { answered_user_messages: 0 };
         prop_assert_eq!(holder_claim.follow_up, Some(expected_follow_up));

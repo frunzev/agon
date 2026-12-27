@@ -1,11 +1,11 @@
-use orchestration_node::node_configuration::MachineIdentityChoice;
 use std::path::Path;
 
 use orchestration_node::commands::dispatch_command;
 use orchestration_node::node::Node;
 use orchestration_node::node_configuration::{
-    DEFAULT_APP_SERVER_PORT, DEFAULT_TAKEOVER_SECONDS, IdentityStoreChoice,
-    NodeConfiguration, PeerRelayChoice,
+    DEFAULT_APP_SERVER_PORT, DEFAULT_RUNNER_CLAIM_SECONDS,
+    DEFAULT_TAKEOVER_SECONDS, IdentityStoreChoice, LinkNetworkChoice,
+    MachineIdentityChoice, NodeConfiguration,
 };
 use serde_json::Value;
 use tempfile::TempDir;
@@ -22,10 +22,9 @@ pub struct BareNode {
 }
 
 impl BareNode {
-    pub fn open(peer_relay: PeerRelayChoice) -> Result<Self, String> {
+    pub fn open() -> Result<Self, String> {
         let data_directory = TempDir::new().map_err(describe)?;
-        let configuration =
-            configure_bare_node(data_directory.path(), peer_relay);
+        let configuration = configure_bare_node(data_directory.path());
         let runtime = tokio::runtime::Builder::new_multi_thread()
             .enable_all()
             .build()
@@ -49,19 +48,17 @@ impl BareNode {
     }
 }
 
-pub fn configure_bare_node(
-    data_directory: &Path,
-    peer_relay: PeerRelayChoice,
-) -> NodeConfiguration {
+pub fn configure_bare_node(data_directory: &Path) -> NodeConfiguration {
     NodeConfiguration {
         data_directory: data_directory.to_path_buf(),
         identity_store: IdentityStoreChoice::File,
         runner: None,
-        peer_relay,
         app_server_port: DEFAULT_APP_SERVER_PORT,
         server_takeover_seconds: DEFAULT_TAKEOVER_SECONDS,
+        runner_claim_seconds: DEFAULT_RUNNER_CLAIM_SECONDS,
         machine_identity: MachineIdentityChoice::Named(
             data_directory.display().to_string(),
         ),
+        link_network: LinkNetworkChoice::ThisComputer,
     }
 }

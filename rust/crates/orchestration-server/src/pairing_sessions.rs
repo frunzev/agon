@@ -19,6 +19,7 @@ use uuid::Uuid;
 
 use crate::authentication::SignedRequest;
 use crate::change::Change;
+use crate::device_approvals::let_in_by;
 use crate::device_registration::{describe_role, register_device};
 use crate::error::ServerError;
 use crate::extractors::{PathValue, parse_json_body};
@@ -26,7 +27,10 @@ use crate::machine_registrations::{
     list_registrations_of_machine, replace_earlier_registrations,
 };
 use crate::memberships::{grant_workspace, require_workspace_member};
-use crate::pairing_transcripts::require_signed_transcript;
+use crate::pairing_endings::{drop_joins, drop_open_pairings_of};
+use crate::pairing_transcripts::{
+    approver_keys_of, require_signed_transcript,
+};
 use crate::server::SharedServer;
 use crate::stored_state::{
     JoinOutcome, JoinRecord, PairingRecord, StoredState,
@@ -81,6 +85,7 @@ fn open_pairing_session(
     started_by: &DeviceId,
     now: DateTime<Utc>,
 ) -> Result<Change<PairingSessionCreated>, ServerError> {
+    drop_open_pairings_of(state, started_by);
     let session = start_unused_session(state, now)?;
     let code_key = String::from(session.code.clone());
 
@@ -174,22 +179,13 @@ fn approve_join(
         .joins
         .get(&join_id)
         .ok_or(ServerError::NotFound("the join request"))?;
-    require_signed_transcript(
-        state,
-        &record,
-        join,
-        &approval.approval_signature,
-    )?;
+    require_signed_transcript(state, &record, join, approval)?;
 
-    let device_id = admit_joined_device(state, join_id, approver, now)?;
+    let device_id =
+        admit_joined_device(state, join_id, approver, approval, now)?;
     for sealed in &approval.sealed_workspace_keys {
         require_workspace_member(state, approver, sealed.workspace_id)?;
-        grant_workspace(
-            state,
-            &device_id,
-            sealed.workspace_id,
-            sealed.sealed_key.clone(),
-        )?;
+        grant_workspace(state, &device_id, sealed)?;
     }
     state.pairing_sessions.remove(&code_key);
 
@@ -214,14 +210,20 @@ fn admit_joined_device(
     state: &mut StoredState,
     join_id: Uuid,
     approver: &DeviceId,
+    approval: &ApprovePairingRequest,
     now: DateTime<Utc>,
 ) -> Result<DeviceId, ServerError> {
+    let approver_keys = approver_keys_of(state, approver)?;
     let join = state
         .joins
         .get_mut(&join_id)
         .ok_or(ServerError::NotFound("the join request"))?;
-    let device =
-        register_device(&join.registration, Some(approver.clone()), now)?;
+    let registered = register_device(&join.registration, now)?;
+    let approver_key = &approver_keys.signing_public_key;
+    let device = Device {
+        approved_by: Some(approver.clone()),
+        ..let_in_by(approver_key, registered, &approval.grant)?
+    };
     let device_id = device.id.clone();
     if state.devices.contains_key(&device_id) {
         return Err(ServerError::Conflict(
@@ -231,11 +233,14 @@ fn admit_joined_device(
 
     join.outcome = JoinOutcome::Approved {
         device_id: device_id.clone(),
+        introduction: approval.introduction.clone(),
+        approval_signature: approval.approval_signature.clone(),
     };
-    replace_earlier_registrations(
-        state,
-        device.machine_fingerprint.as_deref(),
-    );
+    let fingerprint = device.machine_fingerprint.as_deref();
+    replace_earlier_registrations(state, fingerprint, now);
+    drop_joins(state, |join| {
+        !join.is_approved() && join.device_id() == device_id
+    });
     state.devices.insert(device_id.clone(), device);
     Ok(device_id)
 }

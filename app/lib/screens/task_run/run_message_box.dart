@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/models/agent_catalog.dart';
 import 'package:agent_orchestration/data/models/agent_choice.dart';
+import 'package:agent_orchestration/data/models/attached_file.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
@@ -57,9 +58,7 @@ class RunMessageBox extends StatefulWidget {
 }
 
 class _RunMessageBoxState extends State<RunMessageBox> {
-  late final MessageFiles _files = MessageFiles(
-    attachFile: widget.dependencies.chatRepository.attachFile,
-  );
+  late final MessageFiles _files = MessageFiles(attachFile: _attachFile);
   AgentChoice? _pickedChoice;
 
   @override
@@ -195,6 +194,10 @@ class _RunMessageBoxState extends State<RunMessageBox> {
 
   void _pickChoice(AgentChoice picked) {
     setState(() => _pickedChoice = picked);
+  }
+
+  Future<AttachedFile> _attachFile(String path) {
+    return widget.dependencies.chatRepository.attachFile(widget.run.id, path);
   }
 
   Future<SubmitRefusal?> _sendMessage(String text) async {

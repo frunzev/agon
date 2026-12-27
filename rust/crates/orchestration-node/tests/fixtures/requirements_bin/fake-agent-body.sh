@@ -13,6 +13,7 @@ start="$work/starts/$$"
 printf '%s\n' "$agent_program" > "$start.program"
 printf '%s\n' "$prompt" > "$start.prompt"
 printf '%s\n' "$@" > "$start.arguments"
+cat "$login_mark" > "$start.account" 2> /dev/null
 for repository in */; do
   [ -d "$repository" ] || continue
   git -C "$repository" status --porcelain --untracked-files=all

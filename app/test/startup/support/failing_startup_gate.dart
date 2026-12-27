@@ -1,0 +1,55 @@
+import 'package:agent_orchestration/app.dart';
+import 'package:agent_orchestration/shell/app_route.dart';
+import 'package:agent_orchestration/shell/app_section.dart';
+import 'package:agent_orchestration/startup/node_app_start.dart';
+import 'package:agent_orchestration/startup/node_startup.dart';
+import 'package:agent_orchestration/startup/node_startup_gate.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../../support/widget_harness.dart';
+import 'pending_app_starts.dart';
+
+Widget buildStartedAppWidget(StartedApp started) {
+  return AgentOrchestrationApp(
+    dependencies: started.dependencies,
+    navigation: started.navigation,
+    messengerKey: GlobalKey<ScaffoldMessengerState>(),
+    runWindowOpener: null,
+  );
+}
+
+Future<void> pumpGateFailingWith(
+  WidgetTester tester, {
+  required Size size,
+  required PendingAppStarts starts,
+  required Object problem,
+}) async {
+  useViewSize(tester, size);
+  final NodeStartup startup = starts.buildStartup();
+  startup.start();
+  await tester.pumpWidget(
+    NodeStartupGate(
+      key: UniqueKey(),
+      startup: startup,
+      buildStartedApp: buildStartedAppWidget,
+    ),
+  );
+  starts.appStarts.last.completeError(problem);
+  await tester.pump();
+}
+
+Future<void> tapStartupChoice(WidgetTester tester, String label) async {
+  await tester.tap(find.text(label));
+  await tester.pumpAndSettle();
+}
+
+Future<void> finishLatestStart(
+  WidgetTester tester,
+  PendingAppStarts starts,
+) async {
+  starts.everyStartInOrder.last.complete(
+    buildGalleryStartedApp(const SectionRoute(AppSection.tasks)),
+  );
+  await tester.pumpAndSettle();
+}

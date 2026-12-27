@@ -1,6 +1,6 @@
 use std::net::{Ipv4Addr, UdpSocket};
 
-use orchestration_p2p::peer_address::PeerAddress;
+use orchestration_core::peer_address::PeerAddress;
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
@@ -82,7 +82,7 @@ proptest! {
 
         prop_assert_eq!(server.recorded_requests().len(), request_count);
         let peer_port = peer_port.ok_or_else(|| fail("no loopback port"))?;
-        let rebound = UdpSocket::bind((Ipv4Addr::UNSPECIFIED, peer_port));
+        let rebound = UdpSocket::bind((Ipv4Addr::LOCALHOST, peer_port));
         prop_assert!(rebound.is_ok(), "{:?}", rebound);
     }
 }

@@ -5,6 +5,7 @@ import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/layout_size.dart';
 import 'package:agent_orchestration/theme/theme_context.dart';
 import 'package:agent_orchestration/widgets/gaps.dart';
+import 'package:agent_orchestration/widgets/stacked_actions.dart';
 
 const String _dismissLabel = 'Close';
 
@@ -127,13 +128,7 @@ class AppDialog extends StatelessWidget {
 
   Widget _buildActions(LayoutSize layoutSize) {
     if (layoutSize.isCompact) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: spaceVertically(
-          actions.reversed.toList(),
-          AppSpacing.space2,
-        ),
-      );
+      return StackedActions(actions: actions);
     }
 
     final Widget actionRow = Row(

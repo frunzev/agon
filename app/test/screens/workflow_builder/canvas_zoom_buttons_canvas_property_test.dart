@@ -121,7 +121,10 @@ void main() {
       }
       final Rect visible = (Offset.zero & canvas.viewport).inflate(_tolerance);
       for (final CanvasPosition position in canvas.positions) {
-        final Rect node = findNodeRect(position);
+        final Rect node = findNodeRect(
+          position,
+          nodeHeight: CanvasMetrics.nodeHeight,
+        );
         expect(
           visible.contains(fitted.findViewportPoint(node.topLeft)),
           isTrue,

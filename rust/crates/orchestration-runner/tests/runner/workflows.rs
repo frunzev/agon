@@ -85,6 +85,7 @@ pub fn build_workflow(shape: &WorkflowShape) -> Workflow {
             id: agent_id(index),
             name: agent_name(index),
             kind: Some(AgentKind::ClaudeCode),
+            subscription: None,
             model: None,
             effort: None,
             task: agent_task(index, is_failing),

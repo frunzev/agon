@@ -1,9 +1,7 @@
 use std::fs;
 
 use orchestration_node::node::Node;
-use orchestration_node::node_configuration::{
-    IdentityStoreChoice, PeerRelayChoice,
-};
+use orchestration_node::node_configuration::IdentityStoreChoice;
 use proptest::prelude::*;
 use tempfile::TempDir;
 
@@ -25,10 +23,7 @@ proptest! {
         let data_directory = TempDir::new().map_err(fail)?;
         let record_path = data_directory.path().join(OFFERS_RECORD_NAME);
         fs::write(record_path, damaged_text).map_err(fail)?;
-        let mut configuration = configure_bare_node(
-            data_directory.path(),
-            PeerRelayChoice::Disabled,
-        );
+        let mut configuration = configure_bare_node(data_directory.path());
         configuration.identity_store = IdentityStoreChoice::Keychain;
 
         let opened = Node::open(&configuration);

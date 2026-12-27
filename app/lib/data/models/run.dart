@@ -153,18 +153,6 @@ final class ChatMessage {
   final AgentChoice? choice;
   final DateTime? readAt;
 
-  ChatMessage withText(String newText) {
-    return ChatMessage(
-      at: at,
-      author: author,
-      text: newText,
-      isError: isError,
-      waitingToSend: waitingToSend,
-      choice: choice,
-      readAt: readAt,
-    );
-  }
-
   ChatMessage withReadAt(DateTime moment) {
     return ChatMessage(
       at: at,
@@ -253,6 +241,27 @@ final class Run {
       startedBy: startedBy,
       startedAt: startedAt,
       finishedAt: nextFinishedAt,
+      notes: notes,
+    );
+  }
+
+  Run withLog(List<LogLine> nextLog) {
+    return Run(
+      id: id,
+      taskId: taskId,
+      number: number,
+      status: status,
+      steps: steps,
+      log: nextLog,
+      chat: chat,
+      failure: failure,
+      link: link,
+      linkLostAt: linkLostAt,
+      agentSession: agentSession,
+      worktreeBranch: worktreeBranch,
+      startedBy: startedBy,
+      startedAt: startedAt,
+      finishedAt: finishedAt,
       notes: notes,
     );
   }

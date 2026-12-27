@@ -5,7 +5,7 @@ use std::time::Duration;
 use serde_json::{Value, json};
 use tempfile::TempDir;
 
-use crate::support::test_device::{RELAY_DISABLED, describe};
+use crate::support::test_device::{THIS_COMPUTER, describe};
 use crate::support::waiting::wait_for;
 
 const HOST_PROGRAM: &str = env!("CARGO_BIN_EXE_orchestration_node_host");
@@ -26,7 +26,7 @@ pub fn quiet_configuration(data_directory: &TempDir) -> Value {
         "data_directory": data_directory.path(),
         "machine_identity": { "named": data_directory.path() },
         "identity_store": TEST_IDENTITY_STORE,
-        "peer_relay": RELAY_DISABLED,
+        "link_network": THIS_COMPUTER,
         "runner": RUNNER_OFF,
     })
 }

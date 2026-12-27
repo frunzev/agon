@@ -12,7 +12,7 @@ use proptest::prelude::*;
 use crate::git_support::numbered_task_id;
 use crate::process_and_cover_properties::leftover_support::{
     UNCOMMITTED_FILE, add_detached_worktree, create_leftovers, first_clone_of,
-    list_addresses, remove_first_clone,
+    forget_tasks_and_first_clone, list_addresses,
 };
 use crate::process_and_cover_properties::target_folders::fail_with;
 
@@ -44,9 +44,9 @@ proptest! {
             unknown_tasks.insert(task_id);
         }
 
-        remove_forgotten_tasks(&held_before, &unknown_tasks)
-            .map_err(|problem| fail_with(&problem))?;
+        let problems = remove_forgotten_tasks(&held_before, &unknown_tasks);
 
+        prop_assert!(problems.is_empty(), "{problems:?}");
         let held_after = list_held_work(roots)
             .map_err(|problem| fail_with(&problem))?;
         prop_assert_eq!(held_after, held_before);
@@ -66,9 +66,9 @@ proptest! {
             unused.push(address.to_uppercase());
         }
 
-        remove_unused_clones(roots, &unused)
-            .map_err(|problem| fail_with(&problem))?;
+        let problems = remove_unused_clones(roots, &unused);
 
+        prop_assert!(problems.is_empty(), "{problems:?}");
         prop_assert_eq!(list_addresses(&roots.cache_root)?, addresses_before);
         for planned in planned_tasks {
             for repository in &planned.plan.repositories {
@@ -93,10 +93,11 @@ proptest! {
             added.push(worktree);
         }
 
-        remove_first_clone(roots)?;
+        forget_tasks_and_first_clone(roots)?;
 
+        prop_assert!(clone.exists());
         for worktree in &added {
-            prop_assert!(!worktree.exists(), "{}", worktree.display());
+            prop_assert!(worktree.exists(), "{}", worktree.display());
         }
     }
 
@@ -110,7 +111,7 @@ proptest! {
         fs::remove_dir_all(&planned_tasks[0].plan.repositories[0].worktree)
             .map_err(|problem| fail_with(&problem))?;
 
-        let addresses = remove_first_clone(roots)?;
+        let addresses = forget_tasks_and_first_clone(roots)?;
 
         let left_addresses = list_addresses(&roots.cache_root)?;
         prop_assert_eq!(left_addresses, addresses[1..].to_vec());
@@ -135,7 +136,7 @@ proptest! {
         symlink(&precious_folder, worktree)
             .map_err(|problem| fail_with(&problem))?;
 
-        remove_first_clone(roots)?;
+        forget_tasks_and_first_clone(roots)?;
 
         let kept_text =
             fs::read_to_string(&precious_file)

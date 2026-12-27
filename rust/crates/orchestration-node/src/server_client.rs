@@ -3,6 +3,7 @@ mod attached_file_routes;
 mod catalog_routes;
 mod deletion_routes;
 mod dialing_logging;
+mod flowing_answer;
 mod group_routes;
 mod outgoing_request;
 mod peer_dialer;
@@ -19,17 +20,15 @@ mod work_routes;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use chrono::Utc;
 use orchestration_api::accounts::{
     JoinAccepted, JoinRequest, JoinStatus, PairingNonce,
 };
 use orchestration_api::routes::{
-    DEVICE_HEADER, HEALTH, NONCE_HEADER, PAIRING_JOIN, PAIRING_JOIN_STATUS,
-    PAIRING_JOINER_NONCE, SIGNATURE_HEADER, TIMESTAMP_HEADER,
+    HEALTH, PAIRING_JOIN, PAIRING_JOIN_STATUS, PAIRING_JOINER_NONCE,
 };
 use orchestration_api::updates::ApiErrorBody;
 use orchestration_security::identity::DeviceIdentity;
-use orchestration_security::request_signing::sign_request;
+use orchestration_security::request_signing::RequestReceiver;
 use reqwest::{Method, StatusCode};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
@@ -164,7 +163,7 @@ impl ServerClient {
         &self,
         request: OutgoingRequest,
     ) -> Result<Vec<u8>, NodeError> {
-        let answer = self.deliver(request).await?;
+        let answer = self.deliver(&request, None).await?;
         accept_answer(answer)
     }
 
@@ -173,27 +172,14 @@ impl ServerClient {
         identity: &DeviceIdentity,
         request: OutgoingRequest,
     ) -> Result<Vec<u8>, NodeError> {
-        let request_signature = sign_request(
-            identity,
-            request.method.as_str(),
-            &request.path,
-            Utc::now(),
-            &request.body,
-        );
-        let header_values = request_signature?.to_header_values();
-        let signed_request = request.with_headers(vec![
-            (DEVICE_HEADER, header_values.device_id),
-            (TIMESTAMP_HEADER, header_values.timestamp),
-            (NONCE_HEADER, header_values.nonce),
-            (SIGNATURE_HEADER, header_values.signature),
-        ]);
-        let answer = self.deliver(signed_request).await?;
+        let answer = self.deliver(&request, Some(identity)).await?;
         accept_answer(answer)
     }
 
     async fn deliver(
         &self,
-        request: OutgoingRequest,
+        request: &OutgoingRequest,
+        signer: Option<&DeviceIdentity>,
     ) -> Result<ServerAnswer, NodeError> {
         let route_count = self.routes.len();
         let first_index = self.preferred_route.load(Ordering::Relaxed);
@@ -204,20 +190,34 @@ impl ServerClient {
             .cycle()
             .skip(first_index)
             .take(route_count);
-        let mut last_outcome = Err(NodeError::NoAppServer);
+        let mut outcome_to_report = Err(NodeError::NoAppServer);
         for (index, route) in ordered_routes {
-            let outcome = Box::pin(route.deliver(request.clone())).await;
+            let mut addressed_request = request.clone();
+            if let Some(identity) = signer {
+                addressed_request = addressed_request
+                    .signed_for(&route.receiver(), identity)?;
+            }
+            let outcome = Box::pin(route.deliver(addressed_request)).await;
             if !should_try_next_server(&outcome) {
                 self.preferred_route.store(index, Ordering::Relaxed);
                 return outcome;
             }
-            last_outcome = outcome;
+            if !is_unreachable(&outcome_to_report) {
+                outcome_to_report = outcome;
+            }
         }
-        last_outcome
+        outcome_to_report
     }
 }
 
 impl ServerRoute {
+    fn receiver(&self) -> RequestReceiver {
+        match self {
+            Self::Web(_) => RequestReceiver::WebServer,
+            Self::PeerLink(route) => route.receiver(),
+        }
+    }
+
     async fn deliver(
         &self,
         request: OutgoingRequest,
@@ -235,7 +235,7 @@ fn open_route(
 ) -> Result<ServerRoute, NodeError> {
     match address {
         ServerAddress::Web(web_address) => {
-            Ok(ServerRoute::Web(WebRoute::open(web_address)?))
+            Ok(ServerRoute::Web(WebRoute::open(web_address, dialer)?))
         }
         ServerAddress::Peer(peer_address) => {
             let route =
@@ -248,9 +248,15 @@ fn open_route(
 fn should_try_next_server(outcome: &Result<ServerAnswer, NodeError>) -> bool {
     match outcome {
         Ok(answer) => answer.status == StatusCode::MISDIRECTED_REQUEST,
-        Err(NodeError::ServerUnreachable(_)) => true,
+        Err(
+            NodeError::ServerUnreachable(_) | NodeError::OutsideOwnNetwork,
+        ) => true,
         Err(_) => false,
     }
+}
+
+fn is_unreachable(outcome: &Result<ServerAnswer, NodeError>) -> bool {
+    matches!(outcome, Err(NodeError::ServerUnreachable(_)))
 }
 
 fn accept_answer(answer: ServerAnswer) -> Result<Vec<u8>, NodeError> {

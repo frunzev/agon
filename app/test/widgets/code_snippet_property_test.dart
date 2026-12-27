@@ -2,12 +2,16 @@ import 'dart:math';
 
 import 'package:agent_orchestration/widgets/code_block.dart';
 import 'package:agent_orchestration/widgets/code_snippet.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/random_inputs.dart';
+import '../support/random_width_pages.dart';
 import '../support/widget_harness.dart';
+
+const double _codeSize = 14;
+const double _codeLineHeight = 24.5;
 
 List<SnippetLine> _randomLines(Random random) {
   final bool hasNumbers = random.nextBool();
@@ -58,6 +62,32 @@ void main() {
           lines[index].number == null ? findsNothing : findsOneWidget,
         );
       }
+    }
+  });
+
+  testWidgets('test_code_snippet_property_code_is_larger_than_small_text', (
+    WidgetTester tester,
+  ) async {
+    final Random random = seededRandom(1142033);
+    for (int i = 0; i < widgetPropertyIterations; i += 1) {
+      await pumpAtRandomWidth(
+        tester,
+        random,
+        child: CodeSnippet(
+          name: 'release.rb',
+          lines: _randomLines(random),
+          copiedText: '',
+        ),
+      );
+
+      final RenderParagraph code = tester.renderObject(
+        find.text('code line 0'),
+      );
+      final TextStyle style = code.text.style!;
+      final double fontSize = code.textScaler.scale(style.fontSize!);
+
+      expect(fontSize, moreOrLessEquals(_codeSize));
+      expect(fontSize * style.height!, moreOrLessEquals(_codeLineHeight));
     }
   });
 

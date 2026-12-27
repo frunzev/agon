@@ -180,6 +180,23 @@ void main() {
     }
   });
 
+  test(
+    '${_typePrefix}_check_link_property_tells_what_the_node_found',
+    () async {
+      final Random random = seededRandom(81269);
+
+      for (int i = 0; i < _iterations; i += 1) {
+        final RunnerRig rig = await _openRigWithRunners(random);
+        final Runner target = pickOne(random, rig.repository.listRunners());
+        final RunnerLink foundLink = pickOne(random, RunnerLink.values);
+        rig.node.device.runnerLink = foundLink.wireName;
+
+        expect(await rig.repository.checkLink(target.deviceId), foundLink);
+        closeRunnerRig(rig);
+      }
+    },
+  );
+
   test('${_typePrefix}_choose_agent_offers_property_agrees_with_the_fake_'
       'over_random_choices', () async {
     final Random random = seededRandom(81266);

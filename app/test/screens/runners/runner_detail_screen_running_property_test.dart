@@ -4,6 +4,7 @@ import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/presentation/doer_text.dart';
 import 'package:agent_orchestration/screens/runners/running_steps.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
+import 'package:agent_orchestration/theme/theme_context.dart';
 import 'package:agent_orchestration/widgets/status_label.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -50,6 +51,21 @@ void main() {
         find.text(_nothingRunningText),
         isIdle ? findsOneWidget : findsNothing,
       );
+    }
+  });
+
+  testWidgets('test_build_running_steps_property_nothing_reads_as_body', (
+    WidgetTester tester,
+  ) async {
+    final Random random = seededRandom(109007);
+
+    for (int i = 0; i < widgetPropertyIterations; i += 1) {
+      await openAnyRunnerPage(tester, random);
+
+      for (final Element shown in find.text(_nothingRunningText).evaluate()) {
+        final Text text = shown.widget as Text;
+        expect(text.style, shown.textStyles.bodyMuted);
+      }
     }
   });
 

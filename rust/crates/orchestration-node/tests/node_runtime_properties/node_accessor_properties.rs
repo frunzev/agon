@@ -53,18 +53,6 @@ fn read_status_on_bare_node(node: &Node) -> Result<Value, TestCaseError> {
     run_on_bare_node(node, &json!({ "command": "status" })).map_err(fail)
 }
 
-fn check_bare_status_stays_null(
-    field_name: &str,
-    read_count: usize,
-) -> Result<(), TestCaseError> {
-    let (_data_directory, node) = open_node_in_new_folder()?;
-    for _ in 0..read_count {
-        let status = read_status_on_bare_node(&node)?;
-        prop_assert_eq!(&status[field_name], &Value::Null);
-    }
-    Ok(())
-}
-
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(ACCESS_CASES))]
 
@@ -156,14 +144,11 @@ proptest! {
     fn test_peer_side_property_a_bare_node_shows_no_peer(
         read_count in 1..MOST_CALLS,
     ) {
-        check_bare_status_stays_null("peer", read_count)?;
-    }
-
-    #[test]
-    fn test_published_codes_property_a_bare_node_has_no_problem(
-        read_count in 1..MOST_CALLS,
-    ) {
-        check_bare_status_stays_null("rendezvous_problem", read_count)?;
+        let (_data_directory, node) = open_node_in_new_folder()?;
+        for _ in 0..read_count {
+            let status = read_status_on_bare_node(&node)?;
+            prop_assert_eq!(&status["peer"], &Value::Null);
+        }
     }
 }
 

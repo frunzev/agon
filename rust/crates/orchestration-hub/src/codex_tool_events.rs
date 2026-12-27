@@ -14,7 +14,7 @@ use crate::tool_detail_fitting::{fit_tool_call, fit_tool_output};
 use crate::tool_inputs::print_tool_input;
 
 const FAILED_STATUSES: [&str; 2] = ["failed", "declined"];
-const RESULT_CONTENT_FIELD: &str = "content";
+pub(crate) const RESULT_CONTENT_FIELD: &str = "content";
 const RUN_COMMAND: ToolAction = ToolAction {
     tool_name: "shell",
     verb: "Ran",

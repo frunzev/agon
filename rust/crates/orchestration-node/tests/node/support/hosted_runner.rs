@@ -5,12 +5,13 @@ use tempfile::TempDir;
 
 use super::code_join_retries::ask_until_a_server_answers;
 use super::git_origin::{LOCAL_REPOSITORY_ADDRESS, create_local_origin};
-use super::hosting_steps::{HostingDevice, start_hosting_device_with_relay};
+use super::hosting_steps::{HostingDevice, start_hosting_device};
 use super::node_process::NodeProcess;
 use super::task_runs::read_done_run;
 use super::test_device::{TestDevice, describe, read_text};
 use super::two_nodes::{RunnerFolders, start_runner_process};
 use super::waiting::wait_for;
+use super::words_confirmation::confirm_words_of;
 
 pub const PLAN_DETAILS: &str = "Plan the change over the peer link";
 pub const WORKTREES_FOLDER_NAME: &str = "worktrees";
@@ -27,10 +28,8 @@ pub struct HostedRunner {
     pub runner_data: TempDir,
 }
 
-pub fn start_runner_beside_host(
-    peer_relay: &str,
-) -> Result<HostedRunner, String> {
-    let hosting = start_hosting_device_with_relay(peer_relay)?;
+pub fn start_runner_beside_host() -> Result<HostedRunner, String> {
+    let hosting = start_hosting_device()?;
     let workspace_id = read_text(&hosting.account, "/workspaces/0/id")?;
     let records = TempDir::new().map_err(describe)?;
     let origin_root = records.path().join(ORIGINS_FOLDER_NAME);
@@ -41,7 +40,7 @@ pub fn start_runner_beside_host(
         origin_root: &origin_root,
         records: records.path(),
     };
-    let runner = start_runner_process(folders, peer_relay)?;
+    let runner = start_runner_process(folders)?;
     Ok(HostedRunner {
         hosting,
         runner,
@@ -82,6 +81,7 @@ pub fn join_and_approve(
     {
         return Err("the two devices show different words".to_owned());
     }
+    nodes.runner.run(&confirm_words_of(&waiting))?;
     nodes.hosting.device.run(&json!({
         "command": "approve_pairing",
         "code": session["code"],

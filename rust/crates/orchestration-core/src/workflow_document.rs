@@ -99,6 +99,9 @@ fn render_agent_lines(
 
 fn render_agent_options(agent: &WorkflowAgent) -> Vec<String> {
     let mut lines = Vec::new();
+    if let Some(number) = agent.subscription {
+        lines.push(format!("    subscription: {}", u32::from(number)));
+    }
     if let Some(model) = &agent.model {
         lines.push(format!("    model: {}", render_yaml_scalar(model)));
     }

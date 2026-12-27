@@ -12,7 +12,7 @@ use crate::server_group_fixtures::{
 use crate::test_client::{TestServer, block_on};
 
 const REPLACEMENT_CASES: u32 = 6;
-const NEW_ENDPOINT_FILLS: std::ops::Range<u8> = 20..200;
+const NEW_ENDPOINT_FILLS: std::ops::Range<u8> = 20..56;
 const TAKEOVER_TERM_NUMBERS: std::ops::Range<u64> = 2..1_000;
 const MOST_REPEATS: usize = 3;
 

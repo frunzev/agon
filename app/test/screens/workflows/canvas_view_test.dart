@@ -66,11 +66,17 @@ typedef _FittedNodes = ({
 
 _FittedNodes _fitRandomNodes(Random random) {
   final List<CanvasPosition> positions = _randomPositions(random);
-  final Rect nodesBounds = findNodesBounds(positions);
+  final Rect nodesBounds = findNodesBounds(
+    positions,
+    nodeHeight: CanvasMetrics.nodeHeight,
+  );
   final Size viewport = _randomRoomyViewport(random, nodesBounds);
 
   final CanvasView fitted = fitCanvasView(
-    diagramBounds: findNodesBounds(positions),
+    diagramBounds: findNodesBounds(
+      positions,
+      nodeHeight: CanvasMetrics.nodeHeight,
+    ),
     viewport: viewport,
   );
   return (
@@ -171,7 +177,10 @@ void main() {
 
       final Rect visible = (Offset.zero & viewport).inflate(_tolerance);
       for (final CanvasPosition position in fittedNodes.positions) {
-        final Rect node = findNodeRect(position);
+        final Rect node = findNodeRect(
+          position,
+          nodeHeight: CanvasMetrics.nodeHeight,
+        );
         expect(visible.contains(fitted.findViewportPoint(node.topLeft)), true);
         expect(
           visible.contains(fitted.findViewportPoint(node.bottomRight)),
@@ -191,7 +200,10 @@ void main() {
       );
 
       final CanvasView fitted = fitCanvasView(
-        diagramBounds: findNodesBounds(_randomPositions(random)),
+        diagramBounds: findNodesBounds(
+          _randomPositions(random),
+          nodeHeight: CanvasMetrics.nodeHeight,
+        ),
         viewport: viewport,
       );
 
@@ -225,6 +237,7 @@ void main() {
           for (final WorkflowAgent agent in workflow.agents) agent.position,
         ],
         edges: edges,
+        nodeHeight: CanvasMetrics.nodeHeight,
       );
       final Size viewport = _randomRoomyViewport(random, diagramBounds);
 
@@ -258,11 +271,17 @@ void main() {
     for (int i = 0; i < propertyIterations; i += 1) {
       final List<CanvasPosition> positions = _randomPositions(random);
 
-      final Rect bounds = findNodesBounds(positions);
+      final Rect bounds = findNodesBounds(
+        positions,
+        nodeHeight: CanvasMetrics.nodeHeight,
+      );
 
       Rect? union;
       for (final CanvasPosition position in positions) {
-        final Rect node = findNodeRect(position);
+        final Rect node = findNodeRect(
+          position,
+          nodeHeight: CanvasMetrics.nodeHeight,
+        );
         union = union == null ? node : union.expandToInclude(node);
       }
       expect(bounds, union ?? Rect.zero);

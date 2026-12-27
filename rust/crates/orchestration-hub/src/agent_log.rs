@@ -1,3 +1,5 @@
+use orchestration_core::attached_files::write_attached_file;
+use orchestration_core::secret_hiding::hide_secrets;
 use orchestration_core::tool_activity::{ToolCall, ToolOutput};
 
 use crate::agent_event::{AgentEvent, ToolAnswer, ToolUse};
@@ -31,7 +33,8 @@ pub fn describe_agent_log_lines(
     agent_events: &[AgentEvent],
 ) -> Vec<AgentLogLine> {
     let visible_text = strip_terminal_control_sequences(line);
-    let printed_text = visible_text.trim_end();
+    let shown_text = hide_secrets(&visible_text);
+    let printed_text = shown_text.trim_end();
     if printed_text.trim_start().is_empty() {
         return Vec::new();
     }
@@ -73,6 +76,10 @@ fn describe_agent_event(agent_event: &AgentEvent) -> Option<AgentLogLine> {
             let said = keep_readable_speech(text)?;
             Some(normal_line(format!("{SAID_PREFIX}{said}")))
         }
+        AgentEvent::AttachedFile(file) => {
+            let sent = write_attached_file(file);
+            Some(normal_line(format!("{SAID_PREFIX}{sent}")))
+        }
         AgentEvent::UsedTool(tool_use) => Some(tool_call_line(tool_use)),
         AgentEvent::ToolAnswered(tool_answer) => {
             Some(tool_output_line(tool_answer))
@@ -89,7 +96,8 @@ fn describe_agent_event(agent_event: &AgentEvent) -> Option<AgentLogLine> {
             let session = shorten_readable_text(session)?;
             Some(normal_line(format!("{SESSION_PREFIX}{session}")))
         }
-        AgentEvent::ListedSlashCommands(_)
+        AgentEvent::ShowedPicture(_)
+        | AgentEvent::ListedSlashCommands(_)
         | AgentEvent::AskedForApproval(_) => None,
     }
 }

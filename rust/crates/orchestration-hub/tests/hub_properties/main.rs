@@ -14,16 +14,24 @@ mod claude_lines;
 mod claude_tool_results;
 #[path = "../container_cases/mod.rs"]
 mod container_cases;
+#[path = "../container_network_properties/mod.rs"]
+mod container_network_properties;
+#[path = "../forged_records/mod.rs"]
+mod forged_records;
 #[path = "../git_branch_check/mod.rs"]
 mod git_branch_check;
 #[path = "../git_support/mod.rs"]
 mod git_support;
 #[path = "../hub_files_and_terminal_properties/mod.rs"]
 mod hub_files_and_terminal_properties;
+#[path = "../../../orchestration-core/tests/core_rules_properties/image_headers.rs"]
+mod image_headers;
 #[path = "../json_texts/mod.rs"]
 mod json_texts;
 #[path = "../parallel_creation/mod.rs"]
 mod parallel_creation;
+#[path = "../planted_programs/mod.rs"]
+mod planted_programs;
 #[path = "../process_and_cover_properties/mod.rs"]
 mod process_and_cover_properties;
 #[path = "../process_survival/mod.rs"]

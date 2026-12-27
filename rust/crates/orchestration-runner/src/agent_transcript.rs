@@ -43,6 +43,8 @@ impl AgentTranscript {
             AgentEvent::UsedTool(_)
             | AgentEvent::ToolAnswered(_)
             | AgentEvent::ToolFailed(_)
+            | AgentEvent::ShowedPicture(_)
+            | AgentEvent::AttachedFile(_)
             | AgentEvent::Finished
             | AgentEvent::ListedSlashCommands(_)
             | AgentEvent::AskedForApproval(_) => self,

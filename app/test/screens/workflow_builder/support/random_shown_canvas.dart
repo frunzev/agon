@@ -52,7 +52,9 @@ Future<ShownCanvas> pumpRandomCanvas(
     edges: describeDiagramEdges(
       agents: workflow.agents,
       connections: workflow.connections,
+      nodeHeight: CanvasMetrics.nodeHeight,
     ),
+    nodeHeight: CanvasMetrics.nodeHeight,
   );
   final Size viewport = Size(
     randomWidth(

@@ -1,10 +1,13 @@
+use std::slice;
 use std::sync::Arc;
 use std::time::Duration;
 
+use orchestration_core::peer_address::PeerAddress;
 use orchestration_node::node_error::NodeError;
 use orchestration_node::server_address::ServerAddress;
 use orchestration_node::server_client::{PeerDialer, ServerClient};
-use orchestration_p2p::peer_configuration::{PeerConfiguration, RelayChoice};
+use orchestration_p2p::endpoint_keys::EndpointKeys;
+use orchestration_p2p::endpoint_secret::EndpointSecret;
 use orchestration_p2p::service_endpoint::{
     APP_SERVER_PROTOCOL_NAME, ServiceEndpoint,
 };
@@ -13,35 +16,41 @@ use proptest::prelude::*;
 use tokio::task::JoinSet;
 use tokio::time::sleep;
 
+use crate::support::link_points::{open_own_door, open_point};
 use crate::support::runner_access::test_runtime;
 use crate::support::test_device::{describe, fail};
 
 const CROWD_CASES: u32 = 1;
 const STREAMS_PER_LINK: usize = 100;
-const LOCAL_RELAY_ADDRESS: &str = "http://127.0.0.1:9";
 const CROWDING_PAUSE: Duration = Duration::from_secs(2);
 
-type HealthAnswers = Vec<Result<(), NodeError>>;
+pub(super) type HealthAnswers = Vec<Result<(), NodeError>>;
 
-async fn bind_server() -> Result<ServiceEndpoint, String> {
-    let secret_key = generate_peer_secret().map_err(describe)?;
-    let configuration = PeerConfiguration {
-        secret_key: *secret_key,
-        relay: RelayChoice::Disabled,
-    };
+pub(super) fn open_server(
+    caller: &PeerAddress,
+) -> Result<(ServiceEndpoint, PeerAddress), String> {
+    let secret: EndpointSecret = generate_peer_secret().map_err(describe)?;
+    let front_door = open_own_door().map_err(describe)?;
     let protocols = vec![APP_SERVER_PROTOCOL_NAME.to_vec()];
-    ServiceEndpoint::bind(configuration, protocols)
-        .await
-        .map_err(describe)
+    let endpoint = ServiceEndpoint::open(&front_door, &secret, protocols)
+        .map_err(describe)?;
+    endpoint
+        .know_only(slice::from_ref(caller))
+        .map_err(describe)?;
+    let keys = EndpointKeys::from_secret(&secret);
+    let server_address = keys.address_at(front_door.own_places());
+    Ok((endpoint, server_address))
 }
 
 async fn crowd_a_link_that_ends(
     request_count: usize,
 ) -> Result<HealthAnswers, String> {
-    let endpoint = bind_server().await?;
-    let address = ServerAddress::Peer(endpoint.peer_address());
-    let relay = RelayChoice::Custom(LOCAL_RELAY_ADDRESS.to_owned());
-    let dialer = Arc::new(PeerDialer::new(relay));
+    let caller_secret = generate_peer_secret().map_err(describe)?;
+    let caller = Arc::new(open_point(&caller_secret).map_err(describe)?);
+    let (endpoint, server_address) = open_server(&caller.address())?;
+    let address = ServerAddress::Peer(server_address);
+    let dialer = Arc::new(PeerDialer::default());
+    dialer.call_from(&caller);
     let client = ServerClient::connect(&address, &dialer).map_err(describe)?;
 
     let mut asking = JoinSet::new();
@@ -51,10 +60,10 @@ async fn crowd_a_link_that_ends(
     }
     let link = endpoint.accept().await.map_err(describe)?;
     sleep(CROWDING_PAUSE).await;
-    link.close();
+    link.cut_off();
 
     let answers = asking.join_all().await;
-    dialer.close().await;
+    caller.close().await;
     endpoint.close().await;
     Ok(answers)
 }

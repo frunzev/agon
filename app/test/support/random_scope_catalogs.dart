@@ -14,13 +14,11 @@ import 'sample_scopes.dart';
 
 const int _mostWorkspaces = 4;
 const int _mostProjectsPerWorkspace = 3;
-const String _sampleServerAddress = 'peer://sample-server';
 
 Workspace buildNamedWorkspace(WorkspaceId workspaceId, String name) {
   return Workspace(
     id: workspaceId,
     name: name,
-    appServerAddress: _sampleServerAddress,
     protectedFiles: const <String>[],
     approvalPolicy: ApprovalPolicy.neverAsk,
   );

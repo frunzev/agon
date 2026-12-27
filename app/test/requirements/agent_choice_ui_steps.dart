@@ -1,13 +1,21 @@
 import 'agent_choice_line_steps.dart';
 import 'agent_choice_steps.dart';
+import 'agent_connection_ui_steps.dart';
+import 'agent_login_ui_steps.dart';
 import 'agent_runner_choice_steps.dart';
 import 'agent_settings_steps.dart';
+import 'agent_subscription_place_steps.dart';
+import 'agent_subscription_steps.dart';
 import 'main_agent_ui_world.dart';
 
 List<MainAgentUiStep> listAgentChoiceSteps() {
   return <MainAgentUiStep>[
     ...agentSettingsSteps,
+    ...agentSubscriptionSteps,
+    ...agentSubscriptionPlaceSteps,
     ...agentChoiceLineSteps,
+    ...agentConnectionSteps,
+    ...agentLoginSteps,
     const MainAgentUiStep(
       pattern: '{string} is added to this workspace',
       handler: addAgent,
@@ -51,6 +59,16 @@ List<MainAgentUiStep> listAgentChoiceSteps() {
     const MainAgentUiStep(
       pattern: 'the runners {string} and {string} are paired',
       handler: pairTwoRunners,
+    ),
+    const MainAgentUiStep(
+      pattern:
+          'the runner {string} is online and the runner {string} is offline',
+      handler: pairOfflineRunner,
+    ),
+    const MainAgentUiStep(
+      pattern:
+          'the runner {string} is online and the runner {string} is paused',
+      handler: pairPausedRunner,
     ),
     const MainAgentUiStep(
       pattern: "the user opens the runner choice of Agon's message box",

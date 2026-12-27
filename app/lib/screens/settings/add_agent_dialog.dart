@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 
 import 'package:agent_orchestration/data/models/agent_login.dart';
+import 'package:agent_orchestration/data/models/agent_subscription.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/node_backed/background_node_work.dart';
@@ -21,17 +22,19 @@ const String chooseComputerText = 'Choose where it runs, then log in once.';
 const String noLoginComputerText =
     'No computer can run agents now. Set one up in Devices.';
 
-String describeAddAgentTitle(AgentKind agent) => 'Add ${agent.label}';
+String describeAddAgentTitle(AgentSubscription subscription) {
+  return 'Add ${subscription.label}';
+}
 
 class AddAgentDialog extends StatefulWidget {
   const AddAgentDialog({
-    required this.agent,
+    required this.subscription,
     required this.computers,
     required this.repository,
     super.key,
   });
 
-  final AgentKind agent;
+  final AgentSubscription subscription;
   final List<LoginComputer> computers;
   final AgentLoginRepository repository;
 
@@ -64,7 +67,7 @@ class _AddAgentDialogState extends State<AddAgentDialog> {
     final AgentPlace? loginPlace = _chosen?.loginPlace;
 
     return AppDialog(
-      title: describeAddAgentTitle(widget.agent),
+      title: describeAddAgentTitle(widget.subscription),
       content: terminal == null
           ? _buildComputerChoice(context)
           : <Widget>[
@@ -127,9 +130,13 @@ class _AddAgentDialogState extends State<AddAgentDialog> {
   Future<void> _openTerminal(BuildContext context, AgentPlace place) async {
     await runShowingRefusal(
       context: context,
-      title: describeAddAgentTitle(widget.agent),
+      title: describeAddAgentTitle(widget.subscription),
       actionLabel: logInAndAddLabel,
-      action: () => widget.repository.openTerminal(widget.agent, place),
+      action: () => widget.repository.openTerminal(
+        widget.subscription.agent,
+        place,
+        subscriptionNumber: widget.subscription.number,
+      ),
     );
   }
 
@@ -141,7 +148,7 @@ class _AddAgentDialogState extends State<AddAgentDialog> {
 
     final LoginTerminal? terminal = findLoginTerminal(
       repository: widget.repository,
-      agent: widget.agent,
+      subscription: widget.subscription,
       place: loginPlace,
     );
     final bool hasLoginEnded = _terminal != null && terminal == null;

@@ -35,15 +35,33 @@ class ListTable extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Table(
-      border: TableBorder(
-        horizontalInside: BorderSide(color: context.colors.line),
-      ),
       columnWidths: _buildColumnWidths(),
       defaultVerticalAlignment: TableCellVerticalAlignment.intrinsicHeight,
-      children: <TableRow>[
+      children: _separateRows(context, <TableRow>[
         if (heading == ListHeading.shown) _buildHeadingRow(context),
         for (final ListRowData row in rows) _buildRow(context, row),
-      ],
+      ]),
+    );
+  }
+
+  List<TableRow> _separateRows(BuildContext context, List<TableRow> shown) {
+    final List<TableRow> separated = <TableRow>[];
+    for (final TableRow row in shown) {
+      if (separated.isNotEmpty) {
+        separated.add(_buildLine(context, row.children.length));
+      }
+      separated.add(row);
+    }
+    return separated;
+  }
+
+  TableRow _buildLine(BuildContext context, int cellCount) {
+    return TableRow(
+      decoration: BoxDecoration(color: context.colors.line),
+      children: List<Widget>.filled(
+        cellCount,
+        const SizedBox(height: AppBorders.thin),
+      ),
     );
   }
 

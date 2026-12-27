@@ -9,11 +9,14 @@ import 'package:agent_orchestration/data/models/agent_choice.dart';
 import 'package:agent_orchestration/data/models/attached_file.dart';
 import 'package:agent_orchestration/data/models/conversation.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
+import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/data/models/run.dart';
+import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
+import 'package:agent_orchestration/data/node_backed/attached_picture_reading.dart';
 import 'package:agent_orchestration/data/repository/chat_repository.dart';
 import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
-import 'package:agent_orchestration/data/repository/workspace_repository.dart';
+import 'package:agent_orchestration/data/repository/project_repository.dart';
 import 'package:agent_orchestration/data/rules/run_conversation.dart';
 import 'package:agent_orchestration/data/rules/unicode_white_space.dart';
 
@@ -23,14 +26,14 @@ final class NodeBackedChatRepository implements ChatRepository {
   const NodeBackedChatRepository({
     required NodeCommandChannel channel,
     required RunSource runSource,
-    required WorkspaceRepository workspaceRepository,
+    required ProjectRepository projectRepository,
   }) : _channel = channel,
        _runSource = runSource,
-       _workspaceRepository = workspaceRepository;
+       _projectRepository = projectRepository;
 
   final NodeCommandChannel _channel;
   final RunSource _runSource;
-  final WorkspaceRepository _workspaceRepository;
+  final ProjectRepository _projectRepository;
 
   @override
   void addListener(VoidCallback listener) {
@@ -61,7 +64,7 @@ final class NodeBackedChatRepository implements ChatRepository {
     final node.ChatMessage sent = await executeNodeCommand(
       _channel,
       SendChatMessageCommand(
-        workspaceId: _workspaceRepository.currentWorkspace().id,
+        workspaceId: _findRunWorkspaceId(runId),
         runId: runId,
         text: trimmedText,
         choice: choice,
@@ -72,13 +75,26 @@ final class NodeBackedChatRepository implements ChatRepository {
   }
 
   @override
-  Future<AttachedFile> attachFile(String path) {
+  Future<AttachedFile> attachFile(RunId runId, String path) {
     return executeNodeCommand(
       _channel,
-      AttachFileCommand(
-        workspaceId: _workspaceRepository.currentWorkspace().id,
-        path: path,
-      ),
+      AttachFileCommand(workspaceId: _findRunWorkspaceId(runId), path: path),
     );
+  }
+
+  @override
+  Future<Uint8List> readPicture(RunId runId, AttachedFile file) {
+    return readAttachedPicture(
+      _channel,
+      workspaceId: _findRunWorkspaceId(runId),
+      file: file,
+    );
+  }
+
+  WorkspaceId _findRunWorkspaceId(RunId runId) {
+    final Run run = _runSource.findRun(runId);
+    final Task task = _runSource.findTask(run.taskId);
+    final Project project = _projectRepository.findProject(task.projectId);
+    return project.workspaceId;
   }
 }

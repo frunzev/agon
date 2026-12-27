@@ -16,6 +16,14 @@ final class _DrawnDiagram {
   final List<CanvasPosition> positions;
   final List<DiagramEdge> edges;
 
+  Rect findBounds() {
+    return findDiagramBounds(
+      positions: positions,
+      edges: edges,
+      nodeHeight: CanvasMetrics.nodeHeight,
+    );
+  }
+
   List<Offset> findLoopPoints() {
     final List<Offset> loopPoints = <Offset>[];
     for (final DiagramEdge edge in edges) {
@@ -40,6 +48,7 @@ _DrawnDiagram _randomDrawnDiagram(Random random) {
     edges: describeDiagramEdges(
       agents: workflow.agents,
       connections: workflow.connections,
+      nodeHeight: CanvasMetrics.nodeHeight,
     ),
   );
 }
@@ -51,12 +60,12 @@ void main() {
     for (int i = 0; i < propertyIterations; i += 1) {
       final _DrawnDiagram diagram = _randomDrawnDiagram(random);
 
-      final Rect bounds = findDiagramBounds(
-        positions: diagram.positions,
-        edges: diagram.edges,
-      );
+      final Rect bounds = diagram.findBounds();
 
-      final Rect nodesBounds = findNodesBounds(diagram.positions);
+      final Rect nodesBounds = findNodesBounds(
+        diagram.positions,
+        nodeHeight: CanvasMetrics.nodeHeight,
+      );
       final Rect allowed = bounds.inflate(_tolerance);
       expect(allowed.expandToInclude(nodesBounds), allowed);
       for (final Offset point in diagram.findLoopPoints()) {
@@ -70,12 +79,8 @@ void main() {
 
     for (int i = 0; i < propertyIterations; i += 1) {
       final _DrawnDiagram diagram = _randomDrawnDiagram(random);
-      final Rect bounds = findDiagramBounds(
-        positions: diagram.positions,
-        edges: diagram.edges,
-      );
 
-      final Size size = measureCanvas(bounds);
+      final Size size = measureCanvas(diagram.findBounds());
 
       for (final Offset point in diagram.findLoopPoints()) {
         expect(point.dx, lessThan(size.width));

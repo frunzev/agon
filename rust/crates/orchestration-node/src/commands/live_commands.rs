@@ -3,9 +3,9 @@ use serde::Deserialize;
 use serde_json::Value;
 
 use crate::command_reply::encode_reply;
-use crate::node::Node;
+use crate::node::{DeviceSession, Node};
 use crate::node_error::NodeError;
-use crate::peer_side::connect_to_runner;
+use crate::peer_side::{PeerSide, connect_to_runner, is_worked_on_by};
 
 pub(super) const LIVE_COMMAND_NAMES: [&str; 2] =
     ["watch_run", "stop_watching_run"];
@@ -26,15 +26,7 @@ pub(super) async fn handle_live_command(
         LiveCommand::WatchRun { run_id } => {
             if !peer_side.watches.is_linked(run_id) {
                 let session = node.open_session()?;
-                let client = session.client();
-                let run = client.read_run(run_id).await?;
-                let devices = client.list_devices().await?;
-                match connect_to_runner(peer_side, &devices, &run).await {
-                    Ok(link) => peer_side.watches.start(run_id, link),
-                    Err(problem) => {
-                        peer_side.watches.record_unreachable(run_id, &problem);
-                    }
-                }
+                link_to_runner(peer_side, &session, run_id).await?;
             }
             encode_reply(&peer_side.watches.take_view(run_id))
         }
@@ -43,4 +35,25 @@ pub(super) async fn handle_live_command(
             Ok(Value::Null)
         }
     }
+}
+
+async fn link_to_runner(
+    peer_side: &PeerSide,
+    session: &DeviceSession,
+    run_id: RunId,
+) -> Result<(), NodeError> {
+    let run = session.client().read_run(run_id).await?;
+    if is_worked_on_by(&run, &session.identity.device_id()) {
+        peer_side.watches.stop(run_id);
+        return Ok(());
+    }
+
+    let devices = session.list_devices().await?;
+    match connect_to_runner(peer_side, &devices, &run).await {
+        Ok(link) => peer_side.watches.start(run_id, link),
+        Err(problem) => {
+            peer_side.watches.record_unreachable(run_id, &problem);
+        }
+    }
+    Ok(())
 }

@@ -103,31 +103,41 @@ Future<void> startNewTaskInPlace(
   required String title,
   required String details,
   required node.AgentPlace agentPlace,
+}) {
+  return startTaskAndOpenIt(
+    tester,
+    stack: stack,
+    task: buildAgentTask(
+      stack: stack,
+      projectId: findOnlyProjectId(stack),
+      title: title,
+      details: details,
+      doer: claudeCodeDoer,
+      agentPlace: agentPlace,
+    ),
+  );
+}
+
+Future<void> startTaskAndOpenIt(
+  WidgetTester tester, {
+  required RealStack stack,
+  required node.TaskArguments task,
 }) async {
   final node.Task started = await executeOnNode(
     tester,
     stack: stack,
-    command: node.CreateTaskCommand(
-      task: buildAgentTask(
-        stack: stack,
-        projectId: findOnlyProjectId(stack),
-        title: title,
-        details: details,
-        agentPlace: agentPlace,
-      ),
-      start: node.TaskStart.now,
-    ),
+    command: node.CreateTaskCommand(task: task, start: node.TaskStart.now),
   );
   await waitUntilTrue(
     tester,
-    description: 'the app to know the run of $title',
+    description: 'the app to know the run of ${task.title}',
     isReached: () => _isRunPageKnown(stack, started.id),
   );
   await openSectionItem(
     tester,
     sectionTitle: 'Tasks',
-    itemTitle: title,
-    pageTitle: title,
+    itemTitle: task.title,
+    pageTitle: task.title,
   );
 }
 

@@ -25,17 +25,22 @@ pub fn stop_server_backup(device: &TestDevice) -> Result<Value, String> {
     device.run(&json!({ "command": "stop_server_backup" }))
 }
 
+#[must_use]
+pub fn build_project_command(workspace_id: &str, name: &str) -> Value {
+    json!({
+        "command": "create_project",
+        "workspace_id": workspace_id,
+        "name": name,
+        "repositories": [],
+    })
+}
+
 pub fn create_project(
     device: &TestDevice,
     workspace_id: &str,
     name: &str,
 ) -> Result<Value, String> {
-    device.run(&json!({
-        "command": "create_project",
-        "workspace_id": workspace_id,
-        "name": name,
-        "repositories": [],
-    }))
+    device.run(&build_project_command(workspace_id, name))
 }
 
 pub fn pair_client_at(

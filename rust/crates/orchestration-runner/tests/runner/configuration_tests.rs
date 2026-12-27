@@ -7,6 +7,7 @@ use orchestration_core::agent_place::find_sandbox_place;
 use orchestration_core::device::{RunnerLink, SandboxKind};
 use orchestration_core::identifiers::TaskId;
 use orchestration_hub::clone_source::CloneSource;
+use orchestration_hub::container_network::ContainerNetwork;
 use orchestration_hub::slots::SlotCounter;
 use orchestration_runner::agent_run_executor::AgentRunExecutor;
 use orchestration_runner::agent_sandbox::AgentSandbox;
@@ -65,6 +66,7 @@ fn any_sandbox() -> impl Strategy<Value = AgentSandbox> {
             container: test_container(),
             allowed_hosts,
             environment: BTreeMap::new(),
+            network: ContainerNetwork::Closed,
         },
     )
 }
@@ -80,7 +82,7 @@ fn any_configuration() -> impl Strategy<Value = RunnerConfiguration> {
             RunnerConfiguration {
                 labels,
                 slot_capacity,
-                link: RunnerLink::Relay,
+                link: RunnerLink::LocalNetwork,
                 sandboxes,
                 worktree_roots: WorktreeRoots {
                     cache_root: PathBuf::from(CACHE_ROOT),
@@ -232,15 +234,22 @@ proptest! {
     }
 
     #[test]
-    fn test_standard_property_passes_validation(
+    fn test_claiming_every_property_only_a_zero_claim_is_refused(
         configuration in any_configuration(),
+        claim in any_interval(),
     ) {
-        let standard = RunnerConfiguration {
-            intervals: RunnerIntervals::standard(),
+        let claiming = RunnerConfiguration {
+            intervals: RunnerIntervals::claiming_every(claim),
+            ..configuration.clone()
+        };
+        let never_claiming = RunnerConfiguration {
+            intervals: RunnerIntervals::claiming_every(Duration::ZERO),
             ..configuration
         };
 
-        prop_assert_eq!(validate_configuration(&standard), Ok(()));
+        prop_assert_eq!(claiming.intervals.claim, claim);
+        prop_assert_eq!(validate_configuration(&claiming), Ok(()));
+        prop_assert!(validate_configuration(&never_claiming).is_err());
     }
 
     #[test]

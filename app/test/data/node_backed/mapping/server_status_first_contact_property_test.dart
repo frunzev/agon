@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../../bridge/support/hostile_texts.dart';
 import '../../../bridge/support/random_account_json.dart';
 import '../../../bridge/support/random_moments.dart';
+import '../../../bridge/support/random_typed_values.dart';
 import '../../../support/random_inputs.dart';
 
 const int _largestStepCount = 12;
@@ -93,6 +94,8 @@ void main() {
                 reachable: isReachable,
                 checkedAt: moment,
                 problem: null,
+                oldCopySavedAt: null,
+                answeringDevices: randomDeviceIds(random),
               ),
             );
           }

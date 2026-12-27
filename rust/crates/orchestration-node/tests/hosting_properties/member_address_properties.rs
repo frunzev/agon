@@ -2,7 +2,6 @@ use std::time::{Duration, Instant};
 
 use orchestration_core::peer_address::PeerAddress;
 use orchestration_core::server_group::{ServerGroup, ServerStanding};
-use orchestration_node::server_address::ServerAddress;
 use proptest::prelude::*;
 
 use crate::hosting_properties::backup_group::{
@@ -11,10 +10,11 @@ use crate::hosting_properties::backup_group::{
 };
 use crate::hosting_properties::group_reading::list_server_ids;
 use crate::hosting_properties::hosting_desk::{
-    heavy_cases, read_group_at, read_hosted_peer_address, read_own_group,
-    use_server_within, wait_until_listed_address_is_current,
+    heavy_cases, read_group_over_peer_link, read_hosted_peer_address,
+    read_own_group, wait_until_listed_address_is_current,
     wait_until_server_standing,
 };
+use crate::support::server_access::check_health_as;
 use crate::support::test_device::{TestDevice, fail};
 use crate::support::waiting::wait_for;
 
@@ -170,10 +170,7 @@ proptest! {
         .map_err(fail)?;
 
         let address = find_backup_member_address(&group)?;
-        let answered = use_server_within(
-            &ServerAddress::Peer(address),
-            async |server| server.check_health().await,
-        );
+        let answered = check_health_as(&group.hosting.device, &address);
 
         let Err(problem) = answered else {
             return Err(fail("a backup answered a health check as active"));
@@ -189,9 +186,9 @@ proptest! {
         let backup_address =
             read_hosted_peer_address(&group.backup).map_err(fail)?;
 
-        let probed = read_group_at(
+        let probed = read_group_over_peer_link(
             &group.hosting.device,
-            &ServerAddress::Peer(backup_address),
+            &backup_address,
         )
         .map_err(fail)?;
         let active_view = group.read_active_group().map_err(fail)?;

@@ -7,7 +7,9 @@ use tempfile::TempDir;
 use super::fake_agent_process::start_process_with_fake_agent;
 use super::git_origin::run_git;
 use super::node_process::NodeProcess;
-use super::test_device::{RELAY_DISABLED, describe, read_text};
+use super::test_device::{
+    RUNNER_CLAIM_SECONDS, THIS_COMPUTER, describe, read_text,
+};
 use super::test_server::TestServer;
 
 pub const LAPTOP_NAME: &str = "air-laptop";
@@ -82,7 +84,8 @@ fn start_laptop(data: &Path, records: &Path) -> Result<NodeProcess, String> {
         "data_directory": data,
         "machine_identity": { "named": data },
         "identity_store": "hardware_or_file",
-        "peer_relay": RELAY_DISABLED,
+        "link_network": THIS_COMPUTER,
+        "runner_claim_seconds": RUNNER_CLAIM_SECONDS,
         "runner": {
             "labels": ["mac"],
             "slot_capacity": 1,

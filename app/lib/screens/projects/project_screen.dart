@@ -8,6 +8,7 @@ import 'package:agent_orchestration/data/repository/project_repository.dart';
 import 'package:agent_orchestration/data/repository/rule_repository.dart';
 import 'package:agent_orchestration/data/repository/task_repository.dart';
 import 'package:agent_orchestration/data/repository/workspace_repository.dart';
+import 'package:agent_orchestration/icons/app_icon.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/presentation/device_names.dart';
 import 'package:agent_orchestration/presentation/identifier_text.dart';
@@ -155,7 +156,7 @@ class ProjectScreen extends StatelessWidget {
         title: 'Rules',
         subtitle: <TextSegment>[TextSegment(describeRuleCounts(rules))],
       ),
-      end: const RowAction(),
+      end: const AppIcon(AppIconKind.chevronRight),
       onTap: () => navigation.openRoute(ProjectRulesRoute(project.id)),
     );
   }

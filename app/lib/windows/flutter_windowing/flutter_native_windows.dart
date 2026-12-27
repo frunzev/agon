@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/src/widgets/_window.dart';
+import 'package:flutter/src/widgets/_window_linux.dart';
 import 'package:flutter/src/widgets/_window_macos.dart';
 import 'package:flutter/widgets.dart';
 
@@ -9,6 +10,7 @@ import 'package:agent_orchestration/windows/window_channel.dart';
 
 const String _keepOnTopMethod = 'keepOnTop';
 const String _stopKeepingOnTopMethod = 'stopKeepingOnTop';
+const String _showAsPopupMethod = 'showAsPopup';
 const String _windowArgument = 'window';
 
 final class FlutterNativeWindows implements NativeWindows {
@@ -59,13 +61,23 @@ final class FlutterNativeWindow
   }
 
   @override
+  void showAsPopup() {
+    _changeNativeWindow(_showAsPopupMethod);
+  }
+
+  @override
+  void close() {
+    _controller.destroy();
+  }
+
+  @override
   void keepOnTop() {
-    _sendLevel(_keepOnTopMethod);
+    _changeNativeWindow(_keepOnTopMethod);
   }
 
   @override
   void stopKeepingOnTop() {
-    _sendLevel(_stopKeepingOnTopMethod);
+    _changeNativeWindow(_stopKeepingOnTopMethod);
   }
 
   @override
@@ -79,17 +91,20 @@ final class FlutterNativeWindow
     _controller.dispose();
   }
 
-  void _sendLevel(String method) {
-    final Object controller = _controller;
-    if (controller is! WindowControllerMacOS) {
-      throw UnsupportedError('Keeping a window on top needs macOS');
-    }
-
-    final int windowAddress = controller.windowHandle.address;
+  void _changeNativeWindow(String method) {
     unawaited(
       windowChannel.invokeMethod<void>(method, <String, Object>{
-        _windowArgument: windowAddress,
+        _windowArgument: _readWindowAddress(),
       }),
     );
+  }
+
+  int _readWindowAddress() {
+    final Object controller = _controller;
+    return switch (controller) {
+      WindowControllerMacOS() => controller.windowHandle.address,
+      WindowControllerLinux() => controller.windowHandle.address,
+      _ => throw UnsupportedError('No window lies on top on this system'),
+    };
   }
 }

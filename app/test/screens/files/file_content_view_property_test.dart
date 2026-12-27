@@ -9,6 +9,8 @@ import 'package:agent_orchestration/screens/files/file_text.dart';
 import 'package:agent_orchestration/screens/files/markdown_view.dart';
 import 'package:agent_orchestration/screens/files/repository_file_paths.dart';
 import 'package:agent_orchestration/screens/files/unavailable_preview.dart';
+import 'package:agent_orchestration/widgets/code_block.dart';
+import 'package:agent_orchestration/widgets/code_snippet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -221,6 +223,28 @@ void main() {
 
       expect(view.language, isNull);
       expect(find.byType(MarkdownView), findsNothing);
+    }
+  });
+
+  testWidgets('test_file_content_view_build_property_code_in_a_page_is_'
+      'plain', (WidgetTester tester) async {
+    final Random random = seededRandom(99911);
+
+    for (int i = 0; i < widgetPropertyIterations * 2; i += 1) {
+      final String name = pickOne(random, <String>['', 'sh', 'lib/$i.dart']);
+      await _pumpFile(
+        tester,
+        random,
+        file: RepositoryFile(
+          path: 'README.md',
+          size: randomFileSize(random),
+          preview: TextFilePreview('```$name\ncode $i\n```'),
+        ),
+        repositoryPath: 'acme/app',
+      );
+
+      expect(find.byType(CodePanel), findsOneWidget);
+      expect(find.byType(CodeSnippet), findsNothing);
     }
   });
 }

@@ -76,6 +76,13 @@ final class SimulatedProjectEdits {
     return project;
   }
 
+  Object? updateProject(SimulatedCommand command) {
+    final Map<String, Object?> project = _findProject(command);
+    project['name'] = command['name'];
+    project['approval_policy'] = command['approval_policy'];
+    return project;
+  }
+
   Object? createRepository(SimulatedCommand command) {
     final Map<String, Object?> project = _findProject(command);
     final SimulatedRepository checked = _checkRepository(

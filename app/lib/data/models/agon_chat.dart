@@ -1,6 +1,7 @@
 import 'package:agent_orchestration/data/models/agent_choice.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
+import 'package:agent_orchestration/data/rules/attached_files.dart';
 
 enum AgonTurn { working, answered, stopped }
 
@@ -20,8 +21,30 @@ final class AgonChat {
   List<String> get answers {
     return <String>[
       for (final ChatMessage message in messages)
-        if (message.author == ChatAuthor.agent) message.text,
+        if (_isAnswer(message)) message.text,
     ];
+  }
+
+  ChatMessage? get latestAnsweredMessage {
+    ChatMessage? latestQuestion;
+    ChatMessage? latestAnswered;
+    for (final ChatMessage message in messages) {
+      if (message.author == ChatAuthor.you) {
+        latestQuestion = message;
+      } else if (_isAnswer(message)) {
+        latestAnswered = latestQuestion;
+      }
+    }
+    return latestAnswered;
+  }
+
+  bool _isAnswer(ChatMessage message) {
+    return message.author == ChatAuthor.agent && !_holdsOnlyFiles(message);
+  }
+
+  bool _holdsOnlyFiles(ChatMessage message) {
+    final MessageContent content = readAttachedFiles(message.text);
+    return content.text.isEmpty && content.files.isNotEmpty;
   }
 }
 

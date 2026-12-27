@@ -1,33 +1,17 @@
 use orchestration_node::node_error::NodeError;
-use orchestration_node::server_address::ServerAddress;
 use orchestration_node::server_client::ServerClient;
 
 use crate::hosting_properties::hosting_desk::{
-    read_hosted_peer_address, shared_hosting, use_server_within,
+    read_hosted_peer_address, shared_hosting,
 };
+use crate::support::server_access::use_peer_server;
 
-pub fn read_shared_peer_route() -> Result<ServerAddress, String> {
+pub fn use_shared_peer_link<Found>(
+    use_server: impl AsyncFnOnce(&ServerClient) -> Result<Found, NodeError>,
+) -> Result<Found, String> {
     let hosting = shared_hosting()?;
-    let peer_address = read_hosted_peer_address(&hosting.device)?;
-    Ok(ServerAddress::Peer(peer_address))
-}
+    let server_address = read_hosted_peer_address(&hosting.device)?;
+    let caller_secret = hosting.device.load_peer_secret()?;
 
-async fn check_health_repeatedly(
-    server: &ServerClient,
-    request_count: usize,
-) -> Result<(), NodeError> {
-    for _ in 0..request_count {
-        server.check_health().await?;
-    }
-    Ok(())
-}
-
-pub fn check_health_on_shared_link(
-    request_count: usize,
-) -> Result<(), String> {
-    let route = read_shared_peer_route()?;
-
-    use_server_within(&route, async |server| {
-        check_health_repeatedly(server, request_count).await
-    })
+    use_peer_server(&caller_secret, &server_address, use_server)
 }

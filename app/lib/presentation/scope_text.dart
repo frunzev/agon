@@ -45,6 +45,18 @@ List<String> listLimitingPlaces(Scope scope, ScopeCatalog catalog) {
   ];
 }
 
+List<String> listNarrowestPlaces(Scope scope, ScopeCatalog catalog) {
+  final Scope knownScope = catalog.keepKnownPlaces(scope);
+  final List<String> projectNames = _nameProjects(
+    knownScope.projects,
+    catalog,
+  );
+  if (listsNoPlace(knownScope) || projectNames.isEmpty) {
+    return listLimitingPlaces(scope, catalog);
+  }
+  return projectNames;
+}
+
 List<String> describeScopeChips(Scope scope, ScopeCatalog catalog) {
   final List<String> places = listLimitingPlaces(scope, catalog);
   if (places.isEmpty) {

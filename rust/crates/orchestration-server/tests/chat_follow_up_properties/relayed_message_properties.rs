@@ -1,36 +1,58 @@
 use axum::http::StatusCode;
+use orchestration_api::work::RunEvent;
 use proptest::prelude::*;
+use proptest::sample::Index;
 
 use crate::chat_follow_up_properties::follow_up_desk::{
-    count_active_runs, open_follow_up_desk, run_endings_strategy,
+    open_follow_up_desk, run_endings_strategy,
 };
-use crate::follow_up_fixtures::count_waiting_steps;
+use crate::follow_up_fixtures::{agent_message, person_message};
+use crate::run_fixtures::post_events;
+use crate::saved_state::read_state;
 use crate::test_client::block_on;
 
-const RELAY_CASES: u32 = 6;
+const RELAY_CASES: u32 = 8;
+const MOST_AGENT_MESSAGES: usize = 3;
 
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(RELAY_CASES))]
 
     #[test]
-    fn test_apply_run_event_property_a_relay_leaves_an_older_run_finished(
+    fn test_apply_run_event_property_a_runner_never_writes_as_the_person(
         endings in run_endings_strategy(),
-        older_choice in any::<usize>(),
+        has_active_run in any::<bool>(),
+        chosen_run in any::<Index>(),
+        agent_message_count in 0..=MOST_AGENT_MESSAGES,
+        chosen_place in any::<Index>(),
     ) {
-        let (older_before, relayed, older_after, runs_after) =
-            block_on(async {
-                let desk = open_follow_up_desk().await;
-                let older_before =
-                    desk.run_all_and_pick_older(&endings, older_choice).await;
-                let relayed = desk.relay_message(&older_before, 0).await;
-                let older_after = desk.read_run(&older_before).await;
-                (older_before, relayed, older_after, desk.list_runs().await)
-            });
+        let (status, before, after) = block_on(async {
+            let desk = open_follow_up_desk().await;
+            desk.run_all_to_end(&endings).await;
+            if has_active_run {
+                desk.start().await;
+                desk.claim().await;
+            }
+            let runs = desk.list_runs().await;
 
-        prop_assert_eq!(relayed.0, StatusCode::OK);
-        prop_assert_eq!(older_after.status, older_before.status);
-        prop_assert_eq!(older_after.finished_at, older_before.finished_at);
-        prop_assert_eq!(count_waiting_steps(&older_after), 0);
-        prop_assert_eq!(count_active_runs(&runs_after), 0);
+            let mut messages = Vec::new();
+            for position in 0..agent_message_count {
+                messages.push(agent_message(&desk.test, position));
+            }
+            let place = chosen_place.index(messages.len() + 1);
+            messages.insert(place, person_message(&desk.test, place));
+            let events = messages
+                .into_iter()
+                .map(|message| RunEvent::ChatAppended { message })
+                .collect();
+
+            let before = read_state(&desk.test);
+            let run = chosen_run.get(&runs);
+            let (status, _run) =
+                post_events(&desk.test, &desk.runner, run, events).await;
+            (status, before, read_state(&desk.test))
+        });
+
+        prop_assert_eq!(status, StatusCode::FORBIDDEN);
+        prop_assert_eq!(after, before);
     }
 }

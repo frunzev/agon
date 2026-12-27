@@ -1,12 +1,13 @@
 use orchestration_security::error::SecurityError;
-use orchestration_security::pairing::PairingCode;
+use orchestration_security::pairing::{
+    PAIRING_CODE_GROUP_LENGTH, PAIRING_CODE_LENGTH, PairingCode,
+};
 use subtle::ConstantTimeEq;
 
 const PAIRING_CODES_PER_SETUP_CODE: usize = 2;
-const PAIRING_CODE_SYMBOL_COUNT: usize = 6;
-const SETUP_CODE_SYMBOL_COUNT: usize =
-    PAIRING_CODES_PER_SETUP_CODE * PAIRING_CODE_SYMBOL_COUNT;
-const SYMBOLS_PER_GROUP: usize = 3;
+const SETUP_CODE_LENGTH: usize =
+    PAIRING_CODES_PER_SETUP_CODE * PAIRING_CODE_LENGTH;
+const EARLIER_SETUP_CODE_LENGTH: usize = 12;
 const GROUP_SEPARATOR: char = '-';
 const GROUP_SEPARATOR_TEXT: &str = "-";
 
@@ -25,16 +26,19 @@ impl SetupCode {
         Ok(Self { symbols })
     }
 
+    pub fn is_earlier_code(text: &str) -> bool {
+        let characters = list_code_characters(text);
+        characters.len() == EARLIER_SETUP_CODE_LENGTH
+            && characters.iter().all(char::is_ascii_alphanumeric)
+    }
+
     pub fn parse(text: &str) -> Option<Self> {
-        let characters: Vec<char> = text
-            .chars()
-            .filter(|character| is_code_character(*character))
-            .collect();
-        if characters.len() != SETUP_CODE_SYMBOL_COUNT {
+        let characters = list_code_characters(text);
+        if characters.len() != SETUP_CODE_LENGTH {
             return None;
         }
         let mut symbols = String::new();
-        for part in characters.chunks(PAIRING_CODE_SYMBOL_COUNT) {
+        for part in characters.chunks(PAIRING_CODE_LENGTH) {
             let part_text: String = part.iter().collect();
             let code = PairingCode::parse(&part_text).ok()?;
             symbols.push_str(&String::from(code));
@@ -45,7 +49,7 @@ impl SetupCode {
     pub fn display(&self) -> String {
         let characters: Vec<char> = self.symbols.chars().collect();
         let groups: Vec<String> = characters
-            .chunks(SYMBOLS_PER_GROUP)
+            .chunks(PAIRING_CODE_GROUP_LENGTH)
             .map(|group| group.iter().collect())
             .collect();
         groups.join(GROUP_SEPARATOR_TEXT)
@@ -58,6 +62,10 @@ impl SetupCode {
     }
 }
 
-fn is_code_character(character: char) -> bool {
-    character != GROUP_SEPARATOR && !character.is_whitespace()
+fn list_code_characters(text: &str) -> Vec<char> {
+    text.chars()
+        .filter(|character| {
+            *character != GROUP_SEPARATOR && !character.is_whitespace()
+        })
+        .collect()
 }

@@ -8,6 +8,7 @@ use serde_json::{Value, json};
 use crate::node_runtime_properties::peer_publishing::{
     publish_address_for, wait_for_announcement,
 };
+use crate::node_runtime_properties::separate_runner::pair_separate_runner;
 use crate::node_runtime_properties::watch_desk::{
     UNREACHABLE_LINK, post_step_status, watch_run,
 };
@@ -16,9 +17,9 @@ use crate::runner_bridge_properties::scripted_runner::{
 };
 use crate::support::command_builders::prepare_workspace;
 use crate::support::runner_access::{
-    ClaimedRun, claim_started_task, started_task_command,
+    ClaimedRun, claim_task_with, started_task_command,
 };
-use crate::support::test_device::describe;
+use crate::support::test_device::{StoppedDevice, describe};
 use crate::support::waiting::wait_for;
 
 pub const LINK_LIMIT: Duration = Duration::from_secs(20);
@@ -32,6 +33,8 @@ const POLL_PAUSE: Duration = Duration::from_millis(100);
 pub struct ScriptedDesk {
     pub claimed: ClaimedRun,
     pub runner: ScriptedRunner,
+    runner_id: String,
+    _runner_device: StoppedDevice,
 }
 
 impl ScriptedDesk {
@@ -63,6 +66,13 @@ impl ScriptedDesk {
             "workspace_id": self.claimed.prepared.workspace_id,
             "run_id": self.run_id(),
             "text": text,
+        }))
+    }
+
+    pub fn revoke_runner(&self) -> Result<Value, String> {
+        self.claimed.prepared.device.run(&json!({
+            "command": "revoke_device",
+            "device_id": self.runner_id,
         }))
     }
 
@@ -101,14 +111,23 @@ impl ScriptedDesk {
 
 pub fn open_scripted_desk(opening: Opening) -> Result<ScriptedDesk, String> {
     let prepared = prepare_workspace()?;
-    wait_for_announcement(&prepared.device)?;
-    let runner = ScriptedRunner::start(opening)?;
-    let identity = prepared.device.load_identity()?;
-    let server_address = &prepared.server.address;
-    publish_address_for(server_address, &identity, &runner.address)?;
+    let separate_runner = pair_separate_runner(&prepared)?;
+    let client_address = wait_for_announcement(&prepared.device)?;
+    let runner = ScriptedRunner::start(opening, client_address)?;
+    publish_address_for(
+        &prepared.server.address,
+        &separate_runner.identity,
+        &runner.address,
+    )?;
     let task_command = started_task_command(&prepared, WATCHED_DETAILS);
-    let claimed = claim_started_task(prepared, &task_command)?;
-    let desk = ScriptedDesk { claimed, runner };
+    let claimed =
+        claim_task_with(separate_runner.server, prepared, &task_command)?;
+    let desk = ScriptedDesk {
+        claimed,
+        runner,
+        runner_id: separate_runner.identity.device_id().0,
+        _runner_device: separate_runner.device,
+    };
     desk.change_step(StepStatus::Running)?;
     Ok(desk)
 }

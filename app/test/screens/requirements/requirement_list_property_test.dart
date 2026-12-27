@@ -8,6 +8,7 @@ import 'package:agent_orchestration/screens/requirements/requirement_list.dart';
 import 'package:agent_orchestration/screens/requirements/requirement_row.dart';
 import 'package:agent_orchestration/screens/requirements/requirement_scenarios.dart';
 import 'package:agent_orchestration/screens/requirements/requirements_source.dart';
+import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -21,6 +22,7 @@ const String _address = 'github.com/acme/app';
 const int _largestScenarioCount = 8;
 const int _numberSpan = 4;
 const int _largestReviewCount = 10;
+const double _tolerance = 0.01;
 const RequirementRowActions _noActions = RequirementRowActions(
   onReviewChanged: _ignoreReview,
   onAskAgon: _ignoreMessage,
@@ -44,6 +46,48 @@ LoadedRequirements _randomLoad(Random random) {
     features: listFeatures(samples).toList(),
     scenarios: listScenarios(samples),
     findings: indexFindings(samples),
+  );
+}
+
+LoadedRequirements _randomLoadOfOneRule(Random random) {
+  final String feature = 'feature${random.nextInt(_numberSpan)}.feature';
+  final int scenarioCount = 2 + random.nextInt(_largestScenarioCount);
+  return LoadedRequirements(
+    repositoryAddress: _address,
+    features: <String>[feature],
+    scenarios: <RequirementScenario>[
+      for (int number = 0; number < scenarioCount; number += 1)
+        RequirementScenario(
+          feature: feature,
+          name: 'Scenario: case $number',
+          rule: 'One rule',
+          steps: 'Given case $number',
+        ),
+    ],
+    findings: const <String, Map<String, AgentFindings>>{},
+  );
+}
+
+Future<void> _pumpList(
+  WidgetTester tester,
+  Random random, {
+  required LoadedRequirements load,
+  required List<RequirementReview> reviews,
+}) {
+  return pumpScrollableAtWidth(
+    tester,
+    width: randomWidth(random, least: narrowestWidth, most: widestWidth),
+    child: RequirementList(
+      key: UniqueKey(),
+      load: load,
+      reviews: indexReviews(reviews),
+      filters: const RequirementFilters(),
+      openKeys: <RequirementKey>{
+        for (final RequirementReview review in reviews) review.key,
+      },
+      onToggle: (RequirementKey _) {},
+      actions: _noActions,
+    ),
   );
 }
 
@@ -170,21 +214,7 @@ void main() {
     for (int i = 0; i < widgetPropertyIterations * 2; i += 1) {
       final LoadedRequirements load = _randomLoad(random);
       final List<RequirementReview> reviews = _randomReviews(random, load);
-      await pumpScrollableAtWidth(
-        tester,
-        width: randomWidth(random, least: narrowestWidth, most: widestWidth),
-        child: RequirementList(
-          key: ValueKey<int>(i),
-          load: load,
-          reviews: indexReviews(reviews),
-          filters: const RequirementFilters(),
-          openKeys: <RequirementKey>{
-            for (final RequirementReview review in reviews) review.key,
-          },
-          onToggle: (RequirementKey _) {},
-          actions: _noActions,
-        ),
-      );
+      await _pumpList(tester, random, load: load, reviews: reviews);
 
       expect(tester.takeException(), isNull);
       final List<RequirementRow> rows = readRows(tester);
@@ -200,6 +230,35 @@ void main() {
             findRichText: true,
           ),
           findsWidgets,
+        );
+      }
+    }
+  });
+
+  testWidgets('test_build_rows_property_a_line_follows_closed_rows_only', (
+    WidgetTester tester,
+  ) async {
+    final Random random = seededRandom(730906);
+
+    for (int i = 0; i < widgetPropertyIterations * 2; i += 1) {
+      final LoadedRequirements load = _randomLoadOfOneRule(random);
+      await _pumpList(
+        tester,
+        random,
+        load: load,
+        reviews: _randomReviews(random, load),
+      );
+
+      final Finder rows = find.byType(RequirementRow);
+      for (int j = 1; j < load.scenarios.length; j += 1) {
+        final RequirementRow earlier = tester.widget(rows.at(j - 1));
+        final double gap =
+            tester.getRect(rows.at(j)).top -
+            tester.getRect(rows.at(j - 1)).bottom;
+        expect(
+          gap,
+          closeTo(earlier.isOpen ? 0 : AppBorders.thin, _tolerance),
+          reason: 'row $j after an open row: ${earlier.isOpen}',
         );
       }
     }

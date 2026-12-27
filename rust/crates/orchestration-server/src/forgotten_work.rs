@@ -10,7 +10,8 @@ pub fn find_forgotten_work(
 ) -> ForgottenWork {
     let mut forgotten_tasks = Vec::new();
     for task_id in &heartbeat.held_tasks {
-        if !state.tasks.contains_key(task_id) {
+        let is_deleted = state.deleted_tasks.contains(task_id);
+        if is_deleted && !state.tasks.contains_key(task_id) {
             forgotten_tasks.push(*task_id);
         }
     }
@@ -18,12 +19,14 @@ pub fn find_forgotten_work(
     let used_addresses = list_used_addresses(state);
     let mut unused_repositories = Vec::new();
     for address in &heartbeat.cached_repositories {
-        if !used_addresses.contains(address.as_str()) {
+        let is_deleted = state.deleted_repositories.contains(address);
+        if is_deleted && !used_addresses.contains(address.as_str()) {
             unused_repositories.push(address.clone());
         }
     }
 
     ForgottenWork {
+        term_number: state.server_group.term_number(),
         forgotten_tasks,
         unused_repositories,
     }

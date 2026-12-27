@@ -2,19 +2,23 @@ import 'dart:math';
 
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
 import 'package:agent_orchestration/bridge/codecs/schedule_values.dart';
+import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/random_inputs.dart';
 import 'bound_features.dart';
 import 'gherkin/feature_model.dart';
 import 'gherkin/scenario_running.dart';
+import 'jobs_run_ui_steps.dart';
 import 'jobs_ui_steps.dart';
 import 'jobs_ui_world.dart';
+import 'page_ui_steps.dart';
 import 'random_runner_literals.dart';
 import 'ui_scenarios.dart';
 
 const int _farthestOffsetInQuarters = 48;
 const int _minutesPerQuarter = 15;
+const int _mostEarlierRuns = 4;
 
 Duration _randomUtcOffset(Random random) {
   final int quarters =
@@ -35,7 +39,7 @@ void main() {
     testWidgets(scenario.name, (WidgetTester tester) async {
       await runScenario<JobsUiWorld>(
         scenario: scenario,
-        steps: jobsSteps,
+        steps: <JobsUiStep>[...jobsSteps, ...jobsRunSteps],
         world: JobsUiWorld(tester: tester),
       );
     });
@@ -62,6 +66,32 @@ void main() {
       expect(task['schedule'], encodeSchedule(DailySchedule(at: localTime)));
       expect(nextRun.hour, localTime.hour);
       expect(nextRun.minute, localTime.minute);
+    }
+  });
+
+  testWidgets('test_open_last_run_property_opens_the_newest_of_all_runs', (
+    WidgetTester tester,
+  ) async {
+    final Random random = seededRandom(1828101);
+
+    for (int i = 0; i < widgetPropertyIterations; i += 1) {
+      final JobsUiWorld world = JobsUiWorld(tester: tester);
+      await runJob(world, randomTaskTitle(random));
+      final int earlierRunCount = random.nextInt(_mostEarlierRuns);
+      for (int count = 0; count < earlierRunCount; count += 1) {
+        await startJobAgain(world);
+      }
+      final int newestNumber = 1 + earlierRunCount;
+      await world.app.openApp(JobDetailRoute(world.job.id));
+
+      await pressOn(tester, findPressable('Open the last run'));
+
+      final TaskRunRoute shownPage =
+          world.app.navigation.currentRoute as TaskRunRoute;
+      expect(
+        world.app.dependencies.taskRepository.findRun(shownPage.runId).number,
+        newestNumber,
+      );
     }
   });
 }

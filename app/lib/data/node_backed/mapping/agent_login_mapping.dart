@@ -8,12 +8,14 @@ AgentLoginStatus mapAgentLoginStatusFromNode(node.AgentLoginStatusView view) {
     codexLogin: view.codexLogin,
     geminiLogin: view.geminiLogin,
     containerCredential: view.containerCredential,
+    extraLogins: view.extraLogins,
   );
 }
 
 LoginTerminal mapLoginTerminalFromNode(node.AgentLoginView view) {
   return LoginTerminal(
     agent: view.agent,
+    subscriptionNumber: view.subscriptionNumber,
     place: view.place,
     command: view.command,
     lines: view.lines,

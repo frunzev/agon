@@ -33,6 +33,13 @@ const List<CommandShape> editCommandShapes = <CommandShape>[
     encodeReply: encodeTaskReply,
   ),
   CommandShape(
+    commandName: 'update_project',
+    argumentFields: <String>{'project_id', 'name', 'approval_policy'},
+    buildCommand: _buildUpdateProject,
+    buildReplyJson: randomProjectJson,
+    encodeReply: encodeValueReply,
+  ),
+  CommandShape(
     commandName: 'remove_repository',
     argumentFields: <String>{'project_id', 'address'},
     buildCommand: _buildRemoveRepository,
@@ -67,6 +74,14 @@ NodeCommand<Object?> _buildUpdateJob(Random random) {
     taskId: randomTaskId(random),
     task: randomTaskArguments(random),
     schedule: decodeSchedule(randomScheduleJson(random)),
+  );
+}
+
+NodeCommand<Object?> _buildUpdateProject(Random random) {
+  return UpdateProjectCommand(
+    projectId: randomProjectId(random),
+    projectName: randomText(random),
+    approvalPolicy: randomOptionalApprovalPolicy(random),
   );
 }
 

@@ -5,20 +5,24 @@ use mdns_sd::{Receiver, ResolvedService, ServiceDaemon, ServiceEvent};
 use orchestration_core::peer_address::{
     ENDPOINT_PUBLIC_KEY_LENGTH, PeerAddress,
 };
+use orchestration_p2p::front_door::FrontDoor;
+use orchestration_security::peer_address_check::DIRECT_ADDRESS_LIMIT;
 
-use super::{APP_SERVER_SERVICE_TYPE, SERVER_ADDRESS_PROPERTY};
+use super::{
+    APP_SERVER_SERVICE_TYPE, SERVER_ADDRESS_PROPERTY, start_service_daemon,
+};
 use crate::node_error::NodeError;
 use crate::server_address::ServerAddress;
 
 pub(crate) struct LocalNetworkSearch {
     daemon: ServiceDaemon,
     events: Receiver<ServiceEvent>,
-    offered_servers: BTreeSet<String>,
+    offered_servers: BTreeSet<[u8; ENDPOINT_PUBLIC_KEY_LENGTH]>,
 }
 
 impl LocalNetworkSearch {
-    pub(crate) fn start() -> Result<Self, NodeError> {
-        let daemon = ServiceDaemon::new()?;
+    pub(crate) fn start(front_door: &FrontDoor) -> Result<Self, NodeError> {
+        let daemon = start_service_daemon(front_door)?;
         let events = daemon.browse(APP_SERVER_SERVICE_TYPE)?;
         Ok(Self {
             daemon,
@@ -31,31 +35,35 @@ impl LocalNetworkSearch {
         &mut self,
     ) -> Option<ServerAddress> {
         loop {
-            let event = self.events.recv_async().await.ok()?;
-            let ServiceEvent::ServiceResolved(service) = event else {
-                continue;
-            };
-            let Some(server_address) = read_announced_address(&service) else {
-                continue;
-            };
-            let server_identity = describe_server_identity(&server_address);
-            if self.offered_servers.insert(server_identity) {
-                return Some(server_address);
+            let announced_peer = self.next_announced_peer().await?;
+            let server_key = announced_peer.endpoint_public_key;
+            if self.offered_servers.insert(server_key) {
+                return Some(ServerAddress::Peer(announced_peer));
             }
         }
     }
 
-    pub(crate) async fn find_peer_address(
+    pub(crate) async fn find_moved_peer(
         &mut self,
-        endpoint_public_key: &[u8; ENDPOINT_PUBLIC_KEY_LENGTH],
+        known_peer: &PeerAddress,
     ) -> Option<PeerAddress> {
         loop {
-            let server_address = self.next_server_address().await?;
-            let ServerAddress::Peer(peer_address) = server_address else {
-                continue;
-            };
-            if peer_address.endpoint_public_key == *endpoint_public_key {
-                return Some(peer_address);
+            let announced_peer = self.next_announced_peer().await?;
+            if has_same_keys(&announced_peer, known_peer)
+                && names_a_new_place(&announced_peer, known_peer)
+            {
+                return Some(put_places_first(&announced_peer, known_peer));
+            }
+        }
+    }
+
+    async fn next_announced_peer(&mut self) -> Option<PeerAddress> {
+        loop {
+            let event = self.events.recv_async().await.ok()?;
+            if let ServiceEvent::ServiceResolved(service) = event
+                && let Some(announced_peer) = read_announced_address(&service)
+            {
+                return Some(announced_peer);
             }
         }
     }
@@ -67,7 +75,7 @@ impl Drop for LocalNetworkSearch {
     }
 }
 
-fn read_announced_address(service: &ResolvedService) -> Option<ServerAddress> {
+fn read_announced_address(service: &ResolvedService) -> Option<PeerAddress> {
     let announced_text =
         service.get_property_val_str(SERVER_ADDRESS_PROPERTY)?;
     let announced_address = ServerAddress::parse(announced_text).ok()?;
@@ -76,14 +84,31 @@ fn read_announced_address(service: &ResolvedService) -> Option<ServerAddress> {
         let port = service.get_port();
         direct_addresses.push(SocketAddr::from((local_address, port)));
     }
-    Some(announced_address.with_direct_addresses(&direct_addresses))
+    match announced_address.with_direct_addresses(&direct_addresses) {
+        ServerAddress::Peer(announced_peer) => Some(announced_peer),
+        ServerAddress::Web(_) => None,
+    }
 }
 
-fn describe_server_identity(server_address: &ServerAddress) -> String {
-    match server_address {
-        ServerAddress::Web(web_address) => web_address.clone(),
-        ServerAddress::Peer(peer_address) => {
-            hex::encode(peer_address.endpoint_public_key)
-        }
+fn has_same_keys(announced: &PeerAddress, known: &PeerAddress) -> bool {
+    announced.endpoint_public_key == known.endpoint_public_key
+        && announced.door_public_key == known.door_public_key
+}
+
+fn names_a_new_place(announced: &PeerAddress, known: &PeerAddress) -> bool {
+    let mut announced_places = announced.direct_addresses.iter();
+    announced_places.any(|place| !known.direct_addresses.contains(place))
+}
+
+fn put_places_first(
+    announced: &PeerAddress,
+    known: &PeerAddress,
+) -> PeerAddress {
+    let mut direct_addresses = announced.direct_addresses.clone();
+    direct_addresses.extend_from_slice(&known.direct_addresses);
+    direct_addresses.truncate(DIRECT_ADDRESS_LIMIT);
+    PeerAddress {
+        direct_addresses,
+        ..known.clone()
     }
 }

@@ -14,9 +14,11 @@ import '../../data/fakes/support/signature_state_task_repositories.dart';
 import '../../support/app_harness.dart';
 import '../../support/changed_workflows.dart';
 import '../../support/fakes.dart';
+import '../../support/list_harness.dart';
 import '../../support/random_inputs.dart';
 import '../../support/random_signature_workflows.dart';
 import '../../support/widget_harness.dart';
+import 'workflow_detail_scene.dart';
 
 typedef _SignatureStateApp = ({
   AppDependencies dependencies,
@@ -28,7 +30,7 @@ _SignatureStateApp _buildSignatureStateApp(Random random) {
   final SignatureStateRepositories repositories =
       buildRandomSignatureStateRepositories(random);
   final AppDependencies dependencies = replaceRepositories(
-    buildGalleryDependencies(),
+    buildDependenciesWithProjects(oneDetailProject),
     workflowRepository: repositories.flows,
     taskRepository: repositories.tasks,
   );

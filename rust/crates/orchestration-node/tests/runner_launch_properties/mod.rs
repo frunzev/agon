@@ -18,6 +18,6 @@ mod post_properties;
 mod read_properties;
 mod retry_properties;
 mod runner_handle_properties;
-mod server_desk;
+pub(crate) mod server_desk;
 mod server_error_properties;
 mod skill_properties;

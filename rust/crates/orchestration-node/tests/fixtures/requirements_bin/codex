@@ -1,10 +1,25 @@
 #!/bin/sh
 agent_program=codex
 
-if [ "$1 $2" = "login status" ]; then
-  [ -f "$HOME/codex-logged-in" ]
-  exit $?
-fi
+login_mark="${CODEX_HOME:-$HOME/.codex}/codex-logged-in"
+
+case "$1 $2" in
+  "login status")
+    [ -f "$login_mark" ]
+    exit $?
+    ;;
+  "login ")
+    read -r code
+    [ -n "$code" ] || exit 1
+    mkdir -p "$(dirname "$login_mark")"
+    printf '%s\n' "$code" > "$login_mark"
+    exit 0
+    ;;
+  "logout ")
+    rm -f "$login_mark"
+    exit 0
+    ;;
+esac
 
 announce_session() {
   printf '{"type":"thread.started","thread_id":"thread-%s"}\n' "$$"

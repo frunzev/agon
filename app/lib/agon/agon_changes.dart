@@ -54,6 +54,17 @@ Future<JsonObject?> createWorkspace(
   return <String, Object?>{'id': created.id.value};
 }
 
+Future<JsonObject?> renameWorkspace(
+  AppDependencies dependencies,
+  JsonObject arguments,
+) async {
+  await dependencies.workspaceRepository.renameWorkspace(
+    workspaceId: _readWorkspaceId(arguments),
+    name: readField(arguments, 'name', decodeText),
+  );
+  return null;
+}
+
 Future<JsonObject?> changeApprovalPolicy(
   AppDependencies dependencies,
   JsonObject arguments,
@@ -89,12 +100,8 @@ Future<Run> retryRun(AppDependencies dependencies, JsonObject arguments) {
   return dependencies.taskRepository.retryRun(_readRunId(arguments));
 }
 
-Future<JsonObject?> cancelRun(
-  AppDependencies dependencies,
-  JsonObject arguments,
-) async {
-  await dependencies.taskRepository.cancelRun(_readRunId(arguments));
-  return null;
+Future<Run> cancelRun(AppDependencies dependencies, JsonObject arguments) {
+  return dependencies.taskRepository.cancelRun(_readRunId(arguments));
 }
 
 Future<JsonObject?> discardWorkflowChange(

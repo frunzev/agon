@@ -1,7 +1,10 @@
+use std::collections::BTreeMap;
+
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
 use crate::agent_place::AgentPlace;
+use crate::device_grant::DeviceGrant;
 use crate::identifiers::{DeviceId, WorkspaceId};
 use crate::peer_address::SignedPeerAddress;
 use crate::runner_agents::RunnerAgent;
@@ -44,8 +47,12 @@ pub struct Device {
     pub signing_public_key: Vec<u8>,
     pub sealing_public_key: Vec<u8>,
     pub workspaces: Vec<WorkspaceId>,
+    #[serde(default)]
+    pub workspace_proofs: BTreeMap<WorkspaceId, Vec<u8>>,
     pub paired_at: DateTime<Utc>,
     pub approved_by: Option<DeviceId>,
+    #[serde(default)]
+    pub grant: Option<DeviceGrant>,
     pub last_seen: DateTime<Utc>,
     pub revoked: bool,
     pub peer_address: Option<SignedPeerAddress>,
@@ -57,8 +64,8 @@ pub struct Device {
 #[serde(rename_all = "snake_case")]
 pub enum RunnerLink {
     Direct,
-    Relay,
     LocalNetwork,
+    #[serde(alias = "relay")]
     Unreachable,
 }
 

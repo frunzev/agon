@@ -2,7 +2,8 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-const String _designFolder = '../docs/design';
+import '../../support/design_folder.dart';
+
 const String _designPageExtension = '.html';
 const Map<String, String> _htmlEntities = <String, String>{
   '&amp;': '&',
@@ -41,7 +42,7 @@ void expectPlainSentences(String shownText) {
 }
 
 String readDesignPageText(String pageName) {
-  final File page = File('$_designFolder/$pageName$_designPageExtension');
+  final File page = File('$designFolder/$pageName$_designPageExtension');
   final String markup = page.readAsStringSync();
 
   String pageText = markup.replaceAll(_markupTagPattern, ' ');

@@ -1,6 +1,5 @@
 use orchestration_node::device_files::AppServerRecord;
 use orchestration_node::node::Node;
-use orchestration_node::node_configuration::PeerRelayChoice;
 use orchestration_node::node_error::NodeError;
 use orchestration_node::server_address::ServerAddress;
 use proptest::test_runner::TestCaseError;
@@ -12,8 +11,7 @@ use crate::support::test_device::fail;
 pub const ACCESS_CASES: u32 = 2;
 
 pub fn open_node(data_directory: &TempDir) -> Result<Node, NodeError> {
-    let configuration =
-        configure_bare_node(data_directory.path(), PeerRelayChoice::Disabled);
+    let configuration = configure_bare_node(data_directory.path());
     Node::open_on_hardware(&configuration, None)
 }
 

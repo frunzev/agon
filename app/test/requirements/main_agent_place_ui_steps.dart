@@ -18,10 +18,6 @@ List<MainAgentUiStep> listMainAgentPlaceSteps() {
       handler: checkShownPlace,
     ),
     MainAgentUiStep(
-      pattern: 'the user set Agon to show at the bottom',
-      handler: choosePlacement(AgonPlacement.bottom),
-    ),
-    MainAgentUiStep(
       pattern: 'the user set Agon to show as a popup',
       handler: choosePlacement(AgonPlacement.popup),
     ),
@@ -32,10 +28,6 @@ List<MainAgentUiStep> listMainAgentPlaceSteps() {
     const MainAgentUiStep(
       pattern: 'the user writes to Agon from any section of the app',
       handler: writeFromASection,
-    ),
-    const MainAgentUiStep(
-      pattern: 'the chat with Agon shows above the message box at the bottom',
-      handler: checkChatAboveBox,
     ),
     const MainAgentUiStep(
       pattern: 'the chat with Agon shows in a popup over the section',

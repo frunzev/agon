@@ -18,7 +18,6 @@ const Map<String, AgentPlace> _placesByWireName = <String, AgentPlace>{
 };
 const Map<String, RunnerLink> _linksByWireName = <String, RunnerLink>{
   'direct': RunnerLink.direct,
-  'relay': RunnerLink.relay,
   'local_network': RunnerLink.localNetwork,
   'unreachable': RunnerLink.unreachable,
 };

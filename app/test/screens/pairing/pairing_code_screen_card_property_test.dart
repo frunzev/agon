@@ -39,7 +39,7 @@ Future<PairingPage> _openCodePage(
     tester,
     size: randomPairingWindow(random),
     route: const PairingCodeRoute(),
-    session: buildLiveSession(problem: null),
+    session: buildLiveSession(),
     request: null,
   );
   page.pairing.passTime(elapsed);
@@ -72,9 +72,7 @@ void main() {
         elapsed: _randomTimeBeforeExpiry(random),
       );
 
-      final String serverAddress = page.dependencies.workspaceRepository
-          .currentWorkspace()
-          .appServerAddress;
+      final String serverAddress = page.pairing.session!.serverAddress;
       final String timeLeft = describeTimeLeft(
         expiresAt: galleryNow.add(pairingLifetime),
         now: page.pairing.clock.now(),

@@ -5,15 +5,12 @@ use std::time::Duration;
 
 use axum::Router;
 use axum::body::{Body, to_bytes};
-use axum::http::{HeaderValue, Method, Request, StatusCode};
+use axum::http::{Method, Request, StatusCode};
 use chrono::{DateTime, TimeDelta, Utc};
-use orchestration_api::routes::{
-    DEVICE_HEADER, NONCE_HEADER, SIGNATURE_HEADER, TIMESTAMP_HEADER,
-};
 use orchestration_api::updates::ApiErrorBody;
 use orchestration_security::identity::DeviceIdentity;
 use orchestration_security::request_signing::{
-    RequestHeaderValues, sign_request,
+    RequestHeaderValues, RequestReceiver, sign_request,
 };
 use orchestration_server::{
     Clock, STANDARD_SERVER_TIMINGS, Server, ServerSettings, SharedServer,
@@ -25,6 +22,7 @@ use tempfile::TempDir;
 use tower::ServiceExt;
 
 use crate::manual_clock::ManualClock;
+use crate::test_requests::build_request;
 
 pub const START_TIME_SECONDS: i64 = 1_790_000_000;
 pub const SETUP_CODE_FILE_NAME: &str = "setup-code";
@@ -91,7 +89,8 @@ impl TestServer {
         long_poll_timeout: Duration,
     ) -> Self {
         let server = open_server(&directory, &clock, long_poll_timeout);
-        let router = build_router(Arc::clone(&server));
+        let router =
+            build_router(Arc::clone(&server), RequestReceiver::WebServer);
         Self {
             directory,
             clock,
@@ -120,6 +119,16 @@ impl TestServer {
         path: &str,
         body: Vec<u8>,
     ) -> TestResponse {
+        self.send_unsigned_body(method, path, Body::from(body))
+            .await
+    }
+
+    pub async fn send_unsigned_body(
+        &self,
+        method: Method,
+        path: &str,
+        body: Body,
+    ) -> TestResponse {
         let request = build_request(method, path, body, None);
         self.dispatch(request).await
     }
@@ -129,6 +138,17 @@ impl TestServer {
         method: Method,
         path: &str,
         body: Vec<u8>,
+        header_values: &RequestHeaderValues,
+    ) -> TestResponse {
+        self.send_body(method, path, Body::from(body), header_values)
+            .await
+    }
+
+    pub async fn send_body(
+        &self,
+        method: Method,
+        path: &str,
+        body: Body,
         header_values: &RequestHeaderValues,
     ) -> TestResponse {
         let request = build_request(method, path, body, Some(header_values));
@@ -236,9 +256,15 @@ pub fn sign_headers(
     body: &[u8],
     timestamp: DateTime<Utc>,
 ) -> RequestHeaderValues {
-    let request_signature =
-        sign_request(identity, method.as_str(), path, timestamp, body)
-            .expect("the random source works");
+    let request_signature = sign_request(
+        identity,
+        &RequestReceiver::WebServer,
+        method.as_str(),
+        path,
+        timestamp,
+        body,
+    )
+    .expect("the random source works");
     request_signature.to_header_values()
 }
 
@@ -269,32 +295,4 @@ fn open_server(
     let server = Server::open(settings, shared_clock)
         .expect("the server opens its data directory");
     Arc::new(server)
-}
-
-fn build_request(
-    method: Method,
-    path: &str,
-    body: Vec<u8>,
-    header_values: Option<&RequestHeaderValues>,
-) -> Request<Body> {
-    let mut request = Request::builder()
-        .method(method)
-        .uri(path)
-        .header("content-type", "application/json")
-        .body(Body::from(body))
-        .expect("the test request is well formed");
-    if let Some(header_values) = header_values {
-        let headers = request.headers_mut();
-        headers.insert(DEVICE_HEADER, header_value(&header_values.device_id));
-        headers
-            .insert(TIMESTAMP_HEADER, header_value(&header_values.timestamp));
-        headers
-            .insert(SIGNATURE_HEADER, header_value(&header_values.signature));
-        headers.insert(NONCE_HEADER, header_value(&header_values.nonce));
-    }
-    request
-}
-
-fn header_value(text: &str) -> HeaderValue {
-    HeaderValue::from_str(text).expect("header text is visible ASCII")
 }

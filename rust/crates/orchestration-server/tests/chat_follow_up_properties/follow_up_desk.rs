@@ -90,16 +90,6 @@ impl FollowUpDesk {
         self.list_runs().await
     }
 
-    pub async fn run_all_and_pick_older(
-        &self,
-        endings: &[RunEnding],
-        older_choice: usize,
-    ) -> Run {
-        let runs = self.run_all_to_end(endings).await;
-        let older_position = older_choice % (runs.len() - 1);
-        runs[older_position].clone()
-    }
-
     pub async fn change_step(&self, run: &Run, status: StepStatus) {
         let event = RunEvent::StepStatusChanged {
             step_name: run.steps[0].name.clone(),

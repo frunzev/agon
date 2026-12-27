@@ -5,6 +5,7 @@ use proptest::prelude::*;
 use proptest::test_runner::{Config, TestRunner};
 use serde_json::{Value, json};
 
+use crate::support::join_finishing::finish_join;
 use crate::support::pairing_steps::{
     StartedJoin, approve_into_first_workspace, read_both_words, start_join,
 };
@@ -95,9 +96,8 @@ fn test_list_fingerprint_words_property_approval_keeps_the_words() {
         )
         .map_err(fail)?;
 
-        let approved = started
-            .joining_device
-            .run(&json!({ "command": "join_status" }))
+        let joining_device = &started.joining_device;
+        let approved = finish_join(&|command| joining_device.run(command))
             .map_err(fail)?;
 
         prop_assert_eq!(&approved["state"], "approved");

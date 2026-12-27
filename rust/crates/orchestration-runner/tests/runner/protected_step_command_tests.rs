@@ -6,6 +6,7 @@ use orchestration_core::approval::ApprovalPolicy;
 use orchestration_core::device::SandboxKind;
 use orchestration_core::protected_files::ProtectedFiles;
 use orchestration_core::workflow::AgentKind;
+use orchestration_hub::container_network::ContainerNetwork;
 use orchestration_hub::protected_files_settings::SETTINGS_OPTION;
 use orchestration_hub::workspace_mounts::WorkspaceMounts;
 use orchestration_runner::agent_sandbox::AgentSandbox;
@@ -28,6 +29,7 @@ fn sandbox_of(kind: SandboxKind) -> AgentSandbox {
         container: test_container(),
         allowed_hosts: vec!["api.anthropic.com".to_string()],
         environment: BTreeMap::new(),
+        network: ContainerNetwork::Closed,
     }
 }
 

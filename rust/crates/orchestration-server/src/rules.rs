@@ -12,15 +12,25 @@ use crate::authentication::SignedRequest;
 use crate::change::Change;
 use crate::error::ServerError;
 use crate::extractors::{PathValue, parse_json_body};
+use crate::library_access::{
+    reaches_scope, require_rule_change, require_scope_deletion,
+    require_whole_scope_access,
+};
 use crate::server::SharedServer;
 use crate::stored_state::StoredState;
 
 pub async fn list_rules(
     State(server): State<SharedServer>,
-    _request: SignedRequest,
+    request: SignedRequest,
 ) -> Result<Json<Vec<Rule>>, ServerError> {
-    let rules =
-        server.read(|state| Ok(state.rules.values().cloned().collect()))?;
+    let caller_id = &request.caller.device_id;
+    let rules = server.read(|state| {
+        let visible_rules = state
+            .rules
+            .values()
+            .filter(|rule| reaches_scope(state, caller_id, &rule.scope));
+        Ok(visible_rules.cloned().collect())
+    })?;
     Ok(Json(rules))
 }
 
@@ -29,7 +39,14 @@ pub async fn save_rule(
     request: SignedRequest,
 ) -> Result<Json<Rule>, ServerError> {
     let save_request = read_rule_request(&request)?;
-    let rule = server.apply(&request.caller.device_id, |state, _now| {
+    let caller_id = &request.caller.device_id;
+    let rule = server.apply(caller_id, |state, _now| {
+        let rule_id = save_request.rule.id;
+        if state.rules.contains_key(&rule_id) {
+            require_rule_change(state, caller_id, rule_id)?;
+        }
+        let new_scope = &save_request.rule.scope;
+        require_whole_scope_access(state, caller_id, new_scope)?;
         Ok(store_rule(state, &save_request.rule))
     });
     Ok(Json(rule?))
@@ -43,7 +60,9 @@ pub async fn set_rule_enabled(
     request.caller.require_client()?;
     let toggle: SetRuleEnabledRequest = parse_json_body(&request.body)?;
     let rule_id = RuleId(rule_uuid);
-    let rule = server.apply(&request.caller.device_id, |state, _now| {
+    let caller_id = &request.caller.device_id;
+    let rule = server.apply(caller_id, |state, _now| {
+        require_rule_change(state, caller_id, rule_id)?;
         switch_rule(state, rule_id, toggle.enabled)
     })?;
     Ok(Json(rule))
@@ -56,7 +75,11 @@ pub async fn update_rule(
 ) -> Result<Json<Rule>, ServerError> {
     let save_request = read_rule_request(&request)?;
     let rule_id = RuleId(rule_uuid);
-    let rule = server.apply(&request.caller.device_id, |state, _now| {
+    let caller_id = &request.caller.device_id;
+    let rule = server.apply(caller_id, |state, _now| {
+        require_rule_change(state, caller_id, rule_id)?;
+        let new_scope = &save_request.rule.scope;
+        require_whole_scope_access(state, caller_id, new_scope)?;
         replace_rule(state, rule_id, &save_request.rule)
     })?;
     Ok(Json(rule))
@@ -69,7 +92,11 @@ pub async fn delete_rule(
 ) -> Result<StatusCode, ServerError> {
     request.caller.require_client()?;
     let rule_id = RuleId(rule_uuid);
-    server.apply(&request.caller.device_id, |state, _now| {
+    let caller_id = &request.caller.device_id;
+    server.apply(caller_id, |state, _now| {
+        if let Some(rule) = state.rules.get(&rule_id) {
+            require_scope_deletion(state, caller_id, &rule.scope)?;
+        }
         remove_rule(state, rule_id)
     })?;
     Ok(StatusCode::NO_CONTENT)

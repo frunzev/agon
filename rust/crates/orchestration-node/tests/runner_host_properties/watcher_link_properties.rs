@@ -18,10 +18,10 @@ const MOST_WATCHERS: usize = 3;
 const UNTRUSTED_WATCHER_REASON: &str =
     "the peer is not a trusted client of this run's workspace";
 
-async fn watch_as_stranger(
+async fn watch_as_another_runner(
     side: &LinkSide,
 ) -> Result<(RunnerMessage, usize), String> {
-    let mut link = open_link(&side.stranger, side.host).await?;
+    let mut link = open_link(&side.other_runner, side.host).await?;
     let watch_request = ClientMessage::Watch {
         run_id: side.shared_run,
     };
@@ -53,7 +53,7 @@ proptest! {
     }
 
     #[test]
-    fn test_serve_watcher_property_a_stranger_is_refused_and_let_go(
+    fn test_serve_watcher_property_another_runner_is_refused_and_let_go(
         ask_count in 1_usize..3,
     ) {
         let side = link_side().map_err(fail)?;
@@ -61,7 +61,7 @@ proptest! {
         for _ in 0..ask_count {
             let (reply, later_frames) = side
                 .runtime
-                .block_on(watch_as_stranger(side))
+                .block_on(watch_as_another_runner(side))
                 .map_err(fail)?;
 
             let expected = RunnerMessage::Refused {

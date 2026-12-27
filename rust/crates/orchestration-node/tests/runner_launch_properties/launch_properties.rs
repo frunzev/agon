@@ -7,12 +7,11 @@ use crate::runner_launch_properties::launch_desk::{
     LAUNCH_CASES, QUIET_PERIOD, count_runner_requests, local_settings,
     open_launch_desk, wait_for_first_heartbeat,
 };
-use crate::support::test_device::{TestDevice, fail};
+use crate::support::test_device::{DEFAULT_DEVICE_ROLE, TestDevice, fail};
 use crate::support::test_server::TestServer;
 
 const LABEL_PATTERN: &str = "[a-z][a-z0-9]{0,7}";
-const RUNNING_ROLES: [&str; 2] = ["runner", "client_and_runner"];
-const ALL_ROLES: [&str; 3] = ["client", "runner", "client_and_runner"];
+const FOUNDING_ROLES: [&str; 2] = ["client", "client_and_runner"];
 const MOST_LABELS: usize = 4;
 const MOST_SLOTS: u32 = 6;
 
@@ -51,7 +50,7 @@ proptest! {
 
     #[test]
     fn test_runner_launcher_prepare_property_off_never_runs(
-        role in prop::sample::select(ALL_ROLES.to_vec()),
+        role in prop::sample::select(FOUNDING_ROLES.to_vec()),
     ) {
         let server = TestServer::start().map_err(fail)?;
         let device = TestDevice::start().map_err(fail)?;
@@ -72,7 +71,8 @@ proptest! {
         slot_capacity in 1..MOST_SLOTS,
     ) {
         let settings = local_settings(&labels, slot_capacity);
-        let desk = open_launch_desk(&settings, "runner").map_err(fail)?;
+        let desk = open_launch_desk(&settings, DEFAULT_DEVICE_ROLE)
+            .map_err(fail)?;
 
         let in_effect = read_settings_in_effect(&desk.device).map_err(fail)?;
 
@@ -98,7 +98,8 @@ proptest! {
         let template = format!("{prefix}{{address}}{suffix}");
         let mut settings = local_settings(&[], 1);
         settings["clone_url_template"] = json!(template);
-        let desk = open_launch_desk(&settings, "runner").map_err(fail)?;
+        let desk = open_launch_desk(&settings, DEFAULT_DEVICE_ROLE)
+            .map_err(fail)?;
 
         let in_effect = read_settings_in_effect(&desk.device).map_err(fail)?;
 
@@ -130,7 +131,7 @@ proptest! {
         let before = read_settings_in_effect(&device).map_err(fail)?;
 
         device
-            .create_account_with_role(&server, "acme", "runner")
+            .create_account(&server, "acme")
             .map_err(fail)?;
         let after = read_settings_in_effect(&device).map_err(fail)?;
 
@@ -152,10 +153,11 @@ proptest! {
 
     #[test]
     fn test_start_when_ready_property_a_runner_device_announces_itself(
-        role in prop::sample::select(RUNNING_ROLES.to_vec()),
+        labels in labels_strategy(),
     ) {
-        let settings = local_settings(&[], 1);
-        let desk = open_launch_desk(&settings, role).map_err(fail)?;
+        let settings = local_settings(&labels, 1);
+        let desk = open_launch_desk(&settings, DEFAULT_DEVICE_ROLE)
+            .map_err(fail)?;
 
         let heartbeat = wait_for_first_heartbeat(&desk.server);
 

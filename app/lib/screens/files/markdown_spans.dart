@@ -1,8 +1,8 @@
 import 'package:flutter/widgets.dart';
 import 'package:markdown/markdown.dart' as markdown;
 
+import 'package:agent_orchestration/screens/files/inline_code.dart';
 import 'package:agent_orchestration/theme/app_typography.dart';
-import 'package:agent_orchestration/theme/theme_context.dart';
 
 const String _softLineBreak = '\n';
 const String _space = ' ';
@@ -14,6 +14,7 @@ const String _linkTag = 'a';
 const String _lineBreakTag = 'br';
 const String _imageTag = 'img';
 const String _imageAltAttribute = 'alt';
+const TextStyle _inlineCodeScale = TextStyle(fontSize: AppFontSizes.small);
 const TextStyle _emphasisStyle = TextStyle(fontStyle: FontStyle.italic);
 const TextStyle _strongStyle = TextStyle(fontWeight: AppFontWeights.bold);
 const TextStyle _strikethroughStyle = TextStyle(
@@ -21,38 +22,33 @@ const TextStyle _strikethroughStyle = TextStyle(
 );
 const TextStyle _linkStyle = TextStyle(decoration: TextDecoration.underline);
 
-Text buildMarkdownRichText(
-  BuildContext context,
-  List<markdown.Node> nodes,
-  TextStyle style,
-) {
+Text buildMarkdownRichText(List<markdown.Node> nodes, TextStyle style) {
   return Text.rich(
     TextSpan(
       children: <InlineSpan>[
-        for (final markdown.Node node in nodes) _buildSpan(context, node),
+        for (final markdown.Node node in nodes) _buildSpan(node),
       ],
     ),
     style: style,
   );
 }
 
-InlineSpan _buildSpan(BuildContext context, markdown.Node node) {
+InlineSpan _buildSpan(markdown.Node node) {
   if (node is! markdown.Element) {
     return TextSpan(text: node.textContent.replaceAll(_softLineBreak, _space));
   }
 
   final List<InlineSpan> children = <InlineSpan>[
     for (final markdown.Node child in node.children ?? const <markdown.Node>[])
-      _buildSpan(context, child),
+      _buildSpan(child),
   ];
   switch (node.tag) {
     case _inlineCodeTag:
-      return TextSpan(
-        text: node.textContent,
-        style: AppTextStyles.monospace.copyWith(
-          fontSize: AppFontSizes.small,
-          backgroundColor: context.colors.raised,
-        ),
+      return WidgetSpan(
+        alignment: PlaceholderAlignment.baseline,
+        baseline: TextBaseline.alphabetic,
+        style: _inlineCodeScale,
+        child: InlineCode(node.textContent),
       );
     case _emphasisTag:
       return TextSpan(children: children, style: _emphasisStyle);

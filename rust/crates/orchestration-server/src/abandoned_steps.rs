@@ -1,4 +1,4 @@
-use chrono::{DateTime, TimeDelta, Utc};
+use chrono::{DateTime, Utc};
 use orchestration_core::device::RunnerTarget;
 use orchestration_core::identifiers::{DeviceId, RunId};
 use orchestration_core::run::RunStep;
@@ -7,44 +7,21 @@ use orchestration_core::run_lifecycle::{is_run_finished, is_step_finished};
 use crate::change::Change;
 use crate::claims::target_for_step;
 use crate::error::ServerError;
-use crate::request_ledger::Presence;
+use crate::machine_outages::OutageWatch;
+use crate::memberships::is_workspace_member;
 use crate::run_starts::find_run_workflow;
+use crate::run_workspaces::find_run_workspace;
 use crate::server::Server;
 use crate::step_release::release_steps;
 use crate::stored_state::{RunRecord, StoredState};
 
-#[derive(Debug)]
-struct RunnerWatch {
-    presence: Presence,
+pub fn requeue_abandoned_steps(
+    server: &Server,
     watching_since: DateTime<Utc>,
-    now: DateTime<Utc>,
-    silence_limit: TimeDelta,
-}
-
-impl RunnerWatch {
-    fn has_abandoned(
-        &self,
-        state: &StoredState,
-        runner_id: &DeviceId,
-    ) -> bool {
-        let is_revoked = state
-            .devices
-            .get(runner_id)
-            .is_none_or(|device| device.revoked);
-        let last_seen = self
-            .presence
-            .get(runner_id)
-            .copied()
-            .unwrap_or(self.watching_since);
-        let is_silent = self.now - last_seen > self.silence_limit;
-        is_revoked || is_silent
-    }
-}
-
-pub fn requeue_abandoned_steps(server: &Server) -> Result<usize, ServerError> {
-    let watch = RunnerWatch {
+) -> Result<usize, ServerError> {
+    let watch = OutageWatch {
         presence: server.presence_snapshot()?,
-        watching_since: server.started_at(),
+        watching_since,
         now: server.now(),
         silence_limit: server.settings().timings.abandoned_step_timeout,
     };
@@ -63,7 +40,7 @@ pub fn requeue_abandoned_steps(server: &Server) -> Result<usize, ServerError> {
 
 fn find_abandoned_runs(
     state: &StoredState,
-    watch: &RunnerWatch,
+    watch: &OutageWatch,
 ) -> Vec<RunId> {
     let mut abandoned_runs = Vec::new();
     for (run_id, record) in &state.runs {
@@ -78,7 +55,7 @@ fn find_abandoned_runs(
 fn find_abandoned_steps(
     state: &StoredState,
     record: &RunRecord,
-    watch: &RunnerWatch,
+    watch: &OutageWatch,
 ) -> Vec<String> {
     let mut step_names = Vec::new();
     if is_run_finished(record.run.status) {
@@ -96,19 +73,43 @@ fn is_abandoned_step(
     state: &StoredState,
     record: &RunRecord,
     step: &RunStep,
-    watch: &RunnerWatch,
+    watch: &OutageWatch,
 ) -> bool {
     if is_step_finished(step.status) {
         return false;
     }
     if let Some(holder) = &step.runner {
         let is_pinned = is_pinned_to(state, record, step, holder);
-        return !is_pinned && watch.has_abandoned(state, holder);
+        let is_abandoned = !is_pinned && has_abandoned(state, holder, watch);
+        return is_abandoned || has_left_run(state, record, holder);
     }
     let Some(pinned_runner) = record.pinned_steps.get(&step.name) else {
         return false;
     };
-    watch.has_abandoned(state, pinned_runner)
+    has_abandoned(state, pinned_runner, watch)
+        || has_left_run(state, record, pinned_runner)
+}
+
+fn has_abandoned(
+    state: &StoredState,
+    runner_id: &DeviceId,
+    watch: &OutageWatch,
+) -> bool {
+    let is_revoked = state
+        .devices
+        .get(runner_id)
+        .is_none_or(|device| device.revoked);
+    is_revoked || watch.went_out(runner_id)
+}
+
+fn has_left_run(
+    state: &StoredState,
+    record: &RunRecord,
+    runner_id: &DeviceId,
+) -> bool {
+    find_run_workspace(state, record).is_some_and(|workspace_id| {
+        !is_workspace_member(state, runner_id, workspace_id)
+    })
 }
 
 fn is_pinned_to(
@@ -131,7 +132,7 @@ fn is_pinned_to(
 fn release_abandoned_steps(
     state: &mut StoredState,
     run_id: RunId,
-    watch: &RunnerWatch,
+    watch: &OutageWatch,
 ) -> Result<Change<usize>, ServerError> {
     let mut record = state
         .runs

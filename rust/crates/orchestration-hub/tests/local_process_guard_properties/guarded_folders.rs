@@ -4,6 +4,7 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
+use orchestration_core::protected_files::ProtectedFiles;
 use orchestration_hub::command_specification::CommandSpecification;
 use orchestration_hub::local_process_guard::{
     LocalProcessGuard, guard_local_process,
@@ -81,6 +82,9 @@ pub fn prepare_folders(
         guard: LocalProcessGuard {
             home,
             private_folders: vec![private_folder],
+            protected_files: ProtectedFiles {
+                patterns: Vec::new(),
+            },
             proxy_port: PROXY_PORT,
         },
         mounts: WorkspaceMounts {

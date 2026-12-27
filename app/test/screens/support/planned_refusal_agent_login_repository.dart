@@ -1,4 +1,5 @@
 import 'package:agent_orchestration/data/models/agent_login.dart';
+import 'package:agent_orchestration/data/models/agent_subscription.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/repository/agent_login_repository.dart';
 import 'package:flutter/foundation.dart';
@@ -29,8 +30,23 @@ abstract class PlannedRefusalAgentLoginRepository
   Future<void> checkStatus() => stored.checkStatus();
 
   @override
-  Future<void> openTerminal(AgentKind agent, AgentPlace place) {
-    return refusal.refuseOr(() => stored.openTerminal(agent, place));
+  Future<void> openTerminal(
+    AgentKind agent,
+    AgentPlace place, {
+    int subscriptionNumber = firstSubscriptionNumber,
+  }) {
+    return refusal.refuseOr(
+      () => stored.openTerminal(
+        agent,
+        place,
+        subscriptionNumber: subscriptionNumber,
+      ),
+    );
+  }
+
+  @override
+  Future<void> removeSubscription(AgentSubscription subscription) {
+    return refusal.refuseOr(() => stored.removeSubscription(subscription));
   }
 
   @override

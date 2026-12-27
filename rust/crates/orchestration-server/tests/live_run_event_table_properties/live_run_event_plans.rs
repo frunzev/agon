@@ -19,8 +19,8 @@ const STATUSES: [StepStatus; 7] = [
     StepStatus::Skipped,
 ];
 const AUTHORS: [ChatAuthor; 4] = [
-    ChatAuthor::You,
-    ChatAuthor::You,
+    ChatAuthor::Agent,
+    ChatAuthor::Agent,
     ChatAuthor::Agent,
     ChatAuthor::Tool,
 ];

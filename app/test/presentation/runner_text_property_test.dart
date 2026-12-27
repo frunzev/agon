@@ -1,10 +1,15 @@
 import 'dart:math';
 
+import 'package:agent_orchestration/data/models/device.dart';
+import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/models/workspace.dart';
+import 'package:agent_orchestration/data/rules/runner_reach.dart';
+import 'package:agent_orchestration/presentation/device_names.dart';
 import 'package:agent_orchestration/presentation/runner_text.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/gallery/gallery_devices.dart';
 import '../support/random_inputs.dart';
 import '../support/sample_runners.dart';
 
@@ -34,40 +39,6 @@ List<Runner> _shuffled(Random random, List<Runner> runners) {
 }
 
 void main() {
-  test('test_find_runner_reach_property_server_up_reaches_every_online', () {
-    final Random random = seededRandom(930901);
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final Runner runner = randomRunner(random);
-
-      final RunnerReach reach = findRunnerReach(runner, AppServerState.online);
-
-      final RunnerReach expected = runner.online
-          ? RunnerReach.reachable
-          : RunnerReach.offline;
-      expect(reach, expected);
-    }
-  });
-
-  test('test_find_runner_reach_property_only_relay_waits_for_server', () {
-    final Random random = seededRandom(930902);
-    for (final RunnerUnderServer sample in generateRunnersUnderServers(
-      random,
-    )) {
-      final RunnerReach reach = findRunnerReach(
-        sample.runner,
-        sample.serverState,
-      );
-
-      final bool waits = reach == RunnerReach.needsServer;
-      expect(
-        waits,
-        sample.runner.online &&
-            sample.runner.link == RunnerLink.relay &&
-            sample.serverState == AppServerState.unreachable,
-      );
-    }
-  });
-
   test('test_describe_runner_fleet_property_one_free_slot_is_singular', () {
     final Random random = seededRandom(930903);
     for (int i = 0; i < propertyIterations; i += 1) {
@@ -118,19 +89,24 @@ void main() {
     }
   });
 
-  test('test_describe_reachable_runners_property_counts_direct_online', () {
+  test('test_describe_reachable_runners_property_counts_the_reachable', () {
     final Random random = seededRandom(930906);
     for (int i = 0; i < propertyIterations; i += 1) {
       final List<Runner> runners = randomRunners(random);
+      final AppServerStatus server = randomServerStatusFor(random, runners);
       int expected = 0;
       for (final Runner runner in runners) {
-        if (runner.online && runner.link != RunnerLink.relay) {
+        final RunnerReach reach = findRunnerReach(
+          runner: runner,
+          server: server,
+        );
+        if (reach == RunnerReach.reachable) {
           expected += 1;
         }
       }
 
       final RegExpMatch match = _reachablePattern.firstMatch(
-        describeReachableRunners(runners),
+        describeReachableRunners(runners: runners, server: server),
       )!;
 
       expect(int.parse(match.group(1)!), expected);
@@ -143,10 +119,47 @@ void main() {
     for (int i = 0; i < propertyIterations; i += 1) {
       final List<Runner> runners = randomRunners(random);
 
+      final AppServerStatus server = randomServerStatusFor(random, runners);
+
       expect(
-        describeReachableRunners(_shuffled(random, runners)),
-        describeReachableRunners(runners),
+        describeReachableRunners(
+          runners: _shuffled(random, runners),
+          server: server,
+        ),
+        describeReachableRunners(runners: runners, server: server),
       );
+    }
+  });
+
+  test('test_describe_server_outage_property_names_exactly_who_waits', () {
+    final Random random = seededRandom(930909);
+
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final DeviceNames deviceNames = DeviceNames(<Device>[
+        for (final Device device in galleryDevices)
+          if (random.nextBool()) device,
+      ]);
+      final List<Runner> runners = randomRunners(random);
+      final AppServerStatus server = randomServerStatusFor(random, runners);
+      final Set<DeviceId> waitingIds = <DeviceId>{
+        for (final Runner runner in runners)
+          if (findRunnerReach(runner: runner, server: server) ==
+              RunnerReach.unreachable)
+            runner.deviceId,
+      };
+
+      final String outage = describeServerOutage(
+        runners: runners,
+        server: server,
+        deviceNames: deviceNames,
+      );
+
+      expect(outage, startsWith(serverDownNotice));
+      expect(outage == serverDownNotice, waitingIds.isEmpty);
+      for (final Device device in galleryDevices) {
+        final String shownName = deviceNames.describeDevice(device.id);
+        expect(outage.contains(shownName), waitingIds.contains(device.id));
+      }
     }
   });
 }

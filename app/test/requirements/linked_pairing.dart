@@ -10,6 +10,7 @@ import 'package:agent_orchestration/data/rules/setup_input_rules.dart';
 import 'package:flutter/foundation.dart';
 
 import '../support/fakes.dart';
+import '../support/gallery/gallery_pairing.dart';
 
 const Duration _linkedPairingLifetime = Duration(minutes: 5);
 const List<String> _linkedFingerprintWords = <String>[
@@ -40,15 +41,17 @@ final class LinkedPairing {
   late final JoiningPairing joining = JoiningPairing(this);
   PairingSession? session;
   PairingRequest? request;
+  JoinWordsAnswer? wordsAnswer;
   Completer<PairingOutcome>? _waitingJoin;
+  PairingOutcome? _approvedJoin;
   PairingOutcome? finishedJoin;
 
   PairingSession openSession() {
     final DateTime now = clock.now();
     final PairingSession opened = PairingSession(
       code: shownCode,
+      serverAddress: galleryPairingSession.serverAddress,
       expiresAt: now.add(_linkedPairingLifetime),
-      rendezvousProblem: null,
     );
     session = opened;
     request = null;
@@ -102,8 +105,8 @@ final class LinkedPairing {
       runnerLabels: const <String>[],
       approverName: approver.name,
     );
-    finishedJoin = outcome;
-    _waitingJoin?.complete(outcome);
+    _approvedJoin = outcome;
+    _finishConfirmedJoin();
     close();
     return paired;
   }
@@ -116,7 +119,23 @@ final class LinkedPairing {
     return WaitingJoin(
       code: pending.codeUsed,
       fingerprintWords: pending.fingerprintWords,
+      wordsAnswer: wordsAnswer,
     );
+  }
+
+  void answerWords(JoinWordsAnswer answer) {
+    wordsAnswer = answer;
+    joining.tellListeners();
+    _finishConfirmedJoin();
+  }
+
+  void _finishConfirmedJoin() {
+    final PairingOutcome? approved = _approvedJoin;
+    if (approved == null || wordsAnswer != JoinWordsAnswer.match) {
+      return;
+    }
+    finishedJoin = approved;
+    _waitingJoin?.complete(approved);
   }
 
   void close() {
@@ -175,6 +194,11 @@ final class ApprovingPairing extends ChangeNotifier
   WaitingJoin? findWaitingJoin() => null;
 
   @override
+  void answerJoinWords(JoinWordsAnswer answer) {
+    throw UnsupportedError('the approving device compares on its own page');
+  }
+
+  @override
   Future<PairingOutcome> joinWithCode({
     required String? serverAddress,
     required String code,
@@ -230,6 +254,9 @@ final class JoiningPairing extends ChangeNotifier
 
   @override
   WaitingJoin? findWaitingJoin() => _linked.findWaitingJoin();
+
+  @override
+  void answerJoinWords(JoinWordsAnswer answer) => _linked.answerWords(answer);
 
   @override
   Future<PairingOutcome> joinWithCode({

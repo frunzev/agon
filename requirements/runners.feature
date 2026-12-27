@@ -103,3 +103,101 @@ Feature: Runners
       When "office-pc" dies
       Then the runners screen shows "office-pc" as offline
       And the task "Fix login" shows it runs on "home-pc"
+
+  Rule: A user decides which work a runner takes
+
+    @ui
+    Scenario: A paused runner takes no new runs
+      Given the runner "office-server" takes new runs
+      When the user opens the page of the runner "office-server"
+      And the user presses "Pause new runs"
+      Then the runner "office-server" takes no new runs
+
+    @ui
+    Scenario: A paused runner is resumed
+      Given the runner "office-server" is paused
+      When the user opens the page of the runner "office-server"
+      And the user presses "Resume new runs"
+      Then the runner "office-server" takes new runs
+
+    @ui
+    Scenario: This computer offers a second place for agents
+      Given this computer runs agents only "In Docker"
+      When the user opens the page of the runner "air-laptop"
+      And the user clicks the choice "On this computer"
+      Then this computer offers "In Docker" and "On this computer"
+
+    @ui
+    Scenario: The last place for agents cannot be turned off
+      Given this computer runs agents only "In Docker"
+      When the user opens the page of the runner "air-laptop"
+      And the user clicks the choice "In Docker"
+      Then this computer offers only "In Docker"
+
+    @ui
+    Scenario: A computer without Docker runs agents without it
+      Given this computer runs agents only "In Docker"
+      And Docker is not running on this computer
+      When the user opens the section "Devices"
+      And the user presses "Run agents without Docker"
+      Then this computer offers "In Docker" and "On this computer"
+      And the page no longer shows "This computer can't run tasks"
+
+  Rule: The place a task needs decides which runner takes it
+
+    @server @runner
+    Scenario: A task for Docker goes to the runner that offers Docker
+      Given the runner "office-pc" runs agents only "On this computer"
+      And the runner "home-pc" runs agents only "In Docker"
+      When the user starts the task "Fix login" that runs "In Docker"
+      Then "home-pc" runs "Fix login"
+
+    @server @runner
+    Scenario: A task for Docker waits while no runner offers Docker
+      Given the runner "office-pc" runs agents only "On this computer"
+      When the user starts the task "Fix login" that runs "In Docker"
+      And the user starts the task "Write docs" that runs "On this computer"
+      Then "office-pc" runs "Write docs"
+      And the task "Fix login" still waits for a runner
+
+  Rule: A user is told when the app server cannot be reached
+
+    @ui
+    Scenario: The devices say that the runners still work
+      Given the app server cannot be reached
+      When the user opens the section "Devices"
+      Then the page shows "Can't reach the app server"
+      And the page shows "Runners on this network still work."
+
+    @ui
+    Scenario: The devices say it too when there is no runner
+      Given the app server cannot be reached
+      And the user has no runner
+      When the user opens the section "Devices"
+      Then the page shows "Can't reach the app server"
+      And the page does not show "Runners on this network still work."
+
+    @ui
+    Scenario: A runner that answers directly stays online
+      Given the app server cannot be reached
+      And the runner "mac-studio" answers on its direct link
+      When the user opens the section "Devices"
+      Then the runner "mac-studio" shows "Online"
+      And the slots of "mac-studio" are shown as "1 of 4 busy"
+
+    @ui
+    Scenario: The runs of a runner that does not answer wait
+      Given the app server cannot be reached
+      And the runner "gpu-box" does not answer on its direct link
+      When the user opens the section "Devices"
+      Then the runner "gpu-box" shows "Unreachable"
+      And the slots of "gpu-box" are shown as "Unknown"
+      And the page shows "Runs for gpu-box wait until the server is back."
+
+    @ui
+    Scenario: The user tries at once to reach it again
+      Given the app server cannot be reached
+      When the user opens the section "Devices"
+      And the user presses "Try now"
+      Then the app server is reached again
+      And the page no longer shows "Can't reach the app server"

@@ -4,12 +4,11 @@ use std::time::Duration;
 
 use orchestration_core::peer_address::PeerAddress;
 use orchestration_core::server_group::ServerStanding;
-use orchestration_node::server_address::ServerAddress;
 use serde_json::Value;
 
 use crate::hosting_properties::backup_group::BackupGroup;
 use crate::hosting_properties::hosting_desk::{
-    read_hosted_peer_address, use_server_within, wait_until_server_standing,
+    read_hosted_peer_address, wait_until_server_standing,
 };
 use crate::hosting_properties::local_announcements::{
     ResolvedAnnouncement, describe_announced_address, watch_for_announcement,
@@ -72,7 +71,7 @@ fn read_listed_peer_address(
 
 fn take_the_released_port(port: u16) -> Result<UdpSocket, String> {
     wait_for(PORT_RELEASE_LIMIT, PORT_RELEASE_DESCRIPTION, || {
-        let taken = UdpSocket::bind((Ipv4Addr::UNSPECIFIED, port));
+        let taken = UdpSocket::bind((Ipv4Addr::LOCALHOST, port));
         Ok(taken.ok())
     })
 }
@@ -130,13 +129,6 @@ pub fn wait_for_the_new_announcement(
     let announced_address = describe_announced_address(&restarted.old_address);
     let (_watch, announced) = watch_for_announcement(&announced_address)?;
     Ok(announced)
-}
-
-pub fn check_health_at(address: &PeerAddress) -> Result<(), String> {
-    let server_address = ServerAddress::Peer(address.clone());
-    use_server_within(&server_address, async |server| {
-        server.check_health().await
-    })
 }
 
 pub fn retry_until_reached<Found>(

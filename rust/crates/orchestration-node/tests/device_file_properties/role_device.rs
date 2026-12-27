@@ -9,7 +9,6 @@ use crate::support::runtime_commands::run_on_runtime;
 use crate::support::test_device::describe;
 use crate::support::test_server::TestServer;
 
-pub const ROLE_NAMES: [&str; 3] = ["client", "runner", "client_and_runner"];
 pub const RUNNER_ROLE_NAMES: [&str; 2] = ["runner", "client_and_runner"];
 pub const CLIENT_ROLE_NAMES: [&str; 2] = ["client", "client_and_runner"];
 const FIRST_WORKSPACE_NAME: &str = "acme";
@@ -30,7 +29,7 @@ impl RoleDevice {
             "data_directory": folder.data_path,
             "machine_identity": { "named": folder.data_path },
             "identity_store": "file",
-            "peer_relay": "disabled",
+            "link_network": "this_computer",
             "runner": "off",
         });
         let runtime = NodeConfiguration::from_json(&configuration.to_string())

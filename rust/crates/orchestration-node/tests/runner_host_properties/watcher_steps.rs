@@ -3,11 +3,14 @@ use orchestration_core::identifiers::RunId;
 use orchestration_p2p::peer_link::PeerLink;
 use serde_json::Value;
 
+use crate::node_runtime_properties::watch_desk::{
+    LOCAL_NETWORK_LINK, UNREACHABLE_LINK,
+};
 use crate::runner_host_properties::live_link_steps::{
     LinkSide, close_link, watch,
 };
 use crate::runner_host_properties::run_view_steps::{
-    DIRECT_LINK, LOST_AT_FIELD, UNREACHABLE_LINK, wait_for_server_link,
+    LOST_AT_FIELD, wait_for_server_link,
 };
 use crate::support::test_device::describe;
 
@@ -49,7 +52,7 @@ pub fn link_and_wait(
     watcher_count: usize,
 ) -> Result<Vec<PeerLink>, String> {
     let links = open_watchers(side, watcher_count)?;
-    wait_for_server_link(side.host, side.lone_run, DIRECT_LINK)?;
+    wait_for_server_link(side.host, side.lone_run, LOCAL_NETWORK_LINK)?;
     Ok(links)
 }
 

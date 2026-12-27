@@ -4,6 +4,7 @@ use std::time::Duration;
 use serde_json::{Value, json};
 
 use crate::backup_machines::{BackupMachine, pair_client};
+use crate::backup_runner_steps::HeldWork;
 use crate::fleet::Fleet;
 use crate::fleet_text::read_text;
 use crate::waiting::wait_for;
@@ -13,6 +14,7 @@ const HOST_NAME: &str = "laptop";
 const WORKSPACE_NAME: &str = "acme";
 const PROJECT_NAME: &str = "acme-app";
 const TASK_DETAILS: &str = "Keep it in every copy";
+const NO_HOST: &str = "no machine hosts the app server";
 pub const ACTIVE_STANDING: &str = "active";
 pub const BACKUP_STANDING: &str = "backup";
 
@@ -31,6 +33,9 @@ pub struct BackupsWorld {
     pub runner_fleet: Option<Fleet>,
     pub refusal: Option<String>,
     pub earlier_copy: Option<Value>,
+    pub chat_runs: BTreeMap<String, String>,
+    pub held_work: BTreeMap<String, HeldWork>,
+    pub shown_pairing: Option<Value>,
 }
 
 impl BackupsWorld {
@@ -43,9 +48,7 @@ impl BackupsWorld {
     }
 
     fn hosted(&self) -> Result<&HostedWorkspace, String> {
-        self.hosted
-            .as_ref()
-            .ok_or_else(|| "no machine hosts the app server".to_owned())
+        self.hosted.as_ref().ok_or_else(|| NO_HOST.to_owned())
     }
 
     pub fn machine(&self, name: &str) -> Result<&BackupMachine, String> {
@@ -63,12 +66,22 @@ impl BackupsWorld {
             .ok_or_else(|| format!("{name} is not paired"))
     }
 
+    pub fn workspace_id(&self) -> Result<&str, String> {
+        Ok(&self.hosted()?.workspace_id)
+    }
+
     pub fn host_name(&self) -> Result<String, String> {
         Ok(self.hosted()?.host_name.clone())
     }
 
     pub fn host(&self) -> Result<&BackupMachine, String> {
         self.machine(&self.hosted()?.host_name)
+    }
+
+    pub fn move_host_to(&mut self, host_name: &str) -> Result<(), String> {
+        let hosted = self.hosted.as_mut().ok_or(NO_HOST)?;
+        host_name.clone_into(&mut hosted.host_name);
+        Ok(())
     }
 
     pub fn host_on(&mut self, host_name: &str) -> Result<(), String> {
@@ -125,9 +138,9 @@ impl BackupsWorld {
         self.wait_for_same_copy(machine_name)
     }
 
-    pub fn save_task(&self, title: &str) -> Result<(), String> {
+    pub fn save_task(&self, title: &str) -> Result<String, String> {
         let hosted = self.hosted()?;
-        self.host()?.run(&json!({
+        let task = self.host()?.run(&json!({
             "command": "create_task",
             "start": "later",
             "task": {
@@ -143,7 +156,7 @@ impl BackupsWorld {
                 "approval_policy": "never_ask",
             },
         }))?;
-        Ok(())
+        read_text(&task, "/id")
     }
 
     pub fn wait_for_standing(
@@ -157,6 +170,18 @@ impl BackupsWorld {
             let is_reached = machine.read_standing()? == standing;
             Ok(is_reached.then_some(()))
         })
+    }
+
+    pub fn require_standing(
+        &self,
+        machine_name: &str,
+        expected_standing: &str,
+    ) -> Result<(), String> {
+        let standing = self.machine(machine_name)?.read_standing()?;
+        if standing != expected_standing {
+            return Err(format!("{machine_name} is now {standing}"));
+        }
+        Ok(())
     }
 
     pub fn wait_for_same_copy(

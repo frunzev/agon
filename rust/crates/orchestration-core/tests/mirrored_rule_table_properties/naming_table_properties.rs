@@ -1,5 +1,5 @@
 use orchestration_core::naming::{
-    MAXIMUM_NAME_LENGTH, NameProblem, convert_to_project_name, validate_name,
+    MAXIMUM_NAME_LENGTH, NameProblem, validate_name,
 };
 use proptest::prelude::*;
 use serde::Deserialize;
@@ -14,7 +14,6 @@ const TOO_LONG_PROBLEM: &str = "too_long";
 struct SharedNamingCase {
     name: String,
     problem: Option<String>,
-    project_name: String,
 }
 
 fn read_shared_cases() -> Result<Vec<SharedNamingCase>, serde_json::Error> {
@@ -39,30 +38,6 @@ fn test_validate_name_property_agrees_with_the_shared_table()
         let problem = name_problem_kind(&case.name);
 
         assert_eq!(problem, case.problem.as_deref(), "{:?}", case.name);
-    }
-    Ok(())
-}
-
-#[test]
-fn test_convert_to_project_name_property_agrees_with_the_shared_table()
--> Result<(), serde_json::Error> {
-    for case in read_shared_cases()? {
-        let project_name = convert_to_project_name(&case.name);
-
-        assert_eq!(project_name, case.project_name, "{:?}", case.name);
-    }
-    Ok(())
-}
-
-#[test]
-fn test_convert_to_project_name_property_shared_answers_are_valid_names()
--> Result<(), serde_json::Error> {
-    for case in read_shared_cases()? {
-        let problem = name_problem_kind(&case.project_name);
-        let converted_again = convert_to_project_name(&case.project_name);
-
-        assert_eq!(problem, None, "{:?}", case.project_name);
-        assert_eq!(converted_again, case.project_name);
     }
     Ok(())
 }

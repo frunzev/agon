@@ -102,17 +102,33 @@ fn translate(name: &str, translations: &[(&str, &str)]) -> String {
     translated.to_owned()
 }
 
-#[must_use]
-pub fn detect_container_sandbox(facts: &HostFacts) -> SandboxSettings {
+fn detect_container_engine(facts: &HostFacts) -> ContainerEngineChoice {
     let has_docker = facts.programs_found.contains(DOCKER_PROGRAM);
     let has_podman = facts.programs_found.contains(PODMAN_PROGRAM);
-    let engine = if has_podman && !has_docker {
-        ContainerEngineChoice::Podman
-    } else {
-        ContainerEngineChoice::Docker
-    };
+    if has_podman && !has_docker {
+        return ContainerEngineChoice::Podman;
+    }
+    ContainerEngineChoice::Docker
+}
+
+#[must_use]
+pub fn choose_local_image(
+    sandbox: SandboxSettings,
+    facts: &HostFacts,
+) -> (ContainerEngineChoice, String) {
+    match sandbox {
+        SandboxSettings::LocalProcess => (
+            detect_container_engine(facts),
+            DEFAULT_CONTAINER_IMAGE.to_owned(),
+        ),
+        SandboxSettings::Container { engine, image, .. } => (engine, image),
+    }
+}
+
+#[must_use]
+pub fn detect_container_sandbox(facts: &HostFacts) -> SandboxSettings {
     SandboxSettings::Container {
-        engine,
+        engine: detect_container_engine(facts),
         image: DEFAULT_CONTAINER_IMAGE.to_owned(),
         allowed_hosts: DEFAULT_ALLOWED_HOSTS.map(str::to_owned).to_vec(),
     }

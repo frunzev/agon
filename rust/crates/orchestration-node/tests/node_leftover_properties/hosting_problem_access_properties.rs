@@ -3,14 +3,14 @@ use std::fs;
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
+use crate::approver_pairing_properties::at_once::{
+    run_at_once, run_both_at_once,
+};
 use crate::node_leftover_properties::failed_hosting_status::read_status_after_failure;
 use crate::node_leftover_properties::hosting_problem_steps::{
     HostingFailure, damaged_record_strategy, forget_device_on,
     hosting_failure_strategy, prepare_hosted_data, read_status_on,
     start_after_failure,
-};
-use crate::rendezvous_pairing_properties::at_once::{
-    run_at_once, run_both_at_once,
 };
 use crate::server_hosting_backup_properties::runtime_steps::{
     host_on, hosted_record_in, start_runtime,

@@ -17,13 +17,8 @@ use crate::support::test_device::describe;
 pub const SERVER_KEY_FILE_NAME: &str = "server-identity.key";
 pub const PEER_SECRET_FILE_NAME: &str = "peer-secret.key";
 pub const STATE_FILE_NAME: &str = "state.json";
-pub const PEER_PORT_FILE_NAME: &str = "peer-port.json";
-pub const HOSTED_FILE_NAMES: [&str; 4] = [
-    SERVER_KEY_FILE_NAME,
-    PEER_SECRET_FILE_NAME,
-    STATE_FILE_NAME,
-    PEER_PORT_FILE_NAME,
-];
+pub const HOSTED_FILE_NAMES: [&str; 3] =
+    [SERVER_KEY_FILE_NAME, PEER_SECRET_FILE_NAME, STATE_FILE_NAME];
 pub const RECORD_DAMAGED_KIND: &str = "record_damaged";
 pub const SERVER_FAILED_KIND: &str = "server_failed";
 pub const KIND_FIELD: &str = "hosting_problem_kind";

@@ -16,7 +16,11 @@ Listenable watchListedTasks(AppDependencies dependencies) {
 }
 
 List<ListedTask> readListedTasks(AppDependencies dependencies) {
-  return _describeTasks(dependencies, dependencies.taskRepository.listTasks());
+  final List<ListedTask> tasks = _describeTasks(
+    dependencies,
+    dependencies.taskRepository.listTasks(),
+  );
+  return orderNewestFirst(tasks);
 }
 
 List<ListedTask> readListedTasksAndJobs(AppDependencies dependencies) {

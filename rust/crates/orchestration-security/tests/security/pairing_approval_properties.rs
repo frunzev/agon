@@ -30,6 +30,13 @@ struct SignedPairing {
     joiner_identity: DeviceIdentity,
 }
 
+impl SignedPairing {
+    fn sign(&self, introduction: &[u8]) -> Result<Vec<u8>, SecurityError> {
+        let approver = &self.approver_identity;
+        self.transcript.sign_approval(approver, introduction)
+    }
+}
+
 fn signed_pairing_strategy() -> impl Strategy<Value = SignedPairing> {
     (
         CANONICAL_CODE_PATTERN,
@@ -117,11 +124,12 @@ proptest! {
     #[test]
     fn test_sign_approval_property_signature_verifies_for_its_transcript(
         signed in signed_pairing_strategy(),
+        introduction in fuzz_bytes_strategy(),
     ) {
-        let signature =
-            signed.transcript.sign_approval(&signed.approver_identity)?;
+        let signature = signed.sign(&introduction)?;
 
-        let verified = signed.transcript.verify_approval(&signature);
+        let verified =
+            signed.transcript.verify_approval(&introduction, &signature);
 
         prop_assert_eq!(verified, Ok(()));
     }
@@ -129,26 +137,44 @@ proptest! {
     #[test]
     fn test_verify_approval_property_any_changed_part_is_refused(
         signed in signed_pairing_strategy(),
+        introduction in fuzz_bytes_strategy(),
         part in 0..TRANSCRIPT_PART_COUNT,
         position in any::<usize>(),
         bit in any::<u8>(),
     ) {
-        let signature =
-            signed.transcript.sign_approval(&signed.approver_identity)?;
+        let signature = signed.sign(&introduction)?;
         let tampered =
             tamper_with_part(&signed.transcript, part, position, bit)?;
 
-        let verified = tampered.verify_approval(&signature);
+        let verified = tampered.verify_approval(&introduction, &signature);
 
         prop_assert!(verified.is_err());
     }
 
     #[test]
+    fn test_verify_approval_property_another_introduction_is_refused(
+        signed in signed_pairing_strategy(),
+        introduction in fuzz_bytes_strategy(),
+        other_introduction in fuzz_bytes_strategy(),
+    ) {
+        prop_assume!(introduction != other_introduction);
+        let signature = signed.sign(&introduction)?;
+
+        let verified = signed
+            .transcript
+            .verify_approval(&other_introduction, &signature);
+
+        prop_assert_eq!(verified, Err(SecurityError::InvalidSignature));
+    }
+
+    #[test]
     fn test_sign_approval_property_only_the_approver_may_sign(
         signed in signed_pairing_strategy(),
+        introduction in fuzz_bytes_strategy(),
     ) {
-        let signed_by_joiner =
-            signed.transcript.sign_approval(&signed.joiner_identity);
+        let signed_by_joiner = signed
+            .transcript
+            .sign_approval(&signed.joiner_identity, &introduction);
 
         prop_assert_eq!(signed_by_joiner, Err(SecurityError::SignerMismatch));
     }
@@ -156,15 +182,16 @@ proptest! {
     #[test]
     fn test_verify_approval_property_old_approval_fails_for_new_nonce(
         signed in signed_pairing_strategy(),
+        introduction in fuzz_bytes_strategy(),
         fresh_approver_nonce in nonce_strategy(),
     ) {
         prop_assume!(fresh_approver_nonce != signed.transcript.approver_nonce);
-        let old_signature =
-            signed.transcript.sign_approval(&signed.approver_identity)?;
+        let old_signature = signed.sign(&introduction)?;
         let mut new_attempt = signed.transcript.clone();
         new_attempt.approver_nonce = fresh_approver_nonce;
 
-        let replayed = new_attempt.verify_approval(&old_signature);
+        let replayed =
+            new_attempt.verify_approval(&introduction, &old_signature);
 
         prop_assert_eq!(replayed, Err(SecurityError::InvalidSignature));
     }
@@ -172,13 +199,15 @@ proptest! {
     #[test]
     fn test_verify_approval_property_fuzzed_signature_gives_defined_error(
         signed in signed_pairing_strategy(),
+        introduction in fuzz_bytes_strategy(),
         fuzzed_signature in fuzz_bytes_strategy(),
         fuzzed_key in non_empty_message_strategy(),
     ) {
         let mut fuzzed_transcript = signed.transcript.clone();
         fuzzed_transcript.approver.signing_public_key = fuzzed_key;
 
-        let verified = fuzzed_transcript.verify_approval(&fuzzed_signature);
+        let verified = fuzzed_transcript
+            .verify_approval(&introduction, &fuzzed_signature);
 
         let Err(problem) = verified else {
             return Err(TestCaseError::fail("a fuzzed signature verified"));

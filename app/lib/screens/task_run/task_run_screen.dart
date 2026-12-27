@@ -108,6 +108,10 @@ class _TaskRunScreenState extends State<TaskRunScreen> {
       run: run,
       chosenStepName: _chosenStepName,
     );
+    final RunStep stepWithWork = findStepWithWork(
+      run: run,
+      shownStep: shownStep,
+    );
     final OpenPersonStep? question = listed.question;
     final RunFailure? failure = run.failure;
 
@@ -117,7 +121,7 @@ class _TaskRunScreenState extends State<TaskRunScreen> {
           run: run,
           listed: listed,
           workflow: workflow,
-          shownStep: shownStep,
+          shownStep: stepWithWork,
           dependencies: dependencies,
           navigation: widget.navigation,
           runWindowOpener: widget.runWindowOpener,
@@ -129,7 +133,7 @@ class _TaskRunScreenState extends State<TaskRunScreen> {
       conversation: RunConversationPane(
         run: run,
         listed: listed,
-        shownStep: shownStep,
+        shownStep: stepWithWork,
         dependencies: dependencies,
         navigation: widget.navigation,
         onFileOpened: _openFile,
@@ -152,7 +156,7 @@ class _TaskRunScreenState extends State<TaskRunScreen> {
         onStepChosen: _showStep,
         onAgonChosen: widget.onAgonChosen ?? widget.navigation.askAgon,
       ),
-      sidePanel: _buildSidePanel(run, task, shownStep),
+      sidePanel: _buildSidePanel(run, task, stepWithWork),
     );
   }
 

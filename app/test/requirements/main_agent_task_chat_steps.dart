@@ -3,9 +3,11 @@ import 'package:agent_orchestration/bridge/codecs/json_values.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/rules/agon_messages.dart';
+import 'package:agent_orchestration/screens/agon/agon_frame.dart';
 import 'package:agent_orchestration/screens/agon/agon_writing_bar.dart';
 import 'package:agent_orchestration/screens/chat/chat_message_views.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/app_harness.dart';
@@ -88,6 +90,9 @@ Future<void> checkMessageTypedAndSent(
   expect(find.text(agonWritingText), findsOneWidget);
   expect(findTypedText(_agonMessage), findsOneWidget);
   expect(_findTaskMessage(_agonMessage), findsNothing);
+  final Rect writing = world.tester.getRect(find.byType(AgonWritingBar));
+  final Rect chat = world.tester.getRect(find.byType(AgonFrame));
+  expect(writing.overlaps(chat), isFalse);
 
   await world.letAgonFinish();
   expect(find.text(agonWritingText), findsNothing);

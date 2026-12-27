@@ -45,5 +45,7 @@ NodeDependencies buildDependenciesWith(
     runnerPresence: collaborators.runnerPresence,
     appearanceSetting: AppearanceSetting(FakeAppearanceStore()),
     systemNotifications: null,
+    desktopGate: null,
+    voice: null,
   );
 }

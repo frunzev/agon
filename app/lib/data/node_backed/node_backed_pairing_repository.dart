@@ -59,18 +59,15 @@ final class NodeBackedPairingRepository extends ChangeNotifier
 
   @override
   Future<PairingSession> startPairing() async {
-    final node.StartedPairing started = await executeNodeCommand(
+    final node.PairingRequestScreen started = await executeNodeCommand(
       _channel,
       const StartPairingCommand(),
     );
-    final PairingSession session = mapPairingSessionFromNode(
-      started.screen,
-      rendezvousProblem: started.rendezvousProblem,
-    );
+    final PairingSession session = mapPairingSessionFromNode(started);
 
     _countdown?.cancel();
     _session = session;
-    _sessionCode = started.screen.code;
+    _sessionCode = started.code;
     _joining = null;
     _request = null;
     _countdown = Timer.periodic(_pollInterval, _tickCountdown);
@@ -153,6 +150,7 @@ final class NodeBackedPairingRepository extends ChangeNotifier
         pollInterval: _pollInterval,
         runnerLabels: _runnerLabels,
         showWaitingJoin: _showWaitingJoin,
+        findWaitingJoin: findWaitingJoin,
       );
     } finally {
       _waitingJoin = null;
@@ -162,6 +160,16 @@ final class NodeBackedPairingRepository extends ChangeNotifier
 
   @override
   WaitingJoin? findWaitingJoin() => _waitingJoin;
+
+  @override
+  void answerJoinWords(JoinWordsAnswer answer) {
+    final WaitingJoin? waitingJoin = _waitingJoin;
+    if (waitingJoin == null) {
+      throw PeopleFacingRefusal(noWordsToCompare);
+    }
+    _waitingJoin = waitingJoin.answered(answer);
+    notifyListeners();
+  }
 
   @override
   Future<PairingOutcome> createHostedAccount({

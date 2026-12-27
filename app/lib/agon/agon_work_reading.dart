@@ -16,6 +16,7 @@ import 'package:agent_orchestration/presentation/project_names.dart';
 import 'package:agent_orchestration/presentation/scope_text.dart';
 import 'package:agent_orchestration/presentation/work_fields.dart';
 import 'package:agent_orchestration/screens/shared/scope_catalog_lookup.dart';
+import 'package:agent_orchestration/screens/workflow_builder/canvas_geometry.dart';
 import 'package:agent_orchestration/screens/workflow_builder/step_column.dart';
 
 const String _creatingOpening = 'create_';
@@ -149,6 +150,7 @@ AgonWork _readWorkflow(AgonAction action) {
     ],
     steps: placeStepsInColumn(
       readListField(workflow, 'agents', decodeWorkflowAgent),
+      nodeHeight: CanvasMetrics.nodeHeight,
     ),
     connections: readListField(workflow, 'connections', decodeAgentConnection),
   );
@@ -191,12 +193,23 @@ ItemField _describeScopeField(Scope scope, AppDependencies dependencies) {
   return ItemField(label: 'Applies to', text: places.join(_itemSeparator));
 }
 
-AgonWork describeSavedWorkflow(Workflow workflow) {
+AgonWork readSavedWorkflow(AgonAction action, AppDependencies dependencies) {
+  final JsonObject changedWorkflow = readField(
+    action.arguments,
+    AgonItemKind.workflow.wireName,
+    decodeObject,
+  );
+  final Workflow workflow = dependencies.workflowRepository.findWorkflow(
+    WorkflowId(readField(changedWorkflow, 'id', decodeText)),
+  );
   return AgonWork(
     kind: AgonItemKind.workflow,
     heading: 'Changing a workflow',
     fields: <ItemField>[ItemField(label: 'Name', text: workflow.name)],
-    steps: placeStepsInColumn(workflow.agents),
+    steps: placeStepsInColumn(
+      workflow.agents,
+      nodeHeight: CanvasMetrics.nodeHeight,
+    ),
     connections: workflow.connections,
   );
 }

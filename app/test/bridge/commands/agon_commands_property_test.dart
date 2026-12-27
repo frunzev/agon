@@ -16,17 +16,13 @@ void main() {
     for (int i = 0; i < propertyIterations; i += 1) {
       final WorkspaceId workspaceId = WorkspaceId(randomText(random));
       final String message = randomText(random);
-      final FindAgonChatCommand find = FindAgonChatCommand(
-        workspaceId: workspaceId,
-      );
+      const FindAgonChatCommand find = FindAgonChatCommand();
       final StartAgonChatCommand start = StartAgonChatCommand(
         workspaceId: workspaceId,
         message: message,
       );
 
-      expect(find.arguments, <String, Object?>{
-        'workspace_id': workspaceId.value,
-      });
+      expect(find.arguments, isEmpty);
       expect(start.arguments, <String, Object?>{
         'workspace_id': workspaceId.value,
         'message': message,
@@ -40,6 +36,7 @@ void main() {
     final Random random = seededRandom(10066);
     for (int i = 0; i < propertyIterations; i += 1) {
       final AgonChatView view = AgonChatView(
+        workspaceId: WorkspaceId(randomText(random)),
         runId: RunId(randomText(random)),
         firstMessage: randomText(random),
         choice: randomAgentChoice(random),
@@ -48,6 +45,7 @@ void main() {
 
       final AgonChatView copy = AgonChatView.fromJson(view.toJson());
 
+      expect(copy.workspaceId, view.workspaceId);
       expect(copy.runId, view.runId);
       expect(copy.firstMessage, view.firstMessage);
       expect(copy.choice, view.choice);

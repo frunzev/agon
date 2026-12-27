@@ -24,12 +24,14 @@ class AppShell extends StatefulWidget {
     required this.dependencies,
     required this.navigation,
     required this.runWindowOpener,
+    this.agonSession,
     super.key,
   });
 
   final AppDependencies dependencies;
   final AppNavigation navigation;
   final RunWindowOpener? runWindowOpener;
+  final AgonSession? agonSession;
 
   @override
   State<AppShell> createState() => _AppShellState();
@@ -38,7 +40,7 @@ class AppShell extends StatefulWidget {
 class _AppShellState extends State<AppShell> {
   final GlobalKey<NavigatorState> _contentNavigatorKey =
       GlobalKey<NavigatorState>();
-  late AgonSession _agonSession = _startAgonSession();
+  late AgonSession _agonSession = _joinAgonSession();
 
   @override
   void didUpdateWidget(AppShell oldWidget) {
@@ -47,14 +49,14 @@ class _AppShellState extends State<AppShell> {
         oldWidget.dependencies == widget.dependencies &&
         oldWidget.navigation == widget.navigation;
     if (!isSameApp) {
-      _agonSession.dispose();
-      _agonSession = _startAgonSession();
+      _leaveAgonSession(oldWidget);
+      _agonSession = _joinAgonSession();
     }
   }
 
   @override
   void dispose() {
-    _agonSession.dispose();
+    _leaveAgonSession(widget);
     super.dispose();
   }
 
@@ -138,11 +140,15 @@ class _AppShellState extends State<AppShell> {
     );
   }
 
-  AgonSession _startAgonSession() {
-    return AgonSession(
-      dependencies: widget.dependencies,
-      navigation: widget.navigation,
-    );
+  AgonSession _joinAgonSession() {
+    return widget.agonSession ??
+        AgonSession(dependencies: widget.dependencies);
+  }
+
+  void _leaveAgonSession(AppShell shell) {
+    if (shell.agonSession == null) {
+      _agonSession.dispose();
+    }
   }
 
   Widget _hostAgon(Widget content) {

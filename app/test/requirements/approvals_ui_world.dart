@@ -9,9 +9,10 @@ import '../support/app_harness.dart';
 import '../support/gallery/gallery_identifiers.dart';
 import '../support/gallery/gallery_moments.dart';
 import 'live_task_world.dart';
+import 'main_agent_ui_world.dart';
 import 'tasks_ui_world.dart';
 
-final class ApprovalsUiWorld {
+final class ApprovalsUiWorld implements PageUiWorld {
   ApprovalsUiWorld({required WidgetTester tester})
     : tasks = TasksUiWorld(tester: tester);
 
@@ -20,27 +21,37 @@ final class ApprovalsUiWorld {
 
   WidgetTester get tester => tasks.tester;
 
+  @override
+  MainAgentUiWorld get app => tasks.app;
+
   ApprovalRequest get askedApproval {
     return tasks.live.approvals.findApproval(_askedApproval);
   }
 
   void askToPush({required String taskTitle, required String branch}) {
+    askFor(
+      PushCommitsAction(
+        repository: 'github.com/acme/app',
+        branch: branch,
+        commits: const <String>['Fix the login'],
+      ),
+      taskTitle: taskTitle,
+    );
+  }
+
+  void askFor(ApprovalAction action, {required String taskTitle}) {
     final Task task = buildLiveTask(
       title: taskTitle,
       status: TaskStatus.waitingForApproval,
     );
-    final ApprovalId approvalId = ApprovalId('push-$taskTitle');
+    final ApprovalId approvalId = ApprovalId('approval-$taskTitle');
     tasks.tasks.add(task);
     tasks.runs.add(buildLiveRun(task, StepStatus.waitingForApproval));
     tasks.live.approvals.raiseApproval(
       ApprovalRequest(
         id: approvalId,
         runId: identifyLiveRun(taskTitle),
-        action: PushCommitsAction(
-          repository: 'github.com/acme/app',
-          branch: branch,
-          commits: const <String>['Fix the login'],
-        ),
+        action: action,
         requestedBy: GalleryDeviceIds.officeServer,
         requestedAt: galleryNow,
         decision: null,

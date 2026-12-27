@@ -9,7 +9,8 @@ import 'package:agent_orchestration/data/repository/pairing_repository.dart';
 import 'package:agent_orchestration/data/rules/pairing_invitation.dart';
 import 'package:agent_orchestration/data/rules/setup_input_rules.dart';
 import 'package:agent_orchestration/presentation/problem_text.dart';
-import 'package:agent_orchestration/screens/pairing.dart';
+import 'package:agent_orchestration/screens/setup/join_words_panel.dart';
+import 'package:agent_orchestration/screens/setup/pairing_code_controller.dart';
 import 'package:agent_orchestration/screens/setup/server_hosting.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
@@ -24,9 +25,10 @@ const String noOtherDevicesText =
     'No other devices yet? Make this computer the server, then pair your '
     'other devices with it.';
 const String makeThisComputerTheServerLabel = 'Make this computer the server';
-const String _compareWordsText =
-    'Your other device shows four words while it asks to approve this one. '
-    'Approve there only if they match these, in this order.';
+const String _codeHint =
+    'Dashes and spaces are optional. On another network, paste the pairing '
+    'link.';
+const double _codeLineHeight = 1.3;
 
 class PairingCodeEntryScreen extends StatefulWidget {
   const PairingCodeEntryScreen({
@@ -54,8 +56,8 @@ class PairingCodeEntryScreen extends StatefulWidget {
 }
 
 class _PairingCodeEntryScreenState extends State<PairingCodeEntryScreen> {
-  final TextEditingController _codeController = TextEditingController();
-  String? _scannedServerAddress;
+  final PairingCodeController _codeController = PairingCodeController();
+  String? _linkedServerAddress;
   String? _codeProblem;
   String? _hostingProblem;
   bool _isBusy = false;
@@ -75,13 +77,25 @@ class _PairingCodeEntryScreenState extends State<PairingCodeEntryScreen> {
   }
 
   Widget _buildPanel(BuildContext context, Widget? _) {
+    final WaitingJoin? waitingJoin = widget.pairingRepository
+        .findWaitingJoin();
+    if (waitingJoin == null) {
+      return _buildCodePanel(context);
+    }
+    return JoinWordsPanel(
+      waitingJoin: waitingJoin,
+      deviceKind: widget.deviceKind,
+      onAnswer: widget.pairingRepository.answerJoinWords,
+    );
+  }
+
+  Widget _buildCodePanel(BuildContext context) {
     final QrCodeScanner? scanner = widget.scanner;
     final HostAppServer? hostAppServer = widget.hostAppServer;
     final String? hostingProblem = _hostingProblem;
-    final WaitingJoin? waitingJoin = widget.pairingRepository
-        .findWaitingJoin();
     final TextStyle codeInputStyle = AppTextStyles.monospace.copyWith(
       fontSize: AppFontSizes.title,
+      height: _codeLineHeight,
       letterSpacing: codeLetterSpacingFor(
         textScaler: MediaQuery.textScalerOf(context),
         fontSize: AppFontSizes.title,
@@ -99,28 +113,24 @@ class _PairingCodeEntryScreenState extends State<PairingCodeEntryScreen> {
         ),
         LabelledTextField(
           label: 'Pairing code',
-          hint: 'Dashes and spaces are optional.',
+          hint: _codeHint,
           controller: _codeController,
           problem: _codeProblem,
-          onChanged: (String _) => setState(() => _codeProblem = null),
+          onChanged: _readEnteredText,
           style: codeInputStyle,
           textAlign: TextAlign.center,
         ),
-        if (waitingJoin != null) ...<Widget>[
-          Text(_compareWordsText, style: context.textStyles.smallMuted),
-          FingerprintWords(words: waitingJoin.fingerprintWords),
-        ],
         SetupActions(
           children: <Widget>[
+            AppButton.primary(
+              label: 'Pair this ${widget.deviceKind}',
+              onPressed: _isBusy ? null : () => unawaited(_join()),
+            ),
             if (scanner != null)
               AppButton.secondary(
                 label: 'Scan QR code',
                 onPressed: () => unawaited(_scan(scanner)),
               ),
-            AppButton.primary(
-              label: 'Pair this ${widget.deviceKind}',
-              onPressed: _isBusy ? null : () => unawaited(_join()),
-            ),
             if (hostAppServer != null)
               AppButton.secondary(
                 label: makeThisComputerTheServerLabel,
@@ -140,13 +150,28 @@ class _PairingCodeEntryScreenState extends State<PairingCodeEntryScreen> {
 
   Future<void> _scan(QrCodeScanner scanner) async {
     final String? scannedText = await scanner.scanQrCode(context);
-    if (scannedText == null) {
+    if (scannedText != null) {
+      _fillInFromLink(scannedText);
+    }
+  }
+
+  void _readEnteredText(String text) {
+    if (isPairingLink(text)) {
+      _codeController.clear();
+      _fillInFromLink(text);
       return;
     }
 
+    setState(() {
+      _linkedServerAddress = null;
+      _codeProblem = null;
+    });
+  }
+
+  void _fillInFromLink(String link) {
     final PairingInvitation invitation;
     try {
-      invitation = decodePairingInvitation(scannedText);
+      invitation = decodePairingInvitation(link);
     } on FormatException catch (problem) {
       setState(() => _codeProblem = problem.message);
       return;
@@ -154,7 +179,7 @@ class _PairingCodeEntryScreenState extends State<PairingCodeEntryScreen> {
 
     setState(() {
       _codeController.text = invitation.code;
-      _scannedServerAddress = invitation.serverAddress;
+      _linkedServerAddress = invitation.serverAddress;
       _codeProblem = null;
     });
   }
@@ -173,7 +198,7 @@ class _PairingCodeEntryScreenState extends State<PairingCodeEntryScreen> {
 
     final PairingOutcome? outcome = await _runBusy(
       () => widget.pairingRepository.joinWithCode(
-        serverAddress: _scannedServerAddress,
+        serverAddress: _linkedServerAddress,
         code: code,
         deviceName: widget.deviceName,
         role: widget.role,

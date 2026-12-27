@@ -121,11 +121,6 @@ pub(super) async fn handle_run_command(
                 read_at: None,
             };
             let workspace_key = session.keyring.key_for(workspace_id)?;
-            if message.choice.is_none()
-                && send_over_live_link(node, run_id, &message.text).await?
-            {
-                return encode_reply(&message);
-            }
             let request = SendChatMessageRequest {
                 message: seal_chat_message(workspace_key, &message)?,
             };
@@ -149,15 +144,4 @@ pub(super) async fn handle_run_command(
             )
         }
     }
-}
-
-async fn send_over_live_link(
-    node: &Node,
-    run_id: RunId,
-    text: &str,
-) -> Result<bool, NodeError> {
-    let Ok(peer_side) = node.peer_side() else {
-        return Ok(false);
-    };
-    peer_side.watches.send_chat(run_id, text).await
 }

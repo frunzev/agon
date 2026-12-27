@@ -5,6 +5,7 @@ use orchestration_requirements::scenario_running::{
 };
 
 use crate::bound_features::{RUNNER_TAG, SERVER_TAG};
+use crate::container_network_steps::CONTAINER_NETWORK_STEPS;
 use crate::fleet_text::describe;
 use crate::key_keeping_steps::KEY_KEEPING_STEPS;
 use crate::protection_steps::PROTECTION_STEPS;
@@ -16,6 +17,7 @@ pub const SECURE_BY_DEFAULT_FEATURE: &str = "secure-by-default.feature";
 
 pub fn list_secure_steps() -> Vec<StepDefinition<SecureWorld>> {
     let step_tables = [
+        CONTAINER_NETWORK_STEPS,
         KEY_KEEPING_STEPS,
         PROTECTION_STEPS,
         RUN_TOKEN_STEPS,

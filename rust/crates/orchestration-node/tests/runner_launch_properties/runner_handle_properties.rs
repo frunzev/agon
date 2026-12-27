@@ -6,10 +6,10 @@ use serde_json::{Value, json};
 use crate::runner_launch_properties::engine_desk::{CLAIM_PATH, RUNNER_LIMIT};
 use crate::runner_launch_properties::launch_desk::{
     LAUNCH_CASES, LaunchDesk, SILENCE_LIMIT, ask_live_host,
-    ask_live_host_patiently, local_settings, open_launch_desk,
+    ask_live_host_patiently, local_settings, open_launch_desk, pair_an_asker,
     unknown_run_refusal, wait_for_first_heartbeat, wait_for_own_address,
 };
-use crate::support::test_device::fail;
+use crate::support::test_device::{DEFAULT_DEVICE_ROLE, fail};
 use crate::support::test_server::TestServer;
 use crate::support::waiting::wait_for;
 
@@ -18,7 +18,8 @@ const MOST_SLOTS: u32 = 8;
 const MOST_PARALLEL_COMMANDS: usize = 6;
 
 fn open_runner_desk() -> Result<LaunchDesk, TestCaseError> {
-    open_launch_desk(&local_settings(&[], 1), "runner").map_err(fail)
+    open_launch_desk(&local_settings(&[], 1), DEFAULT_DEVICE_ROLE)
+        .map_err(fail)
 }
 
 fn read_first_heartbeat_of(
@@ -26,7 +27,8 @@ fn read_first_heartbeat_of(
     slot_capacity: u32,
 ) -> Result<Value, TestCaseError> {
     let settings = local_settings(labels, slot_capacity);
-    let desk = open_launch_desk(&settings, "runner").map_err(fail)?;
+    let desk =
+        open_launch_desk(&settings, DEFAULT_DEVICE_ROLE).map_err(fail)?;
     wait_for_first_heartbeat(&desk.server).map_err(fail)
 }
 
@@ -73,9 +75,11 @@ proptest! {
         number in any::<u128>(),
     ) {
         let desk = open_runner_desk()?;
+        let asker_secret = pair_an_asker(&desk).map_err(fail)?;
         let address = wait_for_own_address(&desk.device).map_err(fail)?;
 
-        let reply = ask_live_host_patiently(&address, number).map_err(fail)?;
+        let reply = ask_live_host_patiently(&asker_secret, &address, number)
+            .map_err(fail)?;
 
         prop_assert_eq!(reply, unknown_run_refusal(number));
     }
@@ -98,13 +102,20 @@ proptest! {
     fn test_runner_launcher_stop_property_dropping_ends_the_live_host(
         number in any::<u128>(),
     ) {
-        let LaunchDesk { server, device } = open_runner_desk()?;
+        let desk = open_runner_desk()?;
+        let asker_secret = pair_an_asker(&desk).map_err(fail)?;
+        let LaunchDesk { server, device } = desk;
         let address = wait_for_own_address(&device).map_err(fail)?;
-        let served = ask_live_host_patiently(&address, number);
+        let served = ask_live_host_patiently(&asker_secret, &address, number);
         prop_assert_eq!(served.map_err(fail)?, unknown_run_refusal(number));
 
         drop(device);
-        let after_stop = ask_live_host(&address, number, SILENCE_LIMIT);
+        let after_stop = ask_live_host(
+            &asker_secret,
+            &address,
+            number,
+            SILENCE_LIMIT,
+        );
 
         prop_assert!(after_stop.is_err(), "{:?}", after_stop);
         drop(server);

@@ -16,6 +16,7 @@ use crate::machine_roles_world::{MachineRolesWorld, convert_role_word};
 use crate::machine_setup_steps::SETUP_STEPS;
 use crate::role_change_steps::ROLE_CHANGE_STEPS;
 use crate::runners_steps::captured;
+use crate::setup_answer_steps::SETUP_ANSWER_STEPS;
 
 pub const MACHINE_ROLES_FEATURE: &str = "machine-roles.feature";
 const ACCOUNT_FILE_NAME: &str = "account.json";
@@ -198,6 +199,7 @@ pub fn list_machine_role_steps() -> Vec<StepDefinition<MachineRolesWorld>> {
     let step_tables = [
         ROLE_STEPS,
         SETUP_STEPS,
+        SETUP_ANSWER_STEPS,
         ROLE_CHANGE_STEPS,
         REGISTRATION_STEPS,
     ];

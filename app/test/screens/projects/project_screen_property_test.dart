@@ -2,9 +2,13 @@ import 'dart:math';
 
 import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/data/models/task.dart';
+import 'package:agent_orchestration/icons/app_icon.dart';
+import 'package:agent_orchestration/icons/app_icon_kind.dart';
+import 'package:agent_orchestration/icons/app_icon_painter.dart';
 import 'package:agent_orchestration/presentation/device_names.dart';
 import 'package:agent_orchestration/presentation/identifier_text.dart';
 import 'package:agent_orchestration/screens/projects.dart';
+import 'package:agent_orchestration/theme/theme_context.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_data.dart';
 import 'package:agent_orchestration/widgets/lists/responsive_list.dart';
@@ -18,6 +22,16 @@ import 'project_screen_inputs.dart';
 List<ListRowData> _readRepositoryRows(WidgetTester tester) {
   final Finder lists = find.byType(ResponsiveList);
   return tester.widget<ResponsiveList>(lists.first).rows;
+}
+
+Finder _findRulesArrow() {
+  return find.descendant(
+    of: find.byType(ResponsiveList).last,
+    matching: find.byWidgetPredicate(
+      (Widget widget) =>
+          widget is AppIcon && widget.kind == AppIconKind.chevronRight,
+    ),
+  );
 }
 
 ProjectWork _collectWork(ShownProjectPage page) {
@@ -101,6 +115,30 @@ void main() {
         find.text('No repos yet'),
         page.project.repositories.isEmpty ? findsOneWidget : findsNothing,
       );
+    }
+  });
+
+  testWidgets('test_build_rules_row_property_arrow_is_a_plain_icon', (
+    WidgetTester tester,
+  ) async {
+    final Random random = seededRandom(1051012);
+
+    for (int i = 0; i < widgetPropertyIterations; i += 1) {
+      final ShownProjectPage page = await pumpRandomProjectPage(
+        tester,
+        random,
+      );
+      if (page.project.repositories.isEmpty) {
+        continue;
+      }
+      final Finder arrow = _findRulesArrow();
+      final CustomPaint painted = tester.widget(
+        find.descendant(of: arrow, matching: find.byType(CustomPaint)),
+      );
+      final AppIconPainter painter = painted.painter! as AppIconPainter;
+
+      expect(tester.widget<AppIcon>(arrow).size, AppIconSize.regular);
+      expect(painter.color, tester.element(arrow).colors.ink);
     }
   });
 

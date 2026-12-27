@@ -3,8 +3,10 @@ import 'package:flutter/widgets.dart';
 import 'package:agent_orchestration/data/models/agent_catalog.dart';
 import 'package:agent_orchestration/data/models/agent_choice.dart';
 import 'package:agent_orchestration/data/models/agent_kind.dart';
+import 'package:agent_orchestration/data/models/agent_subscription.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/rules/agent_standing.dart';
+import 'package:agent_orchestration/data/rules/known_subscriptions.dart';
 import 'package:agent_orchestration/data/rules/offered_choice.dart';
 import 'package:agent_orchestration/presentation/count_text.dart';
 import 'package:agent_orchestration/screens/chat/message_box_room.dart';
@@ -30,15 +32,15 @@ Monogram buildAgentMonogram(AgentKind agent) {
 }
 
 String? describeAgentStanding({
-  required AgentKind agent,
+  required AgentSubscription subscription,
   required List<Runner> runners,
 }) {
   final AgentStanding standing = findAgentStanding(
-    agent: agent,
+    subscription: subscription,
     runners: runners,
   );
   final String runnerCount = describeCount(
-    runners.where((Runner runner) => runner.canRun(agent)).length,
+    runners.where((Runner runner) => runner.canRun(subscription)).length,
     singular: 'runner',
     plural: 'runners',
   );
@@ -50,32 +52,46 @@ String? describeAgentStanding({
   };
 }
 
-List<SelectEntry<AgentKind>> listAgentEntries({
+List<SelectEntry<AgentSubscription>> listAgentEntries({
   required AgentCatalog catalog,
   required List<Runner> runners,
 }) {
-  return <SelectEntry<AgentKind>>[
+  return <SelectEntry<AgentSubscription>>[
     for (final AgentOffer offer in catalog.offers)
-      SelectOption<AgentKind>(
-        value: offer.agent,
-        label: offer.name,
-        detail: describeAgentStanding(agent: offer.agent, runners: runners),
-        leading: buildAgentMonogram(offer.agent),
-        isEnabled:
-            findAgentStanding(agent: offer.agent, runners: runners) !=
-            AgentStanding.notAdded,
-      ),
+      for (final AgentSubscription subscription in listKnownSubscriptions(
+        offer.agent,
+        runners,
+      ))
+        SelectOption<AgentSubscription>(
+          value: subscription,
+          label: subscription.label,
+          detail: describeAgentStanding(
+            subscription: subscription,
+            runners: runners,
+          ),
+          leading: buildAgentMonogram(offer.agent),
+          isEnabled:
+              findAgentStanding(
+                subscription: subscription,
+                runners: runners,
+              ) !=
+              AgentStanding.notAdded,
+        ),
   ];
 }
 
 AgentChoice switchAgent({
   required AgentChoice choice,
-  required AgentKind agent,
+  required AgentSubscription subscription,
   required AgentCatalog catalog,
 }) {
   return fitChoiceToOffer(
-    AgentChoice(agent: agent, effort: choice.effort),
-    catalog.findOffer(agent)!,
+    AgentChoice(
+      agent: subscription.agent,
+      subscriptionNumber: subscription.number,
+      effort: choice.effort,
+    ),
+    catalog.findOffer(subscription.agent)!,
   );
 }
 
@@ -109,14 +125,20 @@ Widget buildAgentSelect({
   required MessageBoxRoom room,
   required ValueChanged<AgentChoice> onChosen,
 }) {
-  return SelectField<AgentKind>.quiet(
+  return SelectField<AgentSubscription>.quiet(
     menuLabel: agentMenuLabel,
     leading: buildAgentMonogram(choice.agent),
+    placeholder: choice.subscription.label,
     parts: room.nameParts,
-    value: choice.agent,
+    value: choice.subscription,
     entries: listAgentEntries(catalog: catalog, runners: runners),
-    onChanged: (AgentKind agent) =>
-        onChosen(switchAgent(choice: choice, agent: agent, catalog: catalog)),
+    onChanged: (AgentSubscription subscription) => onChosen(
+      switchAgent(
+        choice: choice,
+        subscription: subscription,
+        catalog: catalog,
+      ),
+    ),
   );
 }
 

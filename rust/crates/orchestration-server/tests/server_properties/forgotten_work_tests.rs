@@ -10,8 +10,13 @@ use proptest::prelude::*;
 use uuid::Uuid;
 
 use crate::claim_fixtures::pair_runners;
-use crate::deletion_fixtures::{assert_deleted, project_path};
+use crate::deletion_fixtures::{
+    assert_deleted, project_path, save_project_in, save_waiting_task,
+    task_path,
+};
 use crate::fixtures::{Account, create_account, heartbeat_with};
+use crate::saved_state::read_state;
+use crate::server_group_fixtures::start_group;
 use crate::test_client::{TestServer, block_on};
 
 const FORGOTTEN_WORK_CASES: u32 = 6;
@@ -85,7 +90,64 @@ proptest! {
     #![proptest_config(ProptestConfig::with_cases(FORGOTTEN_WORK_CASES))]
 
     #[test]
-    fn test_receive_heartbeat_property_names_repositories_no_project_uses(
+    fn test_receive_heartbeat_property_names_only_tasks_deleted_here(
+        deletions in prop::collection::vec(any::<bool>(), 0..4),
+        unknown_count in 0_usize..4,
+    ) {
+        let test = TestServer::start();
+        let (answer, deleted_tasks) = block_on(async {
+            let account = create_account(&test).await;
+            let runner = first_runner(&test, &account).await;
+            let project =
+                save_project_in(&test, &account, account.workspace_id).await;
+            let mut held_tasks = Vec::new();
+            for _ in 0..unknown_count {
+                held_tasks.push(TaskId(Uuid::new_v4()));
+            }
+            let mut deleted_tasks = Vec::new();
+            for is_deleted in deletions {
+                let task = save_waiting_task(&test, &account, project.id).await;
+                held_tasks.push(task.id);
+                if is_deleted {
+                    let path = task_path(task.id);
+                    assert_deleted(&test.delete(&account.owner, &path).await);
+                    deleted_tasks.push(task.id);
+                }
+            }
+            let heartbeat = holding(held_tasks, &[]);
+            let answer = answer_heartbeat(&test, &runner, &heartbeat).await;
+            (answer, deleted_tasks)
+        });
+
+        prop_assert_eq!(answer.forgotten_tasks, deleted_tasks);
+    }
+
+    #[test]
+    fn test_receive_heartbeat_property_names_the_term_of_the_server(
+        unknown_count in 0_usize..4,
+    ) {
+        let fixture = block_on(start_group());
+        let answer = block_on(async {
+            let runner = first_runner(&fixture.active, &fixture.account).await;
+            let mut held_tasks = Vec::new();
+            for _ in 0..unknown_count {
+                held_tasks.push(TaskId(Uuid::new_v4()));
+            }
+            let heartbeat = holding(held_tasks, &[NEVER_USED_ADDRESS]);
+            answer_heartbeat(&fixture.active, &runner, &heartbeat).await
+        });
+
+        let group = read_state(&fixture.active).server_group;
+        prop_assert!(group.term.is_some());
+        let expected = ForgottenWork {
+            term_number: group.term_number(),
+            ..ForgottenWork::default()
+        };
+        prop_assert_eq!(answer, expected);
+    }
+
+    #[test]
+    fn test_receive_heartbeat_property_names_only_copies_of_deleted_projects(
         is_project_deleted in any::<bool>(),
         is_address_shared in any::<bool>(),
     ) {
@@ -120,10 +182,6 @@ proptest! {
         if is_project_deleted {
             expected_unused.push(DOOMED_ADDRESS.to_owned());
         }
-        if !is_address_shared {
-            expected_unused.push(SHARED_ADDRESS.to_owned());
-        }
-        expected_unused.push(NEVER_USED_ADDRESS.to_owned());
         prop_assert_eq!(answer.unused_repositories, expected_unused);
         prop_assert!(answer.forgotten_tasks.is_empty());
     }

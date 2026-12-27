@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:agent_orchestration/widgets/forms/field_problem.dart';
 import 'package:agent_orchestration/widgets/forms/form_field_block.dart';
 
 class LabelledTextField extends StatelessWidget {
@@ -24,18 +25,23 @@ class LabelledTextField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final String? shownProblem = problem;
+
     return FormFieldBlock(
       label: label,
-      hint: hint,
+      hint: shownProblem == null ? hint : null,
       children: <Widget>[
         TextField(
           controller: controller,
           style: style,
           textAlign: textAlign,
           autocorrect: false,
-          decoration: InputDecoration(errorText: problem),
+          decoration: InputDecoration(
+            error: shownProblem == null ? null : const SizedBox.shrink(),
+          ),
           onChanged: onChanged,
         ),
+        if (shownProblem != null) FieldProblem(shownProblem),
       ],
     );
   }

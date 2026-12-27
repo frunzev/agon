@@ -4,6 +4,14 @@ import 'package:agent_orchestration/screens/task_run/message_steps.dart';
 import 'package:agent_orchestration/screens/task_run/step_conversation_entries.dart';
 
 const String _agentSpeechPrefix = 'Said: ';
+const String _startNoticePrefix = 'Agent started, session ';
+const String _finishNotice = 'Finished';
+
+bool _isEngineNotice(LogLine line) {
+  final bool saysStartOrFinish =
+      line.text.startsWith(_startNoticePrefix) || line.text == _finishNotice;
+  return line.toolActivity == null && saysStartOrFinish;
+}
 
 Map<int, int> _pairOutputsWithCalls(List<LogLine> lines) {
   final Map<int, int> outputPositionByCall = <int, int>{};
@@ -170,7 +178,7 @@ List<StepConversationEntry> buildStepConversation({
 }) {
   final List<LogLine> stepLines = <LogLine>[
     for (final LogLine line in run.log)
-      if (line.stepName == step.name) line,
+      if (line.stepName == step.name && !_isEngineNotice(line)) line,
   ];
   final List<List<StepConversationEntry>> sources =
       <List<StepConversationEntry>>[

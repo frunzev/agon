@@ -9,9 +9,10 @@ use proptest::prelude::*;
 const ROLE_WORD_PATTERN: &str = "[A-Za-z]{1,10}";
 const PATH_PATTERN: &str = "[a-z]{1,8}/[a-z]{1,8}\\.json";
 const NAME_PATTERN: &str = "[a-z]{3,8}-[a-z]{2,4}";
-const CODE_PATTERN: &str = "[A-Z0-9]{3}-[A-Z0-9]{3}";
+const CODE_PATTERN: &str = "[A-Z0-9]{1,12}-[A-Z0-9]{1,12}";
 const ADDRESS_PATTERN: &str = "http://[a-z]{3,8}:[0-9]{4}";
-const ALLOWED_ROLE_WORDS: [&str; 3] = ["Client", "Runner", "Both"];
+const ALLOWED_ROLE_WORDS: [&str; 3] =
+    ["Client", "Runner", "Client and runner"];
 const REQUIRED_FLAGS: [&str; 4] =
     ["--configuration", "--role", "--name", "--code"];
 const OPTION_POSITIONS: [usize; 5] = [0, 1, 2, 3, 4];

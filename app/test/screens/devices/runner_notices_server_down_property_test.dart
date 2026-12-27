@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/models/workspace.dart';
+import 'package:agent_orchestration/presentation/device_names.dart';
 import 'package:agent_orchestration/presentation/runner_text.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -20,17 +21,14 @@ Future<AppDependencies?> _pumpPageShowingServerDownBanner(
     tester,
     random,
   );
-  final bool showsBanner =
-      isAppServerDown(dependencies) &&
-      dependencies.runnerRepository.listRunners().isNotEmpty;
-  if (!showsBanner) {
+  if (!isAppServerDown(dependencies)) {
     return null;
   }
   return dependencies;
 }
 
 void main() {
-  testWidgets('test_build_server_down_banner_property_names_relay_runners', (
+  testWidgets('test_build_server_down_banner_property_says_who_waits', (
     WidgetTester tester,
   ) async {
     final Random random = seededRandom(73509);
@@ -43,13 +41,15 @@ void main() {
       }
 
       final List<Runner> runners = dependencies.runnerRepository.listRunners();
-      final List<String> waitingNames = <String>[
-        for (final Runner runner in runners)
-          if (runner.online && runner.link == RunnerLink.relay)
-            dependencies.deviceRepository.findDevice(runner.deviceId).name,
-      ];
-      final String notice = describeServerDownNotice(waitingNames);
-      expect(findBannerText(_serverDownTitle, notice), findsOneWidget);
+      final String outage = describeServerOutage(
+        runners: runners,
+        server: dependencies.workspaceRepository.findAppServerStatus(),
+        deviceNames: DeviceNames(dependencies.deviceRepository.listDevices()),
+      );
+      expect(
+        findBannerText(_serverDownTitle, outage),
+        runners.isEmpty ? findsNothing : findsOneWidget,
+      );
     }
   });
 

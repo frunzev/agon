@@ -57,6 +57,86 @@ Feature: Backups
       When the backup on "desktop" catches up
       Then "desktop" soon shows "Backup · Up to date"
 
+  Rule: A backup never replaces newer data without asking
+
+    @server
+    Scenario: A backup that has not reached the app server does not take over
+      Given "desktop" keeps a backup of the app server on "laptop"
+      And "desktop" has not reached "laptop" since it started
+      When "laptop" does not answer
+      Then "desktop" stays a backup
+
+    @ui
+    Scenario: The user decides whether an old backup takes over
+      Given "desktop" has not reached the app server since it started
+      When the user opens the app on "desktop"
+      Then the app says how old the copy on "desktop" is
+      And it asks before "desktop" becomes the app server
+
+    @ui
+    Scenario: Without a copy the user can only try again
+      Given "desktop" keeps no copy of the app server, which is off
+      When the user opens the app on "desktop"
+      Then the app says that the app server does not answer
+      And trying again is all it offers
+
+    @ui
+    Scenario: The app opens when the app server answers again
+      Given "desktop" keeps no copy of the app server, which is off
+      When the user opens the app on "desktop"
+      And the user presses "Try again" once the app server is back
+      Then the app opens on "desktop"
+
+    @ui
+    Scenario: The app opens by itself when the app server answers again
+      Given "desktop" keeps no copy of the app server, which is off
+      When the user opens the app on "desktop"
+      And the app server answers again while the user waits
+      Then the app opens on "desktop"
+
+    @ui
+    Scenario: The user keeps waiting for the app server
+      Given "desktop" has not reached the app server since it started
+      When the user opens the app on "desktop"
+      And the user chooses "Use this copy" and then "Keep waiting"
+      Then "desktop" does not become the app server
+      And the app still offers "Try again" and "Use this copy"
+
+    @server
+    Scenario: An old copy is used only after the user says so
+      Given "desktop" asks whether to use its old copy
+      When the user chooses to use the copy on "desktop"
+      Then "desktop" becomes the active app server
+
+    @server
+    Scenario: The question ends when the app server answers again
+      Given "desktop" asks whether to use its old copy
+      When "laptop" starts again
+      Then "desktop" no longer asks
+      And "desktop" stays a backup
+
+    @server
+    Scenario: A revoked app server does not take its place back
+      Given the user revoked "laptop" and "desktop" is the app server
+      When "laptop" starts again and claims to be the app server
+      Then "desktop" stays the app server
+      And no machine takes data from "laptop"
+
+    @server
+    Scenario: Files sent in chats are still there after a takeover
+      Given the user sent the file "notes.txt" in the chat of "Fix login"
+      When the backup on "desktop" takes over
+      Then "notes.txt" still opens from the chat of "Fix login"
+
+    @server
+    Scenario: An app server with older data takes no work from a runner
+      Given the runner "office-pc" is paired
+      And "office-pc" holds work of "Fix login", unknown to its app server
+      And "office-pc" holds work of the saved task "Add search"
+      When the user deletes the task "Add search"
+      Then the work of "Add search" goes from the runner
+      And the work of "Fix login" stays on the runner
+
   Rule: A user chooses which machines keep backups
 
     @server

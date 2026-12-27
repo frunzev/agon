@@ -5,6 +5,7 @@ use crate::account_command_properties::account_steps::{
     ACCOUNT_FILE_NAME, AccountRequest, NODE_CASES, SERVER_FILE_NAME,
     has_data_file, read_status, start_device_with_account,
 };
+use crate::approver_pairing_properties::approver_desk::ApproverDesk;
 use crate::support::test_device::{TestDevice, fail};
 use crate::support::test_server::TestServer;
 
@@ -75,5 +76,24 @@ proptest! {
         prop_assert_eq!(&status["device_id"], &recreated["device"]["id"]);
         let expected_address = Value::from(other_server.address.clone());
         prop_assert_eq!(&status["server_address"], &expected_address);
+    }
+
+    #[test]
+    fn test_forget_this_device_property_a_node_without_links_forgets_too(
+        forgettings in 1..MOST_FORGETTINGS,
+    ) {
+        let desk = ApproverDesk::open_bare().map_err(fail)?;
+        let node = &desk.approver;
+
+        for _ in 0..forgettings {
+            let forgotten =
+                node.dispatch(&json!({ "command": "forget_this_device" }));
+            prop_assert_eq!(forgotten, Ok(Value::Null));
+        }
+
+        let status = node
+            .dispatch(&json!({ "command": "status" }))
+            .map_err(fail)?;
+        prop_assert_eq!(&status["account"], &Value::Null);
     }
 }

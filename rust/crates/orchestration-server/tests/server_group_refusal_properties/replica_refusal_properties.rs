@@ -87,7 +87,7 @@ proptest! {
     }
 
     #[test]
-    fn test_verify_replica_property_no_audit_signer_is_ever_dropped(
+    fn test_verify_replica_property_a_term_drops_no_audit_signer(
         newer_revisions in 1..=MOST_NEWER_REVISIONS,
         drops_first_signer in any::<bool>(),
     ) {

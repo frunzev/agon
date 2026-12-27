@@ -54,6 +54,33 @@ final class CreateProjectCommand implements NodeCommand<Project> {
   Project decodeReply(Object? okValue) => Project.fromJson(okValue);
 }
 
+final class UpdateProjectCommand implements NodeCommand<Project> {
+  const UpdateProjectCommand({
+    required this.projectId,
+    required this.projectName,
+    required this.approvalPolicy,
+  });
+
+  final ProjectId projectId;
+  final String projectName;
+  final ApprovalPolicy? approvalPolicy;
+
+  @override
+  String get name => 'update_project';
+
+  @override
+  JsonObject get arguments {
+    return <String, Object?>{
+      'project_id': projectId.value,
+      'name': projectName,
+      'approval_policy': approvalPolicy?.wireName,
+    };
+  }
+
+  @override
+  Project decodeReply(Object? okValue) => Project.fromJson(okValue);
+}
+
 final class CreateRepositoryCommand implements NodeCommand<Repository> {
   const CreateRepositoryCommand({
     required this.projectId,

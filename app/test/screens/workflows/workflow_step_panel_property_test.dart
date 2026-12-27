@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/data/models/agent_choice.dart';
+import 'package:agent_orchestration/data/models/agent_subscription.dart';
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
@@ -24,6 +25,7 @@ Future<DetailPage> _openSignedPage(WidgetTester tester, Random random) {
     random: random,
     workflow: randomSignableWorkflow(random),
     change: null,
+    projects: oneDetailProject,
     taskHold: null,
     taskRefusal: null,
   );
@@ -93,7 +95,7 @@ void main() {
           ? findsOneWidget
           : findsNothing;
 
-      expect(_findInPanel<SelectField<AgentKind>>(), expectedCount);
+      expect(_findInPanel<SelectField<AgentSubscription>>(), expectedCount);
       expect(_findInPanel<SelectField<String?>>(), expectedCount);
       expect(_findInPanel<SelectField<RunnerTarget>>(), expectedCount);
       expect(find.byType(ApprovalPolicySelect), expectedCount);

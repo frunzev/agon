@@ -87,6 +87,13 @@ pub fn finish_login(
     code: &str,
 ) -> Result<Value, TestCaseError> {
     start_login_to_prompt(nodes, place)?;
+    enter_login_code(nodes, code)
+}
+
+pub fn enter_login_code(
+    nodes: &LoginRunner,
+    code: &str,
+) -> Result<Value, TestCaseError> {
     type_keys(nodes, &format!("{code}{ENTER_KEY}")).map_err(fail)?;
     nodes.wait_for_login_end().map_err(fail)
 }

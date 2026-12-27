@@ -1,7 +1,18 @@
 import 'package:flutter/widgets.dart';
 
 import 'package:agent_orchestration/agon/agon_typing.dart';
+import 'package:agent_orchestration/theme/theme_context.dart';
 import 'package:agent_orchestration/widgets/blinking_cursor.dart';
+
+const String _sentenceEnd = '. ';
+
+int _findNewestSentence(String typedPart) {
+  final int lastSentenceEnd = typedPart.lastIndexOf(_sentenceEnd);
+  if (lastSentenceEnd < 0) {
+    return 0;
+  }
+  return lastSentenceEnd + _sentenceEnd.length;
+}
 
 class TypedText extends StatelessWidget {
   TypedText(this.text) : super(key: ValueKey<String>(text));
@@ -21,10 +32,16 @@ class TypedText extends StatelessWidget {
     if (length == text.length) {
       return Text(text);
     }
+    final String typedPart = text.substring(0, length);
+    final int newestSentenceStart = _findNewestSentence(typedPart);
     return Text.rich(
       TextSpan(
         children: <InlineSpan>[
-          TextSpan(text: text.substring(0, length)),
+          TextSpan(text: typedPart.substring(0, newestSentenceStart)),
+          TextSpan(
+            text: typedPart.substring(newestSentenceStart),
+            style: TextStyle(backgroundColor: context.colors.actionTint),
+          ),
           const WidgetSpan(child: BlinkingCursor()),
         ],
       ),

@@ -28,7 +28,7 @@ fn start_keeping_runtime(
         "data_directory": folder.data_directory.path(),
         "machine_identity": { "named": folder.data_directory.path() },
         "identity_store": "file",
-        "peer_relay": "disabled",
+        "link_network": "this_computer",
         "runner": "off",
         "app_server_port": folder.port,
         "server_takeover_seconds": takeover_seconds,
@@ -94,21 +94,7 @@ proptest! {
     #![proptest_config(ProptestConfig::with_cases(KEEPING_CASES))]
 
     #[test]
-    fn test_peer_relay_property_a_disabled_relay_names_no_relay(
-        _seed in any::<u8>(),
-    ) {
-        let folder = HostingFolder::create()?;
-        let runtime = folder.start_hosting()?;
-
-        let status = read_status_on(&runtime).map_err(fail)?;
-
-        let hosted = read_hosted_peer_address(&status)?;
-        prop_assert_eq!(hosted.relay_url, None);
-        prop_assert!(!hosted.direct_addresses.is_empty());
-    }
-
-    #[test]
-    fn test_peer_relay_property_restarts_keep_the_hosted_endpoint(
+    fn test_hosted_endpoint_open_property_restarts_keep_the_key(
         restart_count in 1..=MOST_RESTARTS,
     ) {
         let folder = HostingFolder::create()?;
@@ -121,12 +107,11 @@ proptest! {
                 hosted.endpoint_public_key,
                 first_hosted.endpoint_public_key
             );
-            prop_assert_eq!(hosted.relay_url, None);
         }
     }
 
     #[test]
-    fn test_peer_relay_property_restarts_keep_the_hosted_ports(
+    fn test_reopen_front_door_property_restarts_keep_the_hosted_ports(
         restart_count in 1..=MOST_RESTARTS,
     ) {
         let folder = HostingFolder::create()?;

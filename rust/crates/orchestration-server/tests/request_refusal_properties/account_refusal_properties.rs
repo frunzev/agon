@@ -1,4 +1,5 @@
 use axum::http::{Method, StatusCode};
+use chrono::DateTime;
 use orchestration_api::accounts::CreateAccountRequest;
 use orchestration_api::routes::ACCOUNTS;
 use orchestration_core::device::DeviceRole;
@@ -9,8 +10,8 @@ use proptest::prelude::*;
 use uuid::Uuid;
 
 use crate::fixtures::{
-    SEALED_KEY_BYTES, WORKSPACE_NAME, account_request_for, identity_from_seed,
-    registration_for,
+    WORKSPACE_NAME, account_request_for, grant_for, identity_from_seed,
+    registration_for, sealed_key_for,
 };
 use crate::saved_state::read_state;
 use crate::server_group_fixtures::{copy_to_backup, start_group, term_for};
@@ -75,10 +76,10 @@ proptest! {
             device.sealing_public_key.resize(key_length, 0);
         }
         let request = CreateAccountRequest {
+            grant: grant_for(&owner, &device, DateTime::UNIX_EPOCH),
             device,
-            workspace_id: WorkspaceId(Uuid::new_v4()),
             workspace_name: WORKSPACE_NAME.to_owned(),
-            sealed_workspace_key: SEALED_KEY_BYTES.to_vec(),
+            sealed_workspace_key: sealed_key_for(WorkspaceId(Uuid::new_v4())),
             setup_code: test.read_setup_code(),
         };
 

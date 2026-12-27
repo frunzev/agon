@@ -108,6 +108,10 @@ ModelFieldValues _readFieldsBesidesFailure(Run run) {
   return _readFieldsBesides(run, <int>{_failureFieldIndex});
 }
 
+ModelFieldValues _readFieldsBesidesLog(Run run) {
+  return _readFieldsBesides(run, <int>{_logFieldIndex});
+}
+
 RunFailure? _randomOptionalFailure(Random random) {
   if (random.nextBool()) {
     return null;
@@ -203,6 +207,18 @@ void main() {
         run.finishedAt,
       ],
       readOtherFields: _readFieldsBesidesProgress,
+    ),
+  );
+
+  testModelCopyProperties(
+    ModelCopy<Run, List<LogLine>>(
+      testNamePrefix: 'test_with_log_property',
+      seed: 691981,
+      randomModel: (Random random) => _buildRun(_randomRunFields(random)),
+      randomChange: (Random random) => randomRecordsOf(random, randomLogLine),
+      applyChange: (Run run, List<LogLine> log) => run.withLog(log),
+      readChangedField: (Run run) => run.log,
+      readOtherFields: _readFieldsBesidesLog,
     ),
   );
 

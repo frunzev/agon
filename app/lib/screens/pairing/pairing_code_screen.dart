@@ -1,11 +1,12 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import 'package:agent_orchestration/data/clock.dart';
 import 'package:agent_orchestration/data/models/pairing.dart';
 import 'package:agent_orchestration/data/repository/pairing_repository.dart';
-import 'package:agent_orchestration/data/repository/workspace_repository.dart';
+import 'package:agent_orchestration/data/rules/pairing_invitation.dart';
 import 'package:agent_orchestration/data/rules/setup_input_rules.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/presentation/device_text.dart';
@@ -31,23 +32,24 @@ import 'package:agent_orchestration/widgets/status_label.dart';
 const String _cancelLabel = 'Cancel';
 const String _showNewCodeLabel = 'Show a new code';
 
+const String _enterCodeStep =
+    'Enter this code or scan the QR code. On another network, paste the '
+    'pairing link.';
 const List<String> _newDeviceSteps = <String>[
   'Open the app and choose how the device will be used.',
-  'Enter this code, or scan the QR code with a phone.',
+  _enterCodeStep,
   'Come back here, check four words match, then approve.',
 ];
 
 class PairingCodeScreen extends StatefulWidget {
   const PairingCodeScreen({
     required this.pairingRepository,
-    required this.workspaceRepository,
     required this.clock,
     required this.navigation,
     super.key,
   });
 
   final PairingRepository pairingRepository;
-  final WorkspaceRepository workspaceRepository;
   final Clock clock;
   final AppNavigation navigation;
 
@@ -61,19 +63,12 @@ class _PairingCodeScreenState extends State<PairingCodeScreen> {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Listenable.merge(<Listenable>[
-        widget.pairingRepository,
-        widget.workspaceRepository,
-      ]),
+      listenable: widget.pairingRepository,
       builder: _buildPage,
     );
   }
 
   Widget _buildPage(BuildContext context, Widget? _) {
-    final String? rendezvousProblem = widget.pairingRepository
-        .findActiveSession()
-        ?.rendezvousProblem;
-
     return AppPage(
       children: <Widget>[
         PageHeader(
@@ -96,8 +91,6 @@ class _PairingCodeScreenState extends State<PairingCodeScreen> {
             ),
           ],
         ),
-        if (rendezvousProblem != null)
-          RendezvousProblemBanner(problem: rendezvousProblem),
         SplitLayout(
           start: _buildCodeCard(context),
           end: PageSection(
@@ -141,53 +134,9 @@ class _PairingCodeScreenState extends State<PairingCodeScreen> {
   Widget _buildCodeCard(BuildContext context) {
     final PairingSession? session = widget.pairingRepository
         .findActiveSession();
-    final String serverAddress = widget.workspaceRepository
-        .currentWorkspace()
-        .appServerAddress;
     final List<Widget> cardContent = session == null
-        ? <Widget>[
-            const Text('This code expired.'),
-            AppButton.primary(
-              label: _showNewCodeLabel,
-              onPressed: () => unawaited(_showNewCode()),
-            ),
-          ]
-        : <Widget>[
-            PairingQrCode(
-              invitation: PairingInvitation(
-                code: session.code,
-                serverAddress: serverAddress,
-              ),
-            ),
-            Semantics(
-              label: 'Pairing code ${session.code}',
-              excludeSemantics: true,
-              child: Text(
-                session.code,
-                style: AppTextStyles.monospace.copyWith(
-                  color: context.colors.ink,
-                  fontSize: AppFontSizes.title,
-                  fontWeight: AppFontWeights.bold,
-                  letterSpacing: codeLetterSpacingFor(
-                    textScaler: MediaQuery.textScalerOf(context),
-                    fontSize: AppFontSizes.title,
-                  ),
-                ),
-              ),
-            ),
-            StatusLabel(
-              text: describeTimeLeft(
-                expiresAt: session.expiresAt,
-                now: widget.clock.now(),
-              ),
-              tone: StatusTone.muted,
-              icon: AppIconKind.clock,
-            ),
-            MixedText(<TextSegment>[
-              const TextSegment('App server '),
-              TextSegment.monospace(describeServerHost(serverAddress)),
-            ], style: context.textStyles.smallMuted),
-          ];
+        ? _buildExpiredCode()
+        : _buildLiveCode(context, session);
 
     return Container(
       padding: const EdgeInsets.all(AppSpacing.space5),
@@ -198,6 +147,63 @@ class _PairingCodeScreenState extends State<PairingCodeScreen> {
       ),
       child: Column(children: spaceVertically(cardContent, AppSpacing.space3)),
     );
+  }
+
+  List<Widget> _buildExpiredCode() {
+    return <Widget>[
+      const Text('This code expired.'),
+      AppButton.primary(
+        label: _showNewCodeLabel,
+        onPressed: () => unawaited(_showNewCode()),
+      ),
+    ];
+  }
+
+  List<Widget> _buildLiveCode(BuildContext context, PairingSession session) {
+    final PairingInvitation invitation = PairingInvitation(
+      code: session.code,
+      serverAddress: session.serverAddress,
+    );
+
+    return <Widget>[
+      PairingQrCode(invitation: invitation),
+      Semantics(
+        label: 'Pairing code ${session.code}',
+        excludeSemantics: true,
+        child: Text(
+          session.code,
+          style: AppTextStyles.monospace.copyWith(
+            color: context.colors.ink,
+            fontSize: AppFontSizes.title,
+            fontWeight: AppFontWeights.bold,
+            letterSpacing: codeLetterSpacingFor(
+              textScaler: MediaQuery.textScalerOf(context),
+              fontSize: AppFontSizes.title,
+            ),
+          ),
+        ),
+      ),
+      StatusLabel(
+        text: describeTimeLeft(
+          expiresAt: session.expiresAt,
+          now: widget.clock.now(),
+        ),
+        tone: StatusTone.muted,
+        icon: AppIconKind.clock,
+      ),
+      MixedText(<TextSegment>[
+        const TextSegment('App server '),
+        TextSegment.monospace(describeServerHost(session.serverAddress)),
+      ], style: context.textStyles.smallMuted),
+      AppButton.secondary(
+        label: 'Copy pairing link',
+        onPressed: () => unawaited(
+          Clipboard.setData(
+            ClipboardData(text: encodePairingInvitation(invitation)),
+          ),
+        ),
+      ),
+    ];
   }
 
   Future<void> _showNewCode() {

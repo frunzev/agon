@@ -49,7 +49,7 @@ void main() {
       await pumpFrames(tester);
       expect(navigation.currentRoute, PairingCodeEntryRoute(role));
 
-      await fillJoinForm(tester, code: '4f7 k2q');
+      await fillJoinForm(tester, code: '4f7k2 q9xmd');
       await tapVisible(tester, find.text('Pair this Mac'));
       await pumpFrames(tester);
 
@@ -64,11 +64,16 @@ void main() {
     WidgetTester tester,
   ) async {
     final Random random = seededRandom(9952);
-    const List<String> codes = <String>['4F7-K2Q', '4F7-K2', '', '4f7k2q'];
+    const List<String> codes = <String>[
+      '4F7K2-Q9XMD',
+      '4F7K2-Q9XM',
+      '',
+      '4f7k2q9xmd',
+    ];
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final String code = pickOne(random, codes);
-      final bool isValid = code.replaceAll('-', '').length == 6;
+      final bool isValid = code.replaceAll('-', '').length == 10;
       final AppNavigation navigation = await pumpApp(
         tester,
         size: desktopSize,
@@ -108,7 +113,7 @@ void main() {
         dependencies: buildGalleryDependencies(),
       );
 
-      await fillJoinForm(tester, code: '4F7-K2Q');
+      await fillJoinForm(tester, code: '4F7K2-Q9XMD');
       await tapVisible(tester, find.text('Pair this Mac'));
       await pumpFrames(tester);
       expect(find.text('Paired'), findsOneWidget);

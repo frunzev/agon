@@ -25,7 +25,13 @@ const PairingRequestCommand _anyPairingRequestCommand = PairingRequestCommand(
 );
 
 const WireFields _pairingRequestScreenFields = WireFields(
-  requiredFields: <String>['code', 'display_code', 'started_at', 'expires_at'],
+  requiredFields: <String>[
+    'code',
+    'display_code',
+    'server_address',
+    'started_at',
+    'expires_at',
+  ],
   optionalFields: <String>['joining'],
   defaultedListFields: <String>[],
 );
@@ -153,22 +159,6 @@ void main() {
       }
     },
   );
-
-  test('test_pairing_request_command_decode_reply_property_'
-      'reads_a_started_pairing_as_its_screen', () {
-    final Random random = seededRandom(_firstSeed + 4);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final JsonObject startedJson = randomStartedPairingJson(random);
-      final StartedPairing started = const StartPairingCommand().decodeReply(
-        startedJson,
-      );
-      final PairingRequestScreen screen = _randomPairingRequestCommand(random)
-          .decodeReply(startedJson);
-
-      expect(screen.toJson(), equals(started.screen.toJson()));
-    }
-  });
 
   for (int i = 0; i < _nothingReplyCommands.length; i += 1) {
     testNothingReplyProperties(

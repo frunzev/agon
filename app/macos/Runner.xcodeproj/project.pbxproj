@@ -26,8 +26,21 @@
 		33CC10F12044A3C60003C045 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33CC10F02044A3C60003C045 /* AppDelegate.swift */; };
 		33CC10F32044A3C60003C045 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 33CC10F22044A3C60003C045 /* Assets.xcassets */; };
 		33CC10F62044A3C60003C045 /* MainMenu.xib in Resources */ = {isa = PBXBuildFile; fileRef = 33CC10F42044A3C60003C045 /* MainMenu.xib */; };
+		5E1A00020000000000000001 /* DesktopProblem.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E1A00020000000000000002 /* DesktopProblem.swift */; };
+		5E1A00020000000000000003 /* ScreenPicture.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E1A00020000000000000004 /* ScreenPicture.swift */; };
+		5E1A00020000000000000005 /* ScreenElements.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E1A00020000000000000006 /* ScreenElements.swift */; };
+		5E1A00020000000000000007 /* KeyCodes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E1A00020000000000000008 /* KeyCodes.swift */; };
+		5E1A00020000000000000009 /* ComputerInput.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E1A0002000000000000000A /* ComputerInput.swift */; };
+		5E1A0002000000000000000B /* InstalledApplications.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E1A0002000000000000000C /* InstalledApplications.swift */; };
+		5E1A0002000000000000000D /* ComputerChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E1A0002000000000000000E /* ComputerChannel.swift */; };
+		5E1A0002000000000000000F /* FloatingPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E1A00020000000000000010 /* FloatingPanel.swift */; };
+		5E1A00020000000000000011 /* RoundButtonPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E1A00020000000000000012 /* RoundButtonPanel.swift */; };
+		5E1A00020000000000000013 /* AgonCursorPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E1A00020000000000000014 /* AgonCursorPanel.swift */; };
+		5E1A00020000000000000015 /* DesktopSurfaceChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E1A00020000000000000016 /* DesktopSurfaceChannel.swift */; };
+		5E1A00020000000000000017 /* SpokenWords.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E1A00020000000000000018 /* SpokenWords.swift */; };
+		5E1A00020000000000000019 /* VoiceChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E1A0002000000000000001A /* VoiceChannel.swift */; };
+		5E1A0002000000000000001B /* FrontApplication.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E1A0002000000000000001C /* FrontApplication.swift */; };
 		33CC11132044BFA00003C045 /* WindowChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33CC11122044BFA00003C045 /* WindowChannel.swift */; };
-		7A1F0C2E2F0B4D1100A1B2C3 /* FolderChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1F0C2F2F0B4D1100A1B2C3 /* FolderChannel.swift */; };
 		5E1A00010000000000000001 = {isa = PBXBuildFile; fileRef = 5E1A00010000000000000002; };
 		5E1A00010000000000000003 = {isa = PBXBuildFile; fileRef = 5E1A00010000000000000004; };
 		5E1A00010000000000000005 = {isa = PBXBuildFile; fileRef = 5E1A00010000000000000006; };
@@ -75,8 +88,21 @@
 		33CC10F22044A3C60003C045 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; name = Assets.xcassets; path = Runner/Assets.xcassets; sourceTree = "<group>"; };
 		33CC10F52044A3C60003C045 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = Base; path = Base.lproj/MainMenu.xib; sourceTree = "<group>"; };
 		33CC10F72044A3C60003C045 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; name = Info.plist; path = Runner/Info.plist; sourceTree = "<group>"; };
+		5E1A00020000000000000002 /* DesktopProblem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesktopProblem.swift; sourceTree = "<group>"; };
+		5E1A00020000000000000004 /* ScreenPicture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenPicture.swift; sourceTree = "<group>"; };
+		5E1A00020000000000000006 /* ScreenElements.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenElements.swift; sourceTree = "<group>"; };
+		5E1A00020000000000000008 /* KeyCodes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyCodes.swift; sourceTree = "<group>"; };
+		5E1A0002000000000000000A /* ComputerInput.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ComputerInput.swift; sourceTree = "<group>"; };
+		5E1A0002000000000000000C /* InstalledApplications.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InstalledApplications.swift; sourceTree = "<group>"; };
+		5E1A0002000000000000000E /* ComputerChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ComputerChannel.swift; sourceTree = "<group>"; };
+		5E1A00020000000000000010 /* FloatingPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FloatingPanel.swift; sourceTree = "<group>"; };
+		5E1A00020000000000000012 /* RoundButtonPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoundButtonPanel.swift; sourceTree = "<group>"; };
+		5E1A00020000000000000014 /* AgonCursorPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgonCursorPanel.swift; sourceTree = "<group>"; };
+		5E1A00020000000000000016 /* DesktopSurfaceChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesktopSurfaceChannel.swift; sourceTree = "<group>"; };
+		5E1A00020000000000000018 /* SpokenWords.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpokenWords.swift; sourceTree = "<group>"; };
+		5E1A0002000000000000001A /* VoiceChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceChannel.swift; sourceTree = "<group>"; };
+		5E1A0002000000000000001C /* FrontApplication.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FrontApplication.swift; sourceTree = "<group>"; };
 		33CC11122044BFA00003C045 /* WindowChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindowChannel.swift; sourceTree = "<group>"; };
-		7A1F0C2F2F0B4D1100A1B2C3 /* FolderChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FolderChannel.swift; sourceTree = "<group>"; };
 		5E1A00010000000000000002 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarItem.swift; sourceTree = "<group>"; };
 		5E1A00010000000000000004 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoginItem.swift; sourceTree = "<group>"; };
 		5E1A00010000000000000006 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunnerPresenceChannel.swift; sourceTree = "<group>"; };
@@ -173,12 +199,33 @@
 			path = Flutter;
 			sourceTree = "<group>";
 		};
+		5E1A000200000000000000FF /* Desktop */ = {
+			isa = PBXGroup;
+			children = (
+				5E1A00020000000000000002 /* DesktopProblem.swift */,
+				5E1A00020000000000000004 /* ScreenPicture.swift */,
+				5E1A00020000000000000006 /* ScreenElements.swift */,
+				5E1A00020000000000000008 /* KeyCodes.swift */,
+				5E1A0002000000000000000A /* ComputerInput.swift */,
+				5E1A0002000000000000000C /* InstalledApplications.swift */,
+				5E1A0002000000000000000E /* ComputerChannel.swift */,
+				5E1A00020000000000000010 /* FloatingPanel.swift */,
+				5E1A00020000000000000012 /* RoundButtonPanel.swift */,
+				5E1A00020000000000000014 /* AgonCursorPanel.swift */,
+				5E1A00020000000000000016 /* DesktopSurfaceChannel.swift */,
+				5E1A00020000000000000018 /* SpokenWords.swift */,
+				5E1A0002000000000000001A /* VoiceChannel.swift */,
+				5E1A0002000000000000001C /* FrontApplication.swift */,
+			);
+			path = Desktop;
+			sourceTree = "<group>";
+		};
 		33FAB671232836740065AC1E /* Runner */ = {
 			isa = PBXGroup;
 			children = (
 				33CC10F02044A3C60003C045 /* AppDelegate.swift */,
+				5E1A000200000000000000FF /* Desktop */,
 				33CC11122044BFA00003C045 /* WindowChannel.swift */,
-				7A1F0C2F2F0B4D1100A1B2C3 /* FolderChannel.swift */,
 				7A1F0C312F0B4D1100A1B2C3 /* SystemNotificationChannel.swift */,
 				5E1A00010000000000000002,
 				5E1A00010000000000000004,
@@ -390,7 +437,20 @@
 			buildActionMask = 2147483647;
 			files = (
 				33CC11132044BFA00003C045 /* WindowChannel.swift in Sources */,
-				7A1F0C2E2F0B4D1100A1B2C3 /* FolderChannel.swift in Sources */,
+				5E1A00020000000000000001 /* DesktopProblem.swift in Sources */,
+				5E1A00020000000000000003 /* ScreenPicture.swift in Sources */,
+				5E1A00020000000000000005 /* ScreenElements.swift in Sources */,
+				5E1A00020000000000000007 /* KeyCodes.swift in Sources */,
+				5E1A00020000000000000009 /* ComputerInput.swift in Sources */,
+				5E1A0002000000000000000B /* InstalledApplications.swift in Sources */,
+				5E1A0002000000000000000D /* ComputerChannel.swift in Sources */,
+				5E1A0002000000000000000F /* FloatingPanel.swift in Sources */,
+				5E1A00020000000000000011 /* RoundButtonPanel.swift in Sources */,
+				5E1A00020000000000000013 /* AgonCursorPanel.swift in Sources */,
+				5E1A00020000000000000015 /* DesktopSurfaceChannel.swift in Sources */,
+				5E1A00020000000000000017 /* SpokenWords.swift in Sources */,
+				5E1A00020000000000000019 /* VoiceChannel.swift in Sources */,
+				5E1A0002000000000000001B /* FrontApplication.swift in Sources */,
 				7A1F0C302F0B4D1100A1B2C3 /* SystemNotificationChannel.swift in Sources */,
 				33CC10F12044A3C60003C045 /* AppDelegate.swift in Sources */,
 				5E1A00010000000000000001,

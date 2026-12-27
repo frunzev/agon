@@ -1,19 +1,22 @@
 use chrono::{DateTime, Utc};
 use orchestration_core::identifiers::DeviceId;
-use orchestration_core::peer_address::ENDPOINT_PUBLIC_KEY_LENGTH;
+use orchestration_core::peer_address::{
+    DOOR_PUBLIC_KEY_LENGTH, ENDPOINT_PUBLIC_KEY_LENGTH,
+};
 use orchestration_core::server_group::{ServerMembership, ServerTerm};
 
 use crate::canonical_message::{encode_canonical_message, encode_timestamp};
 use crate::error::SecurityError;
 use crate::identity::{DeviceIdentity, device_id_for, verify_signature};
 
-const MEMBERSHIP_DOMAIN: &str = "orchestration-server-membership-v1";
+const MEMBERSHIP_DOMAIN: &str = "orchestration-server-membership-v2";
 const TERM_DOMAIN: &str = "orchestration-server-term-v1";
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ServerKeys {
     pub signing_public_key: Vec<u8>,
     pub endpoint_public_key: [u8; ENDPOINT_PUBLIC_KEY_LENGTH],
+    pub door_public_key: [u8; DOOR_PUBLIC_KEY_LENGTH],
 }
 
 #[must_use]
@@ -27,6 +30,7 @@ pub fn sign_server_membership(
         server_id: device_id_for(&server_keys.signing_public_key),
         server_signing_public_key: server_keys.signing_public_key.clone(),
         endpoint_public_key: server_keys.endpoint_public_key,
+        door_public_key: server_keys.door_public_key,
         joined_at,
         signature: Vec::new(),
     };
@@ -89,6 +93,7 @@ fn encode_membership(membership: &ServerMembership) -> Vec<u8> {
             membership.server_id.0.as_bytes(),
             &membership.server_signing_public_key,
             &membership.endpoint_public_key,
+            &membership.door_public_key,
             &encode_timestamp(membership.joined_at),
         ],
     )

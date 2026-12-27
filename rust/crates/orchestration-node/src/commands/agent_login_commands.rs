@@ -1,10 +1,16 @@
+use orchestration_core::agent_kind_label::describe_agent_kind;
 use orchestration_core::agent_place::AgentPlace;
+use orchestration_core::agent_subscription::{
+    ExtraSubscription, ExtraSubscriptionNumber,
+};
 use orchestration_core::workflow::AgentKind;
 use serde::Deserialize;
 use serde_json::Value;
+use tokio::task::spawn_blocking;
 
 use super::agent_login_status::read_agent_login_status;
 use crate::agent_credentials::{AgentCredential, AgentCredentialKind};
+use crate::agent_login::{AgentEnvironment, LoginState, LoginTarget};
 use crate::command_reply::encode_reply;
 use crate::node::Node;
 use crate::node_error::NodeError;
@@ -13,11 +19,24 @@ use crate::node_error::NodeError;
 #[serde(tag = "command", rename_all = "snake_case", deny_unknown_fields)]
 pub(super) enum AgentLoginCommand {
     AgentLoginStatus {},
-    StartAgentLogin { agent: AgentKind, place: AgentPlace },
+    StartAgentLogin {
+        agent: AgentKind,
+        #[serde(default)]
+        subscription: Option<ExtraSubscriptionNumber>,
+        place: AgentPlace,
+    },
     ReadAgentLogin {},
-    TypeAgentLogin { keys: String },
+    TypeAgentLogin {
+        keys: String,
+    },
     StopAgentLogin {},
-    SaveAgentApiKey { api_key: String },
+    RemoveAgentSubscription {
+        agent: AgentKind,
+        subscription: ExtraSubscriptionNumber,
+    },
+    SaveAgentApiKey {
+        api_key: String,
+    },
     ForgetAgentCredential {},
 }
 
@@ -31,10 +50,16 @@ pub(super) async fn handle_agent_login_command(
     let desk = node.agent_login_desk();
     match command {
         AgentLoginCommand::AgentLoginStatus {} => {
-            encode_reply(&read_agent_login_status(node).await)
+            encode_reply(&read_agent_login_status(node).await?)
         }
-        AgentLoginCommand::StartAgentLogin { agent, place } => {
-            desk.open(agent, place, node.shared_agent_credentials())?;
+        AgentLoginCommand::StartAgentLogin {
+            agent,
+            subscription,
+            place,
+        } => {
+            let target =
+                prepare_login_target(node, agent, subscription, place)?;
+            desk.open(&target, node.shared_agent_credentials())?;
             Ok(Value::Null)
         }
         AgentLoginCommand::ReadAgentLogin {} => encode_reply(&desk.read()),
@@ -43,7 +68,21 @@ pub(super) async fn handle_agent_login_command(
             Ok(Value::Null)
         }
         AgentLoginCommand::StopAgentLogin {} => {
-            desk.close()?;
+            desk.close().await?;
+            Ok(Value::Null)
+        }
+        AgentLoginCommand::RemoveAgentSubscription {
+            agent,
+            subscription,
+        } => {
+            remove_subscription(
+                node,
+                ExtraSubscription {
+                    agent,
+                    number: subscription,
+                },
+            )
+            .await?;
             Ok(Value::Null)
         }
         AgentLoginCommand::SaveAgentApiKey { api_key } => {
@@ -57,4 +96,57 @@ pub(super) async fn handle_agent_login_command(
             Ok(Value::Null)
         }
     }
+}
+
+fn prepare_login_target(
+    node: &Node,
+    agent: AgentKind,
+    subscription: Option<ExtraSubscriptionNumber>,
+    place: AgentPlace,
+) -> Result<LoginTarget, NodeError> {
+    let environment = match subscription {
+        Some(number) => {
+            let subscription = ExtraSubscription { agent, number };
+            prepare_subscription(node, subscription, place)?
+        }
+        None => AgentEnvironment::new(),
+    };
+    Ok(LoginTarget {
+        agent,
+        subscription,
+        place,
+        environment,
+        folders: node.known_logins().subscription_folders().clone(),
+    })
+}
+
+fn prepare_subscription(
+    node: &Node,
+    subscription: ExtraSubscription,
+    place: AgentPlace,
+) -> Result<AgentEnvironment, NodeError> {
+    if place == AgentPlace::Container {
+        let agent_name = describe_agent_kind(subscription.agent);
+        return Err(NodeError::NoContainerLogin(agent_name));
+    }
+    let folders = node.known_logins().subscription_folders();
+    Ok(folders.build_environment(subscription))
+}
+
+async fn remove_subscription(
+    node: &Node,
+    subscription: ExtraSubscription,
+) -> Result<(), NodeError> {
+    let is_login_open = node
+        .agent_login_desk()
+        .read()
+        .is_some_and(|login| login.state == LoginState::Running);
+    if is_login_open {
+        return Err(NodeError::AgentLoginOpen);
+    }
+
+    let folders = node.known_logins().subscription_folders().clone();
+    spawn_blocking(move || folders.remove(subscription)).await??;
+    node.known_logins().check_again().await?;
+    Ok(())
 }

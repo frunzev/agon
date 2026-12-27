@@ -65,7 +65,7 @@ proptest! {
 }
 
 #[test]
-fn pairing_codes_are_shown_in_two_groups_of_three() {
+fn pairing_codes_are_shown_in_two_groups_of_five() {
     let test = TestServer::start();
     let session = block_on(async {
         let account = create_account(&test).await;
@@ -74,7 +74,7 @@ fn pairing_codes_are_shown_in_two_groups_of_three() {
     let groups: Vec<&str> = session.code.split('-').collect();
 
     assert_eq!(groups.len(), 2);
-    assert!(groups.iter().all(|group| group.len() == 3));
+    assert!(groups.iter().all(|group| group.len() == 5));
     assert_eq!(session.expires_at, test.now() + PAIRING_SESSION_LIFETIME);
 }
 
@@ -115,6 +115,7 @@ fn joining_device_waits_then_receives_its_account() {
     let JoinStatus::Approved {
         account,
         approver_nonce,
+        ..
     } = approved
     else {
         panic!("the join is approved, not {approved:?}");

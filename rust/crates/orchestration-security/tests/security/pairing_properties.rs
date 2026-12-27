@@ -1,3 +1,5 @@
+use std::collections::BTreeSet;
+
 use chrono::TimeDelta;
 use orchestration_security::error::SecurityError;
 use orchestration_security::pairing::{PairingCode, PairingSession};
@@ -6,10 +8,11 @@ use proptest::prelude::*;
 
 use crate::support::moment_strategy;
 
-const CANONICAL_CODE_PATTERN: &str = "[0-9A-HJKMNP-TV-Z]{6}";
-const WRONG_LENGTH_CODE_PATTERN: &str = "[0-9A-HJKMNP-TV-Z]{0,12}";
-const CODE_LENGTH: usize = 6;
-const CODE_GROUP_LENGTH: usize = 3;
+const CANONICAL_CODE_PATTERN: &str = "[0-9A-HJKMNP-TV-Z]{10}";
+const WRONG_LENGTH_CODE_PATTERN: &str = "[0-9A-HJKMNP-TV-Z]{0,20}";
+const CODE_LENGTH: usize = 10;
+const CODE_ALPHABET_LENGTH: usize = 32;
+const CODE_GROUP_LENGTH: usize = 5;
 const DECORATION_SLOTS: usize = CODE_LENGTH + 1;
 const SESSION_LIFETIME_SECONDS: i64 = 300;
 const LONGEST_TEST_WAIT_SECONDS: i64 = 1_000_000;
@@ -50,6 +53,19 @@ proptest! {
         let parsed = PairingCode::parse(&code.display())?;
 
         prop_assert_eq!(parsed, code);
+    }
+
+    #[test]
+    fn test_generate_property_a_code_can_hold_every_symbol(
+        code_count in 300_usize..400,
+    ) {
+        let mut seen_symbols = BTreeSet::new();
+        for _ in 0..code_count {
+            let code = String::from(PairingCode::generate()?);
+            seen_symbols.extend(code.chars());
+        }
+
+        prop_assert_eq!(seen_symbols.len(), CODE_ALPHABET_LENGTH);
     }
 
     #[test]
@@ -119,7 +135,7 @@ proptest! {
     }
 
     #[test]
-    fn test_display_property_shows_two_groups_of_three(
+    fn test_display_property_shows_two_equal_groups(
         symbols in CANONICAL_CODE_PATTERN,
     ) {
         let code = PairingCode::parse(&symbols)?;

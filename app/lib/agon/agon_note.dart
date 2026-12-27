@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:agent_orchestration/agon/agon_item.dart';
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
+import 'package:agent_orchestration/data/models/attached_file.dart';
+import 'package:agent_orchestration/data/rules/attached_files.dart';
 
 const String _noteOpening = '[Agon app]\n';
 const String _resultsField = 'results';
@@ -16,12 +18,14 @@ final class AgonResult {
     required this.item,
     required this.reply,
     required this.problem,
+    this.picture,
   });
 
   final String command;
   final AgonItem? item;
   final Object? reply;
   final String? problem;
+  final AttachedFile? picture;
 }
 
 sealed class AgonNote {
@@ -62,8 +66,9 @@ AgonNote? readAgonNote(String message) {
     return null;
   }
 
+  final String noteText = readAttachedFiles(message).text;
   final JsonObject fields = decodeObject(
-    jsonDecode(message.substring(_noteOpening.length)),
+    jsonDecode(noteText.substring(_noteOpening.length)),
   );
   if (fields.containsKey(_resultsField)) {
     return AgonResultsNote(

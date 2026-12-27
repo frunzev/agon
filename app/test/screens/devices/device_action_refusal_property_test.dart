@@ -204,7 +204,6 @@ AppDependencies _buildBaseWithoutPairing() {
       clock: gallery.clock,
       deviceRepository: gallery.deviceRepository as FakeDeviceRepository,
       joinOutcome: galleryPairingOutcome,
-      startedPairingRendezvousProblem: null,
     ),
   );
 }

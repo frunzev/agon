@@ -1,9 +1,11 @@
 import 'package:agent_orchestration/bridge/codecs/account_values.dart' as node;
-import 'package:agent_orchestration/startup/startup_pages.dart';
+import 'package:agent_orchestration/startup/set_up_again_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../startup/support/failing_startup_gate.dart';
 import 'support/hosting_device.dart';
+import 'support/hosting_device_gate.dart';
 import 'support/real_stack.dart';
 import 'support/stack_waiting.dart';
 
@@ -34,7 +36,8 @@ Future<node.StatusView> _setUpAgainAndReadStatus(
   HostingDevice device,
 ) async {
   expect(find.text(setUpDeviceAgainLabel), findsOneWidget);
-  await tester.tap(find.text(setUpDeviceAgainLabel));
+  await tapStartupChoice(tester, setUpDeviceAgainLabel);
+  await tapStartupChoice(tester, deleteDeviceDataLabel);
   await waitUntilShown(tester, find.text(firstRunChoice));
   final node.StatusView status = await askNode(tester, device.readStatus);
   return status;

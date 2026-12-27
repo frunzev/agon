@@ -17,10 +17,12 @@ const List<String> _sampleAddresses = <String>[
   '  ',
   'https//relay',
   'http://[::1]:9000',
-  'peer://3f2a9c1d7e5b4a60?relay=https%3A%2F%2Feuc1.example.org%2F',
+  'peer://3f2a9c1d7e5b4a60?direct=192.0.2.4:8731',
   'peer://ab',
   'peer://',
 ];
+
+const int _codeLength = 10;
 
 const List<String> _sampleHostNames = <String>[
   'Frunzes-MacBook-Air.local',
@@ -31,6 +33,10 @@ const List<String> _sampleHostNames = <String>[
   'café box',
   'a.b.c',
 ];
+
+String _cutToCodeLength(String text) {
+  return text.padRight(_codeLength, 'x').substring(0, _codeLength);
+}
 
 String randomAddress(Random random) {
   if (random.nextBool()) {
@@ -74,25 +80,25 @@ void main() {
     },
   );
 
-  test('test_describe_pairing_code_problem_property_six_characters', () {
+  test('test_describe_pairing_code_problem_property_ten_characters', () {
     final Random random = seededRandom(9702);
 
     for (int i = 0; i < propertyIterations; i += 1) {
       final String code = random.nextBool()
           ? randomText(random)
-          : '${randomText(random).padRight(6, 'x').substring(0, 6)} -';
+          : '${_cutToCodeLength(randomText(random))} -';
       final String symbols = code.replaceAll(RegExp(r'[\s-]'), '');
       final bool isCode = RegExp(
-        r'^[0-9a-tv-z]{6}$',
+        r'^[0-9a-tv-z]{10}$',
         caseSensitive: false,
       ).hasMatch(symbols);
 
       expect(describePairingCodeProblem(code) == null, isCode);
     }
-    expect(describePairingCodeProblem('4f7 k2q'), isNull);
+    expect(describePairingCodeProblem('4f7k2 q9xmd'), isNull);
     expect(
-      describePairingCodeProblem('4F7-K2'),
-      'A pairing code has six characters',
+      describePairingCodeProblem('4F7K2-Q9XM'),
+      'A pairing code has ten characters',
     );
   });
 
@@ -103,9 +109,9 @@ void main() {
 
       for (int i = 0; i < propertyIterations; i += 1) {
         final String code = pickOne(random, <String>[
-          '4F7-K2Q',
-          '4f7 k2q',
-          '4F7-K2',
+          '4F7K2-Q9XMD',
+          '4f7k2 q9xmd',
+          '4F7K2-Q9XM',
           randomText(random),
         ]);
         final String? serverAddress = pickOne(random, <String?>[
@@ -125,7 +131,7 @@ void main() {
         );
       }
       expect(
-        describeJoinInputProblem(serverAddress: null, code: '4f7 k2q'),
+        describeJoinInputProblem(serverAddress: null, code: '4f7k2 q9xmd'),
         isNull,
       );
     },
@@ -173,7 +179,7 @@ void main() {
     expect(describeServerHost('https://relay.acme.dev'), 'relay.acme.dev');
     expect(describeServerHost('http://localhost:8080'), 'localhost:8080');
     expect(
-      describeServerHost('peer://3f2a9c1d7e5b4a60?relay=https%3A%2F%2Fa.b%2F'),
+      describeServerHost('peer://3f2a9c1d7e5b4a60?direct=192.0.2.4:8731'),
       'peer link 3f2a9c1d',
     );
   });

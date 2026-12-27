@@ -9,7 +9,7 @@ use crate::error::SecurityError;
 use crate::identity::{DeviceIdentity, device_id_for, verify_signature};
 use crate::random_source::random_bytes;
 
-const PEER_ADDRESS_DOMAIN: &str = "orchestration-peer-address-v1";
+const PEER_ADDRESS_DOMAIN: &str = "orchestration-peer-address-v3";
 
 pub type PeerSecret = Zeroizing<[u8; ENDPOINT_PUBLIC_KEY_LENGTH]>;
 
@@ -58,16 +58,13 @@ fn encode_address_message(
         direct_addresses.push(direct_address.to_string());
     }
     let joined_addresses = direct_addresses.join(",");
-    let relay_url = address.relay_url.clone().unwrap_or_default();
-    let has_relay = [u8::from(address.relay_url.is_some())];
     encode_canonical_message(
         PEER_ADDRESS_DOMAIN,
         &[
             device_id.as_bytes(),
             &address.endpoint_public_key,
+            &address.door_public_key,
             joined_addresses.as_bytes(),
-            &has_relay,
-            relay_url.as_bytes(),
             &encode_timestamp(published_at),
         ],
     )

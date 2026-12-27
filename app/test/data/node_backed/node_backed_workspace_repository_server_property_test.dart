@@ -93,6 +93,24 @@ void main() {
     }
   });
 
+  test('test_refresh_app_server_group_property_loads_it_anew', () async {
+    final Random random = seededRandom(96513);
+
+    for (int i = 0; i < _iterations; i += 1) {
+      final WorkspaceRepositoryRig rig = await openLoadedWorkspaceRig(random);
+      rig.node.isServerReachable = random.nextBool();
+      final AppServerState expectedState = rig.node.isServerReachable
+          ? AppServerState.online
+          : AppServerState.unreachable;
+
+      rig.repository.refreshAppServerGroup();
+      await pumpEventQueue();
+
+      final AppServerStatus status = rig.repository.findAppServerStatus();
+      expect(status.state, expectedState);
+    }
+  });
+
   test('test_find_app_server_group_property_reads_without_asking_the_'
       'node', () async {
     final Random random = seededRandom(96512);

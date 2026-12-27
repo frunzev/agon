@@ -18,7 +18,9 @@ import '../../requirements/gherkin/random_features.dart';
 import '../../support/gallery/gallery_devices.dart';
 import '../../support/gallery/gallery_moments.dart';
 import '../../support/gallery/gallery_workflows.dart';
+import '../../support/logged_calls.dart';
 import '../../support/random_inputs.dart';
+import '../../support/run_copies.dart';
 import '../approvals/support/random_approval_requests.dart';
 import 'random_listed_tasks.dart';
 
@@ -33,28 +35,50 @@ ListedTask _list(Task task, Run? run) {
   );
 }
 
+String _describeRunningTask(Task task, Run run) {
+  return describeTaskLine(
+    listed: _list(task.withStatus(TaskStatus.running), run),
+    workflows: galleryWorkflows,
+    deviceNames: _deviceNames,
+  );
+}
+
 void main() {
-  test('test_describe_task_line_property_running_tasks_name_their_runner', () {
+  test('test_describe_task_line_property_running_tasks_tell_what_happens', () {
     final Random random = seededRandom(210051);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Task task = randomListedTask(
-        random,
-        i,
-      ).withStatus(TaskStatus.running);
+      final Task task = randomListedTask(random, i);
+      final Run base = randomListedRun(random, task, 0);
+      final RunStep step = findCurrentStep(base);
+      final Run run = copyRunWithLog(base, <LogLine>[
+        logCall(stepName: step.name, text: 'Ran build $i'),
+      ]);
+
+      final String line = _describeRunningTask(task, run);
+
+      final bool isWorking =
+          run.status != RunStatus.queued && step.status == StepStatus.running;
+      expect(line.toLowerCase().contains('running build $i'), isWorking);
+      expect(line.trim(), isNotEmpty);
+    }
+  });
+
+  test('test_describe_task_line_property_running_tasks_name_their_runner', () {
+    final Random random = seededRandom(210055);
+
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final Task task = randomListedTask(random, i);
       final Run run = randomListedRun(random, task, 0);
       final DeviceId? runner = findCurrentStep(run).runner;
+      final String runnerName = runner == null
+          ? ''
+          : _deviceNames.describeDevice(runner);
 
-      final String line = describeTaskLine(
-        listed: _list(task, run),
-        workflows: galleryWorkflows,
-        deviceNames: _deviceNames,
-      );
+      final String line = _describeRunningTask(task, run);
 
-      if (runner != null) {
-        expect(line, endsWith(' on ${_deviceNames.describeDevice(runner)}'));
-      }
-      expect(line.trim(), isNotEmpty);
+      final bool isOnRunner = runner != null && run.status != RunStatus.queued;
+      expect(line.contains(' on $runnerName'), isOnRunner);
     }
   });
 

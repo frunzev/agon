@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:agent_orchestration/data/models/requirement_review.dart';
 import 'package:agent_orchestration/screens/requirements/requirement_filters.dart';
 import 'package:agent_orchestration/screens/requirements/requirement_scenarios.dart';
+import 'package:agent_orchestration/screens/requirements/requirement_text.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
@@ -12,6 +13,10 @@ import 'support/random_review_choices.dart';
 
 const int _filterIterations = 200;
 const int _largestPadding = 3;
+const List<CheckFilter> _namedChecks = <CheckFilter>[
+  CheckFilter.checked,
+  CheckFilter.notChecked,
+];
 
 RequirementFilters _randomFilters(Random random) {
   final RequirementScenario other = randomScenario(random, number: 0);
@@ -98,6 +103,56 @@ void main() {
       );
 
       expect(isMatch, scenario.feature == feature);
+    }
+  });
+
+  test('test_matches_property_a_check_filter_keeps_rows_with_its_words', () {
+    final Random random = seededRandom(730506);
+
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final RequirementScenario scenario = randomScenario(random, number: i);
+      final AgentFindings findings = randomAgentFindings(random);
+      final String rowText = describeChecks(findings.checks);
+
+      for (final CheckFilter check in _namedChecks) {
+        final bool isKept = RequirementFilters(check: check)
+            .matches(scenario: scenario, review: null, findings: findings);
+
+        expect(
+          isKept,
+          rowText.startsWith(check.label.toLowerCase()),
+          reason: '${check.label}: $rowText',
+        );
+      }
+    }
+  });
+
+  test('test_matches_property_an_importance_filter_keeps_only_its_word', () {
+    final Random random = seededRandom(730507);
+
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final RequirementScenario scenario = randomScenario(random, number: i);
+      final RequirementReview? review = randomReview(
+        random,
+        randomRequirementKey(random),
+      );
+      final RequirementImportance? importance = review?.importance;
+
+      expect(
+        <String>[
+          for (final ImportanceFilter filter in ImportanceFilter.values)
+            if (RequirementFilters(importance: filter).matches(
+              scenario: scenario,
+              review: review,
+              findings: AgentFindings.none,
+            ))
+              filter.label,
+        ],
+        <String>[
+          ImportanceFilter.any.label,
+          if (importance != null) labelImportance(importance),
+        ],
+      );
     }
   });
 

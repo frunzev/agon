@@ -9,7 +9,7 @@ use crate::fixtures::{
 use crate::pairing_fixtures::{
     APPROVER_NONCE, join_session, reveal_approver_nonce, start_pairing,
 };
-use crate::test_client::TestServer;
+use crate::test_client::{TestServer, block_on};
 
 pub const JOINING_SEED: u8 = 4;
 pub const JOINING_NAME: &str = "mac-mini";
@@ -33,6 +33,19 @@ pub async fn start_runner_pairing(test: &TestServer) -> StartedPairing {
         session,
         registration: joining_registration(),
     }
+}
+
+pub fn join_started_pairing(
+    test: &TestServer,
+) -> (StartedPairing, JoinAccepted) {
+    let started = block_on(start_runner_pairing(test));
+    let accepted = block_on(join_and_reveal(
+        test,
+        &started.account,
+        &started.session.code,
+        started.registration.clone(),
+    ));
+    (started, accepted)
 }
 
 pub async fn join_and_reveal(

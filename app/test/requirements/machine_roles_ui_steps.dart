@@ -1,7 +1,5 @@
 import 'package:agent_orchestration/data/models/device.dart';
-import 'package:agent_orchestration/presentation/device_text.dart';
 import 'package:agent_orchestration/screens/runners/runner_detail_screen.dart';
-import 'package:agent_orchestration/screens/setup.dart';
 import 'package:agent_orchestration/screens/tasks/tasks_screen.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
@@ -11,7 +9,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../support/app_harness.dart';
 import '../support/fakes.dart';
-import '../support/form_finders.dart';
 import 'bound_features.dart';
 import 'gherkin/feature_model.dart';
 import 'gherkin/requirement_files.dart';
@@ -20,15 +17,15 @@ import 'gherkin/step_pattern.dart';
 import 'gherkin/tag_selection.dart';
 import 'machine_roles_change_steps.dart';
 import 'machine_roles_devices_steps.dart';
+import 'machine_roles_set_up_again_steps.dart';
+import 'machine_roles_setup_steps.dart';
 import 'machine_roles_ui_dependencies.dart';
 import 'machine_roles_ui_world.dart';
 
 typedef MachineRolesUiStep = StepDefinition<MachineRolesUiWorld>;
 
-const TargetPlatform _computerPlatform = TargetPlatform.macOS;
 const TargetPlatform _phonePlatform = TargetPlatform.iOS;
 const String _roleQuestionStart = 'How will this';
-const String _pairingCode = '4F7-K2Q';
 const String _tasksSectionLabel = 'Tasks';
 const String _approvalsSectionLabel = 'Approvals';
 
@@ -46,6 +43,8 @@ List<MachineRolesUiStep> listMachineRolesUiSteps() {
   return const <MachineRolesUiStep>[
     ...machineRolesChangeSteps,
     ...machineRolesDevicesSteps,
+    ...machineRolesSetUpAgainSteps,
+    ...machineRolesSetupSteps,
     MachineRolesUiStep(
       pattern: 'the app was just installed on {string}',
       handler: _installOnComputer,
@@ -90,7 +89,7 @@ Future<void> _installOnComputer(
   StepCaptures captures,
   DataTable table,
 ) async {
-  debugDefaultTargetPlatformOverride = _computerPlatform;
+  debugDefaultTargetPlatformOverride = computerPlatform;
 }
 
 Future<void> _installOnPhone(
@@ -123,11 +122,8 @@ Future<void> _checkRoleQuestion(
 ) async {
   expect(find.textContaining(_roleQuestionStart), findsOneWidget);
   for (final String roleWord in captures.texts) {
-    final String choiceTitle = describeSetupRoleChoice(
-      role: convertRoleWord(roleWord),
-      deviceKind: describeThisDeviceKind(defaultTargetPlatform),
-    ).title;
-    expect(find.text(choiceTitle), findsOneWidget, reason: roleWord);
+    final Finder choice = findRoleChoice(convertRoleWord(roleWord));
+    expect(choice, findsOneWidget, reason: roleWord);
   }
 }
 
@@ -136,16 +132,11 @@ Future<void> _checkPhoneSetUpAsClient(
   StepCaptures captures,
   DataTable table,
 ) async {
-  final WidgetTester tester = world.tester;
-  final String deviceKind = describeThisDeviceKind(defaultTargetPlatform);
   expect(find.textContaining(_roleQuestionStart), findsNothing);
 
-  await enterFieldText(tester, label: 'Pairing code', text: _pairingCode);
-  await tapVisible(tester, find.text('Pair this $deviceKind'));
-  await pumpFrames(tester);
+  await pairThisDevice(world.tester);
 
-  final String clientArticle = describeRoleWithArticle(DeviceRole.client);
-  expect(find.text('This $deviceKind is now $clientArticle'), findsOneWidget);
+  expectPairedAs(DeviceRole.client);
 }
 
 Future<void> _pairMachine(
@@ -166,7 +157,7 @@ Future<void> _openAppOnMachine(
 ) async {
   final PairedMachine machine = world.pairedMachine;
   expect(machine.name, captures.texts.single);
-  debugDefaultTargetPlatformOverride = _computerPlatform;
+  debugDefaultTargetPlatformOverride = computerPlatform;
   await pumpApp(
     world.tester,
     size: desktopSize,

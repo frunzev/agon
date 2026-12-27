@@ -1,49 +1,38 @@
 import 'dart:io';
 
-import 'package:agent_orchestration/app.dart';
 import 'package:agent_orchestration/bridge/codecs/account_values.dart' as node;
-import 'package:agent_orchestration/bridge/codecs/device_values.dart' as node;
 import 'package:agent_orchestration/bridge/commands/account_commands.dart'
     as node;
 import 'package:agent_orchestration/bridge/native/native_library_source.dart';
 import 'package:agent_orchestration/bridge/native/native_node_transport.dart';
 import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
-import 'package:agent_orchestration/bridge/node/node_lifecycle.dart';
 import 'package:agent_orchestration/bridge/node/node_start_configuration.dart';
+import 'package:agent_orchestration/bridge/node/runner_settings.dart';
 import 'package:agent_orchestration/data/clock.dart';
+import 'package:agent_orchestration/data/models/old_copy.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
 import 'package:agent_orchestration/startup/node_app_start.dart';
-import 'package:agent_orchestration/startup/node_startup.dart';
-import 'package:agent_orchestration/startup/node_startup_gate.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_test/flutter_test.dart';
 
-import '../../bridge/node/support/peer_relay_choices.dart';
-import '../../bridge/support/host_node_files.dart';
-import '../../bridge/support/local_orchestration_server.dart';
-import '../../bridge/support/no_runner.dart';
+import '../../bridge/support/own_computer_node.dart';
 import '../../data/node_backed/support/node_dependencies_building.dart';
-import '../../support/app_harness.dart';
 import '../../support/fixed_qr_code_scanner.dart';
-import '../../support/widget_harness.dart';
 import 'counting_node_transport.dart';
-import 'real_stack.dart';
-import 'stack_waiting.dart';
 
 const String _hostedRecordName = 'hosted-app-server.json';
-const String _problemTitle = 'This device could not start';
-const String firstRunChoice = 'Client only';
 
 final class HostingDevice {
-  HostingDevice({required this.workingDirectory, required this.appServerPort})
-    : transport = CountingNodeTransport(
-        transport: NativeNodeTransport(
-          source: LibraryFile(path: hostLibraryPath()),
-        ),
-      );
+  HostingDevice({
+    required this.workingDirectory,
+    required this.appServerPort,
+    required this.runner,
+    required NativeLibrarySource librarySource,
+  }) : transport = CountingNodeTransport(
+         transport: NativeNodeTransport(source: librarySource),
+       );
 
   final Directory workingDirectory;
   final int appServerPort;
+  final RunnerChoice runner;
   final CountingNodeTransport transport;
   final List<NodeDependencies> builtDependencies = <NodeDependencies>[];
 
@@ -58,13 +47,12 @@ final class HostingDevice {
   }
 
   Future<void> startNodeAgain() {
-    return startNode(
+    return startNodeOnThisComputer(
       transport: transport,
       configuration: NodeStartConfiguration(
         dataDirectory: '${workingDirectory.path}/node',
         identityStore: const HardwareOrFileIdentityStore(),
-        runner: const NoRunner(),
-        peerRelay: const DisabledPeerRelay(),
+        runner: runner,
         appServerPort: appServerPort,
       ),
     );
@@ -72,6 +60,10 @@ final class HostingDevice {
 
   Future<StartedApp> startApp() async {
     await startNodeAgain();
+    return await startAppOnRunningNode();
+  }
+
+  Future<StartedApp> startAppOnRunningNode() async {
     final NodeDependencies nodeDependencies = buildDependenciesWith(channel, (
       clock: const SystemClock(),
       qrCodeScanner: FixedQrCodeScanner(null),
@@ -90,66 +82,14 @@ final class HostingDevice {
     return await startApp();
   }
 
+  Future<StartedApp> startAppOnOldCopy() async {
+    await takeOverOnNode(channel);
+    return await startAppOnRunningNode();
+  }
+
+  Future<OldCopyFinding> findOldCopy() => findOldCopyOnNode(channel);
+
   Future<node.StatusView> readStatus() {
     return executeNodeCommand(channel, const node.StatusCommand());
   }
-}
-
-Future<HostingDevice> hostAndStop() async {
-  final HostingDevice device = HostingDevice(
-    workingDirectory: Directory.systemTemp.createTempSync('hosting_problem_'),
-    appServerPort: await findFreePort(),
-  );
-  await device.startNodeAgain();
-  await device.channel.execute(
-    const node.CreateHostedAccountCommand(
-      workspaceName: homeWorkspaceName,
-      deviceName: appDeviceName,
-      role: node.DeviceRole.client,
-    ),
-  );
-  await stopNode(device.transport);
-  return device;
-}
-
-Widget _buildStartedAppWidget(StartedApp started) {
-  return AgentOrchestrationApp(
-    dependencies: started.dependencies,
-    navigation: started.navigation,
-    messengerKey: GlobalKey<ScaffoldMessengerState>(),
-    runWindowOpener: null,
-  );
-}
-
-Future<void> openHostingProblemGate(
-  WidgetTester tester,
-  HostingDevice device,
-) async {
-  final NodeStartup startup = NodeStartup(
-    startApp: device.startApp,
-    startAppAsNewDevice: device.startAppAsNewDevice,
-  );
-  useViewSize(tester, desktopSize);
-  startup.start();
-  await tester.pumpWidget(
-    NodeStartupGate(startup: startup, buildStartedApp: _buildStartedAppWidget),
-  );
-  await waitUntilShown(tester, find.text(_problemTitle));
-}
-
-Future<void> closeHostingDevice(
-  WidgetTester tester,
-  HostingDevice device,
-) async {
-  for (final NodeDependencies built in device.builtDependencies) {
-    await tester.runAsync(built.synchronization.stop);
-  }
-  await tester.pumpWidget(const SizedBox());
-  await waitUntilTrue(
-    tester,
-    description: 'the app to finish its node commands',
-    isReached: () => !device.transport.hasCommandsInFlight,
-  );
-  await askNode(tester, () => stopNode(device.transport));
-  device.workingDirectory.deleteSync(recursive: true);
 }

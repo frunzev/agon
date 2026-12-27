@@ -8,7 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../support/random_inputs.dart';
 import 'support/random_canvas_points.dart';
 
-const Size _documentedStepSize = Size(320, 96);
+const double _documentedStepWidth = 320;
 
 CanvasPosition _shiftPosition(CanvasPosition position, Offset delta) {
   return CanvasPosition(
@@ -35,11 +35,13 @@ void main() {
         reach: hugeCanvasReach,
       );
 
-      final Rect node = findNodeRect(position);
+      final double nodeHeight = 1 + random.nextDouble() * ordinaryCanvasReach;
+
+      final Rect node = findNodeRect(position, nodeHeight: nodeHeight);
 
       expect(node.topLeft, Offset(position.horizontal, position.vertical));
-      expect(node.width, closeTo(_documentedStepSize.width, 1e-6));
-      expect(node.height, closeTo(_documentedStepSize.height, 1e-6));
+      expect(node.width, closeTo(_documentedStepWidth, 1e-6));
+      expect(node.height, closeTo(nodeHeight, 1e-6));
     }
   });
 
@@ -56,8 +58,14 @@ void main() {
         reach: ordinaryCanvasReach,
       );
 
-      final Rect moved = findNodeRect(_shiftPosition(position, delta));
-      final Rect shifted = findNodeRect(position).shift(delta);
+      final Rect moved = findNodeRect(
+        _shiftPosition(position, delta),
+        nodeHeight: CanvasMetrics.nodeHeight,
+      );
+      final Rect shifted = findNodeRect(
+        position,
+        nodeHeight: CanvasMetrics.nodeHeight,
+      ).shift(delta);
 
       expectNearlySamePoint(moved.topLeft, shifted.topLeft, magnitude: 0);
       expectNearlySamePoint(
@@ -74,6 +82,7 @@ void main() {
     for (int i = 0; i < propertyIterations; i += 1) {
       final Rect node = findNodeRect(
         randomPlacedPosition(random, reach: ordinaryCanvasReach),
+        nodeHeight: CanvasMetrics.nodeHeight,
       );
       final double beyond = 1 + random.nextDouble() * ordinaryCanvasReach;
 
@@ -88,7 +97,10 @@ void main() {
     final Random random = seededRandom(117310);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Rect bounds = findNodesBounds(_randomPositions(random));
+      final Rect bounds = findNodesBounds(
+        _randomPositions(random),
+        nodeHeight: CanvasMetrics.nodeHeight,
+      );
 
       final Size size = measureCanvas(bounds);
 
@@ -101,9 +113,15 @@ void main() {
     final Random random = seededRandom(117311);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Rect bounds = findNodesBounds(_randomPositions(random));
+      final Rect bounds = findNodesBounds(
+        _randomPositions(random),
+        nodeHeight: CanvasMetrics.nodeHeight,
+      );
       final Rect grown = bounds.expandToInclude(
-        findNodeRect(randomPlacedPosition(random, reach: ordinaryCanvasReach)),
+        findNodeRect(
+          randomPlacedPosition(random, reach: ordinaryCanvasReach),
+          nodeHeight: CanvasMetrics.nodeHeight,
+        ),
       );
 
       final Size size = measureCanvas(bounds);
@@ -124,7 +142,10 @@ void main() {
       final List<CanvasPosition> shuffled = List<CanvasPosition>.of(positions);
       shuffled.shuffle(random);
 
-      expect(findNodesBounds(shuffled), findNodesBounds(positions));
+      expect(
+        findNodesBounds(shuffled, nodeHeight: CanvasMetrics.nodeHeight),
+        findNodesBounds(positions, nodeHeight: CanvasMetrics.nodeHeight),
+      );
     }
   });
 
@@ -137,10 +158,21 @@ void main() {
         reach: hugeCanvasReach,
       );
 
-      final Rect lone = findNodesBounds(<CanvasPosition>[position]);
+      final Rect lone = findNodesBounds(<CanvasPosition>[
+        position,
+      ], nodeHeight: CanvasMetrics.nodeHeight);
 
-      expect(findNodesBounds(const <CanvasPosition>[]), Rect.zero);
-      expect(lone, findNodeRect(position));
+      expect(
+        findNodesBounds(
+          const <CanvasPosition>[],
+          nodeHeight: CanvasMetrics.nodeHeight,
+        ),
+        Rect.zero,
+      );
+      expect(
+        lone,
+        findNodeRect(position, nodeHeight: CanvasMetrics.nodeHeight),
+      );
       expect(lone.isFinite, isTrue);
     }
   });

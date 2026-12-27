@@ -17,7 +17,6 @@ use crate::runner_bridge_properties::damaged_device_records::{
 };
 use crate::support::test_device::{TestDevice, fail};
 use crate::support::test_server::TestServer;
-use crate::support::waiting::wait_for;
 
 const PEER_CASES: u32 = 1;
 const MOST_TICKS: u32 = 3;
@@ -56,16 +55,10 @@ proptest! {
         let first_count = count_publishing(&first_server);
 
         create_account_on(&device, &second_server).map_err(fail)?;
-        let listed = wait_for(
-            PROBLEM_LIMIT,
-            "the new server to learn the address",
-            || {
-                let listed = read_listed_own_address(&device)?;
-                Ok((!listed.is_null()).then_some(listed))
-            },
-        );
+        let announced = wait_for_announcement(&device).map_err(fail)?;
+        let listed = read_listed_own_address(&device).map_err(fail)?;
 
-        prop_assert!(listed.is_ok(), "{:?}", listed);
+        prop_assert_eq!(listed, json!(announced));
         prop_assert_eq!(count_publishing(&second_server), 1);
         prop_assert_eq!(count_publishing(&first_server), first_count);
     }

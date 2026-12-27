@@ -3,7 +3,7 @@ use orchestration_requirements::scenario_running::StepDefinition;
 use orchestration_requirements::step_pattern::StepCaptures;
 use serde_json::{Value, json};
 
-use crate::agon_edits::plan_edit;
+use crate::agon_edits::{AgonEdit, plan_asking, plan_edit, plan_rename};
 use crate::agon_items::{
     PROJECT_KIND, TASK_KIND, create_command, delete_command, find_item,
     list_command, read_listed_items,
@@ -30,6 +30,9 @@ const CREATIONS: [(&str, &str, &str); 7] = [
     ("make a workspace for acme", "workspace", "acme"),
 ];
 const DELETE_OPENING: &str = "delete the ";
+const ASKING_CLOSING: &str = " ask before every push";
+const RENAME_OPENING: &str = "rename ";
+const RENAME_SEPARATOR: &str = " to ";
 const UNCLEAR_QUESTION: &str = "Which project is it for: api or docs?";
 
 pub fn create_requested(
@@ -73,17 +76,49 @@ pub fn delete_requested(
     Ok(true)
 }
 
+fn make_edit(
+    world: &mut MainAgentWorld,
+    note: &str,
+    edit: AgonEdit,
+) -> Result<(), String> {
+    world.watch_commands(note, &[edit.command])?;
+    world.expected_change =
+        Some((edit.changed_field.to_owned(), edit.changed_to));
+    Ok(())
+}
+
+pub fn rename_requested(
+    world: &mut MainAgentWorld,
+    request: &str,
+) -> Result<bool, String> {
+    let names = request
+        .strip_prefix(RENAME_OPENING)
+        .and_then(|names| names.split_once(RENAME_SEPARATOR));
+    let Some((_, new_name)) = names else {
+        return Ok(false);
+    };
+    let (item, note) = look_up_known_item(world, request)?;
+    let kind = world.known_item()?.kind;
+    make_edit(world, &note, plan_rename(&kind, &item, new_name)?)?;
+    world.known_item = Some(NamedItem {
+        kind,
+        label: new_name.to_owned(),
+    });
+    Ok(true)
+}
+
 pub fn edit_requested(
     world: &mut MainAgentWorld,
     request: &str,
 ) -> Result<(), String> {
     let (item, note) = look_up_known_item(world, request)?;
     let kind = world.known_item()?.kind;
-    let edit = plan_edit(world.fleet()?, &kind, &item)?;
-    world.watch_commands(&note, &[edit.command])?;
-    world.expected_change =
-        Some((edit.changed_field.to_owned(), edit.changed_to));
-    Ok(())
+    let edit = if request.ends_with(ASKING_CLOSING) {
+        plan_asking(&kind, &item)?
+    } else {
+        plan_edit(world.fleet()?, &kind, &item)?
+    };
+    make_edit(world, &note, edit)
 }
 
 pub fn ask_for_the_project(

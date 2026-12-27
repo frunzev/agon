@@ -40,7 +40,7 @@ String describeTaskLine({
     TaskStatus.toDo => run == null ? _notStartedText : _stoppedText,
     TaskStatus.waitingForApproval => _waitingForApprovalText,
     TaskStatus.failed => _describeFailure(run),
-    TaskStatus.running => _describeWorkPlace(run, deviceNames),
+    TaskStatus.running => _describeWork(run, deviceNames),
     TaskStatus.done =>
       listed.keptBranches.isEmpty ? _finishedText : _notPushedText,
   };
@@ -65,35 +65,38 @@ String _describeFailure(Run? run) {
   return 'Failed: ${lowercaseFirstLetter(failure.reason)}';
 }
 
-String _describeWorkPlace(Run? run, DeviceNames deviceNames) {
-  final String work = _describeWork(run);
-  final DeviceId? runner = run == null ? null : findCurrentStep(run).runner;
-  if (runner == null) {
-    return work;
-  }
-  return '$work on ${deviceNames.describeDevice(runner)}';
-}
-
-String _describeWork(Run? run) {
+String _describeWork(Run? run, DeviceNames deviceNames) {
   if (run == null || run.status == RunStatus.queued) {
     return _waitingForRunnerText;
   }
 
   final RunStep step = findCurrentStep(run);
+  final String place = _describeRunnerPlace(step.runner, deviceNames);
+  final String? action = describeCurrentAction(run: run, step: step);
   final String? progress = describeStepProgress(run);
-  if (progress != null) {
-    return '${capitalizeFirstLetter(progress)}, ${step.name}';
+  if (progress == null) {
+    return '${action ?? _workingText}$place';
   }
-  return describeCurrentAction(run: run, step: step) ?? _workingText;
+
+  final String work = action == null
+      ? step.name
+      : lowercaseFirstLetter(action);
+  return '${capitalizeFirstLetter(progress)}$place, $work';
+}
+
+String _describeRunnerPlace(DeviceId? runner, DeviceNames deviceNames) {
+  if (runner == null) {
+    return '';
+  }
+  return ' on ${deviceNames.describeDevice(runner)}';
 }
 
 String describeTaskAge(ListedTask listed, DateTime now) {
-  final Run? run = listed.latestRun;
-  if (run == null || listed.group == TaskGroup.toDo) {
+  if (listed.latestRun == null || listed.group == TaskGroup.toDo) {
     return '';
   }
 
-  final DateTime moment = run.finishedAt ?? run.startedAt;
+  final DateTime moment = listed.latestMoment;
   if (countCalendarDaysBetween(moment, now) == 1) {
     return 'Yesterday';
   }

@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 
-import 'package:agent_orchestration/theme/app_spacing.dart';
-import 'package:agent_orchestration/theme/themed_app.dart';
+import 'package:agent_orchestration/startup/set_up_again_button.dart';
+import 'package:agent_orchestration/startup/startup_choices.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
+import 'package:agent_orchestration/widgets/app_page.dart';
 import 'package:agent_orchestration/widgets/empty_state.dart';
 
 const String retryStartupLabel = 'Try again';
-const String setUpDeviceAgainLabel = 'Set up this device again';
+const String silentServerTitle = 'The app server does not answer';
+const String _silentServerMessage =
+    'The computer it runs on may be off or offline. Check it, then try again.';
 const String _startingText = 'Starting this device…';
 const String _problemTitle = 'This device could not start';
 
@@ -15,8 +18,51 @@ class StartupWaitingPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const ThemedApp(
-      home: Scaffold(body: Center(child: Text(_startingText))),
+    return const Scaffold(body: Center(child: Text(_startingText)));
+  }
+}
+
+class StartupChoicePage extends StatelessWidget {
+  const StartupChoicePage({
+    required this.title,
+    required this.message,
+    required this.choices,
+    super.key,
+  });
+
+  final String title;
+  final String message;
+  final List<Widget> choices;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: AppPage(
+        children: <Widget>[
+          EmptyState(
+            title: title,
+            message: message,
+            action: StartupChoices(choices: choices),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class SilentServerPage extends StatelessWidget {
+  const SilentServerPage({required this.onRetry, super.key});
+
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return StartupChoicePage(
+      title: silentServerTitle,
+      message: _silentServerMessage,
+      choices: <Widget>[
+        AppButton.primary(label: retryStartupLabel, onPressed: onRetry),
+      ],
     );
   }
 }
@@ -35,21 +81,10 @@ class StartupProblemPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ThemedApp(
-      home: Scaffold(
-        body: Padding(
-          padding: const EdgeInsets.all(AppSpacing.space5),
-          child: EmptyState(
-            title: _problemTitle,
-            message: problem,
-            action: Wrap(
-              spacing: AppSpacing.space2,
-              runSpacing: AppSpacing.space2,
-              children: _buildActions(),
-            ),
-          ),
-        ),
-      ),
+    return StartupChoicePage(
+      title: _problemTitle,
+      message: problem,
+      choices: _buildActions(),
     );
   }
 
@@ -59,12 +94,7 @@ class StartupProblemPage extends StatelessWidget {
     ];
     final VoidCallback? setUpAgain = onSetUpAgain;
     if (setUpAgain != null) {
-      actions.add(
-        AppButton.secondary(
-          label: setUpDeviceAgainLabel,
-          onPressed: setUpAgain,
-        ),
-      );
+      actions.add(SetUpAgainButton(onConfirmed: setUpAgain));
     }
     return actions;
   }

@@ -10,10 +10,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/random_inputs.dart';
+import '../support/random_width_pages.dart';
 import '../support/widget_harness.dart';
 
-const double _rowStartInset = AppBorders.selected + AppSpacing.space4;
-const double _rowEndInset = AppSpacing.space4;
+const double _panelLine = AppBorders.thin;
+const double _rowStartInset =
+    _panelLine + AppBorders.selected + AppSpacing.space4;
+const double _rowEndInset = _panelLine + AppSpacing.space4;
 const double _columnGap = AppSpacing.space4;
 const double _rowPadding = 12;
 const double _endWidgetWidth = 40;
@@ -189,8 +192,41 @@ void main() {
       final Rect list = tester.getRect(find.byType(ResponsiveList));
       final Rect end = tester.getRect(find.byKey(_endKey));
       final String reason = '$platform at width $width';
-      expect(end.top - list.top, _rowPadding, reason: reason);
-      expect(list.bottom - end.bottom, _rowPadding, reason: reason);
+      const double inset = _panelLine + _rowPadding;
+      expect(end.top - list.top, inset, reason: reason);
+      expect(list.bottom - end.bottom, inset, reason: reason);
+    }
+  });
+
+  testWidgets('test_list_table_property_a_line_adds_its_own_height', (
+    WidgetTester tester,
+  ) async {
+    final Random random = seededRandom(7905);
+
+    for (int i = 0; i < widgetPropertyIterations; i += 1) {
+      final int rowCount = 1 + random.nextInt(5);
+      final double width = await pumpAtRandomWidth(
+        tester,
+        random,
+        least: LayoutSize.mediumMinimumWidth,
+        child: ResponsiveList.plain(
+          rows: <ListRowData>[
+            for (int index = 0; index < rowCount; index += 1)
+              const ListRowData(
+                main: SizedBox(height: _tallEndHeight),
+                end: SizedBox(height: _tallEndHeight),
+              ),
+          ],
+        ),
+      );
+
+      const double rowHeight = _tallEndHeight + 2 * _rowPadding;
+      final double linesBetweenRows = (rowCount - 1) * AppBorders.thin;
+      expect(
+        tester.getSize(find.byType(ResponsiveList)).height,
+        rowCount * rowHeight + linesBetweenRows + 2 * _panelLine,
+        reason: 'width $width, $rowCount rows',
+      );
     }
   });
 

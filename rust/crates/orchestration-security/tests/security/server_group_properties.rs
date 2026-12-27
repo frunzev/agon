@@ -1,6 +1,8 @@
 use chrono::{DateTime, Utc};
 use orchestration_core::identifiers::DeviceId;
-use orchestration_core::peer_address::ENDPOINT_PUBLIC_KEY_LENGTH;
+use orchestration_core::peer_address::{
+    DOOR_PUBLIC_KEY_LENGTH, ENDPOINT_PUBLIC_KEY_LENGTH,
+};
 use orchestration_core::server_group::ServerMembership;
 use orchestration_security::error::SecurityError;
 use orchestration_security::identity::{DeviceIdentity, device_id_for};
@@ -15,6 +17,11 @@ use crate::support::{
     secret_strategy,
 };
 
+type LinkKeys = (
+    [u8; ENDPOINT_PUBLIC_KEY_LENGTH],
+    [u8; DOOR_PUBLIC_KEY_LENGTH],
+);
+
 struct SignedMembership {
     device: DeviceIdentity,
     server: DeviceIdentity,
@@ -24,7 +31,7 @@ struct SignedMembership {
 fn sign_membership_between(
     device_secret: &[u8],
     server_secret: &[u8],
-    endpoint_public_key: [u8; ENDPOINT_PUBLIC_KEY_LENGTH],
+    (endpoint_public_key, door_public_key): LinkKeys,
     joined_at: DateTime<Utc>,
 ) -> Result<SignedMembership, SecurityError> {
     let device = DeviceIdentity::from_secret_bytes(device_secret)?;
@@ -32,6 +39,7 @@ fn sign_membership_between(
     let server_keys = ServerKeys {
         signing_public_key: server.public_identity().signing_public_key,
         endpoint_public_key,
+        door_public_key,
     };
     let membership = sign_server_membership(&device, &server_keys, joined_at);
     Ok(SignedMembership {
@@ -45,13 +53,13 @@ proptest! {
     #[test]
     fn test_sign_server_membership_property_verifies_with_the_device_key(
         (device_secret, server_secret) in distinct_secrets_strategy(),
-        endpoint_public_key in any::<[u8; ENDPOINT_PUBLIC_KEY_LENGTH]>(),
+        link_keys in any::<LinkKeys>(),
         joined_at in moment_strategy(),
     ) {
         let signed = sign_membership_between(
             &device_secret,
             &server_secret,
-            endpoint_public_key,
+            link_keys,
             joined_at,
         )?;
 
@@ -59,7 +67,8 @@ proptest! {
         let device_key = signed.device.public_identity().signing_public_key;
         prop_assert_eq!(&membership.device_id, &signed.device.device_id());
         prop_assert_eq!(&membership.server_id, &signed.server.device_id());
-        prop_assert_eq!(membership.endpoint_public_key, endpoint_public_key);
+        prop_assert_eq!(membership.endpoint_public_key, link_keys.0);
+        prop_assert_eq!(membership.door_public_key, link_keys.1);
         prop_assert_eq!(membership.joined_at, joined_at);
         prop_assert_eq!(
             verify_server_membership(&membership, &device_key),
@@ -70,13 +79,13 @@ proptest! {
     #[test]
     fn test_verify_server_membership_property_refuses_another_device(
         (device_secret, other_secret) in distinct_secrets_strategy(),
-        endpoint_public_key in any::<[u8; ENDPOINT_PUBLIC_KEY_LENGTH]>(),
+        link_keys in any::<LinkKeys>(),
         joined_at in moment_strategy(),
     ) {
         let signed = sign_membership_between(
             &device_secret,
             &other_secret,
-            endpoint_public_key,
+            link_keys,
             joined_at,
         )?;
 
@@ -90,7 +99,7 @@ proptest! {
     #[test]
     fn test_verify_server_membership_property_refuses_changed_keys(
         (device_secret, server_secret) in distinct_secrets_strategy(),
-        endpoint_public_key in any::<[u8; ENDPOINT_PUBLIC_KEY_LENGTH]>(),
+        link_keys in any::<LinkKeys>(),
         joined_at in moment_strategy(),
         position in any::<usize>(),
         bit in any::<u8>(),
@@ -99,7 +108,7 @@ proptest! {
             sign_membership_between(
                 &device_secret,
                 &server_secret,
-                endpoint_public_key,
+                link_keys,
                 joined_at,
             )?;
         let device_key = device.public_identity().signing_public_key;
@@ -109,10 +118,20 @@ proptest! {
         moved.endpoint_public_key = changed_endpoint
             .try_into()
             .map_err(|_| TestCaseError::fail("the key keeps its length"))?;
+        let changed_door =
+            flip_bit(&membership.door_public_key, position, bit);
+        let mut behind_another_door = membership.clone();
+        behind_another_door.door_public_key = changed_door
+            .try_into()
+            .map_err(|_| TestCaseError::fail("the key keeps its length"))?;
         let mut swapped = membership.clone();
         swapped.server_signing_public_key = device_key.clone();
 
         prop_assert!(verify_server_membership(&moved, &device_key).is_err());
+        prop_assert!(
+            verify_server_membership(&behind_another_door, &device_key)
+                .is_err()
+        );
         prop_assert_eq!(
             verify_server_membership(&swapped, &device_key),
             Err(SecurityError::SignerMismatch)

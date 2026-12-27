@@ -2,7 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import 'package:agent_orchestration/data/models/agent_catalog.dart';
 import 'package:agent_orchestration/data/models/agent_choice.dart';
-import 'package:agent_orchestration/data/models/agent_kind.dart';
+import 'package:agent_orchestration/data/models/agent_subscription.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/rules/offered_choice.dart';
 import 'package:agent_orchestration/screens/chat/message_box_selects.dart';
@@ -23,13 +23,12 @@ final class AgentFieldSelects {
   final ValueChanged<AgentChoice> onChosen;
 
   Widget buildAgentSelect() {
-    return SelectField<AgentKind>(
+    return SelectField<AgentSubscription>(
       leading: buildAgentMonogram(choice.agent),
-      value: choice.agent,
+      placeholder: choice.subscription.label,
+      value: choice.subscription,
       entries: listAgentEntries(catalog: catalog, runners: runners),
-      onChanged: (AgentKind agent) => onChosen(
-        switchAgent(choice: choice, agent: agent, catalog: catalog),
-      ),
+      onChanged: _switchAgent,
     );
   }
 
@@ -48,6 +47,16 @@ final class AgentFieldSelects {
       value: choice.effort,
       entries: listEffortEntries(offer),
       onChanged: (AgentEffort? effort) => onChosen(choice.withEffort(effort)),
+    );
+  }
+
+  void _switchAgent(AgentSubscription subscription) {
+    onChosen(
+      switchAgent(
+        choice: choice,
+        subscription: subscription,
+        catalog: catalog,
+      ),
     );
   }
 }

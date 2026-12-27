@@ -163,6 +163,7 @@ async fn list_workspace_tasks(
     client: &SignedServerClient<'_>,
     workspace_id: WorkspaceId,
 ) -> Result<Vec<WorkspaceTask>, NodeError> {
+    session.keyring.key_for(workspace_id)?;
     let projects = client.list_projects().await?;
     let mut workspace_tasks = Vec::new();
     for task in client.list_tasks().await? {

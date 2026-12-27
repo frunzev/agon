@@ -74,6 +74,7 @@ void main() {
             projectId: opened.task.projectId,
             title: _editedTitle,
             details: _savedDetails,
+            doer: claudeCodeDoer,
             agentPlace: node.AgentPlace.localProcess,
           ),
         ),

@@ -60,6 +60,13 @@ pub fn person_message(test: &TestServer, position: usize) -> ChatMessage {
     }
 }
 
+pub fn agent_message(test: &TestServer, position: usize) -> ChatMessage {
+    ChatMessage {
+        author: ChatAuthor::Agent,
+        ..person_message(test, position)
+    }
+}
+
 pub async fn send_person_message(
     test: &TestServer,
     sender: &DeviceIdentity,
@@ -73,16 +80,6 @@ pub async fn send_person_message(
     let response = test.post(sender, &messages_path, &request).await;
     assert_eq!(response.status, StatusCode::OK, "{response:?}");
     response.json()
-}
-
-pub async fn relay_person_message(
-    test: &TestServer,
-    claimed: &ClaimedRun,
-    position: usize,
-) -> (StatusCode, Option<Run>) {
-    let message = person_message(test, position);
-    let events = vec![RunEvent::ChatAppended { message }];
-    post_events(test, &claimed.holder, &claimed.run, events).await
 }
 
 pub async fn change_step_status(

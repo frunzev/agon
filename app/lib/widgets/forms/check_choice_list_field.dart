@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
+import 'package:agent_orchestration/icons/app_icon.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
-import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/layout_density.dart';
 import 'package:agent_orchestration/theme/theme_context.dart';
@@ -59,7 +59,7 @@ class CheckChoiceListField<T> extends StatelessWidget {
         isSelected: isSelected,
         onPressed: () => onToggled(option.value),
         below: <Widget>[
-          if (problem != null) const SizedBox(height: AppSpacing.space2),
+          if (problem != null) const SizedBox(height: AppSpacing.space1),
           if (problem != null)
             StatusLabel(
               text: problem,
@@ -79,26 +79,23 @@ class _CheckMark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox.square(
-      dimension: AppSizes.iconFor(LayoutDensity.of(context)),
-      child: Checkbox(
-        value: isSelected,
-        onChanged: null,
-        mouseCursor: MouseCursor.defer,
-        fillColor: WidgetStatePropertyAll<Color>(
-          isSelected ? context.colors.action : AppColors.transparent,
+    final double extent = AppSizes.iconFor(LayoutDensity.of(context));
+
+    return Container(
+      width: extent,
+      height: extent,
+      decoration: BoxDecoration(
+        color: isSelected ? context.colors.action : context.colors.raised,
+        borderRadius: BorderRadius.circular(AppSpacing.space1),
+        border: Border.fromBorderSide(
+          isSelected
+              ? buildChosenEdge(context.colors)
+              : buildOpenEdge(context.colors),
         ),
-        checkColor: context.colors.paper,
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.all(Radius.circular(AppSpacing.space1)),
-        ),
-        side: BorderSide(
-          color: context.colors.lineStrong,
-          width: AppBorders.selected,
-        ),
-        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        visualDensity: VisualDensity.compact,
       ),
+      child: isSelected
+          ? AppIcon(AppIconKind.check, color: context.colors.paper)
+          : null,
     );
   }
 }

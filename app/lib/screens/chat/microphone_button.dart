@@ -1,0 +1,113 @@
+import 'dart:async';
+
+import 'package:flutter/widgets.dart';
+
+import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
+import 'package:agent_orchestration/desktop/voice.dart';
+import 'package:agent_orchestration/icons/app_icon_kind.dart';
+import 'package:agent_orchestration/screens/shared/action_refusal.dart';
+import 'package:agent_orchestration/widgets/app_icon_button.dart';
+
+const String speakLabel = 'Speak';
+const String stopSpeakingLabel = 'Stop speaking';
+const Duration silenceBeforeSending = Duration(seconds: 2);
+
+class MicrophoneButton extends StatefulWidget {
+  const MicrophoneButton({
+    required this.voice,
+    required this.message,
+    required this.onSaid,
+    super.key,
+  });
+
+  final Voice voice;
+  final TextEditingController message;
+  final VoidCallback onSaid;
+
+  @override
+  State<MicrophoneButton> createState() => _MicrophoneButtonState();
+}
+
+class _MicrophoneButtonState extends State<MicrophoneButton> {
+  bool _isListening = false;
+  String _typedBefore = '';
+  Timer? _silence;
+
+  @override
+  void dispose() {
+    _silence?.cancel();
+    if (_isListening) {
+      unawaited(widget.voice.stopListening());
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_isListening) {
+      return AppIconButton.roundPressed(
+        label: stopSpeakingLabel,
+        icon: AppIconKind.microphone,
+        onPressed: _finish,
+      );
+    }
+    return AppIconButton.roundQuiet(
+      label: speakLabel,
+      icon: AppIconKind.microphone,
+      onPressed: () => unawaited(_listen()),
+    );
+  }
+
+  Future<void> _listen() async {
+    _typedBefore = widget.message.text.trimRight();
+    setState(() => _isListening = true);
+    await _runShowingProblem(
+      () => widget.voice.startListening(onHeard: _write, onFailed: _fail),
+    );
+    if (!mounted || !_isListening) {
+      await widget.voice.stopListening();
+    }
+  }
+
+  Future<void> _runShowingProblem(PersonAction action) async {
+    final ActionOutcome outcome = await runShowingRefusal(
+      context: context,
+      title: speakLabel,
+      actionLabel: speakLabel,
+      action: action,
+    );
+    if (outcome == ActionOutcome.refused && mounted) {
+      _stop();
+    }
+  }
+
+  void _write(String heardText) {
+    final String message = '$_typedBefore $heardText'.trimLeft();
+    widget.message.value = TextEditingValue(
+      text: message,
+      selection: TextSelection.collapsed(offset: message.length),
+    );
+    _silence?.cancel();
+    _silence = Timer(silenceBeforeSending, _finish);
+  }
+
+  void _fail(String problem) {
+    _stop();
+    unawaited(
+      _runShowingProblem(() async => throw PeopleFacingRefusal(problem)),
+    );
+  }
+
+  void _finish() {
+    _stop();
+    widget.onSaid();
+  }
+
+  void _stop() {
+    _silence?.cancel();
+    if (_isListening) {
+      setState(() => _isListening = false);
+      unawaited(widget.voice.stopListening());
+    }
+  }
+}

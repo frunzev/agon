@@ -5,12 +5,27 @@ use orchestration_requirements::step_pattern::StepCaptures;
 use crate::chip_machines::ChipMachine;
 use crate::fleet::Fleet;
 use crate::fleet_on_demand::FleetOnDemand;
-use crate::fleet_work::PlannedStep;
+use crate::fleet_work::{PlannedStep, STEP_ALLOWED_HOST};
 use crate::runners_steps::captured;
+use crate::simulated_engine::SimulatedEngine;
 use crate::watched_runs::WatchedRun;
 
 const WORK_STEP_NAME: &str = "work";
 const AGENT_KEY_PREFIX: &str = "agent-key-";
+const SILENT_SITE: AllowedSite = AllowedSite {
+    host: STEP_ALLOWED_HOST,
+    answers: &["200", "502"],
+};
+const SIMULATED_SITE: AllowedSite = AllowedSite {
+    host: "github.com",
+    answers: &["200"],
+};
+
+#[derive(Clone, Copy, Debug)]
+pub struct AllowedSite {
+    pub host: &'static str,
+    pub answers: &'static [&'static str],
+}
 
 #[derive(Debug)]
 pub struct SandboxProbe {
@@ -35,6 +50,8 @@ pub struct SecureWorld {
     fleet: FleetOnDemand,
     pub chip_machine: Option<ChipMachine>,
     pub fresh_runner: Option<String>,
+    pub container_engine: Option<SimulatedEngine>,
+    pub refused_run: Option<WatchedRun>,
     pub sandbox_probe: Option<SandboxProbe>,
     pub github_token: Option<String>,
     pub printed_secret: Option<PrintedSecret>,
@@ -55,6 +72,13 @@ pub fn pair_named_runner(
 impl SecureWorld {
     pub fn fleet(&mut self) -> Result<&mut Fleet, String> {
         self.fleet.get_or_start(Fleet::start)
+    }
+
+    pub fn allowed_site(&self) -> AllowedSite {
+        match self.container_engine {
+            Some(_) => SIMULATED_SITE,
+            None => SILENT_SITE,
+        }
     }
 
     pub fn plan_step(&mut self) -> PlannedStep {

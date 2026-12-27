@@ -15,6 +15,7 @@ import 'package:agent_orchestration/screens/approvals/approval_dialog.dart';
 import 'package:agent_orchestration/screens/approvals/approval_review.dart';
 import 'package:agent_orchestration/screens/approvals/approval_text.dart';
 import 'package:agent_orchestration/screens/chat/decision_card.dart';
+import 'package:agent_orchestration/theme/theme_context.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
 import 'package:agent_orchestration/widgets/code_block.dart';
 
@@ -50,14 +51,20 @@ AppIconKind chooseApprovalIcon(ApprovalAction action) {
   };
 }
 
-Widget? _buildApprovalContent(ApprovalAction action) {
+Widget? _buildApprovalContent(BuildContext context, ApprovalAction action) {
+  final Color codeFill = context.colors.paper;
+
   return switch (action) {
     PushCommitsAction() => CodeBlock(
       lines: <CodeBlockLine>[
         for (final String commit in action.commits) CodeBlockLine(commit),
       ],
+      fill: codeFill,
     ),
-    RunCommandAction() => WrappedCodeBlock(text: action.command),
+    RunCommandAction() => WrappedCodeBlock(
+      text: action.command,
+      fill: codeFill,
+    ),
     _ => null,
   };
 }
@@ -91,7 +98,7 @@ DecisionCard buildApprovalDecision({
     icon: chooseApprovalIcon(action),
     title: '$title?',
     announcement: waitingForApprovalText,
-    content: _buildApprovalContent(action),
+    content: _buildApprovalContent(context, action),
     buttons: <Widget>[
       AppButton.primary(
         label: describeApproveLabel(action),

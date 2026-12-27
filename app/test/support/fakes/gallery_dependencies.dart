@@ -7,6 +7,7 @@ import 'package:agent_orchestration/data/models/agent_login.dart';
 import 'package:agent_orchestration/data/models/agon_action.dart';
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/conversation.dart';
+import 'package:agent_orchestration/data/models/network_reach.dart';
 import 'package:agent_orchestration/data/models/person_step.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/scanning/camera_qr_code_scanner.dart';
@@ -134,17 +135,19 @@ AppDependencies buildGalleryDependencies() {
     deviceRepository: deviceRepository,
   );
 
+  final FakeChatRepository chatRepository = FakeChatRepository(
+    conversations: <RunId, Conversation>{
+      GalleryRunIds.release42: galleryConversationAwaitingApproval,
+    },
+    taskRepository: taskRepository,
+    clock: clock,
+  );
+
   return AppDependencies(
     clock: clock,
     taskRepository: taskRepository,
     jobRepository: jobRepository,
-    chatRepository: FakeChatRepository(
-      conversations: <RunId, Conversation>{
-        GalleryRunIds.release42: galleryConversationAwaitingApproval,
-      },
-      taskRepository: taskRepository,
-      clock: clock,
-    ),
+    chatRepository: chatRepository,
     approvalRepository: approvalRepository,
     personStepRepository: FakePersonStepRepository(
       openSteps: const <OpenPersonStep>[],
@@ -165,6 +168,9 @@ AppDependencies buildGalleryDependencies() {
     agentCatalogRepository: FakeAgentCatalogRepository(
       catalog: galleryAgentCatalog,
     ),
+    networkReachRepository: FakeNetworkReachRepository(
+      savedReach: NetworkReach.anyNetwork,
+    ),
     agentLoginRepository: FakeAgentLoginRepository(
       status: const AgentLoginStatus(
         claudeLogin: AgentLoginState.loggedIn,
@@ -180,7 +186,6 @@ AppDependencies buildGalleryDependencies() {
       clock: clock,
       deviceRepository: deviceRepository,
       joinOutcome: galleryPairingOutcome,
-      startedPairingRendezvousProblem: null,
     ),
     fileRepository: FakeFileRepository(
       sources: galleryFileSources,
@@ -195,6 +200,8 @@ AppDependencies buildGalleryDependencies() {
       clock: clock,
       answer: (String _) => _galleryAnswer,
       lookUp: (AgonAction _) async => null,
+      chatRepository: chatRepository,
+      workspaceRepository: workspaceRepository,
     ),
     agonPlacementStore: FakeAgonPlacementStore(),
     agentChoiceStore: FakeAgentChoiceStore(),
@@ -203,5 +210,7 @@ AppDependencies buildGalleryDependencies() {
     qrCodeScanner: const CameraQrCodeScanner(),
     runnerPresence: null,
     systemNotifications: null,
+    desktopGate: null,
+    voice: null,
   );
 }

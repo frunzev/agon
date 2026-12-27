@@ -13,11 +13,17 @@ Map<String, Object?> randomAccountSummaryJson(Random random) {
   };
 }
 
+List<Object?> _randomDeviceIdTexts(Random random) {
+  return randomListOf(random, randomDeviceIdText).toSet().toList();
+}
+
 Map<String, Object?> randomServerHealthJson(Random random) {
   return <String, Object?>{
     'reachable': random.nextBool(),
     'checked_at': randomMomentText(random),
     'problem': randomOptional(random, randomText),
+    'old_copy_saved_at': randomOptional(random, randomMomentText),
+    'answering_devices': _randomDeviceIdTexts(random),
   };
 }
 
@@ -43,13 +49,10 @@ Map<String, Object?> randomStatusViewJson(Random random) {
     'account': randomOptional(random, randomAccountSummaryJson),
     'pending_join': randomOptional(random, randomPendingJoinJson),
     'peer': randomOptional(random, randomPeerAnnouncementJson),
-    'rendezvous_problem': randomOptional(random, randomText),
     'runner_settings': randomOptional(random, randomRunnerSettingsJson),
     'app_servers': randomAppServersJson(random),
-    'offline_devices': randomListOf(
-      random,
-      randomDeviceIdText,
-    ).toSet().toList(),
+    'offline_devices': _randomDeviceIdTexts(random),
+    'answering_devices': _randomDeviceIdTexts(random),
   };
 }
 
@@ -81,7 +84,6 @@ Map<String, Object?> randomPeerAddressJson(Random random) {
   return <String, Object?>{
     'endpoint_public_key': randomEndpointPublicKey(random),
     'direct_addresses': randomTexts(random),
-    'relay_url': randomOptional(random, randomText),
   };
 }
 
@@ -131,16 +133,10 @@ Map<String, Object?> randomPairingRequestScreenJson(Random random) {
   return <String, Object?>{
     'code': randomText(random),
     'display_code': randomText(random),
+    'server_address': randomText(random),
     'started_at': randomMomentText(random),
     'expires_at': randomMomentText(random),
     'joining': randomOptional(random, randomJoiningDeviceJson),
-  };
-}
-
-Map<String, Object?> randomStartedPairingJson(Random random) {
-  return <String, Object?>{
-    ...randomPairingRequestScreenJson(random),
-    'rendezvous_problem': randomOptional(random, randomText),
   };
 }
 

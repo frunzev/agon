@@ -1,6 +1,8 @@
+use orchestration_security::pairing::FINGERPRINT_WORD_COUNT;
 use serde_json::json;
 
 use crate::support::command_builders::{PreparedWorkspace, prepare_workspace};
+use crate::support::join_finishing::finish_join;
 use crate::support::pairing_steps::{
     ShownWords, join_at_address, read_both_words, start_pairing,
 };
@@ -8,9 +10,9 @@ use crate::support::relay_server::RelayServer;
 use crate::support::test_device::{TestDevice, read_text};
 
 const RELAY_ATTEMPTS: usize = 6;
-const FINGERPRINT_WORD_COUNT: usize = 4;
-const FOREIGN_ACCOUNT_ERROR: &str =
-    "the approved account belongs to another device";
+const FOREIGN_DEVICE_ERROR: &str =
+    "the approved device is not the one that asked to join";
+const NO_ACCOUNT_ERROR: &str = "this device has no account yet";
 
 #[derive(Debug)]
 struct RelayedAttempt {
@@ -84,13 +86,15 @@ fn approving_a_relayed_join_never_admits_the_joining_device() {
         "code": attempt.session["code"],
         "workspace_ids": [prepared.workspace_id],
     }));
-    let joined = attempt
-        .joining_device
-        .run(&json!({ "command": "join_status" }));
+    let joined = finish_join(&|command| attempt.joining_device.run(command));
 
     assert!(approved.is_ok(), "{approved:?}");
     let Err(problem) = joined else {
         panic!("the joining device refuses the relayed account");
     };
-    assert!(problem.contains(FOREIGN_ACCOUNT_ERROR), "{problem}");
+    assert!(problem.contains(FOREIGN_DEVICE_ERROR), "{problem}");
+    let listed = attempt
+        .joining_device
+        .run(&json!({ "command": "list_devices" }));
+    assert_eq!(listed, Err(NO_ACCOUNT_ERROR.to_owned()));
 }

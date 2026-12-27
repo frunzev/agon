@@ -1,6 +1,6 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/data/models/agent_kind.dart';
+import 'package:agent_orchestration/data/models/agent_subscription.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/rules/agent_login_places.dart';
@@ -11,20 +11,21 @@ import 'package:flutter_test/flutter_test.dart';
 import '../support/gallery/gallery_devices.dart';
 import '../support/gallery/gallery_runners.dart';
 import '../support/random_inputs.dart';
+import '../support/random_runner_agents.dart';
 import '../support/runner_pages.dart';
 
 void main() {
   test('test_list_login_computers_property_only_this_one_logs_in_here', () {
     final Random random = seededRandom(1810121);
     for (int i = 0; i < propertyIterations; i += 1) {
-      final AgentKind agent = pickOne(random, AgentKind.values);
+      final AgentSubscription subscription = randomSubscription(random);
       final List<PlaceOffer>? offers = random.nextBool()
           ? randomPlaceOffers(random)
           : null;
       final DeviceId thisDeviceId = pickOne(random, galleryDevices).id;
 
       final List<LoginComputer> computers = listLoginComputers(
-        agent: agent,
+        subscription: subscription,
         runners: galleryRunners,
         deviceNames: DeviceNames(galleryDevices),
         thisDeviceId: thisDeviceId,
@@ -43,7 +44,7 @@ void main() {
       for (final LoginComputer computer in computers) {
         final bool isThis = computer.deviceId == thisDeviceId;
         final AgentPlace? expectedPlace = isThis
-            ? findLoginPlace(agent, offers!)
+            ? findLoginPlace(subscription, offers!)
             : null;
         expect(computer.loginPlace, expectedPlace);
         expect(computer.elsewhereHint == null, expectedPlace != null);

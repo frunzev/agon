@@ -1,10 +1,17 @@
 use orchestration_core::attached_files::{
     AttachedFile, clean_file_name, describe_placed_file, read_attached_file,
-    shorten_placed_path,
+    shorten_placed_path, write_attached_file,
 };
 use orchestration_core::identifiers::AttachedFileId;
 use proptest::prelude::*;
 use uuid::Uuid;
+
+fn any_attached_file() -> impl Strategy<Value = AttachedFile> {
+    (any::<u128>(), any::<String>()).prop_map(|(id, name)| AttachedFile {
+        id: AttachedFileId(Uuid::from_u128(id)),
+        name: clean_file_name(&name),
+    })
+}
 
 proptest! {
     #[test]
@@ -21,16 +28,22 @@ proptest! {
 
     #[test]
     fn test_read_attached_file_property_reads_a_written_reference(
-        name in any::<String>(),
-        id in any::<u128>(),
+        file in any_attached_file(),
     ) {
-        let file = AttachedFile {
-            id: AttachedFileId(Uuid::from_u128(id)),
-            name: clean_file_name(&name),
-        };
         let line = format!("- {} (agon-file:{})", file.name, file.id.0);
 
         prop_assert_eq!(read_attached_file(&line), Some(file));
+    }
+
+    #[test]
+    fn test_write_attached_file_property_is_read_back_under_its_heading(
+        file in any_attached_file(),
+    ) {
+        let written = write_attached_file(&file);
+
+        let (heading, line) = written.split_once('\n').unwrap_or_default();
+        prop_assert_eq!(heading, "Attached files:");
+        prop_assert_eq!(read_attached_file(line), Some(file));
     }
 
     #[test]

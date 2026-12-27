@@ -4,6 +4,7 @@ import 'package:agent_orchestration/data/models/repository_files.dart';
 import 'package:agent_orchestration/screens/files/file_frames.dart';
 import 'package:agent_orchestration/screens/files/file_text.dart';
 import 'package:agent_orchestration/theme/theme_context.dart';
+import 'package:agent_orchestration/widgets/empty_state_frame.dart';
 
 const String unavailablePreviewTitle = "Can't preview this file";
 
@@ -22,7 +23,7 @@ class UnavailablePreview extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return FileFrame(
-      child: EmptySection(
+      child: EmptyStateFrame(
         title: unavailablePreviewTitle,
         children: <Widget>[
           Text(describeUnavailablePreview(fileName: fileName, reason: reason)),

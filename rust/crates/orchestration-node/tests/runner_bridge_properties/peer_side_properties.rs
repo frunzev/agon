@@ -1,7 +1,6 @@
 use std::collections::BTreeSet;
 use std::net::SocketAddr;
 
-use orchestration_p2p::peer_address::PeerAddress;
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
@@ -15,17 +14,11 @@ use crate::support::test_device::fail;
 
 const PEER_CASES: u32 = 1;
 
-fn has_loopback_twin(address: &PeerAddress, direct: &SocketAddr) -> bool {
-    address.direct_addresses.iter().any(|candidate| {
-        candidate.ip().is_loopback() && candidate.port() == direct.port()
-    })
-}
-
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(PEER_CASES))]
 
     #[test]
-    fn test_peer_side_bind_property_restarts_keep_the_peer_key(
+    fn test_peer_side_open_property_restarts_keep_the_peer_key(
         restart_count in 1_usize..3,
     ) {
         let (_server, mut device) = start_with_account().map_err(fail)?;
@@ -44,19 +37,21 @@ proptest! {
     }
 
     #[test]
-    fn test_peer_side_bind_property_a_disabled_relay_has_no_relay(
+    fn test_current_address_property_names_this_computer_only(
         _seed in any::<u8>(),
     ) {
         let (_server, device) = start_with_account().map_err(fail)?;
 
         let announced = wait_for_announcement(&device).map_err(fail)?;
 
-        prop_assert_eq!(announced.relay_url, None);
         prop_assert!(!announced.direct_addresses.is_empty());
+        for direct in &announced.direct_addresses {
+            prop_assert!(direct.ip().is_loopback(), "{:?}", announced);
+        }
     }
 
     #[test]
-    fn test_peer_side_bind_property_each_device_has_its_own_key(
+    fn test_peer_side_open_property_each_device_has_its_own_key(
         _seed in any::<u8>(),
     ) {
         let (_first_server, first) = start_with_account().map_err(fail)?;
@@ -69,20 +64,6 @@ proptest! {
             first_address.endpoint_public_key,
             second_address.endpoint_public_key
         );
-    }
-
-    #[test]
-    fn test_current_address_property_offers_this_computer_too(
-        _seed in any::<u8>(),
-    ) {
-        let (_server, device) = start_with_account().map_err(fail)?;
-
-        let announced = wait_for_announcement(&device).map_err(fail)?;
-
-        for direct in &announced.direct_addresses {
-            let has_twin = has_loopback_twin(&announced, direct);
-            prop_assert!(has_twin, "{:?}", announced);
-        }
     }
 
     #[test]

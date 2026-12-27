@@ -6,6 +6,7 @@ import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/models/workspace.dart';
+import 'package:agent_orchestration/data/rules/runner_reach.dart';
 import 'package:agent_orchestration/presentation/device_data_text.dart';
 import 'package:agent_orchestration/presentation/device_text.dart';
 import 'package:agent_orchestration/screens/devices/change_device_role_dialog.dart';
@@ -13,6 +14,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/gallery/gallery_workspaces.dart';
 import '../../support/random_inputs.dart';
+import 'support/other_live_devices.dart';
 import 'support/random_devices_checks.dart';
 import 'support/random_devices_page.dart';
 
@@ -41,22 +43,37 @@ final class _DeviceRow {
     );
   }
 
-  bool get isOnlineRunner {
-    return dependencies.runnerRepository.listRunners().any(
-      (Runner runner) => runner.deviceId == device.id && runner.online,
-    );
+  RunnerReach? get runnerReach {
+    for (final Runner runner in dependencies.runnerRepository.listRunners()) {
+      if (runner.deviceId == device.id) {
+        return findRunnerReach(
+          runner: runner,
+          server: dependencies.workspaceRepository.findAppServerStatus(),
+        );
+      }
+    }
+    return null;
+  }
+
+  String describePresenceByModel() {
+    final DateTime now = dependencies.clock.now();
+    switch (runnerReach) {
+      case RunnerReach.reachable:
+        return onlineDeviceText;
+      case RunnerReach.unreachable:
+        return describeUnreachableDevice(device, now);
+      case RunnerReach.offline || null:
+        return describeDevicePresence(
+          device: device,
+          thisDeviceId: thisDeviceId,
+          now: now,
+        );
+    }
   }
 
   void expectShows(String text) {
     expect(findTextInRow(row, text), findsWidgets, reason: text);
   }
-}
-
-List<Device> _listLiveDevices(AppDependencies dependencies) {
-  return <Device>[
-    for (final Device device in dependencies.deviceRepository.listDevices())
-      if (!device.revoked) device,
-  ];
 }
 
 String _describeWorkspacesByModel(Device device) {
@@ -82,7 +99,7 @@ Future<void> _checkEveryDeviceRow(
   await checkEveryShownRow<_DeviceRow>(
     tester,
     seed: seed,
-    listShown: _listLiveDevices,
+    listShown: listLiveDevices,
     buildRow: _buildDeviceRow,
     check: check,
   );
@@ -131,7 +148,7 @@ void main() {
         findDevicesSection(allDevicesSectionTitle),
         _revokeLabel,
       );
-      final int liveCount = _listLiveDevices(dependencies).length;
+      final int liveCount = listLiveDevices(dependencies).length;
       expect(tester.takeException(), isNull);
       expect(revokeButtons, findsNWidgets(liveCount - 1));
     }
@@ -182,15 +199,7 @@ void main() {
       check: (_DeviceRow deviceRow) {
         final bool isThisDevice =
             deviceRow.device.id == deviceRow.thisDeviceId;
-        deviceRow.expectShows(
-          deviceRow.isOnlineRunner
-              ? onlineDeviceText
-              : describeDevicePresence(
-                  device: deviceRow.device,
-                  thisDeviceId: deviceRow.thisDeviceId,
-                  now: deviceRow.dependencies.clock.now(),
-                ),
-        );
+        deviceRow.expectShows(deviceRow.describePresenceByModel());
         expect(
           findTextInRow(deviceRow.row, _revokeLabel),
           isThisDevice ? findsNothing : findsOneWidget,

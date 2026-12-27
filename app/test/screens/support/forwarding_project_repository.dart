@@ -1,3 +1,4 @@
+import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/data/repository/project_repository.dart';
@@ -27,6 +28,19 @@ abstract class ForwardingProjectRepository implements ProjectRepository {
   @override
   Future<Project> createProject(ProjectDraft draft) {
     return stored.createProject(draft);
+  }
+
+  @override
+  Future<Project> updateProject(
+    ProjectId projectId, {
+    required String name,
+    required ApprovalPolicy? approvalPolicy,
+  }) {
+    return stored.updateProject(
+      projectId,
+      name: name,
+      approvalPolicy: approvalPolicy,
+    );
   }
 
   @override

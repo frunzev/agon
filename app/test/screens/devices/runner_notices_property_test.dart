@@ -28,8 +28,8 @@ List<Widget> _buildNoticesOnPage(
 ) {
   final BuildContext context = tester.element(find.byType(DevicesScreen));
   final RunnerNotices notices = RunnerNotices(
-    runnerRepository: dependencies.runnerRepository,
     deviceRepository: dependencies.deviceRepository,
+    runnerRepository: dependencies.runnerRepository,
     workspaceRepository: dependencies.workspaceRepository,
   );
   return notices.buildNotices(context);
@@ -38,11 +38,7 @@ List<Widget> _buildNoticesOnPage(
 int _countNoticesByModel(AppDependencies dependencies) {
   final bool hasProblem =
       dependencies.runnerRepository.findThisRunnerProblem() != null;
-  final bool hasRunners = dependencies.runnerRepository
-      .listRunners()
-      .isNotEmpty;
-  final bool showsServerDown = isAppServerDown(dependencies) && hasRunners;
-  return (hasProblem ? 1 : 0) + (showsServerDown ? 1 : 0);
+  return (hasProblem ? 1 : 0) + (isAppServerDown(dependencies) ? 1 : 0);
 }
 
 void main() {
@@ -55,7 +51,7 @@ void main() {
 
       final String? summary = describeRunnerSummary(
         runners: runners,
-        serverState: pickOne(random, AppServerState.values),
+        server: randomServerStatusFor(random, runners),
       );
 
       expect(summary == null, runners.isEmpty);
@@ -68,18 +64,18 @@ void main() {
 
     for (int i = 0; i < propertyIterations; i += 1) {
       final List<Runner> runners = randomRunners(random);
-      final AppServerState state = pickOne(random, AppServerState.values);
+      final AppServerStatus server = randomServerStatusFor(random, runners);
       if (runners.isEmpty) {
         continue;
       }
 
       final String? summary = describeRunnerSummary(
         runners: runners,
-        serverState: state,
+        server: server,
       );
 
-      final String expected = state == AppServerState.unreachable
-          ? describeReachableRunners(runners)
+      final String expected = server.state == AppServerState.unreachable
+          ? describeReachableRunners(runners: runners, server: server)
           : describeRunnerFleet(runners);
       expect(summary, '$_summaryLead$expected');
     }
@@ -97,7 +93,7 @@ void main() {
 
       final String summary = describeRunnerSummary(
         runners: runners,
-        serverState: pickOne(random, AppServerState.values),
+        server: randomServerStatusFor(random, runners),
       )!;
 
       final RegExpMatch match = _countPattern.firstMatch(summary)!;
@@ -162,13 +158,11 @@ void main() {
 
       final bool hasProblem =
           dependencies.runnerRepository.findThisRunnerProblem() != null;
-      final bool showsServerDown =
-          isAppServerDown(dependencies) &&
-          dependencies.runnerRepository.listRunners().isNotEmpty;
+      final bool isServerDown = isAppServerDown(dependencies);
       final Finder problemTitle = find.text(runnerProblemTitle);
       final Finder serverTitle = find.text(_serverDownTitle);
       expect(problemTitle, hasProblem ? findsOneWidget : findsNothing);
-      expect(serverTitle, showsServerDown ? findsOneWidget : findsNothing);
+      expect(serverTitle, isServerDown ? findsOneWidget : findsNothing);
     }
   });
 

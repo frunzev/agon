@@ -5,19 +5,21 @@ import 'package:agent_orchestration/app.dart';
 import 'package:agent_orchestration/bridge/node/node_command_failure.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
 import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
-import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
 import 'package:agent_orchestration/startup/node_app_start.dart';
 import 'package:agent_orchestration/startup/node_startup.dart';
 import 'package:agent_orchestration/startup/node_startup_gate.dart';
+import 'package:agent_orchestration/startup/set_up_again_button.dart';
 import 'package:agent_orchestration/startup/startup_pages.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../support/fakes.dart';
+import '../support/gallery_startup.dart';
 import '../support/random_inputs.dart';
 import '../support/widget_harness.dart';
+import 'support/failing_startup_gate.dart';
+import 'support/pending_app_starts.dart';
 
 typedef _StartupProblem = ({
   String nodeMessage,
@@ -93,7 +95,9 @@ final class _ScriptedStarts {
       );
       return;
     }
-    latest.complete(_buildStartedApp(const SectionRoute(AppSection.tasks)));
+    latest.complete(
+      buildGalleryStartedApp(const SectionRoute(AppSection.tasks)),
+    );
   }
 }
 
@@ -118,15 +122,6 @@ final class _RecordedStarts {
   }
 }
 
-Widget _buildStartedAppWidget(StartedApp started) {
-  return AgentOrchestrationApp(
-    dependencies: started.dependencies,
-    navigation: started.navigation,
-    messengerKey: GlobalKey<ScaffoldMessengerState>(),
-    runWindowOpener: null,
-  );
-}
-
 Widget _buildGate({
   required Key key,
   required AppStart startApp,
@@ -135,12 +130,15 @@ Widget _buildGate({
   final NodeStartup startup = NodeStartup(
     startApp: startApp,
     startAppAsNewDevice: startAppAsNewDevice,
+    startAppOnOldCopy: startApp,
+    startAppOnRunningNode: startApp,
+    findOldCopy: findNoOldCopy,
   );
   startup.start();
   return NodeStartupGate(
     key: key,
     startup: startup,
-    buildStartedApp: _buildStartedAppWidget,
+    buildStartedApp: buildStartedAppWidget,
   );
 }
 
@@ -158,14 +156,6 @@ Future<void> _pumpFailedGate(
   );
   starts.failLatestAppStart();
   await tester.pump();
-}
-
-StartedApp _buildStartedApp(AppRoute initialRoute) {
-  return StartedApp(
-    dependencies: buildGalleryDependencies(),
-    navigation: AppNavigation(initialRoute: initialRoute),
-    runningNode: null,
-  );
 }
 
 void main() {
@@ -252,11 +242,12 @@ void main() {
         await tester.pump();
       }
 
-      await tester.tap(find.text(setUpDeviceAgainLabel));
-      await tester.pump();
+      await tapStartupChoice(tester, setUpDeviceAgainLabel);
+      expect(starts.newDeviceStarts, isEmpty);
+      await tapStartupChoice(tester, deleteDeviceDataLabel);
       expect(find.byType(StartupWaitingPage), findsOneWidget);
       starts.newDeviceStarts.last.complete(
-        _buildStartedApp(const SetupRoleRoute()),
+        buildGalleryStartedApp(const SetupRoleRoute()),
       );
       await tester.pump();
       await tester.pump();

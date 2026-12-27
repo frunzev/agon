@@ -1,4 +1,5 @@
 use orchestration_core::device::SandboxKind;
+use orchestration_hub::container_network::ContainerNetwork;
 use orchestration_hub::sandbox::{
     ContainerEngine, ContainerSettings, SandboxError,
     wrap_in_sandbox_keeping_input_open,
@@ -10,28 +11,19 @@ use crate::container_cases::{any_container_case, wrap_case_or_fail};
 use crate::sandbox_and_screen_properties::hostile_mounts::container_options;
 use crate::sandbox_and_screen_properties::sandbox_mount_properties::agent_command;
 use crate::sandbox_support::{
-    any_hosts, any_inner_command, any_mounts, any_settings, wrap_in_container,
+    any_inner_command, any_mounts, any_network, any_settings,
+    wrap_in_container,
 };
 
-const ALLOWED_HOSTS_PREFIX: &str = "ORCHESTRATION_ALLOWED_HOSTS=";
 const WHITE_SPACE: [char; 6] =
     [' ', '\t', '\n', '\u{a0}', '\u{3000}', '\u{2028}'];
-const CONTROL_CHARACTERS: [char; 5] =
-    ['\u{0}', '\u{7}', '\u{1b}', '\u{7f}', '\u{85}'];
-
-fn allowed_hosts_value(arguments: &[String]) -> Option<String> {
-    let assignment = arguments
-        .iter()
-        .find(|argument| argument.starts_with(ALLOWED_HOSTS_PREFIX))?;
-    Some(assignment[ALLOWED_HOSTS_PREFIX.len()..].to_owned())
-}
 
 proptest! {
     #[test]
     fn test_engine_program_property_each_engine_runs_its_own_program(
         case in any_container_case(),
     ) {
-        let wrapped = wrap_case_or_fail(&case, &[])?;
+        let wrapped = wrap_case_or_fail(&case, &ContainerNetwork::Closed)?;
 
         prop_assert_eq!(wrapped.program, case.program);
     }
@@ -41,7 +33,7 @@ proptest! {
         image in "[a-z0-9][a-z0-9./:_-]{0,29}",
         command in any_inner_command(),
         mounts in any_mounts(),
-        hosts in any_hosts(),
+        network in any_network(),
     ) {
         let docker = ContainerSettings {
             engine: ContainerEngine::Docker,
@@ -52,8 +44,10 @@ proptest! {
             image,
         };
 
-        let by_docker = wrap_in_container(&docker, &command, &mounts, &hosts);
-        let by_podman = wrap_in_container(&podman, &command, &mounts, &hosts);
+        let by_docker =
+            wrap_in_container(&docker, &command, &mounts, &network);
+        let by_podman =
+            wrap_in_container(&podman, &command, &mounts, &network);
 
         let docker_arguments = by_docker.map(|wrapped| wrapped.arguments);
         let podman_arguments = by_podman.map(|wrapped| wrapped.arguments);
@@ -71,7 +65,7 @@ proptest! {
             &settings,
             &command,
             &mounts,
-            &[],
+            &ContainerNetwork::Closed,
         )
         .map_err(|problem| TestCaseError::fail(problem.to_string()))?;
 
@@ -91,8 +85,12 @@ proptest! {
             image: image.clone(),
         };
 
-        let wrapped =
-            wrap_in_container(&settings, &agent_command(&[]), &mounts, &[]);
+        let wrapped = wrap_in_container(
+            &settings,
+            &agent_command(&[]),
+            &mounts,
+            &ContainerNetwork::Closed,
+        );
 
         prop_assert_eq!(wrapped, Err(SandboxError::InvalidImage(image)));
     }
@@ -101,7 +99,7 @@ proptest! {
     fn test_ensure_valid_image_property_image_comes_right_after_options(
         case in any_container_case(),
     ) {
-        let wrapped = wrap_case_or_fail(&case, &[])?;
+        let wrapped = wrap_case_or_fail(&case, &ContainerNetwork::Closed)?;
 
         let options = container_options(&wrapped, &case.command);
         let image_position = options.len();
@@ -123,69 +121,13 @@ proptest! {
             image: option.clone(),
         };
 
-        let wrapped =
-            wrap_in_container(&settings, &agent_command(&[]), &mounts, &[]);
+        let wrapped = wrap_in_container(
+            &settings,
+            &agent_command(&[]),
+            &mounts,
+            &ContainerNetwork::Closed,
+        );
 
         prop_assert_eq!(wrapped, Err(SandboxError::InvalidImage(option)));
-    }
-
-    #[test]
-    fn test_ensure_valid_hosts_property_hosts_round_trip_through_the_variable(
-        case in any_container_case(),
-        hosts in any_hosts(),
-    ) {
-        let wrapped = wrap_case_or_fail(&case, &hosts)?;
-
-        let options = container_options(&wrapped, &case.command);
-        let value = allowed_hosts_value(options).unwrap_or_default();
-        let read_back: Vec<String> = if value.is_empty() {
-            Vec::new()
-        } else {
-            value.split(',').map(ToString::to_string).collect()
-        };
-        prop_assert_eq!(read_back, hosts);
-    }
-
-    #[test]
-    fn test_ensure_valid_hosts_property_control_characters_are_refused(
-        start in "[a-z]{0,5}",
-        control in select(CONTROL_CHARACTERS.to_vec()),
-        mounts in any_mounts(),
-        valid_hosts in any_hosts(),
-    ) {
-        let host = format!("{start}{control}.example.com");
-        let mut hosts = valid_hosts;
-        hosts.push(host.clone());
-        let settings = ContainerSettings {
-            engine: ContainerEngine::Docker,
-            image: "agent".to_owned(),
-        };
-
-        let wrapped =
-            wrap_in_container(&settings, &agent_command(&[]), &mounts, &hosts);
-
-        prop_assert_eq!(wrapped, Err(SandboxError::InvalidAllowedHost(host)));
-    }
-
-    #[test]
-    fn test_ensure_valid_hosts_property_first_invalid_host_is_named(
-        valid_hosts in any_hosts(),
-        first_wrong in "[a-z]{1,4}[, ][a-z]{1,4}",
-        second_wrong in "[a-z]{1,4}[, ][a-z]{1,4}",
-        mounts in any_mounts(),
-    ) {
-        let mut hosts = valid_hosts;
-        hosts.push(first_wrong.clone());
-        hosts.push(second_wrong);
-        let settings = ContainerSettings {
-            engine: ContainerEngine::Docker,
-            image: "agent".to_owned(),
-        };
-
-        let wrapped =
-            wrap_in_container(&settings, &agent_command(&[]), &mounts, &hosts);
-
-        let expected = SandboxError::InvalidAllowedHost(first_wrong);
-        prop_assert_eq!(wrapped, Err(expected));
     }
 }

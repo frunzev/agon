@@ -23,14 +23,14 @@ class ListGroup extends StatelessWidget {
         const SizedBox(height: AppSpacing.space3),
         Semantics(
           header: true,
-          child: Text.rich(
-            TextSpan(
-              text: '$label  ',
-              children: <InlineSpan>[
-                TextSpan(text: '$count', style: context.textStyles.bodyMuted),
-              ],
-            ),
-            style: context.textStyles.bodyBold,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            spacing: AppSpacing.space2,
+            children: <Widget>[
+              Flexible(child: Text(label, style: context.textStyles.bodyBold)),
+              Text('$count', style: context.textStyles.bodyMuted),
+            ],
           ),
         ),
         const SizedBox(height: AppSpacing.space2),

@@ -1,12 +1,10 @@
-use orchestration_node::node_configuration::MachineIdentityChoice;
 use std::fs;
 use std::path::Path;
 
 use orchestration_node::identity_store::EncryptedFileIdentityStore;
 use orchestration_node::node::Node;
 use orchestration_node::node_configuration::{
-    DEFAULT_APP_SERVER_PORT, DEFAULT_TAKEOVER_SECONDS, IdentityStoreChoice,
-    NodeConfiguration, PeerRelayChoice,
+    IdentityStoreChoice, NodeConfiguration,
 };
 use orchestration_security::sealing::WorkspaceKey;
 use proptest::collection::vec;
@@ -14,6 +12,7 @@ use proptest::prelude::*;
 use proptest::test_runner::TestCaseError;
 use tempfile::TempDir;
 
+use crate::support::bare_node::configure_bare_node;
 use crate::support::test_device::fail;
 
 pub const STORE_KEY_LENGTH: usize = 32;
@@ -61,15 +60,8 @@ pub fn open_node(
     identity_store: IdentityStoreChoice,
 ) -> Result<Node, String> {
     let configuration = NodeConfiguration {
-        data_directory: directory.path().to_path_buf(),
         identity_store,
-        runner: None,
-        peer_relay: PeerRelayChoice::Disabled,
-        app_server_port: DEFAULT_APP_SERVER_PORT,
-        server_takeover_seconds: DEFAULT_TAKEOVER_SECONDS,
-        machine_identity: MachineIdentityChoice::Named(
-            directory.path().display().to_string(),
-        ),
+        ..configure_bare_node(directory.path())
     };
     Node::open_on_hardware(&configuration, None)
         .map_err(|error| error.to_string())

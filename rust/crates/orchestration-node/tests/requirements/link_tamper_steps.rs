@@ -1,21 +1,21 @@
-use std::sync::Arc;
 use std::thread;
 use std::time::Duration;
 
 use orchestration_node::live_link_messages::{
     ClientMessage, decode_link_message,
 };
-use orchestration_p2p::peer_configuration::RelayChoice;
+use orchestration_p2p::endpoint_keys::EndpointKeys;
 use orchestration_requirements::feature_model::DataTable;
 use orchestration_requirements::scenario_running::StepDefinition;
 use orchestration_requirements::step_pattern::StepCaptures;
+use orchestration_security::peer_addresses::generate_peer_secret;
 use tokio::time::timeout;
 
+use crate::fleet_text::describe;
 use crate::link_endpoints::{
-    address_at, bind_peer_endpoint, describe_public_key, draw_endpoint_secret,
-    find_loopback_address, send_chat, spawn_link_watch,
+    LINK_LIMIT, open_new_point, send_text, spawn_link_watch,
 };
-use crate::link_relay_steps::link_through_hop;
+use crate::link_listener_steps::link_through_hop;
 use crate::link_steps::require_name;
 use crate::link_world::LinkWorld;
 use crate::runners_steps::captured;
@@ -30,14 +30,14 @@ fn learn_runner_key(
     _table: &DataTable,
 ) -> Result<(), String> {
     let client_name = captured(captures, 0)?;
-    let runner_secret = draw_endpoint_secret()?;
-    let runner_key = describe_public_key(&runner_secret);
-    world.known_keys.insert(captured(captures, 1)?, runner_key);
+    let runner_secret = generate_peer_secret().map_err(describe)?;
+    let runner_keys = EndpointKeys::from_secret(&runner_secret);
+    world.known_keys.insert(captured(captures, 1)?, runner_keys);
+
     let runtime = world.runtime_handle()?;
-    let client_secret = draw_endpoint_secret()?;
-    let client = runtime
-        .block_on(bind_peer_endpoint(client_secret, RelayChoice::Disabled))?;
-    world.resources.endpoints.insert(client_name, client);
+    let client = open_new_point(&runtime)?;
+    world.client_name = Some(client_name.clone());
+    world.resources.link_points.insert(client_name, client);
     Ok(())
 }
 
@@ -47,23 +47,21 @@ fn answer_as_attacker(
     _table: &DataTable,
 ) -> Result<(), String> {
     let runner_name = captured(captures, 0)?;
-    let runner_key = *world
-        .known_keys
-        .get(&runner_name)
-        .ok_or_else(|| format!("nobody knows the key of {runner_name}"))?;
+    let client_name = world.client_name.clone().ok_or("no client")?;
+    let client_address = world.link_point(&client_name)?.address();
     let runtime = world.runtime_handle()?;
-    let attacker_secret = draw_endpoint_secret()?;
-    let attacker = runtime.block_on(bind_peer_endpoint(
-        attacker_secret,
-        RelayChoice::Disabled,
-    ))?;
-    let attacker_address = find_loopback_address(&attacker)?;
-    let posing_address = address_at(runner_key, attacker_address);
-    let _entered = runtime.enter();
-    let attacker_watch = spawn_link_watch(Arc::new(attacker));
-    world.resources.attacker_watch = Some(attacker_watch);
-    world
-        .resources
+    let attacker = open_new_point(&runtime)?;
+    attacker.know_devices(vec![client_address]);
+
+    let runner_keys = world.known_keys.get(&runner_name);
+    let runner_keys = runner_keys
+        .ok_or_else(|| format!("nobody knows the key of {runner_name}"))?;
+    let attacker_places = attacker.address().direct_addresses;
+    let posing_address = runner_keys.address_at(attacker_places);
+    let attacker_watch = spawn_link_watch(&runtime, attacker, LINK_LIMIT);
+    let resources = &mut world.resources;
+    resources.attacker_watch = Some(attacker_watch);
+    resources
         .known_addresses
         .insert(runner_name, posing_address);
     Ok(())
@@ -74,7 +72,7 @@ fn check_nothing_sent_to_attacker(
     captures: &StepCaptures,
     _table: &DataTable,
 ) -> Result<(), String> {
-    world.endpoint(&captured(captures, 0)?)?;
+    world.link_point(&captured(captures, 0)?)?;
     thread::sleep(QUIET_PERIOD);
     let runtime = world.runtime_handle()?;
     let watch = world.resources.attacker_watch.take();
@@ -112,7 +110,7 @@ fn alter_message_on_the_way(
     let hop = resources.hop.as_ref().ok_or("the link has no hop")?;
     hop.start_altering();
     let link = resources.link.as_mut().ok_or("nothing is linked")?;
-    runtime.block_on(send_chat(link, ALTERED_MESSAGE_TEXT))
+    runtime.block_on(send_text(link, ALTERED_MESSAGE_TEXT))
 }
 
 fn check_message_rejected(

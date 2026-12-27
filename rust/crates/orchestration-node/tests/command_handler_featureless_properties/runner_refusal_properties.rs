@@ -7,12 +7,13 @@ use crate::featureless_node::{
 };
 use crate::test_device::fail;
 
-const AGENT_LOGIN_COMMANDS: [&str; 7] = [
+const AGENT_LOGIN_COMMANDS: [&str; 8] = [
     "agent_login_status",
     "start_agent_login",
     "read_agent_login",
     "type_agent_login",
     "stop_agent_login",
+    "remove_agent_subscription",
     "save_agent_api_key",
     "forget_agent_credential",
 ];
@@ -26,6 +27,10 @@ fn build_login_command(name: &str, secret: &str) -> Value {
         "start_agent_login" => {
             command["agent"] = json!("claude_code");
             command["place"] = json!("local_process");
+        }
+        "remove_agent_subscription" => {
+            command["agent"] = json!("codex");
+            command["subscription"] = json!(2);
         }
         "type_agent_login" => command["keys"] = json!(secret),
         "save_agent_api_key" => command["api_key"] = json!(secret),

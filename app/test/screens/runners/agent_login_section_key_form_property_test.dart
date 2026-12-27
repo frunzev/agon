@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/data/models/agent_login.dart';
+import 'package:agent_orchestration/data/models/agent_subscription.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/presentation/agent_login_text.dart';
 import 'package:agent_orchestration/screens/runners/api_key_form.dart';
@@ -156,7 +157,7 @@ void main() {
       }
       expect(find.byType(ApiKeyForm), findsNothing);
       for (final AgentLoginAction action in chooseAgentLoginActions(
-        agent: AgentKind.claudeCode,
+        subscription: const AgentSubscription(AgentKind.claudeCode),
         place: AgentPlace.container,
         status: status,
       )) {

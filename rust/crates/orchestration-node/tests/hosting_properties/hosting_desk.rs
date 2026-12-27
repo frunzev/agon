@@ -1,38 +1,30 @@
 use std::io::{Read, Write};
 use std::net::{Ipv4Addr, Shutdown, SocketAddr, TcpStream};
 use std::path::Path;
-use std::sync::{Arc, OnceLock};
+use std::sync::OnceLock;
 use std::time::Duration;
 
 use orchestration_api::server_group::ServerGroupView;
 use orchestration_core::peer_address::PeerAddress;
 use orchestration_core::server_group::ServerStanding;
 use orchestration_node::node_configuration::NodeConfiguration;
-use orchestration_node::node_error::NodeError;
 use orchestration_node::node_runtime::NodeRuntime;
 use orchestration_node::server_address::ServerAddress;
-use orchestration_node::server_client::{PeerDialer, ServerClient};
-use orchestration_p2p::peer_configuration::RelayChoice;
 use orchestration_security::identity::DeviceIdentity;
 use proptest::test_runner::{Config, TestCaseError};
 use serde_json::{Value, json};
 use tempfile::TempDir;
-use tokio::time::timeout;
 
 use crate::support::hosting_steps::{
     HostingDevice, read_health_answer, read_hosted_address,
     start_hosting_device,
 };
-use crate::support::runner_access::test_runtime;
-use crate::support::test_device::{
-    RELAY_DISABLED, TestDevice, describe, fail,
-};
+use crate::support::server_access::{use_peer_server, use_server_at};
+use crate::support::test_device::{THIS_COMPUTER, TestDevice, describe, fail};
 use crate::support::waiting::wait_for;
 
-const REQUEST_LIMIT: Duration = Duration::from_secs(40);
 const LOOPBACK_ADDRESS_PREFIX: &str = "http://127.0.0.1:";
 const NOT_A_PEER_ADDRESS: &str = "the hosted address is not a peer address";
-const LATE_ANSWER: &str = "the server did not answer in time";
 const RUNNER_OFF: &str = "off";
 const TEST_IDENTITY_STORE: &str = "hardware_or_file";
 const REFRESH_LIMIT: Duration = Duration::from_secs(40);
@@ -85,45 +77,33 @@ pub fn read_hosted_peer_address(
     Ok(peer_address)
 }
 
-pub fn use_server_within<Found>(
-    address: &ServerAddress,
-    use_server: impl AsyncFnOnce(&ServerClient) -> Result<Found, NodeError>,
-) -> Result<Found, String> {
-    let runtime = test_runtime()?;
-    let dialer = Arc::new(PeerDialer::new(RelayChoice::Disabled));
-    let server = ServerClient::connect(address, &dialer).map_err(describe)?;
-    runtime.block_on(async {
-        let bounded = timeout(REQUEST_LIMIT, use_server(&server)).await;
-        dialer.close().await;
-        let Ok(outcome) = bounded else {
-            return Err(LATE_ANSWER.to_owned());
-        };
-        outcome.map_err(describe)
-    })
-}
-
 pub fn read_group_with(
     identity: &DeviceIdentity,
-    address: &ServerAddress,
+    port: u16,
 ) -> Result<ServerGroupView, String> {
-    use_server_within(address, async |server| {
+    let address_text = loopback_address(port).to_string();
+    use_server_at(&address_text, async |server| {
         server.signed(identity).read_server_group().await
     })
 }
 
-pub fn read_group_at(
+pub fn read_group_over_peer_link(
     device: &TestDevice,
-    address: &ServerAddress,
+    server: &PeerAddress,
 ) -> Result<ServerGroupView, String> {
     let identity = device.load_identity()?;
-    read_group_with(&identity, address)
+    let caller_secret = device.load_peer_secret()?;
+    use_peer_server(&caller_secret, server, async |server| {
+        server.signed(&identity).read_server_group().await
+    })
 }
 
 pub fn read_own_group(
     device: &TestDevice,
     port: u16,
 ) -> Result<ServerGroupView, String> {
-    read_group_at(device, &loopback_address(port))
+    let identity = device.load_identity()?;
+    read_group_with(&identity, port)
 }
 
 pub fn hosting_configuration(data_directory: &Path, port: u16) -> Value {
@@ -131,7 +111,7 @@ pub fn hosting_configuration(data_directory: &Path, port: u16) -> Value {
         "data_directory": data_directory,
         "machine_identity": { "named": data_directory },
         "identity_store": TEST_IDENTITY_STORE,
-        "peer_relay": RELAY_DISABLED,
+        "link_network": THIS_COMPUTER,
         "runner": RUNNER_OFF,
         "app_server_port": port,
     })
@@ -205,7 +185,7 @@ pub fn wait_for_standing_seen_by(
 ) -> Result<ServerGroupView, String> {
     let description = format!("the hosted server to be {standing:?}");
     wait_for(STANDING_LIMIT, &description, || {
-        let view = read_group_with(identity, &loopback_address(port))?;
+        let view = read_group_with(identity, port)?;
         let is_reached = view.standing == standing;
         Ok(is_reached.then_some(view))
     })

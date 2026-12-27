@@ -9,9 +9,7 @@ use git_support::{
 };
 use orchestration_hub::clone_locks::CloneLocks;
 use orchestration_hub::worktree_plan::{WorktreeLifetime, WorktreePlan};
-use orchestration_hub::worktrees::{
-    WorktreeOrigin, create_worktrees, delete_task_branches, remove_worktrees,
-};
+use orchestration_hub::worktrees::{WorktreeOrigin, create_worktrees};
 
 const TASK_NUMBER: u128 = 0x67e5_5044_10b1_426f_9247_bb68_0e5f_e0c8;
 
@@ -47,18 +45,8 @@ fn first_worktree(plan: &WorktreePlan) -> TestResult<PathBuf> {
     Ok(repository.worktree.clone())
 }
 
-fn first_cached_clone(plan: &WorktreePlan) -> TestResult<PathBuf> {
-    let repository = plan.repositories.first().ok_or("no repository")?;
-    Ok(repository.cached_clone.clone())
-}
-
 fn checked_out_branch(worktree: &Path) -> TestResult<String> {
     run_git(worktree, &["rev-parse", "--abbrev-ref", "HEAD"])
-}
-
-fn branch_exists(clone: &Path, branch: &str) -> bool {
-    let reference = format!("refs/heads/{branch}");
-    run_git(clone, &["rev-parse", "--verify", "--quiet", &reference]).is_ok()
 }
 
 #[test]
@@ -104,25 +92,6 @@ fn gives_every_job_run_a_fresh_folder_and_branch() -> TestResult<()> {
     assert_eq!(checked_out_branch(&second_worktree)?, second_plan.branch);
     assert!(second_plan.branch.ends_with("-run-2"));
     assert!(first_worktree(&first_plan)?.join("README.md").exists());
-    Ok(())
-}
-
-#[test]
-fn removes_worktrees_and_deletes_branches_only_when_asked() -> TestResult<()> {
-    let clone_locks = CloneLocks::default();
-    let task = plan_new_task("Clean up logs")?;
-    let plan = &task.plan;
-    let cached_clone = first_cached_clone(plan)?;
-    create_worktrees(plan, &clone_locks)?;
-    fs::write(first_worktree(plan)?.join("scratch.txt"), "uncommitted")?;
-
-    remove_worktrees(plan, &clone_locks)?;
-    let is_branch_kept = branch_exists(&cached_clone, &plan.branch);
-    delete_task_branches(plan, &clone_locks)?;
-
-    assert!(!plan.task_folder.exists());
-    assert!(is_branch_kept);
-    assert!(!branch_exists(&cached_clone, &plan.branch));
     Ok(())
 }
 

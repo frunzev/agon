@@ -48,7 +48,6 @@ class SideRail extends StatelessWidget {
                   deviceName: deviceName,
                   onPressed: onWorkspacePressed,
                 ),
-                const SizedBox(height: AppSpacing.space2),
                 for (final RailGroup group in railGroups)
                   ..._buildGroup(context, group),
               ],

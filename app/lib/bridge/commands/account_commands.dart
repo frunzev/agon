@@ -92,6 +92,21 @@ final class StopServerBackupCommand implements NodeCommand<AppServersView> {
   }
 }
 
+final class TakeOverAppServerCommand implements NodeCommand<AppServersView> {
+  const TakeOverAppServerCommand();
+
+  @override
+  String get name => 'take_over_app_server';
+
+  @override
+  JsonObject get arguments => noArguments;
+
+  @override
+  AppServersView decodeReply(Object? okValue) {
+    return AppServersView.fromJson(okValue);
+  }
+}
+
 final class PollEventsCommand implements NodeCommand<EventsResponse> {
   PollEventsCommand({required this.after}) {
     if (after < 0) {

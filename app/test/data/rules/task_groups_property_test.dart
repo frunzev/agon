@@ -95,6 +95,39 @@ void main() {
     }
   });
 
+  test('test_order_newest_first_property_no_task_follows_an_older_one', () {
+    final Random random = seededRandom(210005);
+
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final List<ListedTask> tasks = _randomList(random);
+
+      final List<ListedTask> ordered = orderNewestFirst(tasks);
+
+      final List<DateTime> moments = <DateTime>[
+        for (final ListedTask listed in ordered) listed.latestMoment,
+      ];
+      final List<DateTime> oldestFirst = List<DateTime>.of(moments)..sort();
+      expect(ordered, unorderedEquals(tasks));
+      expect(moments, oldestFirst.reversed);
+    }
+  });
+
+  test('test_order_tasks_by_group_property_keeps_tasks_and_sorts_groups', () {
+    final Random random = seededRandom(210004);
+
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final List<ListedTask> tasks = _randomList(random);
+
+      final List<ListedTask> ordered = orderTasksByGroup(tasks);
+
+      final List<int> groupOrder = <int>[
+        for (final ListedTask listed in ordered) listed.group.index,
+      ];
+      expect(ordered, unorderedEquals(tasks));
+      expect(groupOrder, List<int>.of(groupOrder)..sort());
+    }
+  });
+
   test('test_describe_task_groups_property_counts_the_open_groups', () {
     final Random random = seededRandom(210003);
 

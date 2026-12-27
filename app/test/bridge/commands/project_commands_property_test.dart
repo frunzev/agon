@@ -18,6 +18,13 @@ const int _firstMemberSeed = 6060000;
 const int _firstObjectReplySeed = 6061000;
 const int _firstListReplySeed = 6062000;
 
+const List<String> _projectFields = <String>[
+  'id',
+  'workspace_id',
+  'name',
+  'repositories',
+];
+
 const List<String> _repositoryFields = <String>[
   'address',
   'default_branch',
@@ -34,6 +41,11 @@ const List<ModelledCommandRow> _projectCommandRows = <ModelledCommandRow>[
     typeName: 'create_project_command',
     commandName: 'create_project',
     build: _buildCreateProject,
+  ),
+  ModelledCommandRow(
+    typeName: 'update_project_command',
+    commandName: 'update_project',
+    build: _buildUpdateProject,
   ),
   ModelledCommandRow(
     typeName: 'list_repositories_command',
@@ -57,7 +69,13 @@ const List<ReplyRow> _objectReplyRows = <ReplyRow>[
     typeName: 'create_project_command',
     commandName: 'create_project',
     buildObjectJson: randomProjectJson,
-    requiredFields: <String>['id', 'workspace_id', 'name', 'repositories'],
+    requiredFields: _projectFields,
+  ),
+  ReplyRow(
+    typeName: 'update_project_command',
+    commandName: 'update_project',
+    buildObjectJson: randomProjectJson,
+    requiredFields: _projectFields,
   ),
   ReplyRow(
     typeName: 'create_repository_command',
@@ -135,6 +153,31 @@ ModelledCommand _buildCreateProject(Random random) {
       'workspace_id': workspaceId.value,
       'name': projectName,
       'repositories': expectedRepositoriesJson(repositories),
+      'approval_policy': expectedApprovalPolicyName(approvalPolicy),
+    },
+  );
+}
+
+ModelledCommand _buildUpdateProject(Random random) {
+  final ProjectId projectId = ProjectId(randomHostileText(random));
+  final String projectName = randomHostileText(random);
+  final ApprovalPolicy? approvalPolicy = randomChosenApprovalPolicy(random);
+  final UpdateProjectCommand command = UpdateProjectCommand(
+    projectId: projectId,
+    projectName: projectName,
+    approvalPolicy: approvalPolicy,
+  );
+  return (
+    command: command,
+    givenFields: <Object?>[projectId, projectName, approvalPolicy],
+    keptFields: <Object?>[
+      command.projectId,
+      command.projectName,
+      command.approvalPolicy,
+    ],
+    expectedArguments: <String, Object?>{
+      'project_id': projectId.value,
+      'name': projectName,
       'approval_policy': expectedApprovalPolicyName(approvalPolicy),
     },
   );

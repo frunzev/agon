@@ -59,6 +59,7 @@ final class PairingRequestScreen implements JsonEncodable {
   const PairingRequestScreen({
     required this.code,
     required this.displayCode,
+    required this.serverAddress,
     required this.startedAt,
     required this.expiresAt,
     required this.joining,
@@ -69,6 +70,7 @@ final class PairingRequestScreen implements JsonEncodable {
     return PairingRequestScreen(
       code: readField(fields, 'code', decodeText),
       displayCode: readField(fields, 'display_code', decodeText),
+      serverAddress: readField(fields, 'server_address', decodeText),
       startedAt: readField(fields, 'started_at', decodeMoment),
       expiresAt: readField(fields, 'expires_at', decodeMoment),
       joining: readOptionalField(fields, 'joining', JoiningDevice.fromJson),
@@ -77,6 +79,7 @@ final class PairingRequestScreen implements JsonEncodable {
 
   final String code;
   final String displayCode;
+  final String serverAddress;
   final DateTime startedAt;
   final DateTime expiresAt;
   final JoiningDevice? joining;
@@ -86,41 +89,10 @@ final class PairingRequestScreen implements JsonEncodable {
     return <String, Object?>{
       'code': code,
       'display_code': displayCode,
+      'server_address': serverAddress,
       'started_at': encodeMoment(startedAt),
       'expires_at': encodeMoment(expiresAt),
       'joining': joining?.toJson(),
-    };
-  }
-}
-
-const String _rendezvousProblemField = 'rendezvous_problem';
-
-final class StartedPairing implements JsonEncodable {
-  const StartedPairing({
-    required this.screen,
-    required this.rendezvousProblem,
-  });
-
-  factory StartedPairing.fromJson(Object? json) {
-    final JsonObject fields = decodeObject(json);
-    return StartedPairing(
-      screen: PairingRequestScreen.fromJson(fields),
-      rendezvousProblem: readOptionalField(
-        fields,
-        _rendezvousProblemField,
-        decodeText,
-      ),
-    );
-  }
-
-  final PairingRequestScreen screen;
-  final String? rendezvousProblem;
-
-  @override
-  JsonObject toJson() {
-    return <String, Object?>{
-      ...screen.toJson(),
-      _rendezvousProblemField: rendezvousProblem,
     };
   }
 }

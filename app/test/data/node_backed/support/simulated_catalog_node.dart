@@ -60,9 +60,11 @@ final class SimulatedCatalogNode {
         'retry_server': _checkServer,
         'list_workspaces': _listWorkspaces,
         'create_workspace': _createWorkspace,
+        'rename_workspace': _renameWorkspace,
         'change_workspace_approval_policy': _changeApprovalPolicy,
         'list_projects': _listProjects,
         'create_project': _projectEdits.createProject,
+        'update_project': _projectEdits.updateProject,
         'create_repository': _projectEdits.createRepository,
         'remove_repository': _projectEdits.removeRepository,
         'delete_project': _deletions.deleteProject,
@@ -164,6 +166,7 @@ final class SimulatedCatalogNode {
       'pending_join': null,
       'app_servers': serverGroup.describe(),
       'offline_devices': const <Object?>[],
+      'answering_devices': const <Object?>[],
     };
   }
 
@@ -172,6 +175,7 @@ final class SimulatedCatalogNode {
       'reachable': isServerReachable,
       'checked_at': simulatedMoment,
       'problem': isServerReachable ? null : 'refused',
+      'answering_devices': const <Object?>[],
     };
   }
 
@@ -190,6 +194,16 @@ final class SimulatedCatalogNode {
   Object? _createWorkspace(SimulatedCommand command) {
     _requireAccount();
     return addWorkspace(command['name']! as String);
+  }
+
+  Object? _renameWorkspace(SimulatedCommand command) {
+    final Map<String, Object?> workspace = findSimulatedRecord(
+      workspaces,
+      kind: 'workspace',
+      identifier: command['workspace_id'],
+    );
+    workspace['name'] = command['name'];
+    return workspace;
   }
 
   Object? _changeApprovalPolicy(SimulatedCommand command) {

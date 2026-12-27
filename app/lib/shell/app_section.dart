@@ -1,6 +1,7 @@
+import 'package:agent_orchestration/data/models/wire_named.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
 
-enum AppSection {
+enum AppSection implements WireNamed {
   approvals('Approvals', AppIconKind.approval),
   tasks('Tasks', AppIconKind.tasks),
   jobs('Jobs', AppIconKind.jobs),
@@ -16,6 +17,11 @@ enum AppSection {
 
   final String label;
   final AppIconKind icon;
+
+  @override
+  String get wireName => label;
+
+  static AppSection decode(Object? json) => decodeWireName(values, json);
 }
 
 typedef RailGroup = ({String? label, List<AppSection> sections});

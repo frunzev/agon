@@ -20,7 +20,7 @@ Finder _findSwitch(Rule rule, Project project) {
 
 void main() {
   testWidgets('test_project_rules_screen_build_page_property_shows_the_'
-      'applying_rules_only', (WidgetTester tester) async {
+      'used_rules_until_asked', (WidgetTester tester) async {
     final Random random = seededRandom(1050904);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
@@ -31,6 +31,12 @@ void main() {
 
       expect(tester.takeException(), isNull);
       final List<Rule> rules = shown.dependencies.ruleRepository.listRules();
+      for (final Rule rule in rules) {
+        final bool isUsed = shown.applying.contains(rule) && rule.enabled;
+        expect(find.text(rule.title), isUsed ? findsOneWidget : findsNothing);
+      }
+
+      await showUnusedRules(tester, shown.applying);
       for (final Rule rule in rules) {
         expect(
           find.text(rule.title),
@@ -53,6 +59,7 @@ void main() {
         tester,
         random,
       );
+      await showUnusedRules(tester, shown.applying);
       int groupedCount = 0;
       for (final ListGroup group in tester.widgetList<ListGroup>(
         find.byType(ListGroup),
@@ -89,6 +96,7 @@ void main() {
         tester,
         random,
       );
+      await showUnusedRules(tester, shown.applying);
       for (final Rule rule in shown.applying) {
         final Finder ruleSwitch = _findSwitch(rule, shown.project);
         if (findRuleReach(rule, galleryCatalog) != RuleReach.oneProject) {
@@ -120,11 +128,15 @@ void main() {
         continue;
       }
       final Rule tapped = pickOne(random, shown.applying);
+      await showUnusedRules(tester, shown.applying);
 
       await tapVisible(tester, find.text(tapped.title));
       await pumpFrames(tester);
 
-      expect(shown.navigation.currentRoute, RuleDetailRoute(tapped.id));
+      expect(
+        shown.navigation.currentRoute,
+        RuleDetailRoute.ofProject(tapped.id, shown.project.id),
+      );
     }
   });
 

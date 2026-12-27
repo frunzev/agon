@@ -9,6 +9,7 @@ import 'package:agent_orchestration/screens/tasks/task_row_builder.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
+import 'package:agent_orchestration/widgets/app_button_style.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../requirements/live_task_world.dart';
@@ -33,6 +34,17 @@ List<Task> _randomTasksWith(Random random, TaskStatus status) {
 
 List<Run> _runEach(List<Task> tasks, StepStatus stepStatus) {
   return <Run>[for (final Task task in tasks) buildLiveRun(task, stepStatus)];
+}
+
+TasksScene _buildAskingScene(List<Task> asking) {
+  return buildListedScene(
+    allTasks: asking,
+    runs: _runEach(asking, StepStatus.waitingForPerson),
+    approvals: const <ApprovalRequest>[],
+    openSteps: <OpenPersonStep>[
+      for (final Task task in asking) buildLiveQuestion(task.title),
+    ],
+  );
 }
 
 Future<void> _tapRowButton(
@@ -91,14 +103,7 @@ void main() {
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final List<Task> asking = _randomTasksWith(random, TaskStatus.running);
-      final TasksScene scene = buildListedScene(
-        allTasks: asking,
-        runs: _runEach(asking, StepStatus.waitingForPerson),
-        approvals: const <ApprovalRequest>[],
-        openSteps: <OpenPersonStep>[
-          for (final Task task in asking) buildLiveQuestion(task.title),
-        ],
-      );
+      final TasksScene scene = _buildAskingScene(asking);
       final AppNavigation navigation = await openTasksPage(
         tester,
         random: random,
@@ -113,6 +118,28 @@ void main() {
         TaskRunRoute(identifyLiveRun(answered.title)),
       );
       expect(tester.takeException(), isNull);
+    }
+  });
+
+  testWidgets('test_tasks_screen_answer_property_is_the_main_button_of_its_'
+      'row', (WidgetTester tester) async {
+    final Random random = seededRandom(116211);
+
+    for (int i = 0; i < widgetPropertyIterations; i += 1) {
+      final List<Task> asking = _randomTasksWith(random, TaskStatus.running);
+      await openTasksPage(
+        tester,
+        random: random,
+        dependencies: _buildAskingScene(asking).dependencies,
+      );
+
+      final List<AppButton> answers = tester
+          .widgetList<AppButton>(find.widgetWithText(AppButton, answerLabel))
+          .toList();
+      expect(answers, hasLength(asking.length));
+      for (final AppButton answer in answers) {
+        expect(answer.tone, ButtonTone.primary);
+      }
     }
   });
 }

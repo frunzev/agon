@@ -4,6 +4,7 @@ import 'package:agent_orchestration/bridge/codecs/account_values.dart';
 import 'package:agent_orchestration/bridge/codecs/device_values.dart';
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
 import 'package:agent_orchestration/bridge/codecs/workspace_values.dart';
+import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
@@ -31,8 +32,8 @@ const List<WireCodec> _accountCodecs = <WireCodec>[
     seed: 49110,
     buildJson: randomServerHealthJson,
     decode: ServerHealthView.fromJson,
-    requiredFields: <String>{'reachable', 'checked_at'},
-    optionalFields: <String>{'problem'},
+    requiredFields: <String>{'reachable', 'checked_at', 'answering_devices'},
+    optionalFields: <String>{'problem', 'old_copy_saved_at'},
   ),
   WireCodec(
     typeName: 'pending_join',
@@ -48,7 +49,7 @@ const List<WireCodec> _accountCodecs = <WireCodec>[
     buildJson: randomPeerAddressJson,
     decode: PeerAddress.fromJson,
     requiredFields: <String>{'endpoint_public_key', 'direct_addresses'},
-    optionalFields: <String>{'relay_url'},
+    optionalFields: <String>{},
   ),
   WireCodec(
     typeName: 'peer_announcement',
@@ -67,6 +68,7 @@ const List<WireCodec> _accountCodecs = <WireCodec>[
       'server_reachable',
       'app_servers',
       'offline_devices',
+      'answering_devices',
     },
     optionalFields: <String>{
       'server_address',
@@ -77,7 +79,6 @@ const List<WireCodec> _accountCodecs = <WireCodec>[
       'account',
       'pending_join',
       'peer',
-      'rendezvous_problem',
       'runner_settings',
     },
   ),
@@ -147,6 +148,8 @@ void main() {
         reachable: random.nextBool(),
         checkedAt: checkedAt,
         problem: null,
+        oldCopySavedAt: null,
+        answeringDevices: const <DeviceId>{},
       );
 
       expectUtcMomentText(view.toJson()['checked_at'], checkedAt);
@@ -174,7 +177,6 @@ PeerAddress _buildPeerAddressWithKey(Random random, List<int> key) {
   return PeerAddress(
     endpointPublicKey: key,
     directAddresses: decodeList(randomTexts(random), decodeText),
-    relayUrl: null,
   );
 }
 
@@ -185,7 +187,6 @@ PeerAddress _buildPeerAddressWithAddresses(
   return PeerAddress(
     endpointPublicKey: randomBytes(random),
     directAddresses: directAddresses,
-    relayUrl: randomText(random),
   );
 }
 

@@ -8,8 +8,10 @@ import 'package:agent_orchestration/screens/chat/work_steps.dart';
 import 'package:agent_orchestration/screens/task_run/step_conversation_entries.dart';
 import 'package:agent_orchestration/widgets/blinking_cursor.dart';
 import 'package:agent_orchestration/widgets/empty_state.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/picture_samples.dart';
 import '../../support/random_inputs.dart';
 import '../task_run/support/random_step_conversations.dart';
 import '../task_run/support/random_step_entries.dart';
@@ -37,6 +39,7 @@ Future<void> _pumpView(
       runnerName: _runnerName,
       currentAction: action,
       onFileOpened: (String _) {},
+      readPicture: readSamplePicture,
     ),
   );
 }
@@ -106,6 +109,33 @@ void main() {
         expect(view.speaker, '${step.name} on $_runnerName');
         expect(view.action, action);
       }
+    }
+  });
+
+  testWidgets('test_conversation_view_property_the_chat_ends_at_its_last_'
+      'entry', (WidgetTester tester) async {
+    final Random random = seededRandom(84006);
+    for (int i = 0; i < widgetPropertyIterations; i += 1) {
+      final RunStep step = _randomStep(random);
+      await _pumpView(
+        tester,
+        entries: randomStepEntries(random),
+        step: step,
+        action: 'Running step $i',
+      );
+      final Finder chat = find.byKey(PageStorageKey<String>(step.name));
+      if (chat.evaluate().isEmpty) {
+        continue;
+      }
+
+      final Finder entries = find.descendant(
+        of: chat,
+        matching: find.byType(Column),
+      );
+      expect(
+        tester.getRect(entries.first).bottom,
+        tester.getRect(chat).bottom,
+      );
     }
   });
 

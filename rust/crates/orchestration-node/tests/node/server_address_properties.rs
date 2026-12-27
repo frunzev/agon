@@ -3,9 +3,8 @@ use std::net::{Ipv4Addr, Ipv6Addr};
 use orchestration_node::server_address::{PEER_SCHEME_PREFIX, ServerAddress};
 use proptest::prelude::*;
 
-use crate::support::address_strategies::{
-    direct_addresses_strategy, peer_address_strategy, server_address_strategy,
-};
+use crate::support::address_strategies::server_address_strategy;
+use crate::support::peer_samples::{any_peer_address, any_places};
 
 const INVALID_ADDRESS_START: &str = "the server address";
 const FOREIGN_SCHEME_PATTERN: &str = "(ftp|ws|file|mailto)://[a-z]{1,12}";
@@ -114,7 +113,7 @@ proptest! {
 
     #[test]
     fn test_parse_property_peer_addresses_use_their_own_scheme(
-        peer_address in peer_address_strategy(),
+        peer_address in any_peer_address(),
     ) {
         let rendered = ServerAddress::Peer(peer_address).to_string();
 
@@ -124,19 +123,26 @@ proptest! {
 
     #[test]
     fn test_with_direct_addresses_property_splitting_and_joining_round_trips(
-        peer_address in peer_address_strategy(),
-        extra_addresses in direct_addresses_strategy(),
+        address in server_address_strategy(),
     ) {
-        let address = ServerAddress::Peer(peer_address.clone());
-
         let bare = address.without_direct_addresses();
         let joined =
             bare.clone().with_direct_addresses(address.direct_addresses());
-        let extended = address.clone().with_direct_addresses(&extra_addresses);
 
         prop_assert!(bare.direct_addresses().is_empty());
-        prop_assert_eq!(joined, address.clone());
-        let mut expected = peer_address.direct_addresses.clone();
+        prop_assert_eq!(joined, address);
+    }
+
+    #[test]
+    fn test_with_direct_addresses_property_extra_places_come_last(
+        peer_address in any_peer_address(),
+        extra_addresses in any_places(),
+    ) {
+        let address = ServerAddress::Peer(peer_address.clone());
+
+        let extended = address.with_direct_addresses(&extra_addresses);
+
+        let mut expected = peer_address.direct_addresses;
         expected.extend(extra_addresses);
         prop_assert_eq!(extended.direct_addresses(), expected.as_slice());
     }
@@ -163,7 +169,7 @@ proptest! {
 
     #[test]
     fn test_parse_property_unknown_peer_fields_are_refused(
-        peer_address in peer_address_strategy(),
+        peer_address in any_peer_address(),
         field in UNKNOWN_FIELD_PATTERN,
     ) {
         let rendered = ServerAddress::Peer(peer_address).to_string();

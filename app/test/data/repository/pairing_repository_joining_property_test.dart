@@ -15,7 +15,7 @@ import 'support/pairing_contract_rigs.dart';
 
 const String _typePrefix = 'test_pairing_repository';
 const int _iterations = 10;
-const String _validCode = '4F7-K2Q';
+const String _validCode = '4F7K2-Q9XMD';
 const List<String?> _validServerAddresses = <String?>[
   null,
   'https://pair.example.org',

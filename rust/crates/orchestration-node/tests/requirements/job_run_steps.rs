@@ -59,11 +59,24 @@ fn create_agent_job(
     world.save_job(&title, FIRST_AGENT_KEY, &doer, &schedule)
 }
 
+fn read_next_run_time(
+    world: &mut JobsWorld,
+    title: &str,
+) -> Result<DateTime<Utc>, String> {
+    let fleet = world.fleet()?;
+    let listing = fleet.run(&list_command(fleet, JOB_KIND))?;
+    find_item(JOB_KIND, &listing, title)?;
+    let next_run_text = read_text(&listing, "/0/next_run_at")?;
+    next_run_text.parse().map_err(describe)
+}
+
 fn wait_for_job_start(
     world: &mut JobsWorld,
-    _captures: &StepCaptures,
+    captures: &StepCaptures,
     _table: &DataTable,
 ) -> Result<(), String> {
+    let next_run_at = read_next_run_time(world, &captured(captures, 0)?)?;
+    world.move_clock_to(next_run_at);
     world.fleet()?.pair_runner(RUNNER_NAME)?;
     world.wait_for_only_run()?;
     Ok(())
@@ -146,16 +159,10 @@ fn check_next_run_on_monday(
     captures: &StepCaptures,
     _table: &DataTable,
 ) -> Result<(), String> {
-    let title = captured(captures, 0)?;
     let time = read_clock_time(&captured(captures, 1)?)?;
-    let fleet = world.fleet()?;
     let expected =
         RepeatedTime::OnMondays { time }.find_next_moment(Utc::now())?;
-    let listing = fleet.run(&list_command(fleet, JOB_KIND))?;
-    find_item(JOB_KIND, &listing, &title)?;
-    let next_run_text = read_text(&listing, "/0/next_run_at")?;
-    let next_run_at: DateTime<Utc> =
-        next_run_text.parse().map_err(describe)?;
+    let next_run_at = read_next_run_time(world, &captured(captures, 0)?)?;
     if next_run_at != expected {
         return Err(format!("the next run is at {next_run_at}"));
     }

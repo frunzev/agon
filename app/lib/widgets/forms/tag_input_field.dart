@@ -53,11 +53,11 @@ class _TagInputFieldState extends State<TagInputField> {
           vertical: AppSpacing.space1,
         ),
         decoration: BoxDecoration(
-          color: context.colors.fieldFill,
+          color: context.colors.raised,
           border: Border.all(
             color: _isFocused
                 ? context.colors.action
-                : context.colors.fieldLine,
+                : context.colors.lineStrong,
           ),
           boxShadow: <BoxShadow>[
             if (_isFocused)

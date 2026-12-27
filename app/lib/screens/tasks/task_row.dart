@@ -8,7 +8,7 @@ import 'package:agent_orchestration/theme/theme_context.dart';
 const double _agentWidth = 176;
 const double _projectWidth = 96;
 const double _endWidth = 176;
-const double _wideRowMinimumWidth = 760;
+const double _wideRowMinimumWidth = 670;
 const double _narrowEndShare = 0.5;
 const EdgeInsets _rowPadding = EdgeInsets.symmetric(
   horizontal: AppSpacing.space4,

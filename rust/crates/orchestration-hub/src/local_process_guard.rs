@@ -1,12 +1,19 @@
 use std::env;
 use std::ffi::{OsStr, OsString};
 use std::io;
+use std::net::{Ipv4Addr, SocketAddr};
 use std::path::{Path, PathBuf};
 
+use orchestration_core::protected_files::ProtectedFiles;
 use thiserror::Error;
 
-use crate::agent_home_files::{READABLE_TOOL_FILES, find_agent_home_files};
+use crate::agent_home_files::{
+    AgentHomeFiles, READABLE_TOOL_FILES, find_agent_home_files,
+};
 use crate::command_specification::CommandSpecification;
+use crate::git_settings::PROTECTED_GIT_SETTINGS;
+use crate::protected_path_expressions::describe_protected_paths;
+use crate::proxy_variables::describe_proxy_variables;
 use crate::seatbelt_profile::SeatbeltProfile;
 use crate::workspace_mounts::WorkspaceMounts;
 
@@ -15,20 +22,12 @@ const GUARD_PROGRAM: &str = "/usr/bin/sandbox-exec";
 const SEARCH_PATH_VARIABLE: &str = "PATH";
 const PROGRAMS_FOLDER_NAME: &str = "bin";
 const LIBRARIES_FOLDER_NAME: &str = "lib";
-const UNCHANGEABLE_GIT_FILES: [&str; 2] = ["hooks", "config"];
-const PROXY_VARIABLES: [&str; 6] = [
-    "HTTPS_PROXY",
-    "https_proxy",
-    "HTTP_PROXY",
-    "http_proxy",
-    "ALL_PROXY",
-    "all_proxy",
-];
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct LocalProcessGuard {
     pub home: PathBuf,
     pub private_folders: Vec<PathBuf>,
+    pub protected_files: ProtectedFiles,
     pub proxy_port: u16,
 }
 
@@ -59,24 +58,33 @@ pub fn guard_local_process(
     for readable in readable_tools {
         profile.allow_reading(&readable);
     }
-    allow_agent_files(&mut profile, &home, &command.program);
-    profile.allow_changing(&resolve_folder(&mounts.task_folder)?);
+    allow_agent_files(&mut profile, &home, command);
+    let task_folder = resolve_folder(&mounts.task_folder)?;
+    profile.allow_changing(&task_folder);
+    profile.keep_in_place(&task_folder);
     for git_directory in &mounts.git_directories {
         let git_directory = resolve_folder(git_directory)?;
         profile.allow_changing(&git_directory);
-        for unchangeable in UNCHANGEABLE_GIT_FILES {
-            profile.deny_changing(&git_directory.join(unchangeable));
+        for settings_name in PROTECTED_GIT_SETTINGS {
+            let settings = git_directory.join(settings_name);
+            keep_settings(&mut profile, &git_directory, &settings);
         }
+    }
+    let protected_paths =
+        describe_protected_paths(&guard.protected_files, &task_folder);
+    for hidden_path in protected_paths.hidden_paths {
+        profile.hide_matching_paths(&hidden_path);
+    }
+    for unmovable_folder in protected_paths.unmovable_folders {
+        profile.keep_matching_folders_in_place(&unmovable_folder);
     }
 
     let mut arguments = profile.into_arguments();
     arguments.push(program_path.display().to_string());
     arguments.extend(command.arguments.iter().cloned());
     let mut environment = command.environment.clone();
-    let proxy_address = format!("http://127.0.0.1:{}", guard.proxy_port);
-    for variable in PROXY_VARIABLES {
-        environment.insert(variable.to_owned(), proxy_address.clone());
-    }
+    let proxy = SocketAddr::from((Ipv4Addr::LOCALHOST, guard.proxy_port));
+    environment.extend(describe_proxy_variables(proxy));
     Ok(CommandSpecification {
         program: GUARD_PROGRAM.to_owned(),
         arguments,
@@ -88,9 +96,45 @@ pub fn guard_local_process(
 fn allow_agent_files(
     profile: &mut SeatbeltProfile,
     home: &Path,
-    program: &str,
+    command: &CommandSpecification,
 ) {
-    let agent_files = find_agent_home_files(program);
+    let agent_files = find_agent_home_files(&command.program);
+    match command.environment.get(agent_files.folder_variable) {
+        Some(folder) => {
+            let subscription_folder = resolve_if_present(Path::new(folder));
+            allow_subscription_files(
+                profile,
+                home,
+                &agent_files,
+                &subscription_folder,
+            );
+        }
+        None => allow_home_files(profile, home, &agent_files),
+    }
+}
+
+fn allow_subscription_files(
+    profile: &mut SeatbeltProfile,
+    home: &Path,
+    agent_files: &AgentHomeFiles,
+    subscription_folder: &Path,
+) {
+    for shared_folder in agent_files.shared_by_subscriptions {
+        let shared_folder = resolve_if_present(&home.join(shared_folder));
+        profile.allow_changing(&shared_folder);
+    }
+    profile.allow_changing(subscription_folder);
+    for unchangeable in agent_files.unchangeable_in_subscription {
+        let settings = subscription_folder.join(unchangeable);
+        keep_settings(profile, subscription_folder, &settings);
+    }
+}
+
+fn allow_home_files(
+    profile: &mut SeatbeltProfile,
+    home: &Path,
+    agent_files: &AgentHomeFiles,
+) {
     for own_folder in agent_files.own_folders {
         profile.allow_changing(&resolve_if_present(&home.join(own_folder)));
     }
@@ -98,8 +142,30 @@ fn allow_agent_files(
         profile.allow_changing_files_beginning(&home.join(beginning));
     }
     for unchangeable in agent_files.unchangeable {
-        profile.deny_changing(&resolve_if_present(&home.join(unchangeable)));
+        keep_settings(profile, home, &home.join(unchangeable));
     }
+}
+
+fn keep_settings(
+    profile: &mut SeatbeltProfile,
+    outermost_folder: &Path,
+    settings: &Path,
+) {
+    let settings = resolve_folder_on_the_way(settings);
+    profile.deny_changing(&settings);
+    profile.deny_changing(&resolve_if_present(&settings));
+    for folder in settings.ancestors().skip(1) {
+        if folder == outermost_folder {
+            break;
+        }
+        profile.keep_in_place(folder);
+    }
+    profile.keep_in_place(outermost_folder);
+}
+
+fn resolve_folder_on_the_way(path: &Path) -> PathBuf {
+    let folder = path.parent().map(resolve_if_present).unwrap_or_default();
+    folder.join(path.file_name().unwrap_or_default())
 }
 
 fn find_search_path(command: &CommandSpecification) -> OsString {

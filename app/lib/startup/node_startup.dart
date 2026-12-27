@@ -3,26 +3,47 @@ import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
 
+import 'package:agent_orchestration/data/appearance_setting.dart';
+import 'package:agent_orchestration/data/appearance_store.dart';
+import 'package:agent_orchestration/data/models/old_copy.dart';
 import 'package:agent_orchestration/startup/node_app_start.dart';
 import 'package:agent_orchestration/startup/node_stop_logging.dart';
 import 'package:agent_orchestration/startup/running_node.dart';
 import 'package:agent_orchestration/startup/startup_stage.dart';
 
 typedef AppStart = Future<StartedApp> Function();
+typedef OldCopySearch = Future<OldCopyFinding> Function();
 
 final class NodeStartup extends ChangeNotifier {
   NodeStartup({
     required AppStart startApp,
     required AppStart startAppAsNewDevice,
+    required AppStart startAppOnOldCopy,
+    required AppStart startAppOnRunningNode,
+    required OldCopySearch findOldCopy,
   }) : _startApp = startApp,
-       _startAppAsNewDevice = startAppAsNewDevice;
+       _startAppAsNewDevice = startAppAsNewDevice,
+       _startAppOnOldCopy = startAppOnOldCopy,
+       _startAppOnRunningNode = startAppOnRunningNode,
+       _findOldCopy = findOldCopy;
 
   final AppStart _startApp;
   final AppStart _startAppAsNewDevice;
+  final AppStart _startAppOnOldCopy;
+  final AppStart _startAppOnRunningNode;
+  final OldCopySearch _findOldCopy;
+  AppearanceSetting? _appearanceSetting;
   StartupStage _stage = const StartupWaiting();
   Future<StartedApp>? _latestAttempt;
 
+  AppearanceSetting? get appearanceSetting => _appearanceSetting;
+
   StartupStage get stage => _stage;
+
+  Future<void> loadAppearanceSetting(AppearanceStore store) async {
+    _appearanceSetting = await AppearanceSetting.load(store);
+    notifyListeners();
+  }
 
   void start() {
     unawaited(_follow(_startApp()));
@@ -30,6 +51,31 @@ final class NodeStartup extends ChangeNotifier {
 
   void setUpAgain() {
     unawaited(_follow(_startAppAsNewDevice()));
+  }
+
+  void useOldCopy() {
+    unawaited(_follow(_startAppOnOldCopy()));
+  }
+
+  void goOnWithRunningNode() {
+    unawaited(_follow(_startAppOnRunningNode()));
+  }
+
+  Future<void> lookForOldCopy() async {
+    final StartupStage stage = _stage;
+    if (stage is! StartupFailed) {
+      return;
+    }
+
+    final OldCopyFinding finding = await _findOldCopy();
+    if (!identical(stage, _stage)) {
+      return;
+    }
+    if (finding.isServerBack) {
+      goOnWithRunningNode();
+    } else {
+      _show(StartupFailed(stage.problem, oldCopy: finding.oldCopy));
+    }
   }
 
   Future<AppExitResponse> stopBeforeExit() async {
@@ -76,6 +122,6 @@ Future<StartupStage> _awaitOutcome(Future<StartedApp> attempt) async {
   try {
     return StartupFinished(await attempt);
   } on Object catch (problem) {
-    return StartupFailed(problem);
+    return StartupFailed(problem, oldCopy: null);
   }
 }

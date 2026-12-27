@@ -52,11 +52,11 @@ typedef PairingPage = ({
   AppDependencies dependencies,
 });
 
-PairingSession buildLiveSession({required String? problem}) {
+PairingSession buildLiveSession() {
   return PairingSession(
     code: galleryPairingSession.code,
+    serverAddress: galleryPairingSession.serverAddress,
     expiresAt: galleryNow.add(pairingLifetime),
-    rendezvousProblem: problem,
   );
 }
 
@@ -85,6 +85,7 @@ AppDependencies _shareClock(AppDependencies base, Clock clock) {
     runnerRepository: base.runnerRepository,
     agentCatalogRepository: base.agentCatalogRepository,
     agentLoginRepository: base.agentLoginRepository,
+    networkReachRepository: base.networkReachRepository,
     deviceRepository: base.deviceRepository,
     pairingRepository: base.pairingRepository,
     fileRepository: base.fileRepository,
@@ -98,6 +99,8 @@ AppDependencies _shareClock(AppDependencies base, Clock clock) {
     runnerPresence: base.runnerPresence,
     appearanceSetting: base.appearanceSetting,
     systemNotifications: base.systemNotifications,
+    desktopGate: base.desktopGate,
+    voice: base.voice,
   );
 }
 
@@ -105,7 +108,6 @@ Workspace _buildWorkspace(int index, String word) {
   return Workspace(
     id: WorkspaceId('workspace-$index'),
     name: '$word-$index',
-    appServerAddress: galleryWorkspaces.first.appServerAddress,
     protectedFiles: const <String>[],
     approvalPolicy: ApprovalPolicy.neverAsk,
   );
@@ -161,7 +163,7 @@ Future<PairingPage> openApprovalPage(
     tester,
     size: size,
     route: const PairingApprovalRoute(),
-    session: buildLiveSession(problem: null),
+    session: buildLiveSession(),
     request: request,
     workspaces: workspaces,
   );

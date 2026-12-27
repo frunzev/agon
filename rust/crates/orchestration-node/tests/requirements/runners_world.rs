@@ -24,7 +24,7 @@ struct PlannedStepUse {
 pub struct StartedTask {
     pub run_id: String,
     pub steps: Vec<PlannedStep>,
-    labels: BTreeMap<String, String>,
+    pub labels: BTreeMap<String, String>,
 }
 
 impl StartedTask {
@@ -96,6 +96,13 @@ impl RunnersWorld {
         format!("{AGENT_KEY_PREFIX}{}", self.next_agent_number)
     }
 
+    pub fn plan_only_step(&mut self) -> PlannedStep {
+        PlannedStep {
+            name: DEFAULT_STEP_NAME.to_owned(),
+            agent_key: self.next_agent_key(),
+        }
+    }
+
     pub fn start_task(&mut self, title: &str) -> Result<(), String> {
         if self.tasks.contains_key(title) {
             return Ok(());
@@ -111,9 +118,7 @@ impl RunnersWorld {
             steps.push(PlannedStep { name, agent_key });
         }
         if steps.is_empty() {
-            let agent_key = self.next_agent_key();
-            let name = DEFAULT_STEP_NAME.to_owned();
-            steps.push(PlannedStep { name, agent_key });
+            steps.push(self.plan_only_step());
         }
         let run_id = start_workflow_task(self.fleet()?, title, &steps)?;
         let started = StartedTask {

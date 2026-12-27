@@ -1,12 +1,13 @@
 use std::fs;
 use std::time::Duration;
 
-use orchestration_node::live_link_messages::ClientMessage;
+use orchestration_p2p::endpoint_secret::EndpointSecret;
 use serde_json::{Value, json};
 
+use crate::node_runtime_properties::watch_desk::LOCAL_NETWORK_LINK;
 use crate::support::command_builders::create_task_command;
+use crate::support::link_attempt::is_link_answered;
 use crate::support::runner_address::wait_for_runner_address;
-use crate::support::stranger_link::assert_stranger_is_refused;
 use crate::support::task_runs::{
     READ_ONLY_ACCESS, create_local_project, start_created_task,
 };
@@ -87,8 +88,9 @@ fn chat_texts(shown: &Value) -> String {
 #[test]
 fn a_live_link_streams_events_and_chat_and_falls_back_when_it_drops() {
     let mut nodes = start_two_nodes_or_panic();
-    let Ok(run_id) = start_watched_run(&nodes) else {
-        panic!("the watched run starts");
+    let started = start_watched_run(&nodes);
+    let Ok(run_id) = started else {
+        panic!("the watched run starts: {started:?}");
     };
 
     let runner_address = wait_for_runner_address(&nodes);
@@ -129,7 +131,7 @@ fn a_live_link_streams_events_and_chat_and_falls_back_when_it_drops() {
     };
     let direct_address_count = runner_address.direct_addresses.len();
     assert_ne!(direct_address_count, 0, "{runner_address:?}");
-    assert_eq!(first_view["link"], "direct", "{first_view}");
+    assert_eq!(first_view["link"], LOCAL_NETWORK_LINK, "{first_view}");
     assert!(live_events.is_ok(), "{live_events:?}");
     assert!(sent.is_ok(), "{sent:?}");
     assert_eq!(reached_history, Ok(()));
@@ -148,22 +150,17 @@ fn a_live_link_streams_events_and_chat_and_falls_back_when_it_drops() {
 }
 
 #[test]
-fn a_peer_key_that_belongs_to_no_client_is_refused() {
+fn a_peer_key_that_belongs_to_no_client_gets_no_answer() {
     let nodes = start_two_nodes_or_panic();
-    let Ok(run_id) = start_watched_run(&nodes) else {
-        panic!("the watched run starts");
-    };
     let address = wait_for_runner_address(&nodes);
-    let Ok(run_uuid) = serde_json::from_value(json!(run_id)) else {
-        panic!("the run id is a uuid: {run_id}");
+    let Ok(client_secret) = nodes.client.load_peer_secret() else {
+        panic!("the client keeps its peer secret");
     };
-    let request = ClientMessage::Watch { run_id: run_uuid };
+    let stranger_secret = EndpointSecret::new(STRANGER_SECRET);
 
-    assert_stranger_is_refused(&address, STRANGER_SECRET, &request);
-    let Ok(()) = release(&nodes, "release") else {
-        panic!("the agent is released");
-    };
-    let Ok(()) = release(&nodes, "release-2") else {
-        panic!("the agent finishes");
-    };
+    let is_stranger_answered = is_link_answered(&stranger_secret, &address);
+    let is_client_answered = is_link_answered(&client_secret, &address);
+
+    assert_eq!(is_stranger_answered, Ok(false));
+    assert_eq!(is_client_answered, Ok(true));
 }

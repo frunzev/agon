@@ -1,5 +1,9 @@
 import 'package:agent_orchestration/data/models/device.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../startup/support/pending_app_starts.dart';
+import 'main_agent_ui_world.dart';
 
 typedef PairedMachine = ({String name, DeviceRole role});
 typedef BusySlots = ({int busy, int total});
@@ -10,13 +14,14 @@ typedef ListedDevice = ({
   BusySlots? slots,
 });
 
+const TargetPlatform computerPlatform = TargetPlatform.macOS;
 const String usualClientName = 'laptop';
 const List<String> everyWorkspaceName = <String>['acme', 'personal'];
 
 const Map<String, DeviceRole> _rolesByWord = <String, DeviceRole>{
   'Client': DeviceRole.client,
   'Runner': DeviceRole.runner,
-  'Both': DeviceRole.clientAndRunner,
+  'Client and runner': DeviceRole.clientAndRunner,
 };
 
 DeviceRole convertRoleWord(String roleWord) {
@@ -27,10 +32,13 @@ DeviceRole convertRoleWord(String roleWord) {
   return role;
 }
 
-final class MachineRolesUiWorld {
+final class MachineRolesUiWorld implements PageUiWorld {
   MachineRolesUiWorld({required this.tester});
 
   final WidgetTester tester;
+  @override
+  late final MainAgentUiWorld app = MainAgentUiWorld(tester: tester);
+  final PendingAppStarts appStarts = PendingAppStarts();
   final List<ListedDevice> listedDevices = <ListedDevice>[];
   String? replacedDeviceName;
   Duration sinceDevicesWereRead = Duration.zero;

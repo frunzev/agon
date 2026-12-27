@@ -9,7 +9,7 @@ use crate::test_client::{TestResponse, TestServer, block_on, encode_json};
 
 const FIRST_SEED: u8 = 90;
 const GROUP_SEPARATOR: char = '-';
-const SYMBOLS_PER_GROUP: usize = 3;
+const SYMBOLS_PER_GROUP: usize = 5;
 const GROUP_COUNT: usize = 4;
 
 async fn post_account(
@@ -34,7 +34,7 @@ fn canonical_spelling(code: &str) -> String {
 }
 
 fn wrong_code_strategy() -> impl Strategy<Value = String> {
-    prop_oneof!["\\PC{0,20}", "[0-9A-HJKMNP-TV-Z]{12}"]
+    prop_oneof!["\\PC{0,20}", "[0-9A-HJKMNP-TV-Z]{20}"]
 }
 
 fn replacement_strategy() -> impl Strategy<Value = Option<Value>> {
@@ -93,20 +93,27 @@ proptest! {
         prop_assert_eq!(response.status, StatusCode::UNPROCESSABLE_ENTITY);
         prop_assert!(!account_exists(&test));
     }
-}
 
-#[test]
-fn the_setup_code_is_shown_once_in_groups_of_three() {
-    let test = TestServer::start();
-    let saved_code = test.read_setup_code();
-    let groups: Vec<&str> = saved_code.split(GROUP_SEPARATOR).collect();
+    #[test]
+    fn test_prepare_setup_code_property_is_long_and_shown_only_once(
+        restart_count in 1_usize..4,
+    ) {
+        let test = TestServer::start();
+        let first_code = test.read_setup_code();
+        let groups: Vec<&str> = first_code.split(GROUP_SEPARATOR).collect();
+        let shown_code = test.server.newly_issued_setup_code();
 
-    assert_eq!(
-        test.server.newly_issued_setup_code(),
-        Some(saved_code.as_str())
-    );
-    assert_eq!(groups.len(), GROUP_COUNT);
-    assert!(groups.iter().all(|group| group.len() == SYMBOLS_PER_GROUP));
+        prop_assert_eq!(shown_code, Some(first_code.as_str()));
+        prop_assert_eq!(groups.len(), GROUP_COUNT);
+        for group in groups {
+            prop_assert_eq!(group.len(), SYMBOLS_PER_GROUP);
+        }
+        for _ in 0..restart_count {
+            let restarted = test.restart();
+            prop_assert_eq!(restarted.read_setup_code(), first_code.as_str());
+            prop_assert_eq!(restarted.server.newly_issued_setup_code(), None);
+        }
+    }
 }
 
 #[cfg(unix)]
@@ -120,17 +127,6 @@ fn only_the_owner_can_read_the_setup_code() {
     let permission_bits = metadata.permissions().mode() & 0o777;
 
     assert_eq!(permission_bits, 0o600);
-}
-
-#[test]
-fn restarting_before_setup_keeps_the_code_without_showing_it_again() {
-    let test = TestServer::start();
-    let first_code = test.read_setup_code();
-
-    let restarted = test.restart();
-
-    assert_eq!(restarted.read_setup_code(), first_code);
-    assert_eq!(restarted.server.newly_issued_setup_code(), None);
 }
 
 #[test]

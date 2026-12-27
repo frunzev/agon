@@ -1,13 +1,11 @@
-use orchestration_core::peer_address::{
-    ENDPOINT_PUBLIC_KEY_LENGTH, PeerAddress,
-};
-use orchestration_p2p::peer_address::check_peer_address;
+use orchestration_core::peer_address::PeerAddress;
+use orchestration_security::peer_address_check::check_peer_address;
 use reqwest::Url;
 use url::form_urlencoded::Serializer;
 
 use super::PEER_SCHEME_PREFIX;
 
-const RELAY_FIELD: &str = "relay";
+const DOOR_FIELD: &str = "door";
 const DIRECT_FIELD: &str = "direct";
 const QUERY_START: char = '?';
 
@@ -20,16 +18,13 @@ pub(super) fn parse_peer_address(parsed: &Url) -> Option<PeerAddress> {
     if has_extra_parts {
         return None;
     }
-    let key_bytes = hex::decode(parsed.host_str()?).ok()?;
-    let endpoint_public_key: [u8; ENDPOINT_PUBLIC_KEY_LENGTH] =
-        key_bytes.try_into().ok()?;
 
-    let mut relay_url = None;
+    let mut door_public_key = None;
     let mut direct_addresses = Vec::new();
     for (field, value) in parsed.query_pairs() {
         match field.as_ref() {
-            RELAY_FIELD if relay_url.is_none() => {
-                relay_url = Some(value.into_owned());
+            DOOR_FIELD if door_public_key.is_none() => {
+                door_public_key = Some(parse_key(&value)?);
             }
             DIRECT_FIELD => direct_addresses.push(value.parse().ok()?),
             _ => return None,
@@ -37,27 +32,27 @@ pub(super) fn parse_peer_address(parsed: &Url) -> Option<PeerAddress> {
     }
 
     let peer_address = PeerAddress {
-        endpoint_public_key,
+        endpoint_public_key: parse_key(parsed.host_str()?)?,
+        door_public_key: door_public_key?,
         direct_addresses,
-        relay_url,
     };
     check_peer_address(&peer_address).ok()?;
     Some(peer_address)
 }
 
 pub(super) fn render_peer_address(peer_address: &PeerAddress) -> String {
-    let key_text = hex::encode(peer_address.endpoint_public_key);
+    let endpoint_key = hex::encode(peer_address.endpoint_public_key);
+    let door_key = hex::encode(peer_address.door_public_key);
     let mut query = Serializer::new(String::new());
-    if let Some(relay_url) = &peer_address.relay_url {
-        query.append_pair(RELAY_FIELD, relay_url);
-    }
+    query.append_pair(DOOR_FIELD, &door_key);
     for direct_address in &peer_address.direct_addresses {
         query.append_pair(DIRECT_FIELD, &direct_address.to_string());
     }
 
     let query_text = query.finish();
-    if query_text.is_empty() {
-        return format!("{PEER_SCHEME_PREFIX}{key_text}");
-    }
-    format!("{PEER_SCHEME_PREFIX}{key_text}{QUERY_START}{query_text}")
+    format!("{PEER_SCHEME_PREFIX}{endpoint_key}{QUERY_START}{query_text}")
+}
+
+fn parse_key<const LENGTH: usize>(text: &str) -> Option<[u8; LENGTH]> {
+    hex::decode(text).ok()?.try_into().ok()
 }

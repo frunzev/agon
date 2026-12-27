@@ -88,11 +88,8 @@ async fn compare_versions(
     old_version: StoredVersion,
     new_version: StoredVersion,
 ) -> Result<String, GitError> {
-    let storing = ["hash-object", "-w", EMPTY_FILE];
-    let empty_object = run_git(&file.worktree, &storing).await?;
-    let empty_version = empty_object.trim().to_owned();
-    let old_object = old_version.unwrap_or_else(|| empty_version.clone());
-    let new_object = new_version.unwrap_or(empty_version);
+    let old_object = name_stored_object(file, old_version).await?;
+    let new_object = name_stored_object(file, new_version).await?;
 
     let mut comparing = PATCH_OPTIONS.to_vec();
     comparing.extend([old_object.as_str(), new_object.as_str()]);
@@ -102,6 +99,18 @@ async fn compare_versions(
         return Ok(String::new());
     }
     Ok(patch)
+}
+
+async fn name_stored_object(
+    file: &TaskFile,
+    version: StoredVersion,
+) -> Result<String, GitError> {
+    if let Some(object) = version {
+        return Ok(object);
+    }
+    let storing = ["hash-object", "-w", EMPTY_FILE];
+    let empty_object = run_git(&file.worktree, &storing).await?;
+    Ok(empty_object.trim().to_owned())
 }
 
 fn keep_hunks(comparison: &str) -> String {

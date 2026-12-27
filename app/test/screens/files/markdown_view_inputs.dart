@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:agent_orchestration/screens/files/inline_code.dart';
 import 'package:agent_orchestration/screens/files/markdown_view.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -86,19 +87,33 @@ Future<double> pumpMarkdown(
   return width;
 }
 
+bool _isMarkdownText(Element element) {
+  return element.widget is Text &&
+      element.findAncestorWidgetOfExactType<InlineCode>() == null;
+}
+
 Finder findMarkdownTexts() {
   return find.descendant(
     of: find.byType(MarkdownView),
-    matching: find.byType(Text),
+    matching: find.byElementPredicate(_isMarkdownText),
   );
 }
 
-String readPlainText(Text text) {
-  final String? data = text.data;
-  if (data != null) {
-    return data;
+String _readSpan(InlineSpan span) {
+  if (span is WidgetSpan) {
+    return (span.child as InlineCode).code;
   }
-  return text.textSpan!.toPlainText();
+
+  final TextSpan words = span as TextSpan;
+  final StringBuffer shown = StringBuffer(words.text ?? '');
+  for (final InlineSpan child in words.children ?? const <InlineSpan>[]) {
+    shown.write(_readSpan(child));
+  }
+  return shown.toString();
+}
+
+String readPlainText(Text text) {
+  return text.data ?? _readSpan(text.textSpan!);
 }
 
 List<String> readShownMarkdownTexts(WidgetTester tester) {
@@ -111,8 +126,10 @@ List<String> readShownMarkdownTexts(WidgetTester tester) {
 Finder findShownMarkdownText(String plainText) {
   return find.descendant(
     of: find.byType(MarkdownView),
-    matching: find.byWidgetPredicate(
-      (Widget widget) => widget is Text && readPlainText(widget) == plainText,
+    matching: find.byElementPredicate(
+      (Element element) =>
+          _isMarkdownText(element) &&
+          readPlainText(element.widget as Text) == plainText,
     ),
   );
 }

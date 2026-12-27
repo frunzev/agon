@@ -2,16 +2,19 @@ import 'package:flutter/foundation.dart';
 
 import 'package:agent_orchestration/bridge/codecs/change_values.dart' as node;
 import 'package:agent_orchestration/bridge/commands/agon_commands.dart';
+import 'package:agent_orchestration/bridge/commands/attached_file_commands.dart';
+import 'package:agent_orchestration/bridge/commands/run_commands.dart';
 import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
 import 'package:agent_orchestration/data/models/agent_choice.dart';
 import 'package:agent_orchestration/data/models/agon_action.dart';
 import 'package:agent_orchestration/data/models/agon_chat.dart';
+import 'package:agent_orchestration/data/models/attached_file.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
+import 'package:agent_orchestration/data/node_backed/attached_picture_reading.dart';
 import 'package:agent_orchestration/data/repository/agon_repository.dart';
-import 'package:agent_orchestration/data/repository/chat_repository.dart';
 import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
 import 'package:agent_orchestration/data/repository/task_repository.dart';
 import 'package:agent_orchestration/data/repository/workspace_repository.dart';
@@ -22,20 +25,20 @@ final class NodeBackedAgonRepository extends ChangeNotifier
   NodeBackedAgonRepository({
     required NodeCommandChannel channel,
     required TaskRepository taskRepository,
-    required ChatRepository chatRepository,
     required WorkspaceRepository workspaceRepository,
+    required List<NodeSynchronized> workspaceContents,
   }) : _channel = channel,
        _taskRepository = taskRepository,
-       _chatRepository = chatRepository,
-       _workspaceRepository = workspaceRepository {
+       _workspaceRepository = workspaceRepository,
+       _workspaceContents = workspaceContents {
     _taskRepository.addListener(notifyListeners);
     _workspaceRepository.addListener(_loadAfterWorkspaceChange);
   }
 
   final NodeCommandChannel _channel;
   final TaskRepository _taskRepository;
-  final ChatRepository _chatRepository;
   final WorkspaceRepository _workspaceRepository;
+  final List<NodeSynchronized> _workspaceContents;
   AgonChatView? _found;
   RunId? _leftRunId;
 
@@ -63,7 +66,7 @@ final class NodeBackedAgonRepository extends ChangeNotifier
   }
 
   @override
-  Future<void> sendMessage(
+  Future<ChatMessage?> sendMessage(
     String text, {
     AgentChoice? choice,
     RunnerTarget? runnerOfNewChat,
@@ -71,12 +74,19 @@ final class NodeBackedAgonRepository extends ChangeNotifier
     final AgonChatView? found = _found;
     final AgonChat? openChat = chat;
     if (found != null && openChat != null) {
-      await _chatRepository.sendMessage(
-        found.runId,
-        text,
-        choice: choice == openChat.choice ? null : choice,
+      final ChatMessage sent = await executeNodeCommand(
+        _channel,
+        SendChatMessageCommand(
+          workspaceId: found.workspaceId,
+          runId: found.runId,
+          text: text,
+          choice: choice == openChat.choice ? null : choice,
+        ),
       );
-      return;
+      await runLoggingNodeFailures(
+        () => _taskRepository.refreshRun(found.runId),
+      );
+      return sent;
     }
 
     final AgonChatView? started = await executeNodeCommand(
@@ -89,6 +99,15 @@ final class NodeBackedAgonRepository extends ChangeNotifier
       ),
     );
     await _show(started);
+    return chat?.messages.first;
+  }
+
+  @override
+  Future<void> refreshChat() async {
+    final AgonChatView? found = _found;
+    if (found != null) {
+      await _taskRepository.refreshRun(found.runId);
+    }
   }
 
   @override
@@ -107,26 +126,46 @@ final class NodeBackedAgonRepository extends ChangeNotifier
   }
 
   @override
+  Future<AttachedFile> attachFile(String path) {
+    return executeNodeCommand(
+      _channel,
+      AttachFileCommand(workspaceId: _findChatWorkspaceId(), path: path),
+    );
+  }
+
+  @override
+  Future<Uint8List> readPicture(AttachedFile file) {
+    return readAttachedPicture(
+      _channel,
+      workspaceId: _findChatWorkspaceId(),
+      file: file,
+    );
+  }
+
+  @override
+  Future<void> openWorkspace(WorkspaceId workspaceId) async {
+    await _workspaceRepository.switchWorkspace(workspaceId);
+    for (final NodeSynchronized contents in _workspaceContents) {
+      await contents.load();
+    }
+  }
+
+  @override
   Future<Object?> lookUp(AgonAction action) {
     return executeNodeCommand(_channel, LookUpForAgonCommand(action));
   }
 
   @override
   Future<void> load() async {
-    final WorkspaceId? workspaceId = findCurrentWorkspaceId(
-      _workspaceRepository,
-    );
-    if (workspaceId == null) {
+    if (findCurrentWorkspaceId(_workspaceRepository) == null) {
       return;
     }
 
     final AgonChatView? found = await executeNodeCommand(
       _channel,
-      FindAgonChatCommand(workspaceId: workspaceId),
+      const FindAgonChatCommand(),
     );
-    if (findCurrentWorkspaceId(_workspaceRepository) == workspaceId) {
-      await _show(found);
-    }
+    await _show(found);
   }
 
   @override
@@ -145,6 +184,11 @@ final class NodeBackedAgonRepository extends ChangeNotifier
 
   void _loadAfterWorkspaceChange() {
     startBackgroundNodeWork(load);
+  }
+
+  WorkspaceId _findChatWorkspaceId() {
+    final AgonChatView? openChat = chat == null ? null : _found;
+    return openChat?.workspaceId ?? _workspaceRepository.currentWorkspace().id;
   }
 
   Future<void> _show(AgonChatView? found) async {

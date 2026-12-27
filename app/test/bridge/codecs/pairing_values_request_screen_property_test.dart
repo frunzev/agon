@@ -10,7 +10,13 @@ import '../support/wire_contract_checks.dart';
 import '../support/wire_json_edits.dart';
 
 const WireFields _pairingRequestScreenFields = WireFields(
-  requiredFields: <String>['code', 'display_code', 'started_at', 'expires_at'],
+  requiredFields: <String>[
+    'code',
+    'display_code',
+    'server_address',
+    'started_at',
+    'expires_at',
+  ],
   optionalFields: <String>['joining'],
   defaultedListFields: <String>[],
 );
@@ -20,6 +26,7 @@ PairingRequestScreen _randomLocalPairingRequestScreen(Random random) {
   return PairingRequestScreen(
     code: randomText(random),
     displayCode: randomText(random),
+    serverAddress: randomText(random),
     startedAt: randomLocalMoment(random),
     expiresAt: randomLocalMoment(random),
     joining: hasJoining
@@ -81,6 +88,7 @@ void main() {
 
         expect(screen.code, json['code']);
         expect(screen.displayCode, json['display_code']);
+        expect(screen.serverAddress, json['server_address']);
         expectSameMoment(screen.startedAt, json['started_at']);
         expectSameMoment(screen.expiresAt, json['expires_at']);
         expect(screen.joining?.toJson(), json['joining']);

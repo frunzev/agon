@@ -1,10 +1,12 @@
 use std::time::Duration;
 
+use orchestration_core::identifiers::DeviceId;
 use orchestration_core::server_group::{
     ServerGroup, ServerStanding, ServerTerm,
 };
 use orchestration_core::server_keeping::{
-    KeeperAction, KeeperObservation, ProbeAnswer, decide_keeper_action,
+    KeeperAction, KeeperObservation, LeaderContact, ProbeAnswer,
+    decide_keeper_action, offer_takeover,
 };
 use proptest::collection::vec;
 use proptest::prelude::*;
@@ -25,21 +27,33 @@ pub struct Situation {
     pub standing: ServerStanding,
     pub known_term: Option<ServerTerm>,
     pub probes: Vec<ProbeAnswer>,
-    pub silence: Duration,
+    pub last_contact: Option<LeaderContact>,
     pub takeover_after: Duration,
 }
 
 pub fn decide(situation: &Situation) -> KeeperAction {
     let own_server_id = server(situation.own_name);
-    decide_keeper_action(&KeeperObservation {
+    decide_keeper_action(&observe(situation, &own_server_id))
+}
+
+pub fn offer(situation: &Situation) -> Option<u64> {
+    let own_server_id = server(situation.own_name);
+    offer_takeover(&observe(situation, &own_server_id))
+}
+
+fn observe<'situation>(
+    situation: &'situation Situation,
+    own_server_id: &'situation DeviceId,
+) -> KeeperObservation<'situation> {
+    KeeperObservation {
         group: &situation.group,
-        own_server_id: &own_server_id,
+        own_server_id,
         standing: situation.standing,
         known_term: situation.known_term.as_ref(),
         probes: &situation.probes,
-        silence: situation.silence,
+        last_contact: situation.last_contact.as_ref(),
         takeover_after: situation.takeover_after,
-    })
+    }
 }
 
 pub fn server_name() -> impl Strategy<Value = &'static str> {
@@ -69,6 +83,15 @@ pub fn seconds(most: u64) -> impl Strategy<Value = Duration> {
     (0..=most).prop_map(Duration::from_secs)
 }
 
+pub fn contact() -> impl Strategy<Value = LeaderContact> {
+    (server_name(), seconds(MOST_SILENCE_SECONDS)).prop_map(
+        |(name, silence)| LeaderContact {
+            server_id: server(name),
+            silence,
+        },
+    )
+}
+
 pub fn situation() -> impl Strategy<Value = Situation> {
     (
         join_plan(),
@@ -77,7 +100,7 @@ pub fn situation() -> impl Strategy<Value = Situation> {
         standing(),
         proptest::option::of(any_term()),
         vec(probe(), 0..MOST_PROBES),
-        seconds(MOST_SILENCE_SECONDS),
+        proptest::option::of(contact()),
         seconds(MOST_TAKEOVER_SECONDS),
     )
         .prop_map(
@@ -88,7 +111,7 @@ pub fn situation() -> impl Strategy<Value = Situation> {
                 standing,
                 known_term,
                 probes,
-                silence,
+                last_contact,
                 takeover_after,
             )| Situation {
                 group: group_of(group_term, members_of(&plan)),
@@ -96,7 +119,7 @@ pub fn situation() -> impl Strategy<Value = Situation> {
                 standing,
                 known_term,
                 probes,
-                silence,
+                last_contact,
                 takeover_after,
             },
         )
@@ -124,9 +147,23 @@ pub fn remembered_leader(situation: &Situation) -> Option<ServerTerm> {
 }
 
 pub fn silenced(situation: &Situation) -> Situation {
+    with_silence(
+        &Situation {
+            probes: Vec::new(),
+            ..situation.clone()
+        },
+        Duration::MAX,
+    )
+}
+
+pub fn with_silence(situation: &Situation, silence: Duration) -> Situation {
+    let last_contact =
+        remembered_leader(situation).map(|leader| LeaderContact {
+            server_id: leader.server_id,
+            silence,
+        });
     Situation {
-        probes: Vec::new(),
-        silence: Duration::MAX,
+        last_contact,
         ..situation.clone()
     }
 }

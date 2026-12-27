@@ -114,11 +114,13 @@ proptest! {
 
     #[test]
     fn test_add_repository_property_folder_of_another_device_is_refused(
-        [first, second] in folders_on_two_devices(),
+        path in any_folder_path(),
+        [_, second] in folders_on_two_devices(),
     ) {
         let test = TestServer::start();
         let status = block_on(async {
             let account = create_account(&test).await;
+            let first = folder_repository(&account.owner.device_id(), &path);
             let project =
                 project_with(sample_project(account.workspace_id), first);
             let project_id = save_project(&test, &account, project).await;

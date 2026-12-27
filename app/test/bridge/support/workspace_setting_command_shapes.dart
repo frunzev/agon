@@ -11,6 +11,13 @@ import 'random_typed_values.dart';
 
 const List<CommandShape> workspaceSettingCommandShapes = <CommandShape>[
   CommandShape(
+    commandName: 'rename_workspace',
+    argumentFields: <String>{'workspace_id', 'name'},
+    buildCommand: _buildRenameWorkspace,
+    buildReplyJson: randomWorkspaceJson,
+    encodeReply: encodeValueReply,
+  ),
+  CommandShape(
     commandName: 'change_workspace_approval_policy',
     argumentFields: <String>{'workspace_id', 'approval_policy'},
     buildCommand: _buildChangeWorkspaceApprovalPolicy,
@@ -18,6 +25,13 @@ const List<CommandShape> workspaceSettingCommandShapes = <CommandShape>[
     encodeReply: encodeValueReply,
   ),
 ];
+
+NodeCommand<Object?> _buildRenameWorkspace(Random random) {
+  return RenameWorkspaceCommand(
+    workspaceId: randomWorkspaceId(random),
+    workspaceName: randomText(random),
+  );
+}
 
 NodeCommand<Object?> _buildChangeWorkspaceApprovalPolicy(Random random) {
   return ChangeWorkspaceApprovalPolicyCommand(

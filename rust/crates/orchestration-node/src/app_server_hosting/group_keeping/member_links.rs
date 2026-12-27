@@ -10,14 +10,16 @@ use orchestration_core::peer_address::PeerAddress;
 use orchestration_core::server_group::{ServerGroup, ServerMember};
 use orchestration_core::server_keeping::ProbeAnswer;
 use orchestration_security::identity::DeviceIdentity;
+use orchestration_security::trust_record::TrustRecord;
 use orchestration_server::REPLICA_WAIT;
 use tokio::time::timeout;
 
+use crate::device_trust::{approve_revocation, keep_proven_group};
 use crate::node_error::NodeError;
 use crate::server_address::ServerAddress;
 use crate::server_client::{PeerDialer, ServerClient};
 
-const PROBE_LIMIT: Duration = Duration::from_secs(3);
+pub(super) const PROBE_LIMIT: Duration = Duration::from_secs(3);
 const REPLICA_ANSWER_MARGIN: Duration = Duration::from_secs(5);
 const LATE_PROBE: &str = "the app server did not answer the probe in time";
 const UNKNOWN_SERVER_KIND: &str = "app server";
@@ -56,6 +58,7 @@ impl MemberLinks {
         &mut self,
         group: &ServerGroup,
         own_server_id: &DeviceId,
+        record: &TrustRecord,
     ) -> Vec<ProbeAnswer> {
         let mut answers = Vec::new();
         for member in &group.members {
@@ -63,11 +66,13 @@ impl MemberLinks {
             if server_id == own_server_id {
                 continue;
             }
-            if let Ok(view) = self.probe(server_id).await {
-                self.remember_addresses(&view.group);
+            if let Ok(view) = self.probe(server_id).await
+                && let Ok(group) = keep_proven_group(record, view.group)
+            {
+                self.remember_addresses(&group);
                 answers.push(ProbeAnswer {
                     server_id: server_id.clone(),
-                    term: view.group.term,
+                    term: group.term,
                     standing: view.standing,
                 });
             }
@@ -102,6 +107,19 @@ impl MemberLinks {
         Ok(())
     }
 
+    pub(super) async fn revoke_device(
+        &mut self,
+        server_id: &DeviceId,
+        device_id: &DeviceId,
+    ) -> Result<(), NodeError> {
+        let client = self.client_for(server_id)?;
+        let request = approve_revocation(&self.identity, device_id);
+        client
+            .signed(&self.identity)
+            .revoke_device(device_id, &request)
+            .await
+    }
+
     async fn probe(
         &mut self,
         server_id: &DeviceId,
@@ -115,7 +133,7 @@ impl MemberLinks {
             })
     }
 
-    fn client_for(
+    pub(super) fn client_for(
         &mut self,
         server_id: &DeviceId,
     ) -> Result<ServerClient, NodeError> {

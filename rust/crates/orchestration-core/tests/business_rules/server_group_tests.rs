@@ -1,7 +1,7 @@
 use chrono::{DateTime, TimeDelta, Utc};
 use orchestration_core::identifiers::DeviceId;
 use orchestration_core::peer_address::{
-    ENDPOINT_PUBLIC_KEY_LENGTH, PeerAddress,
+    DOOR_PUBLIC_KEY_LENGTH, ENDPOINT_PUBLIC_KEY_LENGTH, PeerAddress,
 };
 use orchestration_core::server_group::{
     AuditSigners, ServerGroup, ServerMember, ServerMembership, ServerTerm,
@@ -29,19 +29,21 @@ fn member_for(server_id: String, joined_second: i64) -> ServerMember {
     let joined_at =
         DateTime::<Utc>::UNIX_EPOCH + TimeDelta::seconds(joined_second);
     let endpoint_public_key = [0; ENDPOINT_PUBLIC_KEY_LENGTH];
+    let door_public_key = [0; DOOR_PUBLIC_KEY_LENGTH];
     ServerMember {
         membership: ServerMembership {
             device_id: DeviceId(format!("device-{server_id}")),
             server_id: DeviceId(server_id),
             server_signing_public_key: Vec::new(),
             endpoint_public_key,
+            door_public_key,
             joined_at,
             signature: Vec::new(),
         },
         address: PeerAddress {
             endpoint_public_key,
+            door_public_key,
             direct_addresses: Vec::new(),
-            relay_url: None,
         },
     }
 }
@@ -164,18 +166,26 @@ proptest! {
     }
 
     #[test]
-    fn test_has_signed_address_property_matches_only_the_signed_key(
+    fn test_has_signed_address_property_matches_only_the_signed_keys(
         server_id in SERVER_ID_PATTERN,
-        address_key in any::<[u8; ENDPOINT_PUBLIC_KEY_LENGTH]>(),
+        endpoint_key in any::<[u8; ENDPOINT_PUBLIC_KEY_LENGTH]>(),
+        door_key in any::<[u8; DOOR_PUBLIC_KEY_LENGTH]>(),
     ) {
-        let mut member = member_for(server_id, 0);
-        let signed_key = member.membership.endpoint_public_key;
-        member.address.endpoint_public_key = address_key;
+        let signed = member_for(server_id, 0);
+        let mut other_endpoint = signed.clone();
+        other_endpoint.address.endpoint_public_key = endpoint_key;
+        let mut other_door = signed.clone();
+        other_door.address.door_public_key = door_key;
 
-        let is_signed_key = address_key == signed_key;
-        prop_assert_eq!(member.has_signed_address(), is_signed_key);
-        member.address.endpoint_public_key = signed_key;
-        prop_assert!(member.has_signed_address());
+        prop_assert!(signed.has_signed_address());
+        prop_assert_eq!(
+            other_endpoint.has_signed_address(),
+            endpoint_key == signed.membership.endpoint_public_key
+        );
+        prop_assert_eq!(
+            other_door.has_signed_address(),
+            door_key == signed.membership.door_public_key
+        );
     }
 
     #[test]

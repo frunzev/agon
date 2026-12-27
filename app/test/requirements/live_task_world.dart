@@ -1,5 +1,6 @@
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/models/agent_kind.dart';
+import 'package:agent_orchestration/data/models/agent_subscription.dart';
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/conversation.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
@@ -23,8 +24,11 @@ import '../support/run_copies.dart';
 const ProjectId _scenarioProject = GalleryProjectIds.acmeApp;
 final String _defaultAgentStep = labelAgentKind(AgentKind.claudeCode);
 
+typedef GivenAnswer = ({RunId runId, String answer});
+
 final class ArrivingPersonStepRepository extends ChangeNotifier
     implements PersonStepRepository {
+  final List<GivenAnswer> givenAnswers = <GivenAnswer>[];
   List<OpenPersonStep> _openSteps = const <OpenPersonStep>[];
 
   void ask(OpenPersonStep question) {
@@ -41,6 +45,7 @@ final class ArrivingPersonStepRepository extends ChangeNotifier
     required String stepName,
     required String answer,
   }) async {
+    givenAnswers.add((runId: runId, answer: answer));
     _openSteps = <OpenPersonStep>[
       for (final OpenPersonStep question in _openSteps)
         if (question.runId != runId || question.stepName != stepName) question,
@@ -54,6 +59,8 @@ Task buildLiveTask({
   required TaskStatus status,
   ProjectId projectId = _scenarioProject,
   AgentKind agent = AgentKind.claudeCode,
+  int subscriptionNumber = firstSubscriptionNumber,
+  DateTime? createdAt,
 }) {
   return Task.fromDraft(
     id: TaskId('task-$title'),
@@ -61,7 +68,7 @@ Task buildLiveTask({
       title: title,
       details: 'Do what the title says',
       projectId: projectId,
-      doer: OneAgentDoer(agent),
+      doer: OneAgentDoer(agent, subscriptionNumber: subscriptionNumber),
       runsOn: const AnyFreeRunner(),
       agentPlace: AgentPlace.localProcess,
       skills: const <SkillId>[],
@@ -70,7 +77,7 @@ Task buildLiveTask({
     ),
     schedule: null,
     status: status,
-    createdAt: galleryNow,
+    createdAt: createdAt ?? galleryNow,
   );
 }
 

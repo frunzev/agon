@@ -3,11 +3,10 @@ use std::process::{Command, Stdio};
 
 use tokio::task::spawn_blocking;
 
-use super::host_detection::{detect_container_sandbox, read_host_facts};
+use super::host_detection::{choose_local_image, read_host_facts};
 use super::image_check::name_engine_program;
 use crate::node::Node;
 use crate::node_error::NodeError;
-use crate::runner_settings::SandboxSettings;
 
 const RUNNER_DOCKERFILE: &str =
     include_str!("../../../../../runner-image/Dockerfile");
@@ -21,16 +20,8 @@ pub(crate) async fn build_runner_image(node: &Node) -> Result<(), NodeError> {
         .runner_state()
         .settings_in_effect()
         .ok_or(NodeError::RunnerUnavailable)?;
-    let container = match settings.sandbox {
-        SandboxSettings::LocalProcess => {
-            detect_container_sandbox(&read_host_facts())
-        }
-        container @ SandboxSettings::Container { .. } => container,
-    };
-    let SandboxSettings::Container { engine, image, .. } = container else {
-        return Err(NodeError::RunnerUnavailable);
-    };
-
+    let (engine, image) =
+        choose_local_image(settings.sandbox, &read_host_facts());
     let engine_program = name_engine_program(engine);
     spawn_blocking(move || build_local_image(engine_program, &image)).await?
 }

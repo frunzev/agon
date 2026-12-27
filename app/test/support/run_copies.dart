@@ -46,6 +46,8 @@ Run copyRunWith(
   required List<LogLine> log,
   required List<ChatMessage> chat,
   String? worktreeBranch,
+  RunFailure? failure,
+  List<RunNote>? notes,
 }) {
   return Run(
     id: id,
@@ -55,7 +57,7 @@ Run copyRunWith(
     steps: steps,
     log: log,
     chat: chat,
-    failure: run.failure,
+    failure: failure ?? run.failure,
     link: run.link,
     linkLostAt: run.linkLostAt,
     agentSession: run.agentSession,
@@ -63,7 +65,7 @@ Run copyRunWith(
     startedBy: run.startedBy,
     startedAt: run.startedAt,
     finishedAt: run.finishedAt,
-    notes: run.notes,
+    notes: notes ?? run.notes,
   );
 }
 
@@ -90,6 +92,34 @@ Run copyRunWithChat(Run run, List<ChatMessage> chat) {
     steps: run.steps,
     log: run.log,
     chat: chat,
+  );
+}
+
+Run copyRunWithFailure(Run run, RunFailure failure) {
+  return copyRunWith(
+    run,
+    id: run.id,
+    taskId: run.taskId,
+    number: run.number,
+    status: run.status,
+    steps: run.steps,
+    log: run.log,
+    chat: run.chat,
+    failure: failure,
+  );
+}
+
+Run copyRunWithNotes(Run run, List<RunNote> notes) {
+  return copyRunWith(
+    run,
+    id: run.id,
+    taskId: run.taskId,
+    number: run.number,
+    status: run.status,
+    steps: run.steps,
+    log: run.log,
+    chat: run.chat,
+    notes: notes,
   );
 }
 

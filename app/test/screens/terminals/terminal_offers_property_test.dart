@@ -2,7 +2,8 @@ import 'dart:math';
 
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
-import 'package:agent_orchestration/presentation/runner_text.dart';
+import 'package:agent_orchestration/data/models/workspace.dart';
+import 'package:agent_orchestration/data/rules/runner_reach.dart';
 import 'package:agent_orchestration/screens/terminals/choose_terminal_runner_dialog.dart';
 import 'package:agent_orchestration/screens/terminals/new_terminal_button.dart';
 import 'package:agent_orchestration/screens/terminals/runner_terminal_screen.dart';
@@ -26,25 +27,43 @@ List<Device> _listGalleryDevices() {
 }
 
 void main() {
-  test('test_offers_terminal_property_only_clients_of_reached_runners', () {
+  test('test_offers_terminal_property_only_clients_of_online_runners', () {
     final Random random = seededRandom(66601);
     final List<Device> devices = _listGalleryDevices();
 
-    for (final RunnerUnderServer sample in generateRunnersUnderServers(
-      random,
-    )) {
+    for (final Runner runner in generateRunners(random)) {
       final Device thisDevice = pickOne(random, devices);
       final bool isOffered = offersTerminal(
-        runner: sample.runner,
+        runner: runner,
         thisDevice: thisDevice,
-        serverState: sample.serverState,
       );
 
-      final RunnerReach reach = findRunnerReach(
-        sample.runner,
-        sample.serverState,
-      );
       final bool isClient = thisDevice.role != DeviceRole.runner;
+      expect(isOffered, isClient && runner.online);
+    }
+  });
+
+  test('test_offers_new_terminal_property_only_on_a_reachable_runner', () {
+    final Random random = seededRandom(66604);
+    final List<Device> devices = _listGalleryDevices();
+
+    for (final Runner runner in generateRunners(random)) {
+      final Device thisDevice = pickOne(random, devices);
+      final AppServerStatus server = randomServerStatusFor(random, <Runner>[
+        runner,
+      ]);
+
+      final bool isOffered = offersNewTerminal(
+        runner: runner,
+        server: server,
+        thisDevice: thisDevice,
+      );
+
+      final bool isClient = thisDevice.role != DeviceRole.runner;
+      final RunnerReach reach = findRunnerReach(
+        runner: runner,
+        server: server,
+      );
       expect(isOffered, isClient && reach == RunnerReach.reachable);
     }
   });

@@ -3,7 +3,10 @@ use std::net::TcpListener as StandardTcpListener;
 use std::path::Path;
 use std::sync::Arc;
 
-use orchestration_p2p::service_endpoint::ServiceEndpoint;
+use chrono::Utc;
+use orchestration_core::identifiers::DeviceId;
+use orchestration_core::leader_watch::LeaderWatch;
+use orchestration_security::request_signing::RequestReceiver;
 use orchestration_server::{
     EVENTS_LONG_POLL_TIMEOUT, STANDARD_SERVER_TIMINGS, Server, ServerError,
     ServerSettings, SharedServer, SystemClock, build_router, serve_app_server,
@@ -12,7 +15,10 @@ use tokio::net::TcpListener;
 use tokio::task::JoinSet;
 
 use super::HostedServerAccess;
+use super::group_keeping::TakeoverAsking;
+use super::hosted_endpoint::HostedEndpoint;
 use super::hosting_logging::{WRITE_STOPPING_FAILURE, log_failure};
+use super::known_callers::keep_callers_known;
 use super::peer_serving::serve_over_peer_link;
 use crate::local_network::ServerAnnouncement;
 use crate::node_error::NodeError;
@@ -25,7 +31,9 @@ const LOOPBACK_ADDRESS_PREFIX: &str = "http://127.0.0.1:";
 pub(crate) struct HostedAppServer {
     _announcement: ServerAnnouncement,
     server: SharedServer,
-    endpoint: Arc<ServiceEndpoint>,
+    endpoint: Arc<HostedEndpoint>,
+    takeover_asking: Arc<TakeoverAsking>,
+    leader_watch: LeaderWatch,
     tasks: JoinSet<()>,
     local_address: String,
     is_keeping: bool,
@@ -34,10 +42,10 @@ pub(crate) struct HostedAppServer {
 impl HostedAppServer {
     pub(super) fn start(
         listener: StandardTcpListener,
-        endpoint: ServiceEndpoint,
+        endpoint: HostedEndpoint,
         data_directory: &Path,
     ) -> Result<Self, NodeError> {
-        let public_address = ServerAddress::Peer(endpoint.peer_address());
+        let public_address = ServerAddress::Peer(endpoint.address());
         let settings = ServerSettings {
             data_directory: data_directory.to_path_buf(),
             public_address: public_address.to_string(),
@@ -54,21 +62,34 @@ impl HostedAppServer {
         let listener = TcpListener::from_std(listener)
             .map_err(NodeError::HostedListenerFailed)?;
         let server_id = server.device_id().0;
-        let peer_port = endpoint.bound_ipv4_port()?;
-        let announcement =
-            ServerAnnouncement::start(&server_id, &public_address, peer_port)?;
+        let announcing = ServerAnnouncement::start(
+            &server_id,
+            &public_address,
+            endpoint.front_door(),
+        );
+        let announcement = announcing?;
 
         let endpoint = Arc::new(endpoint);
-        let router = build_router(Arc::clone(&server));
+        let own_key = endpoint.address().endpoint_public_key;
+        let router = build_router(
+            Arc::clone(&server),
+            RequestReceiver::PeerServer(own_key),
+        );
         let mut tasks = JoinSet::new();
         let loopback_serving =
             serve_app_server(listener, Arc::clone(&server), pending());
-        tasks.spawn(async { drop(loopback_serving.await) });
+        tasks.spawn(loopback_serving);
         tasks.spawn(serve_over_peer_link(Arc::clone(&endpoint), router));
+        tasks.spawn(keep_callers_known(
+            Arc::clone(&server),
+            Arc::clone(&endpoint),
+        ));
         Ok(Self {
             _announcement: announcement,
             server,
             endpoint,
+            takeover_asking: Arc::default(),
+            leader_watch: LeaderWatch::begin(Utc::now()),
             tasks,
             local_address: format!("{LOOPBACK_ADDRESS_PREFIX}{local_port}"),
             is_keeping: false,
@@ -79,16 +100,25 @@ impl HostedAppServer {
         Arc::clone(&self.server)
     }
 
-    pub(crate) fn endpoint(&self) -> Arc<ServiceEndpoint> {
+    pub(crate) fn endpoint(&self) -> Arc<HostedEndpoint> {
         Arc::clone(&self.endpoint)
+    }
+
+    pub(crate) fn takeover_asking(&self) -> Arc<TakeoverAsking> {
+        Arc::clone(&self.takeover_asking)
+    }
+
+    pub(super) fn leader_watch(&self) -> LeaderWatch {
+        self.leader_watch.clone()
+    }
+
+    pub(super) fn reach_leader(&mut self, leader_id: &DeviceId) {
+        self.leader_watch.reach(leader_id, Utc::now());
     }
 
     pub(crate) fn own_route(&self) -> OwnServerRoute {
         OwnServerRoute {
-            endpoint_public_key: self
-                .endpoint
-                .peer_address()
-                .endpoint_public_key,
+            endpoint_public_key: self.endpoint.address().endpoint_public_key,
             local_address: ServerAddress::Web(self.local_address.clone()),
         }
     }
@@ -116,12 +146,13 @@ impl HostedAppServer {
     }
 
     pub(crate) fn public_address(&self) -> ServerAddress {
-        ServerAddress::Peer(self.endpoint.peer_address())
+        ServerAddress::Peer(self.endpoint.address())
     }
 
     pub(super) async fn stop(mut self) {
         self.endpoint.close().await;
         self.tasks.shutdown().await;
+        self.takeover_asking.withdraw();
         log_failure(WRITE_STOPPING_FAILURE, self.server.step_down());
     }
 }

@@ -82,6 +82,11 @@ pub enum NodeError {
     UnencryptedServerAddress(String),
     #[error("could not reach the app server: {0}")]
     ServerUnreachable(String),
+    #[error(
+        "this app server is on another network, and connecting across \
+         networks is turned off"
+    )]
+    OutsideOwnNetwork,
     #[error("the app server answered {status}: {message}")]
     ServerRejected { status: u16, message: String },
     #[error("the app server sent an unexpected answer: {0}")]
@@ -102,6 +107,11 @@ pub enum NodeError {
     NoAppServer,
     #[error("this device has no account yet")]
     NoAccount,
+    #[error(
+        "this device cannot prove who let it in, so pair it with the \
+         account again"
+    )]
+    NotLetIn,
     #[error("this device already has an account")]
     AccountExists,
     #[error("no pairing request from this device is waiting")]
@@ -157,10 +167,14 @@ pub enum NodeError {
     NoAgentLogin,
     #[error("Claude Code could not report its login: {0}")]
     ClaudeStatusUnreadable(String),
+    #[error("{0} could not log out")]
+    SubscriptionNotLoggedOut(String),
     #[error("the login terminal failed: {0}")]
     LoginTerminal(String),
     #[error("this node has no peer endpoint")]
     NoPeerEndpoint,
+    #[error("the networks of this computer could not be read: {0}")]
+    NetworksUnreadable(std::io::Error),
     #[error("the peer link failed: {0}")]
     PeerLink(#[from] PeerError),
     #[error("device {0} has published no trusted peer address")]
@@ -227,16 +241,14 @@ pub enum NodeError {
     LocalNetwork(String),
     #[error("no app server accepted the code")]
     NoServerAcceptedCode,
-    #[error("the code could not be published or looked up: {0}")]
-    Rendezvous(PeerError),
-    #[error("the published record for the code is malformed: {0}")]
-    MalformedRendezvousRecord(String),
     #[error("the app server on this device could not be removed: {0}")]
     HostedServerNotRemoved(String),
     #[error("only a client device can keep a backup of the app server")]
     BackupNeedsClient,
     #[error("only a client device can host the app server")]
     HostingNeedsClient,
+    #[error("only a client device can create the account")]
+    AccountNeedsClient,
     #[error("this device already keeps the app server")]
     AlreadyKeepingServer,
     #[error("the app server keeps no backups")]
@@ -245,6 +257,8 @@ pub enum NodeError {
     ActiveServerCannotStop,
     #[error("this device keeps no app server")]
     NotKeepingServer,
+    #[error("no old copy is waiting for an answer")]
+    NoCopyWaiting,
     #[error("the active app server sent no copy of its state")]
     NoServerCopy,
     #[error("this device no longer keeps the app server")]

@@ -14,24 +14,34 @@ use crate::scenario_variation::vary_named_scenario;
 const PROPERTY_CASES: u32 = 1;
 const MACHINE_NAME_PATTERN: &str = "[a-z]{3,8}-[a-z]{2,4}";
 const ROLE_WORD_PATTERN: &str = "[A-Z][a-z]{3,8}";
-const ALLOWED_ROLE_WORDS: [&str; 3] = ["Client", "Runner", "Both"];
+const ALLOWED_ROLE_WORDS: [&str; 3] =
+    ["Client", "Runner", "Client and runner"];
 const PAIRED_ROLE_ROWS: [&str; 3] = [
     "A machine is paired with the role chosen for it (Client, takes no runs)",
     "A machine is paired with the role chosen for it (Runner, takes runs)",
-    "A machine is paired with the role chosen for it (Both, takes runs)",
+    concat!(
+        "A machine is paired with the role chosen for it ",
+        "(Client and runner, takes runs)",
+    ),
 ];
 const SETUP_ROLE_ROWS: [&str; 3] = [
     "The command line sets up a machine with any role (Client)",
     "The command line sets up a machine with any role (Runner)",
-    "The command line sets up a machine with any role (Both)",
+    "The command line sets up a machine with any role (Client and runner)",
 ];
 const ROLE_CHANGE_ROWS: [&str; 3] = [
-    "A client changes the role of another device (Client, Both, takes runs)",
+    concat!(
+        "A client changes the role of another device ",
+        "(Client, Client and runner, takes runs)",
+    ),
     concat!(
         "A client changes the role of another device ",
         "(Runner, Client, takes no runs)",
     ),
-    "A client changes the role of another device (Both, Runner, takes runs)",
+    concat!(
+        "A client changes the role of another device ",
+        "(Client and runner, Runner, takes runs)",
+    ),
 ];
 
 fn run_varied_scenario(
@@ -129,6 +139,18 @@ proptest! {
     ) {
         let outcome = run_varied_scenario(
             "The command line shows the fingerprint words to compare",
+            &["laptop", "home-pc"],
+            &names,
+        );
+        prop_assert_eq!(outcome, Ok(()));
+    }
+
+    #[test]
+    fn test_differing_words_property_pair_no_machine(
+        names in distinct_machine_names(2),
+    ) {
+        let outcome = run_varied_scenario(
+            "Words that differ stop the command line setup",
             &["laptop", "home-pc"],
             &names,
         );

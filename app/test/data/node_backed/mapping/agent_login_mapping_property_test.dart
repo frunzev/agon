@@ -3,14 +3,18 @@ import 'dart:math';
 
 import 'package:agent_orchestration/bridge/codecs/agent_login_values.dart'
     as node;
+import 'package:agent_orchestration/bridge/codecs/agent_subscription_values.dart';
+import 'package:agent_orchestration/bridge/codecs/runner_agent_values.dart';
 import 'package:agent_orchestration/bridge/node/runner_settings.dart' as node;
 import 'package:agent_orchestration/data/models/agent_login.dart';
+import 'package:agent_orchestration/data/models/runner_agent.dart';
 import 'package:agent_orchestration/data/node_backed/mapping.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../bridge/support/agent_login_command_shapes.dart';
 import '../../../bridge/support/hostile_texts.dart';
 import '../../../support/random_inputs.dart';
+import '../../../support/random_runner_agents.dart';
 import '../support/node_enum_mapping_properties.dart';
 
 const List<String> _rustClaudeLogins = <String>[
@@ -36,8 +40,10 @@ node.AgentLoginStatusView _decodeRandomStatus(Random random) {
 }
 
 node.AgentLoginView _randomHostileTerminal(Random random) {
+  final AgentSubscription subscription = randomSubscription(random);
   return node.AgentLoginView(
-    agent: AgentKind.claudeCode,
+    agent: subscription.agent,
+    subscriptionNumber: subscription.number,
     place: pickOne(random, node.AgentPlace.values),
     command: randomHostileText(random),
     lines: randomHostileTexts(random),
@@ -81,6 +87,7 @@ AgentCredentialKind _mapCredentialAlone(node.AgentCredentialKind kind) {
 LoginTerminalState _mapLoginStateAlone(node.LoginTerminalState state) {
   final node.AgentLoginView terminal = node.AgentLoginView(
     agent: AgentKind.claudeCode,
+    subscriptionNumber: firstSubscriptionNumber,
     place: node.AgentPlace.localProcess,
     command: '',
     lines: const <String>[],
@@ -100,12 +107,17 @@ Map<String, Object?> _writeStatusAsNodeJson(AgentLoginStatus status) {
     'codex_login': status.codexLogin.wireName,
     'gemini_login': status.geminiLogin.wireName,
     'container_credential': credentialWireName,
+    'extra_logins': <Object?>[
+      for (final RunnerAgent extra in status.extraLogins)
+        encodeRunnerAgent(extra),
+    ],
   };
 }
 
 Map<String, Object?> _writeTerminalAsNodeJson(LoginTerminal terminal) {
   return <String, Object?>{
     'agent': terminal.agent.wireName,
+    ...writeSubscriptionNumber(terminal.subscriptionNumber),
     'place': terminal.place.wireName,
     'command': terminal.command,
     'lines': terminal.lines,
@@ -242,6 +254,7 @@ void main() {
       final List<String> wireLines = randomHostileTexts(random);
       final node.AgentLoginView wire = node.AgentLoginView(
         agent: AgentKind.claudeCode,
+        subscriptionNumber: firstSubscriptionNumber,
         place: pickOne(random, node.AgentPlace.values),
         command: randomText(random),
         lines: wireLines,

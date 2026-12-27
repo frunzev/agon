@@ -1,6 +1,9 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/screens/setup/pairing_code_entry_screen.dart';
+import 'package:agent_orchestration/widgets/app_button.dart';
+import 'package:agent_orchestration/widgets/app_button_style.dart';
+import 'package:agent_orchestration/widgets/setup_panel.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/form_finders.dart';
@@ -14,7 +17,9 @@ const String _designedTitle = 'Enter the pairing code';
 const String _designedLead =
     'On a device you already use, open Devices, then Pair a device. It '
     'shows a code that works for 5 minutes.';
-const String _designedCodeHint = 'Dashes and spaces are optional.';
+const String _designedCodeHint =
+    'Dashes and spaces are optional. On another network, paste the pairing '
+    'link.';
 const String _designedServerLabel = 'Make this computer the server';
 const String _designedServerNote =
     'No other devices yet? Make this computer the server, then pair your '
@@ -29,6 +34,19 @@ void _expectDesignWording(WidgetTester tester, PairingCodeEntryProbe probe) {
   expect(noOtherDevicesText, _designedServerNote);
 }
 
+void _expectPairingComesFirst(
+  WidgetTester tester,
+  PairingCodeEntryProbe probe,
+) {
+  final Finder actions = find.descendant(
+    of: find.byType(SetupActions),
+    matching: find.byType(AppButton),
+  );
+  final AppButton firstAction = tester.widget<AppButton>(actions.first);
+  expect(firstAction.label, probe.pairLabel);
+  expect(firstAction.tone, ButtonTone.primary);
+}
+
 void main() {
   testWidgets('test_build_panel_property_matches_the_design_wording', (
     WidgetTester tester,
@@ -37,6 +55,16 @@ void main() {
       tester,
       seededRandom(112101),
       _expectDesignWording,
+    );
+  });
+
+  testWidgets('test_build_code_panel_property_pairing_is_the_first_action', (
+    WidgetTester tester,
+  ) async {
+    await checkEachPumpedPairingCodeEntry(
+      tester,
+      seededRandom(112104),
+      _expectPairingComesFirst,
     );
   });
 

@@ -5,7 +5,7 @@ Feature: Secure by default
     @ui
     Scenario: Pairing asks for no keys, certificates or passwords
       Given the client "laptop" is paired
-      When the user pairs the runner "office-pc" with a code and one tap
+      When the user pairs the runner "office-pc" with a code and a tap on each
       Then "office-pc" is paired
       And the user was never asked for a key, certificate or password
 
@@ -40,3 +40,20 @@ Feature: Secure by default
       Given the agent of "Fix login" prints a GitHub token
       When the user opens the task "Fix login"
       Then the log shows the token as hidden
+
+  Rule: An agent in a container reaches only the allowed hosts
+
+    @runner
+    Scenario: An agent in Docker reaches only the allowed hosts
+      Given the runner "office-pc" runs agents only "In Docker"
+      When it runs the task "Fix login"
+      Then the agent can reach only the allowed hosts
+      And nothing of the container network is left after the task
+
+    @runner
+    Scenario: No agent starts in a container that reaches the whole network
+      Given the runner "office-pc" runs agents only "In Docker"
+      But its containers cannot be cut off from the network
+      When the task "Fix login" starts on it
+      Then the agent never starts
+      And the task says that the reachable sites cannot be limited

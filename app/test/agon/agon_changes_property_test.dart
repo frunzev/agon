@@ -68,6 +68,31 @@ void main() {
     }
   });
 
+  test('test_rename_workspace_property_only_the_name_changes', () async {
+    final Random random = seededRandom(90214);
+    final AppDependencies dependencies = buildGalleryDependencies();
+
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final Workspace before = dependencies.workspaceRepository
+          .currentWorkspace();
+      final String name = 'renamed-$i-${random.nextInt(1000)}';
+
+      final JsonObject? reply = await changeAsAgon(
+        'rename_workspace',
+        dependencies,
+        <String, Object?>{'workspace_id': before.id.value, 'name': name},
+      );
+
+      final Workspace after = dependencies.workspaceRepository
+          .currentWorkspace();
+      expect(reply, isNull);
+      expect(after.id, before.id);
+      expect(after.name, name);
+      expect(after.protectedFiles, before.protectedFiles);
+      expect(after.approvalPolicy, before.approvalPolicy);
+    }
+  });
+
   test('test_change_approval_policy_property_saves_the_policy', () async {
     final AppDependencies dependencies = buildGalleryDependencies();
 

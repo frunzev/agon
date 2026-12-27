@@ -5,6 +5,9 @@ use proptest::prelude::*;
 use crate::communication_properties::{PROPERTY_CASES, WORKSPACE_PATTERN};
 use crate::fleet_text::describe;
 use crate::scenario_variation::{distinct_values, vary_named_scenario};
+use crate::workflow_round_steps::{
+    allow_sending_back, count_rounds, send_back_every_time,
+};
 use crate::workflows_steps::{WORKFLOWS_FEATURE, list_workflow_steps};
 use crate::workflows_world::WorkflowsWorld;
 
@@ -29,6 +32,19 @@ fn run_varied_scenario(
         vary_named_scenario(feature, scenario_name, literals, replacements)?;
     let mut world = WorkflowsWorld::default();
     run_scenario(&varied, &list_workflow_steps(), &mut world).map_err(describe)
+}
+
+fn count_rounds_until_the_limit(round_limit: u64) -> Result<u64, String> {
+    let mut world = WorkflowsWorld::default();
+    allow_sending_back(
+        &mut world,
+        "Release",
+        ["review", "write"],
+        round_limit,
+    )?;
+    world.start_run("Release")?;
+    send_back_every_time(&mut world, "review")?;
+    count_rounds(&mut world, "Release", "write")
 }
 
 proptest! {
@@ -108,6 +124,26 @@ proptest! {
             &values,
         );
         prop_assert_eq!(outcome, Ok(()));
+    }
+
+    #[test]
+    fn test_answered_step_property_only_the_chosen_step_comes_next(
+        values in distinct_values(FOUR_LABELS),
+    ) {
+        let outcome = run_varied_scenario(
+            "The answer decides which step comes next",
+            &["approve", "Release", "ship", "fix"],
+            &values,
+        );
+        prop_assert_eq!(outcome, Ok(()));
+    }
+
+    #[test]
+    fn test_sent_back_step_property_runs_once_more_than_its_limit(
+        round_limit in 1_u64..=5,
+    ) {
+        let round_count = count_rounds_until_the_limit(round_limit);
+        prop_assert_eq!(round_count, Ok(round_limit + 1));
     }
 
     #[test]

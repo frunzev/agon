@@ -1,3 +1,4 @@
+use orchestration_api::accounts::PAIR_AGAIN_REFUSAL;
 use orchestration_node::command_reply::{
     render_error_reply, render_node_error_reply, render_reply,
 };
@@ -6,7 +7,7 @@ use proptest::prelude::*;
 use serde_json::Value;
 
 use crate::error_kind_properties::error_kind_samples::{
-    ERROR_FIELD, ERROR_KIND_FIELD, ErrorRecipe, NO_ACCOUNT_KIND,
+    ERROR_FIELD, ERROR_KIND_FIELD, ErrorRecipe, PAIR_AGAIN_KIND,
     SUCCESS_FIELD, error_recipe_strategy, is_one_line,
     kindless_recipe_strategy, no_account_reply, read_kind,
 };
@@ -14,6 +15,7 @@ use crate::support::command_strategies::arbitrary_json;
 use crate::support::test_device::{fail, is_defined_reply};
 
 const MOST_RENDERINGS: usize = 4;
+const FORBIDDEN_STATUS: u16 = 403;
 
 fn parse_reply(reply_text: &str) -> Result<Value, TestCaseError> {
     serde_json::from_str(reply_text).map_err(fail)
@@ -37,6 +39,22 @@ proptest! {
     }
 
     #[test]
+    fn test_render_node_error_reply_property_only_the_server_refusal_pairs(
+        status in 400_u16..600,
+    ) {
+        let refusal = NodeError::ServerRejected {
+            status,
+            message: PAIR_AGAIN_REFUSAL.to_owned(),
+        };
+
+        let reply = parse_reply(&render_node_error_reply(&refusal))?;
+
+        let expected_kind =
+            (status == FORBIDDEN_STATUS).then_some(PAIR_AGAIN_KIND);
+        prop_assert_eq!(read_kind(&reply), expected_kind);
+    }
+
+    #[test]
     fn test_render_node_error_reply_property_kindless_errors_stay_plain(
         recipe in kindless_recipe_strategy(),
     ) {
@@ -56,8 +74,7 @@ proptest! {
 
         let message = reply.get(ERROR_FIELD).and_then(Value::as_str);
         prop_assert_eq!(message, Some(expected_message.as_str()));
-        let expected_kind = recipe.is_no_account().then_some(NO_ACCOUNT_KIND);
-        prop_assert_eq!(read_kind(&reply), expected_kind);
+        prop_assert_eq!(read_kind(&reply), recipe.expected_kind());
         prop_assert!(is_defined_reply(&reply), "{}", reply);
         prop_assert_eq!(reply.get(SUCCESS_FIELD), None);
     }
@@ -102,6 +119,7 @@ proptest! {
         prop_assert!(is_one_line(&reply_text), "{}", reply_text);
         prop_assert!(is_defined_reply(&reply), "{}", reply);
         let has_kind = read_kind(&reply).is_some();
-        prop_assert_eq!(has_kind, !is_success && recipe.is_no_account());
+        let expects_kind = recipe.expected_kind().is_some();
+        prop_assert_eq!(has_kind, !is_success && expects_kind);
     }
 }

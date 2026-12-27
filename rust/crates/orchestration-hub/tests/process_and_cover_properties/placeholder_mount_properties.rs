@@ -3,6 +3,7 @@ use std::path::{Path, PathBuf};
 
 use orchestration_core::device::SandboxKind;
 use orchestration_hub::command_specification::CommandSpecification;
+use orchestration_hub::container_network::ContainerNetwork;
 use orchestration_hub::sandbox::{
     ContainerEngine, ContainerSettings, SandboxError, wrap_in_sandbox,
 };
@@ -92,7 +93,13 @@ fn wrap_in_container(
         environment: BTreeMap::new(),
         working_directory: None,
     };
-    wrap_in_sandbox(SandboxKind::Container, &settings, &command, mounts, &[])
+    wrap_in_sandbox(
+        SandboxKind::Container,
+        &settings,
+        &command,
+        mounts,
+        &ContainerNetwork::Closed,
+    )
 }
 
 fn list_mount_values(wrapped: &CommandSpecification) -> Vec<String> {

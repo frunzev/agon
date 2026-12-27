@@ -6,6 +6,7 @@ import 'package:agent_orchestration/data/models/requirement_review.dart';
 import 'package:agent_orchestration/screens/requirements/requirement_messages.dart';
 import 'package:agent_orchestration/screens/requirements/requirement_scenarios.dart';
 import 'package:agent_orchestration/screens/requirements/requirement_text.dart';
+import 'package:agent_orchestration/screens/workflows/document_lines.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
 import 'package:agent_orchestration/widgets/code_block.dart';
@@ -55,7 +56,7 @@ class RequirementDetail extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: AppSpacing.space3,
         children: <Widget>[
-          WrappedCodeBlock(text: scenario.steps),
+          CodeBlock(lines: splitDocumentLines(scenario.steps)),
           Wrap(
             spacing: AppSpacing.space2,
             runSpacing: AppSpacing.space2,

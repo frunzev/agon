@@ -10,8 +10,20 @@ const EVERY_OPERATION: &str = "default";
 const PARAMETER_REFERENCE: &str = "param";
 const SUBPATH_FILTER: &str = "subpath";
 const PREFIX_FILTER: &str = "prefix";
+const LITERAL_FILTER: &str = "literal";
+const SERVICE_FILTER: &str = "global-name-prefix";
+const DRIVER_FILTER: &str = "iokit-user-client-class-regex";
+const FILTERS: [&str; 5] = [
+    SUBPATH_FILTER,
+    PREFIX_FILTER,
+    LITERAL_FILTER,
+    SERVICE_FILTER,
+    DRIVER_FILTER,
+];
+const ANY_KIND: char = '*';
 pub const READING: &str = "file-read*";
 pub const WRITING: &str = "file-write*";
+const MOVING: &str = "file-write-unlink";
 
 #[derive(Debug)]
 pub struct GuardedCommand {
@@ -49,6 +61,14 @@ impl GuardedCommand {
         self.allows(WRITING, path)
     }
 
+    pub fn can_move(&self, path: &Path) -> bool {
+        self.allows(MOVING, path)
+    }
+
+    pub fn can_reach(&self, operation: &str, name: &str) -> bool {
+        self.allows(operation, Path::new(name))
+    }
+
     fn allows(&self, operation: &str, path: &Path) -> bool {
         let mut is_allowed = false;
         for rule in &self.rules {
@@ -65,12 +85,12 @@ impl GuardedCommand {
         operation: &str,
         path: &Path,
     ) -> Option<String> {
-        let plain_rule = rule.replace(['(', ')', '"'], " ");
+        let plain_rule = rule.replace(['(', ')', '"', '#', '^'], " ");
         let mut words = plain_rule.split_whitespace().peekable();
         let verdict = words.next()?.to_owned();
         let mut names_operation = false;
         while let Some(word) = words.next_if(|word| !is_filter(word)) {
-            names_operation |= word == operation || word == EVERY_OPERATION;
+            names_operation |= includes_operation(word, operation);
         }
         if !names_operation {
             return None;
@@ -83,7 +103,10 @@ impl GuardedCommand {
                 target = self.parameters.get(words.next()?)?.to_str()?;
             }
             matches_path |= match filter {
-                PREFIX_FILTER => path.to_str()?.starts_with(target),
+                PREFIX_FILTER | SERVICE_FILTER | DRIVER_FILTER => {
+                    path.to_str()?.starts_with(target)
+                }
+                LITERAL_FILTER => path == Path::new(target),
                 _ => path.starts_with(target),
             };
         }
@@ -92,5 +115,12 @@ impl GuardedCommand {
 }
 
 fn is_filter(word: &str) -> bool {
-    word == SUBPATH_FILTER || word == PREFIX_FILTER
+    FILTERS.contains(&word)
+}
+
+fn includes_operation(word: &str, operation: &str) -> bool {
+    let kind = word.strip_suffix(ANY_KIND);
+    word == operation
+        || word == EVERY_OPERATION
+        || kind.is_some_and(|kind| operation.starts_with(kind))
 }

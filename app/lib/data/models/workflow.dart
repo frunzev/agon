@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import 'package:agent_orchestration/data/models/agent_choice.dart';
 import 'package:agent_orchestration/data/models/agent_kind.dart';
+import 'package:agent_orchestration/data/models/agent_subscription.dart';
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
@@ -52,6 +53,7 @@ final class WorkflowAgent {
     required this.usesAutomaticSkills,
     required this.approvalPolicy,
     required this.position,
+    this.subscriptionNumber = firstSubscriptionNumber,
     this.model,
     this.effort,
     this.limits = const StepLimits.none(),
@@ -67,6 +69,7 @@ final class WorkflowAgent {
   final bool usesAutomaticSkills;
   final ApprovalPolicy? approvalPolicy;
   final CanvasPosition position;
+  final int subscriptionNumber;
   final String? model;
   final AgentEffort? effort;
   final StepLimits limits;
@@ -76,7 +79,12 @@ final class WorkflowAgent {
     if (agent == null) {
       return null;
     }
-    return AgentChoice(agent: agent, model: model, effort: effort);
+    return AgentChoice(
+      agent: agent,
+      subscriptionNumber: subscriptionNumber,
+      model: model,
+      effort: effort,
+    );
   }
 
   WorkflowAgent withChoice(AgentChoice choice) {
@@ -102,6 +110,8 @@ final class WorkflowAgent {
       usesAutomaticSkills: usesAutomaticSkills,
       approvalPolicy: approvalPolicy,
       position: position,
+      subscriptionNumber:
+          choice?.subscriptionNumber ?? firstSubscriptionNumber,
       model: choice?.model,
       effort: choice?.effort,
       limits: limits,
@@ -129,6 +139,9 @@ final class WorkflowAgent {
       usesAutomaticSkills: usesAutomaticSkills ?? this.usesAutomaticSkills,
       approvalPolicy: approvalPolicy,
       position: position ?? this.position,
+      subscriptionNumber: keepsAgent
+          ? subscriptionNumber
+          : firstSubscriptionNumber,
       model: keepsAgent ? model : null,
       effort: keepsAgent ? effort : null,
       limits: limits,
@@ -148,6 +161,7 @@ final class WorkflowAgent {
         other.usesAutomaticSkills == usesAutomaticSkills &&
         other.approvalPolicy == approvalPolicy &&
         other.position == position &&
+        other.subscriptionNumber == subscriptionNumber &&
         other.model == model &&
         other.effort == effort &&
         other.limits == limits;
@@ -165,6 +179,7 @@ final class WorkflowAgent {
     usesAutomaticSkills,
     approvalPolicy,
     position,
+    subscriptionNumber,
     model,
     effort,
     limits,

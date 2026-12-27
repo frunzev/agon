@@ -8,7 +8,7 @@ import 'package:agent_orchestration/data/models/workspace.dart';
 import 'package:agent_orchestration/data/repository/job_repository.dart';
 import 'package:agent_orchestration/data/repository/task_repository.dart';
 import 'package:agent_orchestration/data/rules/device_roles.dart';
-import 'package:agent_orchestration/presentation/runner_text.dart';
+import 'package:agent_orchestration/data/rules/runner_reach.dart';
 import 'package:agent_orchestration/screens/devices/workspace_devices_section.dart';
 import 'package:agent_orchestration/screens/runners.dart';
 import 'package:agent_orchestration/screens/settings.dart';
@@ -57,7 +57,7 @@ void main() {
     expect(buildAppServerStatusLabel(AppServerState.online).text, 'Online');
   });
 
-  test('test_build_runner_status_label_property_text_follows_reach', () {
+  test('test_build_runner_status_label_property_text_follows_runner', () {
     final Random random = seededRandom(9805);
 
     for (int i = 0; i < propertyIterations; i += 1) {
@@ -68,14 +68,12 @@ void main() {
         reach: reach,
       );
 
-      switch (reach) {
-        case RunnerReach.reachable:
-          expect(label.text, runner.acceptingNewRuns ? 'Online' : 'Paused');
-        case RunnerReach.offline:
-          expect(label.text, 'Offline');
-        case RunnerReach.needsServer:
-          expect(label.text, 'Unreachable');
-      }
+      final String expectedText = switch (reach) {
+        RunnerReach.reachable => runner.acceptingNewRuns ? 'Online' : 'Paused',
+        RunnerReach.unreachable => 'Unreachable',
+        RunnerReach.offline => 'Offline',
+      };
+      expect(label.text, expectedText);
     }
   });
 

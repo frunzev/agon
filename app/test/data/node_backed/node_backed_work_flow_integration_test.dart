@@ -42,6 +42,10 @@ void main() {
             retryInterval: _retryDelay,
             choiceStore: MemoryWorkspaceChoiceStore(chosenWorkspaceId: null),
           );
+      final NodeBackedProjectRepository projects = NodeBackedProjectRepository(
+        channel: channel,
+        workspaceRepository: workspaces,
+      );
       final NodeBackedTaskRepository tasks = NodeBackedTaskRepository(
         clock: const SystemClock(),
         channel: channel,
@@ -56,7 +60,7 @@ void main() {
       final NodeBackedChatRepository chat = NodeBackedChatRepository(
         channel: channel,
         runSource: tasks,
-        workspaceRepository: workspaces,
+        projectRepository: projects,
       );
       final NodeBackedApprovalRepository approvals =
           NodeBackedApprovalRepository(channel: channel);
@@ -64,6 +68,7 @@ void main() {
         channel: channel,
         repositoriesInLoadOrder: <NodeSynchronized>[
           workspaces,
+          projects,
           tasks,
           approvals,
         ],

@@ -1,4 +1,12 @@
+import 'package:agent_orchestration/data/app_dependencies.dart';
+import 'package:agent_orchestration/data/node_backed.dart';
+import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../data/node_backed/support/join_words_node.dart';
+import '../data/node_backed/support/network_reach_node.dart';
+import '../startup/support/pending_app_starts.dart';
+import 'terminal_ui_world.dart';
 
 const List<String> exampleTranscriptWords = <String>[
   'maple',
@@ -15,6 +23,16 @@ final class MachineCommunicationUiWorld {
 
   final WidgetTester tester;
   final List<String> transcriptWords;
+  final PendingAppStarts appStarts = PendingAppStarts();
+  late final TerminalUiWorld terminals = TerminalUiWorld(tester: tester);
+  Object? startProblem;
+  NodeBackedPairingRepository? openJoin;
+  late AppDependencies networkDependencies;
+  late String runnerName;
+  late String clientNetwork;
+  late JoinWordsNode joinWordsNode;
+  late NetworkReachNode networkReachNode;
+  late AppNavigation joinNavigation;
   String? _clientName;
   String? _joiningMachineName;
 

@@ -132,6 +132,29 @@ Feature: Task window
       Then the app lists "src/login.rs" and "README.md" with their counts
       And opening "README.md" shows all its changes so far
 
+    @ui
+    Scenario: A changed file opens beside the chat
+      Given the agent of "Fix login" changed "src/login.rs" and "README.md"
+      When the user opens the task "Fix login"
+      And the user presses the name of the file "README.md"
+      Then the file "README.md" shows beside the chat
+
+  Rule: Code in the chat is copied with one click
+
+    @ui
+    Scenario: The new text of a change is copied without the old text
+      Given the agent of "Fix login" changed "retries = 1" to "retries = 3" in "src/login.rs"
+      When the user opens the task "Fix login"
+      And the user copies the code of "src/login.rs"
+      Then "retries = 3" is copied
+
+    @ui
+    Scenario: The code in a message of the agent is copied
+      Given the agent of "Fix login" wrote the code "lane :release" of "fastlane/Fastfile"
+      When the user opens the task "Fix login"
+      And the user copies the code of "fastlane/Fastfile"
+      Then "lane :release" is copied
+
   Rule: Agent logs are easy to read
 
     @ui
@@ -273,6 +296,41 @@ Feature: Task window
       Then the message box says why "recording.mov" was not added
       And the message box holds no file
 
+  Rule: Every screenshot of a chat is seen in the chat
+
+    @ui
+    Scenario Outline: A screenshot shows as a picture, not only as a name
+      Given the user has <chat> open
+      When <sender> adds the screenshot "login.png" to the chat
+      Then the chat shows the picture "login.png" itself
+
+      Examples:
+        | chat                      | sender    |
+        | the chat of "Fix login"   | the user  |
+        | the chat of "Fix login"   | its agent |
+        | the chat with Agon        | the user  |
+        | the chat with Agon        | Agon      |
+
+    @runner
+    Scenario: A screenshot the agent takes reaches the chat by itself
+      Given the agent of "Fix login" is working
+      When the agent takes a screenshot of the login page
+      Then the chat of "Fix login" holds that screenshot
+      And it is at the place in the chat where the agent took it
+
+    @ui
+    Scenario: The user looks at a screenshot in full size
+      Given the chat of "Fix login" shows the picture "login.png"
+      When the user clicks the picture
+      Then the app shows "login.png" in full size
+
+    @server
+    Scenario: The screenshots of a chat stay in its history
+      Given the chat of "Fix login" shows the picture "login.png"
+      When the user opens the chat on the paired client "phone"
+      Then "phone" shows the picture "login.png"
+      And the app server holds "login.png" only as ciphertext
+
   Rule: The chat shows everything the task waits for from the user
 
     @ui
@@ -295,6 +353,30 @@ Feature: Task window
       Given two agents of "Release" each ask for an approval
       When the user opens the task "Release"
       Then the chat shows both approvals
+
+    @ui
+    Scenario Outline: The user decides in the chat
+      Given the agent of "Fix login" asks <wish>
+      When the user opens the task "Fix login"
+      And the user presses "<button>"
+      Then the request is <decision>
+      And the chat waits for nothing more
+
+      Examples:
+        | wish                  | button          | decision |
+        | to push to "main"     | Approve push    | approved |
+        | to push to "main"     | Deny            | denied   |
+        | to run "rm -rf build" | Approve command | approved |
+        | to run "rm -rf build" | Deny            | denied   |
+
+    @ui
+    Scenario: The user answers in the chat in their own words
+      Given the agent of "Fix login" asks "Which login?"
+      And it offers the answers "OAuth" and "Passwords"
+      When the user opens the task "Fix login"
+      And the user writes "Magic links" in the chat box
+      Then the agent of "Fix login" gets the answer "Magic links"
+      And the chat waits for nothing more
 
   Rule: In the agent chat a user can use every slash command of that agent
 
@@ -336,3 +418,91 @@ Feature: Task window
       Given the agent of "Fix login" offers the command "release-train"
       When the user types "/" in the chat box
       Then "/release-train" shows no description
+
+    @ui
+    Scenario: A command is picked from the list
+      Given the agent of "Fix login" offers the command "review"
+      When the user types "/" in the chat box
+      And the user picks the command "/review"
+      Then the message box holds "/review"
+      And the list of commands is closed
+
+  Rule: A run that did not finish says why and what to do next
+
+    @ui
+    Scenario: A failed run names the runner and the reason
+      Given the run of "Ship release 2.3" failed
+      When the user opens the page of the task "Ship release 2.3"
+      Then the page shows "build-ios failed on mac-studio"
+      And the page shows "signing certificate"
+
+    @ui
+    Scenario: A failed run is tried again
+      Given the run of "Ship release 2.3" failed
+      When the user opens the page of the task "Ship release 2.3"
+      And the user presses "Retry"
+      Then an agent works on "Ship release 2.3" again
+      And the page no longer shows "build-ios failed on mac-studio"
+
+    @ui
+    Scenario: The user tells the agent of a failed run what to change
+      Given the run of "Ship release 2.3" failed
+      When the user opens the page of the task "Ship release 2.3"
+      And the user writes "Use the new certificate" in the chat box
+      Then the chat shows the message "Use the new certificate"
+      And the page shows "Retry"
+
+    @ui
+    Scenario: A run without a login leads to where the user logs in
+      Given the run of "Ship release 2.3" failed because Claude Code is not logged in
+      When the user opens the page of the task "Ship release 2.3"
+      And the user presses "Connect Claude Code"
+      Then the app opens the page of this computer
+
+    @ui
+    Scenario: A denied push says where the commits stay
+      Given the agent of "Rename the billing module" finished without a push
+      When the user opens the page of the task "Rename the billing module"
+      Then the page shows "You denied the push"
+      And the page shows "task/rename-the-billing-module-7b3e on office-server"
+
+    @ui
+    Scenario: A task that needs Docker says that no runner offers it
+      Given "Clean up old feature branches" needs Docker and no runner offers it
+      When the user opens the page of the task "Clean up old feature branches"
+      Then the page shows "No runner offers Docker right now"
+
+    @ui
+    Scenario: The devices open from a task that waits for Docker
+      Given "Clean up old feature branches" needs Docker and no runner offers it
+      When the user opens the page of the task "Clean up old feature branches"
+      And the user presses "Open devices"
+      Then the page shows "All your devices"
+
+  Rule: A task in a window of its own can stay on top
+
+    @ui
+    Scenario: The user keeps the window on top
+      Given the task "Ship release 2.4" is open in a window of its own
+      When the user presses "Keep on top"
+      Then the window stays on top of other windows
+
+    @ui
+    Scenario: The user lets other windows cover it again
+      Given the task "Ship release 2.4" is open in a window of its own
+      When the user presses "Keep on top"
+      And the user presses "Stop keeping on top"
+      Then other windows can cover it again
+
+  Rule: The settings and not the chat say that links are encrypted
+
+    @ui
+    Scenario: The chat of a task does not mention encryption
+      Given an agent works on the task "Fix login"
+      When the user opens the task "Fix login"
+      Then the chat does not mention encryption
+
+    @ui
+    Scenario: The settings say that links are always encrypted
+      When the user opens the tab "Server" of the settings
+      Then the page shows "Always encrypted"

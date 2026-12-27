@@ -1,6 +1,8 @@
+mod command_trick_properties;
 mod expression_differential_properties;
 mod expression_glob_properties;
 mod expression_place_properties;
+mod foreign_worktree_properties;
 mod home_spelling_properties;
 pub(crate) mod hook_running;
 mod hook_shape_properties;

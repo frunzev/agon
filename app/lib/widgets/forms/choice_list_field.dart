@@ -95,12 +95,12 @@ class _RadioMark extends StatelessWidget {
       height: markExtent,
       alignment: Alignment.center,
       decoration: BoxDecoration(
+        color: context.colors.raised,
         shape: BoxShape.circle,
-        border: Border.all(
-          color: isSelected
-              ? context.colors.action
-              : context.colors.lineStrong,
-          width: AppBorders.selected,
+        border: Border.fromBorderSide(
+          isSelected
+              ? buildChosenEdge(context.colors)
+              : buildOpenEdge(context.colors),
         ),
       ),
       child: isSelected

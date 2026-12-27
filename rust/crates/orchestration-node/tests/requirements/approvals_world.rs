@@ -34,21 +34,6 @@ pub fn list_approval_views(fleet: &Fleet) -> Result<Vec<Value>, String> {
     Ok(listed["approvals"].as_array().cloned().unwrap_or_default())
 }
 
-pub fn wait_for_approval_of(
-    fleet: &Fleet,
-    run_id: &str,
-) -> Result<String, String> {
-    wait_for(CLAIM_LIMIT, "the approval request", || {
-        for view in list_approval_views(fleet)? {
-            let approval = &view["approval"];
-            if approval["run_id"] == run_id && view["is_waiting"] == true {
-                return read_text(approval, "/id").map(Some);
-            }
-        }
-        Ok(None)
-    })
-}
-
 pub fn describe_decision(approval_id: &str, decision: &str) -> Value {
     json!({
         "command": "decide_approval",
@@ -111,6 +96,23 @@ impl ApprovalsWorld {
     pub fn start_asking_agent(&mut self, title: &str) -> Result<(), String> {
         self.save_task(title, ASKING_POLICY)?;
         self.agents.start_agent(title)
+    }
+
+    pub fn wait_for_approval_of(
+        &mut self,
+        title: &str,
+    ) -> Result<String, String> {
+        let run_id = self.agents.run_id(title)?;
+        let fleet = self.agents.fleet()?;
+        wait_for(CLAIM_LIMIT, "the approval request", || {
+            for view in list_approval_views(fleet)? {
+                let approval = &view["approval"];
+                if approval["run_id"] == run_id && view["is_waiting"] == true {
+                    return read_text(approval, "/id").map(Some);
+                }
+            }
+            Ok(None)
+        })
     }
 
     pub fn run_command(

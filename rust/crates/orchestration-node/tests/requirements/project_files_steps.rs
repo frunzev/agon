@@ -4,7 +4,6 @@ use orchestration_requirements::scenario_running::{
     StepDefinition, run_tagged_scenarios,
 };
 use orchestration_requirements::step_pattern::StepCaptures;
-use serde_json::json;
 
 use crate::bound_features::{RUNNER_TAG, SERVER_TAG};
 use crate::fleet_text::{contains_text, describe, read_text};
@@ -21,7 +20,6 @@ use crate::task_file_steps::TASK_FILE_STEPS;
 pub const PROJECT_FILES_FEATURE: &str = "project-files.feature";
 const ROOT_FOLDER: &str = "";
 const CLIENT_ROLE: &str = "client";
-const OTHER_WORKSPACE_NAME: &str = "other-place";
 
 fn open_folder(
     world: &mut ProjectFilesWorld,
@@ -85,14 +83,8 @@ fn place_client_outside_workspace(
     captures: &StepCaptures,
     _table: &DataTable,
 ) -> Result<(), String> {
-    let fleet = world.fleet()?;
-    let other_workspace = fleet.run(&json!({
-        "command": "create_workspace",
-        "name": OTHER_WORKSPACE_NAME,
-    }))?;
-    let other_workspace_id = read_text(&other_workspace, "/id")?;
     let client_name = captured(captures, 0)?;
-    fleet.pair_machine_into(&client_name, CLIENT_ROLE, &other_workspace_id)
+    world.fleet()?.pair_client_elsewhere(&client_name)
 }
 
 fn open_file_from_machine(

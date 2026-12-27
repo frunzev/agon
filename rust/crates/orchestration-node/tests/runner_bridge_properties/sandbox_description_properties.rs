@@ -1,4 +1,5 @@
 use std::collections::BTreeMap;
+use std::time::Duration;
 
 use orchestration_core::device::SandboxKind;
 use orchestration_hub::sandbox::ContainerEngine;
@@ -15,6 +16,7 @@ use crate::runner_bridge_properties::runner_settings_samples::{
 use crate::support::test_device::fail;
 
 const ENGINE_FIELD: &str = "engine";
+const CLAIM_INTERVAL: Duration = Duration::from_secs(1);
 
 fn build_sandboxes(
     settings: &RunnerSettings,
@@ -24,6 +26,7 @@ fn build_sandboxes(
         settings,
         offered,
         &data_directory(),
+        CLAIM_INTERVAL,
         &BTreeMap::new(),
     )
     .map_err(fail)?;

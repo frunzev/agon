@@ -113,7 +113,7 @@ fn read_pairing_request(
     fleet.run(&json!({ "command": "pairing_request", "code": code }))
 }
 
-fn wait_for_joining_words(
+pub fn wait_for_joining_words(
     world: &mut MachineRolesWorld,
     machine_name: &str,
 ) -> Result<Vec<Value>, String> {
@@ -153,6 +153,13 @@ fn approve_on_client(
     Ok(())
 }
 
+pub fn name_setup_machine(
+    world: &MachineRolesWorld,
+) -> Result<String, String> {
+    let machine_name = world.machine_folders.keys().next().cloned();
+    machine_name.ok_or_else(|| "no setup ran".to_owned())
+}
+
 fn pair_client(
     world: &mut MachineRolesWorld,
     captures: &StepCaptures,
@@ -172,12 +179,7 @@ fn check_terminal_words(
     if world.client_name.as_deref() != Some(client_name.as_str()) {
         return Err(format!("the paired client is not {client_name}"));
     }
-    let machine_name = world
-        .machine_folders
-        .keys()
-        .next()
-        .cloned()
-        .ok_or("no setup ran")?;
+    let machine_name = name_setup_machine(world)?;
     let client_words = wait_for_joining_words(world, &machine_name)?;
 
     let setup = world.setup_process.as_ref().ok_or("no setup is running")?;

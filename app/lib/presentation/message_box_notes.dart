@@ -6,8 +6,8 @@ const String _keptMessageText = 'Your message is still here.';
 
 String describeLostLink(DateTime linkLostAt) {
   return 'Lost the direct link at ${formatClockTime(linkLostAt)}. '
-      'Trying the relay. The agent keeps working, and your messages '
-      'wait here.';
+      'Trying to reach it again. The agent keeps working, and your '
+      'messages wait here.';
 }
 
 String describeMessageReader(String agentName) {

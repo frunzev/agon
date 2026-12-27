@@ -1,6 +1,6 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/data/models/agent_kind.dart';
+import 'package:agent_orchestration/data/models/agent_subscription.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/rules/agent_standing.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,13 +8,19 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../support/random_inputs.dart';
 import '../../support/random_runner_agents.dart';
 
-bool _reportsCertainAbsence(List<Runner> runners, AgentKind agent) {
+bool _reportsCertainAbsence(
+  List<Runner> runners,
+  AgentSubscription subscription,
+) {
   final List<AgentLoginState> states = <AgentLoginState>[
     for (final Runner runner in runners)
       for (final RunnerAgent reported in runner.agents)
-        if (reported.agent == agent) reported.state,
+        if (reported.subscription == subscription) reported.state,
   ];
-  return states.isNotEmpty && !states.contains(AgentLoginState.unknown);
+  if (states.isEmpty) {
+    return !subscription.isFirst;
+  }
+  return !states.contains(AgentLoginState.unknown);
 }
 
 void main() {
@@ -25,20 +31,20 @@ void main() {
 
       for (int i = 0; i < propertyIterations; i += 1) {
         final List<Runner> runners = randomReportingRunners(random);
-        final AgentKind agent = pickOne(random, AgentKind.values);
+        final AgentSubscription subscription = randomSubscription(random);
         final bool canRunSomewhere = runners.any(
-          (Runner runner) => runner.canRun(agent),
+          (Runner runner) => runner.canRun(subscription),
         );
 
         final AgentStanding standing = findAgentStanding(
-          agent: agent,
+          subscription: subscription,
           runners: runners,
         );
 
         expect(standing == AgentStanding.added, canRunSomewhere);
         expect(
           standing == AgentStanding.notAdded,
-          !canRunSomewhere && _reportsCertainAbsence(runners, agent),
+          !canRunSomewhere && _reportsCertainAbsence(runners, subscription),
         );
       }
     },

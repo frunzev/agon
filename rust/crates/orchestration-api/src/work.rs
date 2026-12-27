@@ -118,6 +118,8 @@ pub struct HeartbeatRequest {
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ForgottenWork {
     #[serde(default)]
+    pub term_number: u64,
+    #[serde(default)]
     pub forgotten_tasks: Vec<TaskId>,
     #[serde(default)]
     pub unused_repositories: Vec<String>,

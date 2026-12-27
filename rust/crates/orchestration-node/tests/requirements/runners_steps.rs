@@ -12,6 +12,7 @@ use crate::runner_pairing_steps::PAIRING_STEPS;
 use crate::runner_restart_steps::RESTART_STEPS;
 use crate::runners_world::RunnersWorld;
 use crate::saved_data_steps::SAVED_DATA_STEPS;
+use crate::task_place_steps::PLACE_STEPS;
 
 pub const RUNNERS_FEATURE: &str = "runners.feature";
 
@@ -53,6 +54,7 @@ pub fn list_runner_steps() -> Vec<StepDefinition<RunnersWorld>> {
         SAVED_DATA_STEPS,
         DEATH_STEPS,
         RESTART_STEPS,
+        PLACE_STEPS,
     ];
     let mut steps = Vec::new();
     for step_table in step_tables {

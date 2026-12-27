@@ -163,7 +163,7 @@ void main() {
       pairing: pairing,
     );
 
-    await enterFieldText(tester, label: 'Pairing code', text: '4F7-K2Q');
+    await enterFieldText(tester, label: 'Pairing code', text: '4F7K2-Q9XMD');
     await tapVisible(tester, find.text('Pair this Mac'));
     await pumpFrames(tester);
 

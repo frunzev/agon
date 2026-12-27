@@ -7,14 +7,14 @@ use orchestration_api::accounts::{
 };
 use orchestration_api::catalog::{
     AddWorkspaceDeviceRequest, ChangeWorkspaceApprovalPolicyRequest,
-    CreateWorkspaceRequest,
+    CreateWorkspaceRequest, RenameWorkspaceRequest,
 };
 use orchestration_api::routes::{
     ACCOUNTS, AUDIT, DEVICE_PEER_ADDRESS, DEVICE_REVOKE, DEVICE_ROLE, DEVICES,
     EVENTS, PAIRING_APPROVE, PAIRING_APPROVER_NONCE, PAIRING_CANCEL,
     PAIRING_COMMITMENT, PAIRING_REJECT, PAIRING_SESSION, PAIRING_SESSIONS,
     WORKSPACE_APPROVAL_POLICY, WORKSPACE_DEVICE, WORKSPACE_DEVICES,
-    WORKSPACES,
+    WORKSPACE_NAME, WORKSPACES,
 };
 use orchestration_api::updates::{AuditView, EventsResponse};
 use orchestration_core::device::Device;
@@ -103,7 +103,9 @@ impl SignedServerClient<'_> {
         self.submit(Method::PUT, DEVICE_PEER_ADDRESS, request).await
     }
 
-    pub async fn list_devices(&self) -> Result<Vec<Device>, NodeError> {
+    pub async fn list_unproven_devices(
+        &self,
+    ) -> Result<Vec<Device>, NodeError> {
         self.fetch(DEVICES).await
     }
 
@@ -134,6 +136,19 @@ impl SignedServerClient<'_> {
         request: &CreateWorkspaceRequest,
     ) -> Result<(), NodeError> {
         self.submit(Method::POST, WORKSPACES, request).await
+    }
+
+    pub async fn rename_workspace(
+        &self,
+        workspace_id: WorkspaceId,
+        request: &RenameWorkspaceRequest,
+    ) -> Result<Workspace, NodeError> {
+        let path = fill_identifier_route(
+            WORKSPACE_NAME,
+            WORKSPACE_PLACEHOLDER,
+            workspace_id.0,
+        );
+        self.exchange(Method::PUT, &path, request).await
     }
 
     pub async fn change_workspace_approval_policy(

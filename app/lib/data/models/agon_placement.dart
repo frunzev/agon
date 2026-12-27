@@ -1,9 +1,8 @@
 import 'package:agent_orchestration/data/models/wire_named.dart';
 
-const String _formerPopupAndPanelName = 'both';
+const Set<String> _formerPopupNames = <String>{'both', 'bottom'};
 
 enum AgonPlacement implements WireNamed {
-  bottom('bottom', 'Bottom', 'Message box under the page'),
   popup('popup', 'Popup', 'Over the page'),
   panel('panel', 'Right', 'To the right of the page');
 
@@ -15,7 +14,7 @@ enum AgonPlacement implements WireNamed {
   final String detail;
 
   static AgonPlacement decode(Object? json) {
-    if (json == _formerPopupAndPanelName) {
+    if (_formerPopupNames.contains(json)) {
       return AgonPlacement.popup;
     }
     return decodeWireName(values, json);

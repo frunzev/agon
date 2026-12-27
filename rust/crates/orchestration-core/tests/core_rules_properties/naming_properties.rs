@@ -1,6 +1,4 @@
-use orchestration_core::naming::{
-    NameProblem, convert_to_project_name, validate_name,
-};
+use orchestration_core::naming::{NameProblem, validate_name};
 use proptest::prelude::*;
 
 fn name_character() -> impl Strategy<Value = char> {
@@ -45,16 +43,5 @@ proptest! {
             validate_name(&name),
             Err(NameProblem::InvalidCharacter { character })
         );
-    }
-
-    #[test]
-    fn test_is_name_character_property_project_names_keep_only_them(
-        folder_name in ".{0,20}",
-    ) {
-        let project_name = convert_to_project_name(&folder_name);
-
-        for character in project_name.chars() {
-            prop_assert_eq!(validate_name(&character.to_string()), Ok(()));
-        }
     }
 }

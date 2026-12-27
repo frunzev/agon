@@ -1,20 +1,30 @@
 import 'package:flutter/widgets.dart';
 
 import 'package:agent_orchestration/data/app_dependencies.dart';
-import 'package:agent_orchestration/data/repository/record_not_found.dart';
+import 'package:agent_orchestration/data/models/identifiers.dart';
+import 'package:agent_orchestration/data/node_backed/current_workspace_lookup.dart';
 import 'package:agent_orchestration/screens/task_run/task_run_screen.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/project_route_screens.dart';
+import 'package:agent_orchestration/shell/route_records.dart';
 import 'package:agent_orchestration/widgets/app_page.dart';
 import 'package:agent_orchestration/widgets/empty_state.dart';
 import 'package:agent_orchestration/windows/keep_on_top_button.dart';
 import 'package:agent_orchestration/windows/native_windows.dart';
 
-const String _deletedRunTitle = 'This run was deleted';
-const String _deletedRunMessage = 'Close this window to go on.';
+const EmptyState _deletedRun = EmptyState(
+  title: 'This run was deleted',
+  message: 'Close this window to go on.',
+  action: null,
+);
+const EmptyState _runOfAnotherWorkspace = EmptyState(
+  title: 'This run is in another workspace',
+  message: 'Open that workspace again to go on.',
+  action: null,
+);
 
-class RunWindowScreen extends StatelessWidget {
+class RunWindowScreen extends StatefulWidget {
   const RunWindowScreen({
     required this.navigation,
     required this.dependencies,
@@ -29,26 +39,43 @@ class RunWindowScreen extends StatelessWidget {
   final VoidCallback onAgonChosen;
 
   @override
+  State<RunWindowScreen> createState() => _RunWindowScreenState();
+}
+
+class _RunWindowScreenState extends State<RunWindowScreen> {
+  late final WorkspaceId? _runWorkspaceId;
+
+  @override
+  void initState() {
+    super.initState();
+    _runWorkspaceId = _findOpenWorkspaceId();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
       listenable: Listenable.merge(<Listenable>[
-        navigation,
-        dependencies.taskRepository,
+        widget.navigation,
+        widget.dependencies.taskRepository,
+        widget.dependencies.jobRepository,
       ]),
       builder: _buildShownPage,
     );
   }
 
   Widget _buildShownPage(BuildContext context, Widget? _) {
+    final AppNavigation navigation = widget.navigation;
+    final AppDependencies dependencies = widget.dependencies;
     final TaskRunRoute runRoute = navigation.routes.first as TaskRunRoute;
-    if (!_isRunKept(runRoute)) {
-      return const AppPage(
+    final bool isRunMissing = isRouteRecordMissing(
+      route: runRoute,
+      dependencies: dependencies,
+    );
+    if (isRunMissing) {
+      final bool isInOpenWorkspace = _findOpenWorkspaceId() == _runWorkspaceId;
+      return AppPage(
         children: <Widget>[
-          EmptyState(
-            title: _deletedRunTitle,
-            message: _deletedRunMessage,
-            action: null,
-          ),
+          if (isInOpenWorkspace) _deletedRun else _runOfAnotherWorkspace,
         ],
       );
     }
@@ -78,17 +105,14 @@ class RunWindowScreen extends StatelessWidget {
       runId: runRoute.runId,
       dependencies: dependencies,
       navigation: navigation,
-      onAgonChosen: onAgonChosen,
-      windowActions: <Widget>[KeepOnTopButton(onTopSwitch: onTopSwitch)],
+      onAgonChosen: widget.onAgonChosen,
+      windowActions: <Widget>[
+        KeepOnTopButton(onTopSwitch: widget.onTopSwitch),
+      ],
     );
   }
 
-  bool _isRunKept(TaskRunRoute route) {
-    try {
-      dependencies.taskRepository.findRun(route.runId);
-    } on RecordNotFound {
-      return false;
-    }
-    return true;
+  WorkspaceId? _findOpenWorkspaceId() {
+    return findCurrentWorkspaceId(widget.dependencies.workspaceRepository);
   }
 }

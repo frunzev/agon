@@ -1,17 +1,20 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter/widgets.dart';
 
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
+import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/app_typography.dart';
+import 'package:agent_orchestration/theme/layout_density.dart';
 import 'package:agent_orchestration/theme/theme_context.dart';
-import 'package:agent_orchestration/widgets/app_button.dart';
 import 'package:agent_orchestration/widgets/change_counts.dart';
 import 'package:agent_orchestration/widgets/clickable.dart';
 import 'package:agent_orchestration/widgets/code_block.dart';
+import 'package:agent_orchestration/widgets/forms/select_button_style.dart';
+import 'package:agent_orchestration/widgets/forms/select_look.dart';
 import 'package:agent_orchestration/widgets/headed_panel.dart';
 
 const String copyCodeLabel = 'Copy';
@@ -53,7 +56,16 @@ class CodeSnippet extends StatelessWidget {
       icon: AppIconKind.file,
       title: _buildNameAndCounts(context),
       actions: <Widget>[
-        AppButton.quiet(label: copyCodeLabel, onPressed: _copy),
+        TextButton(
+          onPressed: _copy,
+          style: buildSelectButtonStyle(
+            context,
+            look: SelectLook.quiet,
+            restingFill: AppColors.transparent,
+            restingText: context.colors.inkMuted,
+          ),
+          child: const Text(copyCodeLabel),
+        ),
       ],
       body: _buildLines(context),
     );
@@ -93,6 +105,7 @@ class CodeSnippet extends StatelessWidget {
         primary: false,
         padding: const EdgeInsets.symmetric(vertical: AppSpacing.space3),
         child: ScrollingCodeLines(
+          style: _buildCodeStyle(context),
           lines: <Widget>[
             for (final SnippetLine line in lines)
               Container(
@@ -105,6 +118,14 @@ class CodeSnippet extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+
+  TextStyle _buildCodeStyle(BuildContext context) {
+    final LayoutDensity layoutDensity = LayoutDensity.of(context);
+    return context.textStyles.code.copyWith(
+      fontSize: layoutDensity.isTouch ? AppFontSizes.small : AppFontSizes.body,
+      height: AppLineHeights.message,
     );
   }
 

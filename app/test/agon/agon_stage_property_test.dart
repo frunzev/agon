@@ -4,6 +4,7 @@ import 'package:agent_orchestration/agon/agon_item.dart';
 import 'package:agent_orchestration/agon/agon_stage.dart';
 import 'package:agent_orchestration/agon/agon_work.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
+import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
 import 'package:agent_orchestration/presentation/work_fields.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -73,6 +74,31 @@ void main() {
       expect(stage.activity, isNull);
       expect(stage.work!.fields, work.fields);
       stage.dispose();
+    }
+  });
+
+  testWidgets('test_stop_carrying_out_property_playing_ends_refused', (
+    WidgetTester tester,
+  ) async {
+    final Random random = seededRandom(90604);
+
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final AgonWork work = _randomWork(random);
+      final AgonStage stage = AgonStage()..startCarryingOut();
+      expect(stage.isCarryingOut, isTrue);
+
+      final Future<void> ending = expectLater(
+        stage.play(work),
+        work.fields.isEmpty ? completes : throwsA(isA<PeopleFacingRefusal>()),
+      );
+      stage.stopCarryingOut();
+      expect(stage.isCarryingOut, isFalse);
+      await tester.pump(_enoughTime);
+      await ending;
+
+      stage.finishCarryingOut();
+      expect(stage.isStopped, isFalse);
+      expect(stage.activity, isNull);
     }
   });
 }

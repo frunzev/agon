@@ -1,3 +1,4 @@
+use orchestration_hub::container_network::ContainerNetwork;
 use orchestration_hub::container_shells::{
     describe_container_search, describe_container_shell,
 };
@@ -17,8 +18,13 @@ proptest! {
         command in any_inner_command(),
         mounts in any_mounts(),
     ) {
-        let started = wrap_in_container(&settings, &command, &mounts, &[])
-            .map_err(|problem| TestCaseError::fail(problem.to_string()))?;
+        let started = wrap_in_container(
+            &settings,
+            &command,
+            &mounts,
+            &ContainerNetwork::Closed,
+        )
+        .map_err(|problem| TestCaseError::fail(problem.to_string()))?;
         let search =
             describe_container_search(settings.engine, &mounts.task_folder);
 

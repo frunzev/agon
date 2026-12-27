@@ -1,29 +1,33 @@
-use std::fs;
 use std::path::Path;
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use orchestration_core::peer_address::PeerAddress;
-use orchestration_node::identity_store::{FileIdentityStore, IdentityStore};
+use orchestration_node::link_network::reopen_front_door;
+use orchestration_node::node_configuration::LinkNetworkChoice;
 use orchestration_node::server_address::ServerAddress;
-use orchestration_p2p::peer_configuration::{PeerConfiguration, RelayChoice};
+use orchestration_p2p::endpoint_keys::EndpointKeys;
+use orchestration_p2p::endpoint_secret::EndpointSecret;
+use orchestration_p2p::front_door::FrontDoor;
 use orchestration_p2p::peer_connection::{PeerConnection, PeerStream};
 use orchestration_p2p::peer_error::PeerError;
 use orchestration_p2p::service_endpoint::{
     APP_SERVER_PROTOCOL_NAME, ServiceEndpoint,
 };
-use orchestration_security::peer_addresses::{
-    PeerSecret, generate_peer_secret,
-};
-use serde_json::Value;
+use orchestration_p2p::surroundings::NetworkReach;
+use orchestration_p2p::visitor_secret::derive_visitor_secret;
+use orchestration_security::pairing::PairingCode;
+use orchestration_security::peer_addresses::generate_peer_secret;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::runtime::Runtime;
 
+use crate::support::link_points::open_own_door;
 use crate::support::runner_access::test_runtime;
+use crate::support::saved_peer_secret::load_saved_peer_secret;
 use crate::support::test_device::describe;
 
+const HOSTED_SERVER_DIRECTORY: &str = "hosted-app-server";
 const SERVER_SECRET_FILE_NAME: &str = "server-identity.key";
-const PEER_PORT_FILE_NAME: &str = "peer-port.json";
-const ANY_FREE_PORT: u16 = 0;
+const LINK_PORT_FILE_NAME: &str = "link-port.json";
 const READ_BUFFER_LENGTH: usize = 1024;
 const HEAD_END: &str = "\r\n\r\n";
 const CONTENT_LENGTH_PREFIX: &str = "content-length:";
@@ -36,61 +40,89 @@ type ReceivedConnections = Arc<Mutex<Vec<Vec<u8>>>>;
 #[derive(Debug)]
 pub struct CountingPeerServer {
     runtime: Runtime,
+    front_door: FrontDoor,
+    keys: EndpointKeys,
     endpoint: Arc<ServiceEndpoint>,
     received_connections: ReceivedConnections,
 }
 
 impl CountingPeerServer {
     pub fn start() -> Result<Self, String> {
-        let secret_key = generate_peer_secret().map_err(describe)?;
-        Self::serve(&secret_key, ANY_FREE_PORT)
+        Self::start_answering(REFUSAL_ANSWER)
     }
 
-    pub fn impersonate(server_directory: &Path) -> Result<Self, String> {
-        let secret_path = server_directory.join(SERVER_SECRET_FILE_NAME);
-        let secret_key = FileIdentityStore::new(secret_path)
-            .load_peer_secret()
-            .map_err(describe)?
-            .ok_or("the server has no secret")?;
-        let port_path = server_directory.join(PEER_PORT_FILE_NAME);
-        let port_text = fs::read_to_string(port_path).map_err(describe)?;
-        let remembered: Value =
-            serde_json::from_str(&port_text).map_err(describe)?;
-        let port = remembered["port"]
-            .as_u64()
-            .ok_or("the server has no port")?;
-        Self::serve(&secret_key, u16::try_from(port).map_err(describe)?)
-    }
-
-    fn serve(secret_key: &PeerSecret, port: u16) -> Result<Self, String> {
+    pub fn start_answering(
+        refusal_answer: &'static [u8],
+    ) -> Result<Self, String> {
+        let secret = generate_peer_secret().map_err(describe)?;
         let runtime = test_runtime()?;
-        let configuration = PeerConfiguration {
-            secret_key: **secret_key,
-            relay: RelayChoice::Disabled,
+        let front_door = {
+            let _entered = runtime.enter();
+            open_own_door().map_err(describe)?
         };
+        Self::serve(runtime, front_door, &secret, refusal_answer)
+    }
+
+    pub fn impersonate(host_directory: &Path) -> Result<Self, String> {
+        let server_directory = host_directory.join(HOSTED_SERVER_DIRECTORY);
+        let secret_path = server_directory.join(SERVER_SECRET_FILE_NAME);
+        let secret = load_saved_peer_secret(&secret_path)?;
+        let port_path = host_directory.join(LINK_PORT_FILE_NAME);
+        let runtime = test_runtime()?;
+        let front_door = {
+            let _entered = runtime.enter();
+            reopen_front_door(
+                LinkNetworkChoice::ThisComputer,
+                &port_path,
+                NetworkReach::AnyNetwork,
+            )
+            .map_err(describe)?
+        };
+        Self::serve(runtime, front_door, &secret, REFUSAL_ANSWER)
+    }
+
+    fn serve(
+        runtime: Runtime,
+        front_door: FrontDoor,
+        secret: &EndpointSecret,
+        refusal_answer: &'static [u8],
+    ) -> Result<Self, String> {
         let protocols = vec![APP_SERVER_PROTOCOL_NAME.to_vec()];
-        let binding = ServiceEndpoint::bind_preferring_ipv4_port(
-            configuration,
-            protocols,
-            port,
-        );
-        let endpoint = runtime.block_on(binding).map_err(describe)?;
+        let endpoint = {
+            let _entered = runtime.enter();
+            ServiceEndpoint::open(&front_door, secret, protocols)
+                .map_err(describe)?
+        };
         let endpoint = Arc::new(endpoint);
         let received_connections = ReceivedConnections::default();
         let accepting = accept_and_refuse(
             Arc::clone(&endpoint),
             Arc::clone(&received_connections),
+            refusal_answer,
         );
         runtime.spawn(accepting);
         Ok(Self {
             runtime,
+            front_door,
+            keys: EndpointKeys::from_secret(secret),
             endpoint,
             received_connections,
         })
     }
 
+    pub fn know_caller(&self, secret: &EndpointSecret) -> Result<(), String> {
+        let caller = EndpointKeys::from_secret(secret).address_at(Vec::new());
+        self.endpoint.know_only(&[caller]).map_err(describe)
+    }
+
+    pub fn expect_visitor(&self, code: &str) -> Result<(), String> {
+        let code = PairingCode::try_from(code.to_owned()).map_err(describe)?;
+        let secret = derive_visitor_secret(&code, &self.peer_address());
+        self.know_caller(&secret)
+    }
+
     pub fn peer_address(&self) -> PeerAddress {
-        self.endpoint.peer_address()
+        self.keys.address_at(self.front_door.own_places())
     }
 
     pub fn announced_address(&self) -> String {
@@ -98,26 +130,29 @@ impl CountingPeerServer {
         address.without_direct_addresses().to_string()
     }
 
-    pub fn ipv4_port(&self) -> Result<u16, String> {
-        self.endpoint.bound_ipv4_port().map_err(describe)
+    pub fn port(&self) -> u16 {
+        self.front_door.place().port()
     }
 
     pub fn count_connections(&self) -> usize {
-        let received = self
-            .received_connections
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner);
-        received.len()
+        lock_received(&self.received_connections).len()
+    }
+
+    pub fn count_requests(&self) -> usize {
+        let mut count = 0;
+        for received_bytes in lock_received(&self.received_connections).iter()
+        {
+            let received_text = String::from_utf8_lossy(received_bytes);
+            count += received_text.matches(HEAD_END).count();
+        }
+        count
     }
 
     pub fn count_connections_with_code(&self, code: &str) -> usize {
         let wire_code = code.replace(CODE_GROUP_SEPARATOR, "");
-        let received = self
-            .received_connections
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner);
         let mut count = 0;
-        for received_bytes in received.iter() {
+        for received_bytes in lock_received(&self.received_connections).iter()
+        {
             let received_text = String::from_utf8_lossy(received_bytes);
             if received_text.contains(&wire_code) {
                 count += 1;
@@ -133,15 +168,28 @@ impl Drop for CountingPeerServer {
     }
 }
 
+fn lock_received(
+    received_connections: &ReceivedConnections,
+) -> MutexGuard<'_, Vec<Vec<u8>>> {
+    received_connections
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+}
+
 async fn accept_and_refuse(
     endpoint: Arc<ServiceEndpoint>,
     received_connections: ReceivedConnections,
+    refusal_answer: &'static [u8],
 ) {
     loop {
         match endpoint.accept().await {
             Ok(connection) => {
                 let received = Arc::clone(&received_connections);
-                tokio::spawn(record_connection(connection, received));
+                tokio::spawn(record_connection(
+                    connection,
+                    received,
+                    refusal_answer,
+                ));
             }
             Err(PeerError::EndpointClosed) => return,
             Err(_) => {}
@@ -152,9 +200,7 @@ async fn accept_and_refuse(
 fn open_connection_record(
     received_connections: &ReceivedConnections,
 ) -> usize {
-    let mut received = received_connections
-        .lock()
-        .unwrap_or_else(PoisonError::into_inner);
+    let mut received = lock_received(received_connections);
     received.push(Vec::new());
     received.len() - 1
 }
@@ -164,9 +210,7 @@ fn keep_received_bytes(
     connection_number: usize,
     received_bytes: &[u8],
 ) {
-    let mut received = received_connections
-        .lock()
-        .unwrap_or_else(PoisonError::into_inner);
+    let mut received = lock_received(received_connections);
     if let Some(connection_bytes) = received.get_mut(connection_number) {
         connection_bytes.extend_from_slice(received_bytes);
     }
@@ -175,10 +219,17 @@ fn keep_received_bytes(
 async fn record_connection(
     connection: PeerConnection,
     received_connections: ReceivedConnections,
+    refusal_answer: &'static [u8],
 ) {
     let connection_number = open_connection_record(&received_connections);
     while let Ok(stream) = connection.accept_stream().await {
-        refuse_request(stream, &received_connections, connection_number).await;
+        refuse_request(
+            stream,
+            &received_connections,
+            connection_number,
+            refusal_answer,
+        )
+        .await;
     }
 }
 
@@ -186,6 +237,7 @@ async fn refuse_request(
     mut stream: PeerStream,
     received_connections: &ReceivedConnections,
     connection_number: usize,
+    refusal_answer: &[u8],
 ) {
     let mut request_bytes = Vec::new();
     let mut buffer = [0_u8; READ_BUFFER_LENGTH];
@@ -204,7 +256,7 @@ async fn refuse_request(
             received_bytes,
         );
     }
-    let _refused = stream.write_all(REFUSAL_ANSWER).await;
+    let _refused = stream.write_all(refusal_answer).await;
     let _finished = stream.shutdown().await;
 }
 

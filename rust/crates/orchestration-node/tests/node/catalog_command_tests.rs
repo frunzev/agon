@@ -6,8 +6,8 @@ use crate::support::command_builders::{
     nightly_job_command,
 };
 use crate::support::folder_checks::prepared_or_panic;
+use crate::support::join_finishing::finish_join;
 use crate::support::prepared_workspace_checks::check_on_prepared_workspace;
-use crate::support::reachable_workspace::start_reachable_workspace;
 use crate::support::test_device::{TestDevice, fail, read_text};
 
 const UPDATE_CASES: u32 = 2;
@@ -173,7 +173,7 @@ fn pairing_screens_show_when_pairing_started_and_both_words() {
         panic!("the join is approved");
     };
 
-    let status = joining.run(&json!({ "command": "join_status" }));
+    let status = finish_join(&|command| joining.run(command));
 
     assert!(session["started_at"].is_string());
     let Ok(status) = status else {
@@ -216,8 +216,8 @@ fn audit_entries_carry_a_detail_line_for_runs() {
 
 #[test]
 fn a_published_peer_address_appears_on_the_device_list() {
-    let workspace = start_reachable_workspace();
-    let device = &workspace.device;
+    let prepared = prepared_or_panic();
+    let device = &prepared.device;
 
     let published = crate::support::waiting::wait_for(
         std::time::Duration::from_secs(10),

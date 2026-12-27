@@ -5,6 +5,7 @@ use std::time::Duration;
 
 use orchestration_core::device::{RunnerLink, SandboxKind};
 use orchestration_hub::clone_source::{ADDRESS_PLACEHOLDER, CloneSource};
+use orchestration_hub::container_network::ContainerNetwork;
 use orchestration_hub::sandbox::{ContainerEngine, ContainerSettings};
 use orchestration_runner::agent_sandbox::AgentSandbox;
 use orchestration_runner::run_guard::HiddenFolders;
@@ -85,6 +86,7 @@ pub fn local_configuration(
             container: test_container(),
             allowed_hosts: vec![ALLOWED_HOST.to_string()],
             environment,
+            network: ContainerNetwork::Closed,
         }],
         worktree_roots: WorktreeRoots {
             cache_root: folders.cache_root.clone(),

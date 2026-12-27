@@ -10,12 +10,14 @@ import 'package:agent_orchestration/theme/theme_context.dart';
 enum AppIconSize {
   regular,
   small,
+  menu,
   chevron;
 
   double extentFor(LayoutDensity layoutDensity) {
     return switch (this) {
       AppIconSize.regular => AppSizes.iconFor(layoutDensity),
       AppIconSize.small => AppSizes.iconSmall,
+      AppIconSize.menu => AppSizes.iconMenu,
       AppIconSize.chevron => AppSizes.iconChevron,
     };
   }

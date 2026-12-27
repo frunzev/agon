@@ -11,16 +11,16 @@ import 'file_property_inputs.dart';
 import 'single_line_highlighting.dart';
 
 const List<List<String>> _languageFamilies = <List<String>>[
-  <String>['ts', 'tsx', 'js', 'jsx', 'mjs', 'cjs'],
+  <String>['ts', 'tsx', 'js', 'jsx', 'mjs', 'cjs', 'typescript', 'javascript'],
   <String>['dart'],
-  <String>['rs'],
-  <String>['py'],
+  <String>['rs', 'rust'],
+  <String>['py', 'python'],
   <String>['go'],
-  <String>['java', 'kt', 'kts'],
+  <String>['java', 'kt', 'kts', 'kotlin'],
   <String>['swift'],
-  <String>['c', 'h', 'cc', 'cpp', 'hpp', 'cs', 'm'],
-  <String>['rb'],
-  <String>['sh', 'bash', 'zsh'],
+  <String>['c', 'h', 'cc', 'cpp', 'hpp', 'cs', 'm', 'pbxproj'],
+  <String>['rb', 'ruby'],
+  <String>['sh', 'bash', 'zsh', 'shell'],
   <String>['json'],
   <String>['yaml', 'yml', 'toml'],
 ];

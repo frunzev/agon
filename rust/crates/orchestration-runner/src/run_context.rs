@@ -6,6 +6,7 @@ use orchestration_core::identifiers::RunId;
 use orchestration_core::protected_files::ProtectedFiles;
 
 use crate::agent_sandbox::AgentSandbox;
+use crate::container_gate::ContainerGate;
 use crate::repository_access::RepositoryAccess;
 use crate::run_guard::RunGuard;
 use crate::run_workspace::RunWorkspace;
@@ -20,6 +21,7 @@ pub(crate) struct RunContext<S, P> {
     pub(crate) sandbox: AgentSandbox,
     pub(crate) time_limit: Option<TimeLimit>,
     pub(crate) guard: Option<RunGuard>,
+    pub(crate) _container_gate: Option<ContainerGate>,
     pub(crate) workspace: RunWorkspace,
     pub(crate) task_files: Arc<TaskFiles>,
     pub(crate) protected_files: ProtectedFiles,

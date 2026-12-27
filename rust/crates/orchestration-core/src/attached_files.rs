@@ -5,6 +5,7 @@ use crate::identifiers::AttachedFileId;
 
 pub const MAXIMUM_ATTACHED_FILE_BYTES: u64 = 10 * 1024 * 1024;
 pub const ATTACHED_FILES_FOLDER: &str = ".agon-files";
+const FILES_HEADING: &str = "Attached files:";
 const NAME_OPENING: &str = "- ";
 const REFERENCE_OPENING: &str = " (agon-file:";
 const REFERENCE_END: &str = ")";
@@ -36,6 +37,16 @@ pub fn clean_file_name(name: &str) -> String {
         return REPLACEMENT_CHARACTER.to_string();
     }
     cleaned
+}
+
+#[must_use]
+pub fn write_attached_file(file: &AttachedFile) -> String {
+    let AttachedFile { id, name } = file;
+    let id = id.0;
+    format!(
+        "{FILES_HEADING}\n\
+         {NAME_OPENING}{name}{REFERENCE_OPENING}{id}{REFERENCE_END}"
+    )
 }
 
 #[must_use]

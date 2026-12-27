@@ -3,12 +3,13 @@ use std::fs;
 use std::ops::Range;
 use std::path::{Path, PathBuf};
 
+use orchestration_hub::clone_worktrees::CloneWorktree;
 use orchestration_runner::agents_file::{AGENTS_FILE_NAME, write_agents_file};
 use proptest::collection::{btree_set, vec};
 use proptest::prelude::*;
 use tempfile::TempDir;
 
-use crate::git_support::{clone_working_copy, create_bare_origin, run_git};
+use crate::git_support::{check_out_worktree, create_bare_origin, run_git};
 use crate::support::TestResult;
 
 pub const PROJECT_AGENTS_NOTES: &str = "# Project\nUse pnpm.";
@@ -52,6 +53,7 @@ pub struct LeftoverChanges {
 pub struct CheckedOutRepository {
     _folder: TempDir,
     pub worktree: PathBuf,
+    pub clone_worktree: CloneWorktree,
 }
 
 pub fn check_out_repository(
@@ -67,11 +69,11 @@ pub fn check_out_repository(
     }
 
     let origin = create_bare_origin(folder.path(), "app", &files)?;
-    let destination = folder.path().join("work/app");
-    let worktree = clone_working_copy(&origin, &destination)?;
+    let clone_worktree = check_out_worktree(&origin, folder.path())?;
     Ok(CheckedOutRepository {
         _folder: folder,
-        worktree,
+        worktree: clone_worktree.folder.clone(),
+        clone_worktree,
     })
 }
 

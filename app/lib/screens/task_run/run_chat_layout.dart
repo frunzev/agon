@@ -9,6 +9,7 @@ import 'package:agent_orchestration/theme/page_metrics.dart';
 
 const double _topAreaHeightShare = 0.5;
 const double _decisionHeightShare = 0.85;
+const double _topItemGap = AppSpacing.space4;
 const double _decisionGap = AppSpacing.space3;
 
 class RunChatLayout extends StatelessWidget {
@@ -51,12 +52,13 @@ class RunChatLayout extends StatelessWidget {
       children: <Widget>[
         _buildShrinkingArea(
           maximumHeight: limits.maxHeight * _topAreaHeightShare,
+          gap: _topItemGap,
           children: topItems,
         ),
         const SizedBox(height: AppSpacing.space4),
         Expanded(
           child: ChatBesidePanel(
-            chat: _buildChatWithMessageBox(),
+            chat: LayoutBuilder(builder: _buildChatWithMessageBox),
             sidePanel: sidePanel,
           ),
         ),
@@ -64,13 +66,17 @@ class RunChatLayout extends StatelessWidget {
     );
   }
 
-  Widget _buildChatWithMessageBox() {
+  Widget _buildChatWithMessageBox(BuildContext _, BoxConstraints limits) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         Expanded(child: LayoutBuilder(builder: _buildChat)),
-        const SizedBox(height: AppSpacing.space3),
-        messageBox,
+        const SizedBox(height: _decisionGap),
+        _buildShrinkingArea(
+          maximumHeight: max(0, limits.maxHeight - 2 * _decisionGap),
+          gap: 0,
+          children: <Widget>[messageBox],
+        ),
       ],
     );
   }
@@ -85,6 +91,7 @@ class RunChatLayout extends StatelessWidget {
         if (decisions.isNotEmpty)
           _buildShrinkingArea(
             maximumHeight: heightToShare * _decisionHeightShare,
+            gap: _decisionGap,
             children: decisions,
           ),
       ],
@@ -93,6 +100,7 @@ class RunChatLayout extends StatelessWidget {
 
   Widget _buildShrinkingArea({
     required double maximumHeight,
+    required double gap,
     required List<Widget> children,
   }) {
     return ConstrainedBox(
@@ -101,7 +109,7 @@ class RunChatLayout extends StatelessWidget {
         primary: false,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: AppSpacing.space3,
+          spacing: gap,
           children: children,
         ),
       ),

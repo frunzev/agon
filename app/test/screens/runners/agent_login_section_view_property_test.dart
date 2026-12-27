@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/data/models/agent_login.dart';
+import 'package:agent_orchestration/data/models/agent_subscription.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/presentation/agent_login_text.dart';
 import 'package:agent_orchestration/screens/runners/agent_login_section.dart';
@@ -50,7 +51,7 @@ List<String> _readActionLabels(WidgetTester tester, AgentPlace place) {
 List<String> _describeActions(LoginSectionCase sectionCase) {
   return <String>[
     for (final AgentLoginAction action in chooseAgentLoginActions(
-      agent: AgentKind.claudeCode,
+      subscription: const AgentSubscription(AgentKind.claudeCode),
       place: sectionCase.place,
       status: sectionCase.status,
     ))
@@ -166,7 +167,7 @@ void main() {
       );
 
       final AgentLoginDescription description = describeAgentLogin(
-        agent: AgentKind.claudeCode,
+        subscription: const AgentSubscription(AgentKind.claudeCode),
         place: shown.place,
         status: shown.status,
       );
@@ -191,12 +192,15 @@ void main() {
 
       for (final AgentPlace place in AgentPlace.values) {
         final AgentLoginDescription description = describeAgentLogin(
-          agent: AgentKind.claudeCode,
+          subscription: const AgentSubscription(AgentKind.claudeCode),
           place: place,
           status: status,
         );
         final Finder title = find.text(
-          describeAgentLoginTitle(agent: AgentKind.claudeCode, place: place),
+          describeAgentLoginTitle(
+            subscription: const AgentSubscription(AgentKind.claudeCode),
+            place: place,
+          ),
         );
         final Finder statusText = find.text(description.statusText);
         expect(_findInSection(place, title), findsOneWidget);
@@ -231,7 +235,10 @@ void main() {
       for (final AgentPlace place in AgentPlace.values) {
         expect(
           find.text(
-            describeAgentLoginTitle(agent: AgentKind.claudeCode, place: place),
+            describeAgentLoginTitle(
+              subscription: const AgentSubscription(AgentKind.claudeCode),
+              place: place,
+            ),
           ),
           findsNothing,
         );

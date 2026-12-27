@@ -17,7 +17,6 @@ use crate::waiting::wait_for;
 use crate::watched_runs::start_run_on;
 
 const LOOPBACK_ADDRESS: &str = "127.0.0.1:0";
-const ALLOWED_HOST: &str = "github.com";
 const HOME_FILE_NAME: &str = "notes.txt";
 const PROBES_FOLDER_NAME: &str = "probes";
 const PROBES_DONE_FILE_NAME: &str = "done";
@@ -28,7 +27,6 @@ const OWN_FOLDER_PROBE: &str = "own-folder-written";
 const ALLOWED_ANSWER_PROBE: &str = "allowed-answer";
 const REFUSED_ANSWER_PROBE: &str = "refused-answer";
 const REFUSED_HOST: &str = "refused.example";
-const OPENED_ANSWERS: [&str; 2] = ["200", "502"];
 const REFUSED_ANSWER: &str = "403";
 
 fn pair_fresh_runner(
@@ -40,7 +38,7 @@ fn pair_fresh_runner(
     Ok(())
 }
 
-fn fresh_runner_name(world: &SecureWorld) -> Result<String, String> {
+pub fn fresh_runner_name(world: &SecureWorld) -> Result<String, String> {
     let fresh = world.fresh_runner.clone();
     fresh.ok_or_else(|| "no runner was just paired".to_owned())
 }
@@ -65,6 +63,7 @@ fn run_probing_task(
     let title = captured(captures, 0)?;
     let runner_name = fresh_runner_name(world)?;
     let step = world.plan_step();
+    let allowed_host = world.allowed_site().host;
     let home_file_text = plant_home_file(world, &runner_name)?;
     let forbidden_host =
         TcpListener::bind(LOOPBACK_ADDRESS).map_err(describe)?;
@@ -74,7 +73,8 @@ fn run_probing_task(
         find_identity_file(&fleet.runner_data_folder(&runner_name)?)?;
     let runner_secret = fs::read(&runner_key_path).map_err(describe)?;
     let request_text = format!(
-        "{forbidden_address}\n{ALLOWED_HOST}\n{HOME_FILE_NAME}\n{}\n{REFUSED_HOST}\n",
+        "{forbidden_address}\n{allowed_host}\n\
+         {HOME_FILE_NAME}\n{}\n{REFUSED_HOST}\n",
         runner_key_path.display()
     );
     ask_agent_to_probe(fleet, &step.agent_key, &request_text)?;
@@ -165,8 +165,10 @@ fn check_only_allowed_hosts(
 ) -> Result<(), String> {
     let allowed_answer = read_probe(world, ALLOWED_ANSWER_PROBE)?;
     let allowed_answer = String::from_utf8_lossy(&allowed_answer);
-    if !OPENED_ANSWERS.contains(&allowed_answer.as_ref()) {
-        return Err(format!("{ALLOWED_HOST} answered {allowed_answer:?}"));
+    let allowed_site = world.allowed_site();
+    if !allowed_site.answers.contains(&allowed_answer.as_ref()) {
+        let host = allowed_site.host;
+        return Err(format!("{host} answered {allowed_answer:?}"));
     }
     let refused_answer = read_probe(world, REFUSED_ANSWER_PROBE)?;
     let refused_answer = String::from_utf8_lossy(&refused_answer);

@@ -4,14 +4,13 @@ import 'package:agent_orchestration/icons/app_icon.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/screens/agon/typed_text.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
+import 'package:agent_orchestration/theme/field_padding.dart';
 import 'package:agent_orchestration/theme/layout_density.dart';
 import 'package:agent_orchestration/theme/theme_context.dart';
 import 'package:agent_orchestration/widgets/app_icon_button.dart';
 
 const String showAllTasksLabel = 'Show all tasks';
-const EdgeInsets _fieldPadding = EdgeInsets.symmetric(
-  horizontal: AppSpacing.space3,
-);
+const double _iconInset = AppBorders.thin + AppSpacing.space3;
 
 class AgonTaskSearchBar extends StatelessWidget {
   const AgonTaskSearchBar({
@@ -25,6 +24,9 @@ class AgonTaskSearchBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final LayoutDensity layoutDensity = LayoutDensity.of(context);
+    final double fieldHeight = fieldHeightFor(layoutDensity);
+
     return Row(
       spacing: AppSpacing.space2,
       children: <Widget>[
@@ -33,35 +35,38 @@ class AgonTaskSearchBar extends StatelessWidget {
             constraints: const BoxConstraints(
               maxWidth: AppSizes.searchMaximumWidth,
             ),
-            child: _buildField(context),
+            child: _buildField(context, layoutDensity),
           ),
         ),
-        AppIconButton.secondary(
-          label: showAllTasksLabel,
-          icon: AppIconKind.close,
-          onPressed: onClosed,
+        SizedBox(
+          height: fieldHeight,
+          child: AppIconButton.secondary(
+            label: showAllTasksLabel,
+            icon: AppIconKind.close,
+            onPressed: onClosed,
+          ),
         ),
       ],
     );
   }
 
-  Widget _buildField(BuildContext context) {
+  Widget _buildField(BuildContext context, LayoutDensity layoutDensity) {
+    final double iconEnd = _iconInset + AppSizes.iconFor(layoutDensity);
+
     return Container(
-      constraints: BoxConstraints(
-        minHeight: AppSizes.controlHeightFor(LayoutDensity.of(context)),
-      ),
-      padding: _fieldPadding,
+      constraints: BoxConstraints(minHeight: fieldHeightFor(layoutDensity)),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.space3),
       decoration: BoxDecoration(
-        color: context.colors.raised,
+        color: context.colors.fieldFill,
         border: Border.all(color: context.colors.action),
         borderRadius: BorderRadius.circular(AppRadii.control),
       ),
       child: DefaultTextStyle.merge(
         style: context.textStyles.body,
         child: Row(
-          spacing: AppSpacing.space2,
           children: <Widget>[
             AppIcon(AppIconKind.search, color: context.colors.inkMuted),
+            SizedBox(width: searchWordsInset - iconEnd),
             Expanded(child: TypedText(words)),
           ],
         ),

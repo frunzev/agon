@@ -9,7 +9,7 @@ AgentChoice findTurnChoice({
     final AgentChoice? choice = message.choice;
     if (message.author == ChatAuthor.you &&
         choice != null &&
-        choice.agent == stepChoice.agent) {
+        choice.subscription == stepChoice.subscription) {
       return choice;
     }
   }

@@ -24,13 +24,13 @@ pub struct AgonEdit {
     pub changed_to: Value,
 }
 
-pub fn copy_task(fleet: &Fleet, item: &Value) -> Value {
+pub fn copy_task(fleet: &Fleet, edited_item: &Value) -> Value {
     let mut task = json!({
         "workspace_id": fleet.workspace_id,
         "project_id": fleet.project_id,
     });
     for field in JOB_FIELDS_WITHOUT_PLACE {
-        task[field] = item[field].clone();
+        task[field] = edited_item[field].clone();
     }
     task
 }
@@ -39,14 +39,14 @@ fn extend_text(text: &Value, addition: &str) -> Value {
     json!(format!("{}. {addition}", text.as_str().unwrap_or_default()))
 }
 
-fn edit_task(fleet: &Fleet, item: &Value) -> AgonEdit {
-    let details = extend_text(&item["details"], "Also cover logout");
-    let mut task = copy_task(fleet, item);
+fn edit_task(fleet: &Fleet, edited_item: &Value) -> AgonEdit {
+    let details = extend_text(&edited_item["details"], "Also cover logout");
+    let mut task = copy_task(fleet, edited_item);
     task["details"] = details.clone();
     AgonEdit {
         command: json!({
             "command": "update_task",
-            "task_id": item["id"],
+            "task_id": edited_item["id"],
             "task": task,
         }),
         changed_field: "/details",
@@ -54,7 +54,7 @@ fn edit_task(fleet: &Fleet, item: &Value) -> AgonEdit {
     }
 }
 
-fn edit_job(fleet: &Fleet, item: &Value) -> AgonEdit {
+fn edit_job(fleet: &Fleet, edited_item: &Value) -> AgonEdit {
     let schedule = json!({
         "every": "week",
         "on": "Mon",
@@ -63,8 +63,8 @@ fn edit_job(fleet: &Fleet, item: &Value) -> AgonEdit {
     AgonEdit {
         command: json!({
             "command": "update_job",
-            "task_id": item["id"],
-            "task": copy_task(fleet, item),
+            "task_id": edited_item["id"],
+            "task": copy_task(fleet, edited_item),
             "schedule": schedule,
         }),
         changed_field: "/schedule",
@@ -82,9 +82,9 @@ fn save_workflow(fleet: &Fleet, workflow: &Value) -> Value {
     })
 }
 
-fn edit_workflow(fleet: &Fleet, item: &Value) -> AgonEdit {
-    let mut workflow = item.clone();
-    let first_step_id = item["agents"][0]["id"].clone();
+fn edit_workflow(fleet: &Fleet, edited_item: &Value) -> AgonEdit {
+    let mut workflow = edited_item.clone();
+    let first_step_id = edited_item["agents"][0]["id"].clone();
     if let Some(steps) = workflow["agents"].as_array_mut() {
         steps.push(describe_step(SECOND_STEP_ID, "test", "Run all tests"));
     }
@@ -101,33 +101,34 @@ fn edit_workflow(fleet: &Fleet, item: &Value) -> AgonEdit {
     }
 }
 
-fn edit_skill(fleet: &Fleet, item: &Value) -> AgonEdit {
-    let instructions = extend_text(&item["instructions"], "Sign the app");
+fn edit_skill(fleet: &Fleet, edited_item: &Value) -> AgonEdit {
+    let instructions =
+        extend_text(&edited_item["instructions"], "Sign the app");
     AgonEdit {
         command: json!({
             "command": "update_skill",
             "workspace_id": fleet.workspace_id,
-            "skill_id": item["id"],
-            "name": item["name"],
-            "summary": item["summary"],
+            "skill_id": edited_item["id"],
+            "name": edited_item["name"],
+            "summary": edited_item["summary"],
             "instructions": instructions,
-            "scope": item["scope"],
-            "usage": item["usage"],
-            "improvement": item["improvement"],
+            "scope": edited_item["scope"],
+            "usage": edited_item["usage"],
+            "improvement": edited_item["improvement"],
         }),
         changed_field: "/instructions",
         changed_to: instructions,
     }
 }
 
-fn edit_rule(fleet: &Fleet, item: &Value) -> AgonEdit {
+fn edit_rule(fleet: &Fleet, edited_item: &Value) -> AgonEdit {
     AgonEdit {
         command: json!({
             "command": "update_rule",
             "workspace_id": fleet.workspace_id,
-            "rule_id": item["id"],
-            "title": item["title"],
-            "details": item["details"],
+            "rule_id": edited_item["id"],
+            "title": edited_item["title"],
+            "details": edited_item["details"],
             "scope": everywhere(),
         }),
         changed_field: "/scope/projects/kind",
@@ -135,11 +136,11 @@ fn edit_rule(fleet: &Fleet, item: &Value) -> AgonEdit {
     }
 }
 
-fn edit_project(item: &Value) -> AgonEdit {
+fn edit_project(edited_item: &Value) -> AgonEdit {
     AgonEdit {
         command: json!({
             "command": "create_repository",
-            "project_id": item["id"],
+            "project_id": edited_item["id"],
             "repository": describe_repository(DOCS_REPOSITORY),
         }),
         changed_field: "/repositories/1/address",
@@ -147,31 +148,69 @@ fn edit_project(item: &Value) -> AgonEdit {
     }
 }
 
-fn edit_workspace(item: &Value) -> AgonEdit {
-    AgonEdit {
-        command: json!({
-            "command": "change_workspace_approval_policy",
-            "workspace_id": item["id"],
+pub fn plan_asking(
+    kind: &str,
+    edited_item: &Value,
+) -> Result<AgonEdit, String> {
+    let command = match kind {
+        "project" => json!({
+            "command": "update_project",
+            "project_id": edited_item["id"],
+            "name": edited_item["name"],
             "approval_policy": ASKING_POLICY,
         }),
+        "workspace" => json!({
+            "command": "change_workspace_approval_policy",
+            "workspace_id": edited_item["id"],
+            "approval_policy": ASKING_POLICY,
+        }),
+        _ => return Err(format!("no {kind} asks before a push")),
+    };
+    Ok(AgonEdit {
+        command,
         changed_field: "/approval_policy",
         changed_to: json!(ASKING_POLICY),
-    }
+    })
+}
+
+pub fn plan_rename(
+    kind: &str,
+    edited_item: &Value,
+    new_name: &str,
+) -> Result<AgonEdit, String> {
+    let command = match kind {
+        "project" => json!({
+            "command": "update_project",
+            "project_id": edited_item["id"],
+            "name": new_name,
+            "approval_policy": edited_item["approval_policy"],
+        }),
+        "workspace" => json!({
+            "command": "rename_workspace",
+            "workspace_id": edited_item["id"],
+            "name": new_name,
+        }),
+        _ => return Err(format!("Agon renames no {kind}")),
+    };
+    Ok(AgonEdit {
+        command,
+        changed_field: "/name",
+        changed_to: json!(new_name),
+    })
 }
 
 pub fn plan_edit(
     fleet: &Fleet,
     kind: &str,
-    item: &Value,
+    edited_item: &Value,
 ) -> Result<AgonEdit, String> {
     match kind {
-        "task" => Ok(edit_task(fleet, item)),
-        "job" => Ok(edit_job(fleet, item)),
-        "workflow" => Ok(edit_workflow(fleet, item)),
-        "skill" => Ok(edit_skill(fleet, item)),
-        "rule" => Ok(edit_rule(fleet, item)),
-        "project" => Ok(edit_project(item)),
-        "workspace" => Ok(edit_workspace(item)),
+        "task" => Ok(edit_task(fleet, edited_item)),
+        "job" => Ok(edit_job(fleet, edited_item)),
+        "workflow" => Ok(edit_workflow(fleet, edited_item)),
+        "skill" => Ok(edit_skill(fleet, edited_item)),
+        "rule" => Ok(edit_rule(fleet, edited_item)),
+        "project" => Ok(edit_project(edited_item)),
         _ => Err(format!("Agon edits no {kind}")),
     }
 }

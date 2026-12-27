@@ -3,8 +3,10 @@ use std::path::{Path, PathBuf};
 
 use orchestration_core::identifiers::TaskId;
 
+use crate::clone_worktrees::CloneWorktree;
 use crate::folder_removal::{is_real_folder, remove_folder};
-use crate::held_work::{HeldWork, list_real_clones};
+use crate::held_work::{HeldWork, list_real_clones, list_task_branches};
+use crate::workspace_mounts::GIT_DIRECTORY_NAME;
 use crate::worktree_commands::{
     delete_branch_command, list_worktrees_command, prune_worktrees_command,
 };
@@ -13,13 +15,15 @@ use crate::worktrees::{WorktreeError, read_git_output, run_git};
 
 const WORKTREE_LINE_PREFIX: &str = "worktree ";
 
+#[must_use]
 pub fn remove_forgotten_tasks(
     held_work: &HeldWork,
     forgotten_tasks: &BTreeSet<TaskId>,
-) -> Result<(), WorktreeError> {
+) -> Vec<WorktreeError> {
+    let mut removals = Vec::new();
     for task_folder in &held_work.task_folders {
         if forgotten_tasks.contains(&task_folder.task_id) {
-            remove_folder(&task_folder.folder)?;
+            removals.push(remove_folder(&task_folder.folder));
         }
     }
 
@@ -32,31 +36,73 @@ pub fn remove_forgotten_tasks(
         }
     }
     for cached_clone in &touched_clones {
-        run_git(&prune_worktrees_command(cached_clone))?;
+        removals.push(run_git(&prune_worktrees_command(cached_clone)));
     }
     for task_branch in forgotten_branches {
-        let cached_clone = &task_branch.cached_clone;
-        run_git(&delete_branch_command(cached_clone, &task_branch.branch))?;
+        let deletion = delete_branch_command(
+            &task_branch.cached_clone,
+            &task_branch.branch,
+        );
+        removals.push(run_git(&deletion));
     }
-    Ok(())
+    list_problems(removals)
 }
 
+#[must_use]
 pub fn remove_unused_clones(
     roots: &WorktreeRoots,
     unused_addresses: &[String],
-) -> Result<(), WorktreeError> {
-    for (address, cached_clone) in list_real_clones(&roots.cache_root)? {
-        if !unused_addresses.contains(&address) {
-            continue;
+) -> Vec<WorktreeError> {
+    let clones = match list_real_clones(&roots.cache_root) {
+        Ok(clones) => clones,
+        Err(problem) => return vec![problem],
+    };
+
+    let mut removals = Vec::new();
+    for (address, cached_clone) in clones {
+        if unused_addresses.contains(&address) {
+            let worktrees_root = &roots.worktrees_root;
+            removals.push(remove_idle_clone(&cached_clone, worktrees_root));
         }
-        for worktree in list_linked_worktrees(&cached_clone)? {
-            if is_inside_folder(&worktree, &roots.worktrees_root) {
-                remove_folder(&worktree)?;
-            }
-        }
-        remove_folder(&cached_clone)?;
     }
-    Ok(())
+    list_problems(removals)
+}
+
+fn remove_idle_clone(
+    cached_clone: &Path,
+    worktrees_root: &Path,
+) -> Result<(), WorktreeError> {
+    if holds_task_work(cached_clone, worktrees_root)? {
+        return Ok(());
+    }
+    remove_folder(cached_clone)
+}
+
+fn holds_task_work(
+    cached_clone: &Path,
+    worktrees_root: &Path,
+) -> Result<bool, WorktreeError> {
+    if !list_task_branches(cached_clone)?.is_empty() {
+        return Ok(true);
+    }
+    for folder in list_linked_worktrees(cached_clone)? {
+        let worktree = CloneWorktree {
+            folder,
+            clone_git_folder: cached_clone.join(GIT_DIRECTORY_NAME),
+        };
+        let is_own_worktree = worktree.find_git_folder().is_some();
+        let folder = &worktree.folder;
+        if is_own_worktree && is_inside_folder(folder, worktrees_root) {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
+fn list_problems(
+    removals: Vec<Result<(), WorktreeError>>,
+) -> Vec<WorktreeError> {
+    removals.into_iter().filter_map(Result::err).collect()
 }
 
 fn list_linked_worktrees(

@@ -27,6 +27,7 @@ struct ChosenRun {
 fn chosen(agent: AgentKind, model: &str, effort: AgentEffort) -> AgentChoice {
     AgentChoice {
         agent,
+        subscription: None,
         model: Some(model.to_owned()),
         effort: Some(effort),
     }

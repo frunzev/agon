@@ -13,7 +13,7 @@ const SETTING_CASES: u32 = 2;
 const AUTO_WIRE_NAME: &str = "never_ask";
 const ASK_ME_WIRE_NAME: &str = "ask_before_risky_actions";
 
-fn approval_choice() -> impl Strategy<Value = Value> {
+pub(crate) fn approval_choice() -> impl Strategy<Value = Value> {
     prop_oneof![
         Just(Value::Null),
         Just(json!(AUTO_WIRE_NAME)),

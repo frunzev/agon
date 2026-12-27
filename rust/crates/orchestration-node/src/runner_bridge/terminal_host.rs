@@ -17,8 +17,6 @@ use crate::node::{DeviceSession, Node};
 use crate::node_error::NodeError;
 use crate::terminals::{TerminalChannels, check_terminal_request};
 
-const TRUST_RECHECK_INTERVAL: Duration = Duration::from_secs(5);
-
 pub(crate) async fn open_own_shell(
     node: &Node,
     session: &DeviceSession,
@@ -40,6 +38,7 @@ pub(super) async fn serve_terminal(
     mut receiver: PeerLinkReceiver,
     place: TerminalPlace,
     size: TerminalSize,
+    trust_recheck_interval: Duration,
 ) {
     let peer_key = sender.remote_public_key();
     let opened = match check_peer(node, &peer_key).await {
@@ -63,10 +62,12 @@ pub(super) async fn serve_terminal(
         return;
     }
 
+    let losing_trust =
+        wait_for_lost_trust(node, &peer_key, trust_recheck_interval);
     let ending_problem = tokio::select! {
         () = send_texts(&mut sender, texts) => None,
         problem = receive_requests(&mut receiver, &requests) => problem,
-        problem = wait_for_lost_trust(node, &peer_key) => Some(problem),
+        problem = losing_trust => Some(problem),
     };
     drop(keeps_open);
     match ending_problem {
@@ -94,16 +95,17 @@ async fn check_peer(
     peer_key: &[u8; ENDPOINT_PUBLIC_KEY_LENGTH],
 ) -> Result<(), NodeError> {
     let session = node.open_session()?;
-    let devices = session.client().list_devices().await?;
+    let devices = session.list_devices().await?;
     check_terminal_peer(&devices, &session.account.device.id, peer_key)
 }
 
 async fn wait_for_lost_trust(
     node: &Node,
     peer_key: &[u8; ENDPOINT_PUBLIC_KEY_LENGTH],
+    trust_recheck_interval: Duration,
 ) -> NodeError {
     loop {
-        sleep(TRUST_RECHECK_INTERVAL).await;
+        sleep(trust_recheck_interval).await;
         match check_peer(node, peer_key).await {
             Ok(()) | Err(NodeError::ServerUnreachable(_)) => {}
             Err(problem) => return problem,

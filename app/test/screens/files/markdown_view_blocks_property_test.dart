@@ -219,6 +219,41 @@ void main() {
     }
   });
 
+  testWidgets('test_build_code_block_property_the_head_names_the_code', (
+    WidgetTester tester,
+  ) async {
+    final Random random = seededRandom(100530);
+
+    for (int i = 0; i < widgetPropertyIterations; i += 1) {
+      final String word = randomPlainWord(random);
+      final String name = pickOne(random, <String>['$word.dart', word, '']);
+
+      await pumpMarkdown(tester, random, '```$name\nline $i\n```');
+
+      expect(find.text(name.isEmpty ? 'Code' : name), findsOneWidget);
+      expect(_readCodeLines(tester), <String>['line $i']);
+    }
+  });
+
+  testWidgets('test_build_code_block_property_a_file_behind_the_language_'
+      'names_the_code', (WidgetTester tester) async {
+    final Random random = seededRandom(100531);
+
+    for (int i = 0; i < widgetPropertyIterations; i += 1) {
+      final String path =
+          '${randomPlainWord(random)}/${randomPlainWord(random)}';
+      final String keyword = pickOne(random, <String>['do', 'end', 'true']);
+
+      await pumpMarkdown(tester, random, '```ruby $path\n$keyword\n```');
+
+      expect(find.text(path), findsOneWidget);
+      final CodeSnippet snippet = tester.widget(find.byType(CodeSnippet));
+      final InlineSpan shownKeyword = snippet.lines.single.spans.single;
+      expect(shownKeyword.toPlainText(), keyword);
+      expect(shownKeyword.style!.color, lightAppColors.codeKeyword);
+    }
+  });
+
   testWidgets('test_build_code_block_property_markup_inside_stays_'
       'literal', (WidgetTester tester) async {
     final Random random = seededRandom(100528);

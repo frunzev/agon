@@ -15,8 +15,7 @@ enum ImportanceFilter {
   any('Any importance'),
   high('High'),
   medium('Medium'),
-  low('Low'),
-  notSet('Importance not set');
+  low('Low');
 
   ImportanceFilter(this.label);
 
@@ -25,7 +24,7 @@ enum ImportanceFilter {
 
 enum CheckFilter {
   any('Any check'),
-  checked('Checked by agent'),
+  checked('Checked'),
   notChecked('Not checked');
 
   CheckFilter(this.label);
@@ -105,8 +104,6 @@ final class RequirementFilters {
     switch (importance) {
       case ImportanceFilter.any:
         return true;
-      case ImportanceFilter.notSet:
-        return scenarioImportance == null;
       case ImportanceFilter.high:
         return scenarioImportance == RequirementImportance.high;
       case ImportanceFilter.medium:

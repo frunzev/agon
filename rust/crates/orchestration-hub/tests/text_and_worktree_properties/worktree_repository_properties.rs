@@ -68,8 +68,7 @@ proptest! {
         let working_commands = [
             &planned.fetch_command,
             &planned.add_worktree_command,
-            &planned.remove_worktree_command,
-            &planned.delete_branch_command,
+            &planned.add_kept_branch_worktree_command,
         ];
         for command in working_commands {
             prop_assert_eq!(
@@ -114,8 +113,7 @@ proptest! {
         let other_commands = [
             &planned.clone_command,
             &planned.fetch_command,
-            &planned.remove_worktree_command,
-            &planned.delete_branch_command,
+            &planned.add_kept_branch_worktree_command,
         ];
         for command in other_commands {
             let mentions = command

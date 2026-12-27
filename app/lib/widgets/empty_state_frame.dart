@@ -1,18 +1,18 @@
 import 'package:flutter/widgets.dart';
 
 import 'package:agent_orchestration/theme/app_spacing.dart';
+import 'package:agent_orchestration/theme/app_typography.dart';
+import 'package:agent_orchestration/theme/theme_context.dart';
 import 'package:agent_orchestration/widgets/gaps.dart';
 
 class EmptyStateFrame extends StatelessWidget {
   const EmptyStateFrame({
     required this.title,
-    required this.titleStyle,
     required this.children,
     super.key,
   });
 
   final String title;
-  final TextStyle titleStyle;
   final List<Widget> children;
 
   @override
@@ -26,7 +26,15 @@ class EmptyStateFrame extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: spaceVertically(<Widget>[
-              Semantics(header: true, child: Text(title, style: titleStyle)),
+              Semantics(
+                header: true,
+                child: Text(
+                  title,
+                  style: context.textStyles.heading.copyWith(
+                    height: AppLineHeights.body,
+                  ),
+                ),
+              ),
               ...children,
             ], AppSpacing.space3),
           ),

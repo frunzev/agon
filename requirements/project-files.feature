@@ -49,6 +49,58 @@ Feature: Project files
       When the user opens the files of "api"
       Then the app says the files are on "office-pc" and when it was seen
 
+    @ui
+    Scenario: The files are looked for again
+      Given only the runner "office-pc" has a copy of "api"
+      And "office-pc" is offline
+      When the user opens the files of "api"
+      And a runner with the file "main.rs" of "api" comes online
+      And the user presses "Try again"
+      Then the list of files shows "main.rs"
+
+    @ui
+    Scenario: The devices open from files that no online runner holds
+      Given only the runner "office-pc" has a copy of "api"
+      And "office-pc" is offline
+      When the user opens the files of "api"
+      And the user presses "See runners"
+      Then the page "Devices" opens
+
+    @ui
+    Scenario: A folder opens and closes in the list
+      Given the project "api" holds the file "src/main.rs"
+      When the user opens the files of "api"
+      And the user presses "src" in the list of files
+      Then the list of files shows "main.rs"
+      And pressing "src" again hides "main.rs"
+
+    @ui
+    Scenario: A file opens from the list and its path leads back
+      Given the project "api" holds the file "src/main.rs"
+      When the user opens the files of "api"
+      And the user presses "src" in the list of files
+      And the user presses "main.rs" in the list of files
+      Then the app shows the text of "main.rs"
+      And the path above the text leads back to the list of files
+
+    @ui
+    Scenario: The user reads the files of another repository
+      Given the project "api" holds the file "main.rs"
+      And the repository "acme/web" of "api" holds the file "index.html"
+      When the user opens the files of "api"
+      And the user chooses the repository "acme/web"
+      Then the list of files shows "index.html"
+      And the list of files no longer shows "main.rs"
+
+    @ui
+    Scenario: The user reads the files of another branch
+      Given the project "api" holds the file "main.rs"
+      And the branch "fix-login" of "api" holds the file "login.rs"
+      When the user opens the files of "api"
+      And the user chooses the branch "fix-login"
+      Then the list of files shows "login.rs"
+      And the list of files no longer shows "main.rs"
+
   Rule: The file list is easy to scan
 
     @ui
@@ -147,3 +199,25 @@ Feature: Project files
       When the user asks it to open "~/.ssh/id_ed25519"
       Then no file opens
       And the agent says the file is outside the project
+
+  Rule: Each kind of file is shown in its own way
+
+    @ui
+    Scenario Outline: A file is shown the way its kind needs
+      Given the repository of "acme-app" holds "<file>"
+      When the user opens "<file>" of "acme-app"
+      Then the app shows it as <view>
+
+      Examples:
+        | file                   | view                     |
+        | assets/icon.png        | a picture                |
+        | README.md              | formatted text           |
+        | src/auth/login.ts      | code                     |
+        | assets/fonts/Inter.ttf | a file without a preview |
+
+    @ui
+    Scenario: The path of a file is copied
+      Given the repository of "acme-app" holds "src/auth/login.ts"
+      When the user opens "src/auth/login.ts" of "acme-app"
+      And the user presses "Copy path"
+      Then "src/auth/login.ts" is copied

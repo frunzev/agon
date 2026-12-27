@@ -5,6 +5,7 @@ use orchestration_core::runner_agents::AgentLoginState;
 use orchestration_hub::agent_command::CLAUDE_PROGRAM;
 use serde_json::{Map, Value};
 
+use super::agent_programs::AgentEnvironment;
 use crate::node_error::NodeError;
 
 const STATUS_ARGUMENTS: [&str; 3] = ["auth", "status", "--json"];
@@ -12,9 +13,12 @@ const LOGGED_IN_FIELD: &str = "loggedIn";
 const MISSING_LOGGED_IN_PROBLEM: &str =
     "the answer has no true or false loggedIn field";
 
-pub fn read_claude_login() -> Result<AgentLoginState, NodeError> {
+pub(super) fn read_claude_login(
+    environment: &AgentEnvironment,
+) -> Result<AgentLoginState, NodeError> {
     let answer = Command::new(CLAUDE_PROGRAM)
         .args(STATUS_ARGUMENTS)
+        .envs(environment)
         .stdin(Stdio::null())
         .stderr(Stdio::null())
         .output();

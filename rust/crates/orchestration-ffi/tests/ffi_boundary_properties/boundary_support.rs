@@ -29,7 +29,7 @@ pub fn node_configuration(data_directory: &TempDir) -> Value {
         "data_directory": data_directory.path(),
         "machine_identity": { "named": data_directory.path() },
         "identity_store": "hardware_or_file",
-        "peer_relay": "disabled",
+        "link_network": "this_computer",
         "runner": "off",
     })
 }

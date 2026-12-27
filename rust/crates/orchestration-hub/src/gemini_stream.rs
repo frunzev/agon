@@ -8,8 +8,8 @@ use crate::failure_texts::{
     UNKNOWN_AGENT_ERROR, UNKNOWN_FAILURE_REASON, choose_given_text,
 };
 use crate::json_lines::describe_unread_line;
-use crate::json_terminal_codes::strip_terminal_codes_in_json;
 use crate::known_tools::{GEMINI_SHAPED_TOOLS, GEMINI_TOOLS};
+use crate::showable_lines::make_line_showable;
 use crate::tool_detail_fitting::fit_tool_output;
 use crate::tool_inputs::GivenToolCall;
 use crate::tool_uses::use_tool;
@@ -81,7 +81,7 @@ pub(crate) fn parse_gemini_line(line: &str, task_folder: &str) -> GeminiLine {
     if let Some(speech_part) = read_speech_part(line) {
         return GeminiLine::SpeechPart(speech_part);
     }
-    let readable_line = strip_terminal_codes_in_json(line);
+    let readable_line = make_line_showable(line);
     let Ok(event) = serde_json::from_str::<GeminiEvent>(&readable_line) else {
         return read_unread_line(&readable_line);
     };

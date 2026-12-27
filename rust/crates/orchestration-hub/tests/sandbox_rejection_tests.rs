@@ -11,7 +11,7 @@ use orchestration_hub::sandbox::{
 use orchestration_hub::workspace_mounts::WorkspaceMounts;
 use proptest::prelude::*;
 use sandbox_support::{
-    any_engine, any_hosts, any_inner_command, any_mounts, any_settings,
+    any_engine, any_inner_command, any_mounts, any_network, any_settings,
     wrap_in_container,
 };
 
@@ -44,6 +44,7 @@ proptest! {
         (settings, _program) in any_settings(),
         command in any_inner_command(),
         mounts in any_mounts(),
+        network in any_network(),
         task_folder in any_unsafe_folder(),
     ) {
         let mounts = WorkspaceMounts {
@@ -52,7 +53,7 @@ proptest! {
         };
 
         let wrapped =
-            wrap_in_sandbox(kind, &settings, &command, &mounts, &[]);
+            wrap_in_sandbox(kind, &settings, &command, &mounts, &network);
 
         let expected = SandboxError::UnsafeWorkspaceDirectory(task_folder);
         prop_assert_eq!(wrapped, Err(expected));
@@ -63,6 +64,7 @@ proptest! {
         (settings, _program) in any_settings(),
         command in any_inner_command(),
         mounts in any_mounts(),
+        network in any_network(),
         task_folder in "/[a-z]{1,5}[,\"][a-z]{0,5}".prop_map(PathBuf::from),
     ) {
         let mounts = WorkspaceMounts {
@@ -70,7 +72,8 @@ proptest! {
             ..mounts
         };
 
-        let wrapped = wrap_in_container(&settings, &command, &mounts, &[]);
+        let wrapped =
+            wrap_in_container(&settings, &command, &mounts, &network);
 
         let expected = SandboxError::UnsafeWorkspaceDirectory(task_folder);
         prop_assert_eq!(wrapped, Err(expected));
@@ -81,6 +84,7 @@ proptest! {
         (settings, _program) in any_settings(),
         command in any_inner_command(),
         mounts in any_mounts(),
+        network in any_network(),
         git_directory in any_unsafe_git_directory(),
     ) {
         let mut git_directories = mounts.git_directories.clone();
@@ -90,30 +94,11 @@ proptest! {
             ..mounts
         };
 
-        let wrapped = wrap_in_container(&settings, &command, &mounts, &[]);
+        let wrapped =
+            wrap_in_container(&settings, &command, &mounts, &network);
 
         let expected = SandboxError::UnsafeGitDirectory(git_directory);
         prop_assert_eq!(wrapped, Err(expected));
-    }
-
-    #[test]
-    fn test_wrap_in_sandbox_property_invalid_allowed_host_is_rejected(
-        (settings, _program) in any_settings(),
-        command in any_inner_command(),
-        mounts in any_mounts(),
-        valid_hosts in any_hosts(),
-        host in prop_oneof![
-            Just(String::new()),
-            "[a-z]{0,5}[, \t\n][a-z]{0,5}",
-        ],
-    ) {
-        let mut hosts = valid_hosts;
-        hosts.push(host.clone());
-
-        let wrapped = wrap_in_container(&settings, &command, &mounts, &hosts);
-
-        let expected = Err(SandboxError::InvalidAllowedHost(host));
-        prop_assert_eq!(wrapped, expected);
     }
 
     #[test]
@@ -121,6 +106,7 @@ proptest! {
         engine in any_engine(),
         command in any_inner_command(),
         mounts in any_mounts(),
+        network in any_network(),
         image in prop_oneof![
             Just(String::new()),
             "-[a-z]{0,8}",
@@ -129,7 +115,8 @@ proptest! {
     ) {
         let settings = ContainerSettings { engine: engine.0, image };
 
-        let wrapped = wrap_in_container(&settings, &command, &mounts, &[]);
+        let wrapped =
+            wrap_in_container(&settings, &command, &mounts, &network);
 
         let expected = Err(SandboxError::InvalidImage(settings.image));
         prop_assert_eq!(wrapped, expected);
@@ -139,6 +126,7 @@ proptest! {
     fn test_wrap_in_sandbox_property_invalid_environment_name_is_rejected(
         (settings, _program) in any_settings(),
         mounts in any_mounts(),
+        network in any_network(),
         name in prop_oneof![
             Just(String::new()),
             "[0-9][A-Z]{0,4}",
@@ -154,7 +142,8 @@ proptest! {
             working_directory: None,
         };
 
-        let wrapped = wrap_in_container(&settings, &command, &mounts, &[]);
+        let wrapped =
+            wrap_in_container(&settings, &command, &mounts, &network);
 
         let expected = SandboxError::InvalidEnvironmentName(name);
         prop_assert_eq!(wrapped, Err(expected));

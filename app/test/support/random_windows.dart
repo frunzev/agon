@@ -18,6 +18,11 @@ double randomWindowWidth(Random random) {
   return randomWidth(random, least: narrowestWidth, most: widestWidth);
 }
 
+Size randomPhoneOrDesktopWindowSize(Random random) {
+  final double width = randomWindowWidth(random);
+  return Size(width, pickOne(random, <double>[phoneHeight, desktopHeight]));
+}
+
 Size randomDesktopWindowSize(Random random) {
   final double width = randomWindowWidth(random);
   final double height = randomWidth(

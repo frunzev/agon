@@ -45,11 +45,21 @@ final class AccountSummary implements JsonEncodable {
   }
 }
 
+Set<DeviceId> _readDeviceIds(JsonObject fields, String name) {
+  return readListField(fields, name, decodeDeviceId).toSet();
+}
+
+List<String> _encodeDeviceIds(Set<DeviceId> deviceIds) {
+  return <String>[for (final DeviceId deviceId in deviceIds) deviceId.value];
+}
+
 final class ServerHealthView implements JsonEncodable {
   const ServerHealthView({
     required this.reachable,
     required this.checkedAt,
     required this.problem,
+    required this.oldCopySavedAt,
+    required this.answeringDevices,
   });
 
   factory ServerHealthView.fromJson(Object? json) {
@@ -58,12 +68,20 @@ final class ServerHealthView implements JsonEncodable {
       reachable: readField(fields, 'reachable', decodeFlag),
       checkedAt: readField(fields, 'checked_at', decodeMoment),
       problem: readOptionalField(fields, 'problem', decodeText),
+      oldCopySavedAt: readOptionalField(
+        fields,
+        'old_copy_saved_at',
+        decodeMoment,
+      ),
+      answeringDevices: _readDeviceIds(fields, 'answering_devices'),
     );
   }
 
   final bool reachable;
   final DateTime checkedAt;
   final String? problem;
+  final DateTime? oldCopySavedAt;
+  final Set<DeviceId> answeringDevices;
 
   @override
   JsonObject toJson() {
@@ -71,6 +89,8 @@ final class ServerHealthView implements JsonEncodable {
       'reachable': reachable,
       'checked_at': encodeMoment(checkedAt),
       'problem': problem,
+      'old_copy_saved_at': encodeOptionalMoment(oldCopySavedAt),
+      'answering_devices': _encodeDeviceIds(answeringDevices),
     };
   }
 }
@@ -112,7 +132,6 @@ final class PeerAddress implements JsonEncodable {
   PeerAddress({
     required List<int> endpointPublicKey,
     required List<String> directAddresses,
-    required this.relayUrl,
   }) : endpointPublicKey = List<int>.unmodifiable(endpointPublicKey),
        directAddresses = List<String>.unmodifiable(directAddresses);
 
@@ -125,20 +144,17 @@ final class PeerAddress implements JsonEncodable {
         _decodeEndpointPublicKey,
       ),
       directAddresses: readListField(fields, 'direct_addresses', decodeText),
-      relayUrl: readOptionalField(fields, 'relay_url', decodeText),
     );
   }
 
   final List<int> endpointPublicKey;
   final List<String> directAddresses;
-  final String? relayUrl;
 
   @override
   JsonObject toJson() {
     return <String, Object?>{
       'endpoint_public_key': endpointPublicKey,
       'direct_addresses': directAddresses,
-      'relay_url': relayUrl,
     };
   }
 }
@@ -184,10 +200,10 @@ final class StatusView implements JsonEncodable {
     required this.account,
     required this.pendingJoin,
     required this.peer,
-    required this.rendezvousProblem,
     required this.runnerSettings,
     required this.appServers,
     required this.offlineDevices,
+    required this.answeringDevices,
   });
 
   factory StatusView.fromJson(Object? json) {
@@ -214,22 +230,14 @@ final class StatusView implements JsonEncodable {
         PendingJoin.fromJson,
       ),
       peer: readOptionalField(fields, 'peer', PeerAnnouncement.fromJson),
-      rendezvousProblem: readOptionalField(
-        fields,
-        'rendezvous_problem',
-        decodeText,
-      ),
       runnerSettings: readOptionalField(
         fields,
         'runner_settings',
         RunnerSettings.fromJson,
       ),
       appServers: readField(fields, 'app_servers', AppServersView.fromJson),
-      offlineDevices: readListField(
-        fields,
-        'offline_devices',
-        decodeDeviceId,
-      ).toSet(),
+      offlineDevices: _readDeviceIds(fields, 'offline_devices'),
+      answeringDevices: _readDeviceIds(fields, 'answering_devices'),
     );
   }
 
@@ -242,10 +250,10 @@ final class StatusView implements JsonEncodable {
   final AccountSummary? account;
   final PendingJoin? pendingJoin;
   final PeerAnnouncement? peer;
-  final String? rendezvousProblem;
   final RunnerSettings? runnerSettings;
   final AppServersView appServers;
   final Set<DeviceId> offlineDevices;
+  final Set<DeviceId> answeringDevices;
 
   @override
   JsonObject toJson() {
@@ -259,12 +267,10 @@ final class StatusView implements JsonEncodable {
       'account': account?.toJson(),
       'pending_join': pendingJoin?.toJson(),
       'peer': peer?.toJson(),
-      'rendezvous_problem': rendezvousProblem,
       'runner_settings': runnerSettings?.toJson(),
       'app_servers': appServers.toJson(),
-      'offline_devices': <String>[
-        for (final DeviceId deviceId in offlineDevices) deviceId.value,
-      ],
+      'offline_devices': _encodeDeviceIds(offlineDevices),
+      'answering_devices': _encodeDeviceIds(answeringDevices),
     };
   }
 }

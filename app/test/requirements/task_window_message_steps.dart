@@ -87,9 +87,7 @@ Future<void> _writeInChatBox(
   StepCaptures captures,
   DataTable table,
 ) async {
-  await world.tester.enterText(findComposerField(), captures.texts.single);
-  await world.tester.pump();
-  await tapSendButton(world.tester);
+  await sendInComposer(world.tester, captures.texts.single);
 }
 
 Future<void> _checkUnsentReason(

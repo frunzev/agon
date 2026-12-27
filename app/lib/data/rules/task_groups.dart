@@ -42,6 +42,10 @@ final class ListedTask {
       TaskStatus.done => TaskGroup.finished,
     };
   }
+
+  DateTime get latestMoment {
+    return latestRun?.finishedAt ?? latestRun?.startedAt ?? task.createdAt;
+  }
 }
 
 List<ApprovalRequest> listPendingApprovals(
@@ -92,6 +96,20 @@ List<ListedTask> keepTasksInGroup(List<ListedTask> tasks, TaskGroup group) {
   return <ListedTask>[
     for (final ListedTask listed in tasks)
       if (listed.group == group) listed,
+  ];
+}
+
+List<ListedTask> orderNewestFirst(List<ListedTask> tasks) {
+  return List<ListedTask>.of(tasks)..sort(
+    (ListedTask first, ListedTask second) =>
+        second.latestMoment.compareTo(first.latestMoment),
+  );
+}
+
+List<ListedTask> orderTasksByGroup(List<ListedTask> tasks) {
+  return <ListedTask>[
+    for (final TaskGroup group in TaskGroup.values)
+      ...keepTasksInGroup(tasks, group),
   ];
 }
 

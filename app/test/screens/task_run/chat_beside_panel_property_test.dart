@@ -5,7 +5,6 @@ import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/models/runner_terminal.dart';
 import 'package:agent_orchestration/data/models/task.dart';
-import 'package:agent_orchestration/data/models/workspace.dart';
 import 'package:agent_orchestration/screens/task_run/chat_beside_panel.dart';
 import 'package:agent_orchestration/screens/task_run/run_terminal_panel.dart';
 import 'package:agent_orchestration/screens/terminals/terminal_offer.dart';
@@ -88,9 +87,6 @@ void main() {
 
   test('test_find_step_terminal_place_property_needs_the_steps_runner', () {
     final AppDependencies dependencies = buildGalleryDependencies();
-    final AppServerState serverState = dependencies.workspaceRepository
-        .findAppServerStatus()
-        .state;
 
     for (final Task task in dependencies.taskRepository.listTasks()) {
       for (final Run run in dependencies.taskRepository.listRuns(task.id)) {
@@ -107,7 +103,6 @@ void main() {
                 (Runner runner) => offersTerminal(
                   runner: runner,
                   thisDevice: dependencies.deviceRepository.currentDevice(),
-                  serverState: serverState,
                 ),
               );
 

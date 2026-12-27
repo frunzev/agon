@@ -6,15 +6,15 @@ use serde_json::Value;
 
 use super::code_joining::{CodeJoin, join_with_code};
 use super::join_status::read_join_status;
+use super::join_words::{confirm_join_words, refuse_join_words};
 use super::pairing_approval::{
     approve_pairing, read_pairing_request, start_pairing,
 };
-use crate::code_rendezvous::withdraw_announced_code;
 use crate::command_reply::encode_reply;
 use crate::node::Node;
 use crate::node_error::NodeError;
 
-pub(super) const PAIRING_COMMAND_NAMES: [&str; 7] = [
+pub(super) const PAIRING_COMMAND_NAMES: [&str; 9] = [
     "start_pairing",
     "pairing_request",
     "approve_pairing",
@@ -22,6 +22,8 @@ pub(super) const PAIRING_COMMAND_NAMES: [&str; 7] = [
     "cancel_pairing",
     "join_with_code",
     "join_status",
+    "confirm_join_words",
+    "refuse_join_words",
 ];
 
 #[derive(Debug, Deserialize)]
@@ -48,6 +50,10 @@ pub(super) enum PairingCommand {
         role: DeviceRole,
     },
     JoinStatus {},
+    ConfirmJoinWords {
+        fingerprint_words: Vec<String>,
+    },
+    RefuseJoinWords {},
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -97,6 +103,14 @@ pub(super) async fn handle_pairing_command(
         PairingCommand::JoinStatus {} => {
             encode_reply(&read_join_status(node).await?)
         }
+        PairingCommand::ConfirmJoinWords { fingerprint_words } => {
+            confirm_join_words(node, fingerprint_words)?;
+            Ok(Value::Null)
+        }
+        PairingCommand::RefuseJoinWords {} => {
+            refuse_join_words(node).await?;
+            Ok(Value::Null)
+        }
     }
 }
 
@@ -113,12 +127,7 @@ async fn end_pairing(
         ServerEnding::Reject => client.reject_pairing(&canonical_code).await,
         ServerEnding::Cancel => client.cancel_pairing(&canonical_code).await,
     };
-    end_pairing_here(node, &pairing_code).await;
+    node.approver_pairings().forget(&pairing_code);
     server_answer?;
     Ok(Value::Null)
-}
-
-pub(super) async fn end_pairing_here(node: &Node, code: &PairingCode) {
-    node.approver_pairings().forget(code);
-    withdraw_announced_code(node, code).await;
 }

@@ -5,10 +5,16 @@ import 'package:agent_orchestration/data/models/agent_choice.dart';
 import 'package:agent_orchestration/data/models/agent_kind.dart';
 import 'package:agent_orchestration/data/models/agon_action.dart';
 import 'package:agent_orchestration/data/models/agon_chat.dart';
+import 'package:agent_orchestration/data/models/attached_file.dart';
+import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/repository/agon_repository.dart';
+import 'package:agent_orchestration/data/repository/chat_repository.dart';
 import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
+import 'package:agent_orchestration/data/repository/workspace_repository.dart';
+
+const RunId _agonRunId = RunId('agon-run');
 
 const AgentChoice _defaultChoice = AgentChoice(agent: AgentKind.claudeCode);
 const String _otherAgentProblem = 'Start a new chat to use another agent';
@@ -22,20 +28,27 @@ final class FakeAgonRepository extends ChangeNotifier
     required Clock clock,
     required AgonAnswering answer,
     required AgonLookingUp lookUp,
+    required ChatRepository chatRepository,
+    required WorkspaceRepository workspaceRepository,
   }) : _clock = clock,
        _answer = answer,
-       _lookUp = lookUp;
+       _lookUp = lookUp,
+       _chatRepository = chatRepository,
+       _workspaceRepository = workspaceRepository;
 
   final Clock _clock;
   final AgonAnswering _answer;
   final AgonLookingUp _lookUp;
+  final ChatRepository _chatRepository;
+  final WorkspaceRepository _workspaceRepository;
+  final List<ChatMessage> _messagesOfAnotherDevice = <ChatMessage>[];
   AgonChat? _chat;
 
   @override
   AgonChat? get chat => _chat;
 
   @override
-  Future<void> sendMessage(
+  Future<ChatMessage?> sendMessage(
     String text, {
     AgentChoice? choice,
     RunnerTarget? runnerOfNewChat,
@@ -51,10 +64,11 @@ final class FakeAgonRepository extends ChangeNotifier
     final String? answer = _answer(text);
     final List<ChatMessage> earlierMessages =
         _chat?.messages ?? const <ChatMessage>[];
+    final ChatMessage sent = _write(ChatAuthor.you, text);
     _chat = AgonChat(
       messages: <ChatMessage>[
         ...earlierMessages,
-        _write(ChatAuthor.you, text),
+        sent,
         if (answer != null) _write(ChatAuthor.agent, answer),
       ],
       turn: answer == null ? AgonTurn.working : AgonTurn.answered,
@@ -62,6 +76,23 @@ final class FakeAgonRepository extends ChangeNotifier
       runsOn: runner,
     );
     notifyListeners();
+    return sent;
+  }
+
+  void writeOnAnotherDevice(String text) {
+    _messagesOfAnotherDevice.add(_write(ChatAuthor.you, text));
+  }
+
+  @override
+  Future<void> refreshChat() async {
+    final AgonChat chat = _chat!;
+    final int messagesBeforeTheAnswer = chat.messages.length - 1;
+    _change(chat, chat.turn, <ChatMessage>[
+      ...chat.messages.take(messagesBeforeTheAnswer),
+      ..._messagesOfAnotherDevice,
+      chat.messages.last,
+    ]);
+    _messagesOfAnotherDevice.clear();
   }
 
   @override
@@ -71,13 +102,15 @@ final class FakeAgonRepository extends ChangeNotifier
       throw PeopleFacingRefusal(nothingToStopProblem);
     }
 
-    _chat = AgonChat(
-      messages: chat.messages,
-      turn: AgonTurn.stopped,
-      choice: chat.choice,
-      runsOn: chat.runsOn,
-    );
-    notifyListeners();
+    _change(chat, AgonTurn.stopped, chat.messages);
+  }
+
+  void answerNow(String answer) {
+    final AgonChat chat = _chat!;
+    _change(chat, AgonTurn.answered, <ChatMessage>[
+      ...chat.messages,
+      _write(ChatAuthor.agent, answer),
+    ]);
   }
 
   @override
@@ -88,6 +121,31 @@ final class FakeAgonRepository extends ChangeNotifier
 
   @override
   Future<Object?> lookUp(AgonAction action) => _lookUp(action);
+
+  @override
+  Future<AttachedFile> attachFile(String path) {
+    return _chatRepository.attachFile(_agonRunId, path);
+  }
+
+  @override
+  Future<Uint8List> readPicture(AttachedFile file) {
+    return _chatRepository.readPicture(_agonRunId, file);
+  }
+
+  @override
+  Future<void> openWorkspace(WorkspaceId workspaceId) async {
+    await _workspaceRepository.switchWorkspace(workspaceId);
+  }
+
+  void _change(AgonChat chat, AgonTurn turn, List<ChatMessage> messages) {
+    _chat = AgonChat(
+      messages: messages,
+      turn: turn,
+      choice: chat.choice,
+      runsOn: chat.runsOn,
+    );
+    notifyListeners();
+  }
 
   ChatMessage _write(ChatAuthor author, String text) {
     return ChatMessage(

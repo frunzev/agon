@@ -6,10 +6,10 @@ import 'package:agent_orchestration/presentation/step_round_text.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/workflow_agent_lookup.dart';
-import '../support/gallery/gallery_runs.dart';
 import '../support/loop_connections.dart';
 import '../support/random_branching_workflows.dart';
 import '../support/random_inputs.dart';
+import '../support/random_step_rounds.dart';
 
 EarlierRound _randomEarlierRound(Random random) {
   final DateTime startedAt = randomUtcMoment(random);
@@ -39,14 +39,6 @@ RunStep _stepFor({
     outcome: null,
     loopSource: loopSource,
     earlierRounds: earlierRounds,
-  );
-}
-
-Run _runOf(List<RunStep> steps) {
-  return galleryRunningRun.withProgress(
-    nextStatus: RunStatus.running,
-    nextSteps: steps,
-    nextFinishedAt: null,
   );
 }
 
@@ -114,12 +106,13 @@ void main() {
       final String text = describeEarlierRound(
         round: round,
         roundNumber: roundNumber,
-        statusText: 'Done',
+        statusText: 'Ended',
       );
 
-      expect(text, startsWith('Round $roundNumber · Done'));
+      expect(text, startsWith('Round $roundNumber · '));
+      expect(text.contains('Ended'), round.status != StepStatus.done);
       expect(text.contains('→\u00A0'), round.outcome != null);
-      expect(text, contains('took '));
+      expect(text, isNot(contains('took')));
     }
   });
 
@@ -143,7 +136,7 @@ void main() {
       final WorkflowAgent target = pickOne(random, workflow.agents);
 
       final List<RunStep> incoming = findIncomingResults(
-        run: _runOf(steps),
+        run: buildRunWithSteps(steps),
         workflow: workflow,
         stepName: target.name,
       );

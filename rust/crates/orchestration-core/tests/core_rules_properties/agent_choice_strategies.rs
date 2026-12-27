@@ -1,6 +1,7 @@
 use chrono::DateTime;
 use orchestration_core::agent_catalog::{AGENT_CATALOG, AgentOffer};
 use orchestration_core::agent_choice::{AgentChoice, AgentEffort};
+use orchestration_core::agent_subscription::ExtraSubscriptionNumber;
 use orchestration_core::run::{ChatAuthor, ChatMessage};
 use proptest::option;
 use proptest::prelude::*;
@@ -14,6 +15,13 @@ pub(crate) const EVERY_EFFORT: [AgentEffort; 5] = [
     AgentEffort::ExtraHigh,
     AgentEffort::Max,
 ];
+
+pub(crate) fn any_subscription_number()
+-> impl Strategy<Value = ExtraSubscriptionNumber> {
+    (2_u32..).prop_filter_map("two and up", |number| {
+        ExtraSubscriptionNumber::try_from(number).ok()
+    })
+}
 
 pub(crate) fn agent_offer() -> impl Strategy<Value = AgentOffer> {
     select(AGENT_CATALOG.to_vec())
@@ -47,6 +55,7 @@ pub(crate) fn offered_choice() -> impl Strategy<Value = AgentChoice> {
         (option::of(select(models)), select(efforts)).prop_map(
             move |(model, effort)| AgentChoice {
                 agent: offer.agent,
+                subscription: None,
                 model,
                 effort,
             },

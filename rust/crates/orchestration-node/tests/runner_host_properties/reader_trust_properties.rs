@@ -14,8 +14,8 @@ use crate::runner_host_properties::claimant_samples::{
     describe_verdict, is_trusted_client,
 };
 use crate::support::file_reader_samples::{
-    ADDRESS, READER_KEY, ReaderShape, build_device, project, reader_shape,
-    reference,
+    ADDRESS, READER_KEY, RUNNER_SEED, RUNNER_SHAPE, ReaderShape, build_device,
+    project, reader_shape, reference,
 };
 use crate::support::test_device::fail;
 
@@ -46,8 +46,13 @@ fn other_project_number() -> impl Strategy<Value = u128> {
 
 fn read_own_sample(shape: ReaderShape, seed: u8) -> Result<bool, String> {
     let device = build_device(shape, seed)?;
-    let verdict =
-        check_reader_access(&device, &[project()], &reference(ADDRESS));
+    let runner = build_device(RUNNER_SHAPE, RUNNER_SEED)?;
+    let verdict = check_reader_access(
+        &runner,
+        &device,
+        &[project()],
+        &reference(ADDRESS),
+    );
     Ok(verdict.is_ok())
 }
 
@@ -104,6 +109,7 @@ proptest! {
         is_listed_first in any::<bool>(),
     ) {
         let device = build_device(shape, seed).map_err(fail)?;
+        let runner = build_device(RUNNER_SHAPE, RUNNER_SEED).map_err(fail)?;
         let mut projects = Vec::new();
         for number in &other_numbers {
             projects.push(other_project(*number));
@@ -114,10 +120,18 @@ proptest! {
             projects.push(project());
         }
 
-        let alone =
-            check_reader_access(&device, &[project()], &reference(ADDRESS));
-        let among_others =
-            check_reader_access(&device, &projects, &reference(ADDRESS));
+        let alone = check_reader_access(
+            &runner,
+            &device,
+            &[project()],
+            &reference(ADDRESS),
+        );
+        let among_others = check_reader_access(
+            &runner,
+            &device,
+            &projects,
+            &reference(ADDRESS),
+        );
 
         prop_assert_eq!(
             describe_verdict(&alone),
@@ -132,11 +146,19 @@ proptest! {
         unknown_number in other_project_number(),
     ) {
         let device = build_device(shape, seed).map_err(fail)?;
+        let runner = build_device(RUNNER_SHAPE, RUNNER_SEED).map_err(fail)?;
+        let runner_id = runner.id.clone();
         let unknown = unknown_project_reference(unknown_number);
 
-        let own_verdict = check_reader_access(&device, &[project()], &unknown);
-        let peer_verdict =
-            check_file_reader(&[device], &[project()], &READER_KEY, &unknown);
+        let own_verdict =
+            check_reader_access(&runner, &device, &[project()], &unknown);
+        let peer_verdict = check_file_reader(
+            &[device, runner],
+            &runner_id,
+            &[project()],
+            &READER_KEY,
+            &unknown,
+        );
 
         prop_assert!(is_untrusted_reader(&own_verdict), "{:?}", own_verdict);
         prop_assert!(is_untrusted_reader(&peer_verdict), "{:?}", peer_verdict);

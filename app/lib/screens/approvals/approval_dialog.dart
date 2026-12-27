@@ -81,7 +81,7 @@ class ApprovalDialog extends StatelessWidget {
             ],
           ),
           const DialogNote(
-            'The hub makes the push outside the sandbox. The agent never '
+            'The runner makes the push outside the sandbox. The agent never '
             'holds write access to the repository.',
           ),
         ],

@@ -7,22 +7,23 @@ use std::time::Duration;
 use orchestration_core::identifiers::TaskId;
 use orchestration_core::peer_address::PeerAddress;
 use orchestration_core::terminal_screen::TerminalSize;
-use orchestration_node::identity_store::{FileIdentityStore, IdentityStore};
+use orchestration_node::link_point::LinkPoint;
 use orchestration_node::live_link_messages::{
     ClientMessage, RunnerMessage, TerminalPlace,
 };
-use orchestration_p2p::peer_endpoint::PeerEndpoint;
+use orchestration_p2p::endpoint_secret::EndpointSecret;
 use orchestration_p2p::peer_link::PeerLink;
 use tokio::runtime::Runtime;
 use tokio::time::timeout;
 use uuid::Uuid;
 
 use crate::runner_launch_properties::launch_desk::local_settings;
-use crate::support::direct_endpoint::bind_direct_endpoint;
 use crate::support::hosted_runner::WORKTREES_FOLDER_NAME;
+use crate::support::link_points::open_point;
 use crate::support::live_link_exchange::exchange_message;
 use crate::support::paired_nodes::{PairedNodes, read_announced_address};
 use crate::support::runner_access::test_runtime;
+use crate::support::saved_peer_secret::load_saved_peer_secret;
 use crate::support::test_device::describe;
 use crate::support::test_rerun::rerun_alone;
 use crate::support::waiting::wait_for;
@@ -44,9 +45,9 @@ const SAFE_SEARCH_PATH: &str = "/usr/bin:/bin";
 pub struct ShellDesk {
     pub task_id: TaskId,
     pub runner_address: PeerAddress,
-    pub client_secret: [u8; 32],
+    pub client_secret: EndpointSecret,
     pub runtime: Runtime,
-    client_endpoint: PeerEndpoint,
+    client: LinkPoint,
     nodes: PairedNodes,
 }
 
@@ -63,20 +64,18 @@ impl ShellDesk {
         })?;
 
         let identity_path = nodes.client_data.path().join(IDENTITY_FILE_NAME);
-        let client_store = FileIdentityStore::new(identity_path);
-        let client_secret = client_store.load_peer_secret();
-        let client_secret = client_secret
-            .map_err(describe)?
-            .ok_or("the client has no peer secret")?;
+        let client_secret = load_saved_peer_secret(&identity_path)?;
         let runtime = test_runtime()?;
-        let client_endpoint =
-            runtime.block_on(bind_direct_endpoint(*client_secret))?;
+        let client = {
+            let _entered = runtime.enter();
+            open_point(&client_secret).map_err(describe)?
+        };
         let desk = Self {
             task_id: TaskId(Uuid::new_v4()),
             runner_address,
-            client_secret: *client_secret,
+            client_secret,
             runtime,
-            client_endpoint,
+            client,
             nodes,
         };
         let run_folder = desk.worktrees_folder().join(desk.run_folder_name());
@@ -125,8 +124,8 @@ impl ShellDesk {
         &self,
         place: TerminalPlace,
     ) -> Result<(PeerLink, RunnerMessage), String> {
-        let connecting = self.client_endpoint.connect(&self.runner_address);
-        let mut link = connecting.await.map_err(describe)?;
+        let calling = self.client.call_device(&self.runner_address);
+        let mut link = calling.await.map_err(describe)?;
         let opening = describe_opening(place);
         let answer = exchange_message(&mut link, &opening).await?;
         Ok((link, answer))

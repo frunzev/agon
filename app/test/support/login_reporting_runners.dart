@@ -40,9 +40,17 @@ final class LoginReportingRunners extends Fake
               place: AgentPlace.localProcess,
               state: _logins.findStatus()!.findLocalLogin(agent),
             ),
+          ..._logins.findStatus()!.extraLogins,
         ],
       ),
     ];
+  }
+
+  @override
+  Runner findRunner(DeviceId deviceId) {
+    return listRunners().singleWhere(
+      (Runner runner) => runner.deviceId == deviceId,
+    );
   }
 
   @override

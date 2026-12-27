@@ -15,6 +15,24 @@ use worktree_support::{
     plan_or_fail, request_for,
 };
 
+const GIT_FOLDER_VARIABLES: [&str; 2] = ["GIT_DIR", "GIT_COMMON_DIR"];
+const GUARDED_ENVIRONMENT: [(&str, &str); 14] = [
+    ("GIT_TERMINAL_PROMPT", "0"),
+    ("GIT_CONFIG_COUNT", "6"),
+    ("GIT_CONFIG_KEY_0", "core.fsmonitor"),
+    ("GIT_CONFIG_VALUE_0", "false"),
+    ("GIT_CONFIG_KEY_1", "submodule.recurse"),
+    ("GIT_CONFIG_VALUE_1", "false"),
+    ("GIT_CONFIG_KEY_2", "fetch.recurseSubmodules"),
+    ("GIT_CONFIG_VALUE_2", "false"),
+    ("GIT_CONFIG_KEY_3", "push.recurseSubmodules"),
+    ("GIT_CONFIG_VALUE_3", "no"),
+    ("GIT_CONFIG_KEY_4", "maintenance.auto"),
+    ("GIT_CONFIG_VALUE_4", "false"),
+    ("GIT_CONFIG_KEY_5", "core.hooksPath"),
+    ("GIT_CONFIG_VALUE_5", "/dev/null"),
+];
+
 fn any_default_branch() -> impl Strategy<Value = String> {
     "[a-z]{1,8}(/[a-z0-9]{1,8}){0,2}"
 }
@@ -23,13 +41,15 @@ fn git_command(
     working_directory: Option<&Path>,
     arguments: &[&str],
 ) -> CommandSpecification {
-    let mut environment =
-        BTreeMap::from([("GIT_TERMINAL_PROMPT".to_string(), "0".to_string())]);
-    if let Some(enclosing_folder) = working_directory.and_then(Path::parent) {
-        environment.insert(
-            "GIT_CEILING_DIRECTORIES".to_string(),
-            enclosing_folder.display().to_string(),
-        );
+    let mut environment = BTreeMap::new();
+    for (name, setting) in GUARDED_ENVIRONMENT {
+        environment.insert(name.to_string(), setting.to_string());
+    }
+    if let Some(cached_clone) = working_directory {
+        let git_folder = cached_clone.join(".git").display().to_string();
+        for name in GIT_FOLDER_VARIABLES {
+            environment.insert(name.to_string(), git_folder.clone());
+        }
     }
     CommandSpecification {
         program: "git".to_string(),
@@ -81,6 +101,7 @@ proptest! {
         let add_arguments = [
             "worktree",
             "add",
+            "--no-track",
             "-b",
             &plan.branch,
             &worktree,
@@ -97,17 +118,6 @@ proptest! {
         prop_assert_eq!(
             &planned.add_worktree_command,
             &git_command(Some(cached_clone), &add_arguments),
-        );
-        prop_assert_eq!(
-            &planned.remove_worktree_command,
-            &git_command(
-                Some(cached_clone),
-                &["worktree", "remove", "--force", &worktree],
-            ),
-        );
-        prop_assert_eq!(
-            &planned.delete_branch_command,
-            &git_command(Some(cached_clone), &["branch", "-D", &plan.branch]),
         );
     }
 }

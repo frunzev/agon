@@ -3,7 +3,7 @@ use std::path::Path;
 use serde_json::{Value, json};
 
 use super::node_process::{EnvironmentVariable, NodeProcess, ProcessSetup};
-use super::test_device::describe;
+use super::test_device::{RUNNER_CLAIM_SECONDS, describe};
 use super::test_server::TestServer;
 
 const SEARCH_PATH_VARIABLE: &str = "PATH";
@@ -20,7 +20,8 @@ pub fn configure_build_box(data_directory: &Path) -> Value {
         "data_directory": data_directory,
         "machine_identity": { "named": data_directory },
         "identity_store": "hardware_or_file",
-        "peer_relay": "disabled",
+        "link_network": "this_computer",
+        "runner_claim_seconds": RUNNER_CLAIM_SECONDS,
     })
 }
 

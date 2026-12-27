@@ -48,7 +48,7 @@ class RepositoryPicker extends StatelessWidget {
   Widget build(BuildContext context) {
     return SelectField<String>.soft(
       menuLabel: repositoryPickerLabel,
-      leading: const AppIcon(AppIconKind.project, size: AppIconSize.small),
+      leading: const AppIcon(AppIconKind.project, size: AppIconSize.menu),
       value: chosenAddress,
       entries: <SelectEntry<String>>[
         for (final Repository repository in repositories)
@@ -78,7 +78,7 @@ class BranchPicker extends StatelessWidget {
   Widget build(BuildContext context) {
     return SelectField<String>.soft(
       menuLabel: branchPickerLabel,
-      leading: const AppIcon(AppIconKind.branch, size: AppIconSize.small),
+      leading: const AppIcon(AppIconKind.branch, size: AppIconSize.menu),
       value: chosenBranch,
       entries: entries,
       onChanged: onChosen,

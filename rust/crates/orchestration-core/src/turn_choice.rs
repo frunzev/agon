@@ -12,7 +12,7 @@ pub fn choose_turn_choice(
             continue;
         }
         if let Some(choice) = &message.choice
-            && choice.agent == step_choice.agent
+            && choice.has_same_subscription(step_choice)
         {
             turn_choice = choice;
         }

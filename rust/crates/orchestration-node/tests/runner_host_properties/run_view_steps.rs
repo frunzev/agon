@@ -4,14 +4,12 @@ use std::time::{Duration, Instant};
 use orchestration_core::identifiers::RunId;
 use serde_json::{Value, json};
 
+use crate::node_runtime_properties::watch_desk::LOCAL_NETWORK_LINK;
 use crate::runner_bridge_properties::file_host_fixture::FileHost;
 use crate::support::command_builders::create_task_command;
-use crate::support::run_chat_texts::read_run_chat_texts;
 use crate::support::test_device::{describe, read_text};
 use crate::support::waiting::wait_for;
 
-pub const DIRECT_LINK: &str = "direct";
-pub const UNREACHABLE_LINK: &str = "unreachable";
 pub const LOST_AT_FIELD: &str = "link_lost_at";
 const RUN_LIMIT: Duration = Duration::from_secs(120);
 const VIEW_LIMIT: Duration = Duration::from_secs(30);
@@ -66,29 +64,10 @@ pub fn stays_linked(
     let deadline = Instant::now() + period;
     while Instant::now() < deadline {
         let run = show_run(host, run_id)?;
-        if run["link"] != DIRECT_LINK {
+        if run["link"] != LOCAL_NETWORK_LINK {
             return Ok(false);
         }
         thread::sleep(VIEW_PAUSE);
     }
     Ok(true)
-}
-
-pub fn read_chat_texts(
-    host: &FileHost,
-    run_id: RunId,
-) -> Result<Vec<String>, String> {
-    let run = show_run(host, run_id)?;
-    Ok(read_run_chat_texts(&run))
-}
-
-pub fn wait_for_chat_text(
-    host: &FileHost,
-    run_id: RunId,
-    text: &str,
-) -> Result<(), String> {
-    wait_for(VIEW_LIMIT, "the chat in the run history", || {
-        let texts = read_chat_texts(host, run_id)?;
-        Ok(texts.iter().any(|known| known == text).then_some(()))
-    })
 }

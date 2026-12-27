@@ -4,6 +4,7 @@ import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/models/agent_catalog.dart';
 import 'package:agent_orchestration/data/models/agent_choice.dart';
 import 'package:agent_orchestration/data/models/agent_kind.dart';
+import 'package:agent_orchestration/data/models/agent_subscription.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/rules/agent_standing.dart';
@@ -35,24 +36,28 @@ void main() {
     for (int i = 0; i < propertyIterations; i += 1) {
       final List<Runner> runners = randomReportingRunners(random);
       final List<AgentChoice> chosen = <AgentChoice>[];
-      final SelectField<AgentKind> select = buildAgentSelect(
+      final SelectField<AgentSubscription> select = buildAgentSelect(
         choice: AgentChoice(agent: pickOne(random, AgentKind.values)),
         catalog: galleryAgentCatalog,
         runners: runners,
         room: pickOne(random, MessageBoxRoom.values),
         onChosen: chosen.add,
-      ) as SelectField<AgentKind>;
+      ) as SelectField<AgentSubscription>;
 
-      for (final SelectOption<AgentKind> option in _listOptions(select)) {
+      for (final SelectOption<AgentSubscription> option in _listOptions(
+        select,
+      )) {
         final bool isMissing =
-            findAgentStanding(agent: option.value, runners: runners) ==
+            findAgentStanding(subscription: option.value, runners: runners) ==
             AgentStanding.notAdded;
         expect(option.isEnabled, !isMissing);
         expect(option.detail == notAddedAgentText, isMissing);
 
         select.onChanged(option.value);
-        final AgentOffer offer = galleryAgentCatalog.findOffer(option.value)!;
-        expect(chosen.last.agent, option.value);
+        final AgentOffer offer = galleryAgentCatalog.findOffer(
+          option.value.agent,
+        )!;
+        expect(chosen.last.subscription, option.value);
         expect(chosen.last.model, offer.defaultModel);
       }
     }
@@ -99,7 +104,7 @@ void main() {
     final List<Runner> runners = dependencies.runnerRepository.listRunners();
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final AgentKind agent = pickOne(random, AgentKind.values);
+      final AgentSubscription subscription = randomSubscription(random);
       final RunnerSwitching switching = pickOne(
         random,
         RunnerSwitching.values,
@@ -110,7 +115,7 @@ void main() {
       ]);
       final Iterable<SelectOption<RunnerTarget>> options = RunnerMenu(
         dependencies: dependencies,
-        agent: agent,
+        subscription: subscription,
         switching: switching,
       ).listEntries(chosen).whereType<SelectOption<RunnerTarget>>();
 

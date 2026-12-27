@@ -2,14 +2,23 @@ import 'dart:ui';
 
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
+import 'package:agent_orchestration/theme/layout_density.dart';
 
 abstract final class CanvasMetrics {
   static const double nodeWidth = 320;
-  static const double nodeHeight = 96;
+  static const double nodeHeight = 100;
+  static const double nodeHeightDense = 94;
   static const double arrowGap = AppBorders.thin;
   static const double arrowLength = AppSpacing.space2;
   static const double endMarginHorizontal = AppSpacing.space2;
   static const double endMarginVertical = AppSpacing.space4;
+
+  static double nodeHeightFor(LayoutDensity layoutDensity) {
+    if (layoutDensity.isTouch) {
+      return nodeHeight;
+    }
+    return nodeHeightDense;
+  }
 }
 
 sealed class EdgeRoute {
@@ -37,21 +46,13 @@ final class LoopRoute extends EdgeRoute {
   final Rect labelArea;
 }
 
-Rect findNodeRect(CanvasPosition position) {
+Rect findNodeRect(CanvasPosition position, {required double nodeHeight}) {
   return Rect.fromLTWH(
     position.horizontal,
     position.vertical,
     CanvasMetrics.nodeWidth,
-    CanvasMetrics.nodeHeight,
+    nodeHeight,
   );
-}
-
-Offset findInputPort(CanvasPosition position) {
-  return findNodeRect(position).topCenter;
-}
-
-Offset findOutputPort(CanvasPosition position) {
-  return findNodeRect(position).bottomCenter;
 }
 
 Size measureCanvas(Rect diagramBounds) {
@@ -61,11 +62,14 @@ Size measureCanvas(Rect diagramBounds) {
   );
 }
 
-Rect findNodesBounds(List<CanvasPosition> positions) {
+Rect findNodesBounds(
+  List<CanvasPosition> positions, {
+  required double nodeHeight,
+}) {
   Rect? bounds;
 
   for (final CanvasPosition position in positions) {
-    final Rect node = findNodeRect(position);
+    final Rect node = findNodeRect(position, nodeHeight: nodeHeight);
     bounds = bounds == null ? node : bounds.expandToInclude(node);
   }
 
@@ -81,11 +85,4 @@ EdgeCurve connectPoints({required Offset start, required Offset end}) {
     controlEnd: Offset(end.dx, middle),
     end: end,
   );
-}
-
-EdgeCurve buildEdgeCurve({
-  required CanvasPosition from,
-  required CanvasPosition to,
-}) {
-  return connectPoints(start: findOutputPort(from), end: findInputPort(to));
 }

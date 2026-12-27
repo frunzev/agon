@@ -23,6 +23,7 @@ pub fn list_runner_agents(
             };
             runner_agents.push(RunnerAgent {
                 agent,
+                subscription: None,
                 place: *place,
                 state,
             });

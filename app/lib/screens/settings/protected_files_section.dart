@@ -6,7 +6,6 @@ import 'package:agent_orchestration/data/models/workspace.dart';
 import 'package:agent_orchestration/data/repository/workspace_repository.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/screens/settings/change_progress.dart';
-import 'package:agent_orchestration/theme/app_typography.dart';
 import 'package:agent_orchestration/theme/theme_context.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
 import 'package:agent_orchestration/widgets/app_icon_button.dart';
@@ -92,7 +91,7 @@ class _ProtectedFilesSectionState extends State<ProtectedFilesSection> {
           controller: _patternController,
           autocorrect: false,
           enableSuggestions: false,
-          style: context.textStyles.body.merge(AppTextStyles.monospace),
+          style: context.textStyles.body,
           onChanged: _clearProblem,
           onSubmitted: _progress.isChanging ? null : _submitTypedPattern,
           decoration: bareFieldDecoration.copyWith(

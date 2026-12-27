@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:agent_orchestration/icons/app_icon.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/widgets/headed_panel.dart';
 import 'package:flutter/widgets.dart';
@@ -8,7 +9,38 @@ import 'package:flutter_test/flutter_test.dart';
 import '../support/random_inputs.dart';
 import '../support/widget_harness.dart';
 
+const double _pointerIconExtent = 16;
+const double _touchIconExtent = 20;
+const double _widestPhone = 500;
+const double _narrowestDesktop = 1100;
+
 void main() {
+  testWidgets('test_headed_panel_property_its_icon_is_larger_for_fingers', (
+    WidgetTester tester,
+  ) async {
+    final Random random = seededRandom(1142042);
+    for (int i = 0; i < widgetPropertyIterations; i += 1) {
+      for (final (double least, double most, double extent)
+          in const <(double, double, double)>[
+            (narrowestWidth, _widestPhone, _touchIconExtent),
+            (_narrowestDesktop, widestWidth, _pointerIconExtent),
+          ]) {
+        await pumpScrollableAtWidth(
+          tester,
+          width: randomWidth(random, least: least, most: most),
+          child: HeadedPanel(
+            icon: pickOne(random, AppIconKind.values),
+            title: const Text('title'),
+            actions: const <Widget>[],
+            body: const SizedBox.shrink(),
+          ),
+        );
+
+        expect(tester.getSize(find.byType(AppIcon)), Size.square(extent));
+      }
+    }
+  });
+
   testWidgets('test_headed_panel_property_title_and_actions_top_the_body', (
     WidgetTester tester,
   ) async {

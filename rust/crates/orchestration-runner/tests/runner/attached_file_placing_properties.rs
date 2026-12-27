@@ -22,6 +22,34 @@ const PROMPT_NAME: &str = "fix-it";
 const FILE_NAME: &str = "notes.txt";
 const PERMISSION_TO_READ: &str = "you may read them";
 
+struct TaskNamingFile {
+    scenario: ClaudeScenario,
+    task_folder: PathBuf,
+    outside: PathBuf,
+}
+
+impl TaskNamingFile {
+    fn prepare(file_id: Uuid) -> Result<Self, TestCaseError> {
+        let title = format!("{PROMPT_NAME}\n{}", name_file(file_id));
+        let policy = ApprovalPolicy::AskBeforeRiskyActions;
+        let scenario = ClaudeScenario::in_project(&title, policy)
+            .map_err(to_case_error)?;
+        Ok(Self {
+            task_folder: scenario.task_folder().map_err(to_case_error)?,
+            outside: scenario.folders.temporary.path().join("outside"),
+            scenario,
+        })
+    }
+
+    fn run_and_read_prompt(
+        &self,
+        server: FakeServer,
+    ) -> Result<String, TestCaseError> {
+        self.scenario.run_on(server).map_err(to_case_error)?;
+        read_prompt(&self.scenario.folders, PROMPT_NAME).map_err(to_case_error)
+    }
+}
+
 fn name_file(file_id: Uuid) -> String {
     format!("- {FILE_NAME} (agon-file:{file_id})")
 }
@@ -114,24 +142,39 @@ proptest! {
         contents in vec(any::<u8>(), 0..200),
     ) {
         let file_id = Uuid::from_u128(file_number);
-        let title = format!("{PROMPT_NAME}\n{}", name_file(file_id));
-        let policy = ApprovalPolicy::AskBeforeRiskyActions;
-        let scenario = ClaudeScenario::in_project(&title, policy)
-            .map_err(to_case_error)?;
-        let task_folder = scenario.task_folder().map_err(to_case_error)?;
-        let outside = scenario.folders.temporary.path().join("outside");
-        fs::create_dir_all(&task_folder)?;
-        fs::create_dir_all(&outside)?;
-        symlink(&outside, task_folder.join(ATTACHED_FILES_FOLDER))?;
+        let task = TaskNamingFile::prepare(file_id)?;
+        fs::create_dir_all(&task.task_folder)?;
+        fs::create_dir_all(&task.outside)?;
+        let files_folder = task.task_folder.join(ATTACHED_FILES_FOLDER);
+        symlink(&task.outside, files_folder)?;
         let server = FakeServer::with_queue(Vec::new())
             .holding_file(AttachedFileId(file_id), &contents);
 
-        scenario.run_on(server).map_err(to_case_error)?;
+        let prompt = task.run_and_read_prompt(server)?;
 
-        let prompt = read_prompt(&scenario.folders, PROMPT_NAME)
-            .map_err(to_case_error)?;
-        let written = outside.join(file_id.to_string()).join(FILE_NAME);
+        let written = task.outside.join(file_id.to_string()).join(FILE_NAME);
         prop_assert!(prompt.contains("leads out of the task"), "{prompt}");
         prop_assert!(!written.exists());
+    }
+
+    #[test]
+    fn test_place_attached_files_property_a_late_link_is_never_followed(
+        file_number in any::<u128>(),
+        contents in vec(any::<u8>(), 0..200),
+        private_text in "[a-z]{1,20}",
+    ) {
+        let file_id = Uuid::from_u128(file_number);
+        let task = TaskNamingFile::prepare(file_id)?;
+        let files_folder = task.task_folder.join(ATTACHED_FILES_FOLDER);
+        let place = files_folder.join(file_id.to_string()).join(FILE_NAME);
+        fs::write(&task.outside, &private_text)?;
+        let server = FakeServer::with_queue(Vec::new())
+            .holding_file(AttachedFileId(file_id), &contents)
+            .planting_link_while_read(&place, &task.outside);
+
+        let prompt = task.run_and_read_prompt(server)?;
+
+        prop_assert_eq!(fs::read_to_string(&task.outside)?, private_text);
+        prop_assert!(prompt.contains("not available: "), "{prompt}");
     }
 }

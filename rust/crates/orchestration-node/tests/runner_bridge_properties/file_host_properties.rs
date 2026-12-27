@@ -31,7 +31,7 @@ proptest! {
         };
 
         let answer =
-            ask_raw(host, host.client_secret, request).map_err(fail)?;
+            ask_raw(host, request).map_err(fail)?;
 
         let reason = refusal_reason(answer)?;
         prop_assert!(reason.contains(OUTSIDE_PROJECT), "{}", reason);
@@ -47,7 +47,7 @@ proptest! {
         };
 
         let answer =
-            ask_raw(host, host.client_secret, request).map_err(fail)?;
+            ask_raw(host, request).map_err(fail)?;
 
         let RunnerMessage::Answered {
             answer: FileAnswer::Branches { branches },

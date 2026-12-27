@@ -17,7 +17,10 @@ class ListPanel extends StatelessWidget {
         side: BorderSide(color: context.colors.line),
       ),
       clipBehavior: Clip.antiAlias,
-      child: child,
+      child: Padding(
+        padding: const EdgeInsets.all(AppBorders.thin),
+        child: child,
+      ),
     );
   }
 }

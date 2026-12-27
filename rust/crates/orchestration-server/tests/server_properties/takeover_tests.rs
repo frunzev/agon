@@ -88,8 +88,12 @@ fn test_step_down_property_the_old_active_refuses_writes_and_catches_up() {
         .step_down()
         .expect("the old active steps down");
     let refused = block_on(fixture.active.get(owner, "/projects"));
-    let caught_up =
-        block_on(copy_between(&fixture.backup, &fixture.active, owner));
+    let caught_up = block_on(copy_between(
+        &fixture.backup,
+        &fixture.active,
+        owner,
+        &fixture.trust,
+    ));
 
     assert_eq!(refused.status, StatusCode::MISDIRECTED_REQUEST);
     assert_eq!(caught_up, Ok(()));
@@ -116,10 +120,11 @@ fn test_install_replica_property_refuses_an_older_term() {
         0,
     ));
 
-    let older = fixture
-        .backup
-        .server
-        .install_replica(&older_bytes, &fixture.active.server.device_id());
+    let older = fixture.backup.server.install_replica(
+        &older_bytes,
+        &fixture.active.server.device_id(),
+        &fixture.trust,
+    );
 
     assert!(matches!(older, Err(ServerError::Conflict(_))), "{older:?}");
 }

@@ -14,6 +14,7 @@ use crate::support::build_box::{
 use crate::support::node_process::{
     EnvironmentVariable, NodeProcess, ProcessSetup,
 };
+use crate::support::own_runners::list_own_runners;
 use crate::support::test_device::describe;
 use crate::support::test_server::TestServer;
 use crate::support::waiting::wait_for;
@@ -194,10 +195,7 @@ impl EngineDesk {
     }
 
     pub fn list_checked_offers(&self) -> Result<Value, String> {
-        let runners = self.runner.run(&json!({
-            "command": "list_runners",
-            "workspace_id": "00000000-0000-0000-0000-000000000000",
-        }))?;
+        let runners = list_own_runners(|command| self.runner.run(command))?;
         Ok(runners["this_device_offers"].clone())
     }
 }

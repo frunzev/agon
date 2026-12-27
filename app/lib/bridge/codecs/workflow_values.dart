@@ -1,4 +1,5 @@
 import 'package:agent_orchestration/bridge/codecs/agent_choice_values.dart';
+import 'package:agent_orchestration/bridge/codecs/agent_subscription_values.dart';
 import 'package:agent_orchestration/bridge/codecs/device_values.dart';
 import 'package:agent_orchestration/bridge/codecs/identifier_codecs.dart';
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
@@ -82,6 +83,7 @@ WorkflowAgent decodeWorkflowAgent(Object? json) {
       ApprovalPolicy.decode,
     ),
     position: readField(fields, 'position', decodeCanvasPosition),
+    subscriptionNumber: readSubscriptionNumber(fields),
     model: readAgentModel(fields),
     effort: readAgentEffort(fields),
     limits:
@@ -103,6 +105,7 @@ JsonObject encodeWorkflowAgent(WorkflowAgent agent) {
     'approval_policy': agent.approvalPolicy?.wireName,
     'position': encodeCanvasPosition(agent.position),
     'limits': encodeStepLimits(agent.limits),
+    ...writeSubscriptionNumber(agent.subscriptionNumber),
     ...writeModelAndEffort(agent.model, agent.effort),
   };
 }

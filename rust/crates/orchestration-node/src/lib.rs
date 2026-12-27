@@ -4,16 +4,22 @@ pub mod agent_login;
 #[cfg(feature = "app-server")]
 mod app_server_hosting;
 mod approver_pairings;
-pub mod code_rendezvous;
+#[cfg(feature = "app-server")]
+pub mod attached_file_copying;
 pub mod command_reply;
 pub mod commands;
 pub mod content_sealing;
 pub mod device_files;
 mod device_roles;
+pub mod device_trust;
+pub mod direct_answers;
 mod file_removal;
 mod file_replacement;
 pub mod hosting_problem;
 pub mod identity_store;
+mod link_logging;
+pub mod link_network;
+pub mod link_point;
 pub mod live_link_messages;
 mod local_network;
 mod machine_identity;
@@ -37,6 +43,7 @@ pub mod server_group_check;
 pub mod server_order;
 pub mod terminals;
 pub mod views;
+mod visitor_key;
 
 #[cfg(feature = "app-server")]
 pub use app_server_hosting::describe_failure;

@@ -3,7 +3,7 @@ use std::path::Path;
 use tempfile::TempDir;
 
 use super::node_process::NodeProcess;
-use super::test_device::{RELAY_DISABLED, TestDevice, describe};
+use super::test_device::{TestDevice, describe};
 use super::test_server::TestServer;
 use super::two_nodes::{
     AccountWithOrigin, RunnerFolders, RunnerJoin, pair_runner,
@@ -49,11 +49,11 @@ fn start_paired_runner(
         origin_root: setting.origin_root,
         records: setting.records,
     };
-    let process = start_runner_process(folders, RELAY_DISABLED)?;
+    let process = start_runner_process(folders)?;
     let device_id = pair_runner(RunnerJoin {
         server_address: &setting.server.address,
         client: setting.client,
-        runner: &process,
+        run_on_runner: &|command| process.run(command),
         workspace_id: setting.workspace_id,
         device_name,
     })?;

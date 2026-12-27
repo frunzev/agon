@@ -30,6 +30,7 @@ fn join_request_for(code: String, name: String) -> JoinRequest {
             signing_public_key: vec![1, 2, 3],
             sealing_public_key: vec![4, 5, 6],
             machine_fingerprint: None,
+            peer_address: None,
         },
     }
 }
@@ -52,7 +53,7 @@ proptest! {
 
     #[test]
     fn test_join_request_property_survives_json_round_trip(
-        code in "[A-Z0-9]{6}",
+        code in "[A-Z0-9]{10}",
         name in "\\PC{0,40}",
     ) {
         let join_request = join_request_for(code, name);
@@ -98,16 +99,16 @@ proptest! {
     #[test]
     fn test_publish_peer_address_request_property_survives_json(
         key in any::<[u8; 32]>(),
+        door_key in any::<[u8; 32]>(),
         port in any::<u16>(),
-        relay_url in proptest::option::of("https://[a-z]{1,8}\\.example/"),
         signature in proptest::collection::vec(any::<u8>(), 0..64),
     ) {
         let address = PeerAddress {
             endpoint_public_key: key,
+            door_public_key: door_key,
             direct_addresses: vec![std::net::SocketAddr::from(
                 ([127, 0, 0, 1], port),
             )],
-            relay_url,
         };
         let request = PublishPeerAddressRequest {
             address: SignedPeerAddress {

@@ -96,9 +96,17 @@ pub fn claim_started_task(
     prepared: PreparedWorkspace,
     task_command: &Value,
 ) -> Result<ClaimedRun, String> {
+    let runner = open_runner(&prepared)?;
+    claim_task_with(runner, prepared, task_command)
+}
+
+pub fn claim_task_with(
+    runner: Arc<NodeRunnerServer>,
+    prepared: PreparedWorkspace,
+    task_command: &Value,
+) -> Result<ClaimedRun, String> {
     prepared.device.run(task_command)?;
     let runtime = test_runtime()?;
-    let runner = open_runner(&prepared)?;
     let assignment = claim_next_assignment(&runner, &runtime)?;
     Ok(ClaimedRun {
         prepared,

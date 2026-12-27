@@ -16,6 +16,7 @@ List<EdgeRoute> _randomRoutes(Random random) {
   final List<DiagramEdge> edges = describeDiagramEdges(
     agents: workflow.agents,
     connections: workflow.connections,
+    nodeHeight: CanvasMetrics.nodeHeight,
   );
 
   return <EdgeRoute>[for (final DiagramEdge edge in edges) edge.route];

@@ -10,6 +10,8 @@ import 'command_member_row.dart';
 import 'modelled_command_properties.dart';
 import 'single_field_commands.dart';
 
+const int _mostWords = 6;
+
 const List<CommandMemberRow> pairingFieldlessCommandRows = <CommandMemberRow>[
   CommandMemberRow(
     typeName: 'start_pairing_command',
@@ -20,6 +22,11 @@ const List<CommandMemberRow> pairingFieldlessCommandRows = <CommandMemberRow>[
     typeName: 'join_status_command',
     commandName: 'join_status',
     construct: _constructJoinStatus,
+  ),
+  CommandMemberRow(
+    typeName: 'refuse_join_words_command',
+    commandName: 'refuse_join_words',
+    construct: _constructRefuseJoinWords,
   ),
 ];
 
@@ -51,6 +58,11 @@ const List<ModelledCommandRow> pairingFieldCommandRows = <ModelledCommandRow>[
     build: _buildCancelPairing,
   ),
   joinWithCodeCommandRow,
+  ModelledCommandRow(
+    typeName: 'confirm_join_words_command',
+    commandName: 'confirm_join_words',
+    build: _buildConfirmJoinWords,
+  ),
 ];
 
 CommandConstruction _constructStartPairing(Random random) {
@@ -59,6 +71,30 @@ CommandConstruction _constructStartPairing(Random random) {
 
 CommandConstruction _constructJoinStatus(Random random) {
   return constructWithoutFields(const JoinStatusCommand());
+}
+
+CommandConstruction _constructRefuseJoinWords(Random random) {
+  return constructWithoutFields(const RefuseJoinWordsCommand());
+}
+
+List<String> _randomHostileWords(Random random) {
+  return <String>[
+    for (int i = 0; i < random.nextInt(_mostWords); i += 1)
+      randomArgumentText(random),
+  ];
+}
+
+ModelledCommand _buildConfirmJoinWords(Random random) {
+  final List<String> words = _randomHostileWords(random);
+  final ConfirmJoinWordsCommand command = ConfirmJoinWordsCommand(
+    fingerprintWords: words,
+  );
+  return (
+    command: command,
+    givenFields: <Object?>[words],
+    keptFields: <Object?>[command.fingerprintWords],
+    expectedArguments: <String, Object?>{'fingerprint_words': words},
+  );
 }
 
 List<WorkspaceId> randomHostileWorkspaceIds(Random random) {

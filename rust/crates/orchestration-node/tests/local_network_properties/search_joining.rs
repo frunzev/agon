@@ -1,21 +1,19 @@
 use std::net::{Ipv4Addr, SocketAddr};
+use std::time::{Duration, Instant};
 
 use orchestration_core::peer_address::PeerAddress;
 use orchestration_node::server_address::ServerAddress;
+use orchestration_security::pairing::PairingCode;
 use proptest::prelude::*;
 use proptest::test_runner::Config;
-use uuid::Uuid;
 
 use crate::local_network_properties::counting_peer_server::CountingPeerServer;
 use crate::support::hosting_steps::NO_SERVER_ACCEPTED_CODE;
 use crate::support::pairing_steps::join_on_local_network;
-use crate::support::test_device::TestDevice;
+use crate::support::test_device::{TestDevice, describe};
 
 const SEARCH_CASES: u32 = 1;
-const MOST_SEARCHES: usize = 3;
-const CODE_SYMBOLS: &[u8; 32] = b"0123456789ABCDEFGHJKMNPQRSTVWXYZ";
-const CODE_GROUP_LENGTH: usize = 3;
-const CODE_GROUP_SEPARATOR: char = '-';
+const ASKING_LIMIT: Duration = Duration::from_secs(240);
 const LOOPBACK_ADDRESSES: [Ipv4Addr; 3] = [
     Ipv4Addr::LOCALHOST,
     Ipv4Addr::new(127, 0, 0, 2),
@@ -31,20 +29,9 @@ pub fn search_cases() -> Config {
     }
 }
 
-pub fn create_fresh_code() -> String {
-    let random_bytes = Uuid::new_v4().into_bytes();
-    let mut code = String::new();
-    for (position, random_byte) in random_bytes.iter().enumerate() {
-        if position == CODE_GROUP_LENGTH * 2 {
-            break;
-        }
-        if position == CODE_GROUP_LENGTH {
-            code.push(CODE_GROUP_SEPARATOR);
-        }
-        let symbol_index = usize::from(*random_byte) % CODE_SYMBOLS.len();
-        code.push(char::from(CODE_SYMBOLS[symbol_index]));
-    }
-    code
+pub fn create_fresh_code() -> Result<String, String> {
+    let code = PairingCode::generate().map_err(describe)?;
+    Ok(code.display())
 }
 
 pub fn loopback_direct_addresses(port: u16) -> Vec<SocketAddr> {
@@ -77,11 +64,16 @@ pub fn join_once(joining: &TestDevice, code: &str) -> Result<(), String> {
 pub fn count_asks_until_asked(
     joining: &TestDevice,
     servers: &[&CountingPeerServer],
+    skipped: &[&CountingPeerServer],
 ) -> Result<Vec<Vec<usize>>, String> {
     let mut counts_per_search = Vec::new();
     let mut is_asked = vec![false; servers.len()];
-    for _ in 0..MOST_SEARCHES {
-        let code = create_fresh_code();
+    let started = Instant::now();
+    while started.elapsed() < ASKING_LIMIT {
+        let code = create_fresh_code()?;
+        for server in servers.iter().chain(skipped) {
+            server.expect_visitor(&code)?;
+        }
         join_once(joining, &code)?;
         let mut counts = Vec::new();
         for (position, server) in servers.iter().enumerate() {

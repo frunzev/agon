@@ -28,6 +28,10 @@
 	<string>MainMenu</string>
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Hears what you say to Agon while its microphone is on.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Turns your voice into text on this Mac.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Finds your app server on the local network.</string>
 	<key>NSBonjourServices</key>

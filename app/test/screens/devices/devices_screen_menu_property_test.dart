@@ -18,6 +18,7 @@ import '../../support/item_menus.dart';
 import '../../support/random_inputs.dart';
 import '../shared/support/deletion_review_harness.dart';
 import '../support/row_menu_checks.dart';
+import 'support/other_live_devices.dart';
 import 'support/random_devices_page.dart';
 
 const String _openLabel = 'Open';
@@ -53,12 +54,10 @@ bool _hasTerminal(AppDependencies dependencies, DeviceId deviceId) {
   return dependencies.runnerRepository.listRunners().any(
     (Runner runner) =>
         runner.deviceId == deviceId &&
-        offersTerminal(
+        offersNewTerminal(
           runner: runner,
+          server: dependencies.workspaceRepository.findAppServerStatus(),
           thisDevice: dependencies.deviceRepository.currentDevice(),
-          serverState: dependencies.workspaceRepository
-              .findAppServerStatus()
-              .state,
         ),
   );
 }
@@ -85,13 +84,6 @@ List<String> _expectedAllDevicesLabels(
   return <String>[
     if (device.kind == DeviceKind.computer) changeDeviceRoleLabel,
     if (!_isThisDevice(dependencies, device.id)) _revokeLabel,
-  ];
-}
-
-List<Device> _listLiveDevices(AppDependencies dependencies) {
-  return <Device>[
-    for (final Device device in dependencies.deviceRepository.listDevices())
-      if (!device.revoked) device,
   ];
 }
 
@@ -206,7 +198,7 @@ void main() {
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final _DevicesPage page = await _openDevices(tester, random);
 
-      for (final Device device in _listLiveDevices(page.dependencies)) {
+      for (final Device device in listLiveDevices(page.dependencies)) {
         final ListRowData row = _findSectionRowData(
           tester,
           allDevicesSectionTitle,
@@ -228,7 +220,7 @@ void main() {
       final _DevicesPage page = await _openDevices(tester, random);
       final List<Device> others = <Device>[
         for (final Device device in listUniquelyTitled(
-          _listLiveDevices(page.dependencies),
+          listLiveDevices(page.dependencies),
           titleOf: _nameOf,
         ))
           if (!_isThisDevice(page.dependencies, device.id)) device,
@@ -237,7 +229,7 @@ void main() {
         continue;
       }
       final Device device = pickOne(random, others);
-      final List<Device> liveBefore = _listLiveDevices(page.dependencies);
+      final List<Device> liveBefore = listLiveDevices(page.dependencies);
 
       await chooseOnRow(
         tester,
@@ -246,7 +238,7 @@ void main() {
       );
       expect(find.byType(RevokeDeviceDialog), findsOneWidget);
       expect(find.text('Revoke ${device.name}?'), findsOneWidget);
-      expect(_listLiveDevices(page.dependencies), liveBefore);
+      expect(listLiveDevices(page.dependencies), liveBefore);
 
       await tapAppButton(tester, _confirmRevokeLabel);
 

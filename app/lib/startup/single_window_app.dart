@@ -23,5 +23,6 @@ Widget _buildSingleWindowApp(StartedApp started, MessengerKey messengerKey) {
     navigation: started.navigation,
     messengerKey: messengerKey,
     runWindowOpener: null,
+    agonSession: started.agonSession,
   );
 }

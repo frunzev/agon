@@ -25,13 +25,11 @@ final class AgonSessionRig {
     dependencies = agon.joinTo(
       replaceRepositories(base, taskRepository: tasks),
     );
-    session = AgonSession(
-      dependencies: dependencies,
-      navigation: AppNavigation(initialRoute: agonRigStart),
-    );
+    session = AgonSession(dependencies: dependencies);
   }
 
   final ScriptedAgon agon = ScriptedAgon();
+  final AppNavigation navigation = AppNavigation(initialRoute: agonRigStart);
   late final AnsweringTaskRepository tasks;
   late final AppDependencies dependencies;
   late final AgonSession session;
@@ -52,7 +50,7 @@ final class AgonSessionRig {
         },
       ]),
     );
-    await session.sendUserMessage('ask what is left');
+    await session.sendUserMessage('ask what is left', navigation: navigation);
     await tester.pump();
     await tester.pump(_typingTime);
     await tester.pump(_typingTime);

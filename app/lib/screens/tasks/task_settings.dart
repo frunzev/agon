@@ -16,14 +16,15 @@ import 'package:agent_orchestration/screens/chat/message_box_selects.dart';
 import 'package:agent_orchestration/screens/chat/runner_select.dart';
 import 'package:agent_orchestration/screens/shared/action_refusal.dart';
 import 'package:agent_orchestration/screens/shared/approval_policy_field.dart';
+import 'package:agent_orchestration/screens/shared/setting_saves.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/widgets/forms/form_field_block.dart';
 import 'package:agent_orchestration/widgets/forms/select_entry.dart';
 import 'package:agent_orchestration/widgets/forms/select_field.dart';
 
-const double _pairedFieldsMinimumWidth = 400;
+const double _pairedFieldsMinimumWidth = 360;
 
-class TaskSettings extends StatelessWidget {
+class TaskSettings extends StatefulWidget {
   const TaskSettings({
     required this.task,
     required this.dependencies,
@@ -34,12 +35,25 @@ class TaskSettings extends StatelessWidget {
   final AppDependencies dependencies;
 
   @override
+  State<TaskSettings> createState() => _TaskSettingsState();
+}
+
+class _TaskSettingsState extends State<TaskSettings> {
+  late final SettingSaves<TaskDraft> _saves = SettingSaves<TaskDraft>(
+    onChanged: _showLatest,
+  );
+
+  AppDependencies get _dependencies => widget.dependencies;
+
+  TaskDraft get _settings => _saves.findLatest(widget.task.toDraft());
+
+  @override
   Widget build(BuildContext context) {
     return LayoutBuilder(builder: _buildFields);
   }
 
   Widget _buildFields(BuildContext context, BoxConstraints constraints) {
-    final TaskDoer doer = task.doer;
+    final TaskDoer doer = _settings.doer;
     final List<Widget> fields = <Widget>[
       if (doer is OneAgentDoer) ..._buildAgentFields(context, doer),
       if (doer is WorkflowDoer) _buildWorkflowField(),
@@ -81,8 +95,8 @@ class TaskSettings extends StatelessWidget {
 
   Widget _buildWorkflowField() {
     final String doerText = describeDoer(
-      task.doer,
-      dependencies.workflowRepository.listWorkflows(),
+      _settings.doer,
+      _dependencies.workflowRepository.listWorkflows(),
     );
     return FormFieldBlock(
       label: 'Done by',
@@ -94,8 +108,8 @@ class TaskSettings extends StatelessWidget {
     return <Widget>[
       ...buildAgentFields(
         choice: doer.choice,
-        catalog: dependencies.agentCatalogRepository.catalog,
-        runners: dependencies.runnerRepository.listRunners(),
+        catalog: _dependencies.agentCatalogRepository.catalog,
+        runners: _dependencies.runnerRepository.listRunners(),
         onChosen: (AgentChoice choice) => _changeAgent(context, choice),
       ),
       FormFieldBlock(
@@ -107,19 +121,19 @@ class TaskSettings extends StatelessWidget {
 
   Widget _buildRunnerSelect(BuildContext context, OneAgentDoer doer) {
     return RunnerMenu(
-      dependencies: dependencies,
-      agent: doer.agent,
+      dependencies: _dependencies,
+      subscription: doer.choice.subscription,
       switching: RunnerSwitching.possible,
     ).buildField(
-      chosen: task.runsOn,
+      chosen: _settings.runsOn,
       onChosen: (RunnerTarget runsOn) =>
-          _change(context, task.toDraft().withRunner(runsOn)),
+          _change(context, _settings.withRunner(runsOn)),
     );
   }
 
   Widget _buildPlaceSelect(BuildContext context) {
     return SelectField<AgentPlace>(
-      value: task.agentPlace,
+      value: _settings.agentPlace,
       entries: <SelectEntry<AgentPlace>>[
         for (final AgentPlace place in AgentPlace.values)
           SelectOption<AgentPlace>(
@@ -129,47 +143,58 @@ class TaskSettings extends StatelessWidget {
           ),
       ],
       onChanged: (AgentPlace place) =>
-          _change(context, task.toDraft().withPlace(place)),
+          _change(context, _settings.withPlace(place)),
     );
   }
 
   Widget _buildApprovalSelect(BuildContext context) {
     return ApprovalPolicySelect(
-      chosen: task.approvalPolicy,
+      chosen: _settings.approvalPolicy,
       inheritedLabel: 'Same as project',
       inheritedDetail: _describeProjectPolicy(),
       onChanged: (ApprovalPolicy? policy) =>
-          _change(context, task.toDraft().withApprovalPolicy(policy)),
+          _change(context, _settings.withApprovalPolicy(policy)),
     );
   }
 
   String _describeProjectPolicy() {
-    final Project project = dependencies.projectRepository.findProject(
-      task.projectId,
+    final Project project = _dependencies.projectRepository.findProject(
+      _settings.projectId,
     );
     final ApprovalPolicy policy =
         project.approvalPolicy ??
-        dependencies.workspaceRepository.currentWorkspace().approvalPolicy;
+        _dependencies.workspaceRepository.currentWorkspace().approvalPolicy;
     return 'Now: ${describeApprovalPolicyTitle(policy)}';
   }
 
   void _changeAgent(BuildContext context, AgentChoice choice) {
     final OneAgentDoer doer = OneAgentDoer(
       choice.agent,
+      subscriptionNumber: choice.subscriptionNumber,
       model: choice.model,
       effort: choice.effort,
     );
-    _change(context, task.toDraft().withDoer(doer));
+    _change(context, _settings.withDoer(doer));
   }
 
-  void _change(BuildContext context, TaskDraft draft) {
+  void _change(BuildContext context, TaskDraft settings) {
     unawaited(
       runShowingRefusal(
         context: context,
-        title: task.title,
+        title: settings.title,
         actionLabel: changeSettingLabel,
-        action: () => dependencies.taskRepository.updateTask(task.id, draft),
+        action: () => _saves.save(settings, _updateTask),
       ),
     );
+  }
+
+  Future<void> _updateTask(TaskDraft settings) {
+    return _dependencies.taskRepository.updateTask(widget.task.id, settings);
+  }
+
+  void _showLatest() {
+    if (mounted) {
+      setState(() {});
+    }
   }
 }

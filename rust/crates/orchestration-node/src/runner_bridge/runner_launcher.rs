@@ -1,4 +1,3 @@
-use std::path::Path;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
@@ -15,6 +14,7 @@ use super::runner_handle::RunnerHandle;
 use crate::agent_credentials::AgentCredential;
 use crate::device_roles::can_run_tasks;
 use crate::node::Node;
+use crate::node_configuration::NodeConfiguration;
 use crate::node_error::NodeError;
 use crate::place_offers::PlaceOffer;
 use crate::runner_settings::{RunnerChoice, SandboxSettings};
@@ -40,18 +40,21 @@ pub(crate) struct RunnerLauncher {
 
 impl RunnerLauncher {
     pub(crate) fn prepare(
-        choice: Option<&RunnerChoice>,
-        data_directory: &Path,
+        configuration: &NodeConfiguration,
     ) -> Result<Self, NodeError> {
-        let starting_settings = match choice {
+        let starting_settings = match &configuration.runner {
             Some(RunnerChoice::Off(_)) => None,
             Some(RunnerChoice::Given(settings)) => Some(settings.clone()),
             None => Some(detect_runner_settings(&read_host_facts())),
         };
+        let claim_interval =
+            Duration::from_secs(configuration.runner_claim_seconds);
         let prepared = match starting_settings {
-            Some(settings) => {
-                Some(PreparedRunner::prepare(settings, data_directory)?)
-            }
+            Some(settings) => Some(PreparedRunner::prepare(
+                settings,
+                &configuration.data_directory,
+                claim_interval,
+            )?),
             None => None,
         };
         Ok(Self {
@@ -121,7 +124,7 @@ impl RunnerLauncher {
             credential.as_ref(),
             account.device.id,
         );
-        let endpoint = Arc::clone(&node.peer_side()?.endpoint);
+        let endpoint = node.peer_side()?.link_point().endpoint();
         let server = NodeRunnerServer::new(Arc::clone(node));
         let handle =
             RunnerHandle::start(runtime, endpoint, server, configuration);

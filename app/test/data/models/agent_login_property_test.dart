@@ -1,11 +1,7 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/bridge/codecs/agent_login_values.dart'
-    as node;
-import 'package:agent_orchestration/bridge/node/runner_settings.dart' as node;
 import 'package:agent_orchestration/data/models/agent_login.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
-import 'package:agent_orchestration/data/node_backed/mapping.dart';
 
 import '../../bridge/support/hostile_texts.dart';
 import '../../bridge/support/list_copy_properties.dart';
@@ -46,40 +42,6 @@ ModelFieldValues _readLoginTerminalFields(LoginTerminal terminal) {
     terminal.state,
     terminal.problem,
   ];
-}
-
-AgentLoginState _mapClaudeLoginThroughStatus(node.AgentLoginState login) {
-  final node.AgentLoginStatusView view = node.AgentLoginStatusView(
-    codexLogin: AgentLoginState.unknown,
-    geminiLogin: AgentLoginState.unknown,
-    claudeLogin: login,
-    containerCredential: null,
-  );
-  return mapAgentLoginStatusFromNode(view).claudeLogin;
-}
-
-AgentCredentialKind _mapCredentialThroughStatus(
-  node.AgentCredentialKind credential,
-) {
-  final node.AgentLoginStatusView view = node.AgentLoginStatusView(
-    codexLogin: AgentLoginState.unknown,
-    geminiLogin: AgentLoginState.unknown,
-    claudeLogin: node.AgentLoginState.loggedIn,
-    containerCredential: credential,
-  );
-  return mapAgentLoginStatusFromNode(view).containerCredential!;
-}
-
-LoginTerminalState _mapStateThroughTerminal(node.LoginTerminalState state) {
-  final node.AgentLoginView view = node.AgentLoginView(
-    agent: AgentKind.claudeCode,
-    place: node.AgentPlace.container,
-    command: '',
-    lines: const <String>[],
-    state: state,
-    problem: null,
-  );
-  return mapLoginTerminalFromNode(view).state;
 }
 
 void main() {
@@ -126,33 +88,6 @@ void main() {
         problem: null,
       ),
       readList: (LoginTerminal terminal) => terminal.lines,
-    ),
-  );
-
-  testNodeEnumMappingProperties(
-    const NodeEnumMapping<AgentLoginState, node.AgentLoginState>(
-      testNamePrefix: 'test_claude_login_values_property',
-      choices: AgentLoginState.values,
-      nodeChoices: node.AgentLoginState.values,
-      mapFromNode: _mapClaudeLoginThroughStatus,
-    ),
-  );
-
-  testNodeEnumMappingProperties(
-    const NodeEnumMapping<AgentCredentialKind, node.AgentCredentialKind>(
-      testNamePrefix: 'test_agent_credential_kind_values_property',
-      choices: AgentCredentialKind.values,
-      nodeChoices: node.AgentCredentialKind.values,
-      mapFromNode: _mapCredentialThroughStatus,
-    ),
-  );
-
-  testNodeEnumMappingProperties(
-    const NodeEnumMapping<LoginTerminalState, node.LoginTerminalState>(
-      testNamePrefix: 'test_login_terminal_state_values_property',
-      choices: LoginTerminalState.values,
-      nodeChoices: node.LoginTerminalState.values,
-      mapFromNode: _mapStateThroughTerminal,
     ),
   );
 }

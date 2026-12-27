@@ -24,6 +24,8 @@ final class MessageFiles extends ChangeNotifier {
 
   bool get isAdding => _isAdding;
 
+  bool get hasNothingToShow => _files.isEmpty && _problem == null;
+
   Future<void> chooseFiles() async {
     final List<XFile> chosen = await openFiles();
     if (chosen.isEmpty || _isDisposed) {

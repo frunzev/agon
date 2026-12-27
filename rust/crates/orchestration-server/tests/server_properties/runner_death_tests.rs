@@ -1,4 +1,4 @@
-use chrono::TimeDelta;
+use chrono::{DateTime, TimeDelta};
 use orchestration_api::work::{RepositoryPatch, RunAssignment, RunEvent};
 use orchestration_core::run::StepStatus;
 use orchestration_server::{ABANDONED_STEP_TIMEOUT, requeue_abandoned_steps};
@@ -49,7 +49,8 @@ async fn claim_after_silence(
     let heartbeat = heartbeat_with(&[], 2, 0);
     test.post(&claimed.other, "/runners/heartbeat", &heartbeat)
         .await;
-    requeue_abandoned_steps(&test.server).expect("the requeue pass works");
+    requeue_abandoned_steps(&test.server, DateTime::UNIX_EPOCH)
+        .expect("the requeue pass works");
     claim_assignment(test, &claimed.other).await
 }
 

@@ -131,6 +131,7 @@ void main() {
       final List<DiagramEdge> edges = describeDiagramEdges(
         agents: workflow.agents,
         connections: workflow.connections,
+        nodeHeight: CanvasMetrics.nodeHeight,
       );
 
       for (final DiagramEdge edge in edges) {

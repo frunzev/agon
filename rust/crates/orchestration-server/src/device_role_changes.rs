@@ -3,14 +3,17 @@ use axum::extract::State;
 use orchestration_api::accounts::ChangeDeviceRoleRequest;
 use orchestration_api::updates::ChangeTopic;
 use orchestration_core::device::{Device, DeviceKind, DeviceRole};
+use orchestration_core::device_grant::DeviceGrant;
 use orchestration_core::identifiers::DeviceId;
 
 use crate::authentication::SignedRequest;
 use crate::change::Change;
-use crate::device_registration::describe_role;
+use crate::device_approvals::let_in_by;
+use crate::device_registration::{describe_role, signing_key_of};
 use crate::error::ServerError;
 use crate::extractors::{PathValue, parse_json_body};
 use crate::lost_steps::find_steps_held_by;
+use crate::memberships::require_device_access;
 use crate::server::SharedServer;
 use crate::stored_state::StoredState;
 
@@ -25,35 +28,37 @@ pub async fn change_device_role(
     let device_id = DeviceId(device_text);
     let caller_id = &request.caller.device_id;
     let changed = server.apply(caller_id, |state, _now| {
-        change_role(state, &device_id, role_request.role)
+        change_role(state, caller_id, &device_id, &role_request)
     })?;
     Ok(Json(changed))
 }
 
 fn change_role(
     state: &mut StoredState,
+    changer_id: &DeviceId,
     device_id: &DeviceId,
-    role: DeviceRole,
+    role_request: &ChangeDeviceRoleRequest,
 ) -> Result<Change<Device>, ServerError> {
+    let role = role_request.role;
+    let changer_key = signing_key_of(state, changer_id)
+        .ok_or(ServerError::Forbidden("the changing device is not trusted"))?;
     let device = state
         .devices
         .get(device_id)
         .filter(|device| !device.revoked)
         .ok_or(ServerError::NotFound("the device"))?
         .clone();
-    if device.role == role {
-        return Ok(Change::unchanged(device));
-    }
-    match role {
-        DeviceRole::Client => refuse_busy_runner(state, &device)?,
-        DeviceRole::Runner => {
-            require_computer(&device)?;
-            refuse_needed_client(state, &device)?;
-        }
-        DeviceRole::ClientAndRunner => require_computer(&device)?,
+    require_device_access(state, changer_id, &device)?;
+    require_newer_grant(&device, &role_request.grant)?;
+    if role != device.role {
+        refuse_impossible_role(state, &device, role)?;
     }
 
-    let changed = Device { role, ..device };
+    let changed = let_in_by(
+        &changer_key,
+        Device { role, ..device },
+        &role_request.grant,
+    )?;
     state.devices.insert(device_id.clone(), changed.clone());
     if role == DeviceRole::Client {
         state.runners.remove(device_id);
@@ -61,6 +66,37 @@ fn change_role(
     }
     let event_text = format!("Made {} {}", changed.name, describe_role(role));
     Ok(Change::recorded(changed, ChangeTopic::Devices, event_text))
+}
+
+fn refuse_impossible_role(
+    state: &StoredState,
+    device: &Device,
+    role: DeviceRole,
+) -> Result<(), ServerError> {
+    match role {
+        DeviceRole::Client => refuse_busy_runner(state, device),
+        DeviceRole::Runner => {
+            require_computer(device)?;
+            refuse_needed_client(state, device)
+        }
+        DeviceRole::ClientAndRunner => require_computer(device),
+    }
+}
+
+fn require_newer_grant(
+    device: &Device,
+    grant: &DeviceGrant,
+) -> Result<(), ServerError> {
+    let is_newer = device
+        .grant
+        .as_ref()
+        .is_none_or(|known| grant.granted_at > known.granted_at);
+    if is_newer {
+        return Ok(());
+    }
+    Err(ServerError::Conflict(
+        "the device has a newer approval".to_owned(),
+    ))
 }
 
 fn require_computer(device: &Device) -> Result<(), ServerError> {

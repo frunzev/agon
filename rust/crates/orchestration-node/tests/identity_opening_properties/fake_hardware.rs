@@ -4,7 +4,7 @@ use orchestration_core::device::HardwareKeyKind;
 use orchestration_node::identity_store::{IdentityStoreError, SecureHardware};
 use orchestration_node::node::Node;
 use orchestration_node::node_configuration::{
-    IdentityStoreChoice, NodeConfiguration, PeerRelayChoice,
+    IdentityStoreChoice, NodeConfiguration,
 };
 use proptest::prelude::*;
 use proptest::test_runner::TestCaseError;
@@ -79,7 +79,7 @@ pub fn open_preferring_hardware(
 ) -> Result<Node, TestCaseError> {
     let configuration = NodeConfiguration {
         identity_store: IdentityStoreChoice::HardwareOrFile,
-        ..configure_bare_node(directory.path(), PeerRelayChoice::Disabled)
+        ..configure_bare_node(directory.path())
     };
     Node::open_on_hardware(&configuration, hardware).map_err(fail)
 }

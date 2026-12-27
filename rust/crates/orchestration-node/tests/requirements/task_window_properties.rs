@@ -60,6 +60,18 @@ proptest! {
     }
 
     #[test]
+    fn test_check_chat_holds_screenshot_property_holds_for_every_task(
+        replacements in distinct_values(ONE_TITLE),
+    ) {
+        let outcome = run_varied_scenario(
+            "A screenshot the agent takes reaches the chat by itself",
+            &["Fix login"],
+            &replacements,
+        );
+        prop_assert_eq!(outcome, Ok(()));
+    }
+
+    #[test]
     fn test_check_own_command_ran_property_reaches_claude_code(
         replacements in distinct_values(ONE_TITLE),
     ) {

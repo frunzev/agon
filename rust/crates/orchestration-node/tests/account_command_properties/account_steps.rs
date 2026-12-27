@@ -21,6 +21,7 @@ pub const INVALID_NAME: &str = "Not A Name";
 pub const INVALID_SERVER_ADDRESS: &str = "not a server address";
 pub const SAMPLE_SETUP_CODE: &str = "ABC-DEF-GHJ-KMN";
 pub const ROLE_NAMES: [&str; 3] = ["client", "runner", "client_and_runner"];
+const FOUNDING_ROLES: [&str; 2] = ["client", "client_and_runner"];
 pub const ACCOUNT_COMMAND_NAMES: [&str; 6] = [
     "status",
     "create_account",
@@ -163,6 +164,10 @@ pub fn blank_text_strategy() -> impl Strategy<Value = String> {
 
 pub fn role_strategy() -> impl Strategy<Value = &'static str> {
     select(ROLE_NAMES.to_vec())
+}
+
+pub fn founding_role_strategy() -> impl Strategy<Value = &'static str> {
+    select(FOUNDING_ROLES.to_vec())
 }
 
 pub fn account_command_name_strategy() -> impl Strategy<Value = &'static str> {

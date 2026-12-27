@@ -17,12 +17,22 @@ class AddFileButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AppIconButton.quiet(
+    return AppIconButton.roundQuiet(
       label: addFileLabel,
       icon: AppIconKind.plus,
       onPressed: files.isAdding ? null : () => unawaited(files.chooseFiles()),
     );
   }
+}
+
+Widget? buildMessageContext({
+  required Widget? contextRow,
+  required MessageFiles? files,
+}) {
+  if (files == null || files.hasNothingToShow) {
+    return contextRow;
+  }
+  return MessageContext(contextRow: contextRow, files: files);
 }
 
 class MessageContext extends StatelessWidget {

@@ -24,6 +24,14 @@ pub fn describe_push(
     format!("Pushed {commits} to {branch} in {place}")
 }
 
+#[must_use]
+pub fn describe_denied_push(branch: &str, repository_address: &str) -> String {
+    let place = describe_push_place(repository_address);
+    format!(
+        "The push to {branch} in {place} was denied, so nothing was pushed."
+    )
+}
+
 fn describe_push_place(repository_address: &str) -> String {
     match parse_local_address(repository_address) {
         Ok(folder) => format!("{} on this computer", folder.path),

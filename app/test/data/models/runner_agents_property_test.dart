@@ -1,7 +1,7 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/bridge/codecs/device_values.dart';
-import 'package:agent_orchestration/data/models/agent_kind.dart';
+import 'package:agent_orchestration/data/models/agent_subscription.dart';
 import 'package:agent_orchestration/data/models/runner_agent.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -13,14 +13,15 @@ void main() {
     final Random random = seededRandom(91021);
     for (int i = 0; i < propertyIterations; i += 1) {
       final Runner runner = decodeRunner(randomRunnerJson(random));
-      for (final AgentKind agent in AgentKind.values) {
+      for (final RunnerAgent listed in runner.agents) {
+        final AgentSubscription subscription = listed.subscription;
         final Iterable<RunnerAgent> loggedIn = runner.agents.where(
           (RunnerAgent reported) =>
               reported.state == AgentLoginState.loggedIn &&
-              reported.agent == agent,
+              reported.subscription == subscription,
         );
 
-        expect(runner.canRun(agent), loggedIn.isNotEmpty);
+        expect(runner.canRun(subscription), loggedIn.isNotEmpty);
       }
     }
   });

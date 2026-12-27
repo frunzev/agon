@@ -18,10 +18,10 @@ import 'package:agent_orchestration/startup/node_app_start.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../../bridge/node/support/peer_relay_choices.dart';
 import '../../bridge/support/host_node_files.dart';
 import '../../bridge/support/local_orchestration_server.dart';
 import '../../bridge/support/no_runner.dart';
+import '../../bridge/support/own_computer_node.dart';
 import '../../data/node_backed/support/node_dependencies_building.dart';
 import '../../support/app_harness.dart';
 import '../../support/fakes.dart';
@@ -29,6 +29,7 @@ import '../../support/fixed_qr_code_scanner.dart';
 import '../../support/recording_runner_presence.dart';
 import '../../support/widget_harness.dart';
 import 'counting_node_transport.dart';
+import 'fake_agent_surroundings.dart';
 import 'runner_device.dart';
 export 'stack_accounts.dart'
     show NodePreparation, appDeviceName, homeWorkspaceName;
@@ -221,13 +222,15 @@ final class RealStack {
         source: LibraryFile(path: hostLibraryPath()),
       ),
     );
-    await startNode(
+    enterFakeAgentSurroundings(
+      FakeAgentSurroundings.prepareIn(workingDirectory),
+    );
+    await startNodeOnThisComputer(
       transport: transport,
       configuration: NodeStartConfiguration(
         dataDirectory: '${workingDirectory.path}/node',
         identityStore: const HardwareOrFileIdentityStore(),
         runner: runner,
-        peerRelay: const DisabledPeerRelay(),
         appServerPort: appServerPort,
       ),
     );

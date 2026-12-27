@@ -24,6 +24,12 @@ Feature: Tasks
       Then the list shows only the group "Finished"
 
     @ui
+    Scenario: The newest task of a group stands first
+      Given the task "Write docs" is a day older than the task "Fix login"
+      When the user opens the tasks
+      Then "Fix login" stands above "Write docs"
+
+    @ui
     Scenario: A task moves to its new group by itself
       Given the user sees "Fix login" under "Running"
       When the agent of "Fix login" asks for an approval
@@ -77,3 +83,44 @@ Feature: Tasks
       Given the tasks "Ship release 2.4" and "Write docs" exist
       When the user tells Agon "show me the release tasks"
       Then Agon asks the app to search the tasks for "release"
+
+  Rule: A user starts a task and chooses how it runs on its page
+
+    @ui
+    Scenario: A task starts from its page
+      Given the task "Fix login" has not started
+      When the user opens the page of the task "Fix login"
+      And the user presses "Start"
+      Then an agent starts to work on "Fix login"
+
+    @ui
+    Scenario Outline: A choice on the page of a task is saved at once
+      Given the task "Fix login" has not started
+      When the user opens the page of the task "Fix login"
+      And the user picks "<choice>" under "<setting>"
+      Then the task keeps "<choice>" under "<setting>"
+
+      Examples:
+        | setting             | choice        |
+        | Agent               | Codex         |
+        | Model               | Sonnet 5.6    |
+        | Effort              | Low           |
+        | Runs on             | office-server |
+        | Where               | In Docker     |
+        | Commands and pushes | Ask me        |
+
+  Rule: A row of the task list offers the next step
+
+    @ui
+    Scenario: A failed task is tried again from its row
+      Given the task "Fix login" failed
+      When the user opens the tasks
+      And the user presses "Try again"
+      Then an agent starts to work on "Fix login"
+
+    @ui
+    Scenario: The row of a question opens its task
+      Given the task "Fix login" waits for an answer
+      When the user opens the tasks
+      And the user presses "Answer"
+      Then the page shows "Which branch should it use?"

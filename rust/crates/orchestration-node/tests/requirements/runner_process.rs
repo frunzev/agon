@@ -15,6 +15,7 @@ const HOME_VARIABLE: &str = "HOME";
 const SHELL_VARIABLE: &str = "SHELL";
 const SHELL_PROGRAM: &str = "/bin/sh";
 pub const STANDARD_RUNNER_LABEL: &str = "mac";
+pub const RUNNER_CLAIM_SECONDS: u64 = 1;
 
 #[derive(Clone, Copy, Debug)]
 pub struct RunnerFolders<'folders> {
@@ -105,7 +106,8 @@ fn describe_runner_start(
         "data_directory": folders.runner_data,
         "machine_identity": { "named": folders.identity },
         "identity_store": "hardware_or_file",
-        "peer_relay": "disabled",
+        "link_network": "this_computer",
+        "runner_claim_seconds": RUNNER_CLAIM_SECONDS,
         "runner": {
             "labels": labels,
             "slot_capacity": 1,

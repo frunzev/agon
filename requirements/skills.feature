@@ -71,3 +71,31 @@ Feature: Skills
       Given an agent proposed new instructions for "release-ios-app"
       When the user opens the approval
       Then the approval shows the added and removed lines
+
+    @ui
+    Scenario Outline: The user decides about a proposed change
+      Given an agent proposed new instructions for "release-ios-app"
+      When the user opens the approval
+      And the user presses "<button>"
+      Then the proposed change is <decision>
+      And the page no longer shows "Improve skill release-ios-app"
+
+      Examples:
+        | button  | decision |
+        | Approve | approved |
+        | Deny    | denied   |
+
+  Rule: A user can take back what an agent changed in a skill
+
+    @ui
+    Scenario: Undo brings the earlier instructions back
+      Given an agent changed the instructions of "ios-release"
+      When the user opens the page of the skill "ios-release"
+      And the user presses "Undo"
+      Then "ios-release" has its earlier instructions again
+
+    @ui
+    Scenario: A skill no agent has changed offers no undo
+      Given no agent has changed "code-review"
+      When the user opens the page of the skill "code-review"
+      Then the page does not offer "Undo"

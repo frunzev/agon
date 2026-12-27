@@ -45,11 +45,11 @@ proptest! {
     }
 
     #[test]
-    fn test_relay_ciphertext_scenario_property_no_message_is_readable(
+    fn test_listener_ciphertext_scenario_property_no_message_is_readable(
         values in distinct_values(TWO_MACHINES_TWO_NETWORKS_SECRET),
     ) {
         let outcome = run_varied_runner_scenario(
-            "The relay sees only ciphertext",
+            "A listener between two networks sees only ciphertext",
             &["laptop", "office-pc", "cafe", "office", "use OAuth"],
             &values,
         );

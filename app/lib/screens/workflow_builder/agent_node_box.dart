@@ -10,6 +10,7 @@ import 'package:agent_orchestration/screens/workflow_builder/dashed_outline_pain
 import 'package:agent_orchestration/screens/workflow_builder/diagram_nodes.dart';
 import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
+import 'package:agent_orchestration/theme/layout_density.dart';
 import 'package:agent_orchestration/theme/theme_context.dart';
 import 'package:agent_orchestration/widgets/blinking_cursor.dart';
 import 'package:agent_orchestration/widgets/clickable.dart';
@@ -27,7 +28,7 @@ class AgentNodeBox extends StatelessWidget {
     final VoidCallback? press = onPressed;
     final Widget box = SizedBox(
       width: CanvasMetrics.nodeWidth,
-      height: CanvasMetrics.nodeHeight,
+      height: CanvasMetrics.nodeHeightFor(LayoutDensity.of(context)),
       child: CustomPaint(
         foregroundPainter: node.isBeingAdded
             ? DashedOutlinePainter(color: context.colors.action)
@@ -77,14 +78,20 @@ class AgentNodeBox extends StatelessWidget {
         if (node.stepKind == StepKind.person)
           const AppIcon(AppIconKind.person),
         Flexible(
-          child: Text(
-            node.name,
-            style: context.textStyles.bodyBold,
-            maxLines: _lineCount,
-            overflow: TextOverflow.ellipsis,
+          child: Row(
+            children: <Widget>[
+              Flexible(
+                child: Text(
+                  node.name,
+                  style: context.textStyles.bodyBold,
+                  maxLines: _lineCount,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              if (node.isBeingAdded) const BlinkingCursor(),
+            ],
           ),
         ),
-        if (node.isBeingAdded) const BlinkingCursor(),
       ],
     );
   }

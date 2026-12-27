@@ -1,0 +1,53 @@
+use orchestration_requirements::requirement_files::load_requirement_feature;
+use proptest::prelude::*;
+
+use crate::communication_properties::{MACHINE_PATTERN, PROPERTY_CASES};
+use crate::fleet_text::describe;
+use crate::pairing_link_steps::{PAIRING_FEATURE, list_pairing_steps};
+use crate::scenario_variation::{
+    distinct_values, run_varied_steps, vary_named_scenario,
+};
+
+const TWO_MACHINES: &[&str] = &[MACHINE_PATTERN, MACHINE_PATTERN];
+const THREE_MACHINES: &[&str] =
+    &[MACHINE_PATTERN, MACHINE_PATTERN, MACHINE_PATTERN];
+
+fn run_with_machines(
+    scenario_name: &str,
+    literals: &[&str],
+    machine_names: &[String],
+) -> Result<(), String> {
+    let feature =
+        load_requirement_feature(PAIRING_FEATURE).map_err(describe)?;
+    let varied =
+        vary_named_scenario(feature, scenario_name, literals, machine_names)?;
+    run_varied_steps(&varied, &list_pairing_steps())
+}
+
+proptest! {
+    #![proptest_config(ProptestConfig::with_cases(PROPERTY_CASES))]
+
+    #[test]
+    fn test_start_pairing_property_the_link_follows_a_moved_server(
+        machine_names in distinct_values(TWO_MACHINES),
+    ) {
+        let outcome = run_with_machines(
+            "The link holds the new address after the app server moved",
+            &["laptop", "mini"],
+            &machine_names,
+        );
+        prop_assert_eq!(outcome, Ok(()));
+    }
+
+    #[test]
+    fn test_start_pairing_property_the_link_follows_a_takeover(
+        machine_names in distinct_values(THREE_MACHINES),
+    ) {
+        let outcome = run_with_machines(
+            "The link holds the address of a backup that took over",
+            &["laptop", "desktop", "mini"],
+            &machine_names,
+        );
+        prop_assert_eq!(outcome, Ok(()));
+    }
+}

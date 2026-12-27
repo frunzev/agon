@@ -72,6 +72,7 @@ pub fn remove_tasks_with_runs(
     state
         .job_marks
         .retain(|task_id, _| !task_ids.contains(task_id));
+    state.deleted_tasks.extend(task_ids);
 }
 
 pub fn remove_projects_with_work(
@@ -80,9 +81,15 @@ pub fn remove_projects_with_work(
 ) {
     let task_ids = list_project_tasks(state, project_ids);
     remove_tasks_with_runs(state, &task_ids);
-    state
-        .projects
-        .retain(|project_id, _| !project_ids.contains(project_id));
+    for project_id in project_ids {
+        let removed_project = state.projects.remove(project_id);
+        let repositories = removed_project
+            .into_iter()
+            .flat_map(|project| project.repositories);
+        for repository in repositories {
+            state.deleted_repositories.insert(repository.address);
+        }
+    }
     state
         .requirement_reviews
         .retain(|project_id, _| !project_ids.contains(project_id));

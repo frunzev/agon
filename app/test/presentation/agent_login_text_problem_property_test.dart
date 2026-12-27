@@ -4,6 +4,7 @@ import 'package:agent_orchestration/data/models/agent_kind.dart';
 import 'package:agent_orchestration/presentation/agent_login_text.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/design_folder.dart';
 import '../support/random_inputs.dart';
 import 'support/plain_shown_text.dart';
 
@@ -66,7 +67,7 @@ void main() {
     expect(designText, contains(_designLoginFailure));
     expect(designText, contains(thisComputerLoginHint));
     expect(isAgentLoginProblem(_designLoginFailure), isTrue);
-  });
+  }, skip: readDesignFolderSkipReason());
 
   test('test_describe_other_runner_login_hint_property_only_the_name_'
       'changes', () {

@@ -2,15 +2,10 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use orchestration_node::live_link_messages::{
-    ClientMessage, FileRequest, RepositoryReference,
-};
 use serde_json::{Value, json};
 
 use crate::support::branch_listing::entry_names;
 use crate::support::git_origin::{LOCAL_REPOSITORY_ADDRESS, run_git};
-use crate::support::runner_address::wait_for_runner_address;
-use crate::support::stranger_link::assert_stranger_is_refused;
 use crate::support::task_runs::run_planning_task;
 use crate::support::test_device::describe;
 use crate::support::two_nodes::{TwoNodes, start_two_nodes_or_panic};
@@ -22,7 +17,6 @@ const SOURCE_TEXT: &str = "export const answer = 42;\n";
 const ICON_PATH: &str = "assets/icon.png";
 const TASK_NOTE_NAME: &str = "task-note.md";
 const TASK_NOTE_TEXT: &str = "# Found on the task branch\n";
-const STRANGER_SECRET: [u8; 32] = [91; 32];
 const TINY_PNG: [u8; 33] = [
     0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 13, 0x49, 0x48,
     0x44, 0x52, 0, 0, 0, 2, 0, 0, 0, 3, 8, 6, 0, 0, 0, 0x1C, 0x2F, 0x3F, 0x5B,
@@ -179,28 +173,4 @@ fn a_client_reads_files_from_a_paired_runner_over_the_peer_link() {
     let refusal = escape["error"].as_str().unwrap_or_default();
     assert!(refusal.contains("leaves the repository"), "{escape}");
     assert!(note_on_main["error"].is_string(), "{note_on_main}");
-}
-
-#[test]
-fn a_peer_key_of_no_client_cannot_read_files() {
-    let nodes = start_two_nodes_or_panic();
-    let planned =
-        run_planning_task(&nodes.client, &nodes.workspace_id, FILES_LIMIT);
-    let Ok(project_id) = planned else {
-        panic!("the runner worked on the repository");
-    };
-    let address = wait_for_runner_address(&nodes);
-    let Ok(project_uuid) = serde_json::from_value(json!(project_id)) else {
-        panic!("the project id is a uuid: {project_id}");
-    };
-    let request = ClientMessage::Browse {
-        request: FileRequest::ListBranches {
-            repository: RepositoryReference {
-                project_id: project_uuid,
-                address: LOCAL_REPOSITORY_ADDRESS.to_owned(),
-            },
-        },
-    };
-
-    assert_stranger_is_refused(&address, STRANGER_SECRET, &request);
 }

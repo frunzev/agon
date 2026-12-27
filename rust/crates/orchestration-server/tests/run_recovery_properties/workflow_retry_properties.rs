@@ -8,6 +8,7 @@ use crate::branching_fixtures::{
     BranchingRun, claim_and_finish, claim_step, read_run, start_branching_run,
 };
 use crate::fixtures::SEALED_DETAILS;
+use crate::follow_up_fixtures::send_person_message;
 use crate::run_fixtures::post_events;
 use crate::run_requests::retry_run;
 use crate::test_client::{TestServer, block_on};
@@ -80,5 +81,33 @@ proptest! {
             prop_assert_eq!(&step.runner, &None);
         }
         prop_assert_eq!(next_step, Some(format!("step-{done_count}")));
+    }
+
+    #[test]
+    fn test_queue_follow_up_property_only_the_last_step_works_again(
+        step_count in 2..=MOST_STEPS,
+    ) {
+        let test = TestServer::start();
+        let (finished, reopened) = block_on(async {
+            let workflow = chain_workflow(step_count);
+            let started =
+                start_branching_run(&test, workflow, 1, RUNNER_SLOTS).await;
+            let runner = &started.runners[0];
+            for position in 0..step_count {
+                let step_name = format!("step-{position}");
+                claim_and_finish(&test, runner, &step_name, None).await;
+            }
+            let account = &started.account;
+            let finished = read_run(&test, account, &started.run).await;
+            let reopened =
+                send_person_message(&test, &account.owner, &finished, 0)
+                    .await;
+            (finished, reopened)
+        });
+
+        let last = step_count - 1;
+        prop_assert_eq!(finished.status, RunStatus::Done);
+        prop_assert_eq!(&reopened.steps[..last], &finished.steps[..last]);
+        prop_assert_eq!(reopened.steps[last].status, StepStatus::Waiting);
     }
 }

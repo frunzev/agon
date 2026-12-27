@@ -3,7 +3,10 @@ use std::path::{Path, PathBuf};
 
 use orchestration_hub::cached_clones::list_cached_repositories;
 use orchestration_hub::clone_locks::CloneLocks;
-use orchestration_hub::leftover_removal::remove_unused_clones;
+use orchestration_hub::held_work::list_held_work;
+use orchestration_hub::leftover_removal::{
+    remove_forgotten_tasks, remove_unused_clones,
+};
 use orchestration_hub::worktree_plan::{WorktreeLifetime, WorktreePlan};
 use orchestration_hub::worktree_roots::WorktreeRoots;
 use orchestration_hub::worktrees::create_worktrees;
@@ -15,6 +18,7 @@ use crate::git_support::{
 use crate::process_and_cover_properties::target_folders::{
     create_target_folder, fail_with,
 };
+use crate::text_and_worktree_properties::worktree_folders::roots_of;
 
 const ORIGIN_NAMES: [&str; 2] = ["app", "site"];
 pub const UNCOMMITTED_FILE: &str = "notes.txt";
@@ -46,12 +50,16 @@ pub fn create_leftovers(
     })
 }
 
-pub fn remove_first_clone(
+pub fn forget_tasks_and_first_clone(
     roots: &WorktreeRoots,
 ) -> Result<Vec<String>, TestCaseError> {
     let addresses = list_addresses(&roots.cache_root)?;
-    remove_unused_clones(roots, &addresses[..1])
-        .map_err(|problem| fail_with(&problem))?;
+    let held_work =
+        list_held_work(roots).map_err(|problem| fail_with(&problem))?;
+    let deleted_tasks = held_work.list_task_ids();
+    let mut problems = remove_forgotten_tasks(&held_work, &deleted_tasks);
+    problems.extend(remove_unused_clones(roots, &addresses[..1]));
+    prop_assert!(problems.is_empty(), "{problems:?}");
     Ok(addresses)
 }
 
@@ -62,13 +70,6 @@ fn prepare_target_runner_folders() -> Result<RunnerFolders, TestCaseError> {
         worktrees_root: temporary.path().join(WORKTREES_FOLDER_NAME),
         temporary,
     })
-}
-
-fn roots_of(folders: &RunnerFolders) -> WorktreeRoots {
-    WorktreeRoots {
-        cache_root: folders.cache_root.clone(),
-        worktrees_root: folders.worktrees_root.clone(),
-    }
 }
 
 fn create_origins(

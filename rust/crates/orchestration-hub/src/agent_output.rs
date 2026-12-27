@@ -1,12 +1,13 @@
 use std::path::Path;
 
+use orchestration_core::secret_hiding::hide_secrets;
 use orchestration_core::workflow::AgentKind;
 
 use crate::agent_event::AgentEvent;
 use crate::claude_stream::parse_claude_line;
 use crate::codex_events::parse_codex_line;
 use crate::gemini_stream::{GeminiLine, parse_gemini_line};
-use crate::json_terminal_codes::strip_terminal_codes_in_json;
+use crate::showable_lines::make_line_showable;
 use crate::terminal_text::strip_terminal_control_sequences;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -34,7 +35,7 @@ impl AgentOutputReader {
             return (self, Vec::new());
         }
 
-        let readable_line = strip_terminal_codes_in_json(text);
+        let readable_line = make_line_showable(text);
         match self.agent {
             AgentKind::ClaudeCode => {
                 let agent_events =
@@ -95,5 +96,5 @@ fn describe_unfinished_speech(unfinished_speech: &str) -> Vec<AgentEvent> {
     if speech.is_empty() {
         return Vec::new();
     }
-    vec![AgentEvent::Said(speech.to_string())]
+    vec![AgentEvent::Said(hide_secrets(speech))]
 }

@@ -53,18 +53,18 @@ proptest! {
     #![proptest_config(ProptestConfig::with_cases(LEGACY_CASES))]
 
     #[test]
-    fn test_has_other_active_run_property_a_relay_never_adds_a_second(
+    fn test_has_other_active_run_property_a_message_never_adds_a_second(
         endings in run_endings_strategy(),
     ) {
-        let (relayed_status, runs_after) = block_on(async {
+        let (sent_status, runs_after) = block_on(async {
             let desk = open_desk_with_a_legacy_active_run(&endings).await;
             let desk_runs = desk.list_runs().await;
             let latest = find_latest_run(&desk_runs).expect("runs exist");
-            let (relayed_status, _run) = desk.relay_message(latest, 0).await;
-            (relayed_status, desk.list_runs().await)
+            let sent = desk.send_message(latest, 0).await;
+            (sent.status, desk.list_runs().await)
         });
 
-        prop_assert_eq!(relayed_status, StatusCode::OK);
+        prop_assert_eq!(sent_status, StatusCode::OK);
         prop_assert_eq!(count_active_runs(&runs_after), 1);
         prop_assert!(!is_run_finished(runs_after[0].status));
     }

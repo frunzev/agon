@@ -1,7 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import 'package:agent_orchestration/data/app_dependencies.dart';
-import 'package:agent_orchestration/data/models/agent_kind.dart';
+import 'package:agent_orchestration/data/models/agent_subscription.dart';
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
@@ -10,8 +10,8 @@ import 'package:agent_orchestration/icons/app_icon.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/presentation/count_text.dart';
 import 'package:agent_orchestration/presentation/device_names.dart';
-import 'package:agent_orchestration/presentation/device_text.dart';
 import 'package:agent_orchestration/presentation/runner_target_text.dart';
+import 'package:agent_orchestration/presentation/time_phrases.dart';
 import 'package:agent_orchestration/screens/chat/message_box_room.dart';
 import 'package:agent_orchestration/screens/chat/message_box_selects.dart';
 import 'package:agent_orchestration/widgets/forms/select_entry.dart';
@@ -42,12 +42,12 @@ String describeFreeSlots(Runner runner) {
 final class RunnerMenu {
   const RunnerMenu({
     required this.dependencies,
-    required this.agent,
+    required this.subscription,
     required this.switching,
   });
 
   final AppDependencies dependencies;
-  final AgentKind agent;
+  final AgentSubscription subscription;
   final RunnerSwitching switching;
 
   Widget build({
@@ -57,7 +57,7 @@ final class RunnerMenu {
   }) {
     return SelectField<RunnerTarget>.quiet(
       menuLabel: runnerMenuLabel,
-      leading: const AppIcon(AppIconKind.computer, size: AppIconSize.small),
+      leading: const AppIcon(AppIconKind.computer, size: AppIconSize.menu),
       placeholder: _describeTarget(chosen),
       parts: room.nameParts,
       value: chosen,
@@ -71,7 +71,7 @@ final class RunnerMenu {
     required ValueChanged<RunnerTarget> onChosen,
   }) {
     return SelectField<RunnerTarget>(
-      leading: const AppIcon(AppIconKind.computer, size: AppIconSize.small),
+      leading: const AppIcon(AppIconKind.computer, size: AppIconSize.menu),
       placeholder: _describeTarget(chosen),
       value: chosen,
       entries: listEntries(chosen),
@@ -141,7 +141,7 @@ final class RunnerMenu {
 
   bool _lacksAgent(Runner runner) {
     final AgentStanding standing = findAgentStanding(
-      agent: agent,
+      subscription: subscription,
       runners: <Runner>[runner],
     );
     return standing == AgentStanding.notAdded;
@@ -149,7 +149,7 @@ final class RunnerMenu {
 
   String _describeOnline(Runner runner) {
     if (_lacksAgent(runner)) {
-      return '${agent.label} is not added here';
+      return '${subscription.label} is not added here';
     }
     if (!runner.acceptingNewRuns) {
       return _pausedText;
@@ -162,11 +162,11 @@ final class RunnerMenu {
     if (device == null) {
       return _offlineText;
     }
-    return describeDevicePresence(
-      device: device,
-      thisDeviceId: dependencies.deviceRepository.currentDevice().id,
-      now: dependencies.clock.now(),
+    final String timeSinceSeen = describeTimeSince(
+      device.lastSeen,
+      dependencies.clock.now(),
     );
+    return 'Last seen ${timeSinceSeen.toLowerCase()}';
   }
 
   Device? _findDevice(DeviceId deviceId) {

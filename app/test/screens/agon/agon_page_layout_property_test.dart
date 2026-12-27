@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/screens/agon/agon_message_box.dart';
+import 'package:agent_orchestration/screens/agon/agon_places.dart';
 import 'package:agent_orchestration/screens/chat/suggestion_list.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
@@ -13,6 +14,7 @@ import '../../support/app_harness.dart';
 import '../../support/chat_composer_harness.dart';
 import '../../support/fakes.dart';
 import '../../support/random_inputs.dart';
+import '../../support/random_width_pages.dart';
 import '../../support/scripted_agon.dart';
 
 const double _desktopWidth = 1280;
@@ -62,4 +64,24 @@ void main() {
       );
     }
   }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+
+  testWidgets('test_agon_dock_property_the_page_ends_at_the_message_box', (
+    WidgetTester tester,
+  ) async {
+    final Random random = seededRandom(90532);
+
+    for (int i = 0; i < widgetPropertyIterations; i += 1) {
+      final double width = await pumpPageAtRandomWidth(
+        tester,
+        random,
+        route: const SectionRoute(AppSection.tasks),
+      );
+
+      expect(
+        tester.getRect(find.byType(AgonMessageBox)).top,
+        moreOrLessEquals(tester.getRect(find.byType(AgonDock)).top),
+        reason: 'width $width',
+      );
+    }
+  });
 }

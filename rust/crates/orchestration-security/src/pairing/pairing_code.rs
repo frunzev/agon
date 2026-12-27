@@ -3,8 +3,8 @@ use serde::{Deserialize, Serialize};
 use crate::error::SecurityError;
 use crate::random_source::random_bytes;
 
-const CODE_LENGTH: usize = 6;
-const CODE_GROUP_LENGTH: usize = 3;
+pub const PAIRING_CODE_LENGTH: usize = 10;
+pub const PAIRING_CODE_GROUP_LENGTH: usize = 5;
 const CROCKFORD_ALPHABET: &[u8; 32] = b"0123456789ABCDEFGHJKMNPQRSTVWXYZ";
 const CROCKFORD_SYMBOL_MASK: u8 = 0b1_1111;
 const GROUP_SEPARATOR: char = '-';
@@ -17,7 +17,7 @@ pub struct PairingCode {
 
 impl PairingCode {
     pub fn generate() -> Result<Self, SecurityError> {
-        let random_symbol_bytes = random_bytes::<CODE_LENGTH>()?;
+        let random_symbol_bytes = random_bytes::<PAIRING_CODE_LENGTH>()?;
 
         let mut symbols = String::new();
         for random_byte in random_symbol_bytes.iter() {
@@ -40,7 +40,7 @@ impl PairingCode {
             symbols.push(symbol);
         }
 
-        if symbols.len() != CODE_LENGTH {
+        if symbols.len() != PAIRING_CODE_LENGTH {
             return Err(SecurityError::MalformedPairingCode);
         }
         Ok(Self { symbols })
@@ -49,7 +49,7 @@ impl PairingCode {
     #[must_use]
     pub fn display(&self) -> String {
         let (first_group, second_group) =
-            self.symbols.split_at(CODE_GROUP_LENGTH);
+            self.symbols.split_at(PAIRING_CODE_GROUP_LENGTH);
         format!("{first_group}{GROUP_SEPARATOR}{second_group}")
     }
 }

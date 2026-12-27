@@ -39,7 +39,6 @@ final class _PairingPage {
         clock: gallery.clock,
         deviceRepository: gallery.deviceRepository as FakeDeviceRepository,
         joinOutcome: galleryPairingOutcome,
-        startedPairingRendezvousProblem: null,
       ),
       refusal: refusal,
     );

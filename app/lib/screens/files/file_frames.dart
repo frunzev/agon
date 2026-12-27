@@ -2,7 +2,6 @@ import 'package:flutter/widgets.dart';
 
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/theme_context.dart';
-import 'package:agent_orchestration/widgets/empty_state_frame.dart';
 
 const double _checkerSquare = AppSpacing.space4 / 2;
 
@@ -48,22 +47,6 @@ class ImageFrame extends StatelessWidget {
           child: child,
         ),
       ),
-    );
-  }
-}
-
-class EmptySection extends StatelessWidget {
-  const EmptySection({required this.title, required this.children, super.key});
-
-  final String title;
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) {
-    return EmptyStateFrame(
-      title: title,
-      titleStyle: context.textStyles.heading,
-      children: children,
     );
   }
 }

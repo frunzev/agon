@@ -28,9 +28,7 @@ const DEFAULT_AGENT: AgentKind = AgentKind::ClaudeCode;
 #[derive(Debug, Deserialize)]
 #[serde(tag = "command", rename_all = "snake_case", deny_unknown_fields)]
 pub(super) enum AgonChatCommand {
-    FindAgonChat {
-        workspace_id: WorkspaceId,
-    },
+    FindAgonChat {},
     StartAgonChat {
         workspace_id: WorkspaceId,
         message: String,
@@ -48,6 +46,7 @@ struct AgonStart {
 
 #[derive(Debug, Serialize)]
 struct AgonChatView {
+    workspace_id: WorkspaceId,
     run_id: RunId,
     first_message: String,
     choice: AgentChoice,
@@ -60,24 +59,21 @@ pub(super) async fn handle_agon_chat_command(
 ) -> Result<Value, NodeError> {
     let session = node.open_session()?;
     let client = session.client();
-    let workspace_id = match command {
-        AgonChatCommand::FindAgonChat { workspace_id } => workspace_id,
-        AgonChatCommand::StartAgonChat {
-            workspace_id,
+    if let AgonChatCommand::StartAgonChat {
+        workspace_id,
+        message,
+        choice,
+        runs_on,
+    } = command
+    {
+        let start = AgonStart {
             message,
-            choice,
-            runs_on,
-        } => {
-            let start = AgonStart {
-                message,
-                choice: choice.unwrap_or(AgentChoice::plain(DEFAULT_AGENT)),
-                runs_on: runs_on.unwrap_or(RunnerTarget::AnyFreeRunner),
-            };
-            start_chat(&session, &client, workspace_id, start).await?;
-            workspace_id
-        }
-    };
-    encode_reply(&find_latest_chat(&session, &client, workspace_id).await?)
+            choice: choice.unwrap_or(AgentChoice::plain(DEFAULT_AGENT)),
+            runs_on: runs_on.unwrap_or(RunnerTarget::AnyFreeRunner),
+        };
+        start_chat(&session, &client, workspace_id, start).await?;
+    }
+    encode_reply(&find_latest_chat(&session, &client).await?)
 }
 
 async fn start_chat(
@@ -91,8 +87,7 @@ async fn start_chat(
     }
 
     let this_device_id = session.identity.device_id();
-    let details =
-        render_agon_prompt(workspace_id, &this_device_id, &start.message);
+    let details = render_agon_prompt(&this_device_id, &start.message);
     let task = build_agon_task(workspace_id, details, start);
     queue_task(session, client, workspace_id, &task, TaskStart::Now).await?;
     Ok(())
@@ -123,22 +118,27 @@ fn build_agon_task(
 async fn find_latest_chat(
     session: &DeviceSession,
     client: &SignedServerClient<'_>,
-    workspace_id: WorkspaceId,
 ) -> Result<Option<AgonChatView>, NodeError> {
-    let Some(task) = find_latest_task(session, client, workspace_id).await?
-    else {
+    let Some(sealed_task) = find_latest_task(client).await? else {
         return Ok(None);
     };
+    let task = open_task(&session.keyring, &sealed_task)?;
     let runs = client.list_task_runs(task.id).await?;
     let latest_run = runs.iter().max_by_key(|run| run.number);
     let first_message = read_first_message(&task.details);
-    let (Some(run), Some(first_message)) = (latest_run, first_message) else {
+    let (
+        TaskPlace::InWorkspace { workspace_id },
+        Some(run),
+        Some(first_message),
+    ) = (task.place, latest_run, first_message)
+    else {
         return Ok(None);
     };
     let TaskDoer::OneAgent(first_choice) = &task.doer else {
         return Ok(None);
     };
     Ok(Some(AgonChatView {
+        workspace_id,
         run_id: run.id,
         first_message: first_message.to_owned(),
         choice: choose_turn_choice(first_choice, &run.chat),
@@ -147,23 +147,12 @@ async fn find_latest_chat(
 }
 
 async fn find_latest_task(
-    session: &DeviceSession,
     client: &SignedServerClient<'_>,
-    workspace_id: WorkspaceId,
 ) -> Result<Option<Task>, NodeError> {
-    let agon_place = TaskPlace::InWorkspace { workspace_id };
-    let mut latest: Option<Task> = None;
-    for sealed_task in client.list_tasks().await? {
-        if sealed_task.place != agon_place {
-            continue;
-        }
-        let task = open_task(&session.keyring, &sealed_task)?;
-        let is_newer = latest
-            .as_ref()
-            .is_none_or(|earlier| task.created_at > earlier.created_at);
-        if task.title == AGON_TITLE && is_newer {
-            latest = Some(task);
-        }
-    }
-    Ok(latest)
+    let tasks = client.list_tasks().await?;
+    let agon_tasks = tasks.into_iter().filter(|task| {
+        task.title == AGON_TITLE
+            && matches!(task.place, TaskPlace::InWorkspace { .. })
+    });
+    Ok(agon_tasks.max_by_key(|task| task.created_at))
 }

@@ -24,7 +24,7 @@ fn start_with_runner(
         "data_directory": data_directory.path(),
         "machine_identity": { "named": data_directory.path() },
         "identity_store": "hardware_or_file",
-        "peer_relay": "disabled",
+        "link_network": "this_computer",
         "runner": {
             "labels": [label],
             "slot_capacity": slot_capacity,

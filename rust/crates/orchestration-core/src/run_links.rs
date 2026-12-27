@@ -13,9 +13,7 @@ pub fn record_link_change(
     let link_lost_at = match link {
         RunnerLink::Unreachable if was_connected => Some(at),
         RunnerLink::Unreachable => run.link_lost_at,
-        RunnerLink::Direct | RunnerLink::Relay | RunnerLink::LocalNetwork => {
-            None
-        }
+        RunnerLink::Direct | RunnerLink::LocalNetwork => None,
     };
     Run {
         link,

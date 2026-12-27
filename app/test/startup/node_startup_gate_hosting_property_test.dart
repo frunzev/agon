@@ -6,14 +6,14 @@ import 'package:agent_orchestration/bridge/codecs/account_values.dart' as node;
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/startup/hosting_problem.dart';
 import 'package:agent_orchestration/startup/node_app_start.dart';
-import 'package:agent_orchestration/startup/node_startup.dart';
-import 'package:agent_orchestration/startup/node_startup_gate.dart';
+import 'package:agent_orchestration/startup/set_up_again_button.dart';
 import 'package:agent_orchestration/startup/startup_pages.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/random_inputs.dart';
-import '../support/widget_harness.dart';
+import '../support/random_windows.dart';
+import 'support/failing_startup_gate.dart';
 import 'support/pending_app_starts.dart';
 
 const String _problemTitle = 'This device could not start';
@@ -25,24 +25,6 @@ const List<String> _nodeHostingProblems = <String>[
 ];
 const List<node.HostingProblemKind?> _hostingProblemKinds =
     <node.HostingProblemKind?>[...node.HostingProblemKind.values, null];
-
-Widget _buildStartedAppWidget(StartedApp started) {
-  return AgentOrchestrationApp(
-    dependencies: started.dependencies,
-    navigation: started.navigation,
-    messengerKey: GlobalKey<ScaffoldMessengerState>(),
-    runWindowOpener: null,
-  );
-}
-
-Size _randomWindowSize(Random random) {
-  final double width = randomWidth(
-    random,
-    least: narrowestWidth,
-    most: widestWidth,
-  );
-  return Size(width, pickOne(random, <double>[phoneHeight, desktopHeight]));
-}
 
 String _randomHostingText(Random random) {
   final String nodeProblem = pickOne(random, _nodeHostingProblems);
@@ -70,39 +52,16 @@ HostingProblem _randomAnyHostingProblem(Random random) {
   );
 }
 
-Future<void> _pumpGateFailingWith(
-  WidgetTester tester, {
-  required int iteration,
-  required Size size,
-  required PendingAppStarts starts,
-  required HostingProblem hostingProblem,
-}) async {
-  useViewSize(tester, size);
-  final NodeStartup startup = starts.buildStartup();
-  startup.start();
-  await tester.pumpWidget(
-    NodeStartupGate(
-      key: ValueKey<int>(iteration),
-      startup: startup,
-      buildStartedApp: _buildStartedAppWidget,
-    ),
-  );
-  starts.appStarts.last.completeError(hostingProblem);
-  await tester.pump();
-}
-
 Future<PendingAppStarts> _pumpGateFailingOnDamagedRecord(
   WidgetTester tester,
-  Random random, {
-  required int iteration,
-}) async {
+  Random random,
+) async {
   final PendingAppStarts starts = PendingAppStarts();
-  await _pumpGateFailingWith(
+  await pumpGateFailingWith(
     tester,
-    iteration: iteration,
-    size: _randomWindowSize(random),
+    size: randomPhoneOrDesktopWindowSize(random),
     starts: starts,
-    hostingProblem: _randomDamagedRecordProblem(random),
+    problem: _randomDamagedRecordProblem(random),
   );
   return starts;
 }
@@ -125,16 +84,15 @@ void main() {
     final Random random = seededRandom(95301);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final Size size = _randomWindowSize(random);
+      final Size size = randomPhoneOrDesktopWindowSize(random);
       final HostingProblem problem = _randomAnyHostingProblem(random);
       final PendingAppStarts starts = PendingAppStarts();
 
-      await _pumpGateFailingWith(
+      await pumpGateFailingWith(
         tester,
-        iteration: i,
         size: size,
         starts: starts,
-        hostingProblem: problem,
+        problem: problem,
       );
 
       final bool isDamaged =
@@ -163,12 +121,11 @@ void main() {
         kind: node.HostingProblemKind.portUnavailable,
       );
       final PendingAppStarts starts = PendingAppStarts();
-      await _pumpGateFailingWith(
+      await pumpGateFailingWith(
         tester,
-        iteration: i,
-        size: _randomWindowSize(random),
+        size: randomPhoneOrDesktopWindowSize(random),
         starts: starts,
-        hostingProblem: problem,
+        problem: problem,
       );
 
       expect(find.text(problem.message), findsOneWidget);
@@ -191,11 +148,11 @@ void main() {
       final PendingAppStarts starts = await _pumpGateFailingOnDamagedRecord(
         tester,
         random,
-        iteration: i,
       );
 
-      await tester.tap(find.text(setUpDeviceAgainLabel));
-      await tester.pump();
+      await tapStartupChoice(tester, setUpDeviceAgainLabel);
+      expect(starts.newDeviceStarts, isEmpty);
+      await tapStartupChoice(tester, deleteDeviceDataLabel);
       expect(find.byType(StartupWaitingPage), findsOneWidget);
       await _finishStartingTheApp(tester, starts.newDeviceStarts.single);
 
@@ -212,7 +169,6 @@ void main() {
       final PendingAppStarts starts = await _pumpGateFailingOnDamagedRecord(
         tester,
         random,
-        iteration: i,
       );
       final HostingProblem portProblem = _randomHostingProblem(
         random,
@@ -248,12 +204,11 @@ void main() {
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final int retries = random.nextInt(_largestRetries);
       final PendingAppStarts starts = PendingAppStarts();
-      await _pumpGateFailingWith(
+      await pumpGateFailingWith(
         tester,
-        iteration: i,
-        size: _randomWindowSize(random),
+        size: randomPhoneOrDesktopWindowSize(random),
         starts: starts,
-        hostingProblem: _randomAnyHostingProblem(random),
+        problem: _randomAnyHostingProblem(random),
       );
 
       for (int retry = 0; retry < retries; retry += 1) {

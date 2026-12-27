@@ -33,6 +33,7 @@ final class SimulatedDeviceNode {
   final List<String> receivedCommands = <String>[];
   String? peerProblem;
   String? runnerProblem;
+  String runnerLink = 'direct';
   WireRecord? runnerSettings;
   List<WireRecord>? runnerOffers;
 
@@ -50,6 +51,7 @@ final class SimulatedDeviceNode {
         _removeWorkspace,
       ),
       'list_runners' => encodeSuccessReply(_listRunners()),
+      'runner_link' => encodeSuccessReply(runnerLink),
       'pause_runner' => _setAccepting(command, isAccepting: false),
       'resume_runner' => _setAccepting(command, isAccepting: true),
       'choose_agent_offers' => _chooseAgentOffers(command),
@@ -216,6 +218,7 @@ final class SimulatedDeviceNode {
       'runner_settings': runnerSettings,
       'app_servers': describeStandaloneServer(),
       'offline_devices': const <Object?>[],
+      'answering_devices': const <Object?>[],
     };
   }
 }

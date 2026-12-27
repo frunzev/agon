@@ -16,7 +16,6 @@ use crate::authentication::SignedRequest;
 use crate::change::Change;
 use crate::error::ServerError;
 use crate::extractors::{PathValue, parse_json_body};
-use crate::memberships::is_workspace_member;
 use crate::run_starts::find_run_workflow;
 use crate::runs::{find_run, store_changed_run};
 use crate::server::SharedServer;
@@ -85,7 +84,7 @@ fn list_open_steps(
         let Ok(workspace_id) = find_task_workspace(state, task) else {
             continue;
         };
-        if !is_workspace_member(state, caller_id, workspace_id) {
+        if require_task_access(state, caller_id, task).is_err() {
             continue;
         }
         open_steps.extend(list_agent_questions(run, workspace_id));

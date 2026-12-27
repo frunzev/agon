@@ -3,29 +3,27 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 
 import 'package:agent_orchestration/agon/agon_item.dart';
-import 'package:agent_orchestration/agon/agon_item_lookup.dart';
-import 'package:agent_orchestration/agon/agon_message_settings.dart';
 import 'package:agent_orchestration/agon/agon_session.dart';
+import 'package:agent_orchestration/agon/agon_stage.dart';
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/models/agon_placement.dart';
-import 'package:agent_orchestration/product_name.dart';
 import 'package:agent_orchestration/screens/agon/agon_frame.dart';
 import 'package:agent_orchestration/screens/agon/agon_message_box.dart';
 import 'package:agent_orchestration/screens/agon/agon_page_layout.dart';
 import 'package:agent_orchestration/screens/agon/agon_place_select.dart';
 import 'package:agent_orchestration/screens/agon/agon_places.dart';
+import 'package:agent_orchestration/screens/agon/agon_talk.dart';
 import 'package:agent_orchestration/screens/agon/agon_writing_bar.dart';
 import 'package:agent_orchestration/screens/chat/message_box_room.dart';
 import 'package:agent_orchestration/screens/chat/message_files.dart';
-import 'package:agent_orchestration/screens/shared/action_refusal.dart';
-import 'package:agent_orchestration/screens/shared/submit_refusal.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/stage_frame.dart';
 import 'package:agent_orchestration/theme/layout_size.dart';
-import 'package:agent_orchestration/widgets/forms/composer_button.dart';
+import 'package:agent_orchestration/widgets/forms/select_parts.dart';
 
-const double _chatHeightShare = 0.4;
+const double _popupUnderPageHeightShare = 0.6;
+const double _popupOverPageHeightShare = 0.7;
 
 class AgonHost extends StatefulWidget {
   const AgonHost({
@@ -47,50 +45,59 @@ class AgonHost extends StatefulWidget {
 
 class _AgonHostState extends State<AgonHost> {
   final GlobalKey _messageBoxKey = GlobalKey();
-  late final AgonMessageSettings _settings = AgonMessageSettings(
+  late final AgonTalk _talk = AgonTalk(
     dependencies: widget.dependencies,
+    navigation: widget.navigation,
+    session: widget.session,
   );
   late final MessageFiles _files = MessageFiles(
-    attachFile: widget.dependencies.chatRepository.attachFile,
+    attachFile: widget.dependencies.agonRepository.attachFile,
   );
-  AgonPlacement _chosenPlacement = AgonPlacement.bottom;
+  AgonPlacement _chosenPlacement = AgonPlacement.popup;
 
   @override
   void initState() {
     super.initState();
-    unawaited(_settings.restoreChoice());
+    unawaited(widget.session.messageSettings.restoreChoice());
     unawaited(_restorePlacement());
   }
 
   @override
   void dispose() {
-    _settings.dispose();
     _files.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: widget.dependencies.agonStage,
+      builder: _buildFitting,
+    );
+  }
+
+  Widget _buildFitting(BuildContext context, Widget? _) {
     return LayoutBuilder(builder: _buildLayout);
   }
 
   Widget _buildLayout(BuildContext context, BoxConstraints limits) {
     final LayoutSize layoutSize = LayoutSize.of(context);
-    final AgonPlacement placement = _choosePlacementOnPage(layoutSize);
+    final AgonPlacement placement = fitPlacement(_chosenPlacement, layoutSize);
     final bool isOpen = widget.navigation.isAgonOpen;
     final bool isPopup = isOpen && placement == AgonPlacement.popup;
     final bool isPanel = isOpen && placement == AgonPlacement.panel;
-    final double chatMaximumHeight = limits.maxHeight * _chatHeightShare;
+    final bool isUnderPage = layoutSize.isCompact || _isAgonWriting();
 
     final Widget page = AgonPageLayout(
       page: widget.child,
       writingBar: AgonWritingBar(stage: widget.dependencies.agonStage),
-      chat: switch ((isPopup, isPanel)) {
-        (false, false) => _buildDock(placement, layoutSize, chatMaximumHeight),
-        (true, _) when layoutSize.isCompact => AgonPopup(
-          child: _buildFittedFrame(placement, layoutSize, chatMaximumHeight),
+      chat: switch (isOpen) {
+        false => _buildDock(placement, layoutSize),
+        true when isPopup && isUnderPage => AgonPopup(
+          maximumHeight: limits.maxHeight * _popupUnderPageHeightShare,
+          child: _buildPopupFrame(layoutSize),
         ),
-        _ => null,
+        true => null,
       },
     );
     if (layoutSize.isCompact) {
@@ -106,13 +113,11 @@ class _AgonHostState extends State<AgonHost> {
               alignment: Alignment.bottomCenter,
               children: <Widget>[
                 Positioned.fill(child: page),
-                if (isPopup)
+                if (isPopup && !isUnderPage)
                   AgonPopup(
-                    child: _buildFittedFrame(
-                      placement,
-                      layoutSize,
-                      chatMaximumHeight,
-                    ),
+                    maximumHeight:
+                        limits.maxHeight * _popupOverPageHeightShare,
+                    child: _buildPopupFrame(layoutSize),
                   ),
               ],
             ),
@@ -122,12 +127,12 @@ class _AgonHostState extends State<AgonHost> {
           AgonPanel(
             child: AgonFrame.filling(
               dependencies: widget.dependencies,
-              placeSelect: _buildPlaceSelect(placement),
+              headerTools: _buildPlaceSelect(placement, SelectParts.whole),
               messageBox: _buildMessageBox(
                 room: MessageBoxRoom.narrow,
                 placeSelect: null,
               ),
-              onItemOpened: _startOpeningItem,
+              onItemOpened: _openItem,
               onIdeaChosen: _sendIdea,
               onClosed: widget.navigation.closeAgon,
             ),
@@ -136,55 +141,41 @@ class _AgonHostState extends State<AgonHost> {
     );
   }
 
-  AgonPlacement _choosePlacementOnPage(LayoutSize layoutSize) {
-    final AgonPlacement fitting = fitPlacement(_chosenPlacement, layoutSize);
-    final AppNavigation navigation = widget.navigation;
-    final bool isAskedFromTask =
-        navigation.currentRoute is TaskRunRoute && navigation.isAgonAskedHere;
-    if (isAskedFromTask && fitting == AgonPlacement.bottom) {
-      return AgonPlacement.popup;
-    }
-    return fitting;
+  bool _isAgonWriting() {
+    final AgonStage stage = widget.dependencies.agonStage;
+    return widget.navigation.currentRoute is AgonWorkRoute ||
+        stage.taskMessage != null;
   }
 
-  Widget _buildDock(
-    AgonPlacement placement,
-    LayoutSize layoutSize,
-    double chatMaximumHeight,
-  ) {
+  Widget _buildDock(AgonPlacement placement, LayoutSize layoutSize) {
     final bool pageHasOwnBox = widget.navigation.currentRoute is TaskRunRoute;
-    final Widget content = widget.navigation.isAgonOpen
-        ? _buildFittedFrame(placement, layoutSize, chatMaximumHeight)
-        : _buildMessageBox(
-            room: _chooseRoom(layoutSize),
-            placeSelect: _buildPlaceSelect(placement),
-          );
+    final MessageBoxRoom room = _chooseRoom(layoutSize);
 
     return ExcludeFocus(
       excluding: pageHasOwnBox,
       child: Offstage(
         offstage: pageHasOwnBox,
-        child: AgonDock(child: content),
+        child: AgonDock(
+          child: _buildMessageBox(
+            room: room,
+            placeSelect: _buildPlaceSelect(placement, room.valueParts),
+          ),
+        ),
       ),
     );
   }
 
-  Widget _buildFittedFrame(
-    AgonPlacement placement,
-    LayoutSize layoutSize,
-    double chatMaximumHeight,
-  ) {
+  Widget _buildPopupFrame(LayoutSize layoutSize) {
     return AgonFrame.fitted(
       dependencies: widget.dependencies,
-      placeSelect: _buildPlaceSelect(placement),
+      headerTools: _buildPlaceSelect(AgonPlacement.popup, SelectParts.whole),
       messageBox: _buildMessageBox(
         room: _chooseRoom(layoutSize),
         placeSelect: null,
       ),
-      onItemOpened: _startOpeningItem,
+      onItemOpened: _openItem,
       onIdeaChosen: _sendIdea,
       onClosed: widget.navigation.closeAgon,
-      chatMaximumHeight: chatMaximumHeight,
     );
   }
 
@@ -192,9 +183,10 @@ class _AgonHostState extends State<AgonHost> {
     return layoutSize.isCompact ? MessageBoxRoom.phone : MessageBoxRoom.wide;
   }
 
-  Widget _buildPlaceSelect(AgonPlacement placement) {
+  Widget _buildPlaceSelect(AgonPlacement placement, SelectParts parts) {
     return AgonPlaceSelect(
       placement: placement,
+      parts: parts,
       onChosen: (AgonPlacement chosen) => unawaited(_choosePlacement(chosen)),
     );
   }
@@ -207,12 +199,13 @@ class _AgonHostState extends State<AgonHost> {
       key: _messageBoxKey,
       dependencies: widget.dependencies,
       navigation: widget.navigation,
-      settings: _settings,
+      settings: widget.session.messageSettings,
       files: _files,
       room: room,
+      contextChip: null,
       placeSelect: placeSelect,
-      onSend: _send,
-      onStop: () => unawaited(_stop()),
+      onSend: _talk.send,
+      onStop: () => unawaited(_talk.stop(context)),
     );
   }
 
@@ -237,60 +230,11 @@ class _AgonHostState extends State<AgonHost> {
     await widget.dependencies.agonPlacementStore.savePlacement(placement);
   }
 
-  void _startOpeningItem(AgonItem item) {
-    unawaited(_openItem(item));
-  }
-
-  Future<void> _openItem(AgonItem item) {
-    return runShowingRefusal(
-      context: context,
-      title: item.title,
-      actionLabel: 'Open',
-      action: () async => openAgonItem(
-        item: findAgonItem(
-          kind: item.kind,
-          id: item.id,
-          dependencies: widget.dependencies,
-        ),
-        dependencies: widget.dependencies,
-        navigation: widget.navigation,
-      ),
-    );
+  void _openItem(AgonItem chosenItem) {
+    unawaited(_talk.openItem(context, chosenItem));
   }
 
   void _sendIdea(String idea) {
-    unawaited(
-      runShowingRefusal(
-        context: context,
-        title: productName,
-        actionLabel: sendMessageLabel,
-        action: () => _sendToAgon(idea),
-      ),
-    );
-  }
-
-  Future<SubmitRefusal?> _send(String text) {
-    return catchRefusal(
-      actionLabel: sendMessageLabel,
-      action: () => _sendToAgon(text),
-    );
-  }
-
-  Future<void> _sendToAgon(String text) {
-    widget.navigation.openAgon();
-    return widget.session.sendUserMessage(
-      text,
-      choice: _settings.choice,
-      runnerOfNewChat: _settings.runsOn,
-    );
-  }
-
-  Future<void> _stop() {
-    return runShowingRefusal(
-      context: context,
-      title: productName,
-      actionLabel: stopAgentLabel,
-      action: widget.dependencies.agonRepository.stop,
-    );
+    unawaited(_talk.sendIdea(context, idea));
   }
 }

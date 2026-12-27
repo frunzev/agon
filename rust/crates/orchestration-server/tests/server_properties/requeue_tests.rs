@@ -1,14 +1,18 @@
 use std::collections::BTreeMap;
+use std::sync::Barrier;
+use std::thread;
 
 use axum::http::StatusCode;
 use chrono::{DateTime, TimeDelta, Utc};
 use orchestration_core::identifiers::{DeviceId, RunId};
 use orchestration_core::run::{RunStatus, StepStatus};
 use orchestration_server::{
-    ABANDONED_STEP_TIMEOUT, StoredState, requeue_abandoned_steps,
+    ABANDONED_STEP_TIMEOUT, ServerError, SharedServer, StoredState,
+    requeue_abandoned_steps,
 };
 use proptest::prelude::*;
 
+use crate::claim_fixtures::hold_runs;
 use crate::fixtures::heartbeat_with;
 use crate::requeue_fixtures::{
     RUNNER_COUNT, RequeueSetup, SLOTS_PER_RUNNER, claim_as, is_pinned_to,
@@ -17,6 +21,8 @@ use crate::requeue_fixtures::{
 use crate::test_client::{TestServer, block_on};
 
 const MAXIMUM_ADVANCE_SECONDS: i64 = 240;
+const PASSES_AT_ONCE: usize = 8;
+const MOST_HELD_RUNS: usize = 4;
 
 #[derive(Clone, Copy, Debug)]
 enum Action {
@@ -134,7 +140,7 @@ fn perform_action(
             }
         }
         Action::SchedulerPass => {
-            requeue_abandoned_steps(&test.server)
+            requeue_abandoned_steps(&test.server, DateTime::UNIX_EPOCH)
                 .expect("the scheduler pass saves its changes");
         }
     }
@@ -184,8 +190,42 @@ fn count_moved_pinned_steps(
     moved_count
 }
 
+fn requeue_at_once(server: &SharedServer) -> Vec<Result<usize, ServerError>> {
+    let all_ready = Barrier::new(PASSES_AT_ONCE);
+    thread::scope(|scope| {
+        let mut passes = Vec::new();
+        for _pass in 0..PASSES_AT_ONCE {
+            passes.push(scope.spawn(|| {
+                all_ready.wait();
+                requeue_abandoned_steps(server, DateTime::UNIX_EPOCH)
+            }));
+        }
+        let ended_passes = passes.into_iter();
+        ended_passes
+            .map(|pass| pass.join().expect("no pass panics"))
+            .collect()
+    })
+}
+
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(6))]
+
+    #[test]
+    fn test_requeue_abandoned_steps_property_a_step_is_released_once(
+        run_count in 1..=MOST_HELD_RUNS,
+    ) {
+        let test = TestServer::start();
+        let (account, runner) =
+            block_on(hold_runs(&test, SLOTS_PER_RUNNER, run_count));
+        block_on(revoke_runner(&test, &account, &runner));
+
+        let mut released_count = 0;
+        for released in requeue_at_once(&test.server) {
+            released_count += released?;
+        }
+
+        prop_assert_eq!(released_count, run_count);
+    }
 
     #[test]
     fn test_requeue_abandoned_steps_property_no_step_stays_abandoned(

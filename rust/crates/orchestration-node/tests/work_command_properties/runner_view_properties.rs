@@ -1,22 +1,33 @@
+use std::collections::BTreeSet;
+
 use orchestration_api::work::HeartbeatRequest;
+use orchestration_node::runner_bridge::NodeRunnerServer;
 use orchestration_runner::runner_server::RunnerServer;
 use proptest::collection::vec;
 use proptest::prelude::*;
+use proptest::test_runner::{Config, TestRunner};
 use serde_json::{Value, json};
 
 use crate::command_handler_properties::handler_desk::{
-    list_object_keys, read_own_device_id, read_problem, uuid_text_strategy,
+    create_workspace, list_object_keys, read_own_device_id, read_problem,
+    uuid_text_strategy,
 };
+use crate::node_runtime_properties::separate_runner::pair_separate_runner;
 use crate::support::command_builders::PreparedWorkspace;
+use crate::support::folder_checks::prepared_or_panic;
 use crate::support::runner_access::{
     open_runner, sample_heartbeat, test_runtime,
 };
 use crate::support::test_device::{TestDevice, describe, fail};
-use crate::work_command_properties::work_desk::check_on_workspace;
+use crate::work_command_properties::work_desk::{
+    WORK_CASES, check_on_workspace,
+};
 
 const MOST_SLOTS: u32 = 8;
+const WORKSPACE_NAME_PATTERN: &str = "[a-z][a-z0-9]{0,8}";
 const MOST_SWITCHES: usize = 4;
 const DEVICE_NAME: &str = "air-laptop";
+const MISSING_KEY_START: &str = "this device holds no key for workspace";
 const DART_RUNNER_VIEW_FIELDS: [&str; 5] = [
     "device_name",
     "free_slots",
@@ -30,8 +41,16 @@ fn send_heartbeat(
     slots_total: u32,
     slots_busy: u32,
 ) -> Result<(), String> {
-    let runtime = test_runtime()?;
     let runner = open_runner(prepared)?;
+    send_runner_heartbeat(&runner, slots_total, slots_busy)
+}
+
+fn send_runner_heartbeat(
+    runner: &NodeRunnerServer,
+    slots_total: u32,
+    slots_busy: u32,
+) -> Result<(), String> {
+    let runtime = test_runtime()?;
     let heartbeat = HeartbeatRequest {
         slots_total,
         slots_busy,
@@ -51,6 +70,19 @@ fn list_runners(
         "command": "list_runners",
         "workspace_id": workspace_id,
     }))
+}
+
+fn list_runner_ids(
+    device: &TestDevice,
+    workspace_id: &str,
+) -> Result<BTreeSet<String>, String> {
+    let view = list_runners(device, workspace_id)?;
+    let mut runner_ids = BTreeSet::new();
+    for runner_view in view["runners"].as_array().into_iter().flatten() {
+        let runner_id = &runner_view["runner"]["device_id"];
+        runner_ids.insert(runner_id.as_str().unwrap_or_default().to_owned());
+    }
+    Ok(runner_ids)
 }
 
 #[test]
@@ -80,27 +112,20 @@ fn test_build_runners_view_property_free_slots_are_total_minus_busy() {
 }
 
 #[test]
-fn test_build_runners_view_property_an_unknown_workspace_has_no_runners() {
+fn test_build_runners_view_property_an_unknown_workspace_is_refused() {
     check_on_workspace(
         &uuid_text_strategy(),
         |prepared, unknown_workspace| {
             send_heartbeat(prepared, MOST_SLOTS, 0).map_err(fail)?;
 
-            let view = list_runners(&prepared.device, &unknown_workspace)
-                .map_err(fail)?;
+            let problem = read_problem(list_runners(
+                &prepared.device,
+                &unknown_workspace,
+            ));
 
-            prop_assert_eq!(&view["runners"], &json!([]));
             prop_assert_eq!(
-                &view["summary"],
-                &json!({
-                    "runner_count": 0,
-                    "online_count": 0,
-                    "free_slot_count": 0,
-                })
-            );
-            prop_assert_eq!(
-                &view["summary_text"],
-                "0 of 0 online · 0 free slots"
+                problem,
+                format!("{MISSING_KEY_START} {unknown_workspace}")
             );
             Ok(())
         },
@@ -133,6 +158,39 @@ fn test_build_runners_view_property_each_view_names_its_device() {
         prop_assert!(runner_view["peer_address_verified"].is_boolean());
         Ok(())
     });
+}
+
+#[test]
+fn test_build_runners_view_property_runners_of_other_workspaces_stay_out() {
+    let prepared = prepared_or_panic();
+    let paired = pair_separate_runner(&prepared);
+    let Ok(separate) = paired else {
+        panic!("a second runner joins: {paired:?}");
+    };
+    let separate_id = separate.identity.device_id().0;
+    let device = &prepared.device;
+    let mut runner = TestRunner::new(Config::with_cases(WORK_CASES));
+
+    let outcome = runner.run(&WORKSPACE_NAME_PATTERN, |workspace_name| {
+        send_heartbeat(&prepared, MOST_SLOTS, 0).map_err(fail)?;
+        send_runner_heartbeat(&separate.server, MOST_SLOTS, 0)
+            .map_err(fail)?;
+        let own_id = read_own_device_id(device).map_err(fail)?;
+        let other_workspace_id =
+            create_workspace(device, &workspace_name).map_err(fail)?;
+
+        let joined_ids =
+            list_runner_ids(device, &prepared.workspace_id).map_err(fail)?;
+        let other_ids =
+            list_runner_ids(device, &other_workspace_id).map_err(fail)?;
+
+        let both_ids = BTreeSet::from([own_id.clone(), separate_id.clone()]);
+        prop_assert_eq!(joined_ids, both_ids);
+        prop_assert_eq!(other_ids, BTreeSet::from([own_id]));
+        Ok(())
+    });
+
+    assert!(outcome.is_ok(), "{outcome:?}");
 }
 
 #[test]

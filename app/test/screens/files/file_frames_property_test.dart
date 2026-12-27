@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:agent_orchestration/screens/files/file_frames.dart';
 import 'package:agent_orchestration/theme/app_palettes.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
+import 'package:agent_orchestration/widgets/empty_state_frame.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -79,7 +80,7 @@ void main() {
     }
   });
 
-  test('test_empty_section_new_property_keeps_title_and_children', () {
+  test('test_empty_state_frame_new_property_keeps_title_and_children', () {
     final Random random = seededRandom(100003);
 
     for (int i = 0; i < propertyIterations; i += 1) {
@@ -87,7 +88,7 @@ void main() {
       final List<Widget> children = <Widget>[
         for (final String text in randomHostileTexts(random)) Text(text),
       ];
-      final EmptySection section = EmptySection(
+      final EmptyStateFrame section = EmptyStateFrame(
         title: title,
         children: children,
       );
@@ -208,7 +209,7 @@ void main() {
     }
   });
 
-  testWidgets('test_empty_section_build_property_title_is_a_heading', (
+  testWidgets('test_empty_state_frame_build_property_title_is_a_heading', (
     WidgetTester tester,
   ) async {
     final Random random = seededRandom(100010);
@@ -218,7 +219,7 @@ void main() {
       await _pumpAtRandomWidth(
         tester,
         random,
-        EmptySection(title: title, children: const <Widget>[]),
+        EmptyStateFrame(title: title, children: const <Widget>[]),
       );
       final Semantics heading = tester.widget<Semantics>(
         find
@@ -230,60 +231,62 @@ void main() {
     }
   });
 
-  testWidgets('test_empty_section_build_property_children_follow_in_order', (
-    WidgetTester tester,
-  ) async {
-    final Random random = seededRandom(100011);
+  testWidgets(
+    'test_empty_state_frame_build_property_children_follow_in_order',
+    (WidgetTester tester) async {
+      final Random random = seededRandom(100011);
 
-    for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final int childCount = random.nextInt(5);
-      await _pumpAtRandomWidth(
-        tester,
-        random,
-        EmptySection(
-          title: 'Title',
-          children: <Widget>[
-            for (int index = 0; index < childCount; index += 1)
-              Text('part $index'),
-          ],
-        ),
-      );
-      double previousBottom = tester.getRect(find.text('Title')).bottom;
+      for (int i = 0; i < widgetPropertyIterations; i += 1) {
+        final int childCount = random.nextInt(5);
+        await _pumpAtRandomWidth(
+          tester,
+          random,
+          EmptyStateFrame(
+            title: 'Title',
+            children: <Widget>[
+              for (int index = 0; index < childCount; index += 1)
+                Text('part $index'),
+            ],
+          ),
+        );
+        double previousBottom = tester.getRect(find.text('Title')).bottom;
 
-      for (int index = 0; index < childCount; index += 1) {
-        final Rect part = tester.getRect(find.text('part $index'));
-        expect(part.top - previousBottom, closeTo(AppSpacing.space3, 0.01));
-        previousBottom = part.bottom;
+        for (int index = 0; index < childCount; index += 1) {
+          final Rect part = tester.getRect(find.text('part $index'));
+          expect(part.top - previousBottom, closeTo(AppSpacing.space3, 0.01));
+          previousBottom = part.bottom;
+        }
       }
-    }
-  });
+    },
+  );
 
-  testWidgets('test_empty_section_build_property_stays_within_the_measure', (
-    WidgetTester tester,
-  ) async {
-    final Random random = seededRandom(100012);
+  testWidgets(
+    'test_empty_state_frame_build_property_stays_within_the_measure',
+    (WidgetTester tester) async {
+      final Random random = seededRandom(100012);
 
-    for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      await _pumpAtRandomWidth(
-        tester,
-        random,
-        EmptySection(
-          title: randomHostileText(random) * 10,
-          children: <Widget>[Text(randomHostileText(random) * 40)],
-        ),
-      );
-      final Rect column = tester.getRect(
-        find
-            .descendant(
-              of: find.byType(EmptySection),
-              matching: find.byType(Column),
-            )
-            .first,
-      );
+      for (int i = 0; i < widgetPropertyIterations; i += 1) {
+        await _pumpAtRandomWidth(
+          tester,
+          random,
+          EmptyStateFrame(
+            title: randomHostileText(random) * 10,
+            children: <Widget>[Text(randomHostileText(random) * 40)],
+          ),
+        );
+        final Rect column = tester.getRect(
+          find
+              .descendant(
+                of: find.byType(EmptyStateFrame),
+                matching: find.byType(Column),
+              )
+              .first,
+        );
 
-      expect(column.width, lessThanOrEqualTo(AppSizes.measure + 0.01));
-      expect(column.left, closeTo(0, 0.01));
-      expect(tester.takeException(), isNull);
-    }
-  });
+        expect(column.width, lessThanOrEqualTo(AppSizes.measure + 0.01));
+        expect(column.left, closeTo(0, 0.01));
+        expect(tester.takeException(), isNull);
+      }
+    },
+  );
 }

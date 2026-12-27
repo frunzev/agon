@@ -6,6 +6,7 @@ use serde_json::{Value, json};
 use crate::agent_choice_names::find_agent_program;
 use crate::agent_choice_world::{AgentChoiceWorld, OWN_RUNNER_NAME};
 use crate::agent_programs::{install_agent, log_agent_in};
+use crate::agent_subscription_steps::finish_login;
 use crate::fleet::Fleet;
 use crate::fleet_work::CLAIM_LIMIT;
 use crate::listed_runners::list_runners;
@@ -72,7 +73,7 @@ fn pair_not_installed(
     pair_as_captured(world, captures, NOT_INSTALLED_STATE)
 }
 
-fn log_in_nowhere(
+pub fn log_in_nowhere(
     world: &mut AgentChoiceWorld,
     captures: &StepCaptures,
     _table: &DataTable,
@@ -175,7 +176,7 @@ fn add_on_this_computer(
         OWN_RUNNER_NAME,
         &json!({ "command": "type_agent_login", "keys": LOGIN_CODE_KEYS }),
     )?;
-    Ok(())
+    finish_login(fleet)
 }
 
 fn check_added_on_this_computer(

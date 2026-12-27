@@ -1,6 +1,6 @@
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/models/device.dart';
-import 'package:agent_orchestration/screens/setup/pairing_code_entry_screen.dart';
+import 'package:agent_orchestration/screens/setup.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
@@ -141,6 +141,8 @@ Future<void> _enterCodeOnRunner(
     tester,
     find.widgetWithText(AppButton, 'Pair this $_joiningDeviceKind'),
   );
+  await tester.pump();
+  await tapVisible(tester, find.widgetWithText(AppButton, wordsMatchLabel));
   await tester.pump();
 }
 

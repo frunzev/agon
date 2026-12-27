@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/models/agent_catalog.dart';
+import 'package:agent_orchestration/data/models/agent_subscription.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/presentation/device_names.dart';
 import 'package:agent_orchestration/presentation/runner_target_text.dart';
@@ -25,7 +26,7 @@ RunnableOffer randomRunnableOffer(
   final AgentOffer offer = pickOne(random, <AgentOffer>[
     for (final AgentOffer listed
         in dependencies.agentCatalogRepository.catalog.offers)
-      if (runner.canRun(listed.agent)) listed,
+      if (runner.canRun(AgentSubscription(listed.agent))) listed,
   ]);
   final SpecificRunner target = SpecificRunner(runner.deviceId);
   final DeviceNames deviceNames = DeviceNames(

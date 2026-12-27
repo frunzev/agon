@@ -1,14 +1,13 @@
 use std::fmt;
+use std::process::{self, Child, Command, Stdio};
 
-use keepawake::{Builder, KeepAwake};
 use thiserror::Error;
 
-const KEEP_AWAKE_REASON: &str = "Agent runs are in progress";
-const APPLICATION_NAME: &str = "Agon";
-const APPLICATION_REVERSE_DOMAIN: &str = "dev.agents-orchestration.runner";
+use crate::keep_awake_command::{THIS_SYSTEM, describe_keep_awake_command};
+use crate::process_supervisor::refuse_start;
 
 pub struct KeepAwakeGuard {
-    _sleep_prevention: KeepAwake,
+    program: Child,
 }
 
 #[derive(Debug, Error)]
@@ -19,18 +18,25 @@ pub enum KeepAwakeError {
 
 impl KeepAwakeGuard {
     pub fn acquire() -> Result<Self, KeepAwakeError> {
-        let sleep_prevention = Builder::default()
-            .idle(true)
-            .reason(KEEP_AWAKE_REASON)
-            .app_name(APPLICATION_NAME)
-            .app_reverse_domain(APPLICATION_REVERSE_DOMAIN)
-            .create()
+        let command = describe_keep_awake_command(THIS_SYSTEM, process::id());
+        let program = Command::new(&command.program)
+            .args(&command.arguments)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
             .map_err(|problem| {
-                KeepAwakeError::Unavailable(problem.to_string())
+                let refusal = refuse_start(&command.program, &problem);
+                KeepAwakeError::Unavailable(refusal.to_string())
             })?;
-        Ok(Self {
-            _sleep_prevention: sleep_prevention,
-        })
+        Ok(Self { program })
+    }
+}
+
+impl Drop for KeepAwakeGuard {
+    fn drop(&mut self) {
+        let _already_ended = self.program.kill();
+        let _reaped_elsewhere = self.program.wait();
     }
 }
 

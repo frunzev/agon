@@ -16,6 +16,7 @@ pub const DEVICE_ROLE: &str = "/devices/{device_id}/role";
 pub const DEVICE_PEER_ADDRESS: &str = "/devices/peer-address";
 pub const WORKSPACES: &str = "/workspaces";
 pub const WORKSPACE: &str = "/workspaces/{workspace_id}";
+pub const WORKSPACE_NAME: &str = "/workspaces/{workspace_id}/name";
 pub const WORKSPACE_DEVICES: &str = "/workspaces/{workspace_id}/devices";
 pub const WORKSPACE_APPROVAL_POLICY: &str =
     "/workspaces/{workspace_id}/approval-policy";
@@ -66,8 +67,12 @@ pub const SERVER_GROUP_MEMBERS: &str = "/server-group/members";
 pub const SERVER_GROUP_MEMBER: &str = "/server-group/members/{device_id}";
 pub const SERVER_GROUP_BACKUP: &str = "/server-group/backups/{device_id}";
 pub const SERVER_GROUP_REPLICA: &str = "/server-group/replica";
+pub const SERVER_GROUP_FILES: &str = "/server-group/files";
+pub const SERVER_GROUP_FILE: &str =
+    "/server-group/files/{workspace_id}/{file_id}";
 
 pub const DEVICE_HEADER: &str = "x-device-id";
 pub const TIMESTAMP_HEADER: &str = "x-timestamp";
 pub const SIGNATURE_HEADER: &str = "x-signature";
 pub const NONCE_HEADER: &str = "x-nonce";
+pub const BODY_HASH_HEADER: &str = "x-body-hash";

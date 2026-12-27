@@ -1,4 +1,3 @@
-use axum::body::Bytes;
 use axum::extract::State;
 use axum::http::StatusCode;
 use chrono::{DateTime, Utc};
@@ -21,6 +20,7 @@ use crate::pairing_sessions::{
 use crate::pairing_transcripts::approver_keys_of;
 use crate::server::SharedServer;
 use crate::stored_state::{JoinOutcome, JoinRecord, StoredState};
+use crate::unsigned_body::UnsignedBody;
 
 pub async fn commit_pairing(
     State(server): State<SharedServer>,
@@ -53,7 +53,7 @@ pub async fn reveal_approver_nonce(
 pub async fn receive_joiner_nonce(
     State(server): State<SharedServer>,
     PathValue(join_id): PathValue<Uuid>,
-    body: Bytes,
+    UnsignedBody(body): UnsignedBody,
 ) -> Result<StatusCode, ServerError> {
     let nonce_body: PairingNonce = parse_json_body(&body)?;
     let server_id = server.device_id();

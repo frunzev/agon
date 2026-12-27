@@ -11,7 +11,7 @@ import '../../support/random_inputs.dart';
 import '../fakes/support/pairing_inputs.dart';
 
 const String _joinLabel = 'Pair this device';
-const String _validCode = '4F7-K2Q';
+const String _validCode = '4F7K2-Q9XMD';
 const List<String?> _serverAddresses = <String?>[
   null,
   'https://pair.example.org',
@@ -25,8 +25,8 @@ String _randomCode(Random random) {
   return pickOne(random, <String>[
     _validCode,
     randomHostileText(random),
-    '4F7-K2',
-    '4F7-K2QQ',
+    '4F7K2-Q9XM',
+    '4F7K2-Q9XMDD',
   ]);
 }
 

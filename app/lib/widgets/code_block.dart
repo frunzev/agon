@@ -35,32 +35,38 @@ final class CodeBlockLine {
   final LineChange change;
 }
 
-BoxDecoration buildCodePanelDecoration(AppColors colors) {
+BoxDecoration buildCodePanelDecoration(AppColors colors, {Color? fill}) {
   return BoxDecoration(
-    color: colors.sunken,
+    color: fill ?? colors.sunken,
     border: Border.all(color: colors.line),
     borderRadius: BorderRadius.circular(AppRadii.panel),
   );
 }
 
 class CodePanel extends StatelessWidget {
-  const CodePanel({required this.lines, super.key});
+  const CodePanel({required this.lines, super.key, this.fill});
 
   final List<Widget> lines;
+  final Color? fill;
 
   @override
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.space3),
-      decoration: buildCodePanelDecoration(context.colors),
-      child: ScrollingCodeLines(lines: lines),
+      decoration: buildCodePanelDecoration(context.colors, fill: fill),
+      child: ScrollingCodeLines(style: context.textStyles.code, lines: lines),
     );
   }
 }
 
 class ScrollingCodeLines extends StatelessWidget {
-  const ScrollingCodeLines({required this.lines, super.key});
+  const ScrollingCodeLines({
+    required this.style,
+    required this.lines,
+    super.key,
+  });
 
+  final TextStyle style;
   final List<Widget> lines;
 
   @override
@@ -75,7 +81,7 @@ class ScrollingCodeLines extends StatelessWidget {
         constraints: BoxConstraints(minWidth: limits.maxWidth),
         child: IntrinsicWidth(
           child: DefaultTextStyle(
-            style: context.textStyles.code,
+            style: style,
             softWrap: false,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -89,13 +95,15 @@ class ScrollingCodeLines extends StatelessWidget {
 }
 
 class CodeBlock extends StatelessWidget {
-  const CodeBlock({required this.lines, super.key});
+  const CodeBlock({required this.lines, super.key, this.fill});
 
   final List<CodeBlockLine> lines;
+  final Color? fill;
 
   @override
   Widget build(BuildContext context) {
     return CodePanel(
+      fill: fill,
       lines: <Widget>[
         for (final CodeBlockLine line in lines)
           Container(
@@ -109,9 +117,10 @@ class CodeBlock extends StatelessWidget {
 }
 
 class WrappedCodeBlock extends StatelessWidget {
-  const WrappedCodeBlock({required this.text, super.key});
+  const WrappedCodeBlock({required this.text, super.key, this.fill});
 
   final String text;
+  final Color? fill;
 
   @override
   Widget build(BuildContext context) {
@@ -121,7 +130,7 @@ class WrappedCodeBlock extends StatelessWidget {
         horizontal: AppSpacing.space4,
         vertical: AppSpacing.space3,
       ),
-      decoration: buildCodePanelDecoration(context.colors),
+      decoration: buildCodePanelDecoration(context.colors, fill: fill),
       child: Text(text, style: context.textStyles.code),
     );
   }

@@ -1,12 +1,21 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
+import 'package:agent_orchestration/data/models/old_copy.dart';
+import 'package:agent_orchestration/data/repository/app_server_unreachable.dart';
+import 'package:agent_orchestration/data/repository/device_to_pair_again.dart';
 import 'package:agent_orchestration/presentation/problem_text.dart';
 import 'package:agent_orchestration/startup/forgotten_device_problem.dart';
 import 'package:agent_orchestration/startup/hosting_problem.dart';
 import 'package:agent_orchestration/startup/node_app_start.dart';
 import 'package:agent_orchestration/startup/node_startup.dart';
+import 'package:agent_orchestration/startup/old_copy_page.dart';
+import 'package:agent_orchestration/startup/pair_again_page.dart';
 import 'package:agent_orchestration/startup/startup_pages.dart';
 import 'package:agent_orchestration/startup/startup_stage.dart';
+import 'package:agent_orchestration/theme/themed_app.dart';
+import 'package:agent_orchestration/widgets/periodic_refresh.dart';
 
 typedef StartedAppBuilder = Widget Function(StartedApp started);
 
@@ -30,16 +39,61 @@ class NodeStartupGate extends StatelessWidget {
 
     switch (stage) {
       case StartupWaiting():
-        return const StartupWaitingPage();
-      case StartupFailed(:final Object problem):
-        return StartupProblemPage(
-          problem: describeProblemForPeople(problem) ?? problem.toString(),
-          onRetry: startup.start,
-          onSetUpAgain: _chooseSetUpAgainAction(problem),
-        );
+        return _showStartPage(const StartupWaitingPage());
+      case StartupFailed():
+        return _buildFailure(stage);
       case StartupFinished(:final StartedApp started):
         return buildStartedApp(started);
     }
+  }
+
+  Widget _buildFailure(StartupFailed failure) {
+    switch (failure.problem) {
+      case DeviceToPairAgain():
+        return _showStartPage(
+          PairAgainPage(
+            onPairAgain: startup.setUpAgain,
+            onRetry: startup.start,
+          ),
+        );
+      case AppServerUnreachable():
+        return PeriodicRefresh(
+          onRefresh: () => unawaited(startup.lookForOldCopy()),
+          child: _showStartPage(_buildUnreachablePage(failure)),
+        );
+      default:
+        return _showStartPage(_buildProblemPage(failure.problem));
+    }
+  }
+
+  Widget _showStartPage(Widget page) {
+    final Key dialogsCloseWithTheirPage = ValueKey<Type>(page.runtimeType);
+
+    return ThemedApp(
+      key: dialogsCloseWithTheirPage,
+      appearanceSetting: startup.appearanceSetting,
+      home: page,
+    );
+  }
+
+  Widget _buildUnreachablePage(StartupFailed failure) {
+    final OldCopy? oldCopy = failure.oldCopy;
+    if (oldCopy == null) {
+      return SilentServerPage(onRetry: startup.goOnWithRunningNode);
+    }
+    return OldCopyPage(
+      copy: oldCopy,
+      onRetry: startup.goOnWithRunningNode,
+      onUseCopy: startup.useOldCopy,
+    );
+  }
+
+  Widget _buildProblemPage(Object problem) {
+    return StartupProblemPage(
+      problem: describeProblemForPeople(problem) ?? problem.toString(),
+      onRetry: startup.start,
+      onSetUpAgain: _chooseSetUpAgainAction(problem),
+    );
   }
 
   VoidCallback? _chooseSetUpAgainAction(Object problem) {

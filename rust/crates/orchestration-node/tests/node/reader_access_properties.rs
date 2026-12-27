@@ -6,8 +6,8 @@ use orchestration_node::runner_bridge::{
 use proptest::prelude::*;
 
 use crate::support::file_reader_samples::{
-    ADDRESS, READER_KEY, ReaderShape, build_device, project, reader_shape,
-    reference,
+    ADDRESS, READER_KEY, RUNNER_SEED, RUNNER_SHAPE, ReaderShape, build_device,
+    project, reader_shape, reference,
 };
 use crate::support::test_device::fail;
 
@@ -22,12 +22,18 @@ proptest! {
             ..shape
         };
         let device = build_device(signed_shape, seed).map_err(fail)?;
-        let devices = [device.clone()];
+        let runner = build_device(RUNNER_SHAPE, RUNNER_SEED).map_err(fail)?;
+        let devices = [device.clone(), runner.clone()];
 
-        let own_verdict =
-            check_reader_access(&device, &[project()], &reference(ADDRESS));
+        let own_verdict = check_reader_access(
+            &runner,
+            &device,
+            &[project()],
+            &reference(ADDRESS),
+        );
         let peer_verdict = check_file_reader(
             &devices,
+            &runner.id,
             &[project()],
             &READER_KEY,
             &reference(ADDRESS),
@@ -59,8 +65,12 @@ proptest! {
         };
         let device = build_device(shape, seed).map_err(fail)?;
 
-        let verdict =
-            check_reader_access(&device, &[project()], &reference(&address));
+        let verdict = check_reader_access(
+            &device,
+            &device,
+            &[project()],
+            &reference(&address),
+        );
 
         prop_assert!(matches!(
             verdict,

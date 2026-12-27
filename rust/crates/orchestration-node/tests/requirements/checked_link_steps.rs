@@ -22,12 +22,22 @@ fn pair_client_and_runner(
     let runner_name = captured(captures, 1)?;
     let workspace_id = WorkspaceId(Uuid::new_v4());
     let runtime = world.runtime_handle()?;
-    let client_pairing =
-        pair_machine(&client_name, DeviceRole::Client, workspace_id);
-    let client = runtime.block_on(client_pairing)?;
-    let runner_pairing =
-        pair_machine(&runner_name, DeviceRole::Runner, workspace_id);
-    let runner = runtime.block_on(runner_pairing)?;
+    let client = pair_machine(
+        &runtime,
+        &client_name,
+        DeviceRole::Client,
+        workspace_id,
+    )?;
+    let runner = pair_machine(
+        &runtime,
+        &runner_name,
+        DeviceRole::Runner,
+        workspace_id,
+    )?;
+    let client_point = &client.link_point;
+    let runner_point = &runner.link_point;
+    client_point.know_devices(vec![runner_point.address()]);
+    runner_point.know_devices(vec![client_point.address()]);
 
     let paired = &mut world.resources.paired;
     paired.insert(client_name, client);
@@ -53,7 +63,7 @@ pub fn connect_paired(
     let dialer = world.paired(dialer_name)?;
     let answerer = world.paired(answerer_name)?;
     let checks =
-        runtime.block_on(check_link(&dialer.endpoint, answerer, devices))?;
+        runtime.block_on(check_link(&dialer.link_point, answerer, devices))?;
     let link_kind = checks.link_kind;
     world.trust.checked_connection = Some(CheckedConnection {
         dialer_name: dialer_name.to_owned(),
@@ -86,9 +96,9 @@ fn check_answerer_verified(
     let runtime = world.runtime_handle()?;
     let devices = list_paired_devices(world);
     let answerer = world.paired(answerer_name)?;
-    let probe = runtime.block_on(probe_impostor_dialer(answerer, devices))?;
-    if !probe.identified_dialers.is_empty() {
-        return Err(format!("{answerer_name} trusted a key nobody signed"));
+    let probe = probe_impostor_dialer(&runtime, answerer, devices)?;
+    if probe.is_impostor_answered {
+        return Err(format!("{answerer_name} answered a key nobody signed"));
     }
     world.trust.impostor_probe = Some(probe);
     Ok(())
@@ -117,8 +127,8 @@ fn check_dialer_verified(
     let runtime = world.runtime_handle()?;
     let dialer = world.paired(dialer_name)?;
     let answerer = world.paired(answerer_name)?;
-    let probing = probe_swapped_answerer(&dialer.endpoint, answerer);
-    let probe = runtime.block_on(probing)?;
+    let probe =
+        probe_swapped_answerer(&runtime, &dialer.link_point, answerer)?;
     if probe.refusal.is_none() || probe.is_attacker_reached {
         return Err(format!(
             "{dialer_name} linked to a swapped key: {probe:?}"
@@ -185,10 +195,9 @@ fn check_no_data_before_checks(
 
     let impostor = world.trust.impostor_probe.as_ref();
     let impostor = impostor.ok_or("no unsigned dialer was tried")?;
-    let impostor_events = &impostor.events;
     let was_impostor_read =
-        impostor_events.contains(&LinkEvent::AnswererReadData);
-    if impostor.has_heard_data || was_impostor_read {
+        impostor.events.contains(&LinkEvent::AnswererReadData);
+    if impostor.is_impostor_answered || was_impostor_read {
         return Err(format!(
             "data flowed with an unsigned dialer: {impostor:?}"
         ));

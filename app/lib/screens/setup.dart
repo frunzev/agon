@@ -1,4 +1,5 @@
 export 'setup/code_scanning.dart';
+export 'setup/join_words_panel.dart';
 export 'setup/pairing_code_entry_screen.dart';
 export 'setup/pairing_done_screen.dart';
 export 'setup/server_hosting.dart';

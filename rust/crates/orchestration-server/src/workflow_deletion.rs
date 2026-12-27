@@ -11,6 +11,7 @@ use crate::authentication::SignedRequest;
 use crate::change::Change;
 use crate::error::ServerError;
 use crate::extractors::PathValue;
+use crate::library_access::require_workflow_change;
 use crate::scope_cleanup::is_seen_in_no_workspace;
 use crate::server::SharedServer;
 use crate::signing_requests::{asks_to_sign, drop_signing_requests};
@@ -24,8 +25,10 @@ pub async fn delete_workflow(
     request.caller.require_client()?;
     let workflow_id = WorkflowId(workflow_uuid);
     let caller_id = &request.caller.device_id;
-    server
-        .apply(caller_id, |state, _now| drop_workflow(state, workflow_id))?;
+    server.apply(caller_id, |state, _now| {
+        require_workflow_change(state, caller_id, workflow_id)?;
+        drop_workflow(state, workflow_id)
+    })?;
     Ok(StatusCode::NO_CONTENT)
 }
 

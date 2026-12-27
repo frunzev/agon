@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:agent_orchestration/data/models/agent_catalog.dart';
 import 'package:agent_orchestration/data/models/agent_choice.dart';
+import 'package:agent_orchestration/data/models/agent_subscription.dart';
 import 'package:agent_orchestration/screens/tasks/task_agent.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -9,6 +10,9 @@ import '../../bridge/support/random_agent_choice_json.dart';
 import '../../support/fresh_app_pumps.dart';
 import '../../support/gallery/gallery_agent_catalog.dart';
 import '../../support/random_inputs.dart';
+
+const int _leastExtraNumber = 2;
+const int _extraNumberSpan = 20;
 
 typedef _LabelCase = ({
   AgentChoice choice,
@@ -26,32 +30,48 @@ _LabelCase _chooseOfferedModel(Random random) {
   );
 }
 
+_LabelCase _chooseExtraSubscription(Random random) {
+  final _LabelCase first = _chooseOfferedModel(random);
+  final AgentSubscription extra = AgentSubscription(
+    first.choice.agent,
+    _leastExtraNumber + random.nextInt(_extraNumberSpan),
+  );
+  return (
+    choice: AgentChoice(
+      agent: extra.agent,
+      subscriptionNumber: extra.number,
+      model: first.choice.model,
+    ),
+    catalog: first.catalog,
+    shownName: '${extra.label} · ${first.shownName}',
+  );
+}
+
 _LabelCase _chooseUnofferedAgent(Random random) {
   final AgentChoice choice = randomAgentChoice(random);
   return (
     choice: choice,
     catalog: AgentCatalog(offers: const <AgentOffer>[]),
-    shownName: choice.agent.label,
+    shownName: choice.subscription.label,
   );
 }
 
 _LabelCase _chooseUnnamedModel(Random random) {
   final AgentChoice choice = randomAgentChoice(random);
-  final String offerName = 'Agent ${random.nextInt(100)}';
   return (
     choice: choice,
     catalog: AgentCatalog(
       offers: <AgentOffer>[
         AgentOffer(
           agent: choice.agent,
-          name: offerName,
+          name: 'Agent ${random.nextInt(100)}',
           models: const <AgentModel>[],
           defaultModel: 'model-without-a-name',
           efforts: const <EffortLevel>[],
         ),
       ],
     ),
-    shownName: offerName,
+    shownName: choice.subscription.label,
   );
 }
 
@@ -64,6 +84,7 @@ void main() {
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       for (final _LabelCase labelCase in <_LabelCase>[
         _chooseOfferedModel(random),
+        _chooseExtraSubscription(random),
         _chooseUnofferedAgent(random),
         _chooseUnnamedModel(random),
       ]) {

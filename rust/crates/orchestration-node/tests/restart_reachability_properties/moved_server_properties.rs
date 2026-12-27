@@ -6,10 +6,11 @@ use crate::restart_reachability_properties::moved_servers::{
     host_an_announced_moved_server,
 };
 use crate::restart_reachability_properties::restart_support::{
-    check_health_at, read_hosted_ipv4_port, restart_keeping_the_port_free,
-    retry_until_reached, wait_for_the_new_announcement,
+    read_hosted_ipv4_port, restart_keeping_the_port_free, retry_until_reached,
+    wait_for_the_new_announcement,
 };
 use crate::support::hosting_steps::start_hosting_device;
+use crate::support::server_access::check_health_as;
 use crate::support::test_device::fail;
 
 proptest! {
@@ -21,14 +22,15 @@ proptest! {
     ) {
         let moved = host_an_announced_moved_server().map_err(fail)?;
 
-        let answered =
-            retry_until_reached(|| check_health_at(&moved.old_address));
+        let answered = retry_until_reached(|| {
+            check_health_as(&moved.device, &moved.old_address)
+        });
 
         prop_assert_eq!(answered, Ok(()));
     }
 
     #[test]
-    fn test_find_peer_address_property_the_announcement_names_the_move(
+    fn test_find_moved_peer_property_the_announcement_names_the_move(
         _round in 0_u8..1,
     ) {
         let ServerOnNewPort { moved, old_port, moved_port } =
@@ -41,7 +43,7 @@ proptest! {
     }
 
     #[test]
-    fn test_find_peer_address_property_a_plain_restart_announces_the_port(
+    fn test_find_moved_peer_property_a_plain_restart_announces_the_port(
         restart_count in 1_usize..3,
     ) {
         let hosting = start_hosting_device().map_err(fail)?;

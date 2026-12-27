@@ -1,14 +1,22 @@
 use orchestration_requirements::requirement_files::load_requirement_feature;
 use orchestration_requirements::scenario_running::run_scenario;
 use proptest::prelude::*;
+use proptest::sample::select;
 
 use crate::approvals_steps::{APPROVALS_FEATURE, list_approval_steps};
 use crate::approvals_world::ApprovalsWorld;
+use crate::communication_properties::MACHINE_PATTERN;
 use crate::fleet_text::describe;
 use crate::scenario_variation::vary_named_scenario;
 
 const PROPERTY_CASES: u32 = 1;
 const TITLE_PATTERN: &str = "[A-Z][a-z]{3,8} [a-z]{3,8}";
+const OUTSIDE_ACTIONS: &[&str] = &[
+    "approve a push of",
+    "cancel the run of",
+    "retry the run of",
+    "write to the agent of",
+];
 
 fn name_branch_after(title: &str) -> String {
     title.to_lowercase().replace(' ', "-")
@@ -54,6 +62,35 @@ proptest! {
             &title,
             "github.com/acme/api",
             "github.com/acme/api",
+        );
+        prop_assert_eq!(outcome, Ok(()));
+    }
+
+    #[test]
+    fn test_require_run_access_property_an_outside_client_changes_nothing(
+        title in TITLE_PATTERN,
+        client_name in MACHINE_PATTERN,
+        action in select(OUTSIDE_ACTIONS),
+    ) {
+        let attempt = format!("{action} \"Fix login\"");
+        let scenario_name =
+            format!("A client outside the workspace is refused ({attempt})");
+        let outcome = run_varied_scenario(
+            &scenario_name,
+            &["Fix login", "guest-laptop"],
+            &[title, client_name],
+        );
+        prop_assert_eq!(outcome, Ok(()));
+    }
+
+    #[test]
+    fn test_verify_trusted_decision_property_an_outside_client_cannot_approve(
+        title in TITLE_PATTERN,
+    ) {
+        let outcome = run_varied_scenario(
+            "A runner accepts only approvals from its workspace",
+            &["Fix login"],
+            &[title],
         );
         prop_assert_eq!(outcome, Ok(()));
     }

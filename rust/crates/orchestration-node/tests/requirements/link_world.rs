@@ -2,11 +2,10 @@ use std::collections::BTreeMap;
 use std::mem;
 use std::sync::Arc;
 
-use iroh::Endpoint;
-use iroh::endpoint::Connection;
 use orchestration_core::device::RunnerLink;
 use orchestration_core::peer_address::PeerAddress;
-use orchestration_p2p::peer_endpoint::PeerEndpoint;
+use orchestration_node::link_point::LinkPoint;
+use orchestration_p2p::endpoint_keys::EndpointKeys;
 use orchestration_p2p::peer_link::PeerLink;
 use orchestration_server::SystemClock;
 use tokio::runtime::{Builder, Handle, Runtime};
@@ -15,12 +14,9 @@ use tokio::task::JoinHandle;
 
 use crate::fleet::{CLIENT_DEVICE_NAME, Fleet, WORKSPACE_NAME};
 use crate::fleet_text::describe;
-use crate::link_endpoints::connect_within_limit;
 use crate::link_hop::LinkHop;
 use crate::paired_machines::PairedMachine;
 use crate::trust_world::TrustState;
-
-pub type RawAcceptance = JoinHandle<Result<(Endpoint, Connection), String>>;
 
 #[derive(Debug)]
 pub enum ConnectionOutcome {
@@ -30,9 +26,8 @@ pub enum ConnectionOutcome {
 
 #[derive(Debug, Default)]
 pub struct LinkResources {
-    pub endpoints: BTreeMap<String, PeerEndpoint>,
+    pub link_points: BTreeMap<String, LinkPoint>,
     pub known_addresses: BTreeMap<String, PeerAddress>,
-    pub raw_acceptance: Option<RawAcceptance>,
     pub link: Option<PeerLink>,
     pub received_frames: Option<UnboundedReceiver<Vec<u8>>>,
     pub hop: Option<LinkHop>,
@@ -44,12 +39,12 @@ impl LinkResources {
     pub async fn dial(
         &mut self,
         dialer_name: &str,
-        dialer: PeerEndpoint,
+        dialer: LinkPoint,
         answerer_address: &PeerAddress,
     ) -> Result<ConnectionOutcome, String> {
-        let connected = connect_within_limit(&dialer, answerer_address).await;
-        self.endpoints.insert(dialer_name.to_owned(), dialer);
-        let link = connected?;
+        let connected = dialer.call_device(answerer_address).await;
+        self.link_points.insert(dialer_name.to_owned(), dialer);
+        let link = connected.map_err(describe)?;
         let link_kind = link.sender.link_kind();
         self.link = Some(link);
         Ok(ConnectionOutcome::Linked(link_kind))
@@ -61,8 +56,7 @@ pub struct LinkWorld {
     pub networks: BTreeMap<String, String>,
     pub client_name: Option<String>,
     pub runner_name: Option<String>,
-    pub known_keys: BTreeMap<String, [u8; 32]>,
-    pub is_direct_link_blocked: bool,
+    pub known_keys: BTreeMap<String, EndpointKeys>,
     pub outcome: Option<ConnectionOutcome>,
     pub workspace_name: Option<String>,
     pub trust: TrustState,
@@ -132,14 +126,14 @@ impl LinkWorld {
         first_network.is_some() && first_network == self.networks.get(second)
     }
 
-    pub fn endpoint(
+    pub fn link_point(
         &self,
         machine_name: &str,
-    ) -> Result<&PeerEndpoint, String> {
-        let endpoints = &self.resources.endpoints;
-        endpoints
+    ) -> Result<&LinkPoint, String> {
+        let link_points = &self.resources.link_points;
+        link_points
             .get(machine_name)
-            .ok_or_else(|| format!("{machine_name} has no endpoint"))
+            .ok_or_else(|| format!("{machine_name} has no link point"))
     }
 
     pub fn known_address(

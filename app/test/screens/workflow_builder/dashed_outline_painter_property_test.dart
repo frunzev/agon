@@ -10,11 +10,12 @@ import '../../support/recorded_canvas_calls.dart';
 const double _smallestSide = 40;
 const double _sideSpread = 400;
 const double _boundsTolerance = 0.05;
+const double _longestDash = 3;
 
 Color _randomColor(Random random) => Color(0xFF000000 + random.nextInt(1000));
 
 void main() {
-  test('test_paint_property_dashes_stay_on_the_box_in_its_color', () {
+  test('test_paint_property_short_dashes_inside_the_box_in_its_color', () {
     final Random random = seededRandom(119401);
 
     for (int i = 0; i < propertyIterations; i += 1) {
@@ -30,7 +31,13 @@ void main() {
       final Rect box = (Offset.zero & size).inflate(_boundsTolerance);
       expect(canvas.paths.length, greaterThan(1));
       for (final RecordedPath dash in canvas.paths) {
-        expect(box.expandToInclude(dash.bounds), box);
+        final Rect painted = dash.bounds.inflate(dash.paint.strokeWidth / 2);
+
+        expect(box.expandToInclude(painted), box);
+        expect(
+          dash.bounds.longestSide,
+          lessThan(_longestDash + _boundsTolerance),
+        );
         expect(dash.paint.color, isSameColorAs(color));
       }
     }

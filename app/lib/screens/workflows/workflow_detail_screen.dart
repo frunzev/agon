@@ -11,10 +11,13 @@ import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/presentation/device_names.dart';
 import 'package:agent_orchestration/screens/chat/work_fold.dart';
 import 'package:agent_orchestration/screens/shared/action_refusal.dart';
+import 'package:agent_orchestration/screens/shared/setting_saves.dart';
 import 'package:agent_orchestration/screens/workflow_builder/workflow_preview.dart';
 import 'package:agent_orchestration/screens/workflows.dart';
+import 'package:agent_orchestration/screens/workflows/start_project_menu.dart';
 import 'package:agent_orchestration/screens/workflows/workflow_quick_start.dart';
 import 'package:agent_orchestration/screens/workflows/workflow_step_panel.dart';
+import 'package:agent_orchestration/screens/workflows/workflow_steps_layout.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
@@ -23,7 +26,6 @@ import 'package:agent_orchestration/widgets/app_page.dart';
 import 'package:agent_orchestration/widgets/code_block.dart';
 import 'package:agent_orchestration/widgets/mixed_text.dart';
 import 'package:agent_orchestration/widgets/page_header.dart';
-import 'package:agent_orchestration/widgets/split_layout.dart';
 
 const String signWorkflowLabel = 'Sign';
 const String reviewChangeLabel = 'Review the change';
@@ -48,7 +50,11 @@ class WorkflowDetailScreen extends StatefulWidget {
 
 class _WorkflowDetailScreenState extends State<WorkflowDetailScreen> {
   bool _isBusy = false;
+  bool _isChoosingProject = false;
   WorkflowAgentId? _selectedStepId;
+  late final SettingSaves<Workflow> _saves = SettingSaves<Workflow>(
+    onChanged: _showLatest,
+  );
 
   AppDependencies get _dependencies => widget.dependencies;
 
@@ -101,7 +107,8 @@ class _WorkflowDetailScreenState extends State<WorkflowDetailScreen> {
           ),
           actions: <Widget>[_buildMainAction(workflow, signatureState)],
         ),
-        if (workflow.agents.isNotEmpty) _buildSteps(workflow, deviceNames),
+        if (workflow.agents.isNotEmpty)
+          _buildSteps(_saves.findLatest(workflow), deviceNames),
         if (signature != null)
           WorkFold.closed(
             title: showSourceLabel,
@@ -121,9 +128,8 @@ class _WorkflowDetailScreenState extends State<WorkflowDetailScreen> {
     final WorkflowAgent shownStep =
         selectedStep ?? orderAgents(workflow).first;
 
-    return SplitLayout(
-      proportion: SplitProportion.widestStart,
-      start: WorkflowPreview(
+    return WorkflowStepsLayout(
+      map: WorkflowPreview(
         steps: workflow.agents,
         connections: workflow.connections,
         deviceNames: deviceNames,
@@ -132,7 +138,7 @@ class _WorkflowDetailScreenState extends State<WorkflowDetailScreen> {
         onStepPressed: (WorkflowAgentId stepId) =>
             setState(() => _selectedStepId = stepId),
       ),
-      end: WorkflowStepPanel(
+      stepPanel: WorkflowStepPanel(
         key: ValueKey<WorkflowAgentId>(shownStep.id),
         step: shownStep,
         dependencies: _dependencies,
@@ -147,19 +153,30 @@ class _WorkflowDetailScreenState extends State<WorkflowDetailScreen> {
       context: context,
       title: workflow.name,
       actionLabel: changeSettingLabel,
-      action: () => _dependencies.workflowRepository.saveWorkflow(
+      action: () => _saves.save(
         workflow.withAgent(changedStep),
+        _dependencies.workflowRepository.saveWorkflow,
       ),
     );
+  }
+
+  void _showLatest() {
+    if (mounted) {
+      setState(() {});
+    }
   }
 
   Widget _buildMainAction(Workflow workflow, SignatureState state) {
     switch (state) {
       case SignatureState.signed:
-        return AppButton.primary(
-          label: startNowLabel,
-          icon: AppIconKind.play,
-          onPressed: _isBusy ? null : () => unawaited(_startNow(workflow)),
+        return Builder(
+          builder: (BuildContext buttonContext) => AppButton.primary(
+            label: startNowLabel,
+            icon: AppIconKind.play,
+            onPressed: _isBusy
+                ? null
+                : () => unawaited(_startNow(buttonContext, workflow)),
+          ),
         );
       case SignatureState.notSignedYet:
         return AppButton.primary(
@@ -185,28 +202,37 @@ class _WorkflowDetailScreenState extends State<WorkflowDetailScreen> {
     ).whenComplete(_stopBeingBusy);
   }
 
-  Future<void> _startNow(Workflow workflow) async {
-    if (_isBusy) {
+  Future<void> _startNow(BuildContext buttonContext, Workflow workflow) async {
+    if (_isBusy || _isChoosingProject) {
       return;
     }
 
-    final AppNavigation navigation = widget.navigation;
     final WorkspaceId workspaceId = _dependencies.workspaceRepository
         .currentWorkspace()
         .id;
     final List<Project> projects = _dependencies.projectRepository
         .listProjects(workspaceId);
     if (projects.isEmpty) {
-      navigation.askAgon();
+      widget.navigation.askAgon();
       return;
     }
 
-    final AppRoute detailPage = navigation.currentRoute;
+    _isChoosingProject = true;
+    final ProjectId? projectId = await chooseStartProject(
+      buttonContext: buttonContext,
+      projects: projects,
+    ).whenComplete(() => _isChoosingProject = false);
+    if (projectId != null && mounted) {
+      await _startIn(projectId, workflow);
+    }
+  }
+
+  Future<void> _startIn(ProjectId projectId, Workflow workflow) async {
     setState(() => _isBusy = true);
     final Future<RunId> startedRun = startWorkflowNow(
       taskRepository: _dependencies.taskRepository,
       workflow: workflow,
-      projectId: projects.first.id,
+      projectId: projectId,
     );
     final ActionOutcome outcome = await runShowingRefusal(
       context: context,
@@ -215,7 +241,9 @@ class _WorkflowDetailScreenState extends State<WorkflowDetailScreen> {
       action: () => startedRun,
     ).whenComplete(_stopBeingBusy);
 
-    final bool isDetailPageShown = navigation.currentRoute == detailPage;
+    final AppNavigation navigation = widget.navigation;
+    final bool isDetailPageShown =
+        navigation.currentRoute == WorkflowDetailRoute(workflow.id);
     if (outcome == ActionOutcome.done && isDetailPageShown) {
       navigation.openRoute(TaskRunRoute(await startedRun));
     }

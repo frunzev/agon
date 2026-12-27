@@ -12,6 +12,9 @@ import 'package:agent_orchestration/widgets/lists/list_row_main.dart';
 import 'package:agent_orchestration/widgets/lists/row_lead.dart';
 import 'package:agent_orchestration/widgets/mixed_text.dart';
 
+const String _noRepositoriesText = 'No repos';
+const String _noTasksText = 'no tasks';
+
 final class ProjectWork {
   ProjectWork({required List<Task> tasks, required List<Run> runs})
     : tasks = List<Task>.unmodifiable(tasks),
@@ -72,17 +75,23 @@ ProjectWork collectProjectWork({
   return ProjectWork(tasks: projectTasks, runs: projectRuns);
 }
 
-String describeProjectSummary(Project project, ProjectWork work) {
-  final String repositories = describeCount(
+String _countRepositories(Project project) {
+  return describeCount(
     project.repositories.length,
     singular: 'repo',
     plural: 'repos',
   );
-  final String tasks = describeCount(
-    work.tasks.length,
-    singular: 'task',
-    plural: 'tasks',
-  );
+}
+
+String _countTasks(ProjectWork work) {
+  return describeCount(work.tasks.length, singular: 'task', plural: 'tasks');
+}
+
+String describeProjectSummary(Project project, ProjectWork work) {
+  final String repositories = project.repositories.isEmpty
+      ? _noRepositoriesText
+      : _countRepositories(project);
+  final String tasks = work.tasks.isEmpty ? _noTasksText : _countTasks(work);
 
   return '$repositories · $tasks';
 }
@@ -104,18 +113,7 @@ ListRowData buildProjectRow({
         TextSegment.monospace(describeRepositoryPaths(project)),
       ],
     ),
-    meta: <Widget>[
-      Text(
-        describeCount(
-          project.repositories.length,
-          singular: 'repo',
-          plural: 'repos',
-        ),
-      ),
-      Text(
-        describeCount(work.tasks.length, singular: 'task', plural: 'tasks'),
-      ),
-    ],
+    meta: <Widget>[Text(_countRepositories(project)), Text(_countTasks(work))],
     end: buildProjectActivityLabel(
       runningTaskCount: work.runningTaskCount,
       lastRunAt: work.latestRun?.startedAt,

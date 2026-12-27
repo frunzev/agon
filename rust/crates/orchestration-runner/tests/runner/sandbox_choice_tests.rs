@@ -3,6 +3,7 @@ use std::collections::BTreeMap;
 use orchestration_core::agent_place::{AgentPlace, find_sandbox_place};
 use orchestration_core::device::SandboxKind;
 use orchestration_core::step_limits::StepLimits;
+use orchestration_hub::container_network::ContainerNetwork;
 use orchestration_runner::agent_sandbox::AgentSandbox;
 use orchestration_runner::sandbox_choice::{
     choose_sandbox, open_sandbox_for_step,
@@ -29,6 +30,7 @@ fn any_sandbox() -> impl Strategy<Value = AgentSandbox> {
             container: test_container(),
             allowed_hosts,
             environment: BTreeMap::new(),
+            network: ContainerNetwork::Closed,
         })
 }
 

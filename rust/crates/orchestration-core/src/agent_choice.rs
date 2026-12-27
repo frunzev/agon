@@ -1,5 +1,6 @@
 use serde::{Deserialize, Serialize};
 
+use crate::agent_subscription::{ExtraSubscription, ExtraSubscriptionNumber};
 use crate::workflow::{AgentKind, WorkflowAgent};
 
 #[derive(
@@ -32,6 +33,8 @@ impl AgentEffort {
 pub struct AgentChoice {
     pub agent: AgentKind,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub subscription: Option<ExtraSubscriptionNumber>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub model: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub effort: Option<AgentEffort>,
@@ -42,9 +45,24 @@ impl AgentChoice {
     pub const fn plain(agent: AgentKind) -> Self {
         Self {
             agent,
+            subscription: None,
             model: None,
             effort: None,
         }
+    }
+
+    #[must_use]
+    pub fn extra_subscription(&self) -> Option<ExtraSubscription> {
+        let number = self.subscription?;
+        Some(ExtraSubscription {
+            agent: self.agent,
+            number,
+        })
+    }
+
+    #[must_use]
+    pub fn has_same_subscription(&self, other: &Self) -> bool {
+        self.agent == other.agent && self.subscription == other.subscription
     }
 }
 
@@ -52,6 +70,7 @@ impl AgentChoice {
 pub fn read_step_choice(step: &WorkflowAgent) -> Option<AgentChoice> {
     Some(AgentChoice {
         agent: step.kind?,
+        subscription: step.subscription,
         model: step.model.clone(),
         effort: step.effort,
     })

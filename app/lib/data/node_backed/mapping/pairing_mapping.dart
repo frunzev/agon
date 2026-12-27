@@ -12,14 +12,11 @@ import 'package:agent_orchestration/data/repository/record_not_found.dart';
 
 const String _deviceKind = 'device';
 
-PairingSession mapPairingSessionFromNode(
-  node.PairingRequestScreen screen, {
-  required String? rendezvousProblem,
-}) {
+PairingSession mapPairingSessionFromNode(node.PairingRequestScreen screen) {
   return PairingSession(
     code: screen.displayCode,
+    serverAddress: screen.serverAddress,
     expiresAt: screen.expiresAt,
-    rendezvousProblem: rendezvousProblem,
   );
 }
 
@@ -48,6 +45,7 @@ WaitingJoin? mapWaitingJoinFromNode(
   return WaitingJoin(
     code: pending.displayCode,
     fingerprintWords: status.fingerprintWords,
+    wordsAnswer: null,
   );
 }
 

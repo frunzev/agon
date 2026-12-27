@@ -19,7 +19,7 @@ final class FoundTasks extends AgonTaskView {
   final String words;
 
   @override
-  String get activity => 'Searching tasks for "$words"';
+  String get activity => 'Searching tasks for “$words”';
 
   bool matches(String title) {
     final String searchedTitle = title.toLowerCase();

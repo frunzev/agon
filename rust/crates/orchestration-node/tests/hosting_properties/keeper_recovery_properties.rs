@@ -10,24 +10,28 @@ use crate::hosting_properties::backup_group::{
 };
 use crate::hosting_properties::hosting_desk::{
     heavy_cases, hosting_configuration, keeping_configuration,
-    loopback_address, read_group_with, stop_and_keep_data,
-    wait_for_standing_seen_by, wait_until_server_standing,
+    read_group_with, stop_and_keep_data, wait_for_standing_seen_by,
+    wait_until_server_standing,
 };
 use crate::hosting_properties::logged_host::LoggedHost;
 use crate::hosting_properties::process_group::{
     ProcessBackup, move_backup_into_a_process, wait_for_logged_line,
 };
 use crate::local_network_properties::counting_peer_server::CountingPeerServer;
-use crate::support::hosting_steps::HostingDevice;
-use crate::support::server_backups::{SYNC_LIMIT, create_project};
+use crate::support::hosting_steps::{HOSTED_SERVER_DIRECTORY, HostingDevice};
+use crate::support::saved_peer_secret::load_saved_peer_secret;
+use crate::support::server_backups::{
+    SYNC_LIMIT, build_project_command, create_project,
+};
 use crate::support::test_device::{describe, fail};
 use crate::support::waiting::wait_for;
 
 const KEEPER_LINE_START: &str = "the app server group keeper hit a problem: ";
 const REFUSAL_TEXT: &str = "Not Found";
-const HOSTED_SERVER_DIRECTORY: &str = "hosted-app-server";
+const IDENTITY_FILE_NAME: &str = "device-identity.key";
 const STATE_FILE_NAME: &str = "state.json";
 const LATE_PROJECT: &str = "written-after-the-refusals";
+const LAST_COPIED_PROJECT: &str = "written-before-the-freeze";
 
 fn wait_until_copy_names(
     server_directory: &Path,
@@ -59,11 +63,12 @@ proptest! {
             workspace_id,
             ..
         } = backup;
-        let leader_directory = hosting
-            .device
-            .data_directory
-            .path()
-            .join(HOSTED_SERVER_DIRECTORY);
+        let leader_directory =
+            hosting.device.data_directory.path().to_owned();
+        let backup_secret_path =
+            data_directory.path().join(IDENTITY_FILE_NAME);
+        let backup_secret =
+            load_saved_peer_secret(&backup_secret_path).map_err(fail)?;
         let copy_directory =
             data_directory.path().join(HOSTED_SERVER_DIRECTORY);
         let port = hosting.port;
@@ -71,6 +76,7 @@ proptest! {
 
         let impostor =
             CountingPeerServer::impersonate(&leader_directory).map_err(fail)?;
+        impostor.know_caller(&backup_secret).map_err(fail)?;
         let logged = wait_for_logged_line(&host, KEEPER_LINE_START)
             .map_err(fail)?;
         drop(impostor);
@@ -91,7 +97,13 @@ proptest! {
     ) {
         let group =
             start_backup_group(STEADY_TAKEOVER_SECONDS).map_err(fail)?;
-        let BackupGroup { hosting, backup, backup_port, .. } = group;
+        let BackupGroup {
+            hosting,
+            backup,
+            backup_port,
+            workspace_id,
+            ..
+        } = group;
         let HostingDevice { device, port, .. } = hosting;
         let active_identity = device.load_identity().map_err(fail)?;
         let backup_identity = backup.load_identity().map_err(fail)?;
@@ -99,7 +111,8 @@ proptest! {
         let active_data = stop_and_keep_data(device);
         let active_configuration =
             hosting_configuration(active_data.path(), port);
-        let active = LoggedHost::start(&active_configuration).map_err(fail)?;
+        let mut active =
+            LoggedHost::start(&active_configuration).map_err(fail)?;
         wait_for_standing_seen_by(
             &active_identity,
             port,
@@ -114,6 +127,12 @@ proptest! {
         );
         let successor =
             LoggedHost::start(&backup_configuration).map_err(fail)?;
+        let last_change =
+            build_project_command(&workspace_id, LAST_COPIED_PROJECT);
+        active.run(&last_change).map_err(fail)?;
+        let copy_directory = backup_data.path().join(HOSTED_SERVER_DIRECTORY);
+        wait_until_copy_names(&copy_directory, LAST_COPIED_PROJECT)
+            .map_err(fail)?;
 
         active.freeze().map_err(fail)?;
         let taken_over = wait_for_standing_seen_by(
@@ -125,8 +144,7 @@ proptest! {
         let taken_over = taken_over.map_err(fail)?;
         let new_term = &taken_over.group.term;
         let yielded = wait_for(SYNC_LIMIT, "the new leader's term", || {
-            let address = loopback_address(port);
-            let view = read_group_with(&active_identity, &address)?;
+            let view = read_group_with(&active_identity, port)?;
             Ok((view.group.term == *new_term).then_some(view))
         })
         .map_err(fail)?;

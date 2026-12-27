@@ -2,6 +2,7 @@ import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 
 import 'fakes.dart';
+import 'fakes/fake_task_lookups.dart';
 import 'run_copies.dart';
 import 'watch_tracking_task_repository.dart';
 
@@ -40,6 +41,6 @@ final class AnsweringTaskRepository extends WatchTrackingTaskRepository {
 
   void showRun(Run run) {
     _answeredRuns[run.id] = run;
-    _fake.storeTask(_fake.findTask(run.taskId));
+    _fake.storeTask(findTaskIn(_fake.listTasksAndJobs(), run.taskId));
   }
 }

@@ -8,6 +8,7 @@ import 'package:agent_orchestration/widgets/forms/select_field.dart';
 
 const String _searchHint = 'Search scenarios and steps';
 const String _allFeaturesLabel = 'All features';
+const double _largestRepositoryShare = 0.4;
 
 class RequirementFilterBar extends StatelessWidget {
   const RequirementFilterBar({
@@ -25,27 +26,49 @@ class RequirementFilterBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return LayoutBuilder(builder: _buildFilters);
+  }
+
+  Widget _buildFilters(BuildContext context, BoxConstraints limits) {
     return Wrap(
       spacing: AppSpacing.space2,
       runSpacing: AppSpacing.space2,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: <Widget>[
-        ConstrainedBox(
-          constraints: const BoxConstraints(
-            maxWidth: AppSizes.searchMaximumWidth,
-          ),
-          child: SearchField(
-            initialText: filters.search,
-            hintText: _searchHint,
-            onChanged: (String search) =>
-                onChanged(filters.copyWith(search: search)),
-          ),
+        _buildSearchRow(
+          widestRepositoryChoice: limits.maxWidth * _largestRepositoryShare,
         ),
-        ?repositoryChoice,
         _buildFeatureFilter(),
         _buildApprovalFilter(),
         _buildImportanceFilter(),
         _buildCheckFilter(),
+      ],
+    );
+  }
+
+  Widget _buildSearchRow({required double widestRepositoryChoice}) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      spacing: AppSpacing.space2,
+      children: <Widget>[
+        Flexible(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              maxWidth: AppSizes.searchMaximumWidth,
+            ),
+            child: SearchField(
+              initialText: filters.search,
+              hintText: _searchHint,
+              onChanged: (String search) =>
+                  onChanged(filters.copyWith(search: search)),
+            ),
+          ),
+        ),
+        if (repositoryChoice case final Widget choice)
+          ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: widestRepositoryChoice),
+            child: choice,
+          ),
       ],
     );
   }

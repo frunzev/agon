@@ -167,6 +167,10 @@ enum AppIconKind {
     ),
     IconCircleShape(centerHorizontal: 12, centerVertical: 12, radius: 2.5),
   ]),
+  microphone(<IconShape>[
+    IconRectangleShape(left: 9, top: 3, width: 6, height: 11, cornerRadius: 3),
+    IconPathShape('M6 11a6 6 0 0 0 12 0M12 17v4'),
+  ]),
   stop(<IconShape>[
     IconRectangleShape(
       left: 7,

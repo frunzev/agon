@@ -1,14 +1,23 @@
 import 'package:agent_orchestration/bridge/codecs/workflow_views.dart' as node;
+import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/fakes.dart';
+import 'live_task_world.dart';
+import 'main_agent_ui_world.dart';
 import 'workflows_ui_dependencies.dart';
 
-final class WorkflowsUiWorld {
+final class WorkflowsUiWorld implements PageUiWorld {
   WorkflowsUiWorld({required this.tester});
 
   final WidgetTester tester;
+  @override
+  late final MainAgentUiWorld app = MainAgentUiWorld(tester: tester);
+  final LiveTasks live = LiveTasks(buildGalleryDependencies());
   DateTime? signedAt;
   late String unsignedWorkflowName;
+  late WorkflowChange unsignedChange;
+  late double stepWidthAtFirst;
   List<node.DiffLine> changedLines = const <node.DiffLine>[];
   List<PlacedAgent> _placedAgents = const <PlacedAgent>[];
 

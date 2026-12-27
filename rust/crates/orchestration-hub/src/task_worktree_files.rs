@@ -4,12 +4,12 @@ use std::path::{Path, PathBuf};
 
 use orchestration_core::repository_files::{FilePreview, RepositoryFile};
 
+use crate::clone_worktrees::CloneWorktree;
 use crate::file_previews::{
     MAXIMUM_IMAGE_PREVIEW_BYTES, describe_file_preview,
 };
 use crate::repository_read_error::RepositoryReadError;
 use crate::workspace_mounts::is_git_data;
-use crate::worktrees::is_git_checkout;
 
 const WORKTREE_LABEL: &str = "worktree ";
 const BRANCH_LABEL: &str = "branch refs/heads/";
@@ -18,14 +18,22 @@ const BRANCH_LABEL: &str = "branch refs/heads/";
 pub(crate) fn find_listed_worktree(
     listing: &str,
     branch: &str,
+    clone_git_folder: &Path,
 ) -> Option<PathBuf> {
-    let mut listed_folder = None;
+    let mut listed_folder = PathBuf::new();
     for line in listing.lines() {
         if let Some(folder) = line.strip_prefix(WORKTREE_LABEL) {
-            listed_folder = Some(PathBuf::from(folder));
+            listed_folder = PathBuf::from(folder);
         }
-        if line.strip_prefix(BRANCH_LABEL) == Some(branch) {
-            return listed_folder.filter(|folder| is_git_checkout(folder));
+        if line.strip_prefix(BRANCH_LABEL) != Some(branch) {
+            continue;
+        }
+        let worktree = CloneWorktree {
+            folder: listed_folder.clone(),
+            clone_git_folder: clone_git_folder.to_path_buf(),
+        };
+        if worktree.find_git_folder().is_some() {
+            return Some(worktree.folder);
         }
     }
     None

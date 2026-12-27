@@ -3,7 +3,7 @@ use orchestration_node::live_link_messages::{
 };
 use orchestration_p2p::peer_link::PeerLink;
 
-use super::test_device::describe;
+use super::error_description::describe;
 
 const RUNNER_HUNG_UP: &str = "the runner hung up";
 

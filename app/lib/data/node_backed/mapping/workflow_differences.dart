@@ -14,6 +14,7 @@ const Map<String, String> _settingLabels = <String, String>{
   'requires': 'Runner labels',
   'agent': 'Agent',
   'kind': 'Kind',
+  'subscription': 'Subscription',
   'model': 'Model',
   'effort': 'Effort',
   'after': 'Order',

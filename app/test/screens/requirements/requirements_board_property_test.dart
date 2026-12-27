@@ -151,14 +151,15 @@ void main() {
       await openRandomBoard(tester, random, repositoryCount: 1);
 
       final RequirementScenario scenario = await openRandomRow(tester, random);
-      expect(find.byType(WrappedCodeBlock), findsOneWidget);
+      final CodeBlock steps = tester.widget(find.byType(CodeBlock));
       expect(
-        tester.widget<WrappedCodeBlock>(find.byType(WrappedCodeBlock)).text,
+        <String>[for (final CodeBlockLine line in steps.lines) line.text]
+            .join('\n'),
         scenario.steps,
       );
 
       await toggleRow(tester, scenario);
-      expect(find.byType(WrappedCodeBlock), findsNothing);
+      expect(find.byType(CodeBlock), findsNothing);
     }
   });
 

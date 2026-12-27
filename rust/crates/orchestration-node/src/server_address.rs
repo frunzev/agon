@@ -78,8 +78,8 @@ impl ServerAddress {
     }
 }
 
-fn is_this_computer(parsed: &Url) -> bool {
-    parsed.host().is_some_and(|host| match host {
+pub(crate) fn is_this_computer(web_address: &Url) -> bool {
+    web_address.host().is_some_and(|host| match host {
         Host::Domain(domain) => domain == THIS_COMPUTER_NAME,
         Host::Ipv4(address) => address.is_loopback(),
         Host::Ipv6(address) => address.is_loopback(),

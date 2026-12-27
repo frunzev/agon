@@ -10,10 +10,6 @@ import 'main_agent_work_steps.dart';
 List<MainAgentUiStep> listMainAgentTalkSteps() {
   return <MainAgentUiStep>[
     const MainAgentUiStep(
-      pattern: 'the user tells Agon {string}',
-      handler: tellAgonToOpen,
-    ),
-    const MainAgentUiStep(
       pattern: 'the app opens the task {string}',
       handler: checkOpenTask,
     ),

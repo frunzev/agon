@@ -1,8 +1,8 @@
 use orchestration_core::agent_catalog::check_agent_choice;
-use orchestration_core::agent_kind_label::describe_agent_kind;
+use orchestration_core::agent_choice::{AgentChoice, read_step_choice};
+use orchestration_core::agent_subscription::describe_subscription;
 use orchestration_core::run::ChatMessage;
 use orchestration_core::task::{Task, TaskDoer};
-use orchestration_core::workflow::AgentKind;
 
 use crate::error::ServerError;
 use crate::run_starts::find_run_workflow;
@@ -22,8 +22,9 @@ pub fn check_message_choice(
         .tasks
         .get(&record.run.task_id)
         .ok_or(ServerError::NotFound("the task"))?;
-    if !works_on_run(state, record, task, choice.agent) {
-        let agent_name = describe_agent_kind(choice.agent);
+    if !works_on_run(state, record, task, choice) {
+        let agent_name =
+            describe_subscription(choice.agent, choice.subscription);
         return Err(ServerError::Invalid(format!(
             "{agent_name} does not work on this run"
         )));
@@ -35,12 +36,15 @@ fn works_on_run(
     state: &StoredState,
     record: &RunRecord,
     task: &Task,
-    agent: AgentKind,
+    choice: &AgentChoice,
 ) -> bool {
     if let TaskDoer::OneAgent(task_choice) = &task.doer {
-        return task_choice.agent == agent;
+        return task_choice.has_same_subscription(choice);
     }
     find_run_workflow(state, record).is_some_and(|workflow| {
-        workflow.agents.iter().any(|step| step.kind == Some(agent))
+        let mut step_choices =
+            workflow.agents.iter().filter_map(read_step_choice);
+        step_choices
+            .any(|step_choice| step_choice.has_same_subscription(choice))
     })
 }

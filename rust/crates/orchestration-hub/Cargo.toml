@@ -10,7 +10,6 @@ workspace = true
 
 [dependencies]
 base64 = "0.22.1"
-keepawake = "0.6.1"
 orchestration-core = { version = "0.1.0", path = "../orchestration-core" }
 portable-pty = "0.9.0"
 serde = { version = "1.0.229", features = ["derive"] }
@@ -26,5 +25,6 @@ nix = { version = "0.28.0", features = ["signal"] }
 
 [dev-dependencies]
 chrono = "0.4.45"
+orchestration-requirements = { version = "0.1.0", path = "../orchestration-requirements" }
 proptest = "1.12.0"
 tempfile = "3.27.0"

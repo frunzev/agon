@@ -1,7 +1,6 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/data/models/step_kind.dart';
-import 'package:agent_orchestration/screens/workflow_builder/canvas_geometry.dart';
 import 'package:agent_orchestration/screens/workflow_builder/diagram_nodes.dart';
 import 'package:agent_orchestration/theme/app_palettes.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
@@ -69,10 +68,7 @@ void main() {
         readNodeOutline(tester).borderRadius,
         BorderRadius.circular(AppRadii.panel),
       );
-      expect(
-        tester.getSize(findNodeOutlineBox()),
-        const Size(CanvasMetrics.nodeWidth, CanvasMetrics.nodeHeight),
-      );
+      expect(tester.getSize(findNodeOutlineBox()), findPageStepSize(tester));
     }
   });
 }

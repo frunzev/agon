@@ -1,6 +1,5 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/screens/workflow_builder.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -104,62 +103,6 @@ void main() {
       );
 
       _expectSameCurve(moved, shifted);
-    }
-  });
-
-  test('test_build_edge_curve_property_moving_both_steps_moves_it', () {
-    final Random random = seededRandom(117415);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final CanvasPosition from = randomPlacedPosition(
-        random,
-        reach: ordinaryCanvasReach,
-      );
-      final CanvasPosition to = randomPlacedPosition(
-        random,
-        reach: ordinaryCanvasReach,
-      );
-      final Offset delta = randomCanvasPoint(
-        random,
-        reach: ordinaryCanvasReach,
-      );
-
-      final EdgeCurve moved = buildEdgeCurve(
-        from: CanvasPosition(
-          horizontal: from.horizontal + delta.dx,
-          vertical: from.vertical + delta.dy,
-        ),
-        to: CanvasPosition(
-          horizontal: to.horizontal + delta.dx,
-          vertical: to.vertical + delta.dy,
-        ),
-      );
-
-      _expectSameCurve(
-        moved,
-        _shiftCurve(buildEdgeCurve(from: from, to: to), delta),
-      );
-    }
-  });
-
-  test('test_build_edge_curve_property_ends_stay_outside_both_steps', () {
-    final Random random = seededRandom(117417);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final CanvasPosition from = randomPlacedPosition(
-        random,
-        reach: hugeCanvasReach,
-      );
-      final CanvasPosition to = randomPlacedPosition(
-        random,
-        reach: hugeCanvasReach,
-      );
-
-      final EdgeCurve curve = buildEdgeCurve(from: from, to: to);
-
-      expect(curve.start.dy, findNodeRect(from).bottom);
-      expect(curve.end.dy, findNodeRect(to).top);
-      expect(curve.start.isFinite && curve.end.isFinite, isTrue);
     }
   });
 }

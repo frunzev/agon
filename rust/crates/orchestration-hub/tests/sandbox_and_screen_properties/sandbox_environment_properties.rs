@@ -1,8 +1,11 @@
 use std::collections::BTreeMap;
+use std::net::SocketAddr;
 use std::path::PathBuf;
 
 use orchestration_core::device::SandboxKind;
 use orchestration_hub::command_specification::CommandSpecification;
+use orchestration_hub::container_network::ContainerNetwork;
+use orchestration_hub::proxy_variables::describe_proxy_variables;
 use orchestration_hub::sandbox::{
     SandboxError, wrap_in_sandbox, wrap_in_sandbox_keeping_input_open,
 };
@@ -16,11 +19,12 @@ use crate::sandbox_and_screen_properties::container_environment::{
 };
 use crate::sandbox_and_screen_properties::hostile_mounts::container_options;
 use crate::sandbox_support::{
-    any_hosts, any_inner_command, any_mounts, any_settings, wrap_in_container,
+    any_inner_command, any_mounts, any_network, any_settings,
+    wrap_in_container,
 };
 
+const CLOSED_NETWORK: &ContainerNetwork = &ContainerNetwork::Closed;
 const ENVIRONMENT_OPTION: &str = "--env";
-const ALLOWED_HOSTS_VARIABLE: &str = "ORCHESTRATION_ALLOWED_HOSTS";
 const KEEP_INPUT_OPEN_OPTION: &str = "--interactive";
 const SECRET_PATTERN: &str = "secret-[a-z0-9]{8,16}";
 const NAME_PATTERN: &str = "[A-Za-z_][A-Za-z0-9_]{0,10}";
@@ -89,25 +93,29 @@ proptest! {
     }
 
     #[test]
-    fn test_ensure_valid_environment_names_property_hosts_cannot_be_replaced(
+    fn test_list_network_options_property_the_gate_cannot_be_replaced(
         (settings, _program) in any_settings(),
         mounts in any_mounts(),
-        hosts in any_hosts(),
-        replaced_hosts in "[a-z.,*]{0,20}",
+        gate in any::<([u8; 4], u16)>().prop_map(SocketAddr::from),
+        other_proxy in "http://[a-z.]{1,20}",
     ) {
-        let name = ALLOWED_HOSTS_VARIABLE.to_owned();
-        let environment = BTreeMap::from([(name, replaced_hosts)]);
+        let gate_variables = describe_proxy_variables(gate);
+        let mut environment = BTreeMap::new();
+        for name in gate_variables.keys() {
+            environment.insert(name.clone(), other_proxy.clone());
+        }
         let command = command_with(environment);
+        let name = "run-network".to_owned();
+        let network = ContainerNetwork::Gated { name, gate };
 
-        let wrapped = wrap_in_container(&settings, &command, &mounts, &hosts);
+        let wrapped = wrap_in_container(&settings, &command, &mounts, &network)
+            .map_err(|problem| TestCaseError::fail(problem.to_string()))?;
 
-        let Ok(wrapped) = wrapped else {
-            return Ok(());
-        };
         let options = container_options(&wrapped, &command);
         let effective = read_effective_environment(&wrapped, options);
-        let seen_hosts = effective.get(ALLOWED_HOSTS_VARIABLE);
-        prop_assert_eq!(seen_hosts, Some(&hosts.join(",")));
+        for (name, proxy) in gate_variables {
+            prop_assert_eq!(effective.get(&name), Some(&proxy));
+        }
     }
 
     #[test]
@@ -120,9 +128,7 @@ proptest! {
 
         let options = container_options(&secrets.wrapped, &secrets.command);
         let effective = read_effective_environment(&secrets.wrapped, options);
-        let mut expected = environment;
-        expected.insert(ALLOWED_HOSTS_VARIABLE.to_owned(), String::new());
-        prop_assert_eq!(effective, expected);
+        prop_assert_eq!(effective, environment);
     }
 
     #[test]
@@ -131,11 +137,11 @@ proptest! {
         mounts in any_mounts(),
         name in ANY_NAME_PATTERN,
     ) {
-        prop_assume!(name != ALLOWED_HOSTS_VARIABLE);
         let environment = BTreeMap::from([(name.clone(), "value".to_owned())]);
         let command = command_with(environment);
 
-        let wrapped = wrap_in_container(&settings, &command, &mounts, &[]);
+        let wrapped =
+            wrap_in_container(&settings, &command, &mounts, CLOSED_NETWORK);
 
         let expected_error =
             SandboxError::InvalidEnvironmentName(name.clone());
@@ -158,7 +164,8 @@ proptest! {
             BTreeMap::from([(assignment.clone(), "value".to_owned())]);
         let command = command_with(environment);
 
-        let wrapped = wrap_in_container(&settings, &command, &mounts, &[]);
+        let wrapped =
+            wrap_in_container(&settings, &command, &mounts, CLOSED_NETWORK);
 
         let expected = SandboxError::InvalidEnvironmentName(assignment);
         prop_assert_eq!(wrapped, Err(expected));
@@ -173,7 +180,8 @@ proptest! {
         let environment = BTreeMap::from([(name, "value".to_owned())]);
         let command = command_with(environment);
 
-        let wrapped = wrap_in_container(&settings, &command, &mounts, &[]);
+        let wrapped =
+            wrap_in_container(&settings, &command, &mounts, CLOSED_NETWORK);
 
         prop_assert!(wrapped.is_ok());
     }
@@ -193,13 +201,19 @@ proptest! {
             placeholder_mounts: Vec::new(),
         };
 
-        let closed = wrap_in_sandbox(kind, &settings, &command, &mounts, &[]);
+        let closed = wrap_in_sandbox(
+            kind,
+            &settings,
+            &command,
+            &mounts,
+            CLOSED_NETWORK,
+        );
         let kept_open = wrap_in_sandbox_keeping_input_open(
             kind,
             &settings,
             &command,
             &mounts,
-            &[],
+            CLOSED_NETWORK,
         );
 
         let expected = SandboxError::UnsafeWorkspaceDirectory(task_folder);
@@ -212,14 +226,14 @@ proptest! {
         (settings, _program) in any_settings(),
         command in any_inner_command(),
         mounts in any_mounts(),
-        hosts in any_hosts(),
+        network in any_network(),
     ) {
         let kept_open = wrap_in_sandbox_keeping_input_open(
             SandboxKind::MicroVirtualMachine,
             &settings,
             &command,
             &mounts,
-            &hosts,
+            &network,
         );
 
         let expected = SandboxError::MicroVirtualMachineNotSupported;
@@ -243,7 +257,7 @@ proptest! {
             &settings,
             &command,
             &mounts,
-            &[],
+            CLOSED_NETWORK,
         );
 
         prop_assert_eq!(wrapped, Ok(run_in_task_folder(command, &mounts)));
@@ -254,14 +268,14 @@ proptest! {
         (settings, _program) in any_settings(),
         command in any_inner_command(),
         mounts in any_mounts(),
-        hosts in any_hosts(),
+        network in any_network(),
     ) {
         let kept_open = wrap_in_sandbox_keeping_input_open(
             SandboxKind::Container,
             &settings,
             &command,
             &mounts,
-            &hosts,
+            &network,
         )
         .map_err(|problem| TestCaseError::fail(problem.to_string()))?;
 

@@ -8,7 +8,10 @@ import 'package:agent_orchestration/bridge/codecs/json_values.dart';
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/models/agon_action.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
+import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
+import 'package:agent_orchestration/shell/app_route.dart';
+import 'package:agent_orchestration/shell/app_section.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/app_harness.dart';
@@ -22,6 +25,7 @@ const JsonObject _noArguments = <String, Object?>{};
 bool _isOnlyLooking(AgonCommand command) {
   return command is LookUpCommand ||
       command is OpenItemCommand ||
+      command is OpenSectionCommand ||
       command is ShowTasksCommand ||
       command is DraftWorkflowCommand;
 }
@@ -77,6 +81,51 @@ void main() {
     }
   });
 
+  testWidgets('test_carry_out_property_a_section_opens_by_its_name', (
+    WidgetTester tester,
+  ) async {
+    final Random random = seededRandom(90308);
+    for (final AppSection section in AppSection.values) {
+      final AgonWorkerRig rig = AgonWorkerRig();
+      final String unknownName = '${section.label} ${randomText(random)}';
+
+      final AgonResult refused = await rig.carryOut(
+        tester,
+        'open_section',
+        <String, Object?>{'section': unknownName},
+      );
+      expect(refused.problem, contains(unknownName));
+      expect(rig.navigation.currentRoute, agonRigStart);
+
+      final AgonResult opened = await rig.carryOut(
+        tester,
+        'open_section',
+        <String, Object?>{'section': section.label},
+      );
+      expect(opened.problem, isNull);
+      expect(rig.navigation.currentRoute, SectionRoute(section));
+    }
+  });
+
+  testWidgets('test_carry_out_property_a_change_shows_where_it_happens', (
+    WidgetTester tester,
+  ) async {
+    for (final MapEntry<String, AgonCommand> command in agonCommands.entries) {
+      if (command.value is! ChangeCommand) {
+        continue;
+      }
+      final AgonWorkerRig rig = AgonWorkerRig();
+
+      await rig.carryOut(tester, command.key, _noArguments);
+
+      expect(
+        rig.navigation.currentRoute,
+        isNot(agonRigStart),
+        reason: command.key,
+      );
+    }
+  });
+
   testWidgets('test_carry_out_property_unexpected_failures_are_not_hidden', (
     WidgetTester tester,
   ) async {
@@ -90,13 +139,15 @@ void main() {
           clock: base.clock,
           answer: (String _) => null,
           lookUp: (AgonAction _) async => throw failure,
+          chatRepository: base.chatRepository,
+          workspaceRepository: base.workspaceRepository,
         ),
       );
       final AgonWorker worker = AgonWorker(
         dependencies: dependencies,
         navigation: AppNavigation(initialRoute: agonRigStart),
         stage: dependencies.agonStage,
-        onTaskAgentAsked: (RunId _, int _) {},
+        onTaskAgentAsked: (Task _, RunId _, int _) {},
       );
 
       await expectLater(

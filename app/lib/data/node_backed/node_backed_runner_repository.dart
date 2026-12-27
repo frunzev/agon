@@ -77,6 +77,11 @@ final class NodeBackedRunnerRepository extends ChangeNotifier
   }
 
   @override
+  Future<RunnerLink> checkLink(DeviceId deviceId) {
+    return executeNodeCommand(_channel, RunnerLinkCommand(deviceId: deviceId));
+  }
+
+  @override
   Future<Runner> pauseRunner(DeviceId deviceId) async {
     findRunner(deviceId);
     await executeNodeCommand(_channel, PauseRunnerCommand(deviceId: deviceId));

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/data/models/repository_files.dart';
@@ -30,6 +31,15 @@ final class FixedProjectRepository extends ChangeNotifier
   @override
   Future<Project> createProject(ProjectDraft draft) {
     throw UnsupportedError('the files pages never create projects');
+  }
+
+  @override
+  Future<Project> updateProject(
+    ProjectId projectId, {
+    required String name,
+    required ApprovalPolicy? approvalPolicy,
+  }) {
+    throw UnsupportedError('the files pages never change projects');
   }
 
   @override

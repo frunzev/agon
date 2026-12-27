@@ -2,6 +2,7 @@ import 'package:agent_orchestration/data/models/library.dart';
 import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/data/models/scope.dart';
 import 'package:agent_orchestration/data/rules/scope_rules.dart';
+import 'package:agent_orchestration/presentation/count_text.dart';
 import 'package:agent_orchestration/presentation/scope_catalog.dart';
 
 const String _countSeparator = ', ';
@@ -42,6 +43,15 @@ String describeRuleCounts(List<Rule> rules) {
     if (enabledCount > 0) '$enabledCount on',
     if (disabledCount > 0) '$disabledCount off',
   ].join(_countSeparator);
+}
+
+String offerUnusedRules(int unusedCount) {
+  final String unusedRules = describeCount(
+    unusedCount,
+    singular: 'rule that is off',
+    plural: 'rules that are off',
+  );
+  return 'Show $unusedRules';
 }
 
 bool _isEnabled(Rule rule) => rule.enabled;

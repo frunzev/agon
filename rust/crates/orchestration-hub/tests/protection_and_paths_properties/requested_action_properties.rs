@@ -7,6 +7,11 @@ use crate::protection_and_paths_properties::requested_action_support::{
     any_text_tool, describe, is_one_short_line,
 };
 
+const VISIBLE_TEXT_PATTERN: &str = concat!(
+    "[\\PC--[\\p{Default_Ignorable_Code_Point}",
+    "\\p{Zl}\\p{Zp}]]{0,80}",
+);
+
 fn any_line_break() -> impl Strategy<Value = &'static str> {
     prop_oneof![
         Just("\n"),
@@ -189,7 +194,7 @@ proptest! {
     #[test]
     fn test_relate_to_task_folder_property_text_without_it_is_kept(
         task_folder in any_task_folder(),
-        command in "\\PC{0,80}",
+        command in VISIBLE_TEXT_PATTERN,
     ) {
         prop_assume!(!command.contains(&task_folder));
         let input = json!({ "command": command });

@@ -84,6 +84,7 @@ pub fn sample_workflow(agent_tasks: &[String]) -> Workflow {
             id: WorkflowAgentId(Uuid::from_u128(agent_number + 1)),
             name: format!("step-{position}"),
             kind: Some(AgentKind::Codex),
+            subscription: None,
             model: None,
             effort: None,
             task: agent_task.clone(),

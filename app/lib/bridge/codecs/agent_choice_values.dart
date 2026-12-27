@@ -1,3 +1,4 @@
+import 'package:agent_orchestration/bridge/codecs/agent_subscription_values.dart';
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
 import 'package:agent_orchestration/data/models/agent_choice.dart';
 import 'package:agent_orchestration/data/models/agent_kind.dart';
@@ -28,6 +29,7 @@ AgentChoice decodeAgentChoice(Object? json) {
   final JsonObject fields = decodeObject(json);
   return AgentChoice(
     agent: readField(fields, _agentField, AgentKind.decode),
+    subscriptionNumber: readSubscriptionNumber(fields),
     model: readAgentModel(fields),
     effort: readAgentEffort(fields),
   );
@@ -36,6 +38,7 @@ AgentChoice decodeAgentChoice(Object? json) {
 JsonObject encodeAgentChoice(AgentChoice choice) {
   return <String, Object?>{
     _agentField: choice.agent.wireName,
+    ...writeSubscriptionNumber(choice.subscriptionNumber),
     ...writeModelAndEffort(choice.model, choice.effort),
   };
 }

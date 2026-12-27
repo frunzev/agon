@@ -92,6 +92,7 @@ void main() {
             'reachable': isReachable,
             'checked_at': '2026-10-31T10:00:00Z',
             'problem': null,
+            'answering_devices': const <Object?>[],
           }),
         ),
       );

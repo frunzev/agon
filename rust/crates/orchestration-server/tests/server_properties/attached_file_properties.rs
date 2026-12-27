@@ -2,21 +2,31 @@ use axum::http::{Method, StatusCode};
 use chrono::{TimeDelta, Utc};
 use orchestration_core::device::{DeviceKind, DeviceRole};
 use orchestration_core::identifiers::WorkspaceId;
+use orchestration_security::attached_file_ids::derive_attached_file_id;
 use orchestration_server::{ServerError, remove_old_attached_files};
 use proptest::collection::vec;
 use proptest::prelude::*;
-use uuid::Uuid;
+use uuid::{Builder, Uuid};
 
+use crate::deletion_fixtures::workspace_path;
 use crate::device_role_fixtures::create_account_with_second;
 use crate::fixtures::{create_account, identity_from_seed};
+use crate::run_fixtures::{ClaimedRun, start_claimed_run};
 use crate::saved_state::block_attached_files;
 use crate::test_client::{TestServer, block_on};
 
 const SECOND_SEED: u8 = 73;
 const KEPT_DAYS: i64 = 30;
 
-fn file_path(workspace_id: WorkspaceId, file_number: u128) -> String {
-    let file_id = Uuid::from_u128(file_number);
+pub fn older_file_id(file_number: u128) -> Uuid {
+    Builder::from_random_bytes(file_number.to_be_bytes()).into_uuid()
+}
+
+pub fn attached_file_path(
+    workspace_id: WorkspaceId,
+    file_number: u128,
+) -> String {
+    let file_id = older_file_id(file_number);
     format!("/workspaces/{}/attached-files/{file_id}", workspace_id.0)
 }
 
@@ -35,7 +45,7 @@ proptest! {
             let kind = DeviceKind::Computer;
             let account =
                 create_account_with_second(&test, &runner, role, kind).await;
-            let path = file_path(account.workspace_id, file_number);
+            let path = attached_file_path(account.workspace_id, file_number);
             let saved = test
                 .send_signed(
                     &account.owner,
@@ -58,6 +68,69 @@ proptest! {
     }
 
     #[test]
+    fn test_save_attached_file_property_a_working_runner_replaces_no_file(
+        contents in vec(any::<u8>(), 0..300),
+        other_contents in vec(any::<u8>(), 301..400),
+        file_number in any::<u128>(),
+    ) {
+        let test = TestServer::start();
+        let (statuses, shown) = block_on(async {
+            let ClaimedRun { account, holder, other, .. } =
+                start_claimed_run(&test).await;
+            let path = attached_file_path(account.workspace_id, file_number);
+            let mut statuses = Vec::new();
+            for (sender, sent_contents) in [
+                (&other, &contents),
+                (&holder, &contents),
+                (&holder, &contents),
+                (&holder, &other_contents),
+                (&account.owner, &other_contents),
+            ] {
+                let body = sent_contents.clone();
+                let saved =
+                    test.send_signed(sender, Method::PUT, &path, body).await;
+                statuses.push(saved.status);
+            }
+            (statuses, test.get(&account.owner, &path).await)
+        });
+
+        let expected = [
+            StatusCode::FORBIDDEN,
+            StatusCode::NO_CONTENT,
+            StatusCode::NO_CONTENT,
+            StatusCode::CONFLICT,
+            StatusCode::CONFLICT,
+        ];
+        prop_assert_eq!(statuses, expected);
+        prop_assert_eq!(shown.body, contents);
+    }
+
+    #[test]
+    fn test_save_attached_file_property_an_id_of_other_contents_is_refused(
+        contents in vec(any::<u8>(), 0..300),
+        other_contents in vec(any::<u8>(), 0..300),
+    ) {
+        prop_assume!(contents != other_contents);
+        let test = TestServer::start();
+        let file_id = derive_attached_file_id(&contents).0;
+        let (refused, saved) = block_on(async {
+            let account = create_account(&test).await;
+            let owner = &account.owner;
+            let folder = workspace_path(account.workspace_id);
+            let path = format!("{folder}/attached-files/{file_id}");
+            let refused = test
+                .send_signed(owner, Method::PUT, &path, other_contents)
+                .await;
+            let saved =
+                test.send_signed(owner, Method::PUT, &path, contents).await;
+            (refused, saved)
+        });
+
+        prop_assert_eq!(refused.status, StatusCode::UNPROCESSABLE_ENTITY);
+        prop_assert_eq!(saved.status, StatusCode::NO_CONTENT);
+    }
+
+    #[test]
     fn test_show_attached_file_property_unknown_files_are_not_found(
         file_number in any::<u128>(),
         workspace_number in any::<u128>(),
@@ -66,10 +139,10 @@ proptest! {
         let (unknown_file, unknown_workspace) = block_on(async {
             let account = create_account(&test).await;
             let owner = &account.owner;
-            let path = file_path(account.workspace_id, file_number);
+            let path = attached_file_path(account.workspace_id, file_number);
             let unknown_file = test.get(owner, &path).await;
             let stranger = WorkspaceId(Uuid::from_u128(workspace_number));
-            let path = file_path(stranger, file_number);
+            let path = attached_file_path(stranger, file_number);
             let unknown_workspace = test.get(owner, &path).await;
             (unknown_file, unknown_workspace)
         });
@@ -88,7 +161,7 @@ proptest! {
         let (early, late) = block_on(async {
             let account = create_account(&test).await;
             let owner = &account.owner;
-            let path = file_path(account.workspace_id, file_number);
+            let path = attached_file_path(account.workspace_id, file_number);
             test.send_signed(owner, Method::PUT, &path, Vec::new())
                 .await;
             let end = Utc::now() + TimeDelta::days(KEPT_DAYS);
@@ -116,7 +189,7 @@ proptest! {
         block_attached_files(&test);
         let saved = block_on(async {
             let account = create_account(&test).await;
-            let path = file_path(account.workspace_id, file_number);
+            let path = attached_file_path(account.workspace_id, file_number);
             test.send_signed(&account.owner, Method::PUT, &path, contents)
                 .await
         });

@@ -19,6 +19,8 @@ import 'support/approval_dialog_scene.dart';
 import 'support/gallery_approval_dialogs.dart';
 import 'support/random_approval_requests.dart';
 
+const String _pusherNote = 'The runner makes the push outside the sandbox.';
+
 final DeviceNames _galleryDeviceNames = DeviceNames(galleryDevices);
 
 ApprovalDialog _buildRandomDialog(Random random, ApprovalAction action) {
@@ -85,6 +87,7 @@ void main() {
       expect(find.text(request), findsOneWidget);
       expect(find.text(repository), findsOneWidget);
       expect(find.text(action.branch), findsWidgets);
+      expect(find.textContaining(_pusherNote), findsOneWidget);
       for (final String commit in action.commits) {
         expect(find.text(commit), findsOneWidget);
       }

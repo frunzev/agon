@@ -6,9 +6,7 @@ use serde_json::json;
 use crate::agon_edits::copy_task;
 use crate::agon_items::{TASK_KIND, find_item, list_command};
 use crate::approvals_steps::check_command_ran;
-use crate::approvals_world::{
-    ApprovalsWorld, NEVER_ASKING_POLICY, wait_for_approval_of,
-};
+use crate::approvals_world::{ApprovalsWorld, NEVER_ASKING_POLICY};
 use crate::fleet::WORKSPACE_NAME;
 use crate::runners_steps::captured;
 use crate::task_agents::ASKING_POLICY;
@@ -118,9 +116,8 @@ fn check_only_one_asks(
     let asking_title = captured(captures, 0)?;
     let command = world.shared_command.clone().ok_or("nothing ran")?;
     for title in world.two_titles.clone() {
-        let run_id = world.agents.run_id(&title)?;
         if title == asking_title {
-            wait_for_approval_of(world.agents.fleet()?, &run_id)?;
+            world.wait_for_approval_of(&title)?;
         } else {
             world.wait_until_command_ran(&title, &command)?;
         }

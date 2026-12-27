@@ -69,6 +69,9 @@ void main() {
     final NodeStartup startup = NodeStartup(
       startApp: () => pendingStart.future,
       startAppAsNewDevice: startGallery,
+      startAppOnOldCopy: startGallery,
+      startAppOnRunningNode: startGallery,
+      findOldCopy: findNoOldCopy,
     );
     final ErrorCallback platformProblemHandler = problemMessenger.showProblem;
     startup.start();

@@ -11,12 +11,11 @@ import 'stack_waiting.dart';
 Future<node.PairingRequestScreen> startPairingOnNode(
   WidgetTester tester, {
   required RealStack stack,
-}) async {
-  final node.StartedPairing started = await askNode(
+}) {
+  return askNode(
     tester,
     () => stack.channel.execute(const node.StartPairingCommand()),
   );
-  return started.screen;
 }
 
 Future<void> approvePairingIntoHomeWorkspace(
@@ -32,6 +31,22 @@ Future<void> approvePairingIntoHomeWorkspace(
         workspaceIds: <WorkspaceId>[stack.homeWorkspaceId],
       ),
     ),
+  );
+}
+
+Future<void> finishApprovedJoin(
+  WidgetTester tester, {
+  required RunnerDevice device,
+}) async {
+  await waitUntilNodeAgrees(
+    tester,
+    description: 'the words on ${device.deviceName}',
+    check: device.confirmShownJoinWords,
+  );
+  await waitUntilNodeAgrees(
+    tester,
+    description: 'the join of ${device.deviceName} approved',
+    check: device.isApproved,
   );
 }
 
@@ -59,10 +74,6 @@ Future<RunnerDevice> startPairedRunner(
     stack: stack,
     session: session,
   );
-  await waitUntilNodeAgrees(
-    tester,
-    description: 'the runner join approved',
-    check: runner.isApproved,
-  );
+  await finishApprovedJoin(tester, device: runner);
   return runner;
 }

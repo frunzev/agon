@@ -6,9 +6,9 @@ use crate::agent_starts::read_agent_starts;
 use crate::fleet_work::CLAIM_LIMIT;
 use crate::task_agents::{ASKING_POLICY, TaskAgents};
 use crate::waiting::wait_for;
+use crate::watch_trust_steps::LOCAL_NETWORK_LINK;
 
 const LOG_EVENT_KIND: &str = "log_appended";
-const DIRECT_LINK: &str = "direct";
 const OPENED_SIGN: &str = "the task is open";
 const LIVE_LIMIT: Duration = Duration::from_secs(2);
 
@@ -21,6 +21,7 @@ pub struct TaskWindowWorld {
     pub edited_path: Option<String>,
     pub slash_command: Option<String>,
     pub sent_text: Option<String>,
+    pub opened_chat: Option<Value>,
 }
 
 impl TaskWindowWorld {
@@ -40,10 +41,11 @@ impl TaskWindowWorld {
         self.agents.start_agent(title)
     }
 
-    pub fn wait_for_first_diff(&mut self, path: &str) -> Result<(), String> {
-        self.wait_for_live_line(CLAIM_LIMIT, |line| {
-            line["tool_output"]["file_diffs"][0]["path"] == path
-        })
+    pub fn wait_for_line(
+        &mut self,
+        is_expected: impl Fn(&Value) -> bool,
+    ) -> Result<(), String> {
+        self.wait_for_live_line(CLAIM_LIMIT, is_expected)
     }
 
     fn wait_for_live_line(
@@ -71,13 +73,11 @@ impl TaskWindowWorld {
         let fleet = self.agents.fleet()?;
         wait_for(CLAIM_LIMIT, "the link to the runner", || {
             let view = fleet.run(&watch)?;
-            Ok((view["link"] == DIRECT_LINK).then_some(()))
+            Ok((view["link"] == LOCAL_NETWORK_LINK).then_some(()))
         })?;
         let sign = json!({ "order": "print_line", "line": OPENED_SIGN });
         self.agents.order(title, &sign)?;
-        self.wait_for_live_line(CLAIM_LIMIT, |line| {
-            line["text"] == OPENED_SIGN
-        })
+        self.wait_for_line(|line| line["text"] == OPENED_SIGN)
     }
 
     pub fn check_line_shows_live(

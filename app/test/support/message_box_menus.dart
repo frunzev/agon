@@ -1,3 +1,4 @@
+import 'package:agent_orchestration/widgets/forms/select_entry.dart';
 import 'package:agent_orchestration/widgets/forms/select_option_tile.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -24,14 +25,21 @@ Finder findMenuOption(String optionLabel) {
   );
 }
 
-List<String> listMenuOptions(WidgetTester tester) {
+List<SelectOption<Object?>> readMenuOptions(WidgetTester tester) {
   final Finder tiles = find.byWidgetPredicate(
     (Widget widget) => widget is SelectOptionTile<Object?>,
   );
-  return <String>[
+  return <SelectOption<Object?>>[
     for (final SelectOptionTile<Object?> tile
         in tester.widgetList<SelectOptionTile<Object?>>(tiles))
-      tile.option.label,
+      tile.option,
+  ];
+}
+
+List<String> listMenuOptions(WidgetTester tester) {
+  return <String>[
+    for (final SelectOption<Object?> option in readMenuOptions(tester))
+      option.label,
   ];
 }
 

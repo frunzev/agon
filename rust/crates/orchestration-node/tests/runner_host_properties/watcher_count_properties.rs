@@ -1,11 +1,12 @@
 use proptest::prelude::*;
 use proptest::sample::Index;
 
+use crate::node_runtime_properties::watch_desk::LOCAL_NETWORK_LINK;
 use crate::runner_host_properties::live_link_steps::{
     QUIET_PERIOD, link_side,
 };
 use crate::runner_host_properties::run_view_steps::{
-    DIRECT_LINK, LOST_AT_FIELD, stays_linked, wait_for_server_link,
+    LOST_AT_FIELD, stays_linked, wait_for_server_link,
 };
 use crate::runner_host_properties::watcher_steps::{
     close_watchers, link_and_wait, open_watchers, unlink_and_wait,
@@ -39,14 +40,18 @@ proptest! {
     }
 
     #[test]
-    fn test_welcome_property_an_accepted_watcher_marks_the_run_direct(
+    fn test_welcome_property_an_accepted_watcher_marks_the_run_linked(
         watcher_count in 1..=MOST_WATCHERS,
     ) {
         let side = link_side().map_err(fail)?;
         let _turn = side.take_lone_run_turn();
         let links = open_watchers(side, watcher_count).map_err(fail)?;
 
-        let run = wait_for_server_link(side.host, side.lone_run, DIRECT_LINK);
+        let run = wait_for_server_link(
+            side.host,
+            side.lone_run,
+            LOCAL_NETWORK_LINK,
+        );
         let finished = unlink_and_wait(side, links);
 
         let run = run.map_err(fail)?;

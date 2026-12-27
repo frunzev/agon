@@ -73,7 +73,7 @@ class NoticeBanner extends StatelessWidget {
                   ...spaceVertically(content, AppSpacing.space1),
                   if (actions.isNotEmpty)
                     Padding(
-                      padding: const EdgeInsets.only(top: AppSpacing.space2),
+                      padding: const EdgeInsets.only(top: AppSpacing.space3),
                       child: Wrap(
                         spacing: AppSpacing.space2,
                         runSpacing: AppSpacing.space2,

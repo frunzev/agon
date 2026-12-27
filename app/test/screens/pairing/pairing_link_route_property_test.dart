@@ -10,7 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../bridge/support/hostile_texts.dart';
 import '../../support/random_inputs.dart';
 
-const List<String> _linkWords = <String>['Direct', 'network', 'Relay'];
+const List<String> _linkWords = <String>['Direct', 'network'];
 
 RunnerLink? _randomOptionalLink(Random random) {
   if (random.nextInt(5) == 0) {
@@ -45,7 +45,6 @@ void main() {
     final Map<RunnerLink, RoutePath> expectedPaths = <RunnerLink, RoutePath>{
       RunnerLink.direct: RoutePath.direct,
       RunnerLink.localNetwork: RoutePath.direct,
-      RunnerLink.relay: RoutePath.relay,
       RunnerLink.unreachable: RoutePath.broken,
     };
 

@@ -7,11 +7,15 @@ use orchestration_requirements::step_pattern::StepCaptures;
 use serde_json::json;
 
 use crate::backup_choice_steps::BACKUP_CHOICE_STEPS;
+use crate::backup_file_steps::BACKUP_FILE_STEPS;
 use crate::backup_refusal_steps::BACKUP_REFUSAL_STEPS;
+use crate::backup_runner_steps::BACKUP_RUNNER_STEPS;
 use crate::backups_world::{ACTIVE_STANDING, BackupsWorld};
 use crate::bound_features::SERVER_TAG;
 use crate::fleet_text::describe;
 use crate::machine_communication_steps::join_step_tables;
+use crate::old_copy_steps::OLD_COPY_STEPS;
+use crate::removed_server_steps::REMOVED_SERVER_STEPS;
 use crate::runners_steps::captured;
 
 pub const BACKUPS_FEATURE: &str = "backups.feature";
@@ -30,7 +34,8 @@ fn host_app_server_with_task(
     _table: &DataTable,
 ) -> Result<(), String> {
     world.host_on(&captured(captures, 0)?)?;
-    world.save_task(&captured(captures, 1)?)
+    world.save_task(&captured(captures, 1)?)?;
+    Ok(())
 }
 
 fn keep_backup(
@@ -65,7 +70,8 @@ fn save_task(
     _table: &DataTable,
 ) -> Result<(), String> {
     world.start_observing();
-    world.save_task(&captured(captures, 0)?)
+    world.save_task(&captured(captures, 0)?)?;
+    Ok(())
 }
 
 fn check_backups_hold_task(
@@ -172,6 +178,10 @@ pub fn list_backup_steps() -> Vec<StepDefinition<BackupsWorld>> {
         BACKUP_COPY_STEPS,
         BACKUP_REFUSAL_STEPS,
         BACKUP_CHOICE_STEPS,
+        BACKUP_FILE_STEPS,
+        BACKUP_RUNNER_STEPS,
+        OLD_COPY_STEPS,
+        REMOVED_SERVER_STEPS,
     ])
 }
 

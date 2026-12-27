@@ -1,4 +1,5 @@
 import 'package:agent_orchestration/bridge/codecs/agent_login_values.dart';
+import 'package:agent_orchestration/bridge/codecs/agent_subscription_values.dart';
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
 import 'package:agent_orchestration/bridge/commands/node_command.dart';
 import 'package:agent_orchestration/bridge/node/runner_settings.dart';
@@ -20,9 +21,14 @@ final class AgentLoginStatusCommand
 }
 
 final class StartAgentLoginCommand implements NodeCommand<void> {
-  const StartAgentLoginCommand({required this.agent, required this.place});
+  const StartAgentLoginCommand({
+    required this.agent,
+    required this.place,
+    this.subscriptionNumber = firstSubscriptionNumber,
+  });
 
   final AgentKind agent;
+  final int subscriptionNumber;
   final AgentPlace place;
 
   @override
@@ -30,7 +36,11 @@ final class StartAgentLoginCommand implements NodeCommand<void> {
 
   @override
   JsonObject get arguments {
-    return <String, Object?>{'agent': agent.wireName, 'place': place.wireName};
+    return <String, Object?>{
+      'agent': agent.wireName,
+      ...writeSubscriptionNumber(subscriptionNumber),
+      'place': place.wireName,
+    };
   }
 
   @override
@@ -75,6 +85,26 @@ final class StopAgentLoginCommand implements NodeCommand<void> {
 
   @override
   JsonObject get arguments => noArguments;
+
+  @override
+  void decodeReply(Object? okValue) => decodeNothing(okValue);
+}
+
+final class RemoveAgentSubscriptionCommand implements NodeCommand<void> {
+  const RemoveAgentSubscriptionCommand({required this.subscription});
+
+  final AgentSubscription subscription;
+
+  @override
+  String get name => 'remove_agent_subscription';
+
+  @override
+  JsonObject get arguments {
+    return <String, Object?>{
+      'agent': subscription.agent.wireName,
+      ...writeSubscriptionNumber(subscription.number),
+    };
+  }
 
   @override
   void decodeReply(Object? okValue) => decodeNothing(okValue);

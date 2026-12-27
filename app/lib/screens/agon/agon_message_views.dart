@@ -36,7 +36,7 @@ class AgonNoteView extends StatelessWidget {
           TaskAnswerNote(:final String taskTitle) => <Widget>[
             Text('The agent of $taskTitle answered.'),
           ],
-        }, AppSpacing.space2),
+        }, AppSpacing.space4),
       ),
     );
   }

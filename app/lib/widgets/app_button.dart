@@ -6,22 +6,6 @@ import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/layout_density.dart';
 import 'package:agent_orchestration/widgets/app_button_style.dart';
 
-const EdgeInsets _touchButtonPadding = EdgeInsets.symmetric(
-  horizontal: AppSpacing.space4 + AppBorders.thin,
-  vertical: AppSpacing.space2 + AppBorders.thin,
-);
-const EdgeInsets _denseButtonPadding = EdgeInsets.symmetric(
-  horizontal: AppSpacing.space3 + AppBorders.thin,
-  vertical: AppSpacing.space1 + AppBorders.thin,
-);
-
-EdgeInsets _buttonPaddingFor(LayoutDensity layoutDensity) {
-  if (layoutDensity.isTouch) {
-    return _touchButtonPadding;
-  }
-  return _denseButtonPadding;
-}
-
 class AppButton extends StatelessWidget {
   const AppButton.secondary({
     required this.label,
@@ -51,6 +35,13 @@ class AppButton extends StatelessWidget {
     this.icon,
   }) : tone = ButtonTone.quiet;
 
+  const AppButton.pressed({
+    required this.label,
+    required this.onPressed,
+    super.key,
+    this.icon,
+  }) : tone = ButtonTone.pressed;
+
   final String label;
   final VoidCallback? onPressed;
   final AppIconKind? icon;
@@ -67,7 +58,7 @@ class AppButton extends StatelessWidget {
       style: buildAppButtonStyle(
         context,
         tone: tone,
-        padding: _buttonPaddingFor(layoutDensity),
+        padding: buttonPaddingFor(layoutDensity),
         minimumSize: Size(0, minimumHeight),
       ),
       child: Row(

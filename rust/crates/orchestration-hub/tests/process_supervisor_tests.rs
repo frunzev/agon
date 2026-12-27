@@ -17,6 +17,7 @@ use orchestration_core::workflow::AgentKind;
 use orchestration_hub::agent_command::build_agent_command;
 use orchestration_hub::agent_event::AgentEvent;
 use orchestration_hub::command_specification::CommandSpecification;
+use orchestration_hub::container_network::ContainerNetwork;
 use orchestration_hub::process_supervisor::{
     ProcessExit, SupervisorError, start_process,
 };
@@ -81,7 +82,7 @@ async fn streams_events_from_a_fake_claude_agent_in_its_workspace()
         &settings,
         &agent_command,
         &mounts,
-        &[],
+        &ContainerNetwork::Closed,
     )?;
     let fake_path = format!("{FIXTURES}/bin:{SYSTEM_PATH}");
     command.environment.insert("PATH".to_string(), fake_path);

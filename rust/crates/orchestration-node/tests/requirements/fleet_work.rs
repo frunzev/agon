@@ -15,6 +15,7 @@ use crate::waiting::wait_for;
 pub const CLAIM_LIMIT: Duration = Duration::from_secs(90);
 pub const TASK_DETAILS: &str = "Work on the task";
 pub const CLAUDE_CODE_KIND: &str = "claude_code";
+pub const STEP_ALLOWED_HOST: &str = "localhost";
 const RELEASE_FILE_NAME: &str = "release";
 const LOG_REQUEST_FILE_NAME: &str = "log-request";
 const PROBE_REQUEST_FILE_NAME: &str = "probe-request";
@@ -34,7 +35,7 @@ fn plan_any_runner_agent(step: &PlannedStep) -> WorkflowAgentPlan {
         agent_key: step.agent_key.clone(),
         kind: CLAUDE_CODE_KIND.to_owned(),
         runs_on: json!({ "kind": "any_free_runner" }),
-        limits: json!({}),
+        limits: json!({ "allowed_hosts": [STEP_ALLOWED_HOST] }),
     }
 }
 

@@ -6,12 +6,16 @@ import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/screens/tasks/task_settings.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
+import 'package:agent_orchestration/widgets/forms/form_field_block.dart';
+import 'package:agent_orchestration/windows/app_window_list.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/app_harness.dart';
 import '../../support/fakes.dart';
+import '../../support/gallery/gallery_identifiers.dart';
 import '../../support/random_inputs.dart';
+import '../../support/widget_harness.dart';
 
 Future<Task> _createWorkflowTask({
   required Random random,
@@ -76,6 +80,41 @@ void main() {
         find.descendant(of: settings, matching: find.text('Model')),
         findsNothing,
       );
+    }
+  });
+
+  testWidgets('test_build_fields_property_a_new_window_shows_two_columns', (
+    WidgetTester tester,
+  ) async {
+    final Random random = seededRandom(1184002);
+    final double firstWidth = mainWindowShape.size.width;
+    final List<double> widths = <double>[
+      firstWidth,
+      for (int i = 1; i < widgetPropertyIterations; i += 1)
+        randomWidth(random, least: firstWidth, most: widestWidth),
+    ];
+
+    for (final double width in widths) {
+      await tester.pumpWidget(const SizedBox.shrink());
+      await pumpApp(
+        tester,
+        size: Size(width, desktopHeight),
+        route: const TaskDetailRoute(GalleryTaskIds.cleanUpBranches),
+        dependencies: buildGalleryDependencies(),
+      );
+
+      final Finder choices = find.descendant(
+        of: find.byType(TaskSettings),
+        matching: find.byType(FormFieldBlock),
+      );
+      final int pairCount = choices.evaluate().length ~/ 2;
+      expect(pairCount, isPositive);
+      for (int pair = 0; pair < pairCount; pair += 1) {
+        final Offset start = tester.getTopLeft(choices.at(pair * 2));
+        final Offset end = tester.getTopLeft(choices.at(pair * 2 + 1));
+        expect(end.dy, start.dy, reason: 'width $width');
+        expect(end.dx, greaterThan(start.dx), reason: 'width $width');
+      }
     }
   });
 }

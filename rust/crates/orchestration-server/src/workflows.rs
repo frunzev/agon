@@ -2,9 +2,7 @@ use axum::Json;
 use axum::extract::State;
 use axum::http::StatusCode;
 use chrono::{DateTime, Utc};
-use orchestration_api::catalog::{
-    SaveWorkflowRequest, SignWorkflowRequest, WorkflowListing,
-};
+use orchestration_api::catalog::{SaveWorkflowRequest, SignWorkflowRequest};
 use orchestration_api::updates::ChangeTopic;
 use orchestration_core::identifiers::{DeviceId, WorkflowId};
 use orchestration_core::naming::validate_name;
@@ -21,26 +19,19 @@ use crate::change::Change;
 use crate::device_registration::signing_key_of;
 use crate::error::ServerError;
 use crate::extractors::{PathValue, parse_json_body};
+use crate::library_access::{
+    require_whole_availability, require_workflow_change,
+};
 use crate::server::SharedServer;
 use crate::signing_requests::{
     drop_signing_requests, refresh_signing_request,
 };
 use crate::stored_state::{StoredState, WorkflowRecord};
-use crate::workflow_listings::{ChangeStamp, describe_listing, stamp_change};
+use crate::workflow_listings::{ChangeStamp, stamp_change};
 use crate::workflow_signatures::read_signature_state;
 
 const UNKNOWN_WORKFLOW: &str = "the workflow";
 const NO_SIGNED_VERSION: &str = "the workflow has no signed version";
-
-pub async fn list_workflows(
-    State(server): State<SharedServer>,
-    _request: SignedRequest,
-) -> Result<Json<Vec<WorkflowListing>>, ServerError> {
-    let listings = server.read(|state| {
-        Ok(state.workflows.values().map(describe_listing).collect())
-    });
-    Ok(Json(listings?))
-}
 
 pub async fn create_workflow(
     State(server): State<SharedServer>,
@@ -67,6 +58,7 @@ pub async fn update_workflow(
     let caller_id = &request.caller.device_id;
     let workflow =
         apply_stamped_change(&server, caller_id, |state, stamp| {
+            require_workflow_change(state, caller_id, workflow_id)?;
             change_workflow(state, workflow_id, &save_request.workflow, stamp)
         })?;
     Ok(Json(workflow))
@@ -83,6 +75,7 @@ pub async fn sign_workflow(
     let caller_id = &request.caller.device_id;
     let signature = &sign_request.signature;
     let workflow = server.apply(caller_id, |state, now| {
+        require_workflow_change(state, caller_id, workflow_id)?;
         let signed =
             store_signature(state, workflow_id, caller_id, signature, now)?;
         drop_signing_requests(state, workflow_id);
@@ -101,6 +94,7 @@ pub async fn discard_workflow_change(
     let caller_id = &request.caller.device_id;
     let workflow =
         apply_stamped_change(&server, caller_id, |state, stamp| {
+            require_workflow_change(state, caller_id, workflow_id)?;
             restore_signed_version(state, workflow_id, stamp)
         })?;
     Ok(Json(workflow))
@@ -120,6 +114,8 @@ fn apply_stamped_change(
             by: caller_id,
         };
         let changed = change(state, stamp)?;
+        let availability = &changed.outcome.availability;
+        require_whole_availability(state, caller_id, availability)?;
         refresh_signing_request(state, changed.outcome.id, stamp);
         Ok(changed)
     })

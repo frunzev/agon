@@ -40,6 +40,8 @@ pub struct CommunicationWorld {
     pub last_answer: Option<CallAnswer>,
     pub saved_task_id: Option<String>,
     pub pending_join: Option<PendingJoin>,
+    pub shown_session: Option<Value>,
+    pub join_attempt: Option<Result<Value, String>>,
     pub started_task: Option<StartedTask>,
     pub address_outcome: Option<Result<Value, String>>,
     pub written_log: Option<String>,

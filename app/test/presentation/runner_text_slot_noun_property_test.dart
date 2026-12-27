@@ -25,11 +25,7 @@ Runner _randomRunner(Random random, {required int slotsTotal}) {
 }
 
 String _describeReachable(Runner runner) {
-  return describeRunnerSummary(
-    runner: runner,
-    reach: RunnerReach.reachable,
-    lastSeen: 'Just now',
-  );
+  return describeRunnerSummary(runner: runner, lastSeen: 'Just now');
 }
 
 void main() {

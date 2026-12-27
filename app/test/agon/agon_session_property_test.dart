@@ -50,7 +50,10 @@ void main() {
       final String broken = '{${random.nextInt(1000)}';
       rig.agon.answerNext('```agon\n$broken\n```');
 
-      await rig.session.sendUserMessage(randomText(random));
+      await rig.session.sendUserMessage(
+        randomText(random),
+        navigation: rig.navigation,
+      );
       await tester.pump();
 
       final AgonResultsNote note = rig.readLastNote()! as AgonResultsNote;
@@ -74,7 +77,10 @@ void main() {
         ]),
       );
 
-      await rig.session.sendUserMessage(randomText(random));
+      await rig.session.sendUserMessage(
+        randomText(random),
+        navigation: rig.navigation,
+      );
       await tester.pump();
 
       final AgonResultsNote note = rig.readLastNote()! as AgonResultsNote;

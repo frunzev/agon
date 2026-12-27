@@ -3,6 +3,7 @@ use std::path::PathBuf;
 
 use orchestration_core::device::SandboxKind;
 use orchestration_core::protected_files::ProtectedFiles;
+use orchestration_hub::container_network::ContainerNetwork;
 use orchestration_hub::workspace_mounts::WorkspaceMounts;
 use orchestration_runner::agent_sandbox::AgentSandbox;
 use proptest::prelude::*;
@@ -20,6 +21,7 @@ pub(crate) fn sandbox_of(kind: SandboxKind) -> AgentSandbox {
             "ANTHROPIC_API_KEY".to_string(),
             "test-key".to_string(),
         )]),
+        network: ContainerNetwork::Closed,
     }
 }
 

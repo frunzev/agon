@@ -14,6 +14,7 @@ use crate::support::test_device::fail;
 const TERMINAL_CASES: u32 = 2;
 const LINES_BEFORE_THE_END: usize = 3;
 const LINE_END: u8 = b'\n';
+const TYPED_YES: &[u8] = b"yes\n";
 
 #[derive(Debug)]
 struct ClosingTerminal {
@@ -50,10 +51,12 @@ fn check_closing_after(
     let requested = request_setup(machine).map_err(fail)?;
     let arguments = requested.arguments;
     let code = &requested.session["code"];
+    let mut keyboard = TYPED_YES;
     let mut terminal = ClosingTerminal { lines_left };
 
-    let setting_up =
-        thread::spawn(move || set_up_machine(&arguments, &mut terminal));
+    let setting_up = thread::spawn(move || {
+        set_up_machine(&arguments, &mut keyboard, &mut terminal)
+    });
     wait_for_approver_words(&requested.desk, code).map_err(fail)?;
     let ended = setting_up.join().map_err(|_| fail("the setup panicked"))?;
 

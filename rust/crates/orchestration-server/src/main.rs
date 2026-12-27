@@ -59,6 +59,6 @@ async fn serve() -> Result<(), StartupError> {
 
     log_listening(&command_line.listen_address);
     let stop = stop_signals.wait_for_any();
-    serve_app_server(listener, server, stop).await?;
+    serve_app_server(listener, server, stop).await;
     Ok(())
 }

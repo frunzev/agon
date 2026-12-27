@@ -1,6 +1,8 @@
 import 'dart:math';
 
-import 'package:flutter/widgets.dart';
+import 'package:agent_orchestration/screens/chat/chat_composer.dart';
+import 'package:agent_orchestration/screens/chat/composer_hint.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/chat_composer_harness.dart';
@@ -13,7 +15,45 @@ double _randomComposerWidth(Random random) {
   return randomWidth(random, least: narrowestWidth, most: widestWidth);
 }
 
+void _stopAgent() {}
+
 void main() {
+  testWidgets('test_chat_composer_build_property_a_given_hint_wins', (
+    WidgetTester tester,
+  ) async {
+    final Random random = seededRandom(94524);
+
+    for (int i = 0; i < widgetPropertyIterations; i += 1) {
+      final String agentName = randomWordPhrase(random);
+      final String? givenHint = pickOne(random, <String?>[
+        null,
+        randomWordPhrase(random),
+      ]);
+      final VoidCallback? onStop = pickOne(random, const <VoidCallback?>[
+        null,
+        _stopAgent,
+      ]);
+      await pumpScrollableOnPlatform(
+        tester,
+        width: _randomComposerWidth(random),
+        platform: pickOne(random, everyPlatformList),
+        child: ChatComposer(
+          agentName: agentName,
+          hint: givenHint,
+          onStop: onStop,
+          onSend: ScriptedMessageSends().send,
+        ),
+      );
+
+      final TextField field = tester.widget(findComposerField());
+      final String hintOfState = onStop == null
+          ? describeIdleAgentHint(agentName)
+          : describeWorkingAgentHint(agentName);
+
+      expect(field.decoration!.hintText, givenHint ?? hintOfState);
+    }
+  });
+
   testWidgets('test_chat_composer_build_property_send_is_off_only_while_'
       'a_send_is_pending', (WidgetTester tester) async {
     final Random random = seededRandom(94521);

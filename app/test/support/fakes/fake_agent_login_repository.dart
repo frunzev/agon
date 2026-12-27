@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import 'package:agent_orchestration/data/models/agent_login.dart';
+import 'package:agent_orchestration/data/models/agent_subscription.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/repository/agent_login_repository.dart';
 import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
@@ -44,13 +45,18 @@ final class FakeAgentLoginRepository extends ChangeNotifier
   }
 
   @override
-  Future<void> openTerminal(AgentKind agent, AgentPlace place) async {
+  Future<void> openTerminal(
+    AgentKind agent,
+    AgentPlace place, {
+    int subscriptionNumber = firstSubscriptionNumber,
+  }) async {
     if (_terminal != null) {
       throw PeopleFacingRefusal(_openLoginProblem);
     }
 
     _terminal = LoginTerminal(
       agent: agent,
+      subscriptionNumber: subscriptionNumber,
       place: place,
       command: _describeLoginCommand(agent, place),
       lines: const <String>[_loginPrompt],
@@ -69,6 +75,7 @@ final class FakeAgentLoginRepository extends ChangeNotifier
 
     _terminal = LoginTerminal(
       agent: terminal.agent,
+      subscriptionNumber: terminal.subscriptionNumber,
       place: terminal.place,
       command: terminal.command,
       lines: <String>[...terminal.lines, ..._splitTypedLines(keys)],
@@ -102,6 +109,12 @@ final class FakeAgentLoginRepository extends ChangeNotifier
     _keepContainerCredential(null);
   }
 
+  @override
+  Future<void> removeSubscription(AgentSubscription subscription) async {
+    _status = withoutSubscription(_status, subscription);
+    notifyListeners();
+  }
+
   void _keepContainerCredential(AgentCredentialKind? credential) {
     _status = withContainerCredential(_status, credential);
     notifyListeners();
@@ -120,6 +133,26 @@ AgentLoginStatus? withContainerCredential(
     codexLogin: status.codexLogin,
     geminiLogin: status.geminiLogin,
     containerCredential: credential,
+    extraLogins: status.extraLogins,
+  );
+}
+
+AgentLoginStatus? withoutSubscription(
+  AgentLoginStatus? status,
+  AgentSubscription removed,
+) {
+  if (status == null) {
+    return null;
+  }
+  return AgentLoginStatus(
+    claudeLogin: status.claudeLogin,
+    codexLogin: status.codexLogin,
+    geminiLogin: status.geminiLogin,
+    containerCredential: status.containerCredential,
+    extraLogins: <RunnerAgent>[
+      for (final RunnerAgent extra in status.extraLogins)
+        if (extra.subscription != removed) extra,
+    ],
   );
 }
 

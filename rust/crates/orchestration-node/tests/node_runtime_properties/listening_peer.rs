@@ -1,29 +1,30 @@
-use orchestration_p2p::peer_address::{
-    PeerAddress, add_same_machine_addresses,
-};
-use orchestration_p2p::peer_endpoint::PeerEndpoint;
+use orchestration_core::peer_address::PeerAddress;
+use orchestration_node::link_point::LinkPoint;
 use orchestration_security::peer_addresses::generate_peer_secret;
 use tokio::runtime::Runtime;
 
-use crate::support::direct_endpoint::bind_direct_endpoint;
+use crate::support::link_points::open_point;
 use crate::support::runner_access::test_runtime;
 use crate::support::test_device::describe;
 
 #[derive(Debug)]
 pub struct ListeningPeer {
     pub runtime: Runtime,
-    pub endpoint: PeerEndpoint,
-    pub address: PeerAddress,
+    pub link_point: LinkPoint,
 }
 
-pub fn start_listening_peer() -> Result<ListeningPeer, String> {
+pub fn start_listening_peer(
+    known_caller: PeerAddress,
+) -> Result<ListeningPeer, String> {
     let runtime = test_runtime()?;
     let peer_secret = generate_peer_secret().map_err(describe)?;
-    let endpoint = runtime.block_on(bind_direct_endpoint(*peer_secret))?;
-    let address = add_same_machine_addresses(endpoint.peer_address());
+    let link_point = {
+        let _entered = runtime.enter();
+        open_point(&peer_secret).map_err(describe)?
+    };
+    link_point.know_devices(vec![known_caller]);
     Ok(ListeningPeer {
         runtime,
-        endpoint,
-        address,
+        link_point,
     })
 }

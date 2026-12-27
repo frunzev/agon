@@ -196,7 +196,7 @@ void main() {
     }
   });
 
-  testWidgets('test_chat_composer_property_focused_on_open_and_after_send', (
+  testWidgets('test_chat_composer_property_rests_until_a_message_is_sent', (
     WidgetTester tester,
   ) async {
     final AppDependencies dependencies = buildDependenciesWithConversation(
@@ -210,7 +210,8 @@ void main() {
       dependencies: dependencies,
     );
     final int messageCount = _countMessages(dependencies);
-    expect(readComposerInput(tester).focusNode.hasFocus, isTrue);
+    expect(readComposerInput(tester).focusNode.hasFocus, isFalse);
+    expect(tester.testTextInput.isVisible, isFalse);
 
     await tester.enterText(findComposerField(), '  Rebuild it please \n');
     await tester.pump();

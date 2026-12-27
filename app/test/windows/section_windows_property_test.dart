@@ -66,7 +66,7 @@ void main() {
       final AppNavigation navigation = _listSectionNavigations(windowList)
           .single;
       expect(navigation.currentRoute, TaskRunRoute(runId));
-      expect(navigation.isAgonAskedHere, isTrue);
+      expect(navigation.isAgonOpen, isTrue);
     }
   });
 }

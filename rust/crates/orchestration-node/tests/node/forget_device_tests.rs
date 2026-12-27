@@ -11,11 +11,12 @@ use crate::support::pairing_steps::pair_into_workspace;
 use crate::support::test_device::{TestDevice, fail};
 use crate::support::test_server::TestServer;
 
+const PEER_SECRET_FILE_NAME: &str = "peer-secret.key";
 const RECORD_FILE_NAMES: [&str; 4] = [
     "account.json",
     "app-server.json",
     "pending-join.json",
-    "peer-secret.key",
+    PEER_SECRET_FILE_NAME,
 ];
 const IDENTITY_FILE_NAME: &str = "device-identity.key";
 const SERVER_FILE_NAME: &str = "app-server.json";
@@ -172,7 +173,7 @@ proptest! {
     #![proptest_config(ProptestConfig::with_cases(FORGETTING_CASES))]
 
     #[test]
-    fn test_forget_this_device_property_no_device_file_is_left(
+    fn test_forget_this_device_property_only_a_new_peer_secret_is_left(
         records in stored_records_strategy(),
         identity in stored_file_strategy(),
     ) {
@@ -184,12 +185,20 @@ proptest! {
                 .map_err(fail)?;
         }
 
+        let peer_secret_path = data_directory.join(PEER_SECRET_FILE_NAME);
+        let earlier_peer_secret = fs::read(&peer_secret_path).map_err(fail)?;
+
         let forgotten = forget(&device).map_err(fail)?;
 
         prop_assert_eq!(forgotten, Value::Null);
         prop_assert!(!data_directory.join(IDENTITY_FILE_NAME).exists());
-        let left_records = read_records(data_directory)?;
-        prop_assert!(left_records.iter().all(Option::is_none));
+        let new_peer_secret = fs::read(&peer_secret_path).map_err(fail)?;
+        prop_assert_ne!(new_peer_secret, earlier_peer_secret);
+        for file_name in RECORD_FILE_NAMES {
+            let record_path = data_directory.join(file_name);
+            let is_left = record_path.exists();
+            prop_assert_eq!(is_left, file_name == PEER_SECRET_FILE_NAME);
+        }
     }
 
     #[test]

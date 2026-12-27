@@ -1,5 +1,5 @@
 use std::future::IntoFuture;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::thread::JoinHandle;
 
 use axum::extract::{Path, State};
@@ -12,18 +12,20 @@ use orchestration_api::accounts::{
 use orchestration_api::routes::{
     PAIRING_JOIN, PAIRING_JOIN_STATUS, PAIRING_JOINER_NONCE,
 };
+use orchestration_node::device_trust::write_introduction;
 use orchestration_node::server_address::ServerAddress;
 use orchestration_node::server_client::{PeerDialer, ServerClient};
-use orchestration_p2p::peer_configuration::RelayChoice;
 use orchestration_security::identity::DeviceIdentity;
 use orchestration_security::pairing::{
-    PairingCode, PairingPublicKeys, commit_to_approver_nonce,
-    generate_pairing_nonce,
+    PairingCode, PairingPublicKeys, PairingTranscript,
+    commit_to_approver_nonce, generate_pairing_nonce,
 };
+use orchestration_security::peer_addresses::sign_peer_address;
 use tokio::sync::oneshot;
 use uuid::Uuid;
 
 use super::error_description::describe;
+use super::granted_devices::begin_record;
 use super::thread_serving::{bind_on_loopback, spawn_serving_thread};
 
 const SERVER_NAME: &str = "relay server";
@@ -34,9 +36,28 @@ type SharedRelay = Arc<RelayState>;
 #[derive(Debug)]
 struct RelayState {
     real_server: ServerClient,
+    relay_identity: DeviceIdentity,
     relay_keys: PairingPublicKeys,
+    transcript_toward_joiner: Mutex<Option<PairingTranscript>>,
     nonce_toward_joiner: Vec<u8>,
     nonce_toward_approver: Vec<u8>,
+}
+
+impl RelayState {
+    fn lock_transcript(&self) -> MutexGuard<'_, Option<PairingTranscript>> {
+        self.transcript_toward_joiner
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+    }
+
+    fn sign_introduction(&self, introduction: &[u8]) -> RelayAnswer<Vec<u8>> {
+        let transcript = self.lock_transcript().clone();
+        let transcript =
+            transcript.ok_or_else(|| refuse("nobody joined yet"))?;
+        transcript
+            .sign_approval(&self.relay_identity, introduction)
+            .map_err(refuse)
+    }
 }
 
 #[derive(Debug)]
@@ -51,12 +72,14 @@ impl RelayServer {
         let bound = bind_on_loopback()?;
         let real_address =
             ServerAddress::parse(real_server_address).map_err(describe)?;
-        let dialer = Arc::new(PeerDialer::new(RelayChoice::Disabled));
+        let dialer = Arc::new(PeerDialer::default());
         let relay_identity = DeviceIdentity::generate().map_err(describe)?;
         let relay = RelayState {
             real_server: ServerClient::connect(&real_address, &dialer)
                 .map_err(describe)?,
             relay_keys: PairingPublicKeys::of_identity(&relay_identity),
+            relay_identity,
+            transcript_toward_joiner: Mutex::default(),
             nonce_toward_joiner: generate_pairing_nonce().map_err(describe)?,
             nonce_toward_approver: generate_pairing_nonce()
                 .map_err(describe)?,
@@ -97,10 +120,28 @@ async fn relay_join(
 ) -> RelayAnswer<(StatusCode, Json<JoinAccepted>)> {
     let code = PairingCode::parse(&joiner_request.code).map_err(refuse)?;
     let mut substituted_device = joiner_request.device;
+    *relay.lock_transcript() = Some(PairingTranscript {
+        code: code.clone(),
+        joiner: PairingPublicKeys {
+            signing_public_key: substituted_device.signing_public_key,
+            sealing_public_key: substituted_device.sealing_public_key,
+        },
+        approver: relay.relay_keys.clone(),
+        joiner_nonce: Vec::new(),
+        approver_nonce: relay.nonce_toward_joiner.clone(),
+    });
     substituted_device.signing_public_key =
         relay.relay_keys.signing_public_key.clone();
     substituted_device.sealing_public_key =
         relay.relay_keys.sealing_public_key.clone();
+    substituted_device.peer_address =
+        substituted_device.peer_address.map(|joiner_address| {
+            sign_peer_address(
+                &relay.relay_identity,
+                &joiner_address.address,
+                joiner_address.published_at,
+            )
+        });
     let substituted_request = JoinRequest {
         code: joiner_request.code,
         device: substituted_device,
@@ -134,7 +175,11 @@ async fn relay_join(
 async fn relay_joiner_nonce(
     State(relay): State<SharedRelay>,
     Path(join_id): Path<Uuid>,
+    Json(joiner_nonce): Json<PairingNonce>,
 ) -> RelayAnswer<StatusCode> {
+    if let Some(transcript) = relay.lock_transcript().as_mut() {
+        transcript.joiner_nonce = joiner_nonce.nonce;
+    }
     let relay_nonce = PairingNonce {
         nonce: relay.nonce_toward_approver.clone(),
     };
@@ -161,10 +206,18 @@ async fn relay_join_status(
         } => JoinStatus::Waiting {
             approver_nonce: Some(relay.nonce_toward_joiner.clone()),
         },
-        JoinStatus::Approved { account, .. } => JoinStatus::Approved {
-            account,
-            approver_nonce: relay.nonce_toward_joiner.clone(),
-        },
+        JoinStatus::Approved { account, .. } => {
+            let relay_record =
+                begin_record(&relay.relay_identity).map_err(refuse)?;
+            let introduction =
+                write_introduction(&relay_record).map_err(refuse)?;
+            JoinStatus::Approved {
+                account,
+                approver_nonce: relay.nonce_toward_joiner.clone(),
+                approval_signature: relay.sign_introduction(&introduction)?,
+                introduction,
+            }
+        }
         other_status => other_status,
     };
     Ok(Json(shown_status))

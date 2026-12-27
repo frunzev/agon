@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/data/models/agent_kind.dart';
+import 'package:agent_orchestration/data/models/agent_subscription.dart';
 import 'package:agent_orchestration/bridge/commands/agent_login_commands.dart';
 import 'package:agent_orchestration/bridge/commands/node_command.dart';
 import 'package:agent_orchestration/bridge/node/runner_settings.dart';
@@ -9,6 +10,7 @@ import '../../support/random_inputs.dart';
 import 'command_shape.dart';
 import 'node_json_primitives.dart';
 import 'node_wire_names.dart';
+import 'random_agent_choice_json.dart';
 
 const List<String> _credentialWireNames = <String>[
   'long_lived_token',
@@ -70,6 +72,13 @@ const List<CommandShape> agentLoginCommandShapes = <CommandShape>[
     encodeReply: encodeNoReply,
   ),
   CommandShape(
+    commandName: 'remove_agent_subscription',
+    argumentFields: <String>{'agent', 'subscription'},
+    buildCommand: _buildRemoval,
+    buildReplyJson: buildNoReply,
+    encodeReply: encodeNoReply,
+  ),
+  CommandShape(
     commandName: 'forget_agent_credential',
     argumentFields: <String>{},
     buildCommand: _buildForget,
@@ -86,6 +95,7 @@ Object? randomAgentLoginStatusJson(Random random) {
     'container_credential': random.nextBool()
         ? null
         : pickOne(random, _credentialWireNames),
+    'extra_logins': randomListOf(random, randomRunnerAgentJson),
   };
 }
 
@@ -123,6 +133,15 @@ NodeCommand<Object?> _buildStart(Random random) {
   return StartAgentLoginCommand(
     agent: pickOne(random, AgentKind.values),
     place: pickOne(random, AgentPlace.values),
+  );
+}
+
+NodeCommand<Object?> _buildRemoval(Random random) {
+  return RemoveAgentSubscriptionCommand(
+    subscription: AgentSubscription(
+      pickOne(random, AgentKind.values),
+      2 + random.nextInt(9),
+    ),
   );
 }
 

@@ -12,6 +12,8 @@ use crate::claude_tool_results::{
 
 const LARGEST_BLOCK_COUNT: usize = 6;
 const CALL_ID: &str = "toolu_01";
+const UNREADABLE_PICTURE: &str =
+    "A picture is not shown: it is not a PNG, JPEG, GIF or WebP";
 
 #[derive(Clone, Debug)]
 struct ResultBlock {
@@ -72,12 +74,22 @@ fn failed_content_line(content: &Value) -> String {
     user_line(&json!([block]))
 }
 
-fn any_unreadable_content() -> impl Strategy<Value = Value> {
+fn failed_answer(text: &str, unreadable_pictures: usize) -> Vec<AgentEvent> {
+    let notice = AgentEvent::ToolFailed(UNREADABLE_PICTURE.to_owned());
+    let mut agent_events = vec![answered_tool(CALL_ID, text, true)];
+    agent_events.extend(vec![notice; unreadable_pictures]);
+    agent_events
+}
+
+fn any_unreadable_content() -> impl Strategy<Value = (Value, usize)> {
+    let picture = json!({"type": "image", "source": {"data": "aGk="}});
     prop_oneof![
-        Just(Value::Null),
-        any::<i64>().prop_map(|number| json!(number)),
-        any::<String>().prop_map(|text| json!({"text": text})),
-        Just(json!([{"type": "image", "source": {"data": "aGk="}}])),
+        Just((Value::Null, 0)),
+        any::<i64>().prop_map(|number| (json!(number), 0)),
+        any::<String>().prop_map(|text| (json!({"text": text}), 0)),
+        (0..LARGEST_BLOCK_COUNT).prop_map(move |picture_count| {
+            (json!(vec![picture.clone(); picture_count]), picture_count)
+        }),
     ]
 }
 
@@ -193,11 +205,11 @@ proptest! {
 
     #[test]
     fn test_read_result_text_property_unreadable_content_is_empty(
-        content in any_unreadable_content(),
+        (content, picture_count) in any_unreadable_content(),
     ) {
         let agent_events = parse_claude(&failed_content_line(&content));
 
-        prop_assert_eq!(agent_events, vec![answered_tool(CALL_ID, "", true)]);
+        prop_assert_eq!(agent_events, failed_answer("", picture_count));
     }
 
     #[test]
@@ -245,8 +257,7 @@ proptest! {
         let agent_events = parse_claude(&failed_content_line(&json!(blocks)));
 
         let joined = texts.join("\n");
-        let expected = answered_tool(CALL_ID, &joined, true);
-        prop_assert_eq!(agent_events, vec![expected]);
+        prop_assert_eq!(agent_events, failed_answer(&joined, texts.len()));
     }
 
     #[test]

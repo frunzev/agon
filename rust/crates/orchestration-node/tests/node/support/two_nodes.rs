@@ -3,11 +3,15 @@ use std::path::Path;
 use serde_json::json;
 use tempfile::TempDir;
 
+use super::client_pairing::CommandRunner;
 use super::fake_agent_process::start_process_with_fake_agent;
 use super::git_origin::create_local_origin;
 use super::node_process::NodeProcess;
-use super::test_device::{RELAY_DISABLED, TestDevice, describe, read_text};
+use super::test_device::{
+    RUNNER_CLAIM_SECONDS, THIS_COMPUTER, TestDevice, describe, read_text,
+};
 use super::test_server::TestServer;
+use super::words_confirmation::confirm_words_of;
 
 const RUNNER_NAME: &str = "office-runner";
 
@@ -31,7 +35,6 @@ pub struct RunnerFolders<'folders> {
 
 pub fn start_runner_process(
     folders: RunnerFolders<'_>,
-    peer_relay: &str,
 ) -> Result<NodeProcess, String> {
     let RunnerFolders {
         runner_data,
@@ -44,7 +47,8 @@ pub fn start_runner_process(
         "data_directory": runner_data,
         "machine_identity": { "named": runner_data },
         "identity_store": "hardware_or_file",
-        "peer_relay": peer_relay,
+        "link_network": THIS_COMPUTER,
+        "runner_claim_seconds": RUNNER_CLAIM_SECONDS,
         "runner": {
             "labels": ["mac"],
             "slot_capacity": 1,
@@ -55,18 +59,18 @@ pub fn start_runner_process(
     start_process_with_fake_agent(&configuration, records)
 }
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy)]
 pub struct RunnerJoin<'join> {
     pub server_address: &'join str,
     pub client: &'join TestDevice,
-    pub runner: &'join NodeProcess,
+    pub run_on_runner: CommandRunner<'join>,
     pub workspace_id: &'join str,
     pub device_name: &'join str,
 }
 
 pub fn pair_runner(join: RunnerJoin<'_>) -> Result<String, String> {
     let session = join.client.run(&json!({ "command": "start_pairing" }))?;
-    join.runner.run(&json!({
+    (join.run_on_runner)(&json!({
         "command": "join_with_code",
         "server_address": join.server_address,
         "code": read_text(&session, "/display_code")?,
@@ -77,17 +81,18 @@ pub fn pair_runner(join: RunnerJoin<'_>) -> Result<String, String> {
         "command": "pairing_request",
         "code": session["code"],
     }))?;
-    let waiting = join.runner.run(&json!({ "command": "join_status" }))?;
+    let waiting = (join.run_on_runner)(&json!({ "command": "join_status" }))?;
     if request["joining"]["fingerprint_words"] != waiting["fingerprint_words"]
     {
         return Err("the two devices show different words".to_owned());
     }
+    (join.run_on_runner)(&confirm_words_of(&waiting))?;
     join.client.run(&json!({
         "command": "approve_pairing",
         "code": session["code"],
         "workspace_ids": [join.workspace_id],
     }))?;
-    let status = join.runner.run(&json!({ "command": "join_status" }))?;
+    let status = (join.run_on_runner)(&json!({ "command": "join_status" }))?;
     if status["state"] != "approved" {
         return Err(format!("the join ended as {status}"));
     }
@@ -134,7 +139,7 @@ fn start_two_nodes() -> Result<TwoNodes, String> {
         origin_root: origin_root.path(),
         records: records.path(),
     };
-    let runner = start_runner_process(folders, RELAY_DISABLED)?;
+    let runner = start_runner_process(folders)?;
     let nodes = TwoNodes {
         server,
         client,
@@ -147,7 +152,7 @@ fn start_two_nodes() -> Result<TwoNodes, String> {
     pair_runner(RunnerJoin {
         server_address: &nodes.server.address,
         client: &nodes.client,
-        runner: &nodes.runner,
+        run_on_runner: &|command| nodes.runner.run(command),
         workspace_id: &nodes.workspace_id,
         device_name: RUNNER_NAME,
     })?;

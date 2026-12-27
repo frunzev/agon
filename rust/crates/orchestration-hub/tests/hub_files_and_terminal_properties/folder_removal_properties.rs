@@ -40,9 +40,9 @@ proptest! {
         }
         let held_work = list_held_work(&folders.roots).map_err(to_case_error)?;
 
-        remove_forgotten_tasks(&held_work, &forgotten_tasks)
-            .map_err(to_case_error)?;
+        let problems = remove_forgotten_tasks(&held_work, &forgotten_tasks);
 
+        prop_assert!(problems.is_empty(), "{problems:?}");
         for task_folder in &held_work.task_folders {
             let is_forgotten = forgotten_tasks.contains(&task_folder.task_id);
             prop_assert_eq!(task_folder.folder.exists(), !is_forgotten);
@@ -64,9 +64,9 @@ proptest! {
         }
         let forgotten_tasks = BTreeSet::from([task_id]);
 
-        let removed = remove_forgotten_tasks(&held_work, &forgotten_tasks);
+        let problems = remove_forgotten_tasks(&held_work, &forgotten_tasks);
 
-        prop_assert!(removed.is_ok(), "{:?}", removed);
+        prop_assert!(problems.is_empty(), "{problems:?}");
     }
 
     #[test]
@@ -82,12 +82,13 @@ proptest! {
             .map_err(to_case_error)?;
         let held_work = HeldWork {
             task_folders: vec![TaskFolder { folder: link.clone(), task_id }],
-            task_branches: Vec::new(),
+            ..HeldWork::default()
         };
 
-        remove_forgotten_tasks(&held_work, &BTreeSet::from([task_id]))
-            .map_err(to_case_error)?;
+        let problems =
+            remove_forgotten_tasks(&held_work, &BTreeSet::from([task_id]));
 
+        prop_assert!(problems.is_empty(), "{problems:?}");
         prop_assert!(fs::symlink_metadata(&link).is_err());
         prop_assert!(outside.join("app").join("notes.txt").is_file());
     }
@@ -107,7 +108,8 @@ proptest! {
         let first = remove_forgotten_tasks(&held_work, &forgotten_tasks);
         let second = remove_forgotten_tasks(&held_work, &forgotten_tasks);
 
-        prop_assert!(first.is_ok() && second.is_ok());
+        prop_assert!(first.is_empty(), "{first:?}");
+        prop_assert!(second.is_empty(), "{second:?}");
         let listed = list_held_work(&folders.roots).map_err(to_case_error)?;
         prop_assert_eq!(listed, HeldWork::default());
     }

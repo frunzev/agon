@@ -1,25 +1,11 @@
-import 'dart:math';
-
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/models/pairing.dart';
-import 'package:flutter/widgets.dart';
 
 import '../../support/fixed_clock.dart';
 import '../../support/app_harness.dart';
 import '../../support/fakes.dart';
 import '../../support/gallery/gallery_moments.dart';
 import '../../support/gallery/gallery_pairing.dart';
-import '../../support/random_inputs.dart';
-import '../../support/widget_harness.dart';
-
-Size randomPairingWindowSize(Random random) {
-  final double width = randomWidth(
-    random,
-    least: narrowestWidth,
-    most: widestWidth,
-  );
-  return Size(width, pickOne(random, <double>[phoneHeight, desktopHeight]));
-}
 
 AppDependencies buildPairingCodeDependencies({
   required PairingSession session,
@@ -35,7 +21,6 @@ AppDependencies buildPairingCodeDependencies({
       clock: FixedClock(galleryNow.add(elapsed)),
       deviceRepository: base.deviceRepository as FakeDeviceRepository,
       joinOutcome: galleryPairingOutcome,
-      startedPairingRendezvousProblem: null,
     ),
   );
 }

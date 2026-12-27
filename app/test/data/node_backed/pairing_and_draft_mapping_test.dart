@@ -19,11 +19,9 @@ void main() {
           node.PairingRequestScreen.fromJson(
             randomPairingRequestScreenJson(random),
           );
-      final PairingSession session = mapPairingSessionFromNode(
-        screen,
-        rendezvousProblem: null,
-      );
+      final PairingSession session = mapPairingSessionFromNode(screen);
       expect(session.code, screen.displayCode);
+      expect(session.serverAddress, screen.serverAddress);
       expect(session.expiresAt, screen.expiresAt);
     }
   });

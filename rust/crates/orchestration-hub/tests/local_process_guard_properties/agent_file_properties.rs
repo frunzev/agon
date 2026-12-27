@@ -100,7 +100,7 @@ fn check_listed_tools(
     Ok(())
 }
 
-fn rerun_with_agents(test_name: &str) -> TestResult {
+pub fn rerun_with_agents(test_name: &str) -> TestResult {
     let temporary = tempfile::tempdir()?;
     let root = temporary.path().canonicalize()?;
     let tools_folder = root.join("home/.tools/bin");

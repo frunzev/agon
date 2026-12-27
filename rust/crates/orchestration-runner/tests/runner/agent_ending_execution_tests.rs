@@ -1,12 +1,19 @@
+use std::fs::{self, Permissions};
+use std::os::unix::fs::PermissionsExt;
+
 use orchestration_core::approval::ApprovalPolicy;
 use orchestration_runner::run_executor::RunOutcome;
 use proptest::prelude::*;
+use tracing::subscriber::with_default;
 
 use crate::approval_strategies::{any_decision, any_policy};
+use crate::captured_log::CapturedLog;
 use crate::claude_runs::ClaudeScenario;
 use crate::event_queries::{chat_texts, failure_reasons, step_results};
 use crate::fake_agent::read_calls;
-use crate::fake_server::{ApprovalAnswer, FakeServer};
+use crate::fake_server::FakeServer;
+use crate::scripted_agent::ScriptedAgent;
+use crate::server_rules::ApprovalAnswer;
 use crate::support::to_case_error;
 
 const ENDING_CASES: u32 = 4;
@@ -16,6 +23,9 @@ const CLOSED_INPUT_REASON: &str =
 const ASKING_POLICY: ApprovalPolicy = ApprovalPolicy::AskBeforeRiskyActions;
 const TURN_END_LOG: &str = "Finished";
 const FAILING_MESSAGE: &str = "broken\nplease-fail";
+const UNREMOVED_FOLDER_LOG: &str =
+    "could not remove the folder of a finished draft";
+const UNLOCKED_MODE: u32 = 0o755;
 
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(ENDING_CASES))]
@@ -130,5 +140,37 @@ proptest! {
         prop_assert_eq!(run.outcome, RunOutcome::Finished);
         prop_assert!(failure_reasons(&run.events).is_empty());
         prop_assert!(!task_folder.exists());
+    }
+
+    #[test]
+    fn test_remove_idle_task_folder_property_a_locked_folder_is_logged(
+        name in "[a-z]{1,12}",
+    ) {
+        let scenario = ClaudeScenario::in_workspace(&name, ASKING_POLICY)
+            .map_err(to_case_error)?;
+        let task_folder = scenario.task_folder().map_err(to_case_error)?;
+        let locked_folder = task_folder.join(&name);
+        let mut agent =
+            ScriptedAgent::following_steps(scenario).map_err(to_case_error)?;
+        agent.read_prompt();
+        agent.run_shell(&format!("mkdir {name} && touch {name}/{name}"));
+        agent.run_shell(&format!("chmod 555 {name}"));
+        agent.finish();
+        let log = CapturedLog::default();
+
+        let running = with_default(log.clone(), || agent.run_quietly());
+        let is_kept = locked_folder.join(&name).exists();
+        let unlocked = Permissions::from_mode(UNLOCKED_MODE);
+        let unlocking = fs::set_permissions(&locked_folder, unlocked);
+
+        let (outcome, events) = running.map_err(to_case_error)?;
+        unlocking?;
+        let lines = log.lines();
+        let is_logged =
+            lines.iter().any(|line| line.contains(UNREMOVED_FOLDER_LOG));
+        prop_assert_eq!(outcome, RunOutcome::Finished);
+        prop_assert!(failure_reasons(&events).is_empty());
+        prop_assert!(is_kept);
+        prop_assert!(is_logged, "{:?}", lines);
     }
 }

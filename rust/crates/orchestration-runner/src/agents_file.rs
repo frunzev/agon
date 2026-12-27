@@ -1,5 +1,6 @@
-use std::fs;
-use std::io;
+use std::fs::{self, File};
+use std::io::{self, Read, Write};
+use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 
 use thiserror::Error;
@@ -43,9 +44,18 @@ pub fn write_agents_file(
     }
 
     let path = worktree.join(AGENTS_FILE_NAME);
-    let project_markdown = read_project_markdown(&path)?;
+    let mut agents_file = open_plain_file(&path)?;
+    add_rules(&mut agents_file, rules_markdown)
+        .map_err(|source| access_error(&path, source))
+}
+
+fn add_rules(agents_file: &mut File, rules_markdown: &str) -> io::Result<()> {
+    let mut project_markdown = String::new();
+    agents_file.read_to_string(&mut project_markdown)?;
+
     let merged = merge_agents_markdown(&project_markdown, rules_markdown);
-    fs::write(&path, merged).map_err(|source| access_error(&path, source))
+    let added_markdown = &merged[project_markdown.len()..];
+    agents_file.write_all(added_markdown.as_bytes())
 }
 
 fn separator_after(project_markdown: &str) -> &'static str {
@@ -59,19 +69,32 @@ fn separator_after(project_markdown: &str) -> &'static str {
     BLANK_LINE
 }
 
-fn read_project_markdown(path: &Path) -> Result<String, AgentsFileError> {
-    let metadata = match fs::symlink_metadata(path) {
-        Ok(metadata) => metadata,
+fn open_plain_file(path: &Path) -> Result<File, AgentsFileError> {
+    let seen = match fs::symlink_metadata(path) {
+        Ok(seen) => seen,
         Err(problem) if problem.kind() == io::ErrorKind::NotFound => {
-            return Ok(String::new());
+            return File::create_new(path)
+                .map_err(|source| access_error(path, source));
         }
         Err(problem) => return Err(access_error(path, problem)),
     };
-
-    if !metadata.is_file() {
+    if !seen.is_file() {
         return Err(AgentsFileError::NotPlainFile(path.to_path_buf()));
     }
-    fs::read_to_string(path).map_err(|source| access_error(path, source))
+
+    let opened_file = File::options()
+        .read(true)
+        .write(true)
+        .open(path)
+        .map_err(|source| access_error(path, source))?;
+    let opened = opened_file
+        .metadata()
+        .map_err(|source| access_error(path, source))?;
+    let is_seen_file =
+        (seen.dev(), seen.ino()) == (opened.dev(), opened.ino());
+    is_seen_file
+        .then_some(opened_file)
+        .ok_or_else(|| AgentsFileError::NotPlainFile(path.to_path_buf()))
 }
 
 fn access_error(path: &Path, source: io::Error) -> AgentsFileError {

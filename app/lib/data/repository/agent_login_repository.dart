@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import 'package:agent_orchestration/data/models/agent_login.dart';
+import 'package:agent_orchestration/data/models/agent_subscription.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 
 abstract interface class AgentLoginRepository implements Listenable {
@@ -10,7 +11,11 @@ abstract interface class AgentLoginRepository implements Listenable {
 
   Future<void> checkStatus();
 
-  Future<void> openTerminal(AgentKind agent, AgentPlace place);
+  Future<void> openTerminal(
+    AgentKind agent,
+    AgentPlace place, {
+    int subscriptionNumber = firstSubscriptionNumber,
+  });
 
   Future<void> typeIntoTerminal(String keys);
 
@@ -19,4 +24,6 @@ abstract interface class AgentLoginRepository implements Listenable {
   Future<void> saveApiKey(String apiKey);
 
   Future<void> forgetCredential();
+
+  Future<void> removeSubscription(AgentSubscription subscription);
 }

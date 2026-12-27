@@ -11,6 +11,7 @@ use crate::runner_server::ServerError;
 use crate::step_command::StepCommandError;
 use crate::step_outcome::OutcomeProblem;
 use crate::step_plan::AssignmentProblem;
+use crate::subscription_sandbox::SubscriptionProblem;
 use crate::time_limit::TimeLimitReached;
 use crate::unfinished_work::UnfinishedWorkError;
 
@@ -44,6 +45,8 @@ pub(crate) enum RunError {
     BackgroundTask(#[from] JoinError),
     #[error("this runner does not offer where the task's agents run")]
     PlaceNotOffered,
+    #[error(transparent)]
+    Subscription(#[from] SubscriptionProblem),
     #[error("the agent stopped reading what the runner sends it")]
     AgentInputClosed,
     #[error("could not continue the unfinished work: {0}")]

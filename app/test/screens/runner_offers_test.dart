@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/data/models/agent_kind.dart';
+import 'package:agent_orchestration/data/models/agent_subscription.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/presentation/agent_login_text.dart';
@@ -66,7 +67,7 @@ void main() {
         expect(
           find.text(
             describeAgentLoginTitle(
-              agent: AgentKind.claudeCode,
+              subscription: const AgentSubscription(AgentKind.claudeCode),
               place: offer.place,
             ),
           ),

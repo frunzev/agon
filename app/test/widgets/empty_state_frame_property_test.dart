@@ -5,7 +5,6 @@ import 'package:agent_orchestration/widgets/empty_state_frame.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../support/light_look.dart';
 import '../support/random_inputs.dart';
 import '../support/widget_harness.dart';
 
@@ -26,7 +25,6 @@ void main() {
         width: randomWidth(random, least: narrowestWidth, most: widestWidth),
         child: EmptyStateFrame(
           title: title,
-          titleStyle: lightTextStyles.heading,
           children: <Widget>[
             for (int index = 0; index < childCount; index += 1)
               SizedBox(key: _childKey(index), height: 10),

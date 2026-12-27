@@ -26,7 +26,12 @@ FakeWorkspaceRepository buildServerGroupRepository(AppServerGroup group) {
   );
 }
 
-AppDependencies buildDependenciesWithServerDown() {
+AppDependencies buildDependenciesWithServerDown({
+  Set<DeviceId> answeringDevices = const <DeviceId>{
+    GalleryDeviceIds.macStudio,
+    GalleryDeviceIds.officeServer,
+  },
+}) {
   final AppDependencies base = buildGalleryDependencies();
 
   return replaceRepositories(
@@ -39,6 +44,7 @@ AppDependencies buildDependenciesWithServerDown() {
         state: AppServerState.unreachable,
         lastConnectedAt: galleryToday(14, 12),
         retryInterval: const Duration(seconds: 10),
+        answeringDevices: answeringDevices,
       ),
       appServerGroup: galleryAppServerGroup,
       currentDeviceId: GalleryDeviceIds.airLaptop,
@@ -80,6 +86,14 @@ final class ScriptedServerBackupRepository implements WorkspaceRepository {
   @override
   Future<Workspace> createWorkspace({required String name}) {
     return _inner.createWorkspace(name: name);
+  }
+
+  @override
+  Future<Workspace> renameWorkspace({
+    required WorkspaceId workspaceId,
+    required String name,
+  }) {
+    return _inner.renameWorkspace(workspaceId: workspaceId, name: name);
   }
 
   @override

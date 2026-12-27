@@ -119,17 +119,16 @@ void main() {
       );
 
       final DeviceId? runner = failure.runner;
-      final bool isPinned = failure.retryRunsOnSameRunner && runner != null;
-      final String expectedNote = isPinned
-          ? 'A retry runs on ${_describeRunner(runner)} too, because the '
-                'step is pinned to it.'
+      final bool staysOnRunner =
+          failure.retryRunsOnSameRunner && runner != null;
+      final String expectedNote = staysOnRunner
+          ? 'A retry runs on ${_describeRunner(runner)} too.'
           : _anyRunnerNote;
       final String ending = failure.reason.endsWith('.') ? '' : '.';
       expect(
         find.text('${failure.reason}$ending $expectedNote'),
         findsOneWidget,
       );
-      expect(find.textContaining('pinned to ,'), findsNothing);
     }
   });
 

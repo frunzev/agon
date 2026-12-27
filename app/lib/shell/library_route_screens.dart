@@ -59,6 +59,7 @@ Widget buildRuleDetailScreen({
 }) {
   return RuleDetailScreen(
     ruleId: route.ruleId,
+    listRoute: route.listRoute,
     ruleRepository: dependencies.ruleRepository,
     workspaceRepository: dependencies.workspaceRepository,
     projectRepository: dependencies.projectRepository,

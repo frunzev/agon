@@ -37,6 +37,7 @@ fn any_choice() -> impl Strategy<Value = AgentChoice> {
     )
         .prop_map(|(agent, model, effort)| AgentChoice {
             agent,
+            subscription: None,
             model,
             effort,
         })

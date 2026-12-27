@@ -3,32 +3,17 @@ import 'dart:math';
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
-import 'package:agent_orchestration/data/models/workspace.dart';
-import 'package:agent_orchestration/presentation/runner_text.dart'
-    hide describeRunnerSummary;
 import 'package:agent_orchestration/screens/devices/runner_notices.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/app_harness.dart';
 import '../../support/random_inputs.dart';
 import 'support/other_live_devices.dart';
+import 'support/random_devices_checks.dart';
 import 'support/random_devices_page.dart';
 
 const String _serverDownTitle = "Can't reach the app server";
 const String _pausedText = 'Paused';
-
-Future<AppDependencies> _pumpCompactRandomPage(
-  WidgetTester tester,
-  Random random,
-) async {
-  final AppDependencies dependencies = buildRandomDevicesDependencies(random);
-  await pumpCompactDevicesPage(
-    tester,
-    random: random,
-    dependencies: dependencies,
-  );
-  return dependencies;
-}
 
 void main() {
   testWidgets('test_devices_screen_build_property_follows_device_changes', (
@@ -37,7 +22,7 @@ void main() {
     final Random random = seededRandom(74201);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final AppDependencies dependencies = await _pumpCompactRandomPage(
+      final AppDependencies dependencies = await pumpRandomCompactDevicesPage(
         tester,
         random,
       );
@@ -71,7 +56,7 @@ void main() {
       final List<Runner> runners = dependencies.runnerRepository.listRunners();
       final String? summary = describeRunnerSummary(
         runners: runners,
-        serverState: AppServerState.online,
+        server: dependencies.workspaceRepository.findAppServerStatus(),
       );
       expect(find.text(_serverDownTitle), findsNothing);
       if (summary != null) {
@@ -86,19 +71,14 @@ void main() {
     final Random random = seededRandom(74203);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final AppDependencies dependencies = await _pumpCompactRandomPage(
+      final AppDependencies dependencies = await pumpRandomCompactDevicesPage(
         tester,
         random,
       );
-      final AppServerState serverState = dependencies.workspaceRepository
-          .findAppServerStatus()
-          .state;
       final List<Runner> running = <Runner>[
         for (final Runner runner
             in dependencies.runnerRepository.listRunners())
-          if (runner.acceptingNewRuns &&
-              findRunnerReach(runner, serverState) == RunnerReach.reachable)
-            runner,
+          if (runner.acceptingNewRuns && runner.online) runner,
       ];
       if (running.isEmpty) {
         continue;

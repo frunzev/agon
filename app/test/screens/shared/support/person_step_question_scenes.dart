@@ -40,6 +40,7 @@ final class QuestionScene {
       taskRepository: taskRepository,
       workflowRepository: workflowRepository,
       personStepRepository: personStepRepository,
+      onRunOpened: (RunId _) {},
     );
   }
 

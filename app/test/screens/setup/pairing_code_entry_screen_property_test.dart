@@ -15,14 +15,14 @@ import '../../support/fakes.dart';
 import '../../support/fixed_qr_code_scanner.dart';
 import '../../support/form_finders.dart';
 import '../../support/random_inputs.dart';
+import '../../support/random_windows.dart';
 import '../../support/recording_pairing_repository.dart';
-import '../../support/widget_harness.dart';
 
 const String _codeLabel = 'Pairing code';
 const String _scanLabel = 'Scan QR code';
 const String _pairLabelStart = 'Pair this';
-const String _scannedCode = '4F7-K2Q';
-const String _typedCode = '9QX 3MD';
+const String _scannedCode = '4F7K2-Q9XMD';
+const String _typedCode = '9QX3M D4F7K';
 const String _brokenServerProblem =
     'This pairing code has a broken server address';
 const List<String> _brokenServerAddresses = <String>[
@@ -41,15 +41,6 @@ const TargetPlatformVariant _onPhones = TargetPlatformVariant(<TargetPlatform>{
   TargetPlatform.iOS,
   TargetPlatform.android,
 });
-
-Size _randomWindowSize(Random random) {
-  final double width = randomWidth(
-    random,
-    least: narrowestWidth,
-    most: widestWidth,
-  );
-  return Size(width, pickOne(random, <double>[phoneHeight, desktopHeight]));
-}
 
 PairingRepository _keepGalleryPairing(AppDependencies base) {
   return base.pairingRepository;
@@ -96,7 +87,7 @@ void main() {
     final Random random = seededRandom(53001);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final Size size = _randomWindowSize(random);
+      final Size size = randomPhoneOrDesktopWindowSize(random);
       await _pumpScanningScreen(
         tester,
         size: size,
@@ -118,7 +109,7 @@ void main() {
     final Random random = seededRandom(53002);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final Size size = _randomWindowSize(random);
+      final Size size = randomPhoneOrDesktopWindowSize(random);
       final AppNavigation navigation = await _pumpScanningScreen(
         tester,
         size: size,
@@ -141,7 +132,7 @@ void main() {
     final Random random = seededRandom(53003);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final Size size = _randomWindowSize(random);
+      final Size size = randomPhoneOrDesktopWindowSize(random);
       final String serverAddress = pickOne(random, _usableServerAddresses);
       final RecordingPairingRepository recording = RecordingPairingRepository(
         hostingProblem: null,

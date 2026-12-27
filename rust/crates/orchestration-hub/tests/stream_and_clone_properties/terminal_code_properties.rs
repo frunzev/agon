@@ -49,7 +49,10 @@ fn read_event_texts(agent_event: &AgentEvent) -> Vec<&str> {
         AgentEvent::ListedSlashCommands(commands) => {
             commands.iter().map(String::as_str).collect()
         }
-        AgentEvent::Finished | AgentEvent::AskedForApproval(_) => Vec::new(),
+        AgentEvent::Finished
+        | AgentEvent::ShowedPicture(_)
+        | AgentEvent::AttachedFile(_)
+        | AgentEvent::AskedForApproval(_) => Vec::new(),
     }
 }
 

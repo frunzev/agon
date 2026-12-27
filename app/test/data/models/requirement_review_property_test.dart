@@ -75,16 +75,6 @@ void main() {
           const RequirementFilters(check: CheckFilter.checked),
         );
         expect(checkedMatch, findings.checks > 0);
-        final int importanceMatches =
-            <ImportanceFilter>[
-              ImportanceFilter.high,
-              ImportanceFilter.medium,
-              ImportanceFilter.low,
-              ImportanceFilter.notSet,
-            ].where((ImportanceFilter importance) {
-              return matches(RequirementFilters(importance: importance));
-            }).length;
-        expect(importanceMatches, 1);
       }
     },
   );

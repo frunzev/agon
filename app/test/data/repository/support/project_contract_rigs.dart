@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/data/repository/project_repository.dart';
@@ -18,6 +19,10 @@ import '../../fakes/support/task_inputs.dart';
 import 'named_step_outcomes.dart';
 
 const String projectKind = 'project';
+const List<ApprovalPolicy?> projectPolicyChoices = <ApprovalPolicy?>[
+  null,
+  ...ApprovalPolicy.values,
+];
 const int projectSequenceIterations = 10;
 const int _longestSequence = 5;
 const int _largestNameNumber = 1000;
@@ -150,11 +155,20 @@ Future<void> runRandomProjectStep(
       ? <String>[repository.address]
       : <String>[...listAddresses(project), repository.address];
   final String address = pickOne(random, addresses);
+  final ApprovalPolicy? approvalPolicy = pickOne(random, projectPolicyChoices);
   final List<({String label, ProjectStep step})> steps =
       <({String label, ProjectStep step})>[
         (
           label: 'create',
           step: (ProjectRepository projects) => projects.createProject(draft),
+        ),
+        (
+          label: 'update ${projectId.value}',
+          step: (ProjectRepository projects) => projects.updateProject(
+            projectId,
+            name: draft.name,
+            approvalPolicy: approvalPolicy,
+          ),
         ),
         (
           label: 'add to ${projectId.value}',
@@ -188,4 +202,25 @@ Future<ProjectContractWorld> buildProjectWorldAfterRandomSteps(
 
 void closeProjectContractWorld(ProjectContractWorld world) {
   closeCatalogTwinWorld(world.twins);
+}
+
+Future<void> expectMissingProjectRefused(
+  Random random,
+  ProjectStep Function(ProjectId projectId) buildStep,
+) async {
+  final ProjectContractWorld world = await buildProjectWorldAfterRandomSteps(
+    random,
+  );
+
+  final List<ProjectStepOutcome> outcomes = await runOnProjectRepositories(
+    world,
+    buildStep(missingTwinProjectId),
+  );
+
+  for (final ProjectStepOutcome outcome in outcomes) {
+    expect(outcome.failure, isNotNull, reason: outcome.name);
+  }
+  expectSameProjectOutcome(outcomes, label: missingTwinProjectId.value);
+  expectProjectListingsAgree(world);
+  closeProjectContractWorld(world);
 }

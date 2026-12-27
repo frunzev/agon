@@ -1,12 +1,11 @@
 use std::sync::OnceLock;
 
-use orchestration_node::node_configuration::PeerRelayChoice;
 use proptest::prelude::*;
 use proptest::sample::select;
 use proptest::test_runner::TestCaseError;
 use serde_json::Value;
 
-use crate::rendezvous_pairing_properties::command_device::{
+use crate::approver_pairing_properties::command_device::{
     BareNode, CommandDevice,
 };
 use crate::support::test_device::{TestDevice, fail};
@@ -24,8 +23,11 @@ pub const DEVICE_UNIT_COMMANDS: [&str; 3] =
     ["list_devices", "list_workspaces", "list_audit"];
 pub const PAIRING_UNIT_COMMANDS: [&str; 2] = ["start_pairing", "join_status"];
 pub const RUN_UNIT_COMMANDS: [&str; 1] = ["list_person_steps"];
-pub const SERVER_BACKUP_UNIT_COMMANDS: [&str; 2] =
-    ["start_server_backup", "stop_server_backup"];
+pub const SERVER_BACKUP_UNIT_COMMANDS: [&str; 3] = [
+    "start_server_backup",
+    "stop_server_backup",
+    "take_over_app_server",
+];
 const COMMAND_FIELD: &str = "command";
 const STRAY_FIELD_PATTERN: &str = "[a-z_]{1,16}";
 const INVALID_ARGUMENTS_START: &str = "invalid arguments for";
@@ -42,7 +44,7 @@ pub struct ServedNode {
 impl ServedNode {
     fn open() -> Result<Self, String> {
         let server = TestServer::start()?;
-        let node = BareNode::open(PeerRelayChoice::Disabled)?;
+        let node = BareNode::open()?;
         let account_command = serde_json::json!({
             "command": "create_account",
             "server_address": server.address,

@@ -3,6 +3,7 @@ use orchestration_api::accounts::JoinStatus;
 use orchestration_core::device::DeviceRole;
 use proptest::prelude::*;
 
+use crate::device_role_fixtures::device_role;
 use crate::fixtures::{
     Account, create_account, identity_from_seed, pair_device, registration_for,
 };
@@ -56,14 +57,6 @@ fn type_code(display_code: &str, typing: CodeTyping) -> String {
             display_code.replace('-', "").to_lowercase()
         }
     }
-}
-
-fn any_role() -> impl Strategy<Value = DeviceRole> {
-    prop_oneof![
-        Just(DeviceRole::Client),
-        Just(DeviceRole::Runner),
-        Just(DeviceRole::ClientAndRunner),
-    ]
 }
 
 async fn cancel_session(
@@ -161,7 +154,7 @@ proptest! {
 
     #[test]
     fn test_cancel_pairing_property_only_the_starting_device_may_cancel(
-        role in any_role(),
+        role in device_role(),
     ) {
         let test = TestServer::start();
         let (cancel_status, shown_status) = block_on(async {

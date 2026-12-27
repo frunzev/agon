@@ -13,6 +13,7 @@ class AppWindowsHost extends StatelessWidget {
     required this.nativeWindows,
     required this.startup,
     required this.problemMessenger,
+    required this.onFullAppChosen,
     super.key,
   });
 
@@ -20,6 +21,7 @@ class AppWindowsHost extends StatelessWidget {
   final NativeWindows nativeWindows;
   final NodeStartup startup;
   final ProblemMessenger problemMessenger;
+  final VoidCallback onFullAppChosen;
 
   @override
   Widget build(BuildContext context) {
@@ -35,6 +37,7 @@ class AppWindowsHost extends StatelessWidget {
         startup: startup,
         problemMessenger: problemMessenger,
         runWindowOpener: windowList,
+        onFullAppChosen: onFullAppChosen,
       );
       windowViews.add(
         KeyedSubtree(

@@ -16,6 +16,20 @@ const int _iterations = 10;
 const int _largestWaitingPolls = 4;
 const Duration _quickPolling = Duration(microseconds: 1);
 
+Future<PairingOutcome> _waitForOutcome(
+  Random random,
+  PairingReadsNode pairingNode,
+) {
+  return waitForJoinAnswer(
+    channel: buildSimulatedChannel(pairingNode.answer),
+    pending: node.PendingJoin.fromJson(randomPendingJoinJson(random)),
+    pollInterval: _quickPolling,
+    runnerLabels: const <String>[],
+    showWaitingJoin: (WaitingJoin? waitingJoin) {},
+    findWaitingJoin: () => null,
+  );
+}
+
 void main() {
   test('${_typePrefix}_wait_for_join_answer_property_shows_each_wait_then_'
       'returns_the_approved_outcome', () async {
@@ -46,6 +60,7 @@ void main() {
         pollInterval: _quickPolling,
         runnerLabels: runnerLabels,
         showWaitingJoin: shown.add,
+        findWaitingJoin: () => null,
       );
 
       final node.AccountSummary account = readApprovedAccount(approved);
@@ -78,13 +93,7 @@ void main() {
       );
 
       await expectLater(
-        waitForJoinAnswer(
-          channel: buildSimulatedChannel(pairingNode.answer),
-          pending: node.PendingJoin.fromJson(randomPendingJoinJson(random)),
-          pollInterval: _quickPolling,
-          runnerLabels: const <String>[],
-          showWaitingJoin: (WaitingJoin? waitingJoin) {},
-        ),
+        _waitForOutcome(random, pairingNode),
         throwsA(isA<StateError>()),
       );
       expect(pairingNode.joinStatuses, hasLength(1));
@@ -107,12 +116,9 @@ void main() {
         ],
       );
 
-      final PairingOutcome outcome = await waitForJoinAnswer(
-        channel: buildSimulatedChannel(pairingNode.answer),
-        pending: node.PendingJoin.fromJson(randomPendingJoinJson(random)),
-        pollInterval: _quickPolling,
-        runnerLabels: const <String>[],
-        showWaitingJoin: (WaitingJoin? waitingJoin) {},
+      final PairingOutcome outcome = await _waitForOutcome(
+        random,
+        pairingNode,
       );
 
       expect(outcome.deviceName, readApprovedAccount(approved).device.name);

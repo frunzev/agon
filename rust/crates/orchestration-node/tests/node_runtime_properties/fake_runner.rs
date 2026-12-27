@@ -1,10 +1,10 @@
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
+use orchestration_core::peer_address::PeerAddress;
+use orchestration_node::link_point::LinkPoint;
 use orchestration_node::live_link_messages::{
     ClientMessage, RunnerMessage, decode_link_message, encode_link_message,
 };
-use orchestration_p2p::peer_address::PeerAddress;
-use orchestration_p2p::peer_endpoint::PeerEndpoint;
 use orchestration_p2p::peer_link::PeerLink;
 use tokio::runtime::Runtime;
 
@@ -28,15 +28,18 @@ pub struct FakeRunner {
 }
 
 impl FakeRunner {
-    pub fn start(answer: RunnerAnswer) -> Result<Self, String> {
+    pub fn start(
+        answer: RunnerAnswer,
+        client_address: PeerAddress,
+    ) -> Result<Self, String> {
         let ListeningPeer {
             runtime,
-            endpoint,
-            address,
-        } = start_listening_peer()?;
+            link_point,
+        } = start_listening_peer(client_address)?;
+        let address = link_point.address();
         let received = ReceivedMessages::default();
         runtime.spawn(answer_every_link(
-            endpoint,
+            link_point,
             Arc::clone(&received),
             answer,
         ));
@@ -53,10 +56,11 @@ impl FakeRunner {
 }
 
 async fn answer_every_link(
-    endpoint: PeerEndpoint,
+    link_point: LinkPoint,
     received: ReceivedMessages,
     answer: RunnerAnswer,
 ) {
+    let endpoint = link_point.endpoint();
     let mut held_links = Vec::new();
     while let Ok(link) = endpoint.accept().await {
         if let Some(kept_link) = answer_link(link, &received, &answer).await {

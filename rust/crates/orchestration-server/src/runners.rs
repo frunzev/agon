@@ -15,6 +15,7 @@ use crate::error::ServerError;
 use crate::extractors::{PathValue, parse_json_body};
 use crate::forgotten_work::find_forgotten_work;
 use crate::lost_steps::requeue_steps_lost_by;
+use crate::memberships::require_device_access;
 use crate::request_ledger::Presence;
 use crate::server::SharedServer;
 use crate::stored_state::StoredState;
@@ -62,8 +63,10 @@ pub async fn set_accepting_runs(
     request.caller.require_client()?;
     let accepting: SetAcceptingRunsRequest = parse_json_body(&request.body)?;
     let runner_id = DeviceId(device_text);
-    let runner = server.apply(&request.caller.device_id, |state, _now| {
-        switch_accepting(state, &runner_id, accepting.accepting_new_runs)
+    let caller_id = &request.caller.device_id;
+    let accepting_new_runs = accepting.accepting_new_runs;
+    let runner = server.apply(caller_id, |state, _now| {
+        switch_accepting(state, caller_id, &runner_id, accepting_new_runs)
     })?;
     Ok(Json(runner))
 }
@@ -148,9 +151,15 @@ fn record_heartbeat(
 
 fn switch_accepting(
     state: &mut StoredState,
+    caller_id: &DeviceId,
     runner_id: &DeviceId,
     accepting_new_runs: bool,
 ) -> Result<Change<Runner>, ServerError> {
+    let device = state
+        .devices
+        .get(runner_id)
+        .ok_or(ServerError::NotFound("the runner"))?;
+    require_device_access(state, caller_id, device)?;
     let runner = state
         .runners
         .get_mut(runner_id)

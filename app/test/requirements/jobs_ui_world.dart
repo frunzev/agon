@@ -24,23 +24,28 @@ final class OffsetMoment extends DateTime {
   final Duration timeZoneOffset;
 }
 
-final class JobsUiWorld {
+final class JobsUiWorld implements PageUiWorld {
   JobsUiWorld({required WidgetTester tester})
     : app = MainAgentUiWorld(tester: tester);
 
+  @override
   final MainAgentUiWorld app;
   Duration utcOffset = _usualUtcOffset;
   late ScheduleTime _localTime;
 
   Task get job => app.dependencies.jobRepository.findJob(_jobId);
 
-  void saveDailyJob(String title, ScheduleTime localTime) {
+  void saveDailyJob(
+    String title,
+    ScheduleTime localTime, {
+    TaskStatus status = TaskStatus.toDo,
+  }) {
     _localTime = localTime;
     final Task savedJob = Task.fromDraft(
       id: _jobId,
       draft: buildLiveTask(title: title, status: TaskStatus.toDo).toDraft(),
       schedule: DailySchedule(at: localTime),
-      status: TaskStatus.toDo,
+      status: status,
       createdAt: galleryNow,
     );
     app.replaceDependencies(

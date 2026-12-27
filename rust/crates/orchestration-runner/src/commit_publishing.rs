@@ -4,7 +4,7 @@ use orchestration_core::run::ChatAuthor;
 
 use crate::approval_asking::{ApprovalOutcome, ask_for_approval};
 use crate::approval_notes::{
-    describe_automatic_push, describe_push, note_in_log,
+    describe_automatic_push, describe_denied_push, describe_push, note_in_log,
 };
 use crate::branch_pusher::BranchPusher;
 use crate::push_decision::{PushDecision, decide_push};
@@ -139,9 +139,9 @@ async fn report_denied_push<S: RunnerServer, P: BranchPusher>(
     context: &RunContext<S, P>,
     checkout: &RepositoryCheckout,
 ) -> Result<(), RunError> {
-    let note = format!(
-        "The push to {} in {} was denied, so nothing was pushed.",
-        context.workspace.branch, checkout.repository.address
+    let note = describe_denied_push(
+        &context.workspace.branch,
+        &checkout.repository.address,
     );
     let event = chat_appended(ChatAuthor::Tool, &note, Utc::now());
     let server = context.server.as_ref();

@@ -1,7 +1,7 @@
 use std::sync::Barrier;
 use std::thread;
 
-use chrono::TimeDelta;
+use chrono::{DateTime, TimeDelta};
 use orchestration_api::updates::AuditView;
 use orchestration_server::{
     ABANDONED_STEP_TIMEOUT, ServerError, requeue_abandoned_steps,
@@ -35,7 +35,7 @@ fn requeue_at_once(
         for _position in 0..scheduler_count {
             schedulers.push(scope.spawn(|| {
                 start_line.wait();
-                requeue_abandoned_steps(&test.server)
+                requeue_abandoned_steps(&test.server, DateTime::UNIX_EPOCH)
             }));
         }
         let mut released_count = 0;

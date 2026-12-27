@@ -5,53 +5,30 @@ use proptest::collection::vec;
 use proptest::prelude::*;
 
 use crate::runner_bridge_properties::file_host_steps::own_repository;
-use crate::runner_host_properties::live_chat_messages::{chat, unique_text};
+use crate::runner_host_properties::live_desk::{
+    LiveDesk, live_desk, unique_text,
+};
 use crate::runner_host_properties::live_link_steps::{
     LinkSide, close_link, count_frames_until_end, link_side, read_chat_texts,
-    send_client_message, send_frame, wait_for_chat, watch,
+    send_frame, wait_for_chat, watch,
 };
-use crate::runner_host_properties::run_view_steps::wait_for_chat_text;
 use crate::support::test_device::fail;
 
 const WATCH_CASES: u32 = 1;
-const MOST_WATCHERS: usize = 3;
 const MOST_CHATS: usize = 4;
 const MOST_GARBAGE_BYTES: usize = 48;
 
-async fn hear_on_every_watcher(
-    side: &LinkSide,
-    watcher_count: usize,
-    text: &str,
-) -> Result<usize, String> {
-    let mut links = Vec::new();
-    for _ in 0..watcher_count {
-        links.push(watch(side, side.shared_run).await?);
-    }
-    send_client_message(&mut links[0], &chat(text)).await?;
-    let mut hearing_count = 0;
-    for link in &mut links {
-        wait_for_chat(link, text).await?;
-        hearing_count += 1;
-    }
-    for link in links {
-        close_link(link).await?;
-    }
-    Ok(hearing_count)
-}
-
-async fn chat_in_order(
-    side: &LinkSide,
+async fn hear_in_order(
+    desk: &LiveDesk,
     texts: &[String],
 ) -> Result<Vec<String>, String> {
-    let mut listening_link = watch(side, side.shared_run).await?;
-    let mut chatting_link = watch(side, side.shared_run).await?;
+    let mut link = desk.watch().await?;
     for text in texts {
-        send_client_message(&mut chatting_link, &chat(text)).await?;
+        desk.post_chat(text).await?;
     }
-    let last_text = texts.last().ok_or("no chat was sent")?;
-    let heard = wait_for_chat(&mut listening_link, last_text).await?;
-    close_link(chatting_link).await?;
-    close_link(listening_link).await?;
+    let last_text = texts.last().ok_or("no chat was posted")?;
+    let heard = wait_for_chat(&mut link, last_text).await?;
+    close_link(link).await?;
     let mut heard_texts = Vec::new();
     for message in &heard {
         for heard_text in read_chat_texts(message) {
@@ -89,61 +66,25 @@ proptest! {
     #![proptest_config(ProptestConfig::with_cases(WATCH_CASES))]
 
     #[test]
-    fn test_forward_live_updates_property_every_watcher_hears_a_chat(
-        watcher_count in 2..=MOST_WATCHERS,
-        generated in "[a-z ]{0,20}",
-    ) {
-        let side = link_side().map_err(fail)?;
-        let text = unique_text(&generated);
-
-        let hearing_count = side
-            .runtime
-            .block_on(hear_on_every_watcher(side, watcher_count, &text))
-            .map_err(fail)?;
-
-        prop_assert_eq!(hearing_count, watcher_count);
-    }
-
-    #[test]
     fn test_forward_live_updates_property_chats_arrive_in_order(
         generated in vec("[a-z]{0,8}", 2..=MOST_CHATS),
     ) {
-        let side = link_side().map_err(fail)?;
+        let desk = live_desk().map_err(fail)?;
         let mut texts = Vec::new();
         for piece in &generated {
             texts.push(unique_text(piece));
         }
 
-        let heard_texts = side
+        let heard_texts = desk
             .runtime
-            .block_on(chat_in_order(side, &texts))
+            .block_on(hear_in_order(desk, &texts))
             .map_err(fail)?;
 
         prop_assert_eq!(heard_texts, texts);
     }
 
     #[test]
-    fn test_relay_watcher_chat_property_a_chat_reaches_the_history(
-        generated in "\\PC{0,30}",
-    ) {
-        let side = link_side().map_err(fail)?;
-        let text = unique_text(&generated);
-
-        side.runtime
-            .block_on(async {
-                let mut link = watch(side, side.shared_run).await?;
-                send_client_message(&mut link, &chat(&text)).await?;
-                wait_for_chat(&mut link, &text).await?;
-                close_link(link).await
-            })
-            .map_err(fail)?;
-        let stored = wait_for_chat_text(side.host, side.shared_run, &text);
-
-        prop_assert_eq!(stored, Ok(()));
-    }
-
-    #[test]
-    fn test_relay_watcher_chat_property_a_second_request_ends_the_watch(
+    fn test_serve_watcher_property_a_second_request_ends_the_watch(
         is_browse in any::<bool>(),
     ) {
         let side = link_side().map_err(fail)?;
@@ -157,7 +98,7 @@ proptest! {
     }
 
     #[test]
-    fn test_relay_watcher_chat_property_garbage_ends_the_watch(
+    fn test_serve_watcher_property_garbage_ends_the_watch(
         bytes in vec(any::<u8>(), 0..MOST_GARBAGE_BYTES).prop_filter(
             "undecodable",
             |bytes| decode_link_message::<ClientMessage>(bytes).is_err(),

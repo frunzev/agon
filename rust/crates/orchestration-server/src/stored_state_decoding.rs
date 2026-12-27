@@ -4,6 +4,7 @@ use orchestration_core::local_folders::is_local_address;
 use orchestration_core::repository_address::parse_repository_address;
 use orchestration_core::workspace::{Project, Repository};
 
+use crate::earlier_records::drop_backups_without_door;
 use crate::stored_state::StoredState;
 
 pub fn decode_stored_state(
@@ -26,6 +27,7 @@ pub fn decode_stored_state(
 
     Ok(StoredState {
         projects: canonical_projects,
+        server_group: drop_backups_without_door(decoded_state.server_group),
         ..decoded_state
     })
 }

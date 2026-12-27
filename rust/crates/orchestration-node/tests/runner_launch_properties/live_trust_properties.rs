@@ -1,18 +1,19 @@
 use orchestration_core::identifiers::{ProjectId, RunId};
+use orchestration_node::link_point::LinkPoint;
 use orchestration_node::live_link_messages::{
     ClientMessage, FileRequest, RepositoryReference, RunnerMessage,
 };
-use orchestration_p2p::peer_endpoint::PeerEndpoint;
 use proptest::prelude::*;
 use uuid::Uuid;
 
 use crate::runner_bridge_properties::file_host_steps::{
     own_repository, repository_of,
 };
-use crate::runner_host_properties::live_chat_messages::{chat, unique_text};
+use crate::runner_host_properties::live_desk::{
+    LiveDesk, live_desk, unique_text,
+};
 use crate::runner_host_properties::live_link_steps::{
-    LinkSide, ask, close_link, link_side, send_client_message, wait_for_chat,
-    watch,
+    LinkSide, ask, close_link, link_side, wait_for_chat,
 };
 use crate::support::test_device::fail;
 
@@ -56,20 +57,20 @@ fn request_of_kind(
 
 fn ask_now(
     side: &LinkSide,
-    endpoint: &PeerEndpoint,
+    asker: &LinkPoint,
     message: &ClientMessage,
 ) -> Result<RunnerMessage, String> {
-    side.runtime.block_on(ask(endpoint, side.host, message))
+    side.runtime.block_on(ask(asker, side.host, message))
 }
 
 async fn hear_after_another_leaves(
-    side: &LinkSide,
+    desk: &LiveDesk,
     text: &str,
 ) -> Result<(), String> {
-    let leaving = watch(side, side.shared_run).await?;
-    let mut staying = watch(side, side.shared_run).await?;
+    let leaving = desk.watch().await?;
+    let mut staying = desk.watch().await?;
     close_link(leaving).await?;
-    send_client_message(&mut staying, &chat(text)).await?;
+    desk.post_chat(text).await?;
     wait_for_chat(&mut staying, text).await?;
     close_link(staying).await
 }
@@ -78,7 +79,7 @@ proptest! {
     #![proptest_config(ProptestConfig::with_cases(TRUST_CASES))]
 
     #[test]
-    fn test_authorize_watcher_property_a_stranger_hears_the_trust_problem(
+    fn test_authorize_watcher_property_another_runner_hears_the_trust_problem(
         claimed_run_index in 0..CLAIMED_RUN_COUNT,
     ) {
         let side = link_side().map_err(fail)?;
@@ -86,7 +87,7 @@ proptest! {
 
         let reply = ask_now(
             side,
-            &side.stranger,
+            &side.other_runner,
             &ClientMessage::Watch { run_id },
         )
         .map_err(fail)?;
@@ -95,7 +96,7 @@ proptest! {
     }
 
     #[test]
-    fn test_authorize_watcher_property_a_stranger_is_never_accepted(
+    fn test_authorize_watcher_property_another_runner_is_never_accepted(
         number in any::<u128>(),
     ) {
         let side = link_side().map_err(fail)?;
@@ -103,7 +104,7 @@ proptest! {
 
         let reply = ask_now(
             side,
-            &side.stranger,
+            &side.other_runner,
             &ClientMessage::Watch { run_id },
         )
         .map_err(fail)?;
@@ -130,7 +131,7 @@ proptest! {
     }
 
     #[test]
-    fn test_authorize_file_reader_property_a_stranger_reader_is_refused(
+    fn test_authorize_file_reader_property_another_runner_is_refused(
         kind in 0_usize..3,
     ) {
         let side = link_side().map_err(fail)?;
@@ -139,7 +140,7 @@ proptest! {
 
         let reply = ask_now(
             side,
-            &side.stranger,
+            &side.other_runner,
             &ClientMessage::Browse { request },
         )
         .map_err(fail)?;
@@ -197,12 +198,12 @@ proptest! {
     fn test_subscribe_to_live_updates_property_a_leaver_keeps_others_fed(
         generated in "\\PC{0,30}",
     ) {
-        let side = link_side().map_err(fail)?;
+        let desk = live_desk().map_err(fail)?;
         let text = unique_text(&generated);
 
-        let heard = side
+        let heard = desk
             .runtime
-            .block_on(hear_after_another_leaves(side, &text));
+            .block_on(hear_after_another_leaves(desk, &text));
 
         prop_assert_eq!(heard, Ok(()));
     }

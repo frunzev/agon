@@ -7,6 +7,7 @@ import 'package:agent_orchestration/screens/files/code_view.dart';
 import 'package:agent_orchestration/screens/files/file_frames.dart';
 import 'package:agent_orchestration/screens/files/file_kinds.dart';
 import 'package:agent_orchestration/screens/files/image_preview.dart';
+import 'package:agent_orchestration/screens/files/markdown_code_block.dart';
 import 'package:agent_orchestration/screens/files/markdown_view.dart';
 import 'package:agent_orchestration/screens/files/repository_file_paths.dart';
 import 'package:agent_orchestration/screens/files/unavailable_preview.dart';
@@ -42,7 +43,9 @@ class FileContentView extends StatelessWidget {
   Widget _buildText(String name, String text) {
     switch (chooseTextViewer(name)) {
       case TextViewer.markdown:
-        return FileFrame(child: MarkdownView(text: text));
+        return FileFrame(
+          child: MarkdownView(text: text, buildCodeBlock: buildPlainCode),
+        );
       case TextViewer.code:
         return CodeView(text: text, language: findSyntaxLanguageFor(name));
       case TextViewer.plain:

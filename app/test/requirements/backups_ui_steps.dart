@@ -1,12 +1,13 @@
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/presentation/server_group_text.dart';
 import 'package:agent_orchestration/screens/settings/machine_backup_switch.dart';
-import 'package:agent_orchestration/screens/settings/periodic_refresh.dart';
+import 'package:agent_orchestration/widgets/periodic_refresh.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../screens/support/app_server_section_harness.dart';
 import '../support/app_harness.dart';
 import '../support/form_finders.dart';
+import 'backups_old_copy_steps.dart';
 import 'backups_ui_world.dart';
 import 'gherkin/feature_model.dart';
 import 'gherkin/scenario_running.dart';
@@ -18,6 +19,7 @@ const int _firstBackupLag = 3;
 const int _secondBackupLag = 12;
 
 const List<BackupsUiStep> backupsSteps = <BackupsUiStep>[
+  ...backupsOldCopySteps,
   BackupsUiStep(
     pattern: '{string} and {string} keep backups of the app server',
     handler: _keepTwoBackups,

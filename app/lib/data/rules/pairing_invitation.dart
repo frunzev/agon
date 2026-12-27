@@ -22,15 +22,27 @@ String encodePairingInvitation(PairingInvitation invitation) {
   return link.toString();
 }
 
+bool isPairingLink(String text) {
+  return text.trimLeft().startsWith('$_invitationScheme:');
+}
+
+Map<String, String>? _readInvitationFields(String text) {
+  final Uri? link = Uri.tryParse(text.trim());
+  if (link?.scheme != _invitationScheme || link?.path != _invitationPath) {
+    return null;
+  }
+  try {
+    return link?.queryParameters;
+  } on FormatException {
+    return null;
+  }
+}
+
 PairingInvitation decodePairingInvitation(String text) {
-  final Uri link = Uri.parse(text);
-  final bool isInvitation =
-      link.scheme == _invitationScheme && link.path == _invitationPath;
-  if (!isInvitation) {
+  final Map<String, String>? fields = _readInvitationFields(text);
+  if (fields == null) {
     throw FormatException('This is not a pairing code', text);
   }
-
-  final Map<String, String> fields = link.queryParameters;
   if (fields[_versionField] != _currentVersion) {
     throw FormatException('This pairing code needs a newer app', text);
   }

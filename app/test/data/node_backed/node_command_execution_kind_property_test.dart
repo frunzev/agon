@@ -2,6 +2,8 @@ import 'dart:math';
 
 import 'package:agent_orchestration/bridge/node/node_command_failure.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
+import 'package:agent_orchestration/data/repository/app_server_unreachable.dart';
+import 'package:agent_orchestration/data/repository/device_to_pair_again.dart';
 import 'package:agent_orchestration/data/repository/device_without_account.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -10,6 +12,13 @@ import '../../support/random_app_server_refusals.dart';
 import '../../support/random_inputs.dart';
 
 const String _rustNoAccountKind = 'no_account';
+const String _rustPairAgainKind = 'pair_again';
+const String _rustServerUnreachableKind = 'server_unreachable';
+const Set<String> _knownKinds = <String>{
+  _rustNoAccountKind,
+  _rustPairAgainKind,
+  _rustServerUnreachableKind,
+};
 const String _noAccountMessage = 'this device has no account yet';
 
 String _randomNodeMessage(Random random) {
@@ -25,7 +34,7 @@ String _randomNodeMessage(Random random) {
 String _randomOtherKind(Random random) {
   while (true) {
     final String kind = randomHostileText(random);
-    if (kind != noAccountFailureKind) {
+    if (!_knownKinds.contains(kind)) {
       return kind;
     }
   }
@@ -50,6 +59,42 @@ void main() {
         );
 
         expect(translated, isA<DeviceWithoutAccount>());
+        expect((translated as StateError).message, message);
+      }
+    },
+  );
+
+  test(
+    'test_translate_node_failure_property_pair_again_kind_decides_the_type',
+    () {
+      final Random random = seededRandom(47634);
+
+      for (int i = 0; i < propertyIterations; i += 1) {
+        final String message = _randomNodeMessage(random);
+
+        final Object translated = translateNodeFailure(
+          NodeCommandFailure(message, kind: _rustPairAgainKind),
+        );
+
+        expect(translated, isA<DeviceToPairAgain>());
+        expect((translated as StateError).message, message);
+      }
+    },
+  );
+
+  test(
+    'test_translate_node_failure_property_unreachable_kind_decides_the_type',
+    () {
+      final Random random = seededRandom(47635);
+
+      for (int i = 0; i < propertyIterations; i += 1) {
+        final String message = _randomNodeMessage(random);
+
+        final Object translated = translateNodeFailure(
+          NodeCommandFailure(message, kind: _rustServerUnreachableKind),
+        );
+
+        expect(translated, isA<AppServerUnreachable>());
         expect((translated as StateError).message, message);
       }
     },

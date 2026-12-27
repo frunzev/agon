@@ -1,9 +1,9 @@
 use std::sync::Arc;
 
-use axum::Router;
 use axum::http::StatusCode;
 use axum::middleware::from_fn_with_state;
 use axum::routing::{delete, get, post, put};
+use axum::{Extension, Router};
 use orchestration_api::routes::{
     ACCOUNTS, APPROVAL_DECISION, APPROVALS, AUDIT, DEVICE_PEER_ADDRESS,
     DEVICE_REVOKE, DEVICE_ROLE, DEVICES, EVENTS, HEALTH, PAIRING_APPROVE,
@@ -14,13 +14,14 @@ use orchestration_api::routes::{
     RULE_ENABLED, RULES, RUN, RUN_CANCEL, RUN_EVENTS, RUN_MESSAGES,
     RUN_REPOSITORY_ACCESS, RUN_RETRY, RUN_STEP_ANSWER, RUNNER_ACCEPTING,
     RUNNER_CLAIM, RUNNER_HEARTBEAT, RUNNERS, RUNS, SERVER_GROUP,
-    SERVER_GROUP_BACKUP, SERVER_GROUP_MEMBER, SERVER_GROUP_MEMBERS,
-    SERVER_GROUP_REPLICA, SKILL, SKILL_IMPROVEMENTS, SKILL_UNDO, SKILLS, TASK,
-    TASK_RUNS, TASKS, WORKFLOW, WORKFLOW_DISCARD, WORKFLOW_SIGNATURE,
-    WORKFLOWS, WORKSPACE, WORKSPACE_APPROVAL_POLICY, WORKSPACE_ATTACHED_FILE,
-    WORKSPACE_DEVICE, WORKSPACE_DEVICES, WORKSPACE_PROTECTED_FILES,
-    WORKSPACES,
+    SERVER_GROUP_BACKUP, SERVER_GROUP_FILE, SERVER_GROUP_FILES,
+    SERVER_GROUP_MEMBER, SERVER_GROUP_MEMBERS, SERVER_GROUP_REPLICA, SKILL,
+    SKILL_IMPROVEMENTS, SKILL_UNDO, SKILLS, TASK, TASK_RUNS, TASKS, WORKFLOW,
+    WORKFLOW_DISCARD, WORKFLOW_SIGNATURE, WORKFLOWS, WORKSPACE,
+    WORKSPACE_APPROVAL_POLICY, WORKSPACE_ATTACHED_FILE, WORKSPACE_DEVICE,
+    WORKSPACE_DEVICES, WORKSPACE_NAME, WORKSPACE_PROTECTED_FILES, WORKSPACES,
 };
+use orchestration_security::request_signing::RequestReceiver;
 
 use crate::backup_guard::refuse_on_backup;
 use crate::error::ServerError;
@@ -32,11 +33,14 @@ use crate::{
     project_deletion, projects, requirement_reviews, rules, run_events,
     run_tokens, runners, runs, server_group_routes, skill_deletion,
     skill_improvements, skills, task_deletion, tasks, workflow_deletion,
-    workflows, workspace_approvals, workspace_deletion,
-    workspace_protected_files, workspaces,
+    workflow_listings, workflows, workspace_approvals, workspace_deletion,
+    workspace_names, workspace_protected_files, workspaces,
 };
 
-pub fn build_router(server: SharedServer) -> Router {
+pub fn build_router(
+    server: SharedServer,
+    receiver: RequestReceiver,
+) -> Router {
     Router::new()
         .route(HEALTH, get(report_health))
         .merge(account_routes())
@@ -45,6 +49,7 @@ pub fn build_router(server: SharedServer) -> Router {
         .merge(server_group_routes())
         .fallback(report_unknown_route)
         .layer(from_fn_with_state(Arc::clone(&server), refuse_on_backup))
+        .layer(Extension(receiver))
         .with_state(server)
 }
 
@@ -67,6 +72,14 @@ fn server_group_routes() -> Router<SharedServer> {
         .route(
             SERVER_GROUP_REPLICA,
             get(server_group_routes::fetch_replica),
+        )
+        .route(
+            SERVER_GROUP_FILES,
+            get(server_group_routes::list_stored_files),
+        )
+        .route(
+            SERVER_GROUP_FILE,
+            get(server_group_routes::show_stored_file),
         )
 }
 
@@ -105,6 +118,7 @@ fn account_routes() -> Router<SharedServer> {
                 .post(workspaces::create_workspace),
         )
         .route(WORKSPACE, delete(workspace_deletion::delete_workspace))
+        .route(WORKSPACE_NAME, put(workspace_names::rename_workspace))
         .route(WORKSPACE_DEVICES, post(workspaces::add_workspace_device))
         .route(
             WORKSPACE_APPROVAL_POLICY,
@@ -145,7 +159,8 @@ fn catalog_routes() -> Router<SharedServer> {
         )
         .route(
             WORKFLOWS,
-            get(workflows::list_workflows).post(workflows::create_workflow),
+            get(workflow_listings::list_workflows)
+                .post(workflows::create_workflow),
         )
         .route(
             WORKFLOW,

@@ -4,12 +4,10 @@ use orchestration_node::agent_credentials::{
     AgentCredential, AgentCredentialKind,
 };
 use orchestration_node::agent_login::LoginProgress;
-use orchestration_node::node::Node;
-use orchestration_node::node_configuration::PeerRelayChoice;
 use proptest::prelude::*;
 use tempfile::TempDir;
 
-use crate::support::bare_node::configure_bare_node;
+use crate::node_access_properties::access_node::open_node;
 use crate::support::test_device::fail;
 
 const DEBUG_CASES: u32 = 2;
@@ -77,12 +75,6 @@ fn shows_text(debug_output: &str, hidden_text: &str) -> bool {
     shown.contains(&keep_letters_and_digits(hidden_text))
 }
 
-fn open_bare_node(data_directory: &TempDir) -> Result<Node, TestCaseError> {
-    let configuration =
-        configure_bare_node(data_directory.path(), PeerRelayChoice::Disabled);
-    Node::open_on_hardware(&configuration, None).map_err(fail)
-}
-
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(DEBUG_CASES))]
 
@@ -130,7 +122,7 @@ proptest! {
         secret in any_secret(),
     ) {
         let data_directory = TempDir::new().map_err(fail)?;
-        let node = open_bare_node(&data_directory)?;
+        let node = open_node(&data_directory).map_err(fail)?;
         let token = format!("{TOKEN_START}{secret}");
         let credential =
             AgentCredential::new(AgentCredentialKind::LongLivedToken, &token)

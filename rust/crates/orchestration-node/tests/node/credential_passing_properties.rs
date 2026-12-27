@@ -1,6 +1,7 @@
 use std::collections::BTreeMap;
 
 use orchestration_core::device::SandboxKind;
+use orchestration_hub::container_network::ContainerNetwork;
 use orchestration_hub::sandbox::{ContainerEngine, ContainerSettings};
 use orchestration_node::agent_credentials::{
     AgentCredential, AgentCredentialKind,
@@ -66,6 +67,7 @@ fn agent_sandbox_of(kind: SandboxKind) -> impl Strategy<Value = AgentSandbox> {
         },
         allowed_hosts: Vec::new(),
         environment,
+        network: ContainerNetwork::Closed,
     })
 }
 

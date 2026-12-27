@@ -3,15 +3,16 @@ import 'package:agent_orchestration/data/models/pairing.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 
 import 'gallery_moments.dart';
+import 'gallery_workspaces.dart';
 
-const String _pairingCode = '4F7-K2Q';
+const String _pairingCode = '4F7K2-Q9XMD';
 const Duration _pairingLifetime = Duration(minutes: 5);
 const Duration _pairingAge = Duration(seconds: 8);
 
 final PairingSession galleryPairingSession = PairingSession(
   code: _pairingCode,
+  serverAddress: galleryAppServerStatus.address,
   expiresAt: galleryNow.subtract(_pairingAge).add(_pairingLifetime),
-  rendezvousProblem: null,
 );
 
 final PairingRequest galleryPairingRequest = PairingRequest(

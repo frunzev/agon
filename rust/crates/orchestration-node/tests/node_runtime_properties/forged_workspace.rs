@@ -1,4 +1,6 @@
 use orchestration_core::run::StepStatus;
+use orchestration_node::runner_bridge::NodeRunnerServer;
+use orchestration_security::identity::DeviceIdentity;
 use serde_json::{Value, json};
 
 use crate::node_runtime_properties::fake_runner::{FakeRunner, RunnerAnswer};
@@ -10,6 +12,7 @@ use crate::node_runtime_properties::watch_desk::post_step_status;
 use crate::support::command_builders::{
     create_project_command, create_task_command,
 };
+use crate::support::join_finishing::finish_join;
 use crate::support::pairing_steps::join_at_address;
 use crate::support::runner_access::{claim_next_assignment, test_runtime};
 use crate::support::test_device::{TestDevice, read_text};
@@ -72,7 +75,7 @@ fn pair_holder(
         "code": session["code"],
         "workspace_ids": [workspace.workspace_id],
     }))?;
-    let joined = holder.run(&json!({ "command": "join_status" }))?;
+    let joined = finish_join(&|command| holder.run(command))?;
     read_text(&joined, "/device/id")
 }
 
@@ -82,13 +85,8 @@ pub fn open_holder_desk(answer: RunnerAnswer) -> Result<HolderDesk, String> {
     let holder_id = pair_holder(&workspace, &holder)?;
     let holder_identity = holder.load_identity()?;
     drop(holder);
-    let fake_runner = FakeRunner::start(answer)?;
-    let server_address = &workspace.server.address;
-    publish_address_for(
-        server_address,
-        &holder_identity,
-        &fake_runner.address,
-    )?;
+    let fake_runner =
+        publish_fake_runner(&workspace, &holder_identity, answer)?;
     Ok(HolderDesk {
         workspace,
         holder_id,
@@ -96,15 +94,16 @@ pub fn open_holder_desk(answer: RunnerAnswer) -> Result<HolderDesk, String> {
     })
 }
 
-pub fn publish_own_fake_runner(
+pub fn publish_fake_runner(
     workspace: &ForgedWorkspace,
+    runner_identity: &DeviceIdentity,
     answer: RunnerAnswer,
 ) -> Result<FakeRunner, String> {
-    wait_for_announcement(&workspace.device)?;
-    let fake_runner = FakeRunner::start(answer)?;
-    let identity = workspace.device.load_identity()?;
+    let client_address = wait_for_announcement(&workspace.device)?;
+    let fake_runner = FakeRunner::start(answer, client_address)?;
     let server_address = &workspace.server.address;
-    publish_address_for(server_address, &identity, &fake_runner.address)?;
+    let address = &fake_runner.address;
+    publish_address_for(server_address, runner_identity, address)?;
     Ok(fake_runner)
 }
 
@@ -121,6 +120,7 @@ pub fn read_verified_flag(views: &[Value], device_id: &str) -> Option<Value> {
 
 pub fn start_running_run(
     workspace: &ForgedWorkspace,
+    runner: &NodeRunnerServer,
 ) -> Result<String, String> {
     let mut task_command = create_task_command(
         &workspace.workspace_id,
@@ -130,8 +130,7 @@ pub fn start_running_run(
     task_command["start"] = json!("now");
     workspace.device.run(&task_command)?;
     let runtime = test_runtime()?;
-    let runner = workspace.device.open_runner_server()?;
-    let assignment = claim_next_assignment(&runner, &runtime)?;
-    post_step_status(&runner, &runtime, &assignment, StepStatus::Running)?;
+    let assignment = claim_next_assignment(runner, &runtime)?;
+    post_step_status(runner, &runtime, &assignment, StepStatus::Running)?;
     Ok(assignment.run.id.0.to_string())
 }

@@ -10,6 +10,7 @@ import 'package:agent_orchestration/screens/files/file_content_view.dart';
 import 'package:agent_orchestration/screens/files/files_page_parts.dart';
 import 'package:agent_orchestration/screens/files/no_runner_text.dart';
 import 'package:agent_orchestration/screens/task_run/task_file_panel.dart';
+import 'package:agent_orchestration/theme/app_typography.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -180,7 +181,8 @@ void main() {
         content.repositoryPath,
         describeRepositoryPath(repository.address),
       );
-      expect(find.text('shown $taskPath'), findsOneWidget);
+      final Text title = tester.widget<Text>(find.text('shown $taskPath'));
+      expect(title.style!.fontWeight, AppFontWeights.bold);
       expect(find.byType(FilesProblem), findsNothing);
       await tester.tap(find.byTooltip(closeFileLabel));
       expect(closeCount, 1);

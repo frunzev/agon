@@ -60,14 +60,6 @@ impl WorkspaceKeyring {
     }
 }
 
-pub fn seal_new_workspace_key(
-    owner: &DeviceIdentity,
-) -> Result<Vec<u8>, NodeError> {
-    let owner_keys = owner.public_identity();
-    let workspace_key = WorkspaceKey::generate()?;
-    seal_workspace_key(&owner_keys.sealing_public_key, &workspace_key)
-}
-
 pub fn seal_workspace_key(
     recipient_sealing_key: &[u8],
     workspace_key: &WorkspaceKey,

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:agent_orchestration/data/models/agent_login.dart';
+import 'package:agent_orchestration/data/models/agent_subscription.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/repository/agent_login_repository.dart';
 import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
@@ -53,8 +54,19 @@ final class FailingAgentLoginRepository extends ChangeNotifier
   }
 
   @override
-  Future<void> openTerminal(AgentKind agent, AgentPlace place) =>
-      stored.openTerminal(agent, place);
+  Future<void> openTerminal(
+    AgentKind agent,
+    AgentPlace place, {
+    int subscriptionNumber = firstSubscriptionNumber,
+  }) => stored.openTerminal(
+    agent,
+    place,
+    subscriptionNumber: subscriptionNumber,
+  );
+
+  @override
+  Future<void> removeSubscription(AgentSubscription subscription) =>
+      stored.removeSubscription(subscription);
 
   @override
   Future<void> typeIntoTerminal(String keys) {

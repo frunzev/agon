@@ -9,6 +9,7 @@ import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/repository/task_repository.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/presentation/project_names.dart';
+import 'package:agent_orchestration/presentation/run_text.dart';
 import 'package:agent_orchestration/screens/files/markdown_view.dart';
 import 'package:agent_orchestration/screens/jobs/job_detail_screen.dart';
 import 'package:agent_orchestration/screens/shared/open_files_button.dart';
@@ -24,6 +25,8 @@ import 'package:agent_orchestration/widgets/mixed_text.dart';
 import 'package:agent_orchestration/widgets/page_header.dart';
 import 'package:agent_orchestration/widgets/page_section.dart';
 import 'package:agent_orchestration/widgets/split_layout.dart';
+
+const String _notStartedText = 'not started';
 
 class TaskReadyScreen extends StatelessWidget {
   const TaskReadyScreen({
@@ -59,18 +62,22 @@ class TaskReadyScreen extends StatelessWidget {
       projectRepository: dependencies.projectRepository,
       projectId: task.projectId,
     );
+    final Run? lastRun = taskRepository.listRuns(task.id).firstOrNull;
+    final String startText = lastRun == null
+        ? _notStartedText
+        : describeRunTiming(lastRun, dependencies.clock.now());
 
     return AppPage(
       children: <Widget>[
         PageHeader(
           title: task.title,
-          summary: <TextSegment>[TextSegment('$projectName · not started')],
+          summary: <TextSegment>[TextSegment('$projectName · $startText')],
           backLink: BackLink(
             label: AppSection.tasks.label,
             onPressed: () =>
                 navigation.returnTo(const SectionRoute(AppSection.tasks)),
           ),
-          actions: _buildActions(context, task),
+          actions: _buildActions(context, task, lastRun),
         ),
         SplitLayout(
           proportion: SplitProportion.wideStart,
@@ -89,9 +96,7 @@ class TaskReadyScreen extends StatelessWidget {
     );
   }
 
-  List<Widget> _buildActions(BuildContext context, Task task) {
-    final TaskRepository taskRepository = dependencies.taskRepository;
-    final Run? lastRun = taskRepository.listRuns(task.id).firstOrNull;
+  List<Widget> _buildActions(BuildContext context, Task task, Run? lastRun) {
     final ProjectFilesRoute? filesRoute = findTaskFilesRoute(
       task: task,
       run: lastRun,
@@ -112,7 +117,7 @@ class TaskReadyScreen extends StatelessWidget {
           startTaskAndShowRun(
             context: context,
             task: task,
-            taskRepository: taskRepository,
+            taskRepository: dependencies.taskRepository,
             navigation: navigation,
           ),
         ),

@@ -5,16 +5,16 @@ use proptest::prelude::*;
 use serde_json::{Value, json};
 use tempfile::TempDir;
 
-use crate::rendezvous_pairing_properties::approver_desk::{
+use crate::approver_pairing_properties::approver_desk::{
     ApproverDesk, count_words, open_desk_or_panic, read_approver_words,
     start_pairing,
 };
 use crate::support::runtime_configuration::configure_runtime_node;
-use crate::support::test_device::{RELAY_DISABLED, describe, read_text};
+use crate::support::test_device::{describe, read_text};
 use crate::support::waiting::wait_for;
 
 pub const NAME_PATTERN: &str = "[a-z]{3,8}-[a-z]{2,4}";
-pub const ROLE_WORDS: [&str; 3] = ["Client", "Runner", "Both"];
+pub const ROLE_WORDS: [&str; 3] = ["Client", "Runner", "Client and runner"];
 const CONFIGURATION_FILE_NAME: &str = "node-configuration.json";
 const WORDS_LIMIT: Duration = Duration::from_secs(60);
 
@@ -40,8 +40,7 @@ pub fn write_setup_arguments(
     code: &str,
 ) -> Result<Vec<String>, String> {
     let data_folder = data_directory.path();
-    let mut configuration =
-        configure_runtime_node(data_folder, RELAY_DISABLED);
+    let mut configuration = configure_runtime_node(data_folder);
     configuration["identity_store"] = json!("hardware_or_file");
     let configuration_path = data_folder.join(CONFIGURATION_FILE_NAME);
     fs::write(&configuration_path, configuration.to_string())

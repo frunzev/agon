@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:agent_orchestration/data/models/old_copy.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/startup/node_app_start.dart';
@@ -11,19 +12,37 @@ final class PendingAppStarts {
   final List<Completer<StartedApp>> appStarts = <Completer<StartedApp>>[];
   final List<Completer<StartedApp>> newDeviceStarts =
       <Completer<StartedApp>>[];
+  final List<Completer<StartedApp>> oldCopyStarts = <Completer<StartedApp>>[];
+  final List<Completer<StartedApp>> runningNodeStarts =
+      <Completer<StartedApp>>[];
   final List<Completer<StartedApp>> everyStartInOrder =
       <Completer<StartedApp>>[];
+  final List<Completer<OldCopyFinding>> oldCopySearches =
+      <Completer<OldCopyFinding>>[];
 
   NodeStartup buildStartup() {
     return NodeStartup(
       startApp: _startApp,
       startAppAsNewDevice: _startAppAsNewDevice,
+      startAppOnOldCopy: _startAppOnOldCopy,
+      startAppOnRunningNode: _startAppOnRunningNode,
+      findOldCopy: _findOldCopy,
     );
   }
 
   Future<StartedApp> _startApp() => _record(appStarts);
 
   Future<StartedApp> _startAppAsNewDevice() => _record(newDeviceStarts);
+
+  Future<StartedApp> _startAppOnOldCopy() => _record(oldCopyStarts);
+
+  Future<StartedApp> _startAppOnRunningNode() => _record(runningNodeStarts);
+
+  Future<OldCopyFinding> _findOldCopy() {
+    final Completer<OldCopyFinding> search = Completer<OldCopyFinding>();
+    oldCopySearches.add(search);
+    return search.future;
+  }
 
   Future<StartedApp> _record(List<Completer<StartedApp>> starts) {
     final Completer<StartedApp> start = Completer<StartedApp>();

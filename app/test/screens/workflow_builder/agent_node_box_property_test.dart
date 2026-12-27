@@ -14,6 +14,14 @@ import '../support/random_page_windows.dart';
 import 'agent_node_box_scene.dart';
 import 'support/random_node_fields.dart';
 
+DiagramNode _randomNewNode(Random random) {
+  DiagramNode node = randomDiagramNode(random);
+  while (!node.isBeingAdded) {
+    node = randomDiagramNode(random);
+  }
+  return node;
+}
+
 void main() {
   testWidgets('test_agent_node_box_build_property_fixed_size_no_overflow', (
     WidgetTester tester,
@@ -25,7 +33,7 @@ void main() {
       expect(tester.takeException(), isNull, reason: 'round $i');
       expect(
         tester.getSize(find.byType(AgentNodeBox)),
-        const Size(CanvasMetrics.nodeWidth, CanvasMetrics.nodeHeight),
+        findPageStepSize(tester),
       );
     }
   });
@@ -85,6 +93,26 @@ void main() {
       expect(
         find.byType(BlinkingCursor),
         node.isBeingAdded ? findsOneWidget : findsNothing,
+      );
+    }
+  });
+
+  testWidgets('test_build_name_property_the_cursor_follows_the_name', (
+    WidgetTester tester,
+  ) async {
+    final Random random = seededRandom(1161919);
+    for (int i = 0; i < widgetPropertyIterations; i += 1) {
+      final DiagramNode node = _randomNewNode(random);
+      await pumpPageInRandomWindow(
+        tester,
+        random: random,
+        page: Center(child: buildNodeBox(node)),
+      );
+
+      expect(
+        tester.getTopLeft(find.byType(BlinkingCursor)).dx,
+        moreOrLessEquals(tester.getTopRight(find.text(node.name).first).dx),
+        reason: node.name,
       );
     }
   });

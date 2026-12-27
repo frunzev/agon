@@ -7,8 +7,8 @@ use std::process::Command;
 use std::sync::LazyLock;
 use std::time::Duration;
 
-use orchestration_node::identity_store::{FileIdentityStore, IdentityStore};
-use orchestration_p2p::peer_address::PeerAddress;
+use orchestration_core::peer_address::PeerAddress;
+use orchestration_p2p::endpoint_secret::EndpointSecret;
 use serde_json::{Value, json};
 
 use crate::support::git_origin::{LOCAL_REPOSITORY_ADDRESS, run_git};
@@ -35,7 +35,6 @@ const LINK_TARGET: &str = "../../../etc/passwd";
 const ODD_NAME_BYTES: &[u8] = b"bad-\xff-name.txt";
 const WORK_FOLDER_NAME: &str = "crafted-work";
 const FILES_LIMIT: Duration = Duration::from_secs(120);
-const IDENTITY_FILE_NAME: &str = "device-identity.key";
 const GIT_PROGRAM: &str = "git";
 const PLAIN_FILE_MODE: &str = "100644";
 
@@ -45,7 +44,7 @@ pub struct FileHost {
     pub project_id: String,
     pub runner_id: String,
     pub runner_address: PeerAddress,
-    pub client_secret: [u8; 32],
+    pub client_secret: EndpointSecret,
 }
 
 pub static FILE_HOST: LazyLock<Result<FileHost, String>> =
@@ -63,7 +62,7 @@ pub fn prepare_file_host() -> Result<FileHost, String> {
     let source = wait_for_source(&nodes, &project_id)?;
     let runner_id = read_text(&source, "/runner/device_id")?;
     let runner_address = wait_for_runner_address(&nodes);
-    let client_secret = read_client_secret(&nodes)?;
+    let client_secret = nodes.client.load_peer_secret()?;
     Ok(FileHost {
         nodes,
         project_id,
@@ -127,13 +126,4 @@ fn wait_for_source(
         let is_available = reply["ok"]["kind"] == "available";
         Ok(is_available.then(|| reply["ok"].clone()))
     })
-}
-
-fn read_client_secret(nodes: &TwoNodes) -> Result<[u8; 32], String> {
-    let identity_path =
-        nodes.client.data_directory.path().join(IDENTITY_FILE_NAME);
-    let store = FileIdentityStore::new(identity_path);
-    let secret = store.load_peer_secret().map_err(describe)?;
-    let secret = secret.ok_or("the client has no peer secret")?;
-    Ok(*secret)
 }

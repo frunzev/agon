@@ -1,28 +1,33 @@
 mod announcer;
 mod file_connect;
+mod known_devices;
 mod live_connect;
 mod live_watches;
+mod reach_choice;
+mod runner_link;
 mod terminal_connect;
 
+use std::collections::BTreeMap;
+use std::mem;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use orchestration_core::identifiers::DeviceId;
 use orchestration_core::peer_address::PeerAddress;
-use orchestration_p2p::peer_address::add_same_machine_addresses;
-use orchestration_p2p::peer_configuration::PeerConfiguration;
-use orchestration_p2p::peer_endpoint::PeerEndpoint;
-use orchestration_p2p::record_board::{PUBLIC_RECORD_BOARD, RecordBoard};
+use orchestration_p2p::front_door::FrontDoor;
 use serde::Serialize;
-use tokio::runtime::Runtime;
 
 pub(crate) use announcer::start_announcer;
 pub(crate) use file_connect::ask_runner_for_files;
-pub(crate) use live_connect::connect_to_runner;
+pub(crate) use known_devices::keep_devices_known;
+pub(crate) use live_connect::{connect_to_runner, is_worked_on_by};
 pub(crate) use live_watches::LiveWatches;
+pub(crate) use reach_choice::ReachChoice;
+pub(crate) use runner_link::find_runner_link;
 pub(crate) use terminal_connect::connect_terminal;
 
+use crate::direct_answers::DirectAnswers;
+use crate::link_point::LinkPoint;
 use crate::node::Node;
-use crate::node_configuration::PeerRelayChoice;
 use crate::node_error::NodeError;
 
 #[derive(Clone, Debug, Default, Serialize)]
@@ -35,35 +40,62 @@ pub(crate) struct AnnouncementState {
 
 #[derive(Debug)]
 pub(crate) struct PeerSide {
-    pub(crate) endpoint: Arc<PeerEndpoint>,
-    pub(crate) record_board: RecordBoard,
+    front_door: FrontDoor,
+    reach_choice: ReachChoice,
+    link_point: Mutex<Arc<LinkPoint>>,
+    pub(crate) direct_answers: DirectAnswers,
     pub(crate) watches: LiveWatches,
     announcement: Mutex<AnnouncementState>,
 }
 
 impl PeerSide {
-    pub(crate) fn bind(
-        runtime: &Runtime,
+    pub(crate) fn open(
+        front_door: FrontDoor,
+        reach_choice: ReachChoice,
         node: &Node,
-        relay: &PeerRelayChoice,
     ) -> Result<Self, NodeError> {
-        let peer_secret = node.find_or_create_peer_secret()?;
-        let configuration = PeerConfiguration {
-            secret_key: *peer_secret,
-            relay: relay.to_relay_choice(),
-        };
-        let endpoint = runtime.block_on(PeerEndpoint::bind(configuration))?;
-        let record_board = endpoint.open_record_board(PUBLIC_RECORD_BOARD)?;
+        let link_point = open_link_point(&front_door, node)?;
         Ok(Self {
-            endpoint: Arc::new(endpoint),
-            record_board,
+            direct_answers: DirectAnswers::new(front_door.clone()),
+            front_door,
+            reach_choice,
+            link_point: Mutex::new(link_point),
             watches: LiveWatches::default(),
             announcement: Mutex::new(AnnouncementState::default()),
         })
     }
 
+    pub(crate) fn front_door(&self) -> &FrontDoor {
+        &self.front_door
+    }
+
+    pub(crate) fn reach_choice(&self) -> &ReachChoice {
+        &self.reach_choice
+    }
+
+    pub(crate) fn link_point(&self) -> Arc<LinkPoint> {
+        Arc::clone(&self.lock_link_point())
+    }
+
+    fn know_devices(&self, addresses: BTreeMap<DeviceId, PeerAddress>) {
+        let known_addresses = addresses.values().cloned().collect();
+        self.link_point().know_devices(known_addresses);
+        self.direct_answers.note_devices(addresses);
+    }
+
+    pub(crate) async fn renew_link_point(
+        &self,
+        node: &Node,
+    ) -> Result<(), NodeError> {
+        let renewed = open_link_point(&self.front_door, node)?;
+        let previous = mem::replace(&mut *self.lock_link_point(), renewed);
+        *self.lock_announcement() = AnnouncementState::default();
+        previous.close().await;
+        Ok(())
+    }
+
     pub(crate) fn current_address(&self) -> PeerAddress {
-        add_same_machine_addresses(self.endpoint.peer_address())
+        self.link_point().address()
     }
 
     pub(crate) fn announcement(&self) -> AnnouncementState {
@@ -91,9 +123,25 @@ impl PeerSide {
         self.lock_announcement().problem = Some(problem.to_string());
     }
 
+    fn lock_link_point(&self) -> MutexGuard<'_, Arc<LinkPoint>> {
+        self.link_point
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+    }
+
     fn lock_announcement(&self) -> MutexGuard<'_, AnnouncementState> {
         self.announcement
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
     }
+}
+
+fn open_link_point(
+    front_door: &FrontDoor,
+    node: &Node,
+) -> Result<Arc<LinkPoint>, NodeError> {
+    let peer_secret = node.find_or_create_peer_secret()?;
+    let link_point = Arc::new(LinkPoint::open(front_door, &peer_secret)?);
+    node.server_dialer().call_from(&link_point);
+    Ok(link_point)
 }

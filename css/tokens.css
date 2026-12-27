@@ -2,7 +2,7 @@
   color-scheme: dark;
 
   --ground: oklch(13% 0.014 260);
-  --paper: oklch(19% 0.014 260);
+  --chat-ground: #080b10;
   --raised: oklch(23.5% 0.017 260);
   --ink: oklch(94% 0.006 255);
   --ink-muted: oklch(74% 0.014 257);

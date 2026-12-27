@@ -28,13 +28,15 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  background: #080b10;
+  background: var(--chat-ground);
 }
 
 .panel-canvas {
   display: flex;
-  align-items: center;
-  background: #191d23;
+}
+
+.panel-canvas img {
+  object-fit: cover;
 }
 
 .split {
@@ -110,6 +112,7 @@
   gap: var(--space-5);
   min-block-size: 920px;
   margin-block-start: var(--space-8);
+  padding-inline: var(--page-edge);
   overflow: clip;
   text-align: center;
 }
@@ -143,6 +146,7 @@
   max-inline-size: 26rem;
   color: var(--ink-muted);
   font-size: var(--text-small);
+  text-wrap: balance;
 }
 
 @media (max-width: 960px) {
@@ -164,8 +168,7 @@
   }
 
   .panel-canvas img {
-    aspect-ratio: 2 / 3;
-    object-fit: cover;
+    aspect-ratio: 3 / 4;
   }
 
   .split {

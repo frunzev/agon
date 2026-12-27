@@ -97,6 +97,14 @@ a {
   color: var(--action);
 }
 
+.tag {
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-small);
+  background: var(--raised);
+  font-family: var(--font-body);
+  font-size: var(--text-small);
+}
+
 .quiet-link {
   padding-block: var(--space-2);
   color: var(--ink-muted);

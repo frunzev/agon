@@ -34,8 +34,8 @@ pub async fn list_projects(
             is_workspace_member(state, caller_id, project.workspace_id)
         });
         Ok(visible_projects.cloned().collect())
-    })?;
-    Ok(Json(projects))
+    });
+    Ok(Json(projects?))
 }
 
 pub async fn save_project(

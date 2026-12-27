@@ -4,26 +4,32 @@ use hyper::StatusCode;
 use orchestration_api::accounts::{JoinAccepted, JoinRequest, PairingNonce};
 use orchestration_core::device::DeviceRole;
 use orchestration_core::naming::validate_name;
+use orchestration_core::peer_address::PeerAddress;
+use orchestration_p2p::front_door::FrontDoor;
 use orchestration_security::pairing::{
     PairingCode, PairingPublicKeys, generate_pairing_nonce,
 };
+use tokio::task::JoinSet;
 use tokio::time::timeout;
 
 use super::device_registration::register_this_device;
-use super::server_visit::ask_server_to_join;
+use super::server_visit::{ask_server_to_join, visit_server};
 use crate::device_files::{PendingJoin, PendingJoinView};
 use crate::local_network::LocalNetworkSearch;
 use crate::node::Node;
 use crate::node_error::NodeError;
 use crate::server_address::ServerAddress;
 use crate::server_client::ServerClient;
+use crate::visitor_key::find_visitor_secret;
 
 const LOCAL_NETWORK_QUIET_LIMIT: Duration = Duration::from_secs(5);
 const LOCAL_SERVER_ANSWER_LIMIT: Duration = Duration::from_secs(5);
 const LOCAL_NETWORK_SEARCH_LIMIT: Duration = Duration::from_secs(30);
+const MOST_SERVERS_ASKED_AT_ONCE: usize = 16;
 const KNOWN_CODE_STATUS: StatusCode = StatusCode::CONFLICT;
 
 type AcceptingServer = (ServerClient, JoinAccepted);
+type LocalAcceptance = (PeerAddress, JoinAccepted);
 
 #[derive(Debug)]
 pub(super) struct CodeJoin {
@@ -105,40 +111,68 @@ async fn join_server_on_local_network(
     code: &PairingCode,
     join_request: &JoinRequest,
 ) -> Result<AcceptingServer, NodeError> {
-    let mut search =
-        LocalNetworkSearch::start(node.peer_side()?.front_door())?;
-    let searching =
-        join_first_accepting_server(node, &mut search, code, join_request);
+    let front_door = node.peer_side()?.front_door();
+    let mut search = LocalNetworkSearch::start(front_door)?;
+    let searching = join_first_accepting_server(
+        front_door,
+        &mut search,
+        code,
+        join_request,
+    );
     let bounded_search = timeout(LOCAL_NETWORK_SEARCH_LIMIT, searching).await;
-    bounded_search.unwrap_or(Err(NodeError::NoServerAcceptedCode))
+    let (server_address, accepted) =
+        bounded_search.unwrap_or(Err(NodeError::NoServerAcceptedCode))?;
+    let server =
+        node.connect_to_server(&ServerAddress::Peer(server_address))?;
+    Ok((server, accepted))
 }
 
 async fn join_first_accepting_server(
-    node: &Node,
+    front_door: &FrontDoor,
     search: &mut LocalNetworkSearch,
     code: &PairingCode,
     join_request: &JoinRequest,
-) -> Result<AcceptingServer, NodeError> {
-    while let Some(server_address) = wait_for_next_server(search).await {
-        let attempt =
-            join_server_at(node, &server_address, code, join_request);
-        let bounded_attempt = timeout(LOCAL_SERVER_ANSWER_LIMIT, attempt);
-        match bounded_attempt.await {
-            Ok(Ok(joined)) => return Ok(joined),
-            Ok(Err(refusal))
-                if refusal.is_rejected_with(KNOWN_CODE_STATUS) =>
+) -> Result<LocalAcceptance, NodeError> {
+    let mut visits = JoinSet::new();
+    loop {
+        tokio::select! {
+            Some(server) = wait_for_next_server(search),
+                if visits.len() < MOST_SERVERS_ASKED_AT_ONCE =>
             {
-                return Err(refusal);
+                visits.spawn(visit_local_server(
+                    front_door.clone(),
+                    server,
+                    code.clone(),
+                    join_request.clone(),
+                ));
             }
-            _ => {}
+            Some(visit) = visits.join_next() => match visit? {
+                Err(refusal)
+                    if !refusal.is_rejected_with(KNOWN_CODE_STATUS) => {}
+                answer => return answer,
+            },
+            else => return Err(NodeError::NoServerAcceptedCode),
         }
     }
-    Err(NodeError::NoServerAcceptedCode)
+}
+
+async fn visit_local_server(
+    front_door: FrontDoor,
+    server: PeerAddress,
+    code: PairingCode,
+    join_request: JoinRequest,
+) -> Result<LocalAcceptance, NodeError> {
+    let visitor_secret = find_visitor_secret(&code, &server).await?;
+    let visit =
+        visit_server(&front_door, &server, &visitor_secret, &join_request);
+    let answer = timeout(LOCAL_SERVER_ANSWER_LIMIT, visit).await;
+    let accepted = answer.unwrap_or(Err(NodeError::NoServerAcceptedCode))?;
+    Ok((server, accepted))
 }
 
 async fn wait_for_next_server(
     search: &mut LocalNetworkSearch,
-) -> Option<ServerAddress> {
+) -> Option<PeerAddress> {
     let announcing = search.next_server_address();
     let announced = timeout(LOCAL_NETWORK_QUIET_LIMIT, announcing).await;
     announced.unwrap_or_default()

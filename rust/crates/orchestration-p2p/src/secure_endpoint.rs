@@ -80,11 +80,9 @@ impl SecureEndpoint {
         let dialing = configure_dialing(&self.keys, peer_key, protocol)?;
         self.door.reach(peer).await?;
 
-        let connecting = self.endpoint.connect_with(
-            dialing,
-            inner_address_of(&peer_key),
-            UNUSED_NAME,
-        )?;
+        let place = inner_address_of(&peer_key);
+        let connecting =
+            self.endpoint.connect_with(dialing, place, UNUSED_NAME)?;
         PeerConnection::new(connecting.await?, Arc::clone(&self.door))
     }
 

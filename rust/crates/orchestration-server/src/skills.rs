@@ -30,8 +30,8 @@ pub async fn list_skills(
             .values()
             .filter(|skill| reaches_scope(state, caller_id, &skill.scope));
         Ok(visible_skills.cloned().collect())
-    })?;
-    Ok(Json(skills))
+    });
+    Ok(Json(skills?))
 }
 
 pub async fn save_skill(

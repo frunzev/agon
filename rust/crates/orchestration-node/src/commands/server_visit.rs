@@ -2,6 +2,8 @@ use std::sync::Arc;
 
 use orchestration_api::accounts::{JoinAccepted, JoinRequest};
 use orchestration_core::peer_address::PeerAddress;
+use orchestration_p2p::endpoint_secret::EndpointSecret;
+use orchestration_p2p::front_door::FrontDoor;
 use orchestration_security::pairing::PairingCode;
 
 use crate::link_point::LinkPoint;
@@ -23,20 +25,21 @@ pub(super) async fn ask_server_to_join(
             server.join_with_code(join_request).await
         }
         ServerAddress::Peer(server) => {
-            visit_server(node, server, code, join_request).await
+            let visitor_secret = find_visitor_secret(code, server).await?;
+            let front_door = node.peer_side()?.front_door();
+            visit_server(front_door, server, &visitor_secret, join_request)
+                .await
         }
     }
 }
 
-async fn visit_server(
-    node: &Node,
+pub(super) async fn visit_server(
+    front_door: &FrontDoor,
     server: &PeerAddress,
-    code: &PairingCode,
+    visitor_secret: &EndpointSecret,
     join_request: &JoinRequest,
 ) -> Result<JoinAccepted, NodeError> {
-    let visitor_secret = find_visitor_secret(code, server).await?;
-    let front_door = node.peer_side()?.front_door();
-    let visitor = Arc::new(LinkPoint::open(front_door, &visitor_secret)?);
+    let visitor = Arc::new(LinkPoint::open(front_door, visitor_secret)?);
     let dialer = Arc::new(PeerDialer::default());
     dialer.call_from(&visitor);
 

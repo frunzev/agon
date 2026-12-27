@@ -73,7 +73,7 @@ pub(crate) fn log_unreadable_clone(clone: &UnreadableClone) {
     );
 }
 
-pub(crate) fn log_leftover_removal_failure(problem: &dyn std::error::Error) {
+pub(crate) fn log_leftover_removal_failure(problem: &LeftoverError) {
     warn!(%problem, "could not remove the work of deleted items");
 }
 

@@ -1,14 +1,14 @@
 use proptest::prelude::*;
 use serde_json::json;
 
-use crate::local_join_attempt_properties::silent_server::SilentServer;
+use crate::local_join_attempt_properties::silent_server::SilentServers;
 use crate::support::code_join_retries::ask_until_a_server_answers;
 use crate::support::hosting_steps::start_hosting_device;
 use crate::support::pairing_steps::join_on_local_network;
 use crate::support::test_device::{TestDevice, fail, read_text};
 
 const JOIN_CASES: u32 = 1;
-const MOST_SILENT_SERVERS: usize = 3;
+const MOST_SILENT_SERVERS: usize = 8;
 
 proptest! {
     #![proptest_config(ProptestConfig {
@@ -21,10 +21,8 @@ proptest! {
     fn test_join_server_on_local_network_property_silence_hides_no_server(
         silent_count in 1..=MOST_SILENT_SERVERS,
     ) {
-        let mut silent_servers = Vec::new();
-        for _ in 0..silent_count {
-            silent_servers.push(SilentServer::start().map_err(fail)?);
-        }
+        let _silent_servers =
+            SilentServers::start(silent_count).map_err(fail)?;
         let hosting = start_hosting_device().map_err(fail)?;
         let joining = TestDevice::start().map_err(fail)?;
         let session = hosting

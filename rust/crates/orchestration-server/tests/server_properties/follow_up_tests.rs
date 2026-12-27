@@ -1,14 +1,14 @@
 use axum::http::StatusCode;
-use orchestration_api::work::FollowUp;
+use orchestration_api::work::{FollowUp, RunEvent};
 use orchestration_core::run::{RunStatus, StepStatus};
 use proptest::prelude::*;
 
 use crate::follow_up_fixtures::{
-    RunEnding, active_step_status_strategy, change_step_status, chat_texts,
-    claim_assignment, count_waiting_steps, end_run, numbered_text,
+    RunEnding, active_step_status_strategy, agent_message, change_step_status,
+    chat_texts, claim_assignment, count_waiting_steps, end_run, numbered_text,
     run_ending_strategy, send_person_message, start_claimed_workspace_run,
 };
-use crate::run_fixtures::start_claimed_run;
+use crate::run_fixtures::{post_events, start_claimed_run};
 use crate::test_client::{TestServer, block_on};
 
 const FOLLOW_UP_CASES: u32 = 6;
@@ -61,17 +61,31 @@ proptest! {
     #[test]
     fn test_send_chat_message_property_messages_wake_a_finished_run(
         ending in run_ending_strategy(),
+        answered_count in 1_usize..4,
         message_count in 1_usize..4,
     ) {
         let test = TestServer::start();
+        let first_new_position = answered_count + 1;
+        let all_count = first_new_position + message_count;
         let (woken_runs, holder_claim) = block_on(async {
             let claimed = start_claimed_run(&test).await;
             let owner = &claimed.account.owner;
+            let run = &claimed.run;
             change_step_status(&test, &claimed, StepStatus::Running).await;
+            for position in 0..answered_count {
+                send_person_message(&test, owner, run, position).await;
+            }
+            let message = agent_message(&test, answered_count);
+            let events = vec![
+                RunEvent::MessagesRead {
+                    count: answered_count,
+                },
+                RunEvent::ChatAppended { message },
+            ];
+            post_events(&test, &claimed.holder, run, events).await;
             end_run(&test, &claimed, ending).await;
             let mut woken_runs = Vec::new();
-            for position in 0..message_count {
-                let run = &claimed.run;
+            for position in first_new_position..all_count {
                 woken_runs.push(
                     send_person_message(&test, owner, run, position).await,
                 );
@@ -82,11 +96,13 @@ proptest! {
         });
 
         let last_run = woken_runs.last().expect("a message was sent");
-        prop_assert_eq!(chat_texts(last_run), expected_texts(message_count));
+        prop_assert_eq!(chat_texts(last_run), expected_texts(all_count));
         prop_assert_eq!(last_run.status, RunStatus::Queued);
         prop_assert_eq!(count_waiting_steps(last_run), 1);
         let holder_claim = holder_claim.expect("the holder gets it");
-        let expected_follow_up = FollowUp { answered_user_messages: 0 };
+        let expected_follow_up = FollowUp {
+            answered_user_messages: answered_count,
+        };
         prop_assert_eq!(holder_claim.follow_up, Some(expected_follow_up));
     }
 }

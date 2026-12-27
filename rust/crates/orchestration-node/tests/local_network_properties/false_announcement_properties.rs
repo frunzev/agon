@@ -1,23 +1,41 @@
-use std::net::{IpAddr, Ipv4Addr};
+use std::net::{IpAddr, Ipv4Addr, SocketAddr};
+use std::sync::Arc;
+use std::time::Duration;
 
 use orchestration_core::peer_address::PeerAddress;
+use orchestration_node::link_point::LinkPoint;
 use orchestration_node::node_error::NodeError;
 use orchestration_node::server_address::ServerAddress;
+use orchestration_node::server_client::{PeerDialer, ServerClient};
 use orchestration_p2p::endpoint_keys::EndpointKeys;
+use orchestration_p2p::endpoint_secret::EndpointSecret;
+use orchestration_p2p::network::Network;
 use orchestration_security::peer_address_check::DIRECT_ADDRESS_LIMIT;
 use proptest::prelude::*;
+use tokio::time::sleep;
 
 use crate::local_network_properties::announcing::{
     Announcer, take_silent_port,
 };
 use crate::local_network_properties::counting_peer_server::CountingPeerServer;
-use crate::local_network_properties::search_joining::search_cases;
+use crate::local_network_properties::search_joining::{
+    describe_with_direct_addresses, search_cases,
+};
+use crate::support::link_points::open_own_door;
 use crate::support::peer_samples::any_secret;
+use crate::support::runner_access::test_runtime;
 use crate::support::server_access::use_peer_server;
-use crate::support::test_device::fail;
+use crate::support::test_device::{describe, fail};
 
 const MOST_FALSE_PLACES: usize = DIRECT_ADDRESS_LIMIT + 4;
 const MOST_OLD_ANNOUNCEMENTS: usize = 12;
+const MOST_FAR_IPS: usize = 4;
+const PAUSE_BEFORE_TRUE_NEWS: Duration = Duration::from_millis(2_500);
+const FAR_NETWORK: [u8; 3] = [203, 0, 113];
+const LONE_COMPUTER: Network = Network {
+    own_ip: IpAddr::V4(Ipv4Addr::LOCALHOST),
+    prefix_length: 32,
+};
 
 fn list_loopback_ips(count: usize) -> Vec<IpAddr> {
     let first_ip = u32::from(Ipv4Addr::LOCALHOST);
@@ -40,8 +58,52 @@ fn swap_door_key(server: &PeerAddress, stranger: &PeerAddress) -> PeerAddress {
     }
 }
 
+fn start_server_knowing(
+    caller_secret: &EndpointSecret,
+) -> Result<CountingPeerServer, TestCaseError> {
+    let server = CountingPeerServer::start().map_err(fail)?;
+    server.know_caller(caller_secret).map_err(fail)?;
+    Ok(server)
+}
+
+fn locate_server_at(
+    server: &CountingPeerServer,
+    place: SocketAddr,
+) -> PeerAddress {
+    PeerAddress {
+        direct_addresses: vec![place],
+        ..server.peer_address()
+    }
+}
+
 fn is_reached(answer: &Result<(), NodeError>) -> bool {
     matches!(answer, Err(NodeError::ServerRejected { .. }))
+}
+
+fn any_far_place() -> impl Strategy<Value = SocketAddr> {
+    let [first, second, third] = FAR_NETWORK;
+    (any::<u8>(), 1..=u16::MAX).prop_map(move |(number, port)| {
+        SocketAddr::from(([first, second, third, number], port))
+    })
+}
+
+async fn ask_from_a_lone_computer(
+    caller_secret: &EndpointSecret,
+    server: &PeerAddress,
+) -> Result<Result<(), NodeError>, String> {
+    let front_door = open_own_door().map_err(describe)?;
+    let _has_moved = front_door.set_networks(vec![LONE_COMPUTER]);
+    let caller =
+        LinkPoint::open(&front_door, caller_secret).map_err(describe)?;
+    let caller = Arc::new(caller);
+    let dialer = Arc::new(PeerDialer::default());
+    dialer.call_from(&caller);
+    let address = ServerAddress::Peer(server.clone());
+    let client = ServerClient::connect(&address, &dialer).map_err(describe)?;
+
+    let answer = client.check_health().await;
+    caller.close().await;
+    Ok(answer)
 }
 
 proptest! {
@@ -92,16 +154,11 @@ proptest! {
         caller_secret in any_secret(),
         old_announcement_count in 6..=MOST_OLD_ANNOUNCEMENTS,
     ) {
-        let server = CountingPeerServer::start().map_err(fail)?;
-        server.know_caller(&caller_secret).map_err(fail)?;
-        let stranger = CountingPeerServer::start().map_err(fail)?;
-        stranger.know_caller(&caller_secret).map_err(fail)?;
+        let server = start_server_knowing(&caller_secret)?;
+        let stranger = start_server_knowing(&caller_secret)?;
         let silent_socket = take_silent_port().map_err(fail)?;
         let old_place = silent_socket.local_addr().map_err(fail)?;
-        let known_address = PeerAddress {
-            direct_addresses: vec![old_place],
-            ..server.peer_address()
-        };
+        let known_address = locate_server_at(&server, old_place);
         let falsified =
             swap_door_key(&known_address, &stranger.peer_address());
         let mut network = Announcer::start().map_err(fail)?;
@@ -135,5 +192,45 @@ proptest! {
         prop_assert!(is_reached(&answer), "{:?}", answer);
         prop_assert_eq!(server.count_requests(), 1);
         prop_assert_eq!(stranger.count_connections(), 0);
+    }
+
+    #[test]
+    fn test_keep_near_places_property_a_far_place_is_never_offered(
+        caller_secret in any_secret(),
+        far_place in any_far_place(),
+        far_ip_count in 1..=MOST_FAR_IPS,
+    ) {
+        let server = start_server_knowing(&caller_secret)?;
+        let silent_socket = take_silent_port().map_err(fail)?;
+        let old_place = silent_socket.local_addr().map_err(fail)?;
+        let known_address = locate_server_at(&server, old_place);
+        let far_text = describe_with_direct_addresses(&server, &[far_place]);
+        let loopback_ips = list_loopback_ips(far_ip_count + 1);
+        let (own_ip, far_ips) = loopback_ips.split_at(1);
+        let mut stranger = Announcer::start().map_err(fail)?;
+        for (ips, port) in
+            [(own_ip, old_place.port()), (far_ips, server.port())]
+        {
+            stranger
+                .announce_server_at(ips, &far_text, port)
+                .map_err(fail)?;
+        }
+
+        let runtime = test_runtime().map_err(fail)?;
+        let (announced, answer) = runtime.block_on(async {
+            let announcing = async {
+                sleep(PAUSE_BEFORE_TRUE_NEWS).await;
+                let true_text = describe_keys(&known_address);
+                stranger.announce_server_address(&true_text, server.port())
+            };
+            let asking =
+                ask_from_a_lone_computer(&caller_secret, &known_address);
+            tokio::join!(announcing, asking)
+        });
+        announced.map_err(fail)?;
+        let answer = answer.map_err(fail)?;
+
+        prop_assert!(is_reached(&answer), "{:?}", answer);
+        prop_assert_eq!(server.count_requests(), 1);
     }
 }

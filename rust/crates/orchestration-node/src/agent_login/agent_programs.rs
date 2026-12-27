@@ -9,8 +9,7 @@ pub(super) fn has_program_succeeded(
     arguments: &[&str],
     environment: &AgentEnvironment,
 ) -> io::Result<bool> {
-    let home = std::env::home_dir()
-        .ok_or_else(|| io::Error::from(io::ErrorKind::NotFound))?;
+    let home = std::env::home_dir().ok_or(io::ErrorKind::NotFound)?;
     let arguments: Vec<String> =
         arguments.iter().map(ToString::to_string).collect();
     let mut variables = Vec::new();

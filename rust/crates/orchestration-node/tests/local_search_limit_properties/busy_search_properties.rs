@@ -3,7 +3,7 @@ use std::time::{Duration, Instant};
 use proptest::prelude::*;
 use proptest::test_runner::Config;
 
-use crate::local_join_attempt_properties::silent_server::SilentServer;
+use crate::local_join_attempt_properties::silent_server::SilentServers;
 use crate::support::hosting_steps::NO_SERVER_ACCEPTED_CODE;
 use crate::support::pairing_code_samples::displayed_code_strategy;
 use crate::support::pairing_steps::join_on_local_network;
@@ -21,18 +21,11 @@ fn busy_cases() -> Config {
     }
 }
 
-fn start_busy_network() -> Result<Vec<SilentServer>, TestCaseError> {
-    let mut silent_servers = Vec::new();
-    for _ in 0..BUSY_SERVER_COUNT {
-        silent_servers.push(SilentServer::start().map_err(fail)?);
-    }
-    Ok(silent_servers)
-}
-
 fn search_on_busy_network(
     code: &str,
-) -> Result<(TestDevice, Duration, Vec<SilentServer>), TestCaseError> {
-    let silent_servers = start_busy_network()?;
+) -> Result<(TestDevice, Duration, SilentServers), TestCaseError> {
+    let silent_servers =
+        SilentServers::start(BUSY_SERVER_COUNT).map_err(fail)?;
     let joining = TestDevice::start().map_err(fail)?;
     let started = Instant::now();
 

@@ -287,6 +287,7 @@ final class RealStack {
         throw StateError('The stopped node kept answering for too long');
       }
       await Future<void>.delayed(_exchangeEndStep);
+      await TestWidgetsFlutterBinding.instance.idle();
     }
   }
 }

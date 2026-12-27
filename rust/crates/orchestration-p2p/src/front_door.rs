@@ -144,6 +144,11 @@ impl FrontDoor {
         self.socket().surroundings().allows(ip)
     }
 
+    #[must_use]
+    pub fn shares_network_with(&self, ip: IpAddr) -> bool {
+        self.socket().surroundings().shares_network_with(ip)
+    }
+
     pub fn set_reach(&self, reach: NetworkReach) {
         self.socket().surroundings().reach = reach;
     }

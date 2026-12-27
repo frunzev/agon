@@ -30,8 +30,8 @@ pub async fn list_rules(
             .values()
             .filter(|rule| reaches_scope(state, caller_id, &rule.scope));
         Ok(visible_rules.cloned().collect())
-    })?;
-    Ok(Json(rules))
+    });
+    Ok(Json(rules?))
 }
 
 pub async fn save_rule(

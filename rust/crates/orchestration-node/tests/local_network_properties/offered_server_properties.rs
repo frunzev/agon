@@ -12,7 +12,7 @@ use crate::support::test_device::{TestDevice, fail};
 
 const LATE_ANNOUNCEMENT_PAUSE: Duration = Duration::from_secs(2);
 
-fn announce_into(
+pub fn announce_into(
     announcer: &mut Announcer,
     server: &CountingPeerServer,
 ) -> Result<(), String> {
@@ -20,7 +20,9 @@ fn announce_into(
     announcer.announce_server_address(&server.announced_address(), port)
 }
 
-fn announce_later(server: &CountingPeerServer) -> Result<Announcer, String> {
+pub fn announce_later(
+    server: &CountingPeerServer,
+) -> Result<Announcer, String> {
     thread::sleep(LATE_ANNOUNCEMENT_PAUSE);
     let mut announcer = Announcer::start()?;
     announce_into(&mut announcer, server)?;

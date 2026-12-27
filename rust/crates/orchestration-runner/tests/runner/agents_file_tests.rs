@@ -1,4 +1,5 @@
 use std::fs::{self, Permissions};
+use std::ops::RangeInclusive;
 use std::os::unix::fs::{PermissionsExt, symlink};
 
 use orchestration_runner::agents_file::{
@@ -14,6 +15,7 @@ const SWAP_CASES: u32 = 4;
 const WRITES_WHILE_SWAPPED: usize = 100;
 const LOCKED_FILE_MODES: [u32; 2] = [0o000, 0o444];
 const READABLE_MODE: u32 = 0o644;
+const NON_TEXT_BYTES: RangeInclusive<u8> = 0x80..=0xff;
 const RULES: &str = "# Rules\n\n- Never push to main.\n  Ask first.\n";
 
 fn any_rules() -> impl Strategy<Value = String> {
@@ -141,6 +143,25 @@ proptest! {
         prop_assert!(is_refused, "{written:?}");
         fs::set_permissions(&path, Permissions::from_mode(READABLE_MODE))?;
         prop_assert_eq!(fs::read_to_string(&path)?, project);
+    }
+
+    #[test]
+    fn test_write_agents_file_property_leaves_a_file_that_is_no_text_alone(
+        project in any_project_markdown(),
+        rules in any_rules(),
+        non_text_byte in NON_TEXT_BYTES,
+    ) {
+        let worktree = tempfile::tempdir().map_err(to_case_error)?;
+        let path = worktree.path().join(AGENTS_FILE_NAME);
+        let content = [project.as_bytes(), &[non_text_byte]].concat();
+        fs::write(&path, &content)?;
+
+        let written = write_agents_file(worktree.path(), &rules);
+
+        let is_refused =
+            matches!(written, Err(AgentsFileError::Access { .. }));
+        prop_assert!(is_refused, "{written:?}");
+        prop_assert_eq!(fs::read(&path)?, content);
     }
 }
 

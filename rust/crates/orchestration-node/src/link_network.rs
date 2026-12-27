@@ -57,7 +57,7 @@ pub fn open_front_door(
     earlier_port: Option<u16>,
     chosen_reach: NetworkReach,
 ) -> Result<FrontDoor, NodeError> {
-    let networks = read_chosen_networks(choice, get_if_addrs)
+    let networks = read_chosen_networks(choice, &get_if_addrs)
         .map_err(NodeError::NetworksUnreadable)?;
     let ip = choose_waiting_ip(choice);
     let ports = list_waiting_ports(choice, earlier_port);
@@ -127,7 +127,7 @@ pub async fn keep_watching_networks(
 
 fn read_chosen_networks(
     choice: LinkNetworkChoice,
-    read_cards: impl Fn() -> io::Result<Vec<Interface>>,
+    read_cards: &dyn Fn() -> io::Result<Vec<Interface>>,
 ) -> io::Result<Vec<Network>> {
     match choice {
         LinkNetworkChoice::EveryNetwork => {

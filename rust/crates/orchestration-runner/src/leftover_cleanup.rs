@@ -83,5 +83,9 @@ async fn remove_leftovers_in_background(
         problems.extend(remove_unused_clones(&roots, unused_addresses));
         problems.into_iter().map(LeftoverError::from).collect()
     });
-    removal.await.unwrap_or_else(|stop| vec![stop.into()])
+    removal
+        .await
+        .map_err(LeftoverError::from)
+        .inspect_err(log_leftover_removal_failure)
+        .unwrap_or_default()
 }

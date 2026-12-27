@@ -35,8 +35,8 @@ pub async fn list_tasks(
             require_task_access(state, caller_id, task).is_ok()
         });
         Ok(visible_tasks.cloned().collect())
-    })?;
-    Ok(Json(tasks))
+    });
+    Ok(Json(tasks?))
 }
 
 pub async fn save_task(

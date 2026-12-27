@@ -75,6 +75,26 @@ proptest! {
     }
 
     #[test]
+    fn test_shares_network_with_property_no_choice_brings_others_near(
+        ip in any_own_ip(),
+        other_ip in any::<IpAddr>(),
+    ) {
+        let runtime = build_runtime()?;
+        let _entered = runtime.enter();
+        let front_door = open_with(ip, NetworkReach::SameNetworkOnly)?;
+        let own_ip = IpAddr::from(Ipv4Addr::LOCALHOST);
+        let is_own = other_ip.to_canonical().is_loopback();
+
+        for reach in
+            [NetworkReach::SameNetworkOnly, NetworkReach::AnyNetwork]
+        {
+            front_door.set_reach(reach);
+            prop_assert_eq!(front_door.shares_network_with(other_ip), is_own);
+            prop_assert!(front_door.shares_network_with(own_ip));
+        }
+    }
+
+    #[test]
     fn test_allows_property_follows_the_device_to_its_new_network(
         ip in any_own_ip(),
         [first, second, third] in any::<[u8; 3]>(),

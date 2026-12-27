@@ -36,8 +36,8 @@ pub async fn list_workspaces(
             is_workspace_member(state, caller_id, workspace.id)
         });
         Ok(own_workspaces.cloned().collect())
-    })?;
-    Ok(Json(workspaces))
+    });
+    Ok(Json(workspaces?))
 }
 
 pub async fn create_workspace(

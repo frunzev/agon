@@ -1,4 +1,4 @@
-use std::io::Write;
+use std::io::{self, Write};
 use std::process::{Command, Stdio};
 
 use tokio::task::spawn_blocking;
@@ -30,32 +30,28 @@ pub fn build_local_image(
     engine_program: &str,
     image: &str,
 ) -> Result<(), NodeError> {
+    run_image_build(engine_program, image)
+        .map_err(|problem| NodeError::ImageNotBuilt(problem.to_string()))
+}
+
+fn run_image_build(engine_program: &str, image: &str) -> io::Result<()> {
     let mut building = Command::new(engine_program)
         .args([BUILD_SUBCOMMAND, TAG_OPTION, image, DOCKERFILE_FROM_INPUT])
         .stdin(Stdio::piped())
         .stdout(Stdio::null())
         .stderr(Stdio::piped())
-        .spawn()
-        .map_err(|problem| describe_failure(&problem))?;
+        .spawn()?;
     let written = building
         .stdin
         .take()
         .map(|mut input| input.write_all(RUNNER_DOCKERFILE.as_bytes()));
-    let finished = building
-        .wait_with_output()
-        .map_err(|problem| describe_failure(&problem))?;
+    let finished = building.wait_with_output()?;
     if !finished.status.success() {
         let report = String::from_utf8_lossy(&finished.stderr);
-        return Err(NodeError::ImageNotBuilt(find_last_line(&report)));
+        return Err(io::Error::other(find_last_line(&report)));
     }
-    written
-        .transpose()
-        .map_err(|problem| describe_failure(&problem))?;
+    written.transpose()?;
     Ok(())
-}
-
-fn describe_failure(problem: &std::io::Error) -> NodeError {
-    NodeError::ImageNotBuilt(problem.to_string())
 }
 
 fn find_last_line(report: &str) -> String {

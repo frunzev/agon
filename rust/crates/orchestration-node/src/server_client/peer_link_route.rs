@@ -78,7 +78,7 @@ impl PeerLinkRoute {
         let longest_silence = request.timeout;
         let answer_by = Instant::now() + longest_silence;
         let connected = timeout_at(answer_by, self.reuse_or_connect()).await;
-        let connection = connected.map_err(|_| describe_late_answer())??;
+        let connection = connected.or(Err(describe_late_answer()))??;
         let http_request = build_http_request(request)?;
         send_over_connection(
             &connection,
@@ -131,14 +131,14 @@ async fn send_over_connection(
 ) -> Result<ServerAnswer, NodeError> {
     let opened = timeout_at(answer_by, connection.open_stream()).await;
     let stream = opened
-        .map_err(|_| describe_late_answer())?
+        .or(Err(describe_late_answer()))?
         .map_err(|problem| describe_lost_peer(&problem))?;
     let (mut sender, link) = http1::handshake(TokioIo::new(stream)).await?;
 
     let mut exchanging = pin!(async move {
         let sending = sender.send_request(http_request);
         let answered = timeout_at(answer_by, sending).await;
-        let response = answered.map_err(|_| describe_late_answer())??;
+        let response = answered.or(Err(describe_late_answer()))??;
         read_flowing_answer(response, longest_silence).await
     });
     tokio::select! {

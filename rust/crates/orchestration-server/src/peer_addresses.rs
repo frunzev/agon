@@ -5,7 +5,7 @@ use orchestration_api::accounts::PublishPeerAddressRequest;
 use orchestration_api::updates::ChangeTopic;
 use orchestration_core::device::Device;
 use orchestration_core::identifiers::DeviceId;
-use orchestration_core::peer_address::SignedPeerAddress;
+use orchestration_core::peer_address::{PeerAddress, SignedPeerAddress};
 use orchestration_security::peer_address_check::check_peer_address;
 use orchestration_security::peer_addresses::verify_peer_address;
 
@@ -38,13 +38,19 @@ pub fn require_signed_address(
     signed_address: &SignedPeerAddress,
     signer_key: &[u8],
 ) -> Result<(), ServerError> {
-    check_peer_address(&signed_address.address)
-        .map_err(|problem| ServerError::Invalid(problem.to_string()))?;
+    require_usable_address(&signed_address.address)?;
     verify_peer_address(signed_address, signer_key).map_err(|_| {
         ServerError::Invalid(
             "the peer address signature does not match".to_owned(),
         )
     })
+}
+
+pub fn require_usable_address(
+    address: &PeerAddress,
+) -> Result<(), ServerError> {
+    check_peer_address(address)
+        .map_err(|problem| ServerError::Invalid(problem.to_string()))
 }
 
 fn store_peer_address(

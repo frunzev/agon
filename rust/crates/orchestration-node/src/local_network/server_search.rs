@@ -3,7 +3,7 @@ use std::net::SocketAddr;
 
 use mdns_sd::{Receiver, ResolvedService, ServiceDaemon, ServiceEvent};
 use orchestration_core::peer_address::{
-    ENDPOINT_PUBLIC_KEY_LENGTH, PeerAddress,
+    DOOR_PUBLIC_KEY_LENGTH, ENDPOINT_PUBLIC_KEY_LENGTH, PeerAddress,
 };
 use orchestration_p2p::front_door::FrontDoor;
 use orchestration_security::peer_address_check::DIRECT_ADDRESS_LIMIT;
@@ -14,10 +14,16 @@ use super::{
 use crate::node_error::NodeError;
 use crate::server_address::ServerAddress;
 
+type ServerKeys = (
+    [u8; ENDPOINT_PUBLIC_KEY_LENGTH],
+    [u8; DOOR_PUBLIC_KEY_LENGTH],
+);
+
 pub(crate) struct LocalNetworkSearch {
+    front_door: FrontDoor,
     daemon: ServiceDaemon,
     events: Receiver<ServiceEvent>,
-    offered_servers: BTreeSet<[u8; ENDPOINT_PUBLIC_KEY_LENGTH]>,
+    offered_servers: BTreeSet<ServerKeys>,
 }
 
 impl LocalNetworkSearch {
@@ -25,20 +31,22 @@ impl LocalNetworkSearch {
         let daemon = start_service_daemon(front_door)?;
         let events = daemon.browse(APP_SERVER_SERVICE_TYPE)?;
         Ok(Self {
+            front_door: front_door.clone(),
             daemon,
             events,
             offered_servers: BTreeSet::new(),
         })
     }
 
-    pub(crate) async fn next_server_address(
-        &mut self,
-    ) -> Option<ServerAddress> {
+    pub(crate) async fn next_server_address(&mut self) -> Option<PeerAddress> {
         loop {
             let announced_peer = self.next_announced_peer().await?;
-            let server_key = announced_peer.endpoint_public_key;
-            if self.offered_servers.insert(server_key) {
-                return Some(ServerAddress::Peer(announced_peer));
+            let server_keys = (
+                announced_peer.endpoint_public_key,
+                announced_peer.door_public_key,
+            );
+            if self.offered_servers.insert(server_keys) {
+                return Some(announced_peer);
             }
         }
     }
@@ -62,10 +70,27 @@ impl LocalNetworkSearch {
             let event = self.events.recv_async().await.ok()?;
             if let ServiceEvent::ServiceResolved(service) = event
                 && let Some(announced_peer) = read_announced_address(&service)
+                && let Some(near_peer) = self.keep_near_places(announced_peer)
             {
-                return Some(announced_peer);
+                return Some(near_peer);
             }
         }
+    }
+
+    fn keep_near_places(&self, announced: PeerAddress) -> Option<PeerAddress> {
+        let mut direct_addresses = Vec::new();
+        for place in announced.direct_addresses {
+            if self.front_door.shares_network_with(place.ip()) {
+                direct_addresses.push(place);
+            }
+        }
+        if direct_addresses.is_empty() {
+            return None;
+        }
+        Some(PeerAddress {
+            direct_addresses,
+            ..announced
+        })
     }
 }
 

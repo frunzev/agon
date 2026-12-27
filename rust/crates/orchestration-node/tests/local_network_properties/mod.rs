@@ -5,6 +5,7 @@ mod announcement_watching;
 pub(crate) mod announcing;
 pub(crate) mod counting_peer_server;
 mod crowded_link_properties;
+mod crowded_search_properties;
 mod false_announcement_properties;
 pub(crate) mod link_message_samples;
 mod link_refusal_properties;

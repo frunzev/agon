@@ -70,13 +70,13 @@ fn separator_after(project_markdown: &str) -> &'static str {
 }
 
 fn open_plain_file(path: &Path) -> Result<File, AgentsFileError> {
+    let refuse_access = |source| access_error(path, source);
     let seen = match fs::symlink_metadata(path) {
         Ok(seen) => seen,
         Err(problem) if problem.kind() == io::ErrorKind::NotFound => {
-            return File::create_new(path)
-                .map_err(|source| access_error(path, source));
+            return File::create_new(path).map_err(refuse_access);
         }
-        Err(problem) => return Err(access_error(path, problem)),
+        Err(problem) => return Err(refuse_access(problem)),
     };
     if !seen.is_file() {
         return Err(AgentsFileError::NotPlainFile(path.to_path_buf()));
@@ -86,15 +86,13 @@ fn open_plain_file(path: &Path) -> Result<File, AgentsFileError> {
         .read(true)
         .write(true)
         .open(path)
-        .map_err(|source| access_error(path, source))?;
-    let opened = opened_file
-        .metadata()
-        .map_err(|source| access_error(path, source))?;
+        .map_err(refuse_access)?;
+    let opened = opened_file.metadata().map_err(refuse_access)?;
     let is_seen_file =
         (seen.dev(), seen.ino()) == (opened.dev(), opened.ino());
     is_seen_file
         .then_some(opened_file)
-        .ok_or_else(|| AgentsFileError::NotPlainFile(path.to_path_buf()))
+        .ok_or(AgentsFileError::NotPlainFile(path.to_path_buf()))
 }
 
 fn access_error(path: &Path, source: io::Error) -> AgentsFileError {

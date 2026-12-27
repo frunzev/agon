@@ -128,7 +128,7 @@ case "$prompt" in
       printf 'hidden by %s\n' "$name" > "$repository/$name.md"
       chmod 000 "$repository/$name.md"
     done
-    sleep 1
+    sleep 3
     for repository in */; do
       chmod 600 "$repository/$name.md"
     done
@@ -192,7 +192,7 @@ if [ -n "$gathering" ]; then
 fi
 case "$prompt" in
   *please-linger*)
-    sleep 1
+    sleep 3
     printf 'still here\n' > "lingered-$name.txt" || exit 5
     ;;
 esac

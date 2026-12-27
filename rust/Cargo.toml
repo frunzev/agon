@@ -28,9 +28,6 @@ incremental = false
 debug = false
 opt-level = 3
 
-[profile.dev.package.orchestration-p2p]
-opt-level = 1
-
 [workspace.lints.rust]
 unsafe_code = "forbid"
 missing_debug_implementations = "warn"

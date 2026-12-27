@@ -61,9 +61,8 @@ impl AgentLoginDesk {
         let stopped_in_time = timeout(CLOSING_LIMIT, stopping).await;
         self.lock_session()
             .take_if(|session| session.is_stop_requested());
-        stopped_in_time.map_err(|_| {
-            NodeError::LoginTerminal(SLOW_STOP_PROBLEM.to_owned())
-        })
+        let slow_stop = NodeError::LoginTerminal(SLOW_STOP_PROBLEM.to_owned());
+        stopped_in_time.or(Err(slow_stop))
     }
 
     fn stop_open_session(&self) -> Result<(), NodeError> {

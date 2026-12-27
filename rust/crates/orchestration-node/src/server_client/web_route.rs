@@ -49,7 +49,7 @@ impl WebRoute {
     ) -> Result<ServerAnswer, NodeError> {
         let address = format!("{}{}", self.base_address, request.path);
         let address = Url::parse(&address)
-            .map_err(|_| NodeError::InvalidServerAddress(address))?;
+            .or(Err(NodeError::InvalidServerAddress(address)))?;
         if !self.dialer.may_reach(&address) {
             return Err(NodeError::OutsideOwnNetwork);
         }
@@ -64,7 +64,7 @@ impl WebRoute {
         }
 
         let answered = timeout(longest_silence, builder.send()).await;
-        let response = answered.map_err(|_| describe_late_answer())??;
+        let response = answered.or(Err(describe_late_answer()))??;
         let response = Response::<Body>::from(response);
         read_flowing_answer(response, longest_silence).await
     }

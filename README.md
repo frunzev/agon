@@ -4,7 +4,7 @@
 
 <h1 align="center">Agon</h1>
 
-<p align="center"><b>One agent to rule them all</b></p>
+<p align="center"><b>Effective agents orchestration</b></p>
 
 <p align="center">
   <a href="https://frunzev.github.io/agon/"><b>frunzev.github.io/agon</b></a>
@@ -33,7 +33,7 @@ work on your own computers, and you watch every step.
 Running one agent is easy. Running many, on several computers, is not. Agon
 tries to fix that:
 
-- **Effective agent orchestration:** one agent leads all the others.
+- **Effective agents orchestration:** one agent leads all the others.
 - **Effective graph engineering:** big work is a graph of steps, not one
   prompt.
 - **Metadata everywhere:** save skills, rules and workflows once, use them on

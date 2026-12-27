@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agon: one agent to rule them all</title>
+<meta name="description" content="Agon puts Claude Code, Codex and Gemini CLI
+to work on your own computers.">
+<meta name="theme-color" content="#06080d">
+<link rel="icon" href="pictures/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/page.css">
+<link rel="stylesheet" href="css/arena.css">
+<link rel="stylesheet" href="css/hero.css">
+<link rel="stylesheet" href="css/sections.css">
+<link rel="stylesheet" href="css/devices.css">
+</head>
+<body>
+<svg class="sprite" aria-hidden="true">
+<symbol id="icon-agon" viewBox="0 0 24 24">
+<path d="M8 19.5a8.5 8.5 0 1 1 8 0" stroke-width="2.2"/>
+<circle cx="12" cy="12" r="2.5" fill="currentColor"/></symbol>
+<symbol id="icon-download" viewBox="0 0 24 24">
+<path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></symbol>
+<symbol id="icon-computer" viewBox="0 0 24 24">
+<rect x="4" y="5" width="16" height="11" rx="2"/>
+<path d="M9 20h6M12 16v4"/></symbol>
+<symbol id="icon-phone" viewBox="0 0 24 24">
+<rect x="7" y="3" width="10" height="18" rx="2.5"/>
+<path d="M11 18h2"/></symbol>
+<symbol id="icon-lock" viewBox="0 0 24 24">
+<rect x="5" y="11" width="14" height="9" rx="2"/>
+<path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+<symbol id="icon-check" viewBox="0 0 24 24">
+<path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+<symbol id="icon-workflow" viewBox="0 0 24 24">
+<circle cx="6" cy="6" r="2.5"/>
+<circle cx="6" cy="18" r="2.5"/>
+<circle cx="18" cy="12" r="2.5"/>
+<path d="M8.5 6.8 15.6 11M8.5 17.2l7.1-4.2"/></symbol>
+<symbol id="icon-edit" viewBox="0 0 24 24">
+<path d="M4 20h4L19 9l-4-4L4 16z"/>
+<path d="m13.5 6.5 4 4"/></symbol>
+<symbol id="icon-jobs" viewBox="0 0 24 24">
+<path d="m17 3 3 3-3 3"/>
+<path d="M4 12v-2a4 4 0 0 1 4-4h12"/>
+<path d="m7 21-3-3 3-3"/>
+<path d="M20 12v2a4 4 0 0 1-4 4H4"/></symbol>
+<symbol id="icon-terminal" viewBox="0 0 24 24">
+<path d="m5 7 5 5-5 5M12 17h7"/></symbol>
+<symbol id="icon-rules" viewBox="0 0 24 24">
+<path d="M6 3h9l3 3v15H6z"/>
+<path d="M9 10h6M9 14h6M9 18h4"/></symbol>
+<symbol id="icon-backup" viewBox="0 0 24 24">
+<rect x="8" y="8" width="12" height="12" rx="2"/>
+<path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+<mask id="arena-gate" maskUnits="userSpaceOnUse"
+  x="-800" y="-800" width="1600" height="1600">
+<rect x="-800" y="-800" width="1600" height="1600" fill="white"/>
+<path d="M0 0L-425 800H425z" fill="black"/>
+</mask>
+<g id="arena-rings" mask="url(#arena-gate)">
+<circle class="ring" style="--row: 0" r="250"/>
+<circle class="seats" style="--row: 1" r="290"/>
+<circle class="ring" style="--row: 2" r="335"/>
+<circle class="seats" style="--row: 3" r="380"/>
+<circle class="ring" style="--row: 4" r="430"/>
+<circle class="seats far" style="--row: 5" r="485"/>
+<circle class="ring far" style="--row: 6" r="545"/>
+<circle class="seats farthest" style="--row: 7" r="610"/>
+<circle class="ring farthest" style="--row: 8" r="685"/>
+<circle class="seats farthest" style="--row: 9" r="760"/>
+</g>
+</svg>
+
+<header class="page bar">
+<span class="brand"><svg class="icon" aria-hidden="true"><use
+  href="#icon-agon"/></svg>Agon</span>
+<a class="quiet-link" href="https://github.com/frunzev/agon">GitHub</a>
+</header>
+
+<main>
+<section class="hero">
+<div class="arena-glow"></div>
+<svg class="arena" viewBox="-800 -800 1600 1600" aria-hidden="true">
+<use href="#arena-rings"/>
+</svg>
+<div class="page">
+<div class="opening">
+<h1>One agent to rule them all</h1>
+<div class="opening-side">
+<p class="lead">Tell Agon what you want done. It puts Claude Code, Codex
+and Gemini CLI to work on your own computers, and you watch every step.</p>
+<ul class="downloads">
+<li><a class="download"
+  href="https://github.com/frunzev/agon/releases/latest">
+<svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg>
+<span><span class="hidden-text">Download for </span>macOS
+<span class="download-version">1.0.0</span></span></a></li>
+<li><a class="download"
+  href="https://github.com/frunzev/agon/releases/latest">
+<svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg>
+<span><span class="hidden-text">Download for </span>Linux
+<span class="download-version">1.0.0</span></span></a></li>
+<li><a class="download"
+  href="https://github.com/frunzev/agon/releases/latest">
+<svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg>
+<span><span class="hidden-text">Download for </span>Android
+<span class="download-version">1.0.0</span></span></a></li>
+</ul>
+<a class="quiet-link" href="https://github.com/frunzev/agon/releases">All
+versions</a>
+</div>
+</div>
+<div class="stage">
+<figure class="window"><img src="pictures/tasks-with-agon.png"
+  width="1440" height="900" alt="The task list of Agon with the chat open.
+Agon says which two tasks need an answer."></figure>
+<figure class="phone"><img src="pictures/question-phone.png"
+  width="390" height="844" alt="The same work on a phone. The agent asks
+whether the pull request is ready to open."></figure>
+</div>
+</div>
+</section>
+
+<section class="page section">
+<div class="section-head">
+<h2>Talk to Agon, it leads the&nbsp;rest</h2>
+<p class="lead">Agon plans the steps, picks an agent and a model for each
+one, starts the work and writes to the other agents for you.</p>
+</div>
+<div class="lead-agent">
+<figure class="panel panel-chat">
+<img src="pictures/chat-words.png" width="396" height="338"
+  alt="The user asks Agon for a workflow that ships a feature.">
+<img src="pictures/chat-box.png" width="396" height="148"
+  alt="Agon is adding the step review.">
+</figure>
+<figure class="panel panel-canvas">
+<img src="pictures/workflow-growing.png" width="718" height="536"
+  alt="The new workflow: Claude Code designs, Codex builds, Claude Code
+tests, and the review waits for the user.">
+</figure>
+</div>
+</section>
+
+<section class="page section">
+<div class="split">
+<div class="split-text">
+<h2>Device to device, nothing in&nbsp;between</h2>
+<p class="lead">Your computers and your phone link straight to each other.
+No other computer takes part.</p>
+<ul class="facts">
+<li><svg class="icon" aria-hidden="true"><use href="#icon-lock"/></svg>
+Every link is end-to-end encrypted</li>
+<li><svg class="icon" aria-hidden="true"><use href="#icon-check"/></svg>
+Four matching words let a new device in</li>
+<li><svg class="icon" aria-hidden="true"><use href="#icon-computer"/></svg>
+The server is one of your own computers</li>
+</ul>
+</div>
+<svg class="mesh" viewBox="0 0 560 470" role="img"
+  aria-label="Five devices, each linked straight to all the others">
+<path class="mesh-link" d="M280 60L455 187"/>
+<path class="mesh-link" d="M280 60L388 392"/>
+<path class="mesh-link" d="M280 60L172 392"/>
+<path class="mesh-link" d="M280 60L105 187"/>
+<path class="mesh-link" d="M455 187L388 392"/>
+<path class="mesh-link" d="M455 187L172 392"/>
+<path class="mesh-link" d="M455 187L105 187"/>
+<path class="mesh-link" d="M388 392L172 392"/>
+<path class="mesh-link" d="M388 392L105 187"/>
+<path class="mesh-link" d="M172 392L105 187"/>
+<path class="mesh-pulse" pathLength="100" style="--turn: 0"
+  d="M455 187L280 60"/>
+<path class="mesh-pulse" pathLength="100" style="--turn: 1"
+  d="M388 392L172 392"/>
+<path class="mesh-pulse" pathLength="100" style="--turn: 2"
+  d="M105 187L455 187"/>
+<circle class="mesh-node" cx="280" cy="60" r="36"/>
+<use class="mesh-icon" href="#icon-computer"
+  x="265" y="45" width="30" height="30"/>
+<text class="mesh-name" x="280" y="120">mac-studio</text>
+<circle class="mesh-node" cx="455" cy="187" r="36"/>
+<use class="mesh-icon" href="#icon-computer"
+  x="440" y="172" width="30" height="30"/>
+<text class="mesh-name" x="455" y="247">laptop</text>
+<circle class="mesh-node" cx="388" cy="392" r="36"/>
+<use class="mesh-icon" href="#icon-phone"
+  x="373" y="377" width="30" height="30"/>
+<text class="mesh-name" x="388" y="452">phone</text>
+<circle class="mesh-node" cx="172" cy="392" r="36"/>
+<use class="mesh-icon" href="#icon-computer"
+  x="157" y="377" width="30" height="30"/>
+<text class="mesh-name" x="172" y="452">office-server</text>
+<circle class="mesh-node" cx="105" cy="187" r="36"/>
+<use class="mesh-icon" href="#icon-computer"
+  x="90" y="172" width="30" height="30"/>
+<text class="mesh-name" x="105" y="247">gpu-box</text>
+</svg>
+</div>
+<div class="device-pictures">
+<figure class="panel panel-table"><img src="pictures/devices.png"
+  width="1120" height="440" alt="The list of paired devices with their
+role, free slots and status."></figure>
+<figure class="panel"><img src="pictures/four-words.png"
+  width="542" height="432" alt="A new device asks whether both devices show
+the same four words."></figure>
+</div>
+</section>
+
+<section class="page section">
+<div class="split">
+<div class="split-text">
+<h2>You have the last&nbsp;word</h2>
+<p class="lead">Choose “Ask me”, and an agent pushes nothing until you
+approve it. One tap is enough, on your computer or your phone.</p>
+</div>
+<div class="approval">
+<figure class="window"><img src="pictures/approval.png"
+  width="864" height="636" alt="An agent shows its change and asks to push
+three commits, with the buttons Approve push and Deny."></figure>
+<figure class="phone"><img src="pictures/approval-phone.png"
+  width="390" height="844" alt="The same question on a phone."></figure>
+</div>
+</div>
+</section>
+
+<section class="page section">
+<h2>And the rest of the&nbsp;work</h2>
+<ul class="more">
+<li>
+<svg class="icon" aria-hidden="true"><use href="#icon-workflow"/></svg>
+<h3>Workflows</h3>
+<p>Chain agents into steps that branch, loop back and wait for your
+review.</p></li>
+<li>
+<svg class="icon" aria-hidden="true"><use href="#icon-edit"/></svg>
+<h3>Live changes</h3>
+<p>See every change an agent makes as a line diff, while it works.</p></li>
+<li>
+<svg class="icon" aria-hidden="true"><use href="#icon-jobs"/></svg>
+<h3>Jobs</h3>
+<p>Repeat a task or a whole workflow every hour, night or week.</p></li>
+<li>
+<svg class="icon" aria-hidden="true"><use href="#icon-terminal"/></svg>
+<h3>Terminal</h3>
+<p>Open a terminal on any computer that runs your agents.</p></li>
+<li>
+<svg class="icon" aria-hidden="true"><use href="#icon-rules"/></svg>
+<h3>Rules and skills</h3>
+<p>Say once how you want things done, for one project or for all.</p></li>
+<li>
+<svg class="icon" aria-hidden="true"><use href="#icon-backup"/></svg>
+<h3>Backups</h3>
+<p>Keep your data on several computers. If the server stops, a backup takes
+over.</p></li>
+</ul>
+</section>
+
+<section class="closing">
+<div class="arena-glow"></div>
+<svg class="arena" viewBox="-800 -800 1600 1600" aria-hidden="true">
+<use href="#arena-rings"/>
+</svg>
+<h2>Enter the arena</h2>
+<p class="lead">Agon is Greek for contest. Its logo is an arena seen from
+above.</p>
+<ul class="downloads">
+<li><a class="download"
+  href="https://github.com/frunzev/agon/releases/latest">
+<svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg>
+<span><span class="hidden-text">Download for </span>macOS
+<span class="download-version">1.0.0</span></span></a></li>
+<li><a class="download"
+  href="https://github.com/frunzev/agon/releases/latest">
+<svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg>
+<span><span class="hidden-text">Download for </span>Linux
+<span class="download-version">1.0.0</span></span></a></li>
+<li><a class="download"
+  href="https://github.com/frunzev/agon/releases/latest">
+<svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg>
+<span><span class="hidden-text">Download for </span>Android
+<span class="download-version">1.0.0</span></span></a></li>
+</ul>
+<p class="closing-note">Needs macOS 13 or Android 7, or newer. On Android,
+Agon steers the agents on your computers.</p>
+</section>
+</main>
+
+<footer class="page foot">
+<span>Agon, under the MIT License</span>
+<a class="quiet-link" href="https://github.com/frunzev/agon">Source on
+GitHub</a>
+</footer>
+</body>
+</html>

@@ -1,0 +1,59 @@
+.mesh {
+  inline-size: 100%;
+  block-size: auto;
+  overflow: visible;
+}
+
+.mesh-link {
+  stroke: var(--action);
+  stroke-width: 1.5;
+  opacity: 0.35;
+}
+
+.mesh-pulse {
+  stroke: var(--action);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 8 200;
+  stroke-dashoffset: 8;
+}
+
+.mesh-node {
+  fill: var(--raised);
+  stroke: var(--action);
+  stroke-width: 1.5;
+}
+
+.mesh-icon {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.mesh-name {
+  fill: var(--ink);
+  font-size: 15px;
+  text-anchor: middle;
+  paint-order: stroke;
+  stroke: var(--ground);
+  stroke-width: 7px;
+}
+
+.device-pictures {
+  display: grid;
+  grid-template-columns: 2.027fr 1fr;
+  gap: var(--space-5);
+  padding-block-start: var(--space-7);
+}
+
+@media (max-width: 640px) {
+  .device-pictures {
+    grid-template-columns: 1fr;
+  }
+
+  .panel-table {
+    display: none;
+  }
+}

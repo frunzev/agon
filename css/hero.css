@@ -1,0 +1,120 @@
+.hero {
+  position: relative;
+  isolation: isolate;
+}
+
+.hero .arena {
+  inset-block-start: 60%;
+  inline-size: 1720px;
+}
+
+.hero .arena-glow {
+  inset-block-start: 56%;
+  inline-size: 1500px;
+  block-size: 1100px;
+}
+
+.opening {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: end;
+  gap: var(--space-5) var(--space-8);
+  padding-block: var(--space-5) var(--space-7);
+}
+
+.opening-side {
+  display: grid;
+  gap: var(--space-4);
+  max-inline-size: 27rem;
+}
+
+.opening-side .lead {
+  font-size: var(--text-body);
+}
+
+.stage {
+  position: relative;
+}
+
+.window {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-window);
+  background: var(--ground);
+  box-shadow:
+    0 0 0 7px oklch(94% 0.006 255 / 0.05),
+    0 50px 120px -30px oklch(from var(--glow) l c h / 0.5);
+}
+
+.phone {
+  overflow: hidden;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-phone);
+  background: oklch(9% 0.01 260);
+  box-shadow: 0 30px 70px -10px oklch(5% 0.01 260 / 0.9);
+}
+
+.phone img {
+  border-radius: calc(var(--radius-phone) - 9px);
+}
+
+.hero .phone {
+  position: absolute;
+  inset-block-end: -56px;
+  inset-inline-end: -28px;
+  inline-size: 252px;
+}
+
+@media (max-width: 1240px) {
+  .hero .phone {
+    inset-inline-end: -8px;
+    inline-size: 21vw;
+    min-inline-size: 180px;
+  }
+}
+
+@media (max-width: 960px) {
+  .hero .arena {
+    mask-image: linear-gradient(
+      transparent 29%,
+      black 42%,
+      black 62%,
+      transparent 82%
+    );
+  }
+
+  .opening {
+    grid-template-columns: 1fr;
+  }
+
+  .opening-side {
+    max-inline-size: 34rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .opening {
+    padding-block: var(--space-4) var(--space-6);
+  }
+
+  .stage {
+    margin-block-end: 96px;
+  }
+
+  .hero .window {
+    inline-size: 700px;
+    margin-inline-start: -120px;
+  }
+
+  .hero .phone {
+    inset-block-end: -96px;
+    inset-inline-end: 0;
+    inline-size: 176px;
+    min-inline-size: 0;
+  }
+
+  .hero .arena {
+    inline-size: 1100px;
+  }
+}

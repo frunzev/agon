@@ -1,16 +1,23 @@
 use std::sync::Arc;
 use std::time::Duration;
 
+use chrono::Utc;
 use orchestration_api::work::{RunAssignment, RunEvent};
+use orchestration_core::agent_place::find_sandbox_place;
 use orchestration_hub::clone_locks::CloneLocks;
 use orchestration_hub::clone_source::CloneSource;
+use orchestration_hub::task_places::note_task_place;
 use orchestration_hub::workspace_mounts::WorkspaceMounts;
 
 use crate::agent_sandbox::AgentSandbox;
+use crate::approval_notes::note_in_log;
 use crate::assigned_step::run_assigned_step;
 use crate::branch_pusher::BranchPusher;
+use crate::cancellation_watch::wait_until_cancelled;
 use crate::checkout_settling::settle_new_checkouts;
 use crate::container_gate::limit_container_network;
+use crate::network_removals::NetworkRemovals;
+use crate::newer_commits::describe_missed_commits;
 use crate::protected_mounts::hide_protected_files;
 use crate::repository_access::RepositoryAccess;
 use crate::run_context::RunContext;
@@ -30,7 +37,7 @@ use crate::step_plan::{StepPlan, plan_assigned_step};
 use crate::subscription_sandbox::{enter_subscription, find_wanted_place};
 use crate::task_files::TaskFiles;
 use crate::time_limit::start_time_limit;
-use crate::unfinished_work_saving::apply_unfinished_work;
+use crate::unfinished_work_taking::describe_kept_patch;
 use crate::worktree_departure::leave_worktree;
 use crate::worktree_locks::WorktreeLocks;
 
@@ -46,6 +53,7 @@ pub struct AgentRunExecutor<S, P> {
     unfinished_work_save_interval: Duration,
     clone_locks: Arc<CloneLocks>,
     worktree_locks: WorktreeLocks,
+    network_removals: NetworkRemovals,
 }
 
 struct PreparedRun<S, P> {
@@ -75,7 +83,12 @@ impl<S: RunnerServer, P: BranchPusher> AgentRunExecutor<S, P> {
                 .unfinished_work_save,
             clone_locks: Arc::new(CloneLocks::default()),
             worktree_locks: WorktreeLocks::default(),
+            network_removals: NetworkRemovals::default(),
         })
+    }
+
+    pub(crate) fn network_removals(&self) -> NetworkRemovals {
+        self.network_removals.clone()
     }
 
     async fn prepare_run(
@@ -105,17 +118,25 @@ impl<S: RunnerServer, P: BranchPusher> AgentRunExecutor<S, P> {
             &self.hidden_folders,
             &assignment.protected_files,
         )
-        .await?;
+        .await
+        .map_err(RunError::NetworkNotLimited)?;
         let runner_data = &self.hidden_folders.runner_data;
+        let removals = &self.network_removals;
         let (sandbox, container_gate) =
-            limit_container_network(sandbox, runner_data).await?;
-        let clone_locks = Arc::clone(&self.clone_locks);
+            limit_container_network(sandbox, runner_data, removals).await?;
+        let step_in_work = assignment.step_in_work();
+        let stopped = wait_until_cancelled(
+            self.server.as_ref(),
+            &step_in_work,
+            self.cancellation_check_interval,
+        );
         let prepared_workspace = prepare_run_workspace(
             assignment,
             &self.worktree_roots,
             &self.clone_source,
-            clone_locks,
+            &self.clone_locks,
             &self.worktree_locks,
+            stopped,
         )
         .await?;
         let finishing = self
@@ -142,6 +163,7 @@ impl<S: RunnerServer, P: BranchPusher> AgentRunExecutor<S, P> {
             server: Arc::clone(&self.server),
             pusher: Arc::clone(&self.pusher),
             run_id: assignment.run.id,
+            step_in_work,
             repository_access,
             sandbox,
             time_limit: start_time_limit(&step.limits),
@@ -163,6 +185,11 @@ impl<S: RunnerServer, P: BranchPusher> AgentRunExecutor<S, P> {
         sandbox: &AgentSandbox,
         workspace: &RunWorkspace,
     ) -> Result<WorkspaceMounts, RunError> {
+        let place = find_sandbox_place(sandbox.kind)
+            .ok_or(RunError::PlaceNotOffered)?;
+        note_task_place(&workspace.mounts.task_folder, place)
+            .map_err(RunError::PlaceNotNoted)?;
+
         let hidden_mounts = hide_protected_files(
             sandbox.kind,
             &workspace.mounts,
@@ -173,17 +200,25 @@ impl<S: RunnerServer, P: BranchPusher> AgentRunExecutor<S, P> {
         if is_guarded(sandbox) && hides_files {
             settle_new_checkouts(&workspace.checkouts).await?;
         }
-        apply_unfinished_work(
-            &workspace.checkouts,
-            &assignment.unfinished_work,
-        )
-        .await?;
 
-        let created = RunEvent::WorktreeCreated {
-            branch: workspace.branch.clone(),
-        };
+        let branch = &workspace.branch;
+        let step_name = &assignment.step_name;
+        let mut events = vec![RunEvent::WorktreeCreated {
+            branch: branch.clone(),
+        }];
+        for checkout in &workspace.checkouts {
+            if let Err(problem) = &checkout.newer_commits {
+                let address = &checkout.repository.address;
+                let note = describe_missed_commits(branch, address, problem);
+                events.push(note_in_log(step_name, &note, Utc::now()));
+            }
+        }
+        for kept in &workspace.kept_patches {
+            let note = describe_kept_patch(kept);
+            events.push(note_in_log(step_name, &note, Utc::now()));
+        }
         let run_id = assignment.run.id;
-        post_run_events(self.server.as_ref(), run_id, vec![created]).await?;
+        post_run_events(self.server.as_ref(), run_id, events).await?;
         Ok(hidden_mounts)
     }
 }
@@ -196,6 +231,7 @@ impl<S: RunnerServer, P: BranchPusher> RunExecutor for AgentRunExecutor<S, P> {
                 let context = &prepared.context;
                 run_assigned_step(context, &assignment, step).await
             }
+            Err(RunError::Stopped) => RunOutcome::Cancelled,
             Err(problem) => {
                 let reason = problem.to_string();
                 let server = self.server.as_ref();

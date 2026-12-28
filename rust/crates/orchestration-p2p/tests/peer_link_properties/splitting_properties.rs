@@ -5,7 +5,9 @@ use proptest::prelude::*;
 
 use crate::any_secret::any_secret;
 use crate::frame_sequences::{FrameSequence, arbitrary_frame_sequence};
-use crate::link_pair::{LinkedPeers, build_runtime, link_two_peers};
+use crate::peer_link_properties::link_pair::{
+    LinkedPeers, build_runtime, link_two_peers,
+};
 
 const SPLIT_CASES: u32 = 6;
 

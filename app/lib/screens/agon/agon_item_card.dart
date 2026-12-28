@@ -7,7 +7,6 @@ import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/person_step.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/task.dart';
-import 'package:agent_orchestration/data/repository/record_not_found.dart';
 import 'package:agent_orchestration/data/rules/task_groups.dart';
 import 'package:agent_orchestration/icons/app_icon.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
@@ -16,15 +15,13 @@ import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/theme_context.dart';
 import 'package:agent_orchestration/widgets/status_label.dart';
 
-const String _deletedText = 'Deleted';
+const String _missingText = 'Not in this workspace';
 const String _questionText = 'Answer';
 const String _notStartedText = 'Not started';
 
 StatusLabel? describeItemState(AgonItem item, AppDependencies dependencies) {
-  try {
-    findAgonItem(kind: item.kind, id: item.id, dependencies: dependencies);
-  } on RecordNotFound {
-    return const StatusLabel(text: _deletedText, tone: StatusTone.muted);
+  if (isAgonItemMissing(item, dependencies)) {
+    return const StatusLabel(text: _missingText, tone: StatusTone.muted);
   }
 
   switch (item.kind) {

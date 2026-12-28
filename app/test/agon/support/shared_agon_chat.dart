@@ -1,8 +1,11 @@
 import 'package:agent_orchestration/agon/agon_item.dart';
+import 'package:agent_orchestration/agon/agon_note.dart';
 import 'package:agent_orchestration/agon/agon_session.dart';
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/clock.dart';
+import 'package:agent_orchestration/data/models/library.dart';
+import 'package:agent_orchestration/data/repository/agon_repository.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -42,7 +45,7 @@ final class AgonPlace {
 
 final class SharedAgonChat {
   SharedAgonChat() {
-    _earlierRuleCount = _countRules();
+    _earlierRuleCount = dependencies.ruleRepository.listRules().length;
   }
 
   final ScriptedAgon agon = ScriptedAgon();
@@ -55,7 +58,32 @@ final class SharedAgonChat {
     return dependencies.agonRepository as FakeAgonRepository;
   }
 
-  int get newRuleCount => _countRules() - _earlierRuleCount;
+  FakeAgonProgressStore get progress {
+    return dependencies.agonProgressStore as FakeAgonProgressStore;
+  }
+
+  int get newRuleCount => newRuleTitles.length;
+
+  List<String> get newRuleTitles {
+    final List<Rule> rules = dependencies.ruleRepository.listRules();
+    return <String>[
+      for (final Rule rule in rules.skip(_earlierRuleCount)) rule.title,
+    ];
+  }
+
+  List<AgonResult> get heardResults {
+    return <AgonResult>[
+      for (final String message in agon.receivedMessages)
+        if (readAgonNote(message) case final AgonResultsNote note)
+          ...note.results,
+    ];
+  }
+
+  List<String?> get heardTitles {
+    return <String?>[
+      for (final AgonResult result in heardResults) result.item?.title,
+    ];
+  }
 
   Future<void> writeWhileAgonWorks(AgonPlace place, String text) async {
     agon.keepWorking();
@@ -67,22 +95,32 @@ final class SharedAgonChat {
     chat.answerNow(writeRuleAnswer(ruleCount, dependencies));
     await letAgonWork(tester);
   }
-
-  int _countRules() => dependencies.ruleRepository.listRules().length;
 }
 
 String writeRuleAnswer(int ruleCount, AppDependencies dependencies) {
+  return writeRulesAnswer(<String>[
+    for (int rule = 0; rule < ruleCount; rule += 1) 'Rule $rule',
+  ], dependencies);
+}
+
+String writeRulesAnswer(List<String> titles, AppDependencies dependencies) {
   return writeAgonReply('On it.', <JsonObject>[
-    for (int rule = 0; rule < ruleCount; rule += 1)
+    for (final String title in titles)
       <String, Object?>{
         'command': 'create_rule',
         ...buildAgonItemArguments(
           kind: AgonItemKind.rule,
-          title: 'Rule $rule',
+          title: title,
           dependencies: dependencies,
         ),
       },
   ]);
+}
+
+void leaveOpenChat(AgonRepository agon) {
+  if (agon.chat != null) {
+    agon.leaveChat();
+  }
 }
 
 Future<void> letAgonWork(WidgetTester tester) async {

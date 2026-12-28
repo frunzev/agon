@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:agent_orchestration/screens/projects/workspace_link.dart';
 import 'package:agent_orchestration/shell/rail_workspace_header.dart';
 import 'package:agent_orchestration/widgets/app_page.dart';
@@ -18,6 +20,7 @@ final class PagesUiWorld implements PageUiWorld {
 
   @override
   final MainAgentUiWorld app;
+  final Completer<void> lateAnswer = Completer<void>();
   List<String> textsBeforeOpening = const <String>[];
 
   void rememberTexts() {

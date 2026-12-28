@@ -1,4 +1,5 @@
 use orchestration_api::work::{RepositoryPatch, RunAssignment, RunEvent};
+use orchestration_core::library::Skill;
 use orchestration_core::run::{
     AgentQuestion, ChatMessage, EarlierStepRound, LogLine, Run, RunStep,
 };
@@ -8,7 +9,7 @@ use super::sealed_catalog::{open_rule, open_skill, open_task, open_workflow};
 use super::sealed_log_lines::{
     TextConversion, convert_log_line_texts, convert_texts,
 };
-use super::workspace_keyring::WorkspaceKeyring;
+use super::workspace_keyring::{UnreadableSealedText, WorkspaceKeyring};
 use crate::node_error::NodeError;
 
 pub fn seal_chat_message(
@@ -170,8 +171,8 @@ fn seal_patches(
     let mut sealed_changes = Vec::new();
     for change in changes {
         sealed_changes.push(RepositoryPatch {
-            address: change.address.clone(),
             patch: seal_text(workspace_key, &change.patch)?,
+            ..change.clone()
         });
     }
     Ok(sealed_changes)
@@ -184,28 +185,47 @@ fn open_patches(
     let mut opened_changes = Vec::new();
     for change in changes {
         opened_changes.push(RepositoryPatch {
-            address: change.address.clone(),
             patch: keyring.open_text(&change.patch)?,
+            ..change.clone()
         });
     }
     Ok(opened_changes)
+}
+
+fn name_unreadable<Opened>(
+    kind: &'static str,
+    name: &str,
+    opening: Result<Opened, UnreadableSealedText>,
+) -> Result<Opened, NodeError> {
+    opening.map_err(|UnreadableSealedText| NodeError::UnreadableItem {
+        kind,
+        name: name.to_owned(),
+    })
 }
 
 pub fn open_run_assignment(
     keyring: &WorkspaceKeyring,
     assignment: &RunAssignment,
 ) -> Result<RunAssignment, NodeError> {
-    let opened_workflow = match &assignment.workflow {
-        Some(workflow) => Some(open_workflow(keyring, workflow)?),
-        None => None,
-    };
+    let mut opened_workflow = None;
+    if let Some(workflow) = &assignment.workflow {
+        let opening = open_workflow(keyring, workflow);
+        let name = &workflow.name;
+        opened_workflow = Some(name_unreadable("workflow", name, opening)?);
+    }
     let mut opened_skills = Vec::new();
     for skill in &assignment.skills {
-        opened_skills.push(open_skill(keyring, skill)?);
+        let skill_without_history = Skill {
+            history: Vec::new(),
+            ..skill.clone()
+        };
+        let opening = open_skill(keyring, &skill_without_history);
+        opened_skills.push(name_unreadable("skill", &skill.name, opening)?);
     }
     let mut opened_rules = Vec::new();
     for rule in &assignment.rules {
-        opened_rules.push(open_rule(keyring, rule)?);
+        let opening = open_rule(keyring, rule);
+        opened_rules.push(name_unreadable("rule", &rule.title, opening)?);
     }
     Ok(RunAssignment {
         step_name: assignment.step_name.clone(),

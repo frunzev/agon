@@ -20,11 +20,11 @@ use uuid::Uuid;
 use crate::authentication::SignedRequest;
 use crate::change::Change;
 use crate::device_approvals::let_in_by;
-use crate::device_registration::{describe_role, register_device};
+use crate::device_registration::{describe_pairing, register_device};
 use crate::error::ServerError;
 use crate::extractors::{PathValue, parse_json_body};
 use crate::machine_registrations::{
-    list_registrations_of_machine, replace_earlier_registrations,
+    name_earlier_registration, replace_earlier_registrations,
 };
 use crate::memberships::{grant_workspace, require_workspace_member};
 use crate::pairing_endings::{drop_joins, drop_open_pairings_of};
@@ -32,9 +32,7 @@ use crate::pairing_transcripts::{
     approver_keys_of, require_signed_transcript,
 };
 use crate::server::SharedServer;
-use crate::stored_state::{
-    JoinOutcome, JoinRecord, PairingRecord, StoredState,
-};
+use crate::stored_state::{JoinOutcome, PairingRecord, StoredState};
 
 const UNKNOWN_SESSION: &str = "the pairing session";
 
@@ -56,7 +54,9 @@ pub async fn show_pairing_request(
     request: SignedRequest,
 ) -> Result<Json<PairingRequestView>, ServerError> {
     request.caller.require_client()?;
-    let view = server.read(|state| build_pairing_view(state, &code_text))?;
+    let caller_id = &request.caller.device_id;
+    let view = server
+        .read(|state| build_pairing_view(state, &code_text, caller_id))?;
     Ok(Json(view))
 }
 
@@ -127,8 +127,10 @@ fn names_open_session(
 fn build_pairing_view(
     state: &StoredState,
     code_text: &str,
+    viewer_id: &DeviceId,
 ) -> Result<PairingRequestView, ServerError> {
     let record = find_pairing(state, &pairing_key(code_text)?)?;
+    require_session_owner(record, viewer_id)?;
     let joining = record
         .join_id
         .and_then(|join_id| state.joins.get(&join_id))
@@ -141,7 +143,10 @@ fn build_pairing_view(
             sealing_public_key: join.registration.sealing_public_key.clone(),
             joiner_nonce: join.joiner_nonce.clone(),
             approver_nonce: join.approver_nonce.clone(),
-            replaces: name_replaced_device(state, join),
+            replaces: name_earlier_registration(
+                state,
+                join.registration.machine_fingerprint.as_deref(),
+            ),
         });
     Ok(PairingRequestView {
         code: record.session.code.display(),
@@ -149,16 +154,6 @@ fn build_pairing_view(
         expires_at: record.session.started_at + PAIRING_SESSION_LIFETIME,
         joining,
     })
-}
-
-fn name_replaced_device(
-    state: &StoredState,
-    join: &JoinRecord,
-) -> Option<String> {
-    let fingerprint = join.registration.machine_fingerprint.as_deref();
-    list_registrations_of_machine(state, fingerprint)
-        .first()
-        .map(|device| device.name.clone())
 }
 
 fn approve_join(
@@ -181,6 +176,8 @@ fn approve_join(
         .ok_or(ServerError::NotFound("the join request"))?;
     require_signed_transcript(state, &record, join, approval)?;
 
+    let fingerprint = join.registration.machine_fingerprint.as_deref();
+    let replaced_name = name_earlier_registration(state, fingerprint);
     let device_id =
         admit_joined_device(state, join_id, approver, approval, now)?;
     for sealed in &approval.sealed_workspace_keys {
@@ -194,11 +191,8 @@ fn approve_join(
         .get(&device_id)
         .ok_or(ServerError::NotFound("the device"))?
         .clone();
-    let event_text = format!(
-        "Paired {} as {}",
-        paired_device.name,
-        describe_role(paired_device.role)
-    );
+    let event_text =
+        describe_pairing(&paired_device, replaced_name.as_deref());
     Ok(Change::recorded(
         paired_device,
         ChangeTopic::Devices,

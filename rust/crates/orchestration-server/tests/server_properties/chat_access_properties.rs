@@ -62,6 +62,7 @@ async fn ask_in_chat(desk: &ChatDesk, text: &str) {
 async fn request_chat_approval(desk: &ChatDesk) -> ApprovalRequest {
     let runner = claim_chat(desk).await;
     let request = CreateApprovalRequest {
+        id: None,
         run_id: Some(desk.run.id),
         action: push_action(),
     };

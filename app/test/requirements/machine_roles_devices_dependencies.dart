@@ -13,11 +13,22 @@ import 'machine_roles_ui_world.dart';
 
 DeviceId identifyListedDevice(String name) => DeviceId('listed-$name');
 
-Device _buildDevice(
+List<WorkspaceId> _identifyWorkspacesOf(
   ListedDevice listed,
   List<Workspace> workspaces,
-  DateTime lastSeen,
 ) {
+  return <WorkspaceId>[
+    for (final Workspace workspace in workspaces)
+      if (listed.workspaceNames.contains(workspace.name)) workspace.id,
+  ];
+}
+
+Device _buildDevice(
+  ListedDevice listed, {
+  required List<Workspace> workspaces,
+  required List<Workspace> openedHere,
+  required DateTime lastSeen,
+}) {
   return Device(
     id: identifyListedDevice(listed.name),
     name: listed.name,
@@ -26,10 +37,8 @@ Device _buildDevice(
     keyKind: HardwareKeyKind.secureEnclave,
     signingPublicKey: const <int>[],
     sealingPublicKey: const <int>[],
-    workspaces: <WorkspaceId>[
-      for (final Workspace workspace in workspaces)
-        if (listed.workspaceNames.contains(workspace.name)) workspace.id,
-    ],
+    workspaces: _identifyWorkspacesOf(listed, openedHere),
+    workspacesNamedByServer: _identifyWorkspacesOf(listed, workspaces),
     pairedAt: galleryNow,
     approvedBy: null,
     lastSeen: lastSeen,
@@ -74,11 +83,23 @@ AppDependencies buildDevicesPageDependencies({
 }) {
   final AppDependencies base = buildGalleryDependencies();
   final List<Workspace> workspaces = base.workspaceRepository.listWorkspaces();
+  final ListedDevice thisDevice = listedDevices.firstWhere(
+    (ListedDevice listed) => listed.name == thisDeviceName,
+  );
+  final List<Workspace> openedHere = <Workspace>[
+    for (final Workspace workspace in workspaces)
+      if (thisDevice.workspaceNames.contains(workspace.name)) workspace,
+  ];
   final DateTime lastSeen = base.clock.now().subtract(sinceDevicesWereRead);
   final FakeDeviceRepository devices = FakeDeviceRepository(
     devices: <Device>[
       for (final ListedDevice listed in listedDevices)
-        _buildDevice(listed, workspaces, lastSeen),
+        _buildDevice(
+          listed,
+          workspaces: workspaces,
+          openedHere: openedHere,
+          lastSeen: lastSeen,
+        ),
     ],
     currentDeviceId: identifyListedDevice(thisDeviceName),
     peerAddressProblem: null,

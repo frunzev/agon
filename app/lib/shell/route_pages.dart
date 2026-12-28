@@ -19,7 +19,7 @@ List<Page<Object?>> buildRoutePages({
     final AppRoute route = routes[index];
     pages.add(
       RisingPage(
-        key: ValueKey<(int, AppRoute)>((index, route)),
+        key: ValueKey<(int, LocalKey)>((index, route.pageKey)),
         child: DeletedRecordGuard(
           route: route,
           dependencies: dependencies,

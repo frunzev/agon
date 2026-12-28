@@ -19,12 +19,14 @@ const BACKUP: &str = "b";
 const OTHER_BACKUP: &str = "c";
 const LEADER_TERM: u64 = 3;
 const TAKEOVER_AFTER: Duration = Duration::from_secs(30);
+const SHORTEST_WAIT_SECONDS: i64 = 30;
 const MOST_ROUNDS: usize = 12;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum LeaderSign {
     Copy,
     AnswerWithoutCopy,
+    FailedCopy,
     Silence,
 }
 
@@ -49,11 +51,17 @@ fn keeper_rounds() -> impl Strategy<Value = Vec<KeeperRound>> {
     let sign = prop::sample::select(vec![
         LeaderSign::Copy,
         LeaderSign::AnswerWithoutCopy,
+        LeaderSign::FailedCopy,
         LeaderSign::Silence,
     ]);
     let longest_step = LONGEST_WATCH_GAP.num_milliseconds();
     let step = (1..=longest_step).prop_map(TimeDelta::milliseconds);
     vec((sign, step), 0..MOST_ROUNDS)
+}
+
+fn takeover_waits() -> impl Strategy<Value = TimeDelta> {
+    let longest_wait = LONGEST_WATCH_GAP.num_seconds();
+    (SHORTEST_WAIT_SECONDS..=longest_wait).prop_map(TimeDelta::seconds)
 }
 
 fn follow(rounds: &[KeeperRound]) -> FollowedLeader {
@@ -69,6 +77,7 @@ fn follow(rounds: &[KeeperRound]) -> FollowedLeader {
                 let answer = answer_of(LEADER, ServerStanding::Active);
                 watch.forget_outdated_copy(&leader, &[answer], now);
             }
+            LeaderSign::FailedCopy => watch.forget_copy(now),
             LeaderSign::Silence => {
                 watch.forget_outdated_copy(&leader, &[], now);
             }
@@ -127,10 +136,14 @@ proptest! {
     #[test]
     fn test_forget_outdated_copy_property_an_older_copy_asks_after_the_wait(
         rounds in keeper_rounds(),
+        missed_sign in prop::sample::select(vec![
+            LeaderSign::AnswerWithoutCopy,
+            LeaderSign::FailedCopy,
+        ]),
         silences in vec(1..=LONGEST_WATCH_GAP.num_milliseconds(), 0..4),
     ) {
         let mut history = rounds;
-        history.push((LeaderSign::AnswerWithoutCopy, TimeDelta::seconds(1)));
+        history.push((missed_sign, TimeDelta::seconds(1)));
         for silence in &silences {
             let step = TimeDelta::milliseconds(*silence);
             history.push((LeaderSign::Silence, step));
@@ -150,6 +163,28 @@ proptest! {
         prop_assert_eq!(
             followed.watch.watched_for(followed.now),
             silent_for
+        );
+    }
+
+    #[test]
+    fn test_forget_copy_property_only_a_new_copy_gives_the_right_back(
+        rounds in keeper_rounds(),
+        silence in takeover_waits(),
+    ) {
+        let mut failed = rounds;
+        failed.push((LeaderSign::FailedCopy, TimeDelta::seconds(1)));
+        let mut mended = failed.clone();
+        mended.push((LeaderSign::Copy, TimeDelta::seconds(1)));
+        failed.push((LeaderSign::Silence, silence));
+        mended.push((LeaderSign::Silence, silence));
+
+        let after_failure = decide(&leader_is_off(&mut follow(&failed)));
+        let after_copy = decide(&leader_is_off(&mut follow(&mended)));
+
+        prop_assert_eq!(after_failure, KeeperAction::Follow(server(LEADER)));
+        prop_assert_eq!(
+            after_copy,
+            KeeperAction::TakeOver { number: LEADER_TERM + 1 }
         );
     }
 

@@ -31,7 +31,7 @@ AgonItem _describeTask(Task task) {
 }
 
 void main() {
-  test('test_describe_item_state_property_a_missing_item_is_deleted', () {
+  test('test_describe_item_state_property_a_missing_item_says_so', () {
     final AppDependencies dependencies = buildGalleryDependencies();
 
     for (final AgonItemKind kind in AgonItemKind.values) {
@@ -40,7 +40,8 @@ void main() {
         id: 'missing',
         title: 'missing',
       );
-      expect(describeItemState(missing, dependencies)!.text, 'Deleted');
+      final StatusLabel state = describeItemState(missing, dependencies)!;
+      expect(state.text, 'Not in this workspace');
     }
   });
 

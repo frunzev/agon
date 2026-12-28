@@ -28,6 +28,7 @@ PersonStepCard _buildApprovalsCard(
 }
 
 void _expectCardWithoutRun(PersonStepCard card, OpenPersonStep openStep) {
+  expect(card.openStep, same(openStep));
   expect(card.contextLine, describeAskedTime(openStep.askedAt, galleryNow));
   expect(card.runLink, isNull);
   expect(card.incomingResults, isEmpty);
@@ -84,24 +85,12 @@ void main() {
 
   test('test_build_card_in_approvals_property_unlisted_tasks_never_crash', () {
     final Random random = seededRandom(111203);
-    final QuestionScene gallery = buildGalleryQuestionScene();
-    final List<RunId> workflowRunIds = <RunId>[
-      for (final Run run in listQuestionSceneRuns())
-        if (gallery.taskRepository.findTask(run.taskId).doer is WorkflowDoer)
-          run.id,
-    ];
+    final QuestionScene scene = buildSceneWithoutTasks();
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final QuestionScene scene = random.nextBool()
-          ? buildSceneWithoutTasks()
-          : buildSceneWithGoneWorkflows(random);
-      final RunId runId = pickOne(random, workflowRunIds);
-      final Run run = scene.taskRepository.findRun(runId);
-      final OpenPersonStep openStep = randomQuestionOn(random, run);
+      final (run: _, :OpenPersonStep openStep, :PersonStepCard card) =
+          _buildCardOnRandomRun(random, scene);
 
-      final PersonStepCard card = _buildApprovalsCard(scene, openStep);
-
-      expect(card.openStep, same(openStep));
       _expectCardWithoutRun(card, openStep);
     }
   });
@@ -203,16 +192,18 @@ void main() {
   );
 
   test(
-    'test_build_card_in_approvals_property_a_gone_workflow_brings_nothing_in',
+    'test_build_card_in_approvals_property_a_gone_workflow_shows_the_task',
     () {
       final Random random = seededRandom(111209);
 
       for (int i = 0; i < 60; i += 1) {
         final QuestionScene scene = buildSceneWithGoneWorkflows(random);
-        final Run run = pickSceneRun(random, scene);
-        final OpenPersonStep openStep = randomQuestionOn(random, run);
+        final (:Run run, openStep: _, :PersonStepCard card) =
+            _buildCardOnRandomRun(random, scene);
+        final Task task = scene.taskRepository.findTask(run.taskId);
 
-        expect(_buildApprovalsCard(scene, openStep).incomingResults, isEmpty);
+        expect(card.runLink?.label, '${task.title} #${run.number}');
+        expect(card.incomingResults, isEmpty);
       }
     },
   );

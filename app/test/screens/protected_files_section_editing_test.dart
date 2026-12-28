@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:agent_orchestration/presentation/run_text.dart';
 import 'package:agent_orchestration/screens/settings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -154,7 +155,7 @@ void main() {
       final String typed = '[$i';
       await addProtectedPattern(tester, typed);
 
-      expect(find.text(refusal), findsOneWidget);
+      expect(find.text(capitalizeFirstLetter(refusal)), findsOneWidget);
       expect(
         tester
             .widget<TextField>(findInSection(find.byType(TextField)))

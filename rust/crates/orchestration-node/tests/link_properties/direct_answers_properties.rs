@@ -9,7 +9,7 @@ use orchestration_p2p::endpoint_secret::EndpointSecret;
 use proptest::collection::vec;
 use proptest::prelude::*;
 
-use crate::link_runtime::build_runtime;
+use crate::link_properties::link_runtime::build_runtime;
 use crate::support::link_points::{open_own_door, open_point};
 use crate::support::peer_samples::any_secret;
 use crate::support::property_failure::fail;

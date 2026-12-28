@@ -1,4 +1,5 @@
 use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 use orchestration_core::device::HardwareKeyKind;
 use orchestration_node::identity_store::{IdentityStoreError, SecureHardware};
@@ -18,7 +19,6 @@ use crate::support::bare_node::configure_bare_node;
 use crate::support::hardware_node::NodeHardware;
 use crate::support::test_device::fail;
 
-const KEY_HANDLE: &[u8] = b"a handle that only its own chip can use";
 pub const HARDWARE_FAULT: &str = "the fake chip is broken";
 
 #[derive(Clone, Copy, Debug)]
@@ -50,7 +50,7 @@ impl SecureHardware for FakeHardware {
         match self.health {
             ChipHealth::MakesNoKey => Err(report_fault()),
             ChipHealth::Working | ChipHealth::DerivesNoKey => {
-                Ok(KEY_HANDLE.to_vec())
+                Ok(self.chip_secret.to_vec())
             }
         }
     }
@@ -59,13 +59,51 @@ impl SecureHardware for FakeHardware {
         &self,
         key_handle: &[u8],
     ) -> Result<Zeroizing<[u8; STORE_KEY_LENGTH]>, IdentityStoreError> {
-        let is_own_handle = key_handle == KEY_HANDLE;
+        let is_own_handle = key_handle == self.chip_secret;
         match self.health {
             ChipHealth::Working if is_own_handle => {
                 Ok(Zeroizing::new(self.chip_secret))
             }
             _ => Err(report_fault()),
         }
+    }
+}
+
+#[derive(Debug)]
+pub struct StumblingHardware {
+    chip: FakeHardware,
+    failing_request: usize,
+    request_count: AtomicUsize,
+}
+
+impl StumblingHardware {
+    pub fn new(chip: FakeHardware, failing_request: usize) -> Self {
+        Self {
+            chip,
+            failing_request,
+            request_count: AtomicUsize::new(0),
+        }
+    }
+}
+
+impl SecureHardware for StumblingHardware {
+    fn key_kind(&self) -> HardwareKeyKind {
+        self.chip.key_kind()
+    }
+
+    fn make_key(&self) -> Result<Vec<u8>, IdentityStoreError> {
+        self.chip.make_key()
+    }
+
+    fn derive_store_key(
+        &self,
+        key_handle: &[u8],
+    ) -> Result<Zeroizing<[u8; STORE_KEY_LENGTH]>, IdentityStoreError> {
+        let request_number = self.request_count.fetch_add(1, Ordering::SeqCst);
+        if request_number == self.failing_request {
+            return Err(report_fault());
+        }
+        self.chip.derive_store_key(key_handle)
     }
 }
 

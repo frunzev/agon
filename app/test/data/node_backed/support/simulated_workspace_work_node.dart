@@ -74,9 +74,8 @@ final class SimulatedWorkspaceWorkNode {
     if (projectWorkspace == null) {
       return 'project $projectId was not found';
     }
-    final Object? workspaceId = arguments[_workspaceField];
-    if (projectWorkspace != workspaceId) {
-      return 'project $projectId is not part of workspace $workspaceId';
+    if (projectWorkspace != arguments[_workspaceField]) {
+      return 'the project of this task is in another workspace';
     }
     return null;
   }

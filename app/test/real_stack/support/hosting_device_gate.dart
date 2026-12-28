@@ -64,6 +64,7 @@ Future<void> openHostingProblemGate(
       startApp: device.startApp,
       startAppAsNewDevice: device.startAppAsNewDevice,
       startAppOnOldCopy: device.startApp,
+      startAppSettingDataAside: device.startApp,
       startAppOnRunningNode: device.startAppOnRunningNode,
       findOldCopy: findNoOldCopy,
     ),

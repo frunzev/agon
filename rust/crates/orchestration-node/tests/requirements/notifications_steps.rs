@@ -3,20 +3,17 @@ use std::time::Duration;
 
 use chrono::TimeDelta;
 use orchestration_requirements::feature_model::DataTable;
-use orchestration_requirements::requirement_files::load_requirement_feature;
-use orchestration_requirements::scenario_running::{
-    StepDefinition, run_tagged_scenarios,
-};
+use orchestration_requirements::scenario_running::StepDefinition;
 use orchestration_requirements::step_pattern::StepCaptures;
 
 use crate::backups_world::BackupsWorld;
-use crate::bound_features::SERVER_TAG;
-use crate::fleet_text::describe;
-use crate::listed_runners::wait_for_runner_online;
+use crate::fleet_work::CLAIM_LIMIT;
+use crate::listed_runners::{is_runner_online, wait_for_runner_online};
 use crate::machine_communication_steps::join_step_tables;
 use crate::notifications_world::NotificationsWorld;
 use crate::runners_steps::captured;
 use crate::task_notification_steps::TASK_NOTIFICATION_STEPS;
+use crate::waiting::wait_for;
 
 pub const NOTIFICATIONS_FEATURE: &str = "notifications.feature";
 const SCHEDULER_PAUSE: Duration = Duration::from_secs(3);
@@ -160,15 +157,29 @@ fn restart_app_server(
     world.fleet()?.server.restart(clock)
 }
 
-fn answer_after_restart(
+fn check_still_online(
     world: &mut NotificationsWorld,
     captures: &StepCaptures,
     _table: &DataTable,
 ) -> Result<(), String> {
     let name = captured(captures, 0)?;
     let fleet = world.fleet()?;
-    let device_id = fleet.runner(&name)?.device_id.clone();
-    wait_for_runner_online(fleet, &device_id)
+    if !is_runner_online(fleet, &fleet.runner(&name)?.device_id)? {
+        return Err(format!("the app shows {name} as offline"));
+    }
+    Ok(())
+}
+
+fn answer_after_restart(
+    world: &mut NotificationsWorld,
+    captures: &StepCaptures,
+    _table: &DataTable,
+) -> Result<(), String> {
+    let fleet = world.fleet()?;
+    let runner = fleet.runner(&captured(captures, 0)?)?;
+    wait_for(CLAIM_LIMIT, "the runner to answer again", || {
+        Ok(fleet.server.has_heard(&runner.device_id)?.then_some(()))
+    })
 }
 
 fn check_never_notified(
@@ -238,6 +249,10 @@ const MACHINE_NOTIFICATION_STEPS: &[StepDefinition<NotificationsWorld>] = &[
         handler: restart_app_server,
     },
     StepDefinition {
+        pattern: "the app still shows {string} as online",
+        handler: check_still_online,
+    },
+    StepDefinition {
         pattern: "{string} answers again within a minute",
         handler: answer_after_restart,
     },
@@ -249,14 +264,4 @@ const MACHINE_NOTIFICATION_STEPS: &[StepDefinition<NotificationsWorld>] = &[
 
 pub fn list_notification_steps() -> Vec<StepDefinition<NotificationsWorld>> {
     join_step_tables(&[MACHINE_NOTIFICATION_STEPS, TASK_NOTIFICATION_STEPS])
-}
-
-#[test]
-fn notifications_server_scenarios_pass() -> Result<(), String> {
-    let feature =
-        load_requirement_feature(NOTIFICATIONS_FEATURE).map_err(describe)?;
-    let steps = list_notification_steps();
-    let create_world = NotificationsWorld::default;
-    run_tagged_scenarios(&feature, SERVER_TAG, &steps, create_world)
-        .map_err(describe)
 }

@@ -1,6 +1,7 @@
 use std::fs;
 
 use axum::http::StatusCode;
+use chrono::TimeDelta;
 use orchestration_api::routes::RUNNER_HEARTBEAT;
 use orchestration_core::run::StepStatus;
 use orchestration_security::identity::DeviceIdentity;
@@ -13,6 +14,7 @@ use crate::test_client::{TestServer, block_on};
 
 const UNSAVED_CASES: u32 = 6;
 const RUNNER_SLOTS: u32 = 4;
+const RESTART_SECONDS: i64 = 1;
 const UNSAVED_RUN_COUNTS: std::ops::RangeInclusive<usize> = 1..=4;
 
 #[derive(Debug)]
@@ -39,6 +41,7 @@ fn restart_with_idle_holder(run_count: usize) -> IdleHolder {
             known_runner.slots_busy = 0;
         }
     });
+    restarted.clock.advance(TimeDelta::seconds(RESTART_SECONDS));
     IdleHolder {
         test: restarted,
         runner,
@@ -49,7 +52,7 @@ proptest! {
     #![proptest_config(ProptestConfig::with_cases(UNSAVED_CASES))]
 
     #[test]
-    fn test_requeue_steps_lost_by_property_an_unsaved_release_is_made_up_for(
+    fn test_requeue_steps_missing_in_property_an_unsaved_release_is_repeated(
         run_count in UNSAVED_RUN_COUNTS,
     ) {
         let holder = restart_with_idle_holder(run_count);

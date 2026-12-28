@@ -15,7 +15,7 @@ import 'main_agent_ui_world.dart';
 
 const AppRoute _newWorkflowPage = AgonWorkRoute(AppSection.workflows);
 
-JsonObject _draftWorkflow(List<String> stepNames) {
+JsonObject draftWorkflow(List<String> stepNames) {
   final List<String> stepIds = <String>[
     for (int i = 0; i < stepNames.length; i += 1) 'step-$i',
   ];
@@ -43,7 +43,7 @@ Future<void> _talkUntilDrafted(
   required String message,
   required List<String> stepNames,
 }) async {
-  world.answerWithActions(<JsonObject>[_draftWorkflow(stepNames)]);
+  world.answerWithActions(<JsonObject>[draftWorkflow(stepNames)]);
   await world.writeToAgon(message);
   await world.letAgonFinish();
 }
@@ -66,7 +66,7 @@ Future<void> addTwoSteps(
   StepCaptures captures,
   DataTable table,
 ) async {
-  world.answerWithActions(<JsonObject>[_draftWorkflow(captures.texts)]);
+  world.answerWithActions(<JsonObject>[draftWorkflow(captures.texts)]);
   await world.writeToAgon('add the steps');
 }
 
@@ -125,7 +125,7 @@ Future<void> tellAgonToBuild(
   StepCaptures captures,
   DataTable table,
 ) async {
-  world.answerWithActions(<JsonObject>[_draftWorkflow(const <String>[])]);
+  world.answerWithActions(<JsonObject>[draftWorkflow(const <String>[])]);
   await world.writeToAgon(captures.texts.single);
   await world.letAgonFinish();
 }

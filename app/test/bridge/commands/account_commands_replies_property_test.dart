@@ -16,6 +16,7 @@ import 'support/command_reply_loops.dart';
 const int _firstSeed = 54100;
 const int _seedsPerContract = 10;
 const int _wholeNumberSpan = 1 << 31;
+const String _proofsByWorkspaceField = 'workspace_proofs';
 
 const List<String> _noFields = <String>[];
 
@@ -136,7 +137,9 @@ Object? _widenEveryObject(Random random, Object? json) {
 
   final JsonObject widenedFields = <String, Object?>{};
   for (final MapEntry<String, Object?> field in json.entries) {
-    widenedFields[field.key] = _widenEveryObject(random, field.value);
+    widenedFields[field.key] = field.key == _proofsByWorkspaceField
+        ? field.value
+        : _widenEveryObject(random, field.value);
   }
   return addUnknownWireFields(random, widenedFields);
 }

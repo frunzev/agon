@@ -6,6 +6,7 @@ use crate::run_changes::requeue_step;
 use crate::run_starts::{describe_run, sync_task_status};
 use crate::run_tokens::withdraw_ended_tokens;
 use crate::stored_state::{RunRecord, StoredState};
+use crate::withdrawn_requests::withdraw_forsaken_requests;
 
 const EVENT_TEXT_SEPARATOR: &str = "; ";
 
@@ -25,6 +26,7 @@ pub fn release_steps(
     record.run.status = derive_run_status(&released_steps);
     record.run.steps = released_steps;
     withdraw_ended_tokens(&mut record);
+    withdraw_forsaken_requests(state, &record);
 
     let run_label = describe_run(state, &record.run);
     let run_id = record.run.id;

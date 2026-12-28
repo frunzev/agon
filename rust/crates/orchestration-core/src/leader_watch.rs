@@ -31,6 +31,10 @@ impl LeaderWatch {
         self.last_look = now;
     }
 
+    pub fn forget_copy(&mut self, now: DateTime<Utc>) {
+        *self = Self::begin(now);
+    }
+
     pub fn forget_outdated_copy(
         &mut self,
         leader: &DeviceId,
@@ -38,7 +42,7 @@ impl LeaderWatch {
         now: DateTime<Utc>,
     ) {
         if is_answering_as_active(probes, leader) {
-            *self = Self::begin(now);
+            self.forget_copy(now);
         }
     }
 

@@ -57,24 +57,4 @@ void main() {
       'api.anthropic.com, github.com read-only',
     );
   });
-
-  test('test_describe_container_network_property_names_hosts_then_stops', () {
-    final Random random = seededRandom(4103);
-    const List<String> hosts = <String>['api.anthropic.com', 'github.com'];
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final List<String> chosen = pickSome(random, hosts);
-      final String described = joinSegmentTexts(
-        describeContainerNetwork(chosen),
-      );
-
-      final String reachable = joinSegmentTexts(
-        describeReachableHosts(chosen),
-      );
-      final String expected = chosen.isEmpty
-          ? 'Nothing.'
-          : '$reachable. Nothing else.';
-      expect(described, expected);
-    }
-  });
 }

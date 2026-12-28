@@ -21,7 +21,6 @@ const SSH_VARIABLES: [(&str, &str); 3] = [
     ("SSH_CLIENT", "192.0.2.10 52000 22"),
     ("TERM", "dumb"),
 ];
-const PATH_VARIABLE: &str = "PATH";
 const CLIENT_ONLY_DEVICE_COUNT: usize = 1;
 
 fn inherit_environment() -> BTreeMap<String, String> {
@@ -40,10 +39,7 @@ fn reach_over_ssh_without_screen(
     _table: &DataTable,
 ) -> Result<(), String> {
     let machine_name = captured(captures, 0)?;
-    let mut environment = BTreeMap::new();
-    if let Ok(search_path) = std::env::var(PATH_VARIABLE) {
-        environment.insert(PATH_VARIABLE.to_owned(), search_path);
-    }
+    let mut environment = inherit_environment();
     for (name, variable) in SSH_VARIABLES {
         environment.insert(name.to_owned(), variable.to_owned());
     }

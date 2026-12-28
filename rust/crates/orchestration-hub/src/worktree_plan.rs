@@ -11,10 +11,8 @@ use crate::clone_source::{CloneSource, CloneSourceProblem};
 use crate::command_specification::CommandSpecification;
 use crate::safe_paths::is_plain_absolute_path;
 use crate::slugs::slugify;
-use crate::worktree_commands::{
-    add_kept_branch_worktree_command, add_worktree_command, clone_command,
-    fetch_command,
-};
+use crate::task_folder_names::name_unfinished_folder;
+use crate::worktree_commands::fetch_command;
 
 const FALLBACK_TITLE_SLUG: &str = "task";
 const FALLBACK_REPOSITORY_NAME: &str = "repository";
@@ -31,6 +29,7 @@ pub enum WorktreeLifetime {
 pub struct WorktreeRequest {
     pub task_id: TaskId,
     pub task_title: String,
+    pub earlier_branch: Option<String>,
     pub lifetime: WorktreeLifetime,
     pub repositories: Vec<Repository>,
     pub cache_root: PathBuf,
@@ -41,12 +40,12 @@ pub struct WorktreeRequest {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RepositoryWorktreePlan {
     pub address: String,
+    pub default_branch: String,
     pub cached_clone: PathBuf,
     pub worktree: PathBuf,
-    pub clone_command: CommandSpecification,
+    pub unfinished_worktrees: PathBuf,
+    pub clone_url: String,
     pub fetch_command: CommandSpecification,
-    pub add_worktree_command: CommandSpecification,
-    pub add_kept_branch_worktree_command: CommandSpecification,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -92,12 +91,15 @@ pub fn plan_worktree(
         let cached_clone =
             cached_clone_folder(&request.cache_root, &repository.address);
         let worktree = task_folder.join(&name);
+        let unfinished_worktrees = request
+            .worktrees_root
+            .join(name_unfinished_folder(&folder_name, &name));
         repositories.push(plan_repository(
             repository,
-            &clone_url,
+            clone_url,
             cached_clone,
             worktree,
-            &branch,
+            unfinished_worktrees,
         ));
     }
 
@@ -145,20 +147,35 @@ fn explain_clone_problem(
 }
 
 fn name_task_folder(request: &WorktreeRequest) -> String {
-    let title_slug = slugify(&request.task_title);
-    let readable_part = if title_slug.is_empty() {
-        FALLBACK_TITLE_SLUG.to_string()
-    } else {
-        title_slug
-    };
-    let task_part = format!("{readable_part}-{}", request.task_id.0.simple());
-
-    match request.lifetime {
-        WorktreeLifetime::PerTask => task_part,
+    let task_identifier = request.task_id.0.simple();
+    let identifying_part = match request.lifetime {
+        WorktreeLifetime::PerTask => format!("-{task_identifier}"),
         WorktreeLifetime::PerJobRun { run_number } => {
-            format!("{task_part}-run-{run_number}")
+            format!("-{task_identifier}-run-{run_number}")
         }
+    };
+    let readable_part = read_earlier_slug(request, &identifying_part)
+        .unwrap_or_else(|| name_title(&request.task_title));
+    format!("{readable_part}{identifying_part}")
+}
+
+fn read_earlier_slug(
+    request: &WorktreeRequest,
+    identifying_part: &str,
+) -> Option<String> {
+    let earlier_branch = request.earlier_branch.as_deref()?;
+    let folder_name = earlier_branch.strip_prefix(TASK_BRANCH_PREFIX)?;
+    let slug = folder_name.strip_suffix(identifying_part)?;
+    let is_slug = !slug.is_empty() && slugify(slug) == slug;
+    is_slug.then(|| slug.to_owned())
+}
+
+fn name_title(task_title: &str) -> String {
+    let title_slug = slugify(task_title);
+    if title_slug.is_empty() {
+        return FALLBACK_TITLE_SLUG.to_string();
     }
+    title_slug
 }
 
 fn name_repository(address: &str) -> String {
@@ -181,27 +198,18 @@ fn name_repository(address: &str) -> String {
 
 fn plan_repository(
     repository: &Repository,
-    clone_url: &str,
+    clone_url: String,
     cached_clone: PathBuf,
     worktree: PathBuf,
-    branch: &str,
+    unfinished_worktrees: PathBuf,
 ) -> RepositoryWorktreePlan {
     RepositoryWorktreePlan {
-        clone_command: clone_command(clone_url, &cached_clone),
-        fetch_command: fetch_command(&cached_clone),
-        add_worktree_command: add_worktree_command(
-            &cached_clone,
-            branch,
-            &worktree,
-            &repository.default_branch,
-        ),
-        add_kept_branch_worktree_command: add_kept_branch_worktree_command(
-            &cached_clone,
-            branch,
-            &worktree,
-        ),
         address: repository.address.clone(),
+        default_branch: repository.default_branch.clone(),
+        clone_url,
+        fetch_command: fetch_command(&cached_clone),
         cached_clone,
         worktree,
+        unfinished_worktrees,
     }
 }

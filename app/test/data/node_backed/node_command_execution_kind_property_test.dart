@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:agent_orchestration/bridge/node/node_command_failure.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
 import 'package:agent_orchestration/data/repository/app_server_unreachable.dart';
+import 'package:agent_orchestration/data/repository/data_of_another_device.dart';
 import 'package:agent_orchestration/data/repository/device_to_pair_again.dart';
 import 'package:agent_orchestration/data/repository/device_without_account.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -13,10 +14,12 @@ import '../../support/random_inputs.dart';
 
 const String _rustNoAccountKind = 'no_account';
 const String _rustPairAgainKind = 'pair_again';
+const String _rustOtherDeviceKind = 'other_device';
 const String _rustServerUnreachableKind = 'server_unreachable';
 const Set<String> _knownKinds = <String>{
   _rustNoAccountKind,
   _rustPairAgainKind,
+  _rustOtherDeviceKind,
   _rustServerUnreachableKind,
 };
 const String _noAccountMessage = 'this device has no account yet';
@@ -77,6 +80,24 @@ void main() {
         );
 
         expect(translated, isA<DeviceToPairAgain>());
+        expect((translated as StateError).message, message);
+      }
+    },
+  );
+
+  test(
+    'test_translate_node_failure_property_other_device_kind_decides_the_type',
+    () {
+      final Random random = seededRandom(47636);
+
+      for (int i = 0; i < propertyIterations; i += 1) {
+        final String message = _randomNodeMessage(random);
+
+        final Object translated = translateNodeFailure(
+          NodeCommandFailure(message, kind: _rustOtherDeviceKind),
+        );
+
+        expect(translated, isA<DataOfAnotherDevice>());
         expect((translated as StateError).message, message);
       }
     },

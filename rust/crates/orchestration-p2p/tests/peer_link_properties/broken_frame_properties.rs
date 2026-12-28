@@ -9,8 +9,8 @@ use tokio::io::AsyncWriteExt;
 use tokio::time::timeout;
 
 use crate::any_secret::any_secret;
-use crate::link_pair::{build_runtime, link_two_peers};
-use crate::plain_visit::Visit;
+use crate::peer_link_properties::link_pair::{build_runtime, link_two_peers};
+use crate::peer_link_properties::plain_visit::Visit;
 
 const BROKEN_FRAME_CASES: u32 = 8;
 const PATIENCE: Duration = Duration::from_secs(3);

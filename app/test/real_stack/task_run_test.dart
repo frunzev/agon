@@ -3,6 +3,7 @@ import 'package:agent_orchestration/bridge/codecs/run_chat_values.dart'
 import 'package:agent_orchestration/bridge/codecs/run_values.dart' as node;
 import 'package:agent_orchestration/bridge/codecs/workspace_values.dart'
     as node;
+import 'package:agent_orchestration/presentation/run_text.dart';
 import 'package:agent_orchestration/widgets/forms/composer_button.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -102,7 +103,10 @@ void main() {
       if (failure == null) {
         throw TestFailure('The failed run has no failure on the node');
       }
-      expect(find.textContaining(failure.reason), findsOneWidget);
+      expect(
+        find.textContaining(capitalizeFirstLetter(failure.reason)),
+        findsOneWidget,
+      );
       expect(failure.stepName, agentStepName);
 
       await tapWhenShown(tester, find.text(_retryLabel));

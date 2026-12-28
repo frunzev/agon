@@ -24,10 +24,18 @@ mod scripted_desk;
 mod scripted_runner;
 #[cfg(unix)]
 pub(crate) mod shell_desk;
+#[cfg(target_os = "macos")]
+mod shell_guard_properties;
 #[cfg(unix)]
 mod shell_leaving_properties;
 #[cfg(unix)]
 mod shell_opening_properties;
+#[cfg(unix)]
+mod shell_place_properties;
+#[cfg(unix)]
+mod shell_typing;
+#[cfg(unix)]
+mod stand_in_engine;
 mod terminal_access_properties;
 mod terminal_answer_desk;
 mod terminal_connect_properties;

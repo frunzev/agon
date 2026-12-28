@@ -106,12 +106,11 @@ fn take_improvement(
         return Err(ServerError::Invalid(UNSEALED_INSTRUCTIONS.to_owned()));
     }
 
+    let may_change_skill =
+        require_skill_change(state, runner_id, skill_id).is_ok();
     match skill.improvement {
         SkillImprovement::Never => Err(ServerError::Forbidden(NEVER_IMPROVED)),
-        SkillImprovement::AskMe => {
-            ask_to_improve(state, runner_id, skill_id, improvement, now)
-        }
-        SkillImprovement::Auto => {
+        SkillImprovement::Auto if may_change_skill => {
             let origin = SkillChangeOrigin::AutomaticAgentRun {
                 run_id: improvement.run_id,
             };
@@ -119,6 +118,9 @@ fn take_improvement(
             save_improvement(state, &skill, instructions, origin, now);
             let event_text = format!("An agent improved skill {}", skill.name);
             Ok(Change::recorded((), ChangeTopic::Skills, event_text))
+        }
+        SkillImprovement::Auto | SkillImprovement::AskMe => {
+            ask_to_improve(state, runner_id, skill_id, improvement, now)
         }
     }
 }
@@ -146,6 +148,7 @@ fn ask_to_improve(
     now: DateTime<Utc>,
 ) -> Result<Change<()>, ServerError> {
     let approval_request = CreateApprovalRequest {
+        id: None,
         run_id: Some(improvement.run_id),
         action: ApprovalAction::ImproveSkill {
             skill_id,

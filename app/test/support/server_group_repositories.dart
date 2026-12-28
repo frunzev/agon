@@ -31,6 +31,7 @@ AppDependencies buildDependenciesWithServerDown({
     GalleryDeviceIds.macStudio,
     GalleryDeviceIds.officeServer,
   },
+  DeviceId? serverDeviceId,
 }) {
   final AppDependencies base = buildGalleryDependencies();
 
@@ -45,6 +46,7 @@ AppDependencies buildDependenciesWithServerDown({
         lastConnectedAt: galleryToday(14, 12),
         retryInterval: const Duration(seconds: 10),
         answeringDevices: answeringDevices,
+        deviceId: serverDeviceId,
       ),
       appServerGroup: galleryAppServerGroup,
       currentDeviceId: GalleryDeviceIds.airLaptop,

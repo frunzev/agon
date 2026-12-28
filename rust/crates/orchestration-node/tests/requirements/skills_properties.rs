@@ -53,11 +53,59 @@ proptest! {
     }
 
     #[test]
+    fn test_create_skill_property_reaches_runners_of_one_workspace(
+        replacements in distinct_values(TWO_NAMES),
+    ) {
+        let outcome = run_varied_scenario(
+            "A created skill reaches a runner of another workspace",
+            &["release-ios-app", "personal"],
+            &replacements,
+        );
+        prop_assert_eq!(outcome, Ok(()));
+    }
+
+    #[test]
+    fn test_describe_unreadable_step_property_names_the_skill(
+        replacements in distinct_values(TWO_NAMES),
+    ) {
+        let outcome = run_varied_scenario(
+            "A task says which skill its workspace cannot read",
+            &["release-ios-app", "personal"],
+            &replacements,
+        );
+        prop_assert_eq!(outcome, Ok(()));
+    }
+
+    #[test]
     fn test_create_limited_skill_property_leaves_out_other_projects(
         replacements in distinct_values(THREE_NAMES),
     ) {
         let outcome = run_varied_scenario(
             "A skill limited to one project applies only there",
+            &["release-ios-app", "docs", "api"],
+            &replacements,
+        );
+        prop_assert_eq!(outcome, Ok(()));
+    }
+
+    #[test]
+    fn test_delete_project_property_the_skill_stays_in_the_list(
+        replacements in distinct_values(THREE_NAMES),
+    ) {
+        let outcome = run_varied_scenario(
+            "A skill stays in the list when its last project is deleted",
+            &["release-ios-app", "docs", "api"],
+            &replacements,
+        );
+        prop_assert_eq!(outcome, Ok(()));
+    }
+
+    #[test]
+    fn test_limit_skill_property_a_skill_without_a_project_gets_one(
+        replacements in distinct_values(THREE_NAMES),
+    ) {
+        let outcome = run_varied_scenario(
+            "A skill without a project is limited to another one",
             &["release-ios-app", "docs", "api"],
             &replacements,
         );

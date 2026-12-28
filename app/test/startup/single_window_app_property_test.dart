@@ -34,6 +34,7 @@ Future<NodeStartup> _pumpGate(
     startApp: scriptedStarts.startOnce,
     startAppAsNewDevice: scriptedStarts.startOnce,
     startAppOnOldCopy: scriptedStarts.startOnce,
+    startAppSettingDataAside: scriptedStarts.startOnce,
     startAppOnRunningNode: scriptedStarts.startOnce,
     findOldCopy: findNoOldCopy,
   );

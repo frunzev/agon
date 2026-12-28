@@ -9,14 +9,18 @@ use serde_json::{Value, json};
 use crate::agent_message_steps::AGENT_MESSAGE_STEPS;
 use crate::bound_features::{RUNNER_TAG, SERVER_TAG};
 use crate::fleet_text::describe;
+use crate::late_message_steps::LATE_MESSAGE_STEPS;
 use crate::lost_chat_steps::LOST_CHAT_STEPS;
 use crate::machine_communication_steps::join_step_tables;
+use crate::renamed_task_steps::RENAMED_TASK_STEPS;
 use crate::runners_steps::captured;
 use crate::slash_command_steps::SLASH_COMMAND_STEPS;
+use crate::stopped_agent_steps::STOPPED_AGENT_STEPS;
 use crate::task_agents::find_repository_folder;
 use crate::task_window_file_steps::TASK_WINDOW_FILE_STEPS;
 use crate::task_window_picture_steps::TASK_WINDOW_PICTURE_STEPS;
 use crate::task_window_world::TaskWindowWorld;
+use crate::unanswered_push_steps::UNANSWERED_PUSH_STEPS;
 
 pub const TASK_WINDOW_FEATURE: &str = "task-window.feature";
 const EDIT_TOOL: &str = "Edit";
@@ -24,7 +28,7 @@ const EDITING_OPENING: &str = "Editing ";
 const EXTRA_LINES: u64 = 8;
 const LIVE_TRIES: usize = 3;
 
-fn place_path_in_repository(
+pub fn place_path_in_repository(
     world: &TaskWindowWorld,
     path: &str,
 ) -> Result<String, String> {
@@ -216,10 +220,14 @@ pub fn list_task_window_steps() -> Vec<StepDefinition<TaskWindowWorld>> {
     join_step_tables(&[
         LIVE_CHANGE_STEPS,
         AGENT_MESSAGE_STEPS,
+        LATE_MESSAGE_STEPS,
+        STOPPED_AGENT_STEPS,
+        UNANSWERED_PUSH_STEPS,
         SLASH_COMMAND_STEPS,
         TASK_WINDOW_FILE_STEPS,
         TASK_WINDOW_PICTURE_STEPS,
         LOST_CHAT_STEPS,
+        RENAMED_TASK_STEPS,
     ])
 }
 

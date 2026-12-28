@@ -14,6 +14,10 @@ use crate::link_steps::require_name;
 use crate::machine_communication_steps::join_step_tables;
 use crate::runners_steps::captured;
 use crate::skill_improvement_steps::SKILL_IMPROVEMENT_STEPS;
+use crate::skill_without_project_steps::{
+    check_still_listed, delete_project, limit_skill, limit_to,
+};
+use crate::skill_workspace_steps::SKILL_WORKSPACE_STEPS;
 use crate::skills_world::SkillsWorld;
 
 pub const SKILLS_FEATURE: &str = "skills.feature";
@@ -96,10 +100,7 @@ fn create_limited_skill(
     _table: &DataTable,
 ) -> Result<(), String> {
     let project = world.find_project(&captured(captures, 1)?)?;
-    let scope = json!({
-        "workspaces": { "kind": "all_workspaces" },
-        "projects": { "kind": "only_projects", "projects": [project.id] },
-    });
+    let scope = limit_to(&project);
     world.create_skill(&captured(captures, 0)?, NEVER_IMPROVED, Some(scope))
 }
 
@@ -204,10 +205,26 @@ const SKILL_CREATION_STEPS: &[StepDefinition<SkillsWorld>] = &[
         pattern: "the agent is offered the skill {string}",
         handler: check_skill_offered,
     },
+    StepDefinition {
+        pattern: "the user deletes the project {string}",
+        handler: delete_project,
+    },
+    StepDefinition {
+        pattern: "the skills list still shows {string}",
+        handler: check_still_listed,
+    },
+    StepDefinition {
+        pattern: "the user limits the skill {string} to {string}",
+        handler: limit_skill,
+    },
 ];
 
 pub fn list_skill_steps() -> Vec<StepDefinition<SkillsWorld>> {
-    join_step_tables(&[SKILL_CREATION_STEPS, SKILL_IMPROVEMENT_STEPS])
+    join_step_tables(&[
+        SKILL_CREATION_STEPS,
+        SKILL_IMPROVEMENT_STEPS,
+        SKILL_WORKSPACE_STEPS,
+    ])
 }
 
 fn run_skill_scenarios(tag: &str) -> Result<(), String> {

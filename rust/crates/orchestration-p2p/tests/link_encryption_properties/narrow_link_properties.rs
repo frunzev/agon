@@ -7,8 +7,10 @@ use quinn::{ClientConfig, ServerConfig};
 use tokio::time::timeout;
 
 use crate::any_secret::any_secret;
-use crate::device_setup::{accept_as_device, dial_as_device};
-use crate::link_lab::{
+use crate::link_encryption_properties::device_setup::{
+    accept_as_device, dial_as_device,
+};
+use crate::link_encryption_properties::link_lab::{
     HANDSHAKE_CASES, LAB_PROTOCOL, Meeting, QUIET_TIME, SHOWN_NAME,
     build_runtime, can_link, hears_probe, meet, open_local_socket,
 };

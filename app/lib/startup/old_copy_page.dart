@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:agent_orchestration/data/models/old_copy.dart';
+import 'package:agent_orchestration/presentation/runner_text.dart';
 import 'package:agent_orchestration/presentation/time_phrases.dart';
 import 'package:agent_orchestration/startup/startup_pages.dart';
 import 'package:agent_orchestration/startup/use_old_copy_dialog.dart';
@@ -27,7 +28,7 @@ class OldCopyPage extends StatelessWidget {
       title: silentServerTitle,
       message:
           'This computer keeps a copy of it. Last change in the copy: $age. '
-          'Newer work is not in it.',
+          'Newer work is not in it. $serverNetworkHint',
       choices: <Widget>[
         AppButton.primary(label: retryStartupLabel, onPressed: onRetry),
         _UseOldCopyButton(onConfirmed: onUseCopy),

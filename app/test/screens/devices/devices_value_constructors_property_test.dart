@@ -74,6 +74,7 @@ Widget _randomRevokeDialog(Random random) {
     workspaceNames: randomHostileText(random),
     lastSeen: randomHostileText(random),
     pairing: randomHostileText(random),
+    workspaceLoss: randomOptionalHostileText(random),
   );
 }
 

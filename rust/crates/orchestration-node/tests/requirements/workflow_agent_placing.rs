@@ -4,7 +4,7 @@ use crate::agent_starts::{AgentStart, wait_for_start_under};
 use crate::fleet_work::{show_run, wait_for_step_running_on};
 use crate::workflows_world::WorkflowsWorld;
 
-fn specific_runner(device_id: &str) -> Value {
+pub fn specific_runner(device_id: &str) -> Value {
     json!({ "kind": "specific_runner", "device_id": device_id })
 }
 

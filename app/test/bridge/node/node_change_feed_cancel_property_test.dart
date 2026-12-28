@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:agent_orchestration/bridge/codecs/change_values.dart';
+import 'package:agent_orchestration/bridge/node/node_change_feed.dart';
+import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
@@ -16,6 +18,7 @@ const int _largestFailureCount = 4;
 const int _largestRunningTurns = 12;
 const int _afterCancelTurns = 12;
 const int _feedStartSequence = 1;
+const int _mostRetrySeconds = 60;
 const Duration _cancelPatience = Duration(seconds: 5);
 
 final class _FailingThenHeldPolls {
@@ -65,7 +68,75 @@ final class _CallbacksAfterCancel {
   }
 }
 
+final class _StartedWaits {
+  final List<Duration> lengths = <Duration>[];
+  late final ZoneSpecification recording = ZoneSpecification(
+    createTimer: _recordWait,
+  );
+
+  Timer _recordWait(
+    Zone _,
+    ZoneDelegate parent,
+    Zone zone,
+    Duration length,
+    void Function() onEnd,
+  ) {
+    lengths.add(length);
+    return parent.createTimer(zone, Duration.zero, onEnd);
+  }
+}
+
+Future<void> _leaveBeforeTheAnswer({
+  required Duration retryDelay,
+  required String answer,
+}) async {
+  final Completer<String> heldAnswer = Completer<String>();
+  final NodeChangeFeed feed = NodeChangeFeed(
+    channel: NodeCommandChannel(
+      transport: FeedPollTransport(answer: (String _) => heldAnswer.future),
+    ),
+    retryDelay: retryDelay,
+    onRecovered: ignoreFeedRecovery,
+    onPolled: ignoreFeedPoll,
+  );
+  final StreamSubscription<ChangeNotification> subscription = feed
+      .watchChanges(afterSequence: _feedStartSequence)
+      .listen(null, onError: ignoreFeedProblem);
+
+  await letFeedTurnsPass(_afterCancelTurns);
+  await subscription.cancel();
+  heldAnswer.complete(answer);
+  await letFeedTurnsPass(_afterCancelTurns);
+}
+
 void main() {
+  test(
+    'test_poll_while_listened_property_a_left_feed_plans_no_retry',
+    () async {
+      final Random random = seededRandom(_firstSeed + 3);
+
+      for (int i = 0; i < _sequenceIterations; i += 1) {
+        final Duration retryDelay = Duration(
+          seconds: 1 + random.nextInt(_mostRetrySeconds),
+        );
+        final String answer = random.nextBool()
+            ? encodeErrorReply(randomText(random))
+            : encodeEventsReply(
+                <Object?>[],
+                latestSequence: _feedStartSequence,
+              );
+        final _StartedWaits waits = _StartedWaits();
+
+        await runZoned(
+          () => _leaveBeforeTheAnswer(retryDelay: retryDelay, answer: answer),
+          zoneSpecification: waits.recording,
+        );
+
+        expect(waits.lengths, isNot(contains(retryDelay)));
+      }
+    },
+  );
+
   test('test_poll_while_listened_property_no_recovery_after_cancel', () async {
     final Random random = seededRandom(_firstSeed);
 

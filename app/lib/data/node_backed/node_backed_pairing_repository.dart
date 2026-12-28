@@ -20,6 +20,7 @@ import 'package:agent_orchestration/data/repository/pairing_repository.dart';
 import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
 import 'package:agent_orchestration/data/rules/chosen_workspaces.dart';
 import 'package:agent_orchestration/data/rules/setup_input_rules.dart';
+import 'package:agent_orchestration/data/server_waiting.dart';
 
 typedef _PendingJoin = ({String code, node.JoiningDevice joining});
 
@@ -30,16 +31,13 @@ final class NodeBackedPairingRepository extends ChangeNotifier
     required NodeCommandChannel channel,
     required Clock clock,
     required Duration pollInterval,
-    required List<String> runnerLabels,
   }) : _channel = channel,
        _clock = clock,
-       _pollInterval = pollInterval,
-       _runnerLabels = List<String>.unmodifiable(runnerLabels);
+       _pollInterval = pollInterval;
 
   final NodeCommandChannel _channel;
   final Clock _clock;
   final Duration _pollInterval;
-  final List<String> _runnerLabels;
   PairingSession? _session;
   String? _sessionCode;
   node.JoiningDevice? _joining;
@@ -84,11 +82,11 @@ final class NodeBackedPairingRepository extends ChangeNotifier
       _channel,
       ApprovePairingCommand(code: pending.code, workspaceIds: workspaces),
     );
-    final List<node.DeviceView> devices = await executeNodeCommand(
-      _channel,
-      const ListDevicesCommand(),
+    final List<node.DeviceView>? devices = await askUntilServerAnswers(
+      () => executeNodeCommand(_channel, const ListDevicesCommand()),
+      isUnwanted: () => false,
     );
-    final Device device = findJoinedDevice(devices, pending.joining);
+    final Device device = findJoinedDevice(devices!, pending.joining);
 
     _closeSessionOfCode(pending.code);
     notifyListeners();
@@ -148,7 +146,6 @@ final class NodeBackedPairingRepository extends ChangeNotifier
         channel: _channel,
         pending: pending,
         pollInterval: _pollInterval,
-        runnerLabels: _runnerLabels,
         showWaitingJoin: _showWaitingJoin,
         findWaitingJoin: findWaitingJoin,
       );
@@ -192,7 +189,7 @@ final class NodeBackedPairingRepository extends ChangeNotifier
     );
     return mapPairingOutcomeFromNode(
       account,
-      runnerLabels: _runnerLabels,
+      runnerLabels: await readRunnerLabels(_channel),
       approverName: null,
     );
   }

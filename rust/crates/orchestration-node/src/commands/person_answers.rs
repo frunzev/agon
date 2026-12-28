@@ -9,7 +9,7 @@ use crate::node::DeviceSession;
 use crate::node_error::NodeError;
 
 const ANSWER_FIELD: &str = "answer";
-const OPEN_STEP_KIND: &str = "open person step";
+const OPEN_STEP_KIND: &str = "question";
 
 #[derive(Clone, Copy, Debug)]
 pub(super) struct AskedQuestion<'question> {

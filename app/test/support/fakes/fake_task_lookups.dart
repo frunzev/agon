@@ -81,7 +81,7 @@ Workflow? findStartableWorkflow(
   if (signedVersion == null) {
     throw AppServerRefusal(
       status: _conflictStatus,
-      reason: 'workflow ${workflow.name} is not signed',
+      reason: 'the workflow ${workflow.name} is not signed',
     );
   }
 

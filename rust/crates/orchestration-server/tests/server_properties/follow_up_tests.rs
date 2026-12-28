@@ -1,6 +1,6 @@
 use axum::http::StatusCode;
 use orchestration_api::work::{FollowUp, RunEvent};
-use orchestration_core::run::{RunStatus, StepStatus};
+use orchestration_core::run::{Run, RunStatus, StepStatus};
 use proptest::prelude::*;
 
 use crate::follow_up_fixtures::{
@@ -15,6 +15,13 @@ const FOLLOW_UP_CASES: u32 = 6;
 
 fn expected_texts(message_count: usize) -> Vec<String> {
     (0..message_count).map(numbered_text).collect()
+}
+
+fn count_read_messages(run: &Run) -> usize {
+    run.chat
+        .iter()
+        .filter(|message| message.read_at.is_some())
+        .count()
 }
 
 proptest! {
@@ -62,10 +69,12 @@ proptest! {
     fn test_send_chat_message_property_messages_wake_a_finished_run(
         ending in run_ending_strategy(),
         answered_count in 1_usize..4,
+        unread_count in 0_usize..3,
         message_count in 1_usize..4,
     ) {
         let test = TestServer::start();
-        let first_new_position = answered_count + 1;
+        let first_unread_position = answered_count + 1;
+        let first_new_position = first_unread_position + unread_count;
         let all_count = first_new_position + message_count;
         let (woken_runs, holder_claim) = block_on(async {
             let claimed = start_claimed_run(&test).await;
@@ -79,10 +88,14 @@ proptest! {
             let events = vec![
                 RunEvent::MessagesRead {
                     count: answered_count,
+                    step_name: None,
                 },
                 RunEvent::ChatAppended { message },
             ];
             post_events(&test, &claimed.holder, run, events).await;
+            for position in first_unread_position..first_new_position {
+                send_person_message(&test, owner, run, position).await;
+            }
             end_run(&test, &claimed, ending).await;
             let mut woken_runs = Vec::new();
             for position in first_new_position..all_count {
@@ -99,6 +112,7 @@ proptest! {
         prop_assert_eq!(chat_texts(last_run), expected_texts(all_count));
         prop_assert_eq!(last_run.status, RunStatus::Queued);
         prop_assert_eq!(count_waiting_steps(last_run), 1);
+        prop_assert_eq!(count_read_messages(last_run), answered_count);
         let holder_claim = holder_claim.expect("the holder gets it");
         let expected_follow_up = FollowUp {
             answered_user_messages: answered_count,

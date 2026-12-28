@@ -42,7 +42,7 @@ pub fn refuse_foreign_fingerprint(
     ))
 }
 
-pub fn list_registrations_of_machine<'state>(
+fn list_registrations_of_machine<'state>(
     state: &'state StoredState,
     fingerprint: Option<&str>,
 ) -> Vec<&'state Device> {
@@ -55,6 +55,15 @@ pub fn list_registrations_of_machine<'state>(
         .filter(|device| !device.revoked)
         .filter(|device| device.machine_fingerprint.as_deref() == fingerprint)
         .collect()
+}
+
+pub fn name_earlier_registration(
+    state: &StoredState,
+    fingerprint: Option<&str>,
+) -> Option<String> {
+    list_registrations_of_machine(state, fingerprint)
+        .first()
+        .map(|device| device.name.clone())
 }
 
 pub fn refuse_machine_in_use(

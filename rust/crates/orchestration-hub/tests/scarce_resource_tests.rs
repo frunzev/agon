@@ -95,7 +95,8 @@ fn check_every_shortage(start: fn(&CommandSpecification) -> StartOutcome) {
             Ok(())
                 | Err(SupervisorError::OpenTerminal(_)
                     | SupervisorError::ReadOutput(_)
-                    | SupervisorError::StartProcess { .. })
+                    | SupervisorError::StartProcess { .. }
+                    | SupervisorError::WatchProcess(_))
         );
         assert!(is_defined, "{spare_count} spare handles: {outcome:?}");
     }

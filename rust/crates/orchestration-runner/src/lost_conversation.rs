@@ -2,18 +2,19 @@ use orchestration_core::run::{ChatAuthor, ChatMessage};
 
 use crate::assignment_prompt::UNREAD_MESSAGES_HEADING;
 
-const CONVERSATION_HEADING: &str = "## The conversation so far";
+const CONVERSATION_HEADING: &str = "## The conversation so far\n\
+    An agent worked on this before you. What the person asked for may be \
+    done already, so look at the work before you do it again.";
 const PERSON_LABEL: &str = "The person: ";
-const AGENT_LABEL: &str = "You: ";
+const AGENT_LABEL: &str = "The agent: ";
 const SECTION_SEPARATOR: &str = "\n\n";
 const LONGEST_RETOLD_CONVERSATION: usize = 60_000;
 
 #[must_use]
 pub fn retell_conversation(
-    task_prompt: &str,
     chat: &[ChatMessage],
     answered_messages: usize,
-) -> String {
+) -> Option<String> {
     let mut retold_messages = Vec::new();
     let mut retold_length = 0;
     for message in list_answered_messages(chat, answered_messages) {
@@ -27,13 +28,12 @@ pub fn retell_conversation(
         retold_messages.push(retold_message);
     }
     if retold_messages.is_empty() {
-        return task_prompt.to_owned();
+        return None;
     }
 
     retold_messages.push(CONVERSATION_HEADING.to_owned());
-    retold_messages.push(task_prompt.to_owned());
     retold_messages.reverse();
-    retold_messages.join(SECTION_SEPARATOR)
+    Some(retold_messages.join(SECTION_SEPARATOR))
 }
 
 pub(crate) fn add_new_messages(

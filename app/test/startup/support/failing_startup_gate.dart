@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:agent_orchestration/app.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
@@ -7,8 +9,13 @@ import 'package:agent_orchestration/startup/node_startup_gate.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/random_windows.dart';
 import '../../support/widget_harness.dart';
 import 'pending_app_starts.dart';
+
+const String alreadyOpenProblem =
+    'the app is already open on this computer, so use that one or close it '
+    'first';
 
 Widget buildStartedAppWidget(StartedApp started) {
   return AgentOrchestrationApp(
@@ -37,6 +44,21 @@ Future<void> pumpGateFailingWith(
   );
   starts.appStarts.last.completeError(problem);
   await tester.pump();
+}
+
+Future<PendingAppStarts> pumpRandomGateFailingWith(
+  WidgetTester tester,
+  Random random,
+  Object problem,
+) async {
+  final PendingAppStarts starts = PendingAppStarts();
+  await pumpGateFailingWith(
+    tester,
+    size: randomPhoneOrDesktopWindowSize(random),
+    starts: starts,
+    problem: problem,
+  );
+  return starts;
 }
 
 Future<void> tapStartupChoice(WidgetTester tester, String label) async {

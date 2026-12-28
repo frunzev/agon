@@ -13,11 +13,13 @@ use crate::node_runtime_properties::refusal_desk::{
     REFUSAL_REASON_PATTERN, REFUSAL_START, open_refusing_desk,
 };
 use crate::node_runtime_properties::watch_desk::{
-    NO_ACTIVE_RUNNER, UNREACHABLE_LINK, WatchDesk, change_claimed_step,
-    claim_own_run, open_own_run_desk, open_unclaimed_desk, open_watch_desk,
-    read_watch_problem, watch_claimed_run, watch_run,
+    NO_ACTIVE_RUNNER, REST_END_LIMIT, UNREACHABLE_LINK, WatchDesk,
+    change_claimed_step, claim_own_run, open_own_run_desk,
+    open_unclaimed_desk, open_watch_desk, read_watch_problem,
+    watch_claimed_run, watch_run,
 };
 use crate::support::test_device::fail;
+use crate::support::waiting::wait_for;
 
 const WATCH_CASES: u32 = 2;
 const MOST_WATCHES: usize = 3;
@@ -33,7 +35,7 @@ fn finished_status_strategy() -> impl Strategy<Value = StepStatus> {
     ])
 }
 
-fn active_status_strategy() -> impl Strategy<Value = StepStatus> {
+pub(super) fn active_status_strategy() -> impl Strategy<Value = StepStatus> {
     prop::sample::select(vec![
         StepStatus::Running,
         StepStatus::WaitingForApproval,
@@ -218,16 +220,21 @@ proptest! {
             prop_assert_eq!(read_watch_problem(&view), NO_ACTIVE_RUNNER);
         }
         claim_own_run(&desk, status).map_err(fail)?;
+        let expected = json!({
+            "link": UNREACHABLE_LINK,
+            "link_lost_at": null,
+            "problem": null,
+            "events": [],
+        });
+        wait_for(REST_END_LIMIT, "the claim to be noticed", || {
+            let view = watch_run(device, &desk.run_id)?;
+            Ok((view == expected).then_some(()))
+        })
+        .map_err(fail)?;
 
         for _ in 0..watch_count {
             let view = watch_run(device, &desk.run_id).map_err(fail)?;
-            let expected = json!({
-                "link": UNREACHABLE_LINK,
-                "link_lost_at": null,
-                "problem": null,
-                "events": [],
-            });
-            prop_assert_eq!(view, expected);
+            prop_assert_eq!(&view, &expected);
         }
     }
 }

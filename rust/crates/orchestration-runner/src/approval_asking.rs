@@ -26,17 +26,21 @@ pub(crate) async fn ask_for_approval<S: RunnerServer, P: BranchPusher>(
     post_run_events(server, context.run_id, vec![waiting]).await?;
 
     let request = CreateApprovalRequest {
+        id: None,
         run_id: Some(context.run_id),
         action,
     };
     let cancellation = wait_until_cancelled(
         server,
-        context.run_id,
+        &context.step_in_work,
         context.cancellation_check_interval,
     );
     tokio::select! {
-        decision = server.request_approval_decision(&request) => {
-            Ok(ApprovalOutcome::Decided(decision?))
+        given_decision = server.request_approval_decision(&request) => {
+            match given_decision? {
+                Some(decision) => Ok(ApprovalOutcome::Decided(decision)),
+                None => Ok(ApprovalOutcome::Cancelled),
+            }
         }
         () = cancellation => Ok(ApprovalOutcome::Cancelled),
     }

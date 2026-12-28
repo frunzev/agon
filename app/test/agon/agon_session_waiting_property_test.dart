@@ -13,6 +13,7 @@ import '../support/fakes.dart';
 import '../support/random_inputs.dart';
 import '../support/scripted_agon.dart';
 import 'support/agon_session_rig.dart';
+import 'support/shared_agon_chat.dart';
 
 const int _sessionIterations = 8;
 
@@ -30,12 +31,6 @@ String _writeLookUp() {
 
 void _planLookUp(AgonSessionRig rig) {
   rig.agon.answerNext(_writeLookUp());
-}
-
-void _leaveOpenChat(AgonRepository agon) {
-  if (agon.chat != null) {
-    agon.leaveChat();
-  }
 }
 
 void main() {
@@ -109,7 +104,7 @@ void main() {
       );
 
       agon.answerNow(_writeLookUp());
-      agon.addListener(() => _leaveOpenChat(agon));
+      agon.addListener(() => leaveOpenChat(agon));
       await tester.pump();
 
       expect(agon.chat, isNull);
@@ -124,7 +119,7 @@ void main() {
     for (int i = 0; i < _sessionIterations; i += 1) {
       final AgonSessionRig rig = AgonSessionRig();
       final AgonRepository agon = rig.dependencies.agonRepository;
-      rig.dependencies.agonStage.addListener(() => _leaveOpenChat(agon));
+      rig.dependencies.agonStage.addListener(() => leaveOpenChat(agon));
 
       _planLookUp(rig);
       await rig.session.sendUserMessage(

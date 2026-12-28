@@ -137,6 +137,7 @@ AppDependencies replaceRepositories(
     requirementReviewRepository: base.requirementReviewRepository,
     agonRepository: agonRepository ?? base.agonRepository,
     agonPlacementStore: base.agonPlacementStore,
+    agonProgressStore: base.agonProgressStore,
     agentChoiceStore: base.agentChoiceStore,
     agonStage: base.agonStage,
     qrCodeScanner: qrCodeScanner ?? base.qrCodeScanner,

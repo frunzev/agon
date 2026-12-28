@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
+import 'package:agent_orchestration/presentation/run_text.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -51,7 +52,7 @@ String _randomLongReason(Random random) {
   final List<String> words = <String>[
     for (int i = 0; i < wordCount; i += 1) _randomSegment(random),
   ];
-  return 'reason ${words.join(' ')}';
+  return 'Reason ${words.join(' ')}';
 }
 
 RenderParagraph _readShownReason(WidgetTester tester, String reason) {
@@ -88,10 +89,9 @@ void main() {
 
       await typeAndAddPattern(tester, repeated);
 
-      final String reason = describeProtectedFilesProblem(<String>[
-        ...stored,
-        repeated,
-      ])!;
+      final String reason = capitalizeFirstLetter(
+        describeProtectedFilesProblem(<String>[...stored, repeated])!,
+      );
       expect(reason, contains('listed twice'));
       expect(readShownProblem(tester), reason);
       _expectReasonShownWhole(tester, reason: reason, width: width);

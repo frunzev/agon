@@ -1,0 +1,6 @@
+#!/bin/sh
+if [ "$1 $2" = "login status" ]; then
+  exit 0
+fi
+echo "the stand-in codex does not know $*"
+exit 9

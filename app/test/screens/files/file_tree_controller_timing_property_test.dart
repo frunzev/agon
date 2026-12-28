@@ -23,16 +23,6 @@ List<String> _listChainTo(String folder) {
   return listAncestorFolders(joinRepositoryPath(folder, 'child'));
 }
 
-Future<void> _releaseEveryAnswer(
-  Random random,
-  ScriptedFolderRepository repository,
-) async {
-  while (repository.heldAnswers.isNotEmpty) {
-    repository.releaseOneAnswer(random);
-    await pumpEventQueue();
-  }
-}
-
 Future<ScriptedFolderRepository> _runConcurrentRound(Random random) async {
   final FolderTree tree = randomFolderTree(random);
   final ScriptedFolderRepository repository = ScriptedFolderRepository(
@@ -57,7 +47,7 @@ Future<ScriptedFolderRepository> _runConcurrentRound(Random random) async {
     }
     await pumpEventQueue();
   }
-  await _releaseEveryAnswer(random, repository);
+  await releaseEveryAnswer(random, repository);
   await Future.wait(actions);
 
   for (final String folder in folders) {
@@ -113,7 +103,7 @@ void main() {
       final Future<void> reveal = rig.controller.revealFolders(chain);
       await pumpEventQueue();
       rig.controller.dispose();
-      await _releaseEveryAnswer(random, rig.repository);
+      await releaseEveryAnswer(random, rig.repository);
       await reveal;
 
       expect(rig.repository.askedFolders, <String>[chain.first]);
@@ -171,7 +161,7 @@ void main() {
       );
       rig.controller.addListener(counter.record);
       rig.controller.dispose();
-      await _releaseEveryAnswer(random, rig.repository);
+      await releaseEveryAnswer(random, rig.repository);
       await toggle;
 
       expect(counter.count, 0);
@@ -186,7 +176,7 @@ void main() {
       final Future<void> toggle = rig.controller.toggleFolder(folder);
       rig.repository.refusedFolders.add(folder);
       rig.controller.dispose();
-      await _releaseEveryAnswer(random, rig.repository);
+      await releaseEveryAnswer(random, rig.repository);
 
       await expectLater(toggle, completes);
     }
@@ -201,7 +191,7 @@ void main() {
       );
       await pumpEventQueue();
       rig.controller.dispose();
-      await _releaseEveryAnswer(random, rig.repository);
+      await releaseEveryAnswer(random, rig.repository);
 
       await expectLater(reveal, completes);
     }

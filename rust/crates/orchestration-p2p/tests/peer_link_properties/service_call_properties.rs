@@ -14,8 +14,8 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::time::timeout;
 
 use crate::any_secret::any_secret;
-use crate::link_pair::build_runtime;
 use crate::own_machine::{OWN_IP, inside_own_machine, open_peer};
+use crate::peer_link_properties::link_pair::build_runtime;
 
 const CALL_CASES: u32 = 8;
 const PATIENCE: Duration = Duration::from_secs(3);

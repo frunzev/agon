@@ -81,6 +81,7 @@ final class WindowChannel {
     window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
     window.titleVisibility = .hidden
     window.titlebarAppearsTransparent = true
+    window.styleMask.insert(.fullSizeContentView)
     for button in titleBarButtons {
       window.standardWindowButton(button)?.isHidden = true
     }

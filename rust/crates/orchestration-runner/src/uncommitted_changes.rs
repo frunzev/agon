@@ -39,21 +39,26 @@ pub async fn commit_uncommitted_changes(
         return Ok(());
     }
 
+    let committing =
+        ["commit", "--quiet", "--no-verify", "--message", subject];
+    run_git_as_committer(worktree, &committing).await?;
+    Ok(())
+}
+
+pub(crate) async fn run_git_as_committer(
+    worktree: &CloneWorktree,
+    arguments: &[&str],
+) -> Result<String, GitError> {
     let name_setting = format!("user.name={COMMITTER_NAME}");
     let email_setting = format!("user.email={COMMITTER_EMAIL}");
-    let arguments = [
+    let mut named_arguments = vec![
         CONFIGURATION_OPTION,
-        name_setting.as_str(),
+        &name_setting,
         CONFIGURATION_OPTION,
-        email_setting.as_str(),
+        &email_setting,
         CONFIGURATION_OPTION,
         SIGNING_DISABLED_SETTING,
-        "commit",
-        "--quiet",
-        "--no-verify",
-        "--message",
-        subject,
     ];
-    run_git(worktree, &arguments).await?;
-    Ok(())
+    named_arguments.extend(arguments);
+    run_git(worktree, &named_arguments).await
 }

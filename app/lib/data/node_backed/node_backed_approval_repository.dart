@@ -67,6 +67,7 @@ final class NodeBackedApprovalRepository extends ChangeNotifier
   Future<void> applyChange(node.ChangeTopic topic) async {
     switch (topic) {
       case node.AreaChanged(area: node.ChangeArea.approvals):
+      case node.AreaChanged(area: node.ChangeArea.workspaces):
         await load();
       case node.AreaChanged():
       case node.RunChanged():

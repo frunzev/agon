@@ -13,6 +13,7 @@ import 'package:agent_orchestration/presentation/run_text.dart';
 import 'package:agent_orchestration/screens/files/markdown_view.dart';
 import 'package:agent_orchestration/screens/jobs/job_detail_screen.dart';
 import 'package:agent_orchestration/screens/shared/open_files_button.dart';
+import 'package:agent_orchestration/screens/shared/setting_saves.dart';
 import 'package:agent_orchestration/screens/shared/task_files_route.dart';
 import 'package:agent_orchestration/screens/tasks/task_settings.dart';
 import 'package:agent_orchestration/screens/tasks/task_start.dart';
@@ -28,7 +29,7 @@ import 'package:agent_orchestration/widgets/split_layout.dart';
 
 const String _notStartedText = 'not started';
 
-class TaskReadyScreen extends StatelessWidget {
+class TaskReadyScreen extends StatefulWidget {
   const TaskReadyScreen({
     required this.taskId,
     required this.dependencies,
@@ -41,31 +42,45 @@ class TaskReadyScreen extends StatelessWidget {
   final AppNavigation navigation;
 
   @override
+  State<TaskReadyScreen> createState() => _TaskReadyScreenState();
+}
+
+class _TaskReadyScreenState extends State<TaskReadyScreen> {
+  late final SettingSaves<TaskDraft> _saves = SettingSaves<TaskDraft>(
+    onChanged: _showLatest,
+  );
+  bool _isStarting = false;
+
+  AppDependencies get _dependencies => widget.dependencies;
+
+  AppNavigation get _navigation => widget.navigation;
+
+  @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
       listenable: Listenable.merge(<Listenable>[
-        dependencies.taskRepository,
-        dependencies.projectRepository,
-        dependencies.workflowRepository,
-        dependencies.runnerRepository,
-        dependencies.deviceRepository,
-        dependencies.agentCatalogRepository,
+        _dependencies.taskRepository,
+        _dependencies.projectRepository,
+        _dependencies.workflowRepository,
+        _dependencies.runnerRepository,
+        _dependencies.deviceRepository,
+        _dependencies.agentCatalogRepository,
       ]),
       builder: _buildPage,
     );
   }
 
   Widget _buildPage(BuildContext context, Widget? _) {
-    final TaskRepository taskRepository = dependencies.taskRepository;
-    final Task task = taskRepository.findTask(taskId);
+    final TaskRepository taskRepository = _dependencies.taskRepository;
+    final Task task = taskRepository.findTask(widget.taskId);
     final String projectName = describeProjectName(
-      projectRepository: dependencies.projectRepository,
+      projectRepository: _dependencies.projectRepository,
       projectId: task.projectId,
     );
     final Run? lastRun = taskRepository.listRuns(task.id).firstOrNull;
     final String startText = lastRun == null
         ? _notStartedText
-        : describeRunTiming(lastRun, dependencies.clock.now());
+        : describeRunTiming(lastRun, _dependencies.clock.now());
 
     return AppPage(
       children: <Widget>[
@@ -75,9 +90,9 @@ class TaskReadyScreen extends StatelessWidget {
           backLink: BackLink(
             label: AppSection.tasks.label,
             onPressed: () =>
-                navigation.returnTo(const SectionRoute(AppSection.tasks)),
+                _navigation.returnTo(const SectionRoute(AppSection.tasks)),
           ),
-          actions: _buildActions(context, task, lastRun),
+          actions: _buildActions(task, lastRun),
         ),
         SplitLayout(
           proportion: SplitProportion.wideStart,
@@ -88,7 +103,11 @@ class TaskReadyScreen extends StatelessWidget {
           end: PageSection(
             title: 'How it runs',
             children: <Widget>[
-              TaskSettings(task: task, dependencies: dependencies),
+              TaskSettings(
+                task: task,
+                saves: _saves,
+                dependencies: _dependencies,
+              ),
             ],
           ),
         ),
@@ -96,32 +115,48 @@ class TaskReadyScreen extends StatelessWidget {
     );
   }
 
-  List<Widget> _buildActions(BuildContext context, Task task, Run? lastRun) {
+  List<Widget> _buildActions(Task task, Run? lastRun) {
     final ProjectFilesRoute? filesRoute = findTaskFilesRoute(
       task: task,
       run: lastRun,
-      projectRepository: dependencies.projectRepository,
+      projectRepository: _dependencies.projectRepository,
     );
     return <Widget>[
       if (filesRoute != null)
-        OpenFilesButton(filesRoute: filesRoute, navigation: navigation),
+        OpenFilesButton(filesRoute: filesRoute, navigation: _navigation),
       if (lastRun != null)
         AppButton.secondary(
           label: openLastRunLabel,
-          onPressed: () => navigation.openRoute(TaskRunRoute(lastRun.id)),
+          onPressed: () => _navigation.openRoute(TaskRunRoute(lastRun.id)),
         ),
       AppButton.primary(
         label: startTaskLabel,
         icon: AppIconKind.play,
-        onPressed: () => unawaited(
-          startTaskAndShowRun(
-            context: context,
-            task: task,
-            taskRepository: dependencies.taskRepository,
-            navigation: navigation,
-          ),
-        ),
+        onPressed: _isStarting ? null : () => unawaited(_start(task)),
       ),
     ];
+  }
+
+  Future<void> _start(Task task) async {
+    setState(() => _isStarting = true);
+    await startTaskAndShowRun(
+      context: context,
+      task: task,
+      saves: _saves,
+      taskRepository: _dependencies.taskRepository,
+      navigation: _navigation,
+    ).whenComplete(_stopStarting);
+  }
+
+  void _stopStarting() {
+    if (mounted) {
+      setState(() => _isStarting = false);
+    }
+  }
+
+  void _showLatest() {
+    if (mounted) {
+      setState(() {});
+    }
   }
 }

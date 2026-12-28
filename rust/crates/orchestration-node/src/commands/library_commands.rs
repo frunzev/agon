@@ -16,7 +16,7 @@ use orchestration_core::scope_rules::workspace_scope_includes;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use super::skill_logging::log_left_out_skill;
+use super::skill_logging::{log_left_out_rule, log_left_out_skill};
 use crate::command_reply::encode_reply;
 use crate::content_sealing::{
     UnreadableSealedText, WorkspaceKeyring, open_rule, open_skill, seal_rule,
@@ -112,8 +112,10 @@ pub(super) async fn handle_library_command(
                 improvement,
                 history: Vec::new(),
             };
-            let workspace_key = session.keyring.key_for(workspace_id)?;
-            let sealed_skill = seal_skill(workspace_key, &skill)?;
+            let workspaces = &skill.scope.workspaces;
+            let workspace_keys =
+                session.keyring.keys_for_scope(workspace_id, workspaces)?;
+            let sealed_skill = seal_skill(&workspace_keys, &skill)?;
             let request = SaveSkillRequest {
                 skill: sealed_skill,
             };
@@ -165,7 +167,10 @@ async fn list_rules_in(
     let mut usable_rules = Vec::new();
     for rule in client.list_rules().await? {
         if workspace_scope_includes(&rule.scope.workspaces, workspace_id) {
-            usable_rules.push(open_rule(&session.keyring, &rule)?);
+            match open_rule(&session.keyring, &rule) {
+                Ok(opened_rule) => usable_rules.push(opened_rule),
+                Err(UnreadableSealedText) => log_left_out_rule(rule.id),
+            }
         }
     }
     Ok(usable_rules)
@@ -188,9 +193,11 @@ async fn create_rule(
         enabled: true,
         added_at: Utc::now(),
     };
-    let workspace_key = session.keyring.key_for(workspace_id)?;
+    let workspaces = &rule.scope.workspaces;
+    let workspace_keys =
+        session.keyring.keys_for_scope(workspace_id, workspaces)?;
     let request = SaveRuleRequest {
-        rule: seal_rule(workspace_key, &rule)?,
+        rule: seal_rule(&workspace_keys, &rule)?,
     };
     client.save_rule(&request).await?;
     Ok(rule)

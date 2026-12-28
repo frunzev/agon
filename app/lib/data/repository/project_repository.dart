@@ -19,6 +19,8 @@ abstract interface class ProjectRepository implements Listenable {
 
   Future<Project> addRepository(ProjectId projectId, Repository repository);
 
+  Future<Project> updateRepository(ProjectId projectId, Repository repository);
+
   Future<Project> removeRepository(ProjectId projectId, String address);
 
   Future<void> deleteProject(ProjectId projectId);

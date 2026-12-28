@@ -4,6 +4,7 @@ import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/person_step.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/rules/run_lifecycle.dart';
+import 'package:agent_orchestration/presentation/message_box_notes.dart';
 import 'package:agent_orchestration/presentation/run_text.dart';
 import 'package:agent_orchestration/screens/chat/decision_card.dart';
 import 'package:agent_orchestration/screens/task_run/run_message_box.dart';
@@ -65,18 +66,26 @@ _QuestionScene _randomQuestionScene(Random random) {
   return (scene: scene, own: own);
 }
 
+Future<void> _openScene(
+  WidgetTester tester,
+  Random random,
+  RunPageScene scene,
+) async {
+  await tester.pumpWidget(const SizedBox.shrink());
+  await openRunPage(
+    tester,
+    random: random,
+    dependencies: scene.dependencies,
+    runId: scene.run.id,
+  );
+}
+
 Future<_QuestionScene> _openQuestionPage(
   WidgetTester tester,
   Random random,
 ) async {
   final _QuestionScene question = _randomQuestionScene(random);
-  await tester.pumpWidget(const SizedBox.shrink());
-  await openRunPage(
-    tester,
-    random: random,
-    dependencies: question.scene.dependencies,
-    runId: question.scene.run.id,
-  );
+  await _openScene(tester, random, question.scene);
   return question;
 }
 
@@ -85,6 +94,15 @@ List<OpenPersonStep> _listExpectedQuestions(_QuestionScene question) {
     return const <OpenPersonStep>[];
   }
   return question.own;
+}
+
+RunPageScene _randomAskedSceneWithSteps(Random random) {
+  _QuestionScene question = _randomQuestionScene(random);
+  while (_listExpectedQuestions(question).isEmpty ||
+      question.scene.run.steps.length == 1) {
+    question = _randomQuestionScene(random);
+  }
+  return question.scene;
 }
 
 List<OpenPersonStep> _listOpenQuestions(_QuestionScene question) {
@@ -109,6 +127,27 @@ Future<void> _writeAnswer(WidgetTester tester, String answer) async {
 }
 
 void main() {
+  testWidgets(
+    'test_task_run_screen_answer_property_no_step_reads_it_as_a_message',
+    (WidgetTester tester) async {
+      final Random random = seededRandom(115706);
+      for (int i = 0; i < widgetPropertyIterations; i += 1) {
+        final RunPageScene scene = _randomAskedSceneWithSteps(random);
+        await _openScene(tester, random, scene);
+
+        for (final RunStep shownStep in scene.run.steps) {
+          final RunMessageBox box = tester.widget(find.byType(RunMessageBox));
+          box.onStepChosen(shownStep.name);
+          await tester.pump();
+
+          for (final RunStep step in scene.run.steps) {
+            expect(find.text(describeMessageReader(step.name)), findsNothing);
+          }
+        }
+      }
+    },
+  );
+
   testWidgets(
     'test_task_run_screen_build_decisions_property_asks_every_question',
     (WidgetTester tester) async {

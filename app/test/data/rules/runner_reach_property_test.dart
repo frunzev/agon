@@ -10,13 +10,17 @@ import '../../support/gallery/gallery_workspaces.dart';
 import '../../support/random_inputs.dart';
 import '../../support/sample_runners.dart';
 
-AppServerStatus _loseServer({required Set<DeviceId> answeringDevices}) {
+AppServerStatus _loseServer({
+  required Set<DeviceId> answeringDevices,
+  DeviceId? serverDeviceId,
+}) {
   return AppServerStatus(
     address: galleryAppServerStatus.address,
     state: AppServerState.unreachable,
     lastConnectedAt: galleryAppServerStatus.lastConnectedAt,
     retryInterval: galleryAppServerStatus.retryInterval,
     answeringDevices: answeringDevices,
+    deviceId: serverDeviceId,
   );
 }
 
@@ -79,6 +83,32 @@ void main() {
 
       expect(reachWhenOthersAnswer, RunnerReach.unreachable);
       expect(reachWhenItAnswers, RunnerReach.reachable);
+    }
+  });
+
+  test('test_find_runner_reach_property_a_silent_server_takes_its_runner', () {
+    final Random random = seededRandom(931104);
+
+    for (final Runner runner in generateRunners(random)) {
+      final Runner onlineRunner = buildOnlineRunner(runner);
+      final Set<DeviceId> others = _randomOtherDevices(
+        random,
+        runner.deviceId,
+      );
+      final bool isOnServer = others.isEmpty || random.nextBool();
+
+      final RunnerReach reach = findRunnerReach(
+        runner: onlineRunner,
+        server: _loseServer(
+          answeringDevices: <DeviceId>{...others, runner.deviceId},
+          serverDeviceId: isOnServer ? runner.deviceId : others.first,
+        ),
+      );
+
+      expect(
+        reach,
+        isOnServer ? RunnerReach.unreachable : RunnerReach.reachable,
+      );
     }
   });
 }

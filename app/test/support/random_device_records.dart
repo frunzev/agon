@@ -12,6 +12,10 @@ import 'sample_scopes.dart';
 const int _largestDeviceRecordCount = 8;
 
 Device randomDeviceRecord(Random random, {required DeviceId? approvedBy}) {
+  final List<WorkspaceId> namedWorkspaces = pickSome(
+    random,
+    sampleWorkspaceIds,
+  );
   return Device(
     id: DeviceId(randomDeviceIdText(random)),
     name: randomHostileText(random),
@@ -20,7 +24,8 @@ Device randomDeviceRecord(Random random, {required DeviceId? approvedBy}) {
     keyKind: pickOne(random, HardwareKeyKind.values),
     signingPublicKey: const <int>[],
     sealingPublicKey: const <int>[],
-    workspaces: pickSome(random, sampleWorkspaceIds),
+    workspaces: pickSome(random, namedWorkspaces),
+    workspacesNamedByServer: namedWorkspaces,
     pairedAt: randomPreciseMoment(random),
     approvedBy: approvedBy,
     lastSeen: randomPreciseMoment(random),

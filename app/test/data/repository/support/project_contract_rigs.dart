@@ -69,8 +69,12 @@ Future<ProjectContractWorld> buildProjectContractWorld(Random random) async {
 }
 
 String describeProject(Project project) {
+  final List<String> repositories = <String>[
+    for (final Repository repository in project.repositories)
+      describeRepository(repository),
+  ];
   return '${project.workspaceId.value} ${project.name} '
-      '${listAddresses(project)} ${project.approvalPolicy}';
+      '$repositories ${project.approvalPolicy}';
 }
 
 List<String> describeProjectsIn(
@@ -202,6 +206,21 @@ Future<ProjectContractWorld> buildProjectWorldAfterRandomSteps(
 
 void closeProjectContractWorld(ProjectContractWorld world) {
   closeCatalogTwinWorld(world.twins);
+}
+
+Future<void> expectProjectStepRefused(
+  ProjectContractWorld world,
+  ProjectStep step,
+) async {
+  final List<ProjectStepOutcome> outcomes = await runOnProjectRepositories(
+    world,
+    step,
+  );
+
+  for (final ProjectStepOutcome outcome in outcomes) {
+    expect(outcome.failure, isA<StateError>(), reason: '$outcome');
+  }
+  expectProjectListingsAgree(world);
 }
 
 Future<void> expectMissingProjectRefused(

@@ -51,11 +51,11 @@ fn try_to_change_role(
     let role_word = captured(captures, 1)?;
     let change = describe_role_change(world, &device_name, &role_word)?;
     let outcome = world.fleet()?.run(&change);
-    world.role_change_outcome = Some(outcome);
+    world.change_outcome = Some(outcome);
     Ok(())
 }
 
-fn start_with_only_client(
+pub fn start_with_only_client(
     world: &mut MachineRolesWorld,
     captures: &StepCaptures,
     _table: &DataTable,
@@ -68,14 +68,14 @@ fn start_with_only_client(
     Ok(())
 }
 
-fn check_change_refused_with(
+pub fn check_change_refused_with(
     world: &MachineRolesWorld,
     expected_refusal: &str,
 ) -> Result<(), String> {
-    match &world.role_change_outcome {
+    match &world.change_outcome {
         Some(Err(refusal)) if refusal.contains(expected_refusal) => Ok(()),
         Some(outcome) => Err(format!("the change ended as {outcome:?}")),
-        None => Err("no role was changed".to_owned()),
+        None => Err("nothing was changed".to_owned()),
     }
 }
 

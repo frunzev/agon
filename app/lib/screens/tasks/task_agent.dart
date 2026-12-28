@@ -14,6 +14,8 @@ import 'package:agent_orchestration/presentation/doer_text.dart';
 import 'package:agent_orchestration/screens/chat/message_box_selects.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 
+const int _mostNameLines = 2;
+
 AgentChoice? findTaskAgent({
   required ListedTask listed,
   required List<Workflow> workflows,
@@ -53,7 +55,7 @@ class TaskAgentLabel extends StatelessWidget {
         Flexible(
           child: Text(
             _describeAgent(),
-            maxLines: 1,
+            maxLines: _mostNameLines,
             overflow: TextOverflow.ellipsis,
           ),
         ),

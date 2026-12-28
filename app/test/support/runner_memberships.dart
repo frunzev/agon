@@ -39,6 +39,7 @@ Device buildMemberDevice(DeviceId deviceId, List<WorkspaceId> workspaces) {
     signingPublicKey: template.signingPublicKey,
     sealingPublicKey: template.sealingPublicKey,
     workspaces: workspaces,
+    workspacesNamedByServer: workspaces,
     pairedAt: template.pairedAt,
     approvedBy: membershipThisDeviceId,
     lastSeen: template.lastSeen,

@@ -14,7 +14,9 @@ use tokio::net::TcpListener;
 use tokio::task::JoinSet;
 use tokio::time::{Instant, sleep};
 
-use crate::link_runtime::{build_paused_runtime, build_runtime};
+use crate::link_properties::link_runtime::{
+    build_paused_runtime, build_runtime,
+};
 use crate::support::link_points::{open_own_door, open_point};
 use crate::support::peer_samples::any_secret;
 use crate::support::property_failure::fail;

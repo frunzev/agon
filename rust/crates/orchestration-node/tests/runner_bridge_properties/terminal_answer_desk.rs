@@ -62,7 +62,7 @@ pub struct TerminalDesk {
 }
 
 impl TerminalDesk {
-    fn start() -> Result<Self, String> {
+    pub fn start() -> Result<Self, String> {
         let PairedNodes {
             server,
             client,

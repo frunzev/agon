@@ -59,6 +59,17 @@ Feature: Agon on the desktop
         | Linux  |
 
     @ui
+    Scenario Outline: The round button has the colors of the app
+      Given the user works in another app
+      When the app turns "<appearance>"
+      Then the round Agon button turns "<appearance>" too
+
+      Examples:
+        | appearance |
+        | Light      |
+        | Dark       |
+
+    @ui
     Scenario: Clicking the round button opens a chat
       Given the user works in Chrome
       When the user clicks the round Agon button
@@ -71,6 +82,13 @@ Feature: Agon on the desktop
       When the user closes the popup chat
       Then no popup chat is on the screen
       And a round Agon button is in the top right corner of the screen
+
+    @ui
+    Scenario: A started message with its files waits in the closed popup chat
+      Given the user typed "Fix this" and added "login.png" in the popup chat
+      When the user closes the popup chat
+      And the user opens the popup chat again
+      Then its message box still holds "Fix this" and "login.png"
 
     @ui
     Scenario Outline: Other systems have no round button
@@ -109,6 +127,12 @@ Feature: Agon on the desktop
       When Agon moves to a button in Chrome
       Then the screen shows Agon's own cursor at that button
       And Agon's cursor looks different from the user's cursor
+
+    @ui
+    Scenario: The popup chat names what Agon touches
+      Given the user works in Chrome
+      When Agon clicks "Flights" in Chrome
+      Then the popup chat shows "Clicking “Flights” in Chrome" until it is done
 
     @ui
     Scenario: The agent of the app does the work
@@ -216,6 +240,8 @@ Feature: Agon on the desktop
         | the clipboard              |
         | the microphone             |
         | the camera                 |
+        | the other open terminals   |
+        | the other running programs |
 
     @guard
     Scenario: The agent still does its own work

@@ -29,7 +29,7 @@ fn update_command(
     })
 }
 
-fn update_project(
+pub(super) fn update_project(
     prepared: &PreparedWorkspace,
     project_id: &Value,
     name: &str,

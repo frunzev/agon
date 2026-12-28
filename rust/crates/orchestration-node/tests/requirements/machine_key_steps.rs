@@ -8,7 +8,7 @@ use orchestration_requirements::scenario_running::StepDefinition;
 use orchestration_requirements::step_pattern::StepCaptures;
 
 use crate::chip_machines::{
-    ChipMachine, HARDWARE_OR_FILE, PLAIN_FILE, TestChip,
+    ChipMachine, HARDWARE_OR_FILE, OWN_CHIP, PLAIN_FILE,
 };
 use crate::fleet_text::describe;
 use crate::link_steps::require_name;
@@ -37,7 +37,7 @@ fn start_with_plain_file_key(
     let noted = world.trust.machine_with_chip.clone().unwrap_or_default();
     require_name(&name, &noted)?;
     let machine =
-        ChipMachine::start(&name, PLAIN_FILE, Some(Arc::new(TestChip)))?;
+        ChipMachine::start(&name, PLAIN_FILE, Some(Arc::new(OWN_CHIP)))?;
     world.trust.asking_machine = Some(machine);
     Ok(())
 }
@@ -58,13 +58,21 @@ fn take_asking_machine(world: &mut LinkWorld) -> Result<ChipMachine, String> {
     machine.ok_or_else(|| "no machine was started".to_owned())
 }
 
+pub fn take_named_machine(
+    world: &mut LinkWorld,
+    captures: &StepCaptures,
+) -> Result<ChipMachine, String> {
+    let machine = take_asking_machine(world)?;
+    require_name(&captured(captures, 0)?, &machine.name)?;
+    Ok(machine)
+}
+
 fn ask_to_pair(
     world: &mut LinkWorld,
     captures: &StepCaptures,
     _table: &DataTable,
 ) -> Result<(), String> {
-    let mut machine = take_asking_machine(world)?;
-    require_name(&captured(captures, 0)?, &machine.name)?;
+    let mut machine = take_named_machine(world, captures)?;
     let outcome = machine.pair(world.fleet()?);
     world.trust.pairing_outcome = Some(outcome);
     world.trust.asking_machine = Some(machine);
@@ -94,8 +102,7 @@ fn check_paired_with_protected_file(
     captures: &StepCaptures,
     _table: &DataTable,
 ) -> Result<(), String> {
-    let machine = take_asking_machine(world)?;
-    require_name(&captured(captures, 0)?, &machine.name)?;
+    let machine = take_named_machine(world, captures)?;
     let outcome = world.trust.pairing_outcome.clone();
     outcome.ok_or("no machine asked to pair")??;
     let key_kind = machine.read_key_kind(world.fleet()?)?;

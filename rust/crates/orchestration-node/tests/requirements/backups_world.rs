@@ -3,10 +3,13 @@ use std::time::Duration;
 
 use serde_json::{Value, json};
 
+use crate::approvals_world::NEVER_ASKING_POLICY;
+use crate::backup_approval_steps::WaitingAgent;
 use crate::backup_machines::{BackupMachine, pair_client};
 use crate::backup_runner_steps::HeldWork;
 use crate::fleet::Fleet;
 use crate::fleet_text::read_text;
+use crate::git_origin::LOCAL_REPOSITORY_ADDRESS;
 use crate::waiting::wait_for;
 
 const COPY_LIMIT: Duration = Duration::from_secs(90);
@@ -35,6 +38,7 @@ pub struct BackupsWorld {
     pub earlier_copy: Option<Value>,
     pub chat_runs: BTreeMap<String, String>,
     pub held_work: BTreeMap<String, HeldWork>,
+    pub waiting_agent: Option<WaitingAgent>,
     pub shown_pairing: Option<Value>,
 }
 
@@ -78,6 +82,17 @@ impl BackupsWorld {
         self.machine(&self.hosted()?.host_name)
     }
 
+    pub fn change_machine(
+        &mut self,
+        machine_name: &str,
+        mut change: Value,
+    ) -> Result<Value, String> {
+        self.start_observing();
+        let device_id = self.machine(machine_name)?.read_device_id()?;
+        change["device_id"] = json!(device_id);
+        self.host()?.run(&change)
+    }
+
     pub fn move_host_to(&mut self, host_name: &str) -> Result<(), String> {
         let hosted = self.hosted.as_mut().ok_or(NO_HOST)?;
         host_name.clone_into(&mut hosted.host_name);
@@ -92,7 +107,11 @@ impl BackupsWorld {
             "command": "create_project",
             "workspace_id": workspace_id,
             "name": PROJECT_NAME,
-            "repositories": [],
+            "repositories": [{
+                "address": LOCAL_REPOSITORY_ADDRESS,
+                "default_branch": "main",
+                "agent_access": "push_after_approval",
+            }],
         }))?;
         self.hosted = Some(HostedWorkspace {
             host_name: host_name.to_owned(),
@@ -139,6 +158,15 @@ impl BackupsWorld {
     }
 
     pub fn save_task(&self, title: &str) -> Result<String, String> {
+        self.save_described_task(title, TASK_DETAILS, NEVER_ASKING_POLICY)
+    }
+
+    pub fn save_described_task(
+        &self,
+        title: &str,
+        details: &str,
+        approval_policy: &str,
+    ) -> Result<String, String> {
         let hosted = self.hosted()?;
         let task = self.host()?.run(&json!({
             "command": "create_task",
@@ -147,13 +175,13 @@ impl BackupsWorld {
                 "workspace_id": hosted.workspace_id,
                 "project_id": hosted.project_id,
                 "title": title,
-                "details": TASK_DETAILS,
+                "details": details,
                 "doer": { "kind": "one_agent", "agent": "claude_code" },
                 "runs_on": { "kind": "any_free_runner" },
                 "agent_place": "local_process",
                 "skills": [],
                 "uses_automatic_skills": false,
-                "approval_policy": "never_ask",
+                "approval_policy": approval_policy,
             },
         }))?;
         read_text(&task, "/id")

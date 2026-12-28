@@ -1,7 +1,7 @@
-import 'package:agent_orchestration/agon/agon_note.dart';
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
 import 'package:agent_orchestration/bridge/codecs/schedule_values.dart';
 import 'package:agent_orchestration/bridge/codecs/task_values.dart';
+import 'package:agent_orchestration/data/models/agent_place.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -14,7 +14,6 @@ import 'main_agent_ui_world.dart';
 
 const TaskId _jobId = TaskId('scenario-job');
 const Duration _usualUtcOffset = Duration(hours: 2);
-const int _messagesPerLookUp = 2;
 
 final class OffsetMoment extends DateTime {
   OffsetMoment(DateTime moment, {required this.timeZoneOffset})
@@ -39,11 +38,16 @@ final class JobsUiWorld implements PageUiWorld {
     String title,
     ScheduleTime localTime, {
     TaskStatus status = TaskStatus.toDo,
+    AgentPlace agentPlace = AgentPlace.localProcess,
   }) {
     _localTime = localTime;
     final Task savedJob = Task.fromDraft(
       id: _jobId,
-      draft: buildLiveTask(title: title, status: TaskStatus.toDo).toDraft(),
+      draft: buildLiveTask(
+        title: title,
+        status: TaskStatus.toDo,
+        agentPlace: agentPlace,
+      ).toDraft(),
       schedule: DailySchedule(at: localTime),
       status: status,
       createdAt: galleryNow,
@@ -97,7 +101,7 @@ final class JobsUiWorld implements PageUiWorld {
   }
 
   Future<void> letAgonLookUpJobs() async {
-    await letAgonAct(<String, Object?>{
+    await app.letAgonAct(<String, Object?>{
       'command': 'list_jobs',
       'workspace_id': app.dependencies.workspaceRepository
           .currentWorkspace()
@@ -106,30 +110,9 @@ final class JobsUiWorld implements PageUiWorld {
     });
   }
 
-  Future<void> letAgonAct(JsonObject action) async {
-    final int earlierMessages = app.agon.receivedMessages.length;
-    app.answerWithActions(<JsonObject>[action]);
-    await app.writeToAgon('take care of my jobs');
-    await app.pumpUntil(
-      () =>
-          app.agon.receivedMessages.length ==
-          earlierMessages + _messagesPerLookUp,
-      awaited: 'the result of what Agon did',
-    );
-    await app.letAgonFinish();
-  }
-
-  AgonResult readLastResult() {
-    final String lastMessage = app.agon.receivedMessages.last;
-    final AgonNote? note = readAgonNote(lastMessage);
-    if (note is! AgonResultsNote) {
-      throw StateError('Agon got no result: $lastMessage');
-    }
-    return note.results.single;
-  }
-
   JsonObject readLookedUpJob() {
-    final List<Object?> views = readLastResult().reply! as List<Object?>;
+    final Object? reply = app.readLastResult().reply;
+    final List<Object?> views = reply! as List<Object?>;
     return decodeObject(views.single);
   }
 }

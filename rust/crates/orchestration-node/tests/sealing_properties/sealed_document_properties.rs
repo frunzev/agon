@@ -51,7 +51,7 @@ fn check_document_opens_to_plain(
 ) -> Result<(), TestCaseError> {
     let (workspace_key, keyring) =
         sample_keyring(workspace_number(12)).map_err(fail)?;
-    let sealed = seal_workflow(&workspace_key, workflow).map_err(fail)?;
+    let sealed = seal_workflow(&[&workspace_key], workflow).map_err(fail)?;
     let sealed_document = render_workflow_document(&sealed);
 
     let opened_document =
@@ -112,7 +112,8 @@ proptest! {
             sample_keyring(workspace_number(12)).map_err(fail)?;
         let other_keyring = foreign_keyring().map_err(fail)?;
         let workflow = sample_workflow(&agent_tasks);
-        let sealed = seal_workflow(&workspace_key, &workflow).map_err(fail)?;
+        let workspace_keys = [&workspace_key];
+        let sealed = seal_workflow(&workspace_keys, &workflow).map_err(fail)?;
         let sealed_document = render_workflow_document(&sealed);
 
         let outcome = open_sealed_document(&other_keyring, &sealed_document);
@@ -130,7 +131,7 @@ proptest! {
         let (workspace_key, keyring) =
             sample_keyring(workspace_number(12)).map_err(fail)?;
         let mut sealed =
-            seal_workflow(&workspace_key, &sample_workflow(&agent_tasks))
+            seal_workflow(&[&workspace_key], &sample_workflow(&agent_tasks))
                 .map_err(fail)?;
         let tampered_agent = &mut sealed.agents[step.index(agent_tasks.len())];
         tampered_agent.task =

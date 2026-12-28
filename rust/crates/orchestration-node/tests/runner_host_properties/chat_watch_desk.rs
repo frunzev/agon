@@ -1,6 +1,7 @@
 use std::thread::sleep;
 use std::time::Duration;
 
+use orchestration_api::work::{RunAssignment, StepInWork};
 use orchestration_core::identifiers::RunId;
 use orchestration_core::peer_address::PeerAddress;
 use orchestration_node::link_point::LinkPoint;
@@ -23,7 +24,7 @@ use crate::support::command_builders::{PreparedWorkspace, prepare_workspace};
 use crate::support::link_points::open_point;
 use crate::support::live_link_exchange::exchange_message;
 use crate::support::runner_access::{
-    claim_next_assignment, started_task_command, test_runtime,
+    NO_RUN_GIVEN, claim_beside, started_task_command, test_runtime,
 };
 use crate::support::test_device::{
     StoppedDevice, TestDevice, describe, read_device_id,
@@ -71,10 +72,11 @@ fn start_and_claim(
     runner: &NodeRunnerServer,
     runtime: &Runtime,
     start_command: &Value,
-) -> Result<RunId, String> {
+    steps_in_work: &[StepInWork],
+) -> Result<RunAssignment, String> {
     computer.device.run(start_command)?;
-    let assignment = claim_next_assignment(runner, runtime)?;
-    Ok(assignment.run.id)
+    let assignment = claim_beside(runner, runtime, steps_in_work)?;
+    assignment.ok_or_else(|| NO_RUN_GIVEN.to_owned())
 }
 
 pub fn open_chat_watch_desk(
@@ -97,10 +99,16 @@ pub fn open_chat_watch_desk(
         "workspace_id": computer.workspace_id,
         "message": first_message,
     });
-    let task_run_id =
-        start_and_claim(&computer, &runner, &runtime, &start_task)?;
-    let chat_run_id =
-        start_and_claim(&computer, &runner, &runtime, &start_chat)?;
+    let task_work =
+        start_and_claim(&computer, &runner, &runtime, &start_task, &[])?;
+    let steps_in_work = [task_work.step_in_work()];
+    let chat_work = start_and_claim(
+        &computer,
+        &runner,
+        &runtime,
+        &start_chat,
+        &steps_in_work,
+    )?;
 
     let tablet_secret = tablet.load_peer_secret()?;
     let tablet_point = {
@@ -110,15 +118,15 @@ pub fn open_chat_watch_desk(
     let listening = start_listening_peer(tablet_point.address())?;
     let cache_root = TempDir::new().map_err(describe)?;
     start_live_host(
-        &listening.runtime,
+        listening.runtime.handle(),
         listening.link_point.endpoint(),
         runner,
         cache_root.path().to_path_buf(),
         TRUST_RECHECK_INTERVAL,
     );
     Ok(ChatWatchDesk {
-        task_run_id,
-        chat_run_id,
+        task_run_id: task_work.run.id,
+        chat_run_id: chat_work.run.id,
         computer,
         added_workspace,
         tablet,

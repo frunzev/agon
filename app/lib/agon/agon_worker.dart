@@ -64,7 +64,7 @@ final class AgonWorker {
     if (command == null) {
       return _refuse(action, 'There is no command ${action.name}');
     }
-    if (permission == AgonPermission.onlyLooking && !_onlyLooks(command)) {
+    if (permission == AgonPermission.onlyLooking && !command.onlyLooks) {
       return _refuse(action, _onlyLookingProblem);
     }
 
@@ -88,24 +88,6 @@ final class AgonWorker {
       reply: null,
       problem: problem,
     );
-  }
-
-  bool _onlyLooks(AgonCommand command) {
-    return switch (command) {
-      LookUpCommand() ||
-      OpenItemCommand() ||
-      OpenSectionCommand() ||
-      ShowTasksCommand() ||
-      DraftWorkflowCommand() => true,
-      OpenWorkspaceCommand() ||
-      WriteItemCommand() ||
-      RemoveItemCommand() ||
-      ChangeRunCommand() ||
-      ChangeCommand() ||
-      MessageTaskAgentCommand() ||
-      LookAtScreenCommand() ||
-      UseComputerCommand() => false,
-    };
   }
 
   Future<AgonResult> _carryOut(AgonAction action, AgonCommand command) async {
@@ -208,21 +190,21 @@ final class AgonWorker {
     AgonAction action,
     WriteItemCommand command,
   ) async {
-    final AgonItemKind kind = command.kind;
     await _workspaceOpening.openForWorkOf(action);
     if (action.name == saveWorkflowCommand) {
       stage.open(readSavedWorkflow(action, dependencies));
     }
 
     try {
-      await _playOnWorkPage(action, kind);
+      final AgonWork work = await _playOnWorkPage(action, command.kind);
       await _workspaceOpening.openForWorkOf(action);
-      final AgonItem item = findAgonItem(
-        kind: kind,
+      final AgonItem item = AgonItem(
+        kind: command.kind,
         id: await command.write(dependencies, action.arguments),
-        dependencies: dependencies,
+        title: work.name!,
       );
-      if (navigation.currentRoute is AgonWorkRoute) {
+      final bool isWorkShown = navigation.currentRoute is AgonWorkRoute;
+      if (isWorkShown && !isAgonItemMissing(item, dependencies)) {
         _openPage(item);
       }
       return _report(action, item: item);
@@ -232,7 +214,10 @@ final class AgonWorker {
     }
   }
 
-  Future<void> _playOnWorkPage(AgonAction action, AgonItemKind kind) async {
+  Future<AgonWork> _playOnWorkPage(
+    AgonAction action,
+    AgonItemKind kind,
+  ) async {
     final AgonWork work = readAgonWork(
       action: action,
       kind: kind,
@@ -244,6 +229,7 @@ final class AgonWorker {
       navigation.openRoute(workPage);
     }
     await stage.play(work);
+    return work;
   }
 
   Future<AgonResult> _writeToTaskAgent(AgonAction action) async {

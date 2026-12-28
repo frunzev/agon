@@ -66,7 +66,7 @@ void main() {
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final RulesScreenPage page = await _pumpListedRules(tester, random);
 
-      final List<Rule> rules = page.dependencies.ruleRepository.listRules();
+      final List<Rule> rules = listShownRules(page.dependencies);
       for (final Rule rule in rules) {
         expect(find.text(rule.title), findsOneWidget);
         expect(find.text(rule.details), findsWidgets);

@@ -21,16 +21,16 @@ proptest! {
     #![proptest_config(ProptestConfig::with_cases(FENCE_CASES))]
 
     #[test]
-    fn test_list_unpushed_commit_subjects_property_never_lists_outer_commits(
+    fn test_list_unpushed_commits_property_never_lists_outer_commits(
         folder in folder_case_strategy(refused_shape_strategy()),
     ) {
         let guard = OuterGuard::build(&folder)?;
 
         let listing = list_unpushed_commits(&guard.working_folder)?;
 
-        let listed_subjects = listing.as_deref().unwrap_or_default();
-        let outer_work = GUARD_WORK_SUBJECT.to_string();
-        prop_assert!(!listed_subjects.contains(&outer_work), "{:?}", listing);
+        let listed_commits = listing.as_deref().unwrap_or_default().concat();
+        let has_outer_work = listed_commits.contains(GUARD_WORK_SUBJECT);
+        prop_assert!(!has_outer_work, "{:?}", listing);
         prop_assert!(listing.is_err(), "{:?}", listing);
     }
 

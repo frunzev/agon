@@ -20,7 +20,11 @@ use crate::authentication::SignedRequest;
 use crate::change::Change;
 use crate::error::ServerError;
 use crate::extractors::{PathValue, parse_json_body};
-use crate::follow_ups::append_chat_message;
+use crate::follow_ups::{
+    append_chat_message, forget_conversations_of_earlier_rounds,
+};
+use crate::received_batches::{is_batch_received, remember_batch};
+use crate::run_event_texts::describe_events;
 use crate::run_starts::{
     describe_run, describe_run_detail, find_run_workflow, sync_task_status,
 };
@@ -28,9 +32,10 @@ use crate::run_tokens::withdraw_ended_tokens;
 use crate::run_workspaces::is_run_runner;
 use crate::runs::find_run;
 use crate::server::SharedServer;
+use crate::step_sessions::{keep_heard_messages, keep_own_session};
 use crate::stored_state::{RunRecord, StoredState};
-
-const EVENT_TEXT_SEPARATOR: &str = "; ";
+use crate::unread_messages::go_on_with_unread_messages;
+use crate::withdrawn_requests::withdraw_forsaken_requests;
 
 pub async fn post_run_events(
     State(server): State<SharedServer>,
@@ -60,6 +65,10 @@ fn record_run_events(
             "the runner holds no step of this run",
         ));
     }
+    if is_batch_received(record, request.batch_id) {
+        return Ok(Change::unchanged(record.run.clone()));
+    }
+
     let workflow = find_run_workflow(state, record).cloned();
     let mut changed = record.clone();
     for event in &request.events {
@@ -74,7 +83,11 @@ fn record_run_events(
             )?;
         }
     }
+    forget_conversations_of_earlier_rounds(&record.run, &mut changed);
+    changed = go_on_with_unread_messages(&record.run, changed);
     withdraw_ended_tokens(&mut changed);
+    withdraw_forsaken_requests(state, &changed);
+    remember_batch(&mut changed, request.batch_id);
     let run = changed.run.clone();
     state.runs.insert(run_id, changed);
 
@@ -97,7 +110,7 @@ fn refuse_person_message(message: &ChatMessage) -> Result<(), ServerError> {
 
 fn apply_run_event(
     state: &StoredState,
-    record: RunRecord,
+    mut record: RunRecord,
     event: &RunEvent,
     runner_id: &DeviceId,
     now: DateTime<Utc>,
@@ -106,7 +119,7 @@ fn apply_run_event(
     let changed_run = match event {
         RunEvent::ChatAppended { message } => {
             refuse_person_message(message)?;
-            return append_chat_message(state, &record, message);
+            return append_chat_message(state, &record, message, now);
         }
         RunEvent::UnfinishedWorkSaved { step_name, changes } => {
             require_held_step(&record.run, step_name, runner_id)?;
@@ -120,11 +133,22 @@ fn apply_run_event(
             run.log.push(line.clone());
             run
         }
-        RunEvent::SessionStarted { session } => {
-            run.agent_session = Some(session.clone());
+        RunEvent::SessionStarted { session, step_name } => {
+            if let Some(step_name) = step_name {
+                require_held_step(&run, step_name, runner_id)?;
+                record =
+                    keep_own_session(record, step_name, session, runner_id);
+                run.agent_session = None;
+            } else {
+                run.agent_session = Some(session.clone());
+            }
             run
         }
-        RunEvent::MessagesRead { count } => {
+        RunEvent::MessagesRead { count, step_name } => {
+            if let Some(step_name) = step_name {
+                require_held_step(&run, step_name, runner_id)?;
+                record = keep_heard_messages(record, step_name, *count);
+            }
             run.chat = mark_messages_read(&run.chat, *count, now);
             run
         }
@@ -187,11 +211,11 @@ fn require_held_step(
     runner_id: &DeviceId,
 ) -> Result<(), ServerError> {
     let step = run.steps.iter().find(|step| step.name == step_name);
-    let is_held_by_other =
-        step.is_some_and(|step| step.runner.as_ref() != Some(runner_id));
-    if is_held_by_other {
+    let is_held =
+        step.is_some_and(|step| step.runner.as_ref() == Some(runner_id));
+    if !is_held {
         return Err(ServerError::Forbidden(
-            "the step belongs to another runner",
+            "the runner does not hold this step",
         ));
     }
     Ok(())
@@ -244,53 +268,4 @@ fn finish_held_steps(
         )?;
     }
     Ok(finished_run)
-}
-
-fn describe_events(events: &[RunEvent], run_label: &str) -> String {
-    let texts: Vec<String> = events
-        .iter()
-        .filter_map(|event| describe_event(event, run_label))
-        .collect();
-    if texts.is_empty() {
-        return format!("Updated {run_label}");
-    }
-    texts.join(EVENT_TEXT_SEPARATOR)
-}
-
-fn describe_event(event: &RunEvent, run_label: &str) -> Option<String> {
-    match event {
-        RunEvent::StepStatusChanged { step_name, status } => {
-            let verb = describe_step_status(*status);
-            Some(format!("{verb} step {step_name} in {run_label}"))
-        }
-        RunEvent::QuestionAsked { step_name, .. } => {
-            let verb = describe_step_status(StepStatus::WaitingForPerson);
-            Some(format!("{verb} step {step_name} in {run_label}"))
-        }
-        RunEvent::Failed { failure } => {
-            Some(format!("Failed step {} in {run_label}", failure.step_name))
-        }
-        RunEvent::Finished => Some(format!("Finished {run_label}")),
-        RunEvent::LogAppended { .. }
-        | RunEvent::StepResultRecorded { .. }
-        | RunEvent::ChatAppended { .. }
-        | RunEvent::SessionStarted { .. }
-        | RunEvent::MessagesRead { .. }
-        | RunEvent::SlashCommandsListed { .. }
-        | RunEvent::WorktreeCreated { .. }
-        | RunEvent::LinkChanged { .. }
-        | RunEvent::UnfinishedWorkSaved { .. } => None,
-    }
-}
-
-fn describe_step_status(status: StepStatus) -> &'static str {
-    match status {
-        StepStatus::Waiting => "Queued",
-        StepStatus::Running => "Started",
-        StepStatus::WaitingForApproval => "Paused for approval",
-        StepStatus::WaitingForPerson => "Asked a person in",
-        StepStatus::Done => "Finished",
-        StepStatus::Failed => "Failed",
-        StepStatus::Skipped => "Skipped",
-    }
 }

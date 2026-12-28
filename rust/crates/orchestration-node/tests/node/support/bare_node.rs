@@ -5,7 +5,7 @@ use orchestration_node::node::Node;
 use orchestration_node::node_configuration::{
     DEFAULT_APP_SERVER_PORT, DEFAULT_RUNNER_CLAIM_SECONDS,
     DEFAULT_TAKEOVER_SECONDS, IdentityStoreChoice, LinkNetworkChoice,
-    MachineIdentityChoice, NodeConfiguration,
+    MachineIdentityChoice, NodeConfiguration, OtherDeviceDataChoice,
 };
 use serde_json::Value;
 use tempfile::TempDir;
@@ -60,5 +60,6 @@ pub fn configure_bare_node(data_directory: &Path) -> NodeConfiguration {
             data_directory.display().to_string(),
         ),
         link_network: LinkNetworkChoice::ThisComputer,
+        other_device_data: OtherDeviceDataChoice::Refuse,
     }
 }

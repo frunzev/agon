@@ -54,6 +54,34 @@ Feature: Task window
       When the user taps "Stop" in the message box of "Fix login"
       Then the task "Fix login" is stopped
 
+    @ui
+    Scenario: The user stops a task that waits for an approval
+      Given the agent of "Fix login" asks to push to "main"
+      When the user taps "Stop" in the message box of "Fix login"
+      Then the task "Fix login" is stopped
+
+  Rule: A stopped agent ends before the next one starts
+
+    @runner
+    Scenario: Retry right after Stop starts one new agent
+      Given the agent of "Fix login" is working
+      When the user presses Stop and at once Retry
+      Then a new agent of "Fix login" starts once the stopped one has ended
+
+    @runner
+    Scenario: A message right after Stop reaches only the next agent
+      Given the agent of "Fix login" is working
+      When the user presses Stop and at once writes "use OAuth"
+      Then a new agent of "Fix login" starts once the stopped one has ended
+      And it alone receives "use OAuth", once
+
+    @runner
+    Scenario: Retry right after Stop waits for no push without an answer
+      Given the push of the agent of "Fix login" waits for approval
+      And the user approved it and the git server gives no answer
+      When the user presses Stop and at once Retry during the push
+      Then a new agent of "Fix login" starts once the stopped one has ended
+
   Rule: The task window shows the agent working right now
 
     @ui
@@ -73,6 +101,13 @@ Feature: Task window
       Given the agent "planner" of "Release" works on the runner "office-pc"
       When the user opens the task "Release"
       Then the task window shows "planner on office-pc" as working now
+
+    @ui
+    Scenario: The task window names the computer that gets ready
+      Given "office-server" took the task "Fix login" and gets ready
+      When the user opens the task "Fix login"
+      Then the page shows "Getting ready on office-server"
+      And the task list shows "Getting ready on office-server" for "Fix login"
 
     @ui
     Scenario: The task window shows when the agent waits for the user
@@ -218,6 +253,56 @@ Feature: Task window
       When a runner starts the agent of "Fix login"
       Then the agent receives "also check the logout flow"
 
+    @runner
+    Scenario: A message after Stop starts the agent that never began
+      Given the task "Fix login" waits for a runner
+      And the user wrote "use OAuth" in its chat box
+      And the user pressed Stop before a runner took the task
+      When the user writes "now add tests" in the chat box
+      And a runner starts the agent of "Fix login"
+      Then the agent receives "use OAuth"
+      And the agent receives "now add tests"
+
+    @runner
+    Scenario: A message to a run that another one followed says where to write
+      Given the task "Fix login" waits for a runner
+      And the user pressed Stop and started the task again
+      When the user writes "use OAuth" in the chat of the stopped run
+      Then the message is refused with "a newer run took over, so write your message there"
+
+    @runner
+    Scenario: A message the agent had not read before Stop reaches it later
+      Given the agent of "Fix login" waits for approval to run "npm test"
+      And the user wrote "use OAuth" in its chat box and pressed Stop
+      And the chat shows "use OAuth" as not read
+      When the user writes "now add tests" in the chat box
+      Then the agent receives "use OAuth" and "now add tests" once each
+      And the chat shows both messages as read
+
+    @runner
+    Scenario: A message written while the push waits is answered after it
+      Given the push of the agent of "Fix login" waits for approval
+      And the user wrote "use OAuth" in its chat box and approved the push
+      And the agent went on by itself with "use OAuth"
+      When the user writes "now add tests" in the chat box
+      Then the agent receives "use OAuth" and "now add tests" once each
+      And the chat shows both messages as read
+
+    @runner
+    Scenario: A denied push holds no message back
+      Given the push of the agent of "Fix login" waits for approval
+      When the user writes "use OAuth" in its chat box and denies the push
+      Then the agent goes on by itself with "use OAuth"
+      And the chat shows "use OAuth" as read
+
+    @runner
+    Scenario: A message the agent has read is not told again
+      Given the agent of "Fix login" is working
+      And the user wrote "use OAuth" in its chat box
+      And the agent read "use OAuth" and finished
+      When the user writes "now add tests" in the chat box
+      Then the agent receives "use OAuth" and "now add tests" once each
+
     @ui
     Scenario: A message that could not be sent stays in the message box
       Given the user has the task "Fix login" open
@@ -244,6 +329,30 @@ Feature: Task window
       And the agent read "use OAuth", finished and lost the chat
       When the user writes "now add tests" in the chat box
       Then the task "Fix login" goes on without an error
+
+    @runner
+    Scenario: An agent that is tried again knows the chat
+      Given the agent of "Fix login" is working
+      And the user wrote "use OAuth" in its chat box
+      And the agent read "use OAuth" and was stopped
+      When the user tries "Fix login" again
+      Then the agent starts again with "Fix login" and "use OAuth"
+
+  Rule: A task keeps its files when it gets a new name
+
+    @runner
+    Scenario: The agent goes on with its files after a new name
+      Given the agent of "Fix login" wrote the file "login.txt" and finished
+      And the user renamed the task to "Repair login"
+      When the user writes "now add tests" in the chat box
+      Then the agent goes on with the file "login.txt"
+
+    @runner
+    Scenario: A new start of a renamed task goes on with its files
+      Given the agent of "Fix login" wrote the file "login.txt" and finished
+      And the user renamed the task to "Repair login"
+      When the user starts the task again
+      Then the agent goes on with the file "login.txt"
 
   Rule: The user can send files with a message
 
@@ -445,12 +554,17 @@ Feature: Task window
       And the page no longer shows "build-ios failed on mac-studio"
 
     @ui
+    Scenario: The chat box says that a message starts a failed run again
+      Given the run of "Ship release 2.3" failed
+      When the user opens the page of the task "Ship release 2.3"
+      Then the page shows "Tell build-ios what to do differently to start it again"
+
+    @ui
     Scenario: The user tells the agent of a failed run what to change
       Given the run of "Ship release 2.3" failed
       When the user opens the page of the task "Ship release 2.3"
       And the user writes "Use the new certificate" in the chat box
       Then the chat shows the message "Use the new certificate"
-      And the page shows "Retry"
 
     @ui
     Scenario: A run without a login leads to where the user logs in

@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import 'package:agent_orchestration/agon/agon_interruption.dart';
 import 'package:agent_orchestration/agon/agon_item.dart';
 import 'package:agent_orchestration/agon/agon_note.dart';
 import 'package:agent_orchestration/data/app_dependencies.dart';
@@ -32,6 +33,8 @@ class AgonNoteView extends StatelessWidget {
           AgonResultsNote(:final List<AgonResult> results) => <Widget>[
             for (final AgonResult result in results)
               ?_buildResult(context, result),
+            for (final String line in describeInterruptions(results))
+              Text(line),
           ],
           TaskAnswerNote(:final String taskTitle) => <Widget>[
             Text('The agent of $taskTitle answered.'),
@@ -43,6 +46,9 @@ class AgonNoteView extends StatelessWidget {
 
   Widget? _buildResult(BuildContext context, AgonResult result) {
     final String? problem = result.problem;
+    if (problem != null && isInterruption(problem)) {
+      return null;
+    }
     if (problem != null) {
       return Text(problem, style: TextStyle(color: context.colors.danger));
     }

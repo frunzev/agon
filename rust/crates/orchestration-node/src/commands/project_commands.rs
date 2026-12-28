@@ -21,12 +21,13 @@ use crate::node::Node;
 use crate::node_error::NodeError;
 use crate::server_client::SignedServerClient;
 
-pub(super) const PROJECT_COMMAND_NAMES: [&str; 8] = [
+pub(super) const PROJECT_COMMAND_NAMES: [&str; 9] = [
     "list_projects",
     "create_project",
     "update_project",
     "list_repositories",
     "create_repository",
+    "update_repository",
     "remove_repository",
     "check_local_folder",
     "create_local_folder",
@@ -62,6 +63,10 @@ pub(super) enum ProjectCommand {
         project_id: ProjectId,
     },
     CreateRepository {
+        project_id: ProjectId,
+        repository: RepositoryInput,
+    },
+    UpdateRepository {
         project_id: ProjectId,
         repository: RepositoryInput,
     },
@@ -152,6 +157,18 @@ pub(super) async fn handle_project_command(
             client.add_repository(project_id, &request).await?;
             encode_reply(&checked_repository)
         }
+        ProjectCommand::UpdateRepository {
+            project_id,
+            repository,
+        } => {
+            let checked_repository =
+                check_repository(&repository, &device_id)?;
+            let projects = client.list_projects().await?;
+            let known_project = find_project(&projects, project_id)?;
+            let project =
+                replace_repository(known_project, checked_repository)?;
+            save_project(&client, project).await
+        }
         ProjectCommand::RemoveRepository {
             project_id,
             address,
@@ -183,6 +200,23 @@ pub(super) fn find_project(
             kind: "project",
             identifier: project_id.0.to_string(),
         })
+}
+
+fn replace_repository(
+    project: &Project,
+    changed_repository: Repository,
+) -> Result<Project, NodeError> {
+    let mut changed_project = project.clone();
+    let listed_repository = changed_project
+        .repositories
+        .iter_mut()
+        .find(|listed| listed.address == changed_repository.address)
+        .ok_or_else(|| {
+            let address = changed_repository.address.clone();
+            NodeError::RepositoryOutsideProject(address)
+        })?;
+    *listed_repository = changed_repository;
+    Ok(changed_project)
 }
 
 async fn save_project(

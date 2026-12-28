@@ -64,7 +64,7 @@ proptest! {
             (sent.status, desk.list_runs().await)
         });
 
-        prop_assert_eq!(sent_status, StatusCode::OK);
+        prop_assert_eq!(sent_status, StatusCode::CONFLICT);
         prop_assert_eq!(count_active_runs(&runs_after), 1);
         prop_assert!(!is_run_finished(runs_after[0].status));
     }

@@ -27,6 +27,7 @@ fn content_free_events(text: &str) -> Vec<RunEvent> {
         },
         RunEvent::SessionStarted {
             session: text.to_owned(),
+            step_name: Some(text.to_owned()),
         },
         RunEvent::WorktreeCreated {
             branch: text.to_owned(),
@@ -151,14 +152,17 @@ proptest! {
     #[test]
     fn test_seal_run_event_property_unfinished_work_keeps_its_step(
         patch in hostile_text_strategy(),
+        runner_id in "[a-z0-9]{1,12}",
     ) {
         let (workspace_key, keyring) =
             sample_keyring(workspace_number(9)).map_err(fail)?;
+        let saved_by = Some(DeviceId(runner_id));
         let event = RunEvent::UnfinishedWorkSaved {
             step_name: SAVED_STEP_NAME.to_owned(),
             changes: vec![RepositoryPatch {
                 address: SAVED_REPOSITORY.to_owned(),
                 patch: patch.clone(),
+                saved_by: saved_by.clone(),
             }],
         };
 
@@ -171,6 +175,7 @@ proptest! {
         prop_assert_eq!(step_name, SAVED_STEP_NAME);
         prop_assert_eq!(changes.len(), 1);
         prop_assert_eq!(&changes[0].address, SAVED_REPOSITORY);
+        prop_assert_eq!(&changes[0].saved_by, &saved_by);
         prop_assert!(is_hex_only_sealed_text(&changes[0].patch));
         let opened = keyring.open_text(&changes[0].patch).map_err(fail)?;
         prop_assert_eq!(opened, patch);

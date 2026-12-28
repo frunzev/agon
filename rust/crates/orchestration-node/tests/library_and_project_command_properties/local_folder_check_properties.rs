@@ -4,8 +4,9 @@ use proptest::prelude::*;
 use serde_json::json;
 
 use crate::library_and_project_command_properties::folder_desk::{
-    FOLDER_CASES, branch_strategy, create_folder_project,
-    create_temporary_folder, folder_name_strategy, render_local_address,
+    ANOTHER_COMPUTER_END, FOLDER_CASES, OTHER_DEVICE_ID, branch_strategy,
+    create_folder_project, create_temporary_folder, folder_name_strategy,
+    render_local_address,
 };
 use crate::library_and_project_command_properties::project_desk::{
     repository_strategy, spelling_strategy,
@@ -17,8 +18,6 @@ use crate::support::prepared_workspace_checks::check_on_prepared_workspace;
 use crate::support::test_device::fail;
 use crate::support::test_device::read_device_id;
 
-const OTHER_DEVICE_ID: &str = "another-device-0001";
-const ANOTHER_COMPUTER_END: &str = "is on another computer, so add it there";
 const FILE_TEXT: &str = "not a folder";
 const PADDINGS: [&str; 3] = ["", "/", " "];
 

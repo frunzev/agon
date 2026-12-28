@@ -13,6 +13,20 @@ Feature: Skills
       When the user creates the skill "release-ios-app"
       Then the skill applies to every project in "acme" and "personal"
 
+    @runner
+    Scenario: A created skill reaches a runner of another workspace
+      Given the user has the workspaces "acme" and "personal"
+      When the user creates the skill "release-ios-app"
+      And an agent starts on a runner that works only in "personal"
+      Then the agent is offered the skill "release-ios-app"
+
+    @runner
+    Scenario: A task says which skill its workspace cannot read
+      Given the user created the automatic skill "release-ios-app"
+      And the user has the workspaces "acme" and "personal"
+      When a task starts on a runner that works only in "personal"
+      Then the task says to save the skill "release-ios-app" again
+
     @server
     Scenario: A skill limited to one project applies only there
       Given the workspace "acme" has the projects "docs" and "api"
@@ -38,6 +52,14 @@ Feature: Skills
       Given the skill "release-ios-app" may be improved without asking
       When an agent proposes new instructions for "release-ios-app"
       Then "release-ios-app" is saved with the new instructions
+
+    @server @runner
+    Scenario: A runner outside one of the skill's workspaces asks first
+      Given the user has the workspaces "acme" and "personal"
+      And the skill "release-ios-app" may be improved without asking
+      When an agent on a runner that works only in "acme" proposes new instructions for "release-ios-app"
+      Then the user is asked to approve the change
+      And "release-ios-app" keeps its old instructions until approved
 
     @server @runner
     Scenario: An improvement to an ask-first skill waits for approval
@@ -99,3 +121,21 @@ Feature: Skills
       Given no agent has changed "code-review"
       When the user opens the page of the skill "code-review"
       Then the page does not offer "Undo"
+
+  Rule: A skill or rule that lost its last project can still be changed
+
+    @server
+    Scenario: A skill stays in the list when its last project is deleted
+      Given the workspace "acme" has the projects "docs" and "api"
+      And the user creates the skill "release-ios-app" limited to "docs"
+      When the user deletes the project "docs"
+      Then the skills list still shows "release-ios-app"
+      And the skill does not apply to the project "api"
+
+    @server
+    Scenario: A skill without a project is limited to another one
+      Given the workspace "acme" has the projects "docs" and "api"
+      And the user creates the skill "release-ios-app" limited to "docs"
+      And the user deletes the project "docs"
+      When the user limits the skill "release-ios-app" to "api"
+      Then the skill applies to the project "api"

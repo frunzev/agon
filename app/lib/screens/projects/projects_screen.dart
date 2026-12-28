@@ -6,6 +6,7 @@ import 'package:agent_orchestration/data/models/workspace.dart';
 import 'package:agent_orchestration/data/repository/project_repository.dart';
 import 'package:agent_orchestration/data/repository/task_repository.dart';
 import 'package:agent_orchestration/data/repository/workspace_repository.dart';
+import 'package:agent_orchestration/presentation/name_order.dart';
 import 'package:agent_orchestration/screens/agon/ask_agon_button.dart';
 import 'package:agent_orchestration/screens/projects.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
@@ -57,8 +58,9 @@ class ProjectsScreen extends StatelessWidget {
 
   Widget _buildPage(BuildContext context, Widget? _) {
     final Workspace workspace = workspaceRepository.currentWorkspace();
-    final List<Project> projects = projectRepository.listProjects(
-      workspace.id,
+    final List<Project> projects = orderByName(
+      projectRepository.listProjects(workspace.id),
+      (Project project) => project.name,
     );
 
     if (projects.isEmpty) {

@@ -1,6 +1,7 @@
 import 'package:agent_orchestration/bridge/codecs/account_values.dart' as node;
 import 'package:agent_orchestration/bridge/codecs/catalog_views.dart' as node;
 import 'package:agent_orchestration/bridge/codecs/pairing_values.dart' as node;
+import 'package:agent_orchestration/bridge/commands/account_commands.dart';
 import 'package:agent_orchestration/bridge/commands/device_commands.dart';
 import 'package:agent_orchestration/bridge/commands/pairing_commands.dart';
 import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
@@ -11,6 +12,7 @@ import 'package:agent_orchestration/data/node_backed.dart';
 import 'package:agent_orchestration/data/node_backed/mapping.dart';
 import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
 import 'package:agent_orchestration/data/repository/record_not_found.dart';
+import 'package:agent_orchestration/data/server_waiting.dart';
 
 const String _wordsDifferedExplanation =
     'The words differed, so this device was not paired. Start again with a '
@@ -57,6 +59,14 @@ Future<String?> findApproverName({
   }
 }
 
+Future<List<String>> readRunnerLabels(NodeCommandChannel channel) async {
+  final node.StatusView? status = await askUntilServerAnswers(
+    () => executeNodeCommand(channel, const StatusCommand()),
+    isUnwanted: () => false,
+  );
+  return status?.runnerSettings?.labels ?? const <String>[];
+}
+
 Future<void> _passOnWordsAnswer({
   required NodeCommandChannel channel,
   required WaitingJoin? waitingJoin,
@@ -82,28 +92,30 @@ Future<PairingOutcome> waitForJoinAnswer({
   required NodeCommandChannel channel,
   required node.PendingJoin pending,
   required Duration pollInterval,
-  required List<String> runnerLabels,
   required void Function(WaitingJoin? waitingJoin) showWaitingJoin,
   required WaitingJoin? Function() findWaitingJoin,
 }) async {
   while (true) {
     await Future<void>.delayed(pollInterval);
     await _passOnWordsAnswer(channel: channel, waitingJoin: findWaitingJoin());
-    final node.JoinStatusView status = await executeNodeCommand(
-      channel,
-      const JoinStatusCommand(),
+    final node.JoinStatusView? status = await askUntilServerAnswers(
+      () => executeNodeCommand(channel, const JoinStatusCommand()),
+      isUnwanted: () =>
+          findWaitingJoin()?.wordsAnswer == JoinWordsAnswer.differ,
     );
     switch (status) {
+      case null:
+        continue;
       case node.JoinWaiting():
         showWaitingJoin(mapWaitingJoinFromNode(pending, status));
         continue;
       case node.JoinApproved(:final node.AccountSummary account):
         return mapPairingOutcomeFromNode(
           account,
-          runnerLabels: runnerLabels,
-          approverName: await findApproverName(
-            channel: channel,
-            account: account,
+          runnerLabels: await readRunnerLabels(channel),
+          approverName: await askUntilServerAnswers<String?>(
+            () => findApproverName(channel: channel, account: account),
+            isUnwanted: () => false,
           ),
         );
       case node.JoinRejected():

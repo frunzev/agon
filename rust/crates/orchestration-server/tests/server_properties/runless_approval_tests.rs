@@ -27,6 +27,7 @@ pub async fn ask_without_a_run(
     action: ApprovalAction,
 ) -> ApprovalRequest {
     let request = CreateApprovalRequest {
+        id: None,
         run_id: None,
         action,
     };
@@ -96,7 +97,8 @@ proptest! {
             let event = block_on(read_newest_event(&test, &account));
 
             let noun = if commit_count == 1 { "commit" } else { "commits" };
-            let expected = format!("Asked to push {commit_count} {noun}");
+            let pushing = format!("pushing {commit_count} {noun}");
+            let expected = format!("Asked for approval of {pushing}");
             prop_assert_eq!(event, expected);
         }
     }

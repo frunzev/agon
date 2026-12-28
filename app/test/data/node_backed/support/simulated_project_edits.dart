@@ -102,6 +102,27 @@ final class SimulatedProjectEdits {
     return checked;
   }
 
+  Object? updateRepository(SimulatedCommand command) {
+    final Map<String, Object?> project = _findProject(command);
+    final SimulatedRepository checked = _checkRepository(
+      command['repository'],
+    );
+    final String address = checked[_addressField]! as String;
+    final int position = _listAddresses(project).indexOf(address);
+    if (position < 0) {
+      throw SimulatedNodeFailure(
+        'the repository $address is not part of the project',
+      );
+    }
+
+    final List<Object?> repositories = <Object?>[
+      ...project[_repositoriesField]! as List<Object?>,
+    ];
+    repositories[position] = checked;
+    project[_repositoriesField] = repositories;
+    return project;
+  }
+
   Object? removeRepository(SimulatedCommand command) {
     final Map<String, Object?> project = _findProject(command);
     final String address = canonicalizeSimulatedAddress(

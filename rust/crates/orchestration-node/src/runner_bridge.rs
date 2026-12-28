@@ -6,6 +6,7 @@ mod configuration_building;
 mod credential_passing;
 mod file_host;
 mod file_readers;
+mod held_run_reading;
 mod hidden_files;
 mod host_detection;
 mod image_build;
@@ -21,15 +22,18 @@ mod run_watchers;
 mod runner_handle;
 mod runner_launcher;
 mod runner_server_calls;
+mod task_shell_guard;
 mod terminal_access;
 mod terminal_host;
 mod transient_retry;
+mod unreadable_steps;
 mod watched_events;
 
 pub use agent_placing::{find_settings_place, offer_sandboxes};
 pub use agent_reporting::list_runner_agents;
 pub use chat_watching::may_watch_chat;
 pub use configuration_building::build_runner_configuration;
+pub(crate) use configuration_building::choose_engine;
 pub use credential_passing::{
     choose_container_credential, pass_agent_credential,
 };
@@ -42,6 +46,7 @@ pub use host_detection::{
 };
 pub use image_build::build_local_image;
 pub(crate) use image_build::build_runner_image;
+pub(crate) use image_check::{ENGINE_ANSWER_LIMIT, name_engine};
 pub use image_check::{
     ImageProbeOutcome, describe_image_problem, probe_local_image,
 };

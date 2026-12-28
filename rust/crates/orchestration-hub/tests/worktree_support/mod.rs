@@ -54,6 +54,7 @@ pub fn request_for(
     WorktreeRequest {
         task_id,
         task_title: title.to_string(),
+        earlier_branch: None,
         lifetime,
         repositories,
         cache_root: PathBuf::from(CACHE_ROOT),

@@ -1,11 +1,12 @@
 #![cfg(feature = "app-server")]
 
+#[path = "support/free_port.rs"]
+mod free_port;
 #[path = "support/hosting_request.rs"]
 mod hosting_request;
 mod support;
 
-use std::net::TcpListener;
-
+use free_port::find_free_port;
 use hosting_request::ask_to_host;
 use proptest::prelude::*;
 use serde_json::{Value, json};
@@ -15,15 +16,6 @@ use tempfile::TempDir;
 
 const RESTART_CASES: u32 = 3;
 const STATUS_COMMAND: &[u8] = br#"{"command":"status"}"#;
-
-fn find_free_port() -> Result<u16, TestCaseError> {
-    let listener = TcpListener::bind("127.0.0.1:0")
-        .map_err(|error| TestCaseError::fail(error.to_string()))?;
-    let address = listener
-        .local_addr()
-        .map_err(|error| TestCaseError::fail(error.to_string()))?;
-    Ok(address.port())
-}
 
 fn hosting_configuration(data_directory: &TempDir, port: u16) -> Value {
     json!({
@@ -46,8 +38,8 @@ proptest! {
     ) {
         let data_directory = TempDir::new()
             .map_err(|error| TestCaseError::fail(error.to_string()))?;
-        let configuration =
-            hosting_configuration(&data_directory, find_free_port()?);
+        let port = find_free_port().map_err(TestCaseError::fail)?;
+        let configuration = hosting_configuration(&data_directory, port);
 
         let first_start = start_with(&configuration);
         prop_assert_eq!(first_start, json!({ "ok": null }));

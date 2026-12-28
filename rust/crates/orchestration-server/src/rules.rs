@@ -13,8 +13,7 @@ use crate::change::Change;
 use crate::error::ServerError;
 use crate::extractors::{PathValue, parse_json_body};
 use crate::library_access::{
-    reaches_scope, require_rule_change, require_scope_deletion,
-    require_whole_scope_access,
+    reaches_scope, require_rule_change, require_rule_saving,
 };
 use crate::server::SharedServer;
 use crate::stored_state::StoredState;
@@ -41,13 +40,9 @@ pub async fn save_rule(
     let save_request = read_rule_request(&request)?;
     let caller_id = &request.caller.device_id;
     let rule = server.apply(caller_id, |state, _now| {
-        let rule_id = save_request.rule.id;
-        if state.rules.contains_key(&rule_id) {
-            require_rule_change(state, caller_id, rule_id)?;
-        }
-        let new_scope = &save_request.rule.scope;
-        require_whole_scope_access(state, caller_id, new_scope)?;
-        Ok(store_rule(state, &save_request.rule))
+        let rule = &save_request.rule;
+        require_rule_saving(state, caller_id, rule.id, &rule.scope)?;
+        Ok(store_rule(state, rule))
     });
     Ok(Json(rule?))
 }
@@ -77,10 +72,9 @@ pub async fn update_rule(
     let rule_id = RuleId(rule_uuid);
     let caller_id = &request.caller.device_id;
     let rule = server.apply(caller_id, |state, _now| {
-        require_rule_change(state, caller_id, rule_id)?;
-        let new_scope = &save_request.rule.scope;
-        require_whole_scope_access(state, caller_id, new_scope)?;
-        replace_rule(state, rule_id, &save_request.rule)
+        let rule = &save_request.rule;
+        require_rule_saving(state, caller_id, rule_id, &rule.scope)?;
+        replace_rule(state, rule_id, rule)
     })?;
     Ok(Json(rule))
 }
@@ -94,9 +88,7 @@ pub async fn delete_rule(
     let rule_id = RuleId(rule_uuid);
     let caller_id = &request.caller.device_id;
     server.apply(caller_id, |state, _now| {
-        if let Some(rule) = state.rules.get(&rule_id) {
-            require_scope_deletion(state, caller_id, &rule.scope)?;
-        }
+        require_rule_change(state, caller_id, rule_id)?;
         remove_rule(state, rule_id)
     })?;
     Ok(StatusCode::NO_CONTENT)

@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:agent_orchestration/background/runner_presence.dart';
 import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
+import 'package:agent_orchestration/data/agon_progress_store.dart';
 import 'package:agent_orchestration/data/appearance_setting.dart';
 import 'package:agent_orchestration/data/clock.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
@@ -33,10 +34,12 @@ DependencyCollaborators randomDependencyCollaborators(Random random) {
 
 NodeDependencies buildDependenciesWith(
   NodeCommandChannel channel,
-  DependencyCollaborators collaborators,
-) {
+  DependencyCollaborators collaborators, {
+  AgonProgressStore? agonProgressStore,
+}) {
   return buildNodeDependencies(
     agonPlacementStore: FakeAgonPlacementStore(),
+    agonProgressStore: agonProgressStore ?? FakeAgonProgressStore(),
     agentChoiceStore: FakeAgentChoiceStore(),
     channel: channel,
     clock: collaborators.clock,

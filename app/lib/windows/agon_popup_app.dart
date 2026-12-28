@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'package:agent_orchestration/data/app_dependencies.dart';
@@ -7,6 +8,16 @@ import 'package:agent_orchestration/shell/problem_messenger.dart';
 import 'package:agent_orchestration/startup/node_app_start.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/themed_app.dart';
+
+const double _titleStripHeight = AppSpacing.space6;
+
+EdgeInsets _choosePadding() {
+  const EdgeInsets padding = EdgeInsets.all(AppSpacing.space3);
+  if (defaultTargetPlatform == TargetPlatform.macOS) {
+    return padding.copyWith(top: _titleStripHeight);
+  }
+  return padding;
+}
 
 class AgonPopupApp extends StatelessWidget {
   const AgonPopupApp({
@@ -32,11 +43,12 @@ class AgonPopupApp extends StatelessWidget {
       appearanceSetting: dependencies.appearanceSetting,
       home: Scaffold(
         body: Padding(
-          padding: const EdgeInsets.all(AppSpacing.space3),
+          padding: _choosePadding(),
           child: AgonPopupScreen(
             dependencies: dependencies,
             control: dependencies.desktopGate!.control,
             session: started.agonSession,
+            files: started.popupFiles,
             popupNavigation: navigation,
             appNavigation: started.navigation,
             onFullAppChosen: onFullAppChosen,

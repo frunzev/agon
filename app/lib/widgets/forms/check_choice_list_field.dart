@@ -1,13 +1,15 @@
 import 'package:flutter/widgets.dart';
 
-import 'package:agent_orchestration/icons/app_icon.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
+import 'package:agent_orchestration/icons/app_icon_painter.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/layout_density.dart';
 import 'package:agent_orchestration/theme/theme_context.dart';
 import 'package:agent_orchestration/widgets/forms/choice_tile_frame.dart';
 import 'package:agent_orchestration/widgets/gaps.dart';
 import 'package:agent_orchestration/widgets/status_label.dart';
+
+const double _tickStroke = 4;
 
 final class CheckChoiceOption<T> {
   const CheckChoiceOption({
@@ -94,7 +96,13 @@ class _CheckMark extends StatelessWidget {
         ),
       ),
       child: isSelected
-          ? AppIcon(AppIconKind.check, color: context.colors.paper)
+          ? CustomPaint(
+              painter: AppIconPainter(
+                kind: AppIconKind.check,
+                color: context.colors.paper,
+                strokeWidth: _tickStroke,
+              ),
+            )
           : null,
     );
   }

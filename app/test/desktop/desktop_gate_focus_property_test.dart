@@ -9,6 +9,7 @@ import 'package:agent_orchestration/desktop/step_purpose.dart';
 import 'package:agent_orchestration/desktop/typing_parts.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/random_app_server_refusals.dart';
 import '../support/random_inputs.dart';
 import 'support/desktop_rig.dart';
 import 'support/done_once.dart';
@@ -96,9 +97,8 @@ void main() {
       final DesktopRig rig = await _openOrdinaryScreen(random);
       rig.computer.isFocusReadable = false;
 
-      final Matcher refuses = refusesWith(
-        '$unreadableFocusProblem. $unreadableScreenProblem',
-      );
+      final String reason = describeRefusalAsShown(unreadableScreenProblem);
+      final Matcher refuses = refusesWith('$unreadableFocusProblem. $reason');
       await expectLater(rig.gate.takePicture(), refuses);
       await expectLater(
         rig.gate.carryOut(randomStep(random, StepPurpose.ordinary)),

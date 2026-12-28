@@ -13,8 +13,10 @@ use tokio::task::spawn_blocking;
 use tokio::time::{sleep, timeout};
 
 use crate::any_secret::any_secret;
-use crate::link_pair::{LinkedPeers, build_runtime, link_two_peers};
 use crate::own_machine::{OWN_IP, open_peer};
+use crate::peer_link_properties::link_pair::{
+    LinkedPeers, build_runtime, link_two_peers,
+};
 
 const CLOSING_CASES: u32 = 4;
 const PATIENCE: Duration = Duration::from_secs(3);

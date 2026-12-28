@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:agent_orchestration/agon/agon_item.dart';
 import 'package:agent_orchestration/agon/agon_note.dart';
 import 'package:agent_orchestration/data/models/agon_chat.dart';
+import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/screens/agon/agon_item_card.dart';
 import 'package:agent_orchestration/screens/chat/chat_message_views.dart';
@@ -17,6 +18,7 @@ import 'support/fixed_agon_chat.dart';
 const double _lineHeight = AppFontSizes.body * AppLineHeights.body;
 const double _messageGap = 16;
 const double _tolerance = 1;
+const DeviceId _device = DeviceId('this-computer');
 
 void _useRandomWidth(WidgetTester tester, Random random) {
   final double width = randomWidth(
@@ -115,7 +117,10 @@ void main() {
       ]);
       _useRandomWidth(tester, random);
       await pumpAgonChat(tester, AgonTurn.answered, <ChatMessage>[
-        writeAgonChatMessage(ChatAuthor.you, writeAgonNote(note)),
+        writeAgonChatMessage(
+          ChatAuthor.you,
+          writeAgonNote(note, writtenOn: _device),
+        ),
       ]);
 
       final Finder cards = find.byType(AgonItemCard);

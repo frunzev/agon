@@ -2,12 +2,15 @@ use orchestration_requirements::feature_model::DataTable;
 use orchestration_requirements::scenario_running::StepDefinition;
 use orchestration_requirements::step_pattern::StepCaptures;
 
-use crate::fleet_workflows::list_workflow_names;
+use crate::fleet_workflows::{
+    list_workflow_names, only_workspace, save_workflow,
+};
 use crate::runners_steps::captured;
 use crate::runners_world::convert_label_to_step_name;
 use crate::workflow_requests::{
     WorkflowRequest, plan_agents, request_workflow,
 };
+use crate::workflow_version_steps::read_saved_view;
 use crate::workflows_world::WorkflowsWorld;
 
 const DEFAULT_STEP_LABEL: &str = "work";
@@ -93,6 +96,44 @@ fn check_not_available(
     Ok(())
 }
 
+fn save_task_with_workflow(
+    world: &mut WorkflowsWorld,
+    captures: &StepCaptures,
+    _table: &DataTable,
+) -> Result<(), String> {
+    let workspace_id = world.workspace_id(&captured(captures, 0)?)?;
+    if world.fleet()?.workspace_id != workspace_id {
+        return Err("tasks are saved in the first workspace".to_owned());
+    }
+    world.save_task(&captured(captures, 1)?)?;
+    Ok(())
+}
+
+fn limit_and_sign(
+    world: &mut WorkflowsWorld,
+    captures: &StepCaptures,
+    _table: &DataTable,
+) -> Result<(), String> {
+    let label = captured(captures, 0)?;
+    let workspace_id = world.workspace_id(&captured(captures, 1)?)?;
+    let mut workflow = read_saved_view(world, &label)?["workflow"].clone();
+    workflow["availability"] = only_workspace(&workspace_id);
+    save_workflow(world.fleet()?, &workspace_id, &workflow)?;
+    world.sign_again(&label)
+}
+
+fn check_start_refused(
+    world: &mut WorkflowsWorld,
+    captures: &StepCaptures,
+    _table: &DataTable,
+) -> Result<(), String> {
+    let expected_refusal = captured(captures, 1)?;
+    match world.start_run(&captured(captures, 0)?) {
+        Err(refusal) if refusal.contains(&expected_refusal) => Ok(()),
+        outcome => Err(format!("the start ended with {outcome:?}")),
+    }
+}
+
 pub const AVAILABILITY_STEPS: &[StepDefinition<WorkflowsWorld>] = &[
     StepDefinition {
         pattern: "the user has the workspaces {string} and {string}",
@@ -117,5 +158,17 @@ pub const AVAILABILITY_STEPS: &[StepDefinition<WorkflowsWorld>] = &[
     StepDefinition {
         pattern: "the workflow {string} is not available in {string}",
         handler: check_not_available,
+    },
+    StepDefinition {
+        pattern: "a task in {string} uses the workflow {string}",
+        handler: save_task_with_workflow,
+    },
+    StepDefinition {
+        pattern: "the user limits {string} to {string} and signs the change",
+        handler: limit_and_sign,
+    },
+    StepDefinition {
+        pattern: "the task with {string} does not start: {string}",
+        handler: check_start_refused,
     },
 ];

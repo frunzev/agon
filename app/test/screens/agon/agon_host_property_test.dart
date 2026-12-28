@@ -127,7 +127,8 @@ void main() {
     await pumpFrames(tester);
 
     expect(navigation.currentRoute, const SectionRoute(AppSection.tasks));
-    expect(find.textContaining(rule.id), findsWidgets);
+    expect(find.text('The rule was not found'), findsWidgets);
+    expect(find.textContaining(rule.id), findsNothing);
   });
 
   testWidgets('test_build_property_the_draft_survives_every_place', (

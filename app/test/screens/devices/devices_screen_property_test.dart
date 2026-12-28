@@ -1,15 +1,21 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/data/app_dependencies.dart';
+import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
+import 'package:agent_orchestration/presentation/name_order.dart';
 import 'package:agent_orchestration/screens/devices/runner_notices.dart';
+import 'package:agent_orchestration/widgets/lists/list_row_data.dart';
+import 'package:agent_orchestration/widgets/lists/responsive_list.dart';
 import 'package:agent_orchestration/widgets/mixed_text.dart';
 import 'package:agent_orchestration/widgets/page_header.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/app_harness.dart';
 import '../../support/random_inputs.dart';
+import 'support/other_live_devices.dart';
 import 'support/random_devices_page.dart';
 
 const String _pageTitle = 'Devices';
@@ -33,6 +39,16 @@ String? _describeSummaryByModel(
 
 double _readTop(WidgetTester tester, Finder target) {
   return tester.getTopLeft(target.first).dy;
+}
+
+List<LocalKey?> _readRowKeys(WidgetTester tester, String sectionTitle) {
+  final ResponsiveList list = tester.widget<ResponsiveList>(
+    find.descendant(
+      of: findDevicesSection(sectionTitle),
+      matching: find.byType(ResponsiveList),
+    ),
+  );
+  return <LocalKey?>[for (final ListRowData row in list.rows) row.key];
 }
 
 void main() {
@@ -78,6 +94,36 @@ void main() {
       );
       expect(headerTop, lessThan(workspaceTop));
       expect(workspaceTop, lessThan(allDevicesTop));
+    }
+  });
+
+  testWidgets('test_build_page_property_this_device_first_then_by_name', (
+    WidgetTester tester,
+  ) async {
+    final Random random = seededRandom(73611);
+
+    for (int i = 0; i < widgetPropertyIterations; i += 1) {
+      final AppDependencies dependencies = await pumpRandomDevicesPage(
+        tester,
+        random,
+      );
+      final DeviceId thisDeviceId = dependencies.deviceRepository
+          .currentDevice()
+          .id;
+
+      final Map<String, List<Device>> shown = <String, List<Device>>{
+        workspaceSectionTitle: listLiveMembers(dependencies),
+        allDevicesSectionTitle: listLiveDevices(dependencies),
+      };
+      for (final MapEntry<String, List<Device>> section in shown.entries) {
+        expect(_readRowKeys(tester, section.key), <LocalKey>[
+          for (final Device device in orderDevices(
+            section.value,
+            thisDeviceId,
+          ))
+            ValueKey<DeviceId>(device.id),
+        ]);
+      }
     }
   });
 

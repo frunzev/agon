@@ -64,6 +64,10 @@ const List<StepDefinition<MachineRolesUiWorld>> machineRolesDevicesSteps =
         handler: _listDeviceInWorkspaces,
       ),
       StepDefinition<MachineRolesUiWorld>(
+        pattern: 'only {string} opens the workspace {string}',
+        handler: _listOnlyOpener,
+      ),
+      StepDefinition<MachineRolesUiWorld>(
         pattern: '{string} shows {string} for {string}',
         handler: _checkSectionShows,
       ),
@@ -205,6 +209,27 @@ Future<void> _listDeviceInWorkspaces(
     name: deviceName,
     role: DeviceRole.client,
     workspaceNames: workspaceNames,
+  );
+}
+
+Future<void> _listOnlyOpener(
+  MachineRolesUiWorld world,
+  StepCaptures captures,
+  DataTable table,
+) async {
+  final [String deviceName, String workspaceName] = captures.texts;
+  world.listDevice(
+    name: deviceName,
+    role: DeviceRole.client,
+    workspaceNames: <String>[workspaceName],
+  );
+  world.listDevice(
+    name: usualClientName,
+    role: DeviceRole.client,
+    workspaceNames: <String>[
+      for (final String name in everyWorkspaceName)
+        if (name != workspaceName) name,
+    ],
   );
 }
 

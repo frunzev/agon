@@ -31,21 +31,10 @@ bool isWaitingForAnyRunner({required Run run, required List<Runner> runners}) {
 }
 
 bool _isWaitingForRunner(Run run) {
-  if (!isRunActive(run)) {
+  if (!isWaitingForNextStep(run)) {
     return false;
   }
-  bool hasUnclaimedStep = false;
-  for (final RunStep step in run.steps) {
-    final bool isWorking =
-        step.status == StepStatus.running ||
-        step.status == StepStatus.waitingForApproval ||
-        step.status == StepStatus.waitingForPerson;
-    if (isWorking) {
-      return false;
-    }
-    if (step.status == StepStatus.waiting && step.runner == null) {
-      hasUnclaimedStep = true;
-    }
-  }
-  return hasUnclaimedStep;
+  return run.steps.any(
+    (RunStep step) => step.status == StepStatus.waiting && step.runner == null,
+  );
 }

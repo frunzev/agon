@@ -7,7 +7,7 @@ use orchestration_p2p::peer_link::PeerLink;
 use proptest::prelude::*;
 use tokio::time::timeout;
 
-use crate::link_runtime::build_runtime;
+use crate::link_properties::link_runtime::build_runtime;
 use crate::support::link_points::open_point;
 use crate::support::peer_samples::{any_peer_address, any_secret};
 use crate::support::property_failure::fail;

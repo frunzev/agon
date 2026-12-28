@@ -8,7 +8,7 @@ use orchestration_p2p::peer_endpoint::PeerEndpoint;
 use orchestration_p2p::peer_link::{
     PeerLink, PeerLinkReceiver, PeerLinkSender,
 };
-use tokio::runtime::Runtime;
+use tokio::runtime::Handle;
 use tokio::sync::mpsc::UnboundedReceiver;
 use tokio::task::JoinHandle;
 use tokio::time::{sleep, timeout};
@@ -27,7 +27,7 @@ const EXPECTED_FIRST_REQUEST: &str =
 const FIRST_MESSAGE_LIMIT: Duration = Duration::from_secs(10);
 
 pub fn start_live_host(
-    runtime: &Runtime,
+    runtime: &Handle,
     endpoint: Arc<PeerEndpoint>,
     server: Arc<NodeRunnerServer>,
     cache_root: PathBuf,

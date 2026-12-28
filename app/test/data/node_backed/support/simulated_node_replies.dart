@@ -92,6 +92,7 @@ Map<String, Object?> buildSimulatedDeviceJson({
     'signing_public_key': <int>[1, 2],
     'sealing_public_key': sealingPublicKey,
     'workspaces': <String>[],
+    'workspace_proofs': <String, Object?>{},
     'paired_at': simulatedMoment,
     'approved_by': approvedBy,
     'last_seen': simulatedMoment,

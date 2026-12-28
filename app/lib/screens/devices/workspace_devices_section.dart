@@ -16,6 +16,7 @@ import 'package:agent_orchestration/data/rules/runner_reach.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/presentation/device_data_text.dart';
 import 'package:agent_orchestration/presentation/device_text.dart';
+import 'package:agent_orchestration/presentation/name_order.dart';
 import 'package:agent_orchestration/screens/devices/add_workspace_device_dialog.dart';
 import 'package:agent_orchestration/screens/devices/device_row.dart';
 import 'package:agent_orchestration/screens/runners.dart';
@@ -75,9 +76,12 @@ class WorkspaceDevicesSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final Workspace workspace = workspaceRepository.currentWorkspace();
-    final List<Device> members = listWorkspaceMembers(
-      devices: deviceRepository.listDevices(),
-      workspaceId: workspace.id,
+    final List<Device> members = orderDevices(
+      listWorkspaceMembers(
+        devices: deviceRepository.listDevices(),
+        workspaceId: workspace.id,
+      ),
+      deviceRepository.currentDevice().id,
     );
 
     return PageSection(
@@ -193,19 +197,18 @@ class WorkspaceDevicesSection extends StatelessWidget {
     DeviceId thisDeviceId,
     Runner? runner,
   ) {
+    final AppServerStatus server = workspaceRepository.findAppServerStatus();
     if (runner == null) {
       final String presence = describeDevicePresence(
         device: device,
         thisDeviceId: thisDeviceId,
+        server: server,
         now: clock.now(),
       );
       return <Widget>[const Text(_noSlotsText), Text(presence)];
     }
 
-    final RunnerReach reach = findRunnerReach(
-      runner: runner,
-      server: workspaceRepository.findAppServerStatus(),
-    );
+    final RunnerReach reach = findRunnerReach(runner: runner, server: server);
     return <Widget>[
       _buildSlots(runner, reach),
       buildRunnerStatusLabel(runner: runner, reach: reach),

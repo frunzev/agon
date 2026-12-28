@@ -216,6 +216,19 @@ void main() {
     }
   });
 
+  test('test_describe_desktop_activity_property_names_what_and_where', () {
+    final Random random = seededRandom(7220);
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final DesktopStep step = randomStep(random, StepPurpose.ordinary);
+      final ScreenElement target = randomOrdinaryElement(random);
+      final String activity = describeDesktopActivity(step, target);
+
+      expect(activity, startsWith(describeDesktopActivity(step, null)));
+      expect(activity, contains('“${readOwnLabel(target)}”'));
+      expect(activity, endsWith('in ${target.application}'));
+    }
+  });
+
   test('test_describe_desktop_step_property_names_everything_it_does', () {
     final Random random = seededRandom(7211);
     for (int i = 0; i < propertyIterations; i += 1) {

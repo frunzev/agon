@@ -9,6 +9,7 @@ import 'package:agent_orchestration/data/repository/job_repository.dart';
 import 'package:agent_orchestration/data/repository/task_repository.dart';
 import 'package:agent_orchestration/data/repository/workflow_repository.dart';
 import 'package:agent_orchestration/data/repository/workspace_repository.dart';
+import 'package:agent_orchestration/presentation/name_order.dart';
 import 'package:agent_orchestration/screens/agon/ask_agon_button.dart';
 import 'package:agent_orchestration/screens/shared/muted_note.dart';
 import 'package:agent_orchestration/screens/workflows.dart';
@@ -72,7 +73,10 @@ class WorkflowsScreen extends StatelessWidget {
   }
 
   Widget _buildPage(BuildContext context, Widget? _) {
-    final List<Workflow> workflows = workflowRepository.listWorkflows();
+    final List<Workflow> workflows = orderByName(
+      workflowRepository.listWorkflows(),
+      (Workflow workflow) => workflow.name,
+    );
 
     if (workflows.isEmpty) {
       return AppPage(

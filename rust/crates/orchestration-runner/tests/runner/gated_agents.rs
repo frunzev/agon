@@ -76,6 +76,10 @@ impl GatedAgent {
         }
     }
 
+    pub fn replace_engine(&self, script: &str) -> io::Result<()> {
+        fs::write(self.programs.path().join(ENGINE_PROGRAM), script)
+    }
+
     pub fn runner_data(&self) -> &Path {
         let configuration = &self.agent.scenario.configuration;
         &configuration.hidden_folders.runner_data

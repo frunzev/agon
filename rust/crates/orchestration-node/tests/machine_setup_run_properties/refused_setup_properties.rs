@@ -1,3 +1,4 @@
+use orchestration_node::node_error::NodeError;
 use proptest::prelude::*;
 use tempfile::TempDir;
 
@@ -8,7 +9,9 @@ use crate::machine_setup_run_properties::setup_run::{
     FinishedSetup, SetupRun,
 };
 use crate::support::pairing_code_samples::displayed_code_strategy;
-use crate::support::test_device::{UNREACHABLE_SERVER_ADDRESS, fail};
+use crate::support::test_device::{
+    TestDevice, UNREACHABLE_SERVER_ADDRESS, fail,
+};
 use crate::support::test_server::TestServer;
 
 const REFUSAL_CASES: u32 = 2;
@@ -95,5 +98,23 @@ proptest! {
         .map_err(fail)?;
 
         check_refusal(&run_setup(&arguments)?, REFUSED_CODE_START)?;
+    }
+
+    #[test]
+    fn test_set_up_machine_property_an_open_data_folder_is_refused(
+        machine in machine_strategy(),
+        code in displayed_code_strategy(),
+    ) {
+        let device = TestDevice::start().map_err(fail)?;
+        let arguments = write_setup_arguments(
+            &device.data_directory,
+            &machine,
+            UNREACHABLE_SERVER_ADDRESS,
+            &code,
+        )
+        .map_err(fail)?;
+
+        let refusal = format!("{FAILURE_START}{}", NodeError::DataFolderInUse);
+        check_refusal(&run_setup(&arguments)?, &refusal)?;
     }
 }

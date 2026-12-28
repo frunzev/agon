@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:agent_orchestration/background/channel_presence.dart';
+import 'package:agent_orchestration/data/repository/data_of_another_device.dart';
 import 'package:agent_orchestration/data/models/old_copy.dart';
 import 'package:agent_orchestration/presentation/problem_text.dart';
 import 'package:agent_orchestration/startup/first_setup_route.dart';
@@ -22,6 +23,11 @@ import '../support/random_inputs.dart';
 const int _startIterations = 3;
 const int _mostLooks = 3;
 const Duration _stageCheckInterval = Duration(milliseconds: 20);
+const String _setAsideFolderStart = 'from-another-device-';
+const List<String> _foreignKeyFileNames = <String>[
+  'device-identity.sealed',
+  'hardware-key.handle',
+];
 const Timeout _startTimeout = Timeout(Duration(minutes: 3));
 const MethodChannel _presenceChannel = MethodChannel(
   runnerPresenceChannelName,
@@ -63,9 +69,32 @@ NodeStartup _buildNodeStartup() {
     startApp: startNodeApp,
     startAppAsNewDevice: startNodeAppAsNewDevice,
     startAppOnOldCopy: startNodeAppOnOldCopy,
+    startAppSettingDataAside: startNodeAppSettingDataAside,
     startAppOnRunningNode: startNodeAppOnRunningNode,
     findOldCopy: findNodeOldCopy,
   );
+}
+
+Map<String, String> _leaveForeignKeyFiles(
+  Directory nodeFolder,
+  Random random,
+) {
+  nodeFolder.createSync(recursive: true);
+  final Map<String, String> keyFiles = <String, String>{};
+  for (final String fileName in _foreignKeyFileNames) {
+    final String content = randomWordPhrase(random);
+    File('${nodeFolder.path}/$fileName').writeAsStringSync(content);
+    keyFiles[fileName] = content;
+  }
+  return keyFiles;
+}
+
+List<Directory> _listFoldersSetAside(Directory nodeFolder) {
+  return nodeFolder
+      .listSync()
+      .whereType<Directory>()
+      .where((Directory folder) => folder.path.contains(_setAsideFolderStart))
+      .toList();
 }
 
 void main() {
@@ -129,6 +158,52 @@ void main() {
           leaveTrayMethod,
           unregisterLoginItemMethod,
         ]);
+        await startup.stopBeforeExit();
+      }
+    },
+    skip: readBundledLibrarySkipReason(),
+    timeout: _startTimeout,
+  );
+
+  test(
+    'test_start_node_app_setting_data_aside_property_moves_only_foreign_data',
+    () async {
+      DynamicLibrary.open(bundledLibraryPath());
+      final Random random = seededRandom(95234);
+
+      for (int i = 0; i < _startIterations; i += 1) {
+        debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+        presenceCalls.clear();
+        final Directory deviceFolder = Directory('${supportFolder.path}/$i');
+        final Directory nodeFolder = Directory('${deviceFolder.path}/node');
+        final Map<String, String> foreignFiles = _leaveForeignKeyFiles(
+          nodeFolder,
+          random,
+        );
+        messenger.setMockMethodCallHandler(
+          _supportFolderChannel,
+          (MethodCall _) async => deviceFolder.path,
+        );
+        final NodeStartup startup = _buildNodeStartup();
+
+        startup.start();
+        final StartupStage refused = await _waitUntilSettled(startup);
+        expect((refused as StartupFailed).problem, isA<DataOfAnotherDevice>());
+        expect(_listFoldersSetAside(nodeFolder), isEmpty);
+
+        final int pressCount = 1 + random.nextInt(_mostLooks);
+        for (int press = 0; press < pressCount; press += 1) {
+          startup.setOtherDeviceDataAside();
+          await _waitUntilStarted(startup);
+        }
+
+        final Directory setAside = _listFoldersSetAside(nodeFolder).single;
+        for (final MapEntry<String, String> foreignFile
+            in foreignFiles.entries) {
+          final File kept = File('${setAside.path}/${foreignFile.key}');
+          expect(kept.readAsStringSync(), foreignFile.value);
+        }
+        expect(presenceCalls, hasLength(2 * pressCount));
         await startup.stopBeforeExit();
       }
     },

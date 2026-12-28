@@ -57,7 +57,7 @@ void main() {
     }
   });
 
-  test('test_find_run_label_property_a_gone_workflow_never_throws', () {
+  test('test_find_run_label_property_a_gone_workflow_shows_the_task', () {
     final Random random = seededRandom(111303);
 
     for (int i = 0; i < 60; i += 1) {
@@ -67,11 +67,7 @@ void main() {
 
       final String? label = _findSceneRunLabel(scene, run.id);
 
-      if (task.doer is WorkflowDoer) {
-        expect(label, isNull);
-      } else {
-        expect(label, '${task.title} #${run.number}');
-      }
+      expect(label, '${task.title} #${run.number}');
     }
   });
 }

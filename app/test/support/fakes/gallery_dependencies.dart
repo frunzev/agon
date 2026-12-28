@@ -204,6 +204,7 @@ AppDependencies buildGalleryDependencies() {
       workspaceRepository: workspaceRepository,
     ),
     agonPlacementStore: FakeAgonPlacementStore(),
+    agonProgressStore: FakeAgonProgressStore(),
     agentChoiceStore: FakeAgentChoiceStore(),
     appearanceSetting: AppearanceSetting(FakeAppearanceStore()),
     agonStage: AgonStage(),

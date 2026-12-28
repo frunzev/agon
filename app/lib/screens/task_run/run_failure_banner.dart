@@ -4,6 +4,7 @@ import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/presentation/device_names.dart';
+import 'package:agent_orchestration/presentation/run_text.dart';
 import 'package:agent_orchestration/screens/shared/agent_login_pointer.dart';
 import 'package:agent_orchestration/widgets/notice_banner.dart';
 
@@ -49,19 +50,20 @@ class RunFailureBanner extends StatelessWidget {
       title: runnerName == null
           ? '${failure.stepName} failed'
           : '${failure.stepName} failed on $runnerName',
-      body: <Widget>[Text('${_endReason()} ${_describeRetry(runnerName)}')],
+      body: <Widget>[Text(_describeFailure(runnerName))],
     );
   }
 
   String _endReason() {
-    final String reason = failure.reason;
+    final String reason = capitalizeFirstLetter(failure.reason);
     return reason.endsWith(_sentenceEnd) ? reason : '$reason$_sentenceEnd';
   }
 
-  String _describeRetry(String? runnerName) {
-    if (failure.retryRunsOnSameRunner && runnerName != null) {
-      return 'A retry runs on $runnerName too.';
+  String _describeFailure(String? runnerName) {
+    final String reason = _endReason();
+    if (runnerName == null || !failure.retryRunsOnSameRunner) {
+      return reason;
     }
-    return 'A retry can run on any matching runner.';
+    return '$reason A retry runs on $runnerName too.';
   }
 }

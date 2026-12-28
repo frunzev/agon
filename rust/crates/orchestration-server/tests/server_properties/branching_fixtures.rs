@@ -106,7 +106,10 @@ pub async fn finish_claimed_step(
             status: StepStatus::Done,
         },
     ];
-    let request = RunEventsRequest { events };
+    let request = RunEventsRequest {
+        batch_id: None,
+        events,
+    };
     let path = format!("/runs/{}/events", assignment.run.id.0);
     test.post(runner, &path, &request).await
 }

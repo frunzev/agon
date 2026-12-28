@@ -47,6 +47,7 @@ final class NodeBackedPersonStepRepository extends ChangeNotifier
     switch (topic) {
       case node.RunChanged():
       case node.AreaChanged(area: node.ChangeArea.tasks):
+      case node.AreaChanged(area: node.ChangeArea.workspaces):
         await load();
       case node.AreaChanged():
         return;

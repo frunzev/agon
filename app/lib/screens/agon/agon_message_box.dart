@@ -90,7 +90,6 @@ class AgonMessageBox extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        AgonActivityLine(activity: dependencies.agonStage.activity),
         if (control != null && question != null) ...<Widget>[
           DesktopQuestionCard(
             key: ObjectKey(question),
@@ -98,7 +97,8 @@ class AgonMessageBox extends StatelessWidget {
             question: question,
           ),
           const SizedBox(height: AppSpacing.space3),
-        ],
+        ] else
+          AgonActivityLine(activity: dependencies.agonStage.activity),
         ChatComposer(
           agentName: productName,
           hint: isWorking ? null : idleHint,

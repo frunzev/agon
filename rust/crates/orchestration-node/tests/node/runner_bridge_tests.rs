@@ -98,6 +98,7 @@ fn send_user_message(claimed: &ClaimedRun) -> Result<Value, String> {
 
 fn push_request(claimed: &ClaimedRun) -> CreateApprovalRequest {
     CreateApprovalRequest {
+        id: None,
         run_id: Some(claimed.assignment.run.id),
         action: ApprovalAction::PushCommits {
             repository: "github.com/acme/app".to_owned(),
@@ -164,10 +165,11 @@ fn user_messages_reach_the_runner_in_plaintext_without_agent_messages() {
         panic!("the user message is sent");
     };
 
-    let reading = claimed.runner.read_user_messages(claimed.assignment.run.id);
+    let step = claimed.assignment.step_in_work();
+    let reading = claimed.runner.read_user_messages(&step);
     let user_messages = claimed.runtime.block_on(reading);
 
-    let Ok(user_messages) = user_messages else {
+    let Ok(Some(user_messages)) = user_messages else {
         panic!("the user messages are read: {user_messages:?}");
     };
     assert_eq!(user_messages.len(), 1);
@@ -176,20 +178,20 @@ fn user_messages_reach_the_runner_in_plaintext_without_agent_messages() {
 }
 
 #[test]
-fn test_read_whether_stopped_property_a_cancelled_run_reads_as_stopped() {
+fn test_is_step_taken_back_property_a_cancelled_run_takes_it_back() {
     let claimed = claim_or_panic();
-    let run_id = claimed.assignment.run.id;
+    let step = claimed.assignment.step_in_work();
     let before = claimed
         .runtime
-        .block_on(claimed.runner.is_run_stopped(run_id));
+        .block_on(claimed.runner.is_step_taken_back(&step));
 
     let cancelled = claimed.prepared.device.run(&json!({
         "command": "cancel_run",
-        "run_id": run_id,
+        "run_id": step.run_id,
     }));
     let after = claimed
         .runtime
-        .block_on(claimed.runner.is_run_stopped(run_id));
+        .block_on(claimed.runner.is_step_taken_back(&step));
 
     assert!(cancelled.is_ok(), "{cancelled:?}");
     assert_eq!(before, Ok(false));
@@ -212,7 +214,7 @@ fn an_approval_decided_by_the_client_reaches_the_runner() {
     let Ok(decision) = decision else {
         panic!("the waiting task ends");
     };
-    assert_eq!(decision, Ok(ApprovalDecision::Approved));
+    assert_eq!(decision, Ok(Some(ApprovalDecision::Approved)));
 }
 
 #[test]
@@ -220,6 +222,7 @@ fn events_for_a_run_this_runner_never_claimed_give_a_defined_error() {
     let claimed = claim_or_panic();
     let unknown_run = RunId(generate_uuid());
     let request = RunEventsRequest {
+        batch_id: None,
         events: vec![log_event(LOG_TEXT)],
     };
 

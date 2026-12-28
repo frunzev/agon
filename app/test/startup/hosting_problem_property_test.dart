@@ -7,6 +7,7 @@ import 'package:agent_orchestration/startup/hosting_problem.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../bridge/support/hostile_texts.dart';
+import '../support/random_app_server_refusals.dart';
 import '../support/random_inputs.dart';
 
 const int _missingKindOdds = 4;
@@ -58,7 +59,7 @@ void main() {
       );
 
       final bool isBlank = nodeText.trim().isEmpty;
-      expect(explanation, isBlank ? isNull : nodeText);
+      expect(explanation, isBlank ? isNull : describeRefusalAsShown(nodeText));
     }
   });
 

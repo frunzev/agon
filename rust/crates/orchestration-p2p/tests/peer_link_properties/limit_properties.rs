@@ -7,8 +7,8 @@ use proptest::prelude::*;
 use tokio::time::{pause, resume, sleep, timeout};
 
 use crate::any_secret::any_secret;
-use crate::link_pair::{build_runtime, link_two_peers};
-use crate::plain_visit::Visit;
+use crate::peer_link_properties::link_pair::{build_runtime, link_two_peers};
+use crate::peer_link_properties::plain_visit::Visit;
 
 const LIMIT_CASES: u32 = 4;
 const PATIENCE: Duration = Duration::from_secs(3);

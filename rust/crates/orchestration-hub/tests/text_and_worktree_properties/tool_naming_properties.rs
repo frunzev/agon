@@ -137,7 +137,7 @@ proptest! {
 
     #[test]
     fn test_name_tool_property_long_names_keep_their_start(
-        name in "[a-z][a-z_]{100,160}",
+        name in "[a-z]{101,160}",
     ) {
         let agent_events = name_codex_tool(&name);
 

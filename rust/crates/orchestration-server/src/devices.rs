@@ -15,19 +15,22 @@ use crate::extractors::{PathValue, parse_json_body};
 use crate::pairing_endings::{drop_joins, drop_open_pairings_of};
 use crate::request_ledger::Presence;
 use crate::server::SharedServer;
-use crate::server_group_changes::{
-    hosts_active_server, remove_revoked_member,
-};
+use crate::server_group_changes::{refuse_active_host, remove_revoked_member};
 use crate::stored_state::StoredState;
 
 pub async fn list_devices(
     State(server): State<SharedServer>,
-    _request: SignedRequest,
+    request: SignedRequest,
 ) -> Result<Json<Vec<Device>>, ServerError> {
     let presence = server.presence_snapshot()?;
     let devices = server
         .read(|state| Ok(list_devices_with_presence(state, &presence)))?;
-    Ok(Json(devices))
+    let caller_id = &request.caller.device_id;
+    let shown_devices = devices
+        .into_iter()
+        .map(|device| hide_foreign_fingerprint(device, caller_id))
+        .collect();
+    Ok(Json(shown_devices))
 }
 
 pub async fn revoke_device(
@@ -54,6 +57,22 @@ pub fn list_devices_with_presence(
         .values()
         .map(|device| apply_presence(device, presence))
         .collect()
+}
+
+pub fn keep_last_seen(state: &mut StoredState, presence: &Presence) {
+    for device in list_devices_with_presence(state, presence) {
+        state.devices.insert(device.id.clone(), device);
+    }
+}
+
+fn hide_foreign_fingerprint(device: Device, reader_id: &DeviceId) -> Device {
+    if device.id == *reader_id {
+        return device;
+    }
+    Device {
+        machine_fingerprint: None,
+        ..device
+    }
 }
 
 fn apply_presence(device: &Device, presence: &Presence) -> Device {
@@ -87,12 +106,7 @@ fn revoke(
             "the device is already revoked".to_owned(),
         ));
     }
-    if hosts_active_server(state, target_id) {
-        return Err(ServerError::Conflict(
-            "this device runs the app server; move the app server first"
-                .to_owned(),
-        ));
-    }
+    refuse_active_host(state, target_id)?;
     verify_signature(
         &revoker_key,
         &revocation_statement(target_id),

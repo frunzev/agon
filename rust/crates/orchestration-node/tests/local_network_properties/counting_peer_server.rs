@@ -20,6 +20,7 @@ use orchestration_security::peer_addresses::generate_peer_secret;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::runtime::Runtime;
 
+use crate::local_network_properties::planned_answers::PlannedAnswers;
 use crate::support::link_points::open_own_door;
 use crate::support::runner_access::test_runtime;
 use crate::support::saved_peer_secret::load_saved_peer_secret;
@@ -51,19 +52,26 @@ impl CountingPeerServer {
         Self::start_answering(REFUSAL_ANSWER)
     }
 
-    pub fn start_answering(
-        refusal_answer: &'static [u8],
-    ) -> Result<Self, String> {
+    pub fn start_answering(answer: &'static [u8]) -> Result<Self, String> {
         let secret = generate_peer_secret().map_err(describe)?;
         let runtime = test_runtime()?;
         let front_door = {
             let _entered = runtime.enter();
             open_own_door().map_err(describe)?
         };
-        Self::serve(runtime, front_door, &secret, refusal_answer)
+        let answers = PlannedAnswers::same_for_all(answer);
+        Self::serve(runtime, front_door, &secret, answers)
     }
 
     pub fn impersonate(host_directory: &Path) -> Result<Self, String> {
+        let answers = PlannedAnswers::same_for_all(REFUSAL_ANSWER);
+        Self::impersonate_answering(host_directory, answers)
+    }
+
+    pub fn impersonate_answering(
+        host_directory: &Path,
+        answers: PlannedAnswers,
+    ) -> Result<Self, String> {
         let server_directory = host_directory.join(HOSTED_SERVER_DIRECTORY);
         let secret_path = server_directory.join(SERVER_SECRET_FILE_NAME);
         let secret = load_saved_peer_secret(&secret_path)?;
@@ -78,14 +86,14 @@ impl CountingPeerServer {
             )
             .map_err(describe)?
         };
-        Self::serve(runtime, front_door, &secret, REFUSAL_ANSWER)
+        Self::serve(runtime, front_door, &secret, answers)
     }
 
     fn serve(
         runtime: Runtime,
         front_door: FrontDoor,
         secret: &EndpointSecret,
-        refusal_answer: &'static [u8],
+        answers: PlannedAnswers,
     ) -> Result<Self, String> {
         let protocols = vec![APP_SERVER_PROTOCOL_NAME.to_vec()];
         let endpoint = {
@@ -98,7 +106,7 @@ impl CountingPeerServer {
         let accepting = accept_and_refuse(
             Arc::clone(&endpoint),
             Arc::clone(&received_connections),
-            refusal_answer,
+            answers,
         );
         runtime.spawn(accepting);
         Ok(Self {
@@ -179,7 +187,7 @@ fn lock_received(
 async fn accept_and_refuse(
     endpoint: Arc<ServiceEndpoint>,
     received_connections: ReceivedConnections,
-    refusal_answer: &'static [u8],
+    answers: PlannedAnswers,
 ) {
     loop {
         match endpoint.accept().await {
@@ -188,7 +196,7 @@ async fn accept_and_refuse(
                 tokio::spawn(record_connection(
                     connection,
                     received,
-                    refusal_answer,
+                    answers.clone(),
                 ));
             }
             Err(PeerError::EndpointClosed) => return,
@@ -219,7 +227,7 @@ fn keep_received_bytes(
 async fn record_connection(
     connection: PeerConnection,
     received_connections: ReceivedConnections,
-    refusal_answer: &'static [u8],
+    answers: PlannedAnswers,
 ) {
     let connection_number = open_connection_record(&received_connections);
     while let Ok(stream) = connection.accept_stream().await {
@@ -227,7 +235,7 @@ async fn record_connection(
             stream,
             &received_connections,
             connection_number,
-            refusal_answer,
+            &answers,
         )
         .await;
     }
@@ -237,7 +245,7 @@ async fn refuse_request(
     mut stream: PeerStream,
     received_connections: &ReceivedConnections,
     connection_number: usize,
-    refusal_answer: &[u8],
+    answers: &PlannedAnswers,
 ) {
     let mut request_bytes = Vec::new();
     let mut buffer = [0_u8; READ_BUFFER_LENGTH];
@@ -256,7 +264,8 @@ async fn refuse_request(
             received_bytes,
         );
     }
-    let _refused = stream.write_all(refusal_answer).await;
+    let answer = answers.choose_for(&request_bytes);
+    let _refused = stream.write_all(&answer).await;
     let _finished = stream.shutdown().await;
 }
 

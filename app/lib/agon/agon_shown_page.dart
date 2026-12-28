@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:agent_orchestration/agon/agon_item.dart';
 import 'package:agent_orchestration/agon/agon_item_lookup.dart';
 import 'package:agent_orchestration/agon/agon_note.dart';
+import 'package:agent_orchestration/agon/agon_writing_device.dart';
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
@@ -72,7 +73,9 @@ JsonObject _describeShownPage(AppRoute route, AppDependencies dependencies) {
   final AgonItem? item = _findShownItem(route, dependencies);
   final Workspace workspace = dependencies.workspaceRepository
       .currentWorkspace();
+  final DeviceId thisDevice = dependencies.deviceRepository.currentDevice().id;
   return <String, Object?>{
+    ...describeWritingDevice(thisDevice),
     'workspace': <String, Object?>{
       'id': workspace.id.value,
       'name': workspace.name,

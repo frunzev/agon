@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import 'package:agent_orchestration/agon/agon_typing.dart';
 import 'package:agent_orchestration/theme/theme_context.dart';
 import 'package:agent_orchestration/widgets/blinking_cursor.dart';
+import 'package:agent_orchestration/widgets/kept_in_view.dart';
 
 const String _sentenceEnd = '. ';
 
@@ -34,16 +35,18 @@ class TypedText extends StatelessWidget {
     }
     final String typedPart = text.substring(0, length);
     final int newestSentenceStart = _findNewestSentence(typedPart);
-    return Text.rich(
-      TextSpan(
-        children: <InlineSpan>[
-          TextSpan(text: typedPart.substring(0, newestSentenceStart)),
-          TextSpan(
-            text: typedPart.substring(newestSentenceStart),
-            style: TextStyle(backgroundColor: context.colors.actionTint),
-          ),
-          const WidgetSpan(child: BlinkingCursor()),
-        ],
+    return KeptInView(
+      child: Text.rich(
+        TextSpan(
+          children: <InlineSpan>[
+            TextSpan(text: typedPart.substring(0, newestSentenceStart)),
+            TextSpan(
+              text: typedPart.substring(newestSentenceStart),
+              style: TextStyle(backgroundColor: context.colors.actionTint),
+            ),
+            const WidgetSpan(child: BlinkingCursor()),
+          ],
+        ),
       ),
     );
   }

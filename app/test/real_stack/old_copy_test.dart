@@ -146,6 +146,7 @@ void main() {
           startApp: device.startApp,
           startAppAsNewDevice: device.startAppAsNewDevice,
           startAppOnOldCopy: device.startAppOnOldCopy,
+          startAppSettingDataAside: device.startApp,
           startAppOnRunningNode: device.startAppOnRunningNode,
           findOldCopy: device.findOldCopy,
         ),

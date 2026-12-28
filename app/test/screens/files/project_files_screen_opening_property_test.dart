@@ -218,7 +218,7 @@ void main() {
       );
 
       final FilesProblem problem = tester.widget(find.byType(FilesProblem));
-      expect(problem.text, missing.toString());
+      expect(problem.text, 'The ${missing.kind} was not found');
     }
   });
 

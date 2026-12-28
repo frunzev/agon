@@ -1,3 +1,4 @@
+use std::collections::BTreeSet;
 use std::process::Command;
 
 use orchestration_node::link_network::list_waiting_ports;
@@ -86,7 +87,7 @@ fn check_router_not_asked(
 ) -> Result<(), String> {
     let process_id = find_process_id(world, &captured(captures, 0)?)?;
     let listing = list_ports(process_id, LINK_PORTS)?;
-    let places: Vec<&str> = listing
+    let places: BTreeSet<&str> = listing
         .lines()
         .filter_map(|line| line.strip_prefix(PLACE_FIELD))
         .collect();

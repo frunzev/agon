@@ -11,6 +11,8 @@ import 'gherkin/feature_model.dart';
 import 'gherkin/step_pattern.dart';
 
 const String _searchText = 'flights';
+const Duration _shortTime = Duration(milliseconds: 100);
+const Duration _touchTime = Duration(seconds: 1);
 
 List<AgonOnTheDesktopStep> listDesktopUseSteps() {
   return const <AgonOnTheDesktopStep>[
@@ -41,6 +43,14 @@ List<AgonOnTheDesktopStep> listDesktopUseSteps() {
     AgonOnTheDesktopStep(
       pattern: '{string} shows {string}',
       handler: _checkShownText,
+    ),
+    AgonOnTheDesktopStep(
+      pattern: 'Agon clicks {string} in Chrome',
+      handler: _letAgonClickSlowly,
+    ),
+    AgonOnTheDesktopStep(
+      pattern: 'the popup chat shows {string} until it is done',
+      handler: _checkActivity,
     ),
   ];
 }
@@ -128,6 +138,42 @@ Future<void> _checkClickedInto(
     world.rig.computer.focusedElement?.application,
     captures.texts.single,
   );
+}
+
+Future<void> _passTouchTime() => Future<void>.delayed(_touchTime);
+
+Future<void> _letAgonClickSlowly(
+  AgonOnTheDesktopWorld world,
+  StepCaptures captures,
+  DataTable table,
+) async {
+  await world.openPopup();
+  world
+    ..showButton(application: 'Chrome', label: captures.texts.single)
+    ..rig.computer.letTimePass = _passTouchTime;
+  await letAgonDoFromPopup(
+    world,
+    const Click(point: buttonPlace, purpose: StepPurpose.ordinary),
+  );
+}
+
+Future<void> _checkActivity(
+  AgonOnTheDesktopWorld world,
+  StepCaptures captures,
+  DataTable table,
+) async {
+  final Finder activity = find.descendant(
+    of: world.windows.popup,
+    matching: find.text(captures.texts.single),
+  );
+  while (world.rig.computer.clickedPlaces.isEmpty) {
+    await world.tester.pump(_shortTime);
+  }
+  expect(activity, findsOneWidget);
+
+  await world.tester.pump(_touchTime);
+  await world.tester.pump();
+  expect(activity, findsNothing);
 }
 
 Future<void> _checkShownText(

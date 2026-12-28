@@ -7,6 +7,7 @@ import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/node_backed/mapping.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../../bridge/support/random_run_json.dart';
 import '../../../support/random_inputs.dart';
 import 'support/random_approval_wires.dart';
 
@@ -50,6 +51,29 @@ void main() {
 
       expect(request.isPending, wireDecision == null);
       expect(request.decision?.decision.name, wireDecision?.decision.name);
+    }
+  });
+
+  test('test_map_approval_view_from_node_property_'
+      'a_withdrawn_request_waits_for_nobody', () {
+    final Random random = seededRandom(71609);
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final bool isWithdrawn = random.nextBool();
+      final node.ApprovalView view = node.ApprovalView.fromJson(
+        <String, Object?>{
+          ...randomApprovalViewJson(random),
+          'approval': <String, Object?>{
+            ...randomApprovalRequestJson(random),
+            'decision': null,
+            'is_withdrawn': isWithdrawn,
+          },
+        },
+      );
+
+      final ApprovalRequest request = mapApprovalViewFromNode(view);
+
+      expect(request.isWithdrawn, isWithdrawn);
+      expect(request.isPending, !isWithdrawn);
     }
   });
 

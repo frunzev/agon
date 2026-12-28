@@ -6,32 +6,11 @@ import 'package:agent_orchestration/data/rules/device_roles.dart';
 
 import '../support/app_harness.dart';
 import '../support/fakes.dart';
-import '../support/gallery/gallery_moments.dart';
 import 'machine_roles_ui_world.dart';
+import 'paired_computers.dart';
 
 const String _machineDevicePrefix = 'scenario-machine-';
 const int _machineSlots = 2;
-
-Device _buildMachineDevice({
-  required PairedMachine machine,
-  required DeviceId approvedBy,
-  required WorkspaceId workspaceId,
-}) {
-  return Device(
-    id: DeviceId('$_machineDevicePrefix${machine.name}'),
-    name: machine.name,
-    role: machine.role,
-    kind: DeviceKind.computer,
-    keyKind: HardwareKeyKind.secureEnclave,
-    signingPublicKey: const <int>[],
-    sealingPublicKey: const <int>[],
-    workspaces: <WorkspaceId>[workspaceId],
-    pairedAt: galleryNow,
-    approvedBy: approvedBy,
-    lastSeen: galleryNow,
-    revoked: false,
-  );
-}
 
 Runner _buildMachineRunner(DeviceId deviceId) {
   return Runner(
@@ -53,8 +32,10 @@ AppDependencies buildPairedMachineDependencies(PairedMachine machine) {
   final WorkspaceId workspaceId = base.workspaceRepository
       .currentWorkspace()
       .id;
-  final Device machineDevice = _buildMachineDevice(
-    machine: machine,
+  final Device machineDevice = buildPairedComputer(
+    id: DeviceId('$_machineDevicePrefix${machine.name}'),
+    name: machine.name,
+    role: machine.role,
     approvedBy: approver.id,
     workspaceId: workspaceId,
   );

@@ -8,6 +8,7 @@ import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/rules/kept_branches.dart';
 import 'package:agent_orchestration/data/rules/run_lifecycle.dart';
 import 'package:agent_orchestration/data/rules/task_groups.dart';
+import 'package:agent_orchestration/presentation/current_action_text.dart';
 import 'package:agent_orchestration/presentation/device_names.dart';
 import 'package:agent_orchestration/screens/approvals/approval_text.dart';
 import 'package:agent_orchestration/screens/tasks/task_line_text.dart';
@@ -15,6 +16,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/record_changes.dart';
 import '../../requirements/gherkin/random_features.dart';
+import '../../support/command_stories.dart';
 import '../../support/gallery/gallery_devices.dart';
 import '../../support/gallery/gallery_moments.dart';
 import '../../support/gallery/gallery_workflows.dart';
@@ -57,10 +59,59 @@ void main() {
 
       final String line = _describeRunningTask(task, run);
 
-      final bool isWorking =
-          run.status != RunStatus.queued && step.status == StepStatus.running;
+      final bool isWorking = step.status == StepStatus.running;
       expect(line.toLowerCase().contains('running build $i'), isWorking);
       expect(line.trim(), isNotEmpty);
+    }
+  });
+
+  test('test_describe_task_line_property_waits_name_who_gets_ready', () {
+    final Random random = seededRandom(210057);
+
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final Task task = randomListedTask(random, i);
+      final Run begun = randomListedRun(random, task, 0);
+      final DeviceId device = pickOne(random, galleryDevices).id;
+      final bool isTaken = random.nextBool();
+      final Run run = waitForNextStep(
+        begun,
+        doneCount: random.nextInt(begun.steps.length),
+        runner: isTaken ? device : null,
+      );
+
+      final String line = _describeRunningTask(task, run);
+
+      final String expectedLine = isTaken
+          ? 'Getting ready on ${_deviceNames.describeDevice(device)}'
+          : 'Waiting for a runner';
+      expect(line, expectedLine);
+    }
+  });
+
+  test('test_describe_task_line_property_only_what_may_run_runs', () {
+    final Random random = seededRandom(210056);
+
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final ToldRun told = randomToldRun(random);
+      final ListedTask listed = describeListedTask(
+        task: told.task,
+        latestRun: told.run,
+        approvals: told.approvals,
+        openSteps: const <OpenPersonStep>[],
+      );
+
+      final String line = describeTaskLine(
+        listed: listed,
+        workflows: galleryWorkflows,
+        deviceNames: _deviceNames,
+      );
+
+      final ApprovalRequest? asked = listed.approval;
+      final String doneText = findLastDoneText(told) ?? 'Working';
+      final String expectedOpening = asked == null
+          ? describeOngoingAction(doneText)
+          : describeApprovalTitle(asked.action, galleryWorkflows);
+      expect(line, startsWith(expectedOpening));
     }
   });
 
@@ -77,8 +128,7 @@ void main() {
 
       final String line = _describeRunningTask(task, run);
 
-      final bool isOnRunner = runner != null && run.status != RunStatus.queued;
-      expect(line.contains(' on $runnerName'), isOnRunner);
+      expect(line.contains(' on $runnerName'), runner != null);
     }
   });
 

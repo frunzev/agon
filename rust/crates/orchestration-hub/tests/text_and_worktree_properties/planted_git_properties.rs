@@ -61,6 +61,32 @@ fn list_packs(task: &PreparedTask) -> CaseResult<BTreeSet<OsString>> {
     Ok(packs)
 }
 
+fn check_disguised_settings_are_refused(
+    name: &str,
+    disguise: SettingsDisguise,
+    title: &str,
+) -> CaseResult<()> {
+    let task = create_new_task(FIRST_TASK, title, LIFETIME, 1)?;
+    let settings = git_folder_of(&task).join(name);
+    let kept_settings = task.plan.task_folder.join("kept");
+    fs::rename(&settings, &kept_settings).map_err(to_case_error)?;
+    match disguise {
+        SettingsDisguise::File if name == HOOKS_FOLDER => {
+            fs::write(&settings, "").map_err(to_case_error)?;
+        }
+        _ => symlink(&kept_settings, &settings).map_err(to_case_error)?,
+    }
+
+    let created = create_worktrees(&task.plan, &CloneLocks::default());
+
+    let Err(refusal) = created else {
+        return Err(to_case_error("disguised settings were accepted"));
+    };
+    let settings_text = settings.display().to_string();
+    prop_assert!(refusal.to_string().contains(&settings_text));
+    Ok(())
+}
+
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(GIT_CASES))]
 
@@ -155,30 +181,14 @@ proptest! {
 
     #[test]
     fn test_create_worktrees_property_disguised_git_settings_are_refused(
-        name in select(vec![HOOKS_FOLDER, "config"]),
         disguise in prop_oneof![
             Just(SettingsDisguise::File),
             Just(SettingsDisguise::Link),
         ],
         title in "[a-z]{1,8}",
     ) {
-        let task = create_new_task(FIRST_TASK, &title, LIFETIME, 1)?;
-        let settings = git_folder_of(&task).join(name);
-        let kept_settings = task.plan.task_folder.join("kept");
-        fs::rename(&settings, &kept_settings).map_err(to_case_error)?;
-        match disguise {
-            SettingsDisguise::File if name == HOOKS_FOLDER => {
-                fs::write(&settings, "").map_err(to_case_error)?;
-            }
-            _ => symlink(&kept_settings, &settings).map_err(to_case_error)?,
+        for name in [HOOKS_FOLDER, "config"] {
+            check_disguised_settings_are_refused(name, disguise, &title)?;
         }
-
-        let created = create_worktrees(&task.plan, &CloneLocks::default());
-
-        let Err(refusal) = created else {
-            return Err(to_case_error("disguised settings were accepted"));
-        };
-        let settings_text = settings.display().to_string();
-        prop_assert!(refusal.to_string().contains(&settings_text));
     }
 }

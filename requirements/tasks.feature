@@ -109,6 +109,83 @@ Feature: Tasks
         | Where               | In Docker     |
         | Commands and pushes | Ask me        |
 
+  Rule: A task starts with the settings its page shows
+
+    @ui
+    Scenario: Start waits while a setting is being saved
+      Given the task "Fix login" has not started
+      When the user opens the page of the task "Fix login"
+      And the server starts to answer slowly
+      And the user picks "Ask me" under "Commands and pushes"
+      And the user presses "Start"
+      Then no agent works on "Fix login"
+
+    @ui
+    Scenario: The task starts once the setting is saved
+      Given the task "Fix login" has not started
+      When the user opens the page of the task "Fix login"
+      And the server starts to answer slowly
+      And the user picks "Ask me" under "Commands and pushes"
+      And the user presses "Start"
+      And the server saves the setting
+      Then an agent starts to work on "Fix login"
+
+    @ui
+    Scenario: A refused setting starts nothing
+      Given the task "Fix login" has not started
+      When the user opens the page of the task "Fix login"
+      And the server starts to answer slowly
+      And the user picks "Ask me" under "Commands and pushes"
+      And the user presses "Start"
+      And the server refuses the setting with "Nobody may change this task"
+      Then no agent works on "Fix login"
+      And the page shows "Start did not work"
+      And the page shows "Nobody may change this task"
+
+    @ui
+    Scenario: The started task does not open over another page
+      Given the task "Fix login" has not started
+      When the user opens the page of the task "Fix login"
+      And the server starts to answer slowly
+      And the user picks "Ask me" under "Commands and pushes"
+      And the user presses "Start"
+      And the user presses "Open files"
+      And no agent works on "Fix login"
+      And the server saves the setting
+      Then an agent starts to work on "Fix login"
+      And the page shows "README.md"
+
+  Rule: The reason of a refusal begins like a sentence
+
+    @ui
+    Scenario Outline: A sentence begins with a capital letter
+      Given the task "Fix login" has not started
+      When the user opens the page of the task "Fix login"
+      And the server starts to answer slowly
+      And the user picks "Ask me" under "Commands and pushes"
+      And the server refuses the setting with "<reason>"
+      Then the page shows "<sentence>"
+
+      Examples:
+        | reason                      | sentence                    |
+        | the task is already running | The task is already running |
+        | this app server is a backup | This app server is a backup |
+
+    @ui
+    Scenario Outline: A name at the beginning is shown as it is written
+      Given the task "Fix login" has not started
+      When the user opens the page of the task "Fix login"
+      And the server starts to answer slowly
+      And the user picks "Ask me" under "Commands and pushes"
+      And the server refuses the setting with "<reason>"
+      Then the page shows "<reason>"
+
+      Examples:
+        | reason                             |
+        | git cannot find the object         |
+        | docs/plan.md is not on this branch |
+        | src is a folder, not a file        |
+
   Rule: A row of the task list offers the next step
 
     @ui

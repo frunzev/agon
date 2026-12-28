@@ -159,6 +159,33 @@ final class FakeProjectRepository extends ChangeNotifier
   }
 
   @override
+  Future<Project> updateRepository(
+    ProjectId projectId,
+    Repository repository,
+  ) async {
+    final Project project = findProject(projectId);
+    final Repository checked = _checkRepository(repository);
+    final bool isListed = project.repositories.any(
+      (Repository listed) => listed.address == checked.address,
+    );
+    if (!isListed) {
+      throw PeopleFacingRefusal(
+        'the repository ${checked.address} is not part of the project',
+      );
+    }
+
+    return _storeProject(
+      project.withRepositories(
+        replaceRecord(
+          project.repositories,
+          matches: (Repository listed) => listed.address == checked.address,
+          replacement: checked,
+        ),
+      ),
+    );
+  }
+
+  @override
   Future<Project> removeRepository(ProjectId projectId, String address) async {
     final Project project = findProject(projectId);
     final String canonicalAddress = _canonicalizeAddress(address);

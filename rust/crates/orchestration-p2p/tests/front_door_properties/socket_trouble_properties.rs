@@ -13,7 +13,7 @@ use crate::troubled_socket::{Troubles, open_troubled_pair};
 const TROUBLE_CASES: u32 = 6;
 const MESSAGE: &[u8] = b"after the trouble";
 
-fn any_failure() -> impl Strategy<Value = ErrorKind> {
+pub fn any_failure() -> impl Strategy<Value = ErrorKind> {
     prop_oneof![
         Just(ErrorKind::BrokenPipe),
         Just(ErrorKind::NetworkDown),

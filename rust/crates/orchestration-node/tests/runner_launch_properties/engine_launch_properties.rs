@@ -145,7 +145,7 @@ proptest! {
     }
 
     #[test]
-    fn test_runner_handle_stop_property_offering_again_restarts(
+    fn test_runner_handle_end_property_offering_again_restarts(
         answers in blocked_engine_strategy(),
     ) {
         let desk = open_local(answers)?;

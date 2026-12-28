@@ -6,6 +6,7 @@ import 'package:agent_orchestration/data/models/scope.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/data/models/workspace.dart';
+import 'package:agent_orchestration/presentation/name_order.dart';
 import 'package:agent_orchestration/screens/workflows.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -19,6 +20,7 @@ import '../support/random_page_windows.dart';
 import 'random_workflow_records.dart';
 import 'workflows_screen_scene.dart';
 
+const int _orderIterations = 10;
 const String _emptyTitle = 'No workflows yet';
 const String _signedNote =
     'Runners only run versions signed with one of your keys.';
@@ -63,18 +65,22 @@ SceneWork _buildJobOnlyWork(Random random, WorkflowId workflowId) {
 }
 
 void main() {
-  testWidgets('test_workflows_screen_build_page_property_rows_follow_the_'
-      'listing_order', (WidgetTester tester) async {
+  testWidgets('test_workflows_screen_build_page_property_rows_stand_by_'
+      'name', (WidgetTester tester) async {
     final Random random = seededRandom(12371);
 
-    for (int i = 0; i < widgetPropertyIterations; i += 1) {
+    for (int i = 0; i < _orderIterations; i += 1) {
       final WorkflowsScene scene = await pumpRandomWorkflowsScene(
         tester,
         random,
       );
+      final List<Workflow> ordered = orderByName(
+        scene.workflows.listWorkflows(),
+        (Workflow workflow) => workflow.name,
+      );
       double previousTop = double.negativeInfinity;
 
-      for (final Workflow workflow in scene.workflows.listWorkflows()) {
+      for (final Workflow workflow in ordered) {
         final Finder name = findWorkflowName(workflow);
         expect(name, findsOneWidget);
         final double top = tester.getTopLeft(name).dy;

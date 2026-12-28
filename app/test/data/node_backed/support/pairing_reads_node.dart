@@ -7,6 +7,7 @@ import '../../../bridge/support/random_account_json.dart';
 import '../../../bridge/support/random_catalog_json.dart';
 import '../../../bridge/support/scripted_node_transport.dart';
 import '../../../support/random_inputs.dart';
+import 'simulated_runner_status.dart';
 
 final class PairingReadsNode {
   PairingReadsNode({required this.joinStatuses, required this.devices});
@@ -18,6 +19,7 @@ final class PairingReadsNode {
   final List<Map<String, Object?>> joinStatuses;
   final List<Map<String, Object?>> devices;
   final List<String> commands = <String>[];
+  Map<String, Object?> status = buildRunnerStatusJson(const <String>[]);
   String? pairingRequestError;
   String? pairingRequestErrorKind;
   Map<String, Object?>? pairingRequestScreen;
@@ -30,6 +32,7 @@ final class PairingReadsNode {
     return switch (name) {
       'join_status' => encodeSuccessReply(joinStatuses.removeAt(0)),
       'list_devices' => encodeSuccessReply(devices),
+      'status' => encodeSuccessReply(status),
       'pairing_request' => _answerPairingRequest(),
       _ => encodeErrorReply('unknown command: $name'),
     };

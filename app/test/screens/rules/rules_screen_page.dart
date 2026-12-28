@@ -5,6 +5,7 @@ import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/library.dart';
 import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/data/models/scope.dart';
+import 'package:agent_orchestration/presentation/name_order.dart';
 import 'package:agent_orchestration/screens/rules/rules_screen.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
@@ -65,6 +66,13 @@ List<Rule> randomListedRules(
     for (int index = 0; index < count; index += 1)
       randomListedRule(random, index, knownProjectIds: knownProjectIds),
   ];
+}
+
+List<Rule> listShownRules(AppDependencies dependencies) {
+  return orderByName(
+    dependencies.ruleRepository.listRules(),
+    (Rule rule) => rule.title,
+  );
 }
 
 List<ProjectId> listKnownProjectIds({required bool hasProjects}) {

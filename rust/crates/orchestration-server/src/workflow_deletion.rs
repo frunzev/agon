@@ -4,7 +4,7 @@ use axum::extract::State;
 use axum::http::StatusCode;
 use orchestration_api::updates::ChangeTopic;
 use orchestration_core::identifiers::WorkflowId;
-use orchestration_core::task::{Task, TaskDoer};
+use orchestration_core::task::{Task, TaskDoer, TaskStatus};
 use uuid::Uuid;
 
 use crate::authentication::SignedRequest;
@@ -43,9 +43,10 @@ fn drop_workflow(
         .current
         .name
         .clone();
-    if is_used_by_any_task(state, workflow_id) {
+    if is_needed_by_any_task(state, workflow_id) {
         return Err(ServerError::Conflict(format!(
-            "workflow {workflow_name} is still used by a task or job"
+            "the workflow {workflow_name} is still used by a job or a task \
+             to do; delete that one first"
         )));
     }
 
@@ -63,7 +64,7 @@ pub fn remove_workflows_seen_in_no_workspace(state: &mut StoredState) {
         .filter(|workflow| {
             is_seen_in_no_workspace(state, &workflow.availability)
         })
-        .filter(|workflow| !is_used_by_any_task(state, workflow.id))
+        .filter(|workflow| !is_needed_by_any_task(state, workflow.id))
         .map(|workflow| workflow.id)
         .collect();
 
@@ -78,11 +79,22 @@ pub fn remove_workflows_seen_in_no_workspace(state: &mut StoredState) {
     });
 }
 
-fn is_used_by_any_task(state: &StoredState, workflow_id: WorkflowId) -> bool {
-    state
-        .tasks
-        .values()
-        .any(|task| uses_workflow(task, workflow_id))
+fn is_needed_by_any_task(
+    state: &StoredState,
+    workflow_id: WorkflowId,
+) -> bool {
+    state.tasks.values().any(|task| {
+        uses_workflow(task, workflow_id) && !runs_only_its_copy(state, task)
+    })
+}
+
+fn runs_only_its_copy(state: &StoredState, task: &Task) -> bool {
+    let can_start_anew =
+        task.schedule.is_some() || task.status == TaskStatus::ToDo;
+    let has_run_without_copy = state.runs.values().any(|record| {
+        record.run.task_id == task.id && record.started_workflow.is_none()
+    });
+    !can_start_anew && !has_run_without_copy
 }
 
 fn uses_workflow(task: &Task, workflow_id: WorkflowId) -> bool {

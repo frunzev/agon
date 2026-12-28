@@ -115,6 +115,8 @@ void _expectRunnerMeta(_MemberRow memberRow) {
         thisDeviceId: memberRow.dependencies.deviceRepository
             .currentDevice()
             .id,
+        server: memberRow.dependencies.workspaceRepository
+            .findAppServerStatus(),
         now: memberRow.dependencies.clock.now(),
       ),
     );

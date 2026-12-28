@@ -34,8 +34,10 @@ pub struct WorkflowsWorld {
     workspace_ids: BTreeMap<String, String>,
     pub requested_steps: BTreeMap<String, Vec<String>>,
     pub creation_refusal: Option<String>,
+    pub deletion_refusal: Option<String>,
     pub placed_agents: Vec<WorkflowAgentPlan>,
     workflows: BTreeMap<String, CreatedWorkflow>,
+    task_ids: BTreeMap<String, String>,
     runs: BTreeMap<String, String>,
     next_agent_number: u32,
 }
@@ -129,22 +131,23 @@ impl WorkflowsWorld {
             .insert(label.to_owned(), CreatedWorkflow { id, agents });
     }
 
-    pub fn sign_again(&mut self, label: &str) -> Result<(), String> {
+    fn workflow_id(&self, label: &str) -> Result<String, String> {
         let workflow = self.workflows.get(label);
-        let workflow_id = workflow
+        workflow
             .map(|workflow| workflow.id.clone())
-            .ok_or_else(|| format!("the workflow {label} was never made"))?;
+            .ok_or_else(|| format!("the workflow {label} was never made"))
+    }
+
+    pub fn sign_again(&mut self, label: &str) -> Result<(), String> {
+        let workflow_id = self.workflow_id(label)?;
         sign_workflow(self.fleet()?, &workflow_id)
     }
 
-    pub fn start_run(&mut self, label: &str) -> Result<String, String> {
-        if let Some(run_id) = self.runs.get(label) {
-            return Ok(run_id.clone());
+    pub fn save_task(&mut self, label: &str) -> Result<String, String> {
+        if let Some(task_id) = self.task_ids.get(label) {
+            return Ok(task_id.clone());
         }
-        let workflow = self.workflows.get(label);
-        let workflow_id = workflow
-            .map(|workflow| workflow.id.clone())
-            .ok_or_else(|| format!("the workflow {label} was never made"))?;
+        let workflow_id = self.workflow_id(label)?;
         let fleet = self.fleet()?;
         let task_id = create_task_with_workflow(
             fleet,
@@ -152,7 +155,16 @@ impl WorkflowsWorld {
             TASK_DETAILS,
             &workflow_id,
         )?;
-        let run_id = start_created_task(fleet, &task_id)?;
+        self.task_ids.insert(label.to_owned(), task_id.clone());
+        Ok(task_id)
+    }
+
+    pub fn start_run(&mut self, label: &str) -> Result<String, String> {
+        if let Some(run_id) = self.runs.get(label) {
+            return Ok(run_id.clone());
+        }
+        let task_id = self.save_task(label)?;
+        let run_id = start_created_task(self.fleet()?, &task_id)?;
         self.runs.insert(label.to_owned(), run_id.clone());
         Ok(run_id)
     }

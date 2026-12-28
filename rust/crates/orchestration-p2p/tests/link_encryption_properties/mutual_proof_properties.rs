@@ -2,11 +2,13 @@ use orchestration_p2p::link_encryption::read_remote_key;
 use proptest::prelude::*;
 
 use crate::any_secret::any_secret;
-use crate::device_setup::{accept_as_device, dial_as_device, public_key_of};
-use crate::link_lab::{
+use crate::link_encryption_properties::device_setup::{
+    accept_as_device, dial_as_device, public_key_of,
+};
+use crate::link_encryption_properties::link_lab::{
     HANDSHAKE_CASES, LAB_PROTOCOL, build_runtime, can_link, meet,
 };
-use crate::stranger_setup::{
+use crate::link_encryption_properties::stranger_setup::{
     QUANTUM_SAFE, accept_as_stranger, borrowed_identity, dial_as_stranger,
     own_identity,
 };

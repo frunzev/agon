@@ -1,15 +1,21 @@
 use std::path::Path;
 
-const OPENING_RULES: [&str; 11] = [
+const OPENING_RULES: [&str; 15] = [
     "(version 1)",
     "(allow default)",
     "(deny network*)",
     "(deny job-creation)",
     "(deny lsopen)",
     "(deny appleevent-send)",
+    "(deny signal)",
+    "(allow signal (target same-sandbox) (signal-number 0))",
     "(deny file-write*)",
     "(allow file-write* (subpath \"/dev\") (subpath \"/private/tmp\") \
      (subpath \"/private/var/folders\"))",
+    "(deny file-read-data file-write* (prefix \"/dev/ttys\"))",
+    "(allow file-read-data file-write* \
+     (require-all (prefix \"/dev/ttys\") \
+     (extension \"com.apple.sandbox.pty\")))",
     "(deny mach-lookup \
      (global-name-prefix \"com.apple.windowserver\") \
      (global-name-prefix \"com.apple.CARenderServer\") \

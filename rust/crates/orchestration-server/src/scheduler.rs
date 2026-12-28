@@ -17,6 +17,7 @@ use crate::machine_outages::report_machine_outages;
 use crate::run_starts::start_run;
 use crate::server::{Server, SharedServer};
 use crate::stored_state::StoredState;
+use crate::stranded_steps::fail_stranded_steps;
 
 #[must_use]
 pub fn find_due_jobs(state: &StoredState, now: DateTime<Utc>) -> Vec<TaskId> {
@@ -64,8 +65,10 @@ pub async fn run_scheduler(server: SharedServer) {
         if let Err(problem) = start_due_jobs(&server) {
             log_scheduler_failure(&problem);
         }
-        if let Err(problem) = requeue_abandoned_steps(&server, watching_since)
-        {
+        let released_steps = requeue_abandoned_steps(&server, watching_since);
+        let failed_steps =
+            released_steps.and_then(|_count| fail_stranded_steps(&server));
+        if let Err(problem) = failed_steps {
             log_requeue_failure(&problem);
         }
         if let Err(problem) = report_machine_outages(&server, watching_since) {

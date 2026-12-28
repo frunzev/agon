@@ -12,6 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../support/app_harness.dart';
 import '../support/chat_composer_harness.dart';
 import '../support/gallery/gallery_moments.dart';
+import '../support/random_app_server_refusals.dart';
 import '../support/run_copies.dart';
 import 'gherkin/feature_model.dart';
 import 'gherkin/step_pattern.dart';
@@ -95,10 +96,8 @@ Future<void> _checkUnsentReason(
   StepCaptures captures,
   DataTable table,
 ) async {
-  expect(
-    find.text(describeUnsentMessage(_silentServerProblem)),
-    findsOneWidget,
-  );
+  final String reason = describeRefusalAsShown(_silentServerProblem);
+  expect(find.text(describeUnsentMessage(reason)), findsOneWidget);
 }
 
 Future<void> _checkKeptText(

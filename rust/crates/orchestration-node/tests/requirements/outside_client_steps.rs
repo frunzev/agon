@@ -152,8 +152,8 @@ fn wait_to_push(
 ) -> Result<(), String> {
     start_task_in_workspace(world, captures, table)?;
     let title = captured(captures, 0)?;
-    change_a_file_and_finish(world, &title)?;
-    world.approval_id = Some(world.wait_for_approval_of(&title)?);
+    change_a_file_and_finish(&mut world.agents, &title)?;
+    world.approval_id = Some(world.agents.wait_for_approval_of(&title)?);
     Ok(())
 }
 

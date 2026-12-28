@@ -1,18 +1,24 @@
 use orchestration_core::identifiers::{RunId, SkillId};
 use orchestration_hub::held_work::UnreadableClone;
 use orchestration_hub::keep_awake::KeepAwakeError;
+use orchestration_hub::worktrees::WorktreeError;
 use tokio::task::JoinError;
 use tracing::warn;
 
 use crate::git_command::GitError;
 use crate::leftover_cleanup::LeftoverError;
 use crate::runner_server::ServerError;
+use crate::unfinished_work::UnfinishedWorkError;
 
 pub(crate) fn log_unfinished_work_failure(
     run_id: RunId,
     problem: &dyn std::error::Error,
 ) {
     warn!(run = %run_id.0, %problem, "could not save the unfinished work");
+}
+
+pub(crate) fn log_unjoined_work(run_id: RunId, problem: &UnfinishedWorkError) {
+    warn!(run = %run_id.0, %problem, "kept the saved work beside the folder");
 }
 
 pub(crate) fn log_heartbeat_failure(problem: &ServerError) {
@@ -77,7 +83,7 @@ pub(crate) fn log_leftover_removal_failure(problem: &LeftoverError) {
     warn!(%problem, "could not remove the work of deleted items");
 }
 
-pub(crate) fn log_task_folder_removal_failure(problem: &std::io::Error) {
+pub(crate) fn log_task_folder_removal_failure(problem: &WorktreeError) {
     warn!(%problem, "could not remove the folder of a finished draft");
 }
 

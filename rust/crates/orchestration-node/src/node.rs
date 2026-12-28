@@ -25,6 +25,7 @@ use crate::agent_login::{AgentLoginDesk, KnownLogins, SubscriptionFolders};
 use crate::app_server_hosting::HostedAppServer;
 use crate::approver_pairings::ApproverPairings;
 use crate::content_sealing::WorkspaceKeyring;
+use crate::data_folder_claim::DataFolderClaim;
 use crate::device_files::DeviceFiles;
 use crate::device_trust::TrustedDevices;
 use crate::hosting_problem::{HostingProblem, describe_failed_start};
@@ -35,6 +36,7 @@ use crate::identity_store::{
 use crate::machine_identity::find_machine_fingerprint;
 use crate::node_configuration::NodeConfiguration;
 use crate::node_error::NodeError;
+use crate::other_device_data::{is_data_of_another_device, set_aside_if_told};
 use crate::peer_side::PeerSide;
 use crate::place_offers::normalize_offers;
 use crate::runner_state::RunnerState;
@@ -76,6 +78,7 @@ pub struct Node {
     #[cfg(feature = "app-server")]
     backup_changes: tokio::sync::Mutex<()>,
     hosting_problem: Mutex<Option<HostingProblem>>,
+    _data_folder_claim: DataFolderClaim,
 }
 
 impl Node {
@@ -88,13 +91,23 @@ impl Node {
         hardware: Option<Arc<dyn SecureHardware>>,
     ) -> Result<Self, NodeError> {
         let device_files = DeviceFiles::open(&configuration.data_directory)?;
+        let data_folder_claim =
+            DataFolderClaim::take(&configuration.data_directory)?;
         let opened_store = open_identity_store(
             &configuration.identity_store,
             &device_files,
-            hardware,
+            hardware.clone(),
         )?;
         let identity_store = opened_store.secrets;
         let runner_state = RunnerState::new(device_files.load_agent_offers()?);
+        let is_from_another_device = is_data_of_another_device(
+            &configuration.data_directory,
+            identity_store.as_ref(),
+        );
+        if is_from_another_device {
+            set_aside_if_told(configuration)?;
+            return Self::open_on_hardware(configuration, hardware);
+        }
         let agent_credentials =
             Arc::new(AgentCredentials::open(Arc::clone(&identity_store))?);
         let trusted_devices =
@@ -142,6 +155,7 @@ impl Node {
             #[cfg(feature = "app-server")]
             backup_changes: tokio::sync::Mutex::new(()),
             hosting_problem: Mutex::new(hosting_problem),
+            _data_folder_claim: data_folder_claim,
         })
     }
 

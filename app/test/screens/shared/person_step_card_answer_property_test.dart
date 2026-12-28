@@ -241,7 +241,7 @@ void main() {
 
       await sendWrittenCardAnswer(tester, 'second $i');
 
-      expect(find.text('Refused $i'), findsNothing);
+      expect(find.text('refused $i'), findsNothing);
       expect(_listSentTexts(repository), <String>['first $i', 'second $i']);
     }
   });

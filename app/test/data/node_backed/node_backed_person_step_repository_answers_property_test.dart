@@ -21,6 +21,7 @@ const int _largestMissingIndex = 20;
 const String _acceptedOutcome = 'accepted';
 const List<node.ChangeArea> _reloadingAreas = <node.ChangeArea>[
   node.ChangeArea.tasks,
+  node.ChangeArea.workspaces,
 ];
 
 enum _AnswerKind { matching, unmatched, blank, missingStep }
@@ -97,7 +98,7 @@ void main() {
       final int commandsBefore = rig.commandNames.length;
       final node.ChangeTopic topic = pickOne(random, <node.ChangeTopic>[
         node.RunChanged(runId: RunId(randomText(random))),
-        const node.AreaChanged(area: node.ChangeArea.tasks),
+        node.AreaChanged(area: pickOne(random, _reloadingAreas)),
       ]);
 
       await rig.repository.applyChange(topic);

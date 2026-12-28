@@ -33,6 +33,11 @@ while [ -e \"$0\" ]; do
   sleep 0.1
 done
 ";
+const SILENT_ENGINE: &str = "#!/bin/sh
+sleep 30
+: > \"$HOME/docker-answered\"
+";
+const LATE_ANSWER_NAME: &str = "docker-answered";
 
 pub fn read_place(label: &str) -> Result<&'static str, String> {
     for (place_label, place) in PLACES {
@@ -43,9 +48,9 @@ pub fn read_place(label: &str) -> Result<&'static str, String> {
     Err(format!("agents run in no place called {label}"))
 }
 
-fn install_fake_engines(home: &Path) -> Result<(), String> {
+fn install_engines(home: &Path, script: &str) -> Result<(), String> {
     for engine in CONTAINER_ENGINES {
-        install_program(home, engine, FAKE_ENGINE)?;
+        install_program(home, engine, script)?;
     }
     Ok(())
 }
@@ -89,8 +94,45 @@ fn offer_only_place(
     world.pair_runner(&runner_name)?;
 
     let fleet = world.fleet()?;
-    install_fake_engines(fleet.runner(&runner_name)?.home.path())?;
+    let home = fleet.runner(&runner_name)?.home.path();
+    install_engines(home, FAKE_ENGINE)?;
     choose_only_offer(fleet, &runner_name, place)
+}
+
+fn silence_docker(
+    world: &mut RunnersWorld,
+    captures: &StepCaptures,
+    _table: &DataTable,
+) -> Result<(), String> {
+    let runner_name = captured(captures, 0)?;
+    world.pair_runner(&runner_name)?;
+    let fleet = world.fleet()?;
+    install_engines(fleet.runner(&runner_name)?.home.path(), SILENT_ENGINE)
+}
+
+fn offer_two_places(
+    world: &mut RunnersWorld,
+    captures: &StepCaptures,
+    _table: &DataTable,
+) -> Result<(), String> {
+    let runner_name = captured(captures, 0)?;
+    let first_place = read_place(&captured(captures, 1)?)?;
+    let second_place = read_place(&captured(captures, 2)?)?;
+    let device_id = world.device_id_of(&runner_name)?;
+    let fleet = world.fleet()?;
+    wait_for_runner_online(fleet, &device_id)?;
+
+    let choice = json!({
+        "command": "choose_agent_offers",
+        "offers": [first_place, second_place],
+    });
+    fleet.run_on_machine(&runner_name, &choice)?;
+
+    let home = fleet.runner(&runner_name)?.home.path();
+    if home.join(LATE_ANSWER_NAME).exists() {
+        return Err("the app waited until Docker answered".to_owned());
+    }
+    Ok(())
 }
 
 fn start_placed_task(
@@ -140,6 +182,14 @@ pub const PLACE_STEPS: &[StepDefinition<RunnersWorld>] = &[
     StepDefinition {
         pattern: "the runner {string} runs agents only {string}",
         handler: offer_only_place,
+    },
+    StepDefinition {
+        pattern: "Docker on {string} does not answer",
+        handler: silence_docker,
+    },
+    StepDefinition {
+        pattern: "the runner {string} runs agents {string} and {string}",
+        handler: offer_two_places,
     },
     StepDefinition {
         pattern: "the user starts the task {string} that runs {string}",

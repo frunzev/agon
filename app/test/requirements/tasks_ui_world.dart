@@ -65,6 +65,10 @@ final class TasksUiWorld implements PageUiWorld {
     return _openPage(TaskDetailRoute(task.id));
   }
 
+  Future<void> openChat(String title) {
+    return _openPage(TaskRunRoute(identifyLiveRun(title)));
+  }
+
   Future<void> _openPage(AppRoute page) async {
     app.replaceDependencies(live.install(tasks: tasks, runs: runs));
     await app.openApp(page);

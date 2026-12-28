@@ -67,7 +67,7 @@ proptest! {
         let workflow = sample_workflow(&agent_tasks);
 
         let sealed_workflow =
-            seal_workflow(&workspace_key, &workflow).map_err(fail)?;
+            seal_workflow(&[&workspace_key], &workflow).map_err(fail)?;
 
         prop_assert!(hides_every_secret(&sealed_workflow, &agent_tasks)?);
         let opened_workflow =
@@ -83,7 +83,8 @@ proptest! {
             sample_keyring(sample_workspace()).map_err(fail)?;
         let skill = sample_skill(&instructions);
 
-        let sealed_skill = seal_skill(&workspace_key, &skill).map_err(fail)?;
+        let workspace_keys = [&workspace_key];
+        let sealed_skill = seal_skill(&workspace_keys, &skill).map_err(fail)?;
 
         prop_assert!(hides_every_secret(&sealed_skill, &[instructions])?);
         let opened_skill = open_skill(&keyring, &sealed_skill).map_err(fail)?;
@@ -98,7 +99,7 @@ proptest! {
             sample_keyring(sample_workspace()).map_err(fail)?;
         let rule = sample_rule(&details);
 
-        let sealed_rule = seal_rule(&workspace_key, &rule).map_err(fail)?;
+        let sealed_rule = seal_rule(&[&workspace_key], &rule).map_err(fail)?;
 
         prop_assert!(hides_every_secret(&sealed_rule, &[details])?);
         let opened_rule = open_rule(&keyring, &sealed_rule).map_err(fail)?;

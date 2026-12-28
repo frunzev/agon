@@ -11,7 +11,7 @@ use crate::support::test_server::TestServer;
 
 const CLOSING_CASES: u32 = 2;
 const MOST_RESTARTS: usize = 3;
-const DROP_LIMIT: Duration = Duration::from_secs(6);
+const DROP_LIMIT: Duration = Duration::from_secs(8);
 const WORKSPACE_NAME: &str = "acme";
 
 fn start_runtime(

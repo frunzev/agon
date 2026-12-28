@@ -17,6 +17,28 @@ const String _typePrefix = 'test_pairing_node_reads';
 const int _iterations = 10;
 
 void main() {
+  test('${_typePrefix}_read_runner_labels_property_are_those_the_node_runs_'
+      'with', () async {
+    final Random random = seededRandom(85210);
+    for (int i = 0; i < _iterations; i += 1) {
+      final Map<String, Object?> status = randomStatusViewJson(random);
+      final PairingReadsNode pairingNode =
+          PairingReadsNode.withoutJoinsOrDevices();
+      pairingNode.status = status;
+
+      final List<String> labels = await readRunnerLabels(
+        buildSimulatedChannel(pairingNode.answer),
+      );
+
+      final Object? settings = status['runner_settings'];
+      expect(labels, switch (settings) {
+        {'labels': final List<Object?> reported} => reported,
+        _ => isEmpty,
+      });
+      expect(pairingNode.commands, <String>['status']);
+    }
+  });
+
   test('${_typePrefix}_read_pairing_request_while_current_property_'
       'returns_the_screen_of_a_current_code', () async {
     final Random random = seededRandom(85201);

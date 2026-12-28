@@ -1,8 +1,8 @@
 use proptest::prelude::*;
 use serde_json::json;
 
-use crate::own_computer_node::OwnComputerNode;
-use crate::pairing_steps::{count_devices, pair, start_host};
+use crate::link_properties::own_computer_node::OwnComputerNode;
+use crate::link_properties::pairing_steps::{count_devices, pair, start_host};
 use crate::support::property_failure::fail;
 
 const FORGETTING_CASES: u32 = 2;

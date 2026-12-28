@@ -7,13 +7,16 @@ import 'package:agent_orchestration/data/node_backed.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../bridge/node/support/feed_poll_transport.dart';
 import '../../bridge/support/random_account_json.dart';
 import '../../bridge/support/scripted_node_transport.dart';
 import '../../support/random_inputs.dart';
 import 'support/simulated_node_replies.dart';
+import 'support/synchronization_rig.dart';
 
 const int _sequenceIterations = 10;
 const int _largestRepositoryCount = 5;
+const int _largestBatchLength = 4;
 const int _settlingTurns = 40;
 const int _firstSequence = 7;
 const int _largestFailureCount = 3;
@@ -25,7 +28,6 @@ final class _RecordingRepository implements NodeSynchronized {
   final String name;
   final List<String> loadOrder;
   final List<Object?> appliedTopics = <Object?>[];
-  bool isRefusingChanges = false;
 
   @override
   Future<void> load() async {
@@ -35,36 +37,26 @@ final class _RecordingRepository implements NodeSynchronized {
   @override
   Future<void> applyChange(node.ChangeTopic topic) async {
     appliedTopics.add(topic.toJson());
-    if (isRefusingChanges) {
-      throw StateError('refused $name');
-    }
   }
 }
 
 final class _ScriptedFeed {
   _ScriptedFeed({required this.batches});
 
-  final List<Map<String, Object?>> batches;
+  final List<ChangeBatch> batches;
   final List<int> polledAfter = <int>[];
 
   String answer(String inputJson) {
-    final Map<String, Object?> command =
-        jsonDecode(inputJson) as Map<String, Object?>;
-    polledAfter.add(command['after']! as int);
+    final int afterSequence = readPolledAfterSequence(inputJson);
+    polledAfter.add(afterSequence);
     if (polledAfter.length == 1) {
-      return encodeSuccessReply(<String, Object?>{
-        'notifications': <Object?>[],
-        'latest_sequence': _firstSequence,
-      });
+      return encodeEventsReply(<Object?>[], latestSequence: _firstSequence);
     }
     final int batchIndex = polledAfter.length - 2;
     if (batchIndex < batches.length) {
-      return encodeSuccessReply(batches[batchIndex]);
+      return batches[batchIndex].reply;
     }
-    return encodeSuccessReply(<String, Object?>{
-      'notifications': <Object?>[],
-      'latest_sequence': _firstSequence,
-    });
+    return encodeEventsReply(<Object?>[], latestSequence: afterSequence);
   }
 }
 
@@ -124,15 +116,12 @@ final class _AccountStatusScript {
   }
 }
 
-List<Object?> _expectedTopics(List<Map<String, Object?>> batches) {
-  final List<Object?> topics = <Object?>[];
-  for (final Map<String, Object?> batch in batches) {
-    for (final Object? notification
-        in batch['notifications']! as List<Object?>) {
-      topics.add((notification! as Map<String, Object?>)['topic']);
-    }
-  }
-  return topics;
+ChangeBatch _randomBatch(Random random, {required int afterSequence}) {
+  return buildChangeBatch(
+    random,
+    afterSequence: afterSequence,
+    notificationCount: random.nextInt(_largestBatchLength),
+  );
 }
 
 Future<void> _settle() async {
@@ -154,12 +143,17 @@ void main() {
           for (int j = 0; j < repositoryCount; j += 1)
             _RecordingRepository(name: 'repository-$j', loadOrder: loadOrder),
         ];
-        repositories.first.isRefusingChanges = random.nextBool();
-        final List<Map<String, Object?>> batches = <Map<String, Object?>>[
-          randomEventsResponseJson(random),
-          randomEventsResponseJson(random),
-        ];
-        final _ScriptedFeed feed = _ScriptedFeed(batches: batches);
+        final ChangeBatch first = _randomBatch(
+          random,
+          afterSequence: _firstSequence,
+        );
+        final ChangeBatch second = _randomBatch(
+          random,
+          afterSequence: first.latestSequence,
+        );
+        final _ScriptedFeed feed = _ScriptedFeed(
+          batches: <ChangeBatch>[first, second],
+        );
         final NodeSynchronization synchronization = NodeSynchronization(
           channel: buildSimulatedChannel(feed.answer),
           repositoriesInLoadOrder: repositories,
@@ -178,7 +172,10 @@ void main() {
         expect(feed.polledAfter.first, 0);
         expect(feed.polledAfter[1], _firstSequence);
         for (final _RecordingRepository repository in repositories) {
-          expect(repository.appliedTopics, _expectedTopics(batches));
+          expect(repository.appliedTopics, <Object?>[
+            ...first.topics,
+            ...second.topics,
+          ]);
         }
       }
     },

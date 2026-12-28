@@ -9,12 +9,12 @@ import 'package:agent_orchestration/data/rules/task_groups.dart';
 import 'package:agent_orchestration/presentation/current_action_text.dart';
 import 'package:agent_orchestration/presentation/device_names.dart';
 import 'package:agent_orchestration/presentation/run_text.dart';
+import 'package:agent_orchestration/presentation/step_text.dart';
 import 'package:agent_orchestration/presentation/time_phrases.dart';
 import 'package:agent_orchestration/screens/approvals/approval_text.dart';
 
 const String _notStartedText = 'Not started';
 const String _waitingForApprovalText = 'Waiting for your approval';
-const String _waitingForRunnerText = 'Waiting for a runner';
 const String _workingText = 'Working';
 const String _stoppedText = 'Stopped';
 const String _finishedText = 'Finished';
@@ -62,15 +62,18 @@ String _describeFailure(Run? run) {
   if (failure == null) {
     return _stoppedText;
   }
-  return 'Failed: ${lowercaseFirstLetter(failure.reason)}';
+  return describeFailureLine(failure);
 }
 
 String _describeWork(Run? run, DeviceNames deviceNames) {
-  if (run == null || run.status == RunStatus.queued) {
-    return _waitingForRunnerText;
+  if (run == null) {
+    return waitingForRunnerText;
   }
 
   final RunStep step = findCurrentStep(run);
+  if (isWaitingForNextStep(run)) {
+    return describeStepWait(step, deviceNames);
+  }
   final String place = _describeRunnerPlace(step.runner, deviceNames);
   final String? action = describeCurrentAction(run: run, step: step);
   final String? progress = describeStepProgress(run);

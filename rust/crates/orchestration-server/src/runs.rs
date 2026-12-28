@@ -6,7 +6,6 @@ use orchestration_api::updates::ChangeTopic;
 use orchestration_api::work::SendChatMessageRequest;
 use orchestration_core::identifiers::{DeviceId, RunId, TaskId};
 use orchestration_core::run::{ChatAuthor, Run};
-use orchestration_core::run_routing::settle_waiting_steps;
 use uuid::Uuid;
 
 use crate::authentication::{AuthenticatedDevice, SignedRequest};
@@ -16,15 +15,15 @@ use crate::extractors::{PathValue, parse_json_body};
 use crate::follow_ups::append_chat_message;
 use crate::run_changes::{cancel_run_record, retry_run_record};
 use crate::run_starts::{
-    describe_run, describe_run_detail, find_run_workflow,
-    refuse_retrying_older_run, refuse_second_active_run, start_run,
-    sync_task_status,
+    describe_run, describe_run_detail, refuse_retrying_older_run,
+    refuse_second_active_run, settle_run_record, start_run, sync_task_status,
 };
 use crate::run_tokens::withdraw_ended_tokens;
 use crate::run_workspaces::works_on_run;
 use crate::server::SharedServer;
 use crate::stored_state::{RunRecord, StoredState};
 use crate::tasks::require_task_access;
+use crate::withdrawn_requests::withdraw_forsaken_requests;
 
 const UNKNOWN_RUN: &str = "the run";
 
@@ -39,7 +38,12 @@ pub async fn list_runs(
     request: SignedRequest,
 ) -> Result<Json<Vec<Run>>, ServerError> {
     let caller = &request.caller;
-    let runs = server.read(|state| Ok(visible_runs(state, caller, None)))?;
+    let mut runs =
+        server.read(|state| Ok(visible_runs(state, caller, None)))?;
+    for run in &mut runs {
+        run.log.clear();
+        run.chat.clear();
+    }
     Ok(Json(runs))
 }
 
@@ -106,9 +110,10 @@ pub async fn send_chat_message(
         parse_json_body(&request.body)?;
     let run_id = RunId(run_uuid);
     let caller_id = &request.caller.device_id;
-    let run = server.apply(caller_id, |state, _now| {
-        require_run_access(state, caller_id, find_run(state, run_id)?)?;
-        send_person_message(state, run_id, &message_request)
+    let run = server.apply(caller_id, |state, now| {
+        let record = find_run(state, run_id)?;
+        require_run_access(state, caller_id, record)?;
+        send_person_message(state, run_id, &message_request, now)
     })?;
     Ok(Json(run))
 }
@@ -238,14 +243,7 @@ fn retry_stored_run(
         .ok_or(ServerError::NotFound("the task"))?;
     refuse_second_active_run(state, task)?;
     refuse_retrying_older_run(state, task, &retried.run)?;
-    let settled_run = match find_run_workflow(state, &retried) {
-        Some(workflow) => settle_waiting_steps(&retried.run, workflow, now),
-        None => retried.run.clone(),
-    };
-    let settled = RunRecord {
-        run: settled_run,
-        ..retried
-    };
+    let settled = settle_run_record(state, retried, now);
     Ok(store_changed_run(state, settled, "Retried"))
 }
 
@@ -255,6 +253,7 @@ pub fn store_changed_run(
     event_prefix: &str,
 ) -> Change<Run> {
     withdraw_ended_tokens(&mut changed);
+    withdraw_forsaken_requests(state, &changed);
     let run = changed.run.clone();
     let run_id = run.id;
     state.runs.insert(run_id, changed);
@@ -269,6 +268,7 @@ fn send_person_message(
     state: &mut StoredState,
     run_id: RunId,
     request: &SendChatMessageRequest,
+    now: DateTime<Utc>,
 ) -> Result<Change<Run>, ServerError> {
     if request.message.author != ChatAuthor::You {
         return Err(ServerError::Invalid(
@@ -276,7 +276,7 @@ fn send_person_message(
         ));
     }
     let record = find_run(state, run_id)?;
-    let changed = append_chat_message(state, record, &request.message)?;
+    let changed = append_chat_message(state, record, &request.message, now)?;
     let run = changed.run.clone();
     state.runs.insert(run_id, changed);
     sync_task_status(state, run.task_id);

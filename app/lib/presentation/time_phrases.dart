@@ -2,7 +2,7 @@ const int _clockFieldWidth = 2;
 const int _nightEndsBeforeHour = 6;
 const int _weekAheadDays = 7;
 const Duration _clockSkewTolerance = Duration(minutes: 5);
-const String _justNowText = 'Just now';
+const String justNowText = 'Just now';
 
 const List<String> _weekdayNames = <String>[
   'Monday',
@@ -66,7 +66,7 @@ String _describeMomentAhead(DateTime moment, DateTime now) {
 
   final Duration ahead = moment.difference(now);
   if (ahead < _clockSkewTolerance) {
-    return _justNowText;
+    return justNowText;
   }
   return 'Today $clock';
 }
@@ -77,7 +77,7 @@ String describeTimeSince(DateTime moment, DateTime now) {
     return _describeMomentAhead(moment, now);
   }
   if (age.inMinutes < 1) {
-    return _justNowText;
+    return justNowText;
   }
   if (age.inMinutes < Duration.minutesPerHour) {
     return '${age.inMinutes} min ago';

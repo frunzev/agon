@@ -23,6 +23,20 @@ pub fn is_runner_online(
     }))
 }
 
+pub fn pause_runner(fleet: &Fleet, device_id: &str) -> Result<(), String> {
+    wait_for_runner_online(fleet, device_id)?;
+    fleet
+        .run(&json!({ "command": "pause_runner", "device_id": device_id }))?;
+    Ok(())
+}
+
+pub fn resume_runner(fleet: &Fleet, device_id: &str) -> Result<(), String> {
+    wait_for_runner_online(fleet, device_id)?;
+    fleet
+        .run(&json!({ "command": "resume_runner", "device_id": device_id }))?;
+    Ok(())
+}
+
 pub fn wait_for_runner_offline(
     fleet: &Fleet,
     device_id: &str,

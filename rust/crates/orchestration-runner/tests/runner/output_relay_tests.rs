@@ -13,16 +13,20 @@ use orchestration_runner::user_message_watch::NewUserMessages;
 use proptest::collection::vec;
 use proptest::prelude::*;
 use serde_json::json;
+use tokio::runtime::Runtime;
 use tokio::sync::mpsc::unbounded_channel;
 use uuid::Uuid;
 
-use crate::event_queries::{chat_texts, log_texts};
+use crate::event_queries::{
+    chat_texts, count_read_messages, log_texts, talking_steps,
+};
 use crate::fake_agent_lines::{
     FakeAgentLine, any_fake_agent_line, reads_as_json, render_line,
 };
 use crate::fake_server::FakeServer;
 use crate::speech_relay_properties::speech_relay_support::{
-    RelayedRun, relay_until_output_ends,
+    RelayedRun, any_agent, any_session, gemini_init_line,
+    relay_until_output_ends,
 };
 use crate::support::{TestResult, to_case_error};
 
@@ -78,7 +82,7 @@ fn describe_posted_events(events: &[RunEvent]) -> Vec<PostedEvent> {
             RunEvent::ChatAppended { message } => {
                 posted.push(("chat", message.text.clone()));
             }
-            RunEvent::SessionStarted { session } => {
+            RunEvent::SessionStarted { session, .. } => {
                 posted.push(("session", session.clone()));
             }
             _ => posted.push(("other", String::new())),
@@ -132,6 +136,42 @@ fn gemini_speech_line(part: &str) -> String {
     .to_string()
 }
 
+fn announce_session(agent: AgentKind, session: &str) -> String {
+    match agent {
+        AgentKind::ClaudeCode => {
+            render_line(&FakeAgentLine::Session(session.to_owned()))
+        }
+        AgentKind::Codex => {
+            json!({"type": "thread.started", "thread_id": session}).to_string()
+        }
+        AgentKind::GeminiCli => gemini_init_line(session),
+    }
+}
+
+fn relay_turn_start(
+    agent: AgentKind,
+    session: &str,
+    answered_messages: usize,
+) -> TestResult<Vec<RunEvent>> {
+    let server = FakeServer::with_queue(Vec::new());
+    let run_id = RunId(Uuid::from_u128(RUN_NUMBER));
+    let (sender, mut receiver) = unbounded_channel();
+    sender.send(announce_session(agent, session))?;
+    drop(sender);
+
+    let runtime = Runtime::new()?;
+    runtime.block_on(relay_agent_output(
+        &server,
+        run_id,
+        STEP_NAME,
+        RelayedOutput::new(read_in_container(agent), answered_messages),
+        &mut receiver,
+        pending::<()>(),
+        pending::<NewUserMessages>(),
+    ))?;
+    Ok(server.events_of(run_id))
+}
+
 fn relay_lines(lines: &[String]) -> TestResult<RelayedRun> {
     relay_until_output_ends(AgentKind::ClaudeCode, lines)
 }
@@ -180,6 +220,19 @@ proptest! {
         };
         prop_assert_eq!(transcript.final_message, find_last_said(&fake_lines));
         prop_assert_eq!(transcript.session, find_last_session(&fake_lines));
+    }
+
+    #[test]
+    fn test_relay_agent_output_property_every_agent_reports_what_it_read(
+        agent in any_agent(),
+        session in any_session(),
+        answered_messages in 1_usize..9,
+    ) {
+        let events = relay_turn_start(agent, &session, answered_messages)
+            .map_err(to_case_error)?;
+
+        prop_assert_eq!(count_read_messages(&events), vec![answered_messages]);
+        prop_assert_eq!(talking_steps(&events), vec![STEP_NAME, STEP_NAME]);
     }
 
     #[test]

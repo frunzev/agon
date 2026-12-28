@@ -1,17 +1,18 @@
 use std::future::poll_fn;
 use std::io::{self, IoSliceMut};
-use std::net::{IpAddr, Ipv4Addr, SocketAddr, UdpSocket};
+use std::net::{IpAddr, Ipv4Addr, SocketAddr};
 use std::pin::Pin;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::task::ready;
 
 use quinn::udp::{RecvMeta, Transmit};
-use quinn::{AsyncUdpSocket, Runtime, TokioRuntime, UdpPoller};
-use socket2::{Domain, Protocol, Socket, Type};
+use quinn::{AsyncUdpSocket, UdpPoller};
 
 use crate::doorkeeper::{Letter, Route};
+use crate::lasting_socket::LastingSocket;
 use crate::network::write_plainly;
 use crate::surroundings::Surroundings;
+use crate::system_socket::SystemBinder;
 
 const ANY_PORT: u16 = 0;
 const EVERY_OLDER_IP: IpAddr = IpAddr::V4(Ipv4Addr::UNSPECIFIED);
@@ -154,12 +155,12 @@ pub(crate) fn bind_near(
 ) -> io::Result<Arc<dyn AsyncUdpSocket>> {
     let mut bound = Err(io::ErrorKind::AddrNotAvailable.into());
     for place in list_places(ip, preferred_ports) {
-        bound = bind_at(place);
+        bound = LastingSocket::open(Arc::new(SystemBinder), place);
         if bound.is_ok() {
             break;
         }
     }
-    TokioRuntime.wrap_udp_socket(bound?)
+    Ok(Arc::new(bound?))
 }
 
 fn list_places(ip: IpAddr, preferred_ports: &[u16]) -> Vec<SocketAddr> {
@@ -171,14 +172,4 @@ fn list_places(ip: IpAddr, preferred_ports: &[u16]) -> Vec<SocketAddr> {
         }
     }
     places
-}
-
-fn bind_at(place: SocketAddr) -> io::Result<UdpSocket> {
-    let domain = Domain::for_address(place);
-    let socket = Socket::new(domain, Type::DGRAM, Some(Protocol::UDP))?;
-    if place.is_ipv6() {
-        socket.set_only_v6(false)?;
-    }
-    socket.bind(&place.into())?;
-    Ok(socket.into())
 }

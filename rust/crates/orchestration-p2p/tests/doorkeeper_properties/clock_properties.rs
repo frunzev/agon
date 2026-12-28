@@ -4,8 +4,8 @@ use proptest::prelude::*;
 use crate::any_secret::any_secret;
 use crate::clocked::{Clocked, call, is_heard, open_two};
 use crate::station::{
-    MILLISECOND, MINUTE, SECOND, Station, any_packet, any_place, any_start,
-    any_two_secrets, pair,
+    MILLISECOND, MINUTE, SECOND, STATION_CASES, Station, any_packet,
+    any_place, any_start, any_two_secrets, pair,
 };
 
 const HOUR: SendTime = 60 * MINUTE;
@@ -16,7 +16,7 @@ const HEALING_WORDS: SendTime = 12;
 const WATCHED_WORDS: SendTime = 200;
 const CALLS_UNTIL_ANSWERED: SendTime = 3;
 const LARGEST_ERROR: SendTime = LARGEST_BELIEVED_ERROR - 1;
-const LONG_WATCH_CASES: u32 = 48;
+const LONG_WATCH_CASES: u32 = 24;
 const PACKET: [u8; 30] = [0x40; 30];
 
 fn any_clock_error() -> impl Strategy<Value = SendTime> {
@@ -24,6 +24,8 @@ fn any_clock_error() -> impl Strategy<Value = SendTime> {
 }
 
 proptest! {
+    #![proptest_config(ProptestConfig::with_cases(STATION_CASES))]
+
     #[test]
     fn test_new_property_a_clock_set_right_after_opening_locks_nobody_out(
         secrets in any_two_secrets(),

@@ -1,13 +1,13 @@
 use std::fs;
 
 use axum::http::StatusCode;
-use orchestration_api::catalog::{
-    SaveWorkflowRequest, SignWorkflowRequest, WorkflowListing,
-};
-use orchestration_api::routes::{TASKS, WORKFLOWS};
+use orchestration_api::catalog::{SignWorkflowRequest, WorkflowListing};
+use orchestration_api::routes::{APPROVALS, TASKS, WORKFLOWS};
 use orchestration_api::work::TaskStart;
+use orchestration_core::approval::{ApprovalAction, ApprovalRequest};
 use orchestration_core::device::{DeviceRole, RunnerTarget};
 use orchestration_core::identifiers::WorkflowId;
+use orchestration_core::scope::WorkspaceScope;
 use orchestration_core::workflow::{Workflow, WorkflowAgent};
 use orchestration_core::workflow_document::render_workflow_document;
 use orchestration_security::documents::sign_document;
@@ -19,11 +19,13 @@ use crate::fixtures::{
 };
 use crate::test_client::{TestResponse, TestServer};
 use crate::workflow_fixtures::{
-    create_workflow, release_workflow, workflow_agent, workflow_task,
+    change_workflow, create_signed_workflow, create_workflow,
+    release_workflow, workflow_agent, workflow_task,
 };
 
 const FIRST_STEP_NAME: &str = "plan";
 const SECOND_STEP_NAME: &str = "build-ios";
+const UNSIGNED_STEP_NAME: &str = "check";
 pub const STEP_NAME_PATTERN: &str = "[a-z][a-z0-9-]{0,20}";
 const SIGNER_SEED: u8 = 71;
 const SIGNER_NAME: &str = "mac-mini";
@@ -94,11 +96,32 @@ pub async fn rename_second_step(
     };
     let mut edited = workflow.clone();
     edited.agents[RENAMED_STEP_INDEX] = renamed_step;
-    let request = SaveWorkflowRequest { workflow: edited };
-    let path = workflow_path(workflow.id);
-    let response = test.put(&account.owner, &path, &request).await;
-    assert_eq!(response.status, StatusCode::OK, "{response:?}");
-    response.json()
+    change_workflow(test, account, edited).await
+}
+
+pub async fn ask_to_sign(
+    test: &TestServer,
+    account: &Account,
+    availability: WorkspaceScope,
+) -> ApprovalRequest {
+    let first = workflow_agent(FIRST_STEP_NAME, RunnerTarget::AnyFreeRunner);
+    let second = workflow_agent(SECOND_STEP_NAME, RunnerTarget::AnyFreeRunner);
+    let workflow = Workflow {
+        availability,
+        ..release_workflow(first, second)
+    };
+    let signed = create_signed_workflow(test, account, workflow).await;
+    rename_second_step(test, account, &signed, UNSIGNED_STEP_NAME).await;
+
+    let signing = ApprovalAction::SignWorkflow {
+        workflow_id: signed.id,
+    };
+    let approvals: Vec<ApprovalRequest> =
+        test.get(&account.owner, APPROVALS).await.json();
+    let asked = approvals
+        .into_iter()
+        .find(|approval| approval.action == signing);
+    asked.expect("the change asks for a signature")
 }
 
 pub async fn discard_change(

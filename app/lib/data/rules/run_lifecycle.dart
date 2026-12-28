@@ -1,14 +1,27 @@
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/rules/run_step_progress.dart';
 
-const Set<StepStatus> _currentStepStatuses = <StepStatus>{
+const Set<StepStatus> _stepStatusesAtWork = <StepStatus>{
   StepStatus.running,
   StepStatus.waitingForApproval,
   StepStatus.waitingForPerson,
+};
+
+const Set<StepStatus> _currentStepStatuses = <StepStatus>{
+  ..._stepStatusesAtWork,
   StepStatus.failed,
 };
 
 bool isRunActive(Run run) => !isRunFinished(run.status);
+
+bool isWaitingForNextStep(Run run) {
+  if (!isRunActive(run)) {
+    return false;
+  }
+  return !run.steps.any(
+    (RunStep step) => _stepStatusesAtWork.contains(step.status),
+  );
+}
 
 RunStep findCurrentStep(Run run) {
   if (run.steps.isEmpty) {
@@ -36,7 +49,8 @@ RunStep findCurrentStep(Run run) {
   }
 
   for (final RunStep step in run.steps) {
-    if (step.status != StepStatus.done) {
+    final bool endedWithTheRun = step.finishedAt == run.finishedAt;
+    if (step.status == StepStatus.skipped && endedWithTheRun) {
       return step;
     }
   }

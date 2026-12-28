@@ -233,6 +233,7 @@ Map<String, Object?> randomApprovalRequestJson(Random random) {
     'requested_by': randomDeviceIdText(random),
     'requested_at': randomMomentText(random),
     'decision': randomOptional(random, randomSignedDecisionJson),
+    'is_withdrawn': false,
   };
 }
 

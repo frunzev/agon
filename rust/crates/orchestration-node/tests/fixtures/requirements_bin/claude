@@ -38,4 +38,11 @@ announce_finish() {
   printf '{"type":"result","subtype":"success","is_error":false}\n'
 }
 
+case " $* " in
+  *" --input-format "*)
+    read -r prompt_line
+    set -- "$@" "$prompt_line"
+    ;;
+esac
+
 . "$(dirname "$0")/fake-agent-body.sh"

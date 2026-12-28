@@ -6,9 +6,13 @@ use rustls::sign::{Signer, SigningKey};
 use rustls::{Error, SignatureAlgorithm, SignatureScheme};
 
 use crate::any_secret::any_secret;
-use crate::device_setup::{accept_as_device, dial_as_device, public_key_of};
-use crate::link_lab::{HANDSHAKE_CASES, LAB_PROTOCOL, can_link};
-use crate::stranger_setup::{
+use crate::link_encryption_properties::device_setup::{
+    accept_as_device, dial_as_device, public_key_of,
+};
+use crate::link_encryption_properties::link_lab::{
+    HANDSHAKE_CASES, LAB_PROTOCOL, can_link,
+};
+use crate::link_encryption_properties::stranger_setup::{
     QUANTUM_SAFE, accept_as_stranger, dial_as_stranger, show_key_of,
 };
 

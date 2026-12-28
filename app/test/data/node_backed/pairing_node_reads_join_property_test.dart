@@ -10,6 +10,7 @@ import '../../bridge/support/random_catalog_json.dart';
 import '../../support/random_inputs.dart';
 import 'support/pairing_reads_node.dart';
 import 'support/simulated_node_replies.dart';
+import 'support/simulated_runner_status.dart';
 
 const String _typePrefix = 'test_pairing_node_reads';
 const int _iterations = 10;
@@ -24,7 +25,6 @@ Future<PairingOutcome> _waitForOutcome(
     channel: buildSimulatedChannel(pairingNode.answer),
     pending: node.PendingJoin.fromJson(randomPendingJoinJson(random)),
     pollInterval: _quickPolling,
-    runnerLabels: const <String>[],
     showWaitingJoin: (WaitingJoin? waitingJoin) {},
     findWaitingJoin: () => null,
   );
@@ -52,13 +52,13 @@ void main() {
         randomPendingJoinJson(random),
       );
       final List<String> runnerLabels = <String>[randomText(random)];
+      pairingNode.status = buildRunnerStatusJson(runnerLabels);
       final List<WaitingJoin?> shown = <WaitingJoin?>[];
 
       final PairingOutcome outcome = await waitForJoinAnswer(
         channel: buildSimulatedChannel(pairingNode.answer),
         pending: pending,
         pollInterval: _quickPolling,
-        runnerLabels: runnerLabels,
         showWaitingJoin: shown.add,
         findWaitingJoin: () => null,
       );

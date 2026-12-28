@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/foundation.dart';
 
 final class SettingSaves<Settings extends Object> {
@@ -7,7 +5,9 @@ final class SettingSaves<Settings extends Object> {
 
   final VoidCallback onChanged;
   Settings? _lastChosen;
-  Future<void> _lastSaveEnd = Future<void>.value();
+  late Future<void> _saving;
+
+  bool get isSaving => _lastChosen != null;
 
   Settings findLatest(Settings stored) => _lastChosen ?? stored;
 
@@ -15,25 +15,40 @@ final class SettingSaves<Settings extends Object> {
     Settings chosen,
     Future<void> Function(Settings chosen) send,
   ) async {
-    final Future<void> earlierSaveEnd = _lastSaveEnd;
-    final Completer<void> saveEnd = Completer<void>();
-    _lastSaveEnd = saveEnd.future;
+    final bool isAlreadySaving = isSaving;
     _lastChosen = chosen;
     onChanged();
+    if (isAlreadySaving) {
+      return;
+    }
 
-    await earlierSaveEnd;
-    try {
-      await send(chosen);
-    } finally {
-      saveEnd.complete();
-      _forget(chosen);
+    _saving = _sendUntilNewestIsSaved(
+      chosen,
+      send,
+    ).whenComplete(_forgetLastChosen);
+    await _saving;
+  }
+
+  Future<void> waitUntilSaved() async {
+    if (isSaving) {
+      await _saving;
     }
   }
 
-  void _forget(Settings saved) {
-    if (identical(_lastChosen, saved)) {
-      _lastChosen = null;
-      onChanged();
+  Future<void> _sendUntilNewestIsSaved(
+    Settings chosen,
+    Future<void> Function(Settings chosen) send,
+  ) async {
+    await send(chosen);
+
+    final Settings newest = findLatest(chosen);
+    if (!identical(newest, chosen)) {
+      await _sendUntilNewestIsSaved(newest, send);
     }
+  }
+
+  void _forgetLastChosen() {
+    _lastChosen = null;
+    onChanged();
   }
 }

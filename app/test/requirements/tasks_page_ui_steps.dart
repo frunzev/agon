@@ -31,6 +31,10 @@ const List<StepDefinition<TasksUiWorld>> tasksPageSteps =
         pattern: 'an agent starts to work on {string}',
         handler: _checkAgentWorks,
       ),
+      StepDefinition<TasksUiWorld>(
+        pattern: 'no agent works on {string}',
+        handler: _checkNobodyWorks,
+      ),
     ];
 
 Future<void> _openTask(
@@ -64,6 +68,14 @@ Future<void> _checkAgentWorks(
   DataTable table,
 ) async {
   expect(isTaskWorkedOn(world, captures.texts.single), isTrue);
+}
+
+Future<void> _checkNobodyWorks(
+  TasksUiWorld world,
+  StepCaptures captures,
+  DataTable table,
+) async {
+  expect(isTaskWorkedOn(world, captures.texts.single), isFalse);
 }
 
 Future<void> pickSetting(

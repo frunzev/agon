@@ -18,7 +18,9 @@ use crate::fake_agent::{
     local_configuration, prepare_agent_folders, read_calls,
 };
 use crate::fake_server::FakeServer;
-use crate::git_support::{branch_subjects, create_bare_origin, repository_at};
+use crate::git_support::{
+    branch_subjects, create_bare_origin, list_pushed_commits, repository_at,
+};
 use crate::support::TestResult;
 
 const FIRST_TITLE: &str = "fix-it";
@@ -134,10 +136,11 @@ async fn commits_and_asks_to_push_the_follow_up_changes() -> TestResult<()> {
     ];
     let expected_subjects =
         vec![ORIGIN_START_COMMIT.to_string(), RUNNER_COMMIT.to_string()];
+    let pushed_commits = list_pushed_commits(&origin, &branch)?;
     assert_eq!(first_outcome, RunOutcome::Finished);
     assert_eq!(outcome, RunOutcome::Finished);
     assert_eq!(read_calls(&folders)?, expected_calls);
-    assert_eq!(requested_commits, vec![vec![RUNNER_COMMIT.to_string()]]);
+    assert_eq!(requested_commits, vec![pushed_commits]);
     assert_eq!(branch_subjects(&origin, &branch)?, expected_subjects);
     Ok(())
 }

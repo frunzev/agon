@@ -5,6 +5,12 @@ import 'package:agent_orchestration/data/rules/attached_files.dart';
 
 enum AgonTurn { working, answered, stopped }
 
+typedef AgonExchange = ({
+  ChatMessage question,
+  List<String> answers,
+  AgonTurn turn,
+});
+
 final class AgonChat {
   AgonChat({
     required List<ChatMessage> messages,
@@ -18,28 +24,70 @@ final class AgonChat {
   final AgentChoice? choice;
   final RunnerTarget? runsOn;
 
-  List<String> get answers {
-    return <String>[
-      for (final ChatMessage message in messages)
-        if (_isAnswer(message)) message.text,
-    ];
-  }
+  List<String> get answers => _listAnswers(messages);
 
-  ChatMessage? get latestAnsweredMessage {
-    ChatMessage? latestQuestion;
-    ChatMessage? latestAnswered;
-    for (final ChatMessage message in messages) {
+  List<AgonExchange> get exchanges {
+    final List<int> questionPositions = <int>[];
+    for (final (int position, ChatMessage message) in messages.indexed) {
       if (message.author == ChatAuthor.you) {
-        latestQuestion = message;
-      } else if (_isAnswer(message)) {
-        latestAnswered = latestQuestion;
+        questionPositions.add(position);
       }
     }
-    return latestAnswered;
+
+    final List<AgonExchange> foundExchanges = <AgonExchange>[];
+    for (final (int number, int position) in questionPositions.indexed) {
+      foundExchanges.add(
+        _readExchange(
+          questionPosition: position,
+          nextQuestionPosition: questionPositions.elementAtOrNull(number + 1),
+        ),
+      );
+    }
+    return foundExchanges;
   }
 
-  bool _isAnswer(ChatMessage message) {
-    return message.author == ChatAuthor.agent && !_holdsOnlyFiles(message);
+  AgonExchange? findExchange(ChatMessage question) {
+    final Iterable<AgonExchange> found = exchanges.where(
+      (AgonExchange exchange) => _isSame(exchange.question, question),
+    );
+    return found.lastOrNull;
+  }
+
+  ChatMessage? findLaterMessage(String text, {required ChatMessage after}) {
+    final int position = messages.lastIndexWhere(
+      (ChatMessage message) => _isSame(message, after),
+    );
+    final Iterable<ChatMessage> laterMessages = messages.skip(position + 1);
+    return laterMessages
+        .where((ChatMessage message) => message.text == text)
+        .firstOrNull;
+  }
+
+  AgonExchange _readExchange({
+    required int questionPosition,
+    required int? nextQuestionPosition,
+  }) {
+    final List<ChatMessage> exchanged = messages.sublist(
+      questionPosition,
+      nextQuestionPosition,
+    );
+    return (
+      question: exchanged.first,
+      answers: _listAnswers(exchanged),
+      turn: nextQuestionPosition == null ? turn : AgonTurn.answered,
+    );
+  }
+
+  bool _isSame(ChatMessage message, ChatMessage other) {
+    return message.at.isAtSameMomentAs(other.at) && message.text == other.text;
+  }
+
+  List<String> _listAnswers(List<ChatMessage> said) {
+    return <String>[
+      for (final ChatMessage message in said)
+        if (message.author == ChatAuthor.agent && !_holdsOnlyFiles(message))
+          message.text,
+    ];
   }
 
   bool _holdsOnlyFiles(ChatMessage message) {

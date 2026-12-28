@@ -34,6 +34,14 @@ pub enum LinkNetworkChoice {
     ThisComputer,
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum OtherDeviceDataChoice {
+    #[default]
+    Refuse,
+    SetAside,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct NodeConfiguration {
@@ -50,6 +58,8 @@ pub struct NodeConfiguration {
     pub machine_identity: MachineIdentityChoice,
     #[serde(default)]
     pub link_network: LinkNetworkChoice,
+    #[serde(default)]
+    pub other_device_data: OtherDeviceDataChoice,
 }
 
 fn choose_default_app_server_port() -> u16 {

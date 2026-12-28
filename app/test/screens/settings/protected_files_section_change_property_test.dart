@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:agent_orchestration/presentation/run_text.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/rules/protected_patterns.dart';
@@ -33,7 +34,11 @@ Future<void> _expectTypedPatternFollowsRules(
     return;
   }
   expect(readSavedPatterns(repository), patternsBefore, reason: reason);
-  expect(readShownProblem(tester), problem, reason: reason);
+  expect(
+    readShownProblem(tester),
+    capitalizeFirstLetter(problem),
+    reason: reason,
+  );
   expect(readPatternEntry(tester), typed, reason: reason);
 }
 

@@ -14,7 +14,7 @@ proptest! {
     #![proptest_config(ProptestConfig::with_cases(4))]
 
     #[test]
-    fn test_asks_about_finished_run_property_a_decided_question_stays(
+    fn test_withdraw_forsaken_requests_property_a_decision_stays(
         summary in SUMMARY_PATTERN,
         ending in run_ending(),
         is_approved in any::<bool>(),

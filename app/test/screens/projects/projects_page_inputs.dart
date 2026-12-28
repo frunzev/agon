@@ -4,6 +4,7 @@ import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/data/models/workspace.dart';
+import 'package:agent_orchestration/presentation/name_order.dart';
 import 'package:agent_orchestration/screens/projects.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
@@ -71,7 +72,10 @@ Future<ProjectsPage> openProjectsPageListing(
 List<Project> listCurrentProjects(ProjectsPage page) {
   final Workspace workspace = page.dependencies.workspaceRepository
       .currentWorkspace();
-  return page.dependencies.projectRepository.listProjects(workspace.id);
+  return orderByName(
+    page.dependencies.projectRepository.listProjects(workspace.id),
+    (Project project) => project.name,
+  );
 }
 
 Finder findProjectRowMains() {

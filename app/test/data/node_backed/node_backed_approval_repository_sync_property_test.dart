@@ -17,6 +17,10 @@ const int _longestSequence = 6;
 const node.ChangeTopic _approvalsChanged = node.AreaChanged(
   area: node.ChangeArea.approvals,
 );
+const List<node.ChangeArea> _reloadingAreas = <node.ChangeArea>[
+  node.ChangeArea.approvals,
+  node.ChangeArea.workspaces,
+];
 
 bool _refusesAsMissing(Object error) => error is RecordNotFound;
 
@@ -26,7 +30,7 @@ node.ChangeTopic _randomOtherTopic(Random random) {
   }
   final List<node.ChangeArea> otherAreas = <node.ChangeArea>[
     for (final node.ChangeArea area in node.ChangeArea.values)
-      if (area != node.ChangeArea.approvals) area,
+      if (!_reloadingAreas.contains(area)) area,
   ];
   return node.AreaChanged(area: pickOne(random, otherAreas));
 }
@@ -115,20 +119,48 @@ void main() {
     }
   });
 
-  test('${_prefix}_apply_change_property_approvals_area_reloads', () async {
+  test('${_prefix}_apply_change_property_its_areas_reload', () async {
     final Random random = seededRandom(75804);
     for (int i = 0; i < _sequenceIterations; i += 1) {
       final ApprovalRig rig = await _buildLoadedRig(random);
       final int notifiedBefore = rig.notifications.count;
       rig.addApprovals(random);
 
-      await rig.repository.applyChange(_approvalsChanged);
+      await rig.repository.applyChange(
+        node.AreaChanged(area: pickOne(random, _reloadingAreas)),
+      );
 
       expect(
         listApprovalIdentifiers(rig.repository.listApprovals()),
         rig.node.approvals.keys,
       );
       expect(rig.notifications.count, notifiedBefore + 1);
+    }
+  });
+
+  test('${_prefix}_apply_change_property_an_ended_request_closes', () async {
+    final Random random = seededRandom(75810);
+    for (int i = 0; i < _sequenceIterations; i += 1) {
+      final ApprovalRig rig = ApprovalRig();
+      rig.addApprovals(random);
+      final String endedId = rig.node.addApprovalFromElsewhere(random);
+      rig.node.approvals[endedId]!['decision'] = null;
+      await rig.repository.load();
+      final List<String> pendingBefore = listApprovalIdentifiers(
+        rig.repository.listPendingApprovals(),
+      );
+
+      rig.node.approvals[endedId]!['is_withdrawn'] = true;
+      await rig.repository.applyChange(_approvalsChanged);
+
+      expect(pendingBefore, contains(endedId));
+      expect(
+        listApprovalIdentifiers(rig.repository.listPendingApprovals()),
+        <String>[
+          for (final String pendingId in pendingBefore)
+            if (pendingId != endedId) pendingId,
+        ],
+      );
     }
   });
 

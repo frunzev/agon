@@ -28,6 +28,7 @@ NodeCommandChannel openLocalNodeChannel() {
 
 Future<NodeCommandChannel> startLocalNode({
   required RunnerChoice runner,
+  required OtherDeviceData otherDeviceData,
 }) async {
   final NodeCommandChannel channel = openLocalNodeChannel();
   final Directory supportFolder = await getApplicationSupportDirectory();
@@ -42,6 +43,7 @@ Future<NodeCommandChannel> startLocalNode({
         '${supportFolder.path}${Platform.pathSeparator}$_nodeDataFolderName',
     identityStore: identityStore,
     runner: runner,
+    otherDeviceData: otherDeviceData,
   );
 
   try {

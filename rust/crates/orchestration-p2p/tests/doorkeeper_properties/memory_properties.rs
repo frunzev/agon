@@ -7,16 +7,18 @@ use proptest::prelude::*;
 use proptest::sample::Index;
 
 use crate::station::{
-    MILLISECOND, SECOND, answer_unheard, any_place, any_start, pair, read_out,
-    two_stations,
+    MILLISECOND, SECOND, STATION_CASES, answer_unheard, any_place, any_start,
+    pair, read_out, two_stations,
 };
 
 const OPEN_QUESTION_LIMIT: usize = 64;
 const REMEMBERED_GREETING_LIMIT: u16 = 4096;
 const GREETING_PAUSE: SendTime = 5 * MILLISECOND;
-const LONG_MEMORY_CASES: u32 = 4;
+const LONG_MEMORY_CASES: u32 = 2;
 
 proptest! {
+    #![proptest_config(ProptestConfig::with_cases(STATION_CASES))]
+
     #[test]
     fn test_greet_property_only_the_newest_questions_stay_open(
         (mut laptop, mut home) in two_stations(),

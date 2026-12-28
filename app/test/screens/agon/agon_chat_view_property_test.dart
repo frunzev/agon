@@ -2,11 +2,14 @@ import 'dart:math';
 
 import 'package:agent_orchestration/agon/agon_item.dart';
 import 'package:agent_orchestration/agon/agon_note.dart';
+import 'package:agent_orchestration/agon/agon_stage.dart';
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/models/agon_chat.dart';
+import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/repository/agon_repository.dart';
 import 'package:agent_orchestration/screens/agon/agon_chat_view.dart';
+import 'package:agent_orchestration/screens/agon/agon_message_views.dart';
 import 'package:agent_orchestration/theme/app_theme.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
 import 'package:flutter/material.dart';
@@ -18,6 +21,8 @@ import '../../support/scripted_agon.dart';
 import 'support/fixed_agon_chat.dart';
 
 const String _stoppedWords = 'Agon stopped before it answered';
+const DeviceId _device = DeviceId('this-computer');
+const int _mostStoppedCommands = 9;
 
 void main() {
   testWidgets('test_build_property_the_turn_of_agon_is_visible', (
@@ -110,17 +115,56 @@ void main() {
         tester,
         AgonTurn.answered,
         <ChatMessage>[
-          writeAgonChatMessage(ChatAuthor.you, writeAgonNote(results)),
-          writeAgonChatMessage(ChatAuthor.you, writeAgonNote(taskAnswer)),
+          writeAgonChatMessage(
+            ChatAuthor.you,
+            writeAgonNote(results, writtenOn: _device),
+          ),
+          writeAgonChatMessage(
+            ChatAuthor.you,
+            writeAgonNote(taskAnswer, writtenOn: _device),
+          ),
         ],
       );
       await tester.tap(find.text(item.title));
 
       expect(openedItems.single.id, item.id);
-      expect(find.text('Deleted'), findsOneWidget);
+      expect(find.text('Not in this workspace'), findsOneWidget);
       expect(find.text('problem $number'), findsOneWidget);
       expect(find.text('The agent of task $number answered.'), findsOneWidget);
       expect(find.textContaining('secret'), findsNothing);
+    }
+  });
+
+  testWidgets('test_build_property_stopped_commands_are_one_line', (
+    WidgetTester tester,
+  ) async {
+    final Random random = seededRandom(90404);
+    for (int i = 0; i < widgetPropertyIterations; i += 1) {
+      final int stoppedCount = 1 + random.nextInt(_mostStoppedCommands);
+      final AgonNote stopped = AgonResultsNote(
+        List<AgonResult>.filled(
+          stoppedCount,
+          const AgonResult.withProblem(
+            command: 'create_task',
+            problem: stoppedByUserProblem,
+          ),
+        ),
+      );
+
+      await pumpAgonChat(tester, AgonTurn.answered, <ChatMessage>[
+        writeAgonChatMessage(
+          ChatAuthor.you,
+          writeAgonNote(stopped, writtenOn: _device),
+        ),
+      ]);
+
+      final Finder line = find.descendant(
+        of: find.byType(AgonNoteView),
+        matching: find.byType(Text),
+      );
+      final String words = tester.widget<Text>(line).data!;
+      expect(words, startsWith('You stopped Agon. $stoppedCount thing'));
+      expect(words, endsWith('not done.'));
     }
   });
 
@@ -146,15 +190,16 @@ void main() {
       ),
     );
     final Finder introduction = find.textContaining('Tell me what you want');
+    final Finder ideas = find.byType(AppButton);
+    final int ideaCount = ideas.evaluate().length;
+    expect(ideaCount, greaterThan(0));
 
-    for (int i = 0; i < widgetPropertyIterations; i += 1) {
+    for (int ideaIndex = 0; ideaIndex < ideaCount; ideaIndex += 1) {
       expect(introduction, findsOneWidget);
-      final Finder ideas = find.byType(AppButton);
-      final int ideaIndex = i % ideas.evaluate().length;
       final AppButton idea = tester.widget(ideas.at(ideaIndex));
       await tester.tap(ideas.at(ideaIndex));
       expect(chosenIdeas.last, idea.label);
-      await repository.sendMessage('words $i');
+      await repository.sendMessage('words $ideaIndex');
       await tester.pump();
       expect(introduction, findsNothing);
       repository.leaveChat();

@@ -12,7 +12,9 @@ use serde_json::Value;
 
 use super::workflow_skill_removal::remove_skill_from_workflows;
 use crate::command_reply::encode_reply;
-use crate::content_sealing::{open_rule, open_skill, seal_rule, seal_skill};
+use crate::content_sealing::{
+    open_rule, open_skill, seal_rule, seal_skill, seals_same_text,
+};
 use crate::node::{DeviceSession, Node};
 use crate::node_error::NodeError;
 use crate::server_client::SignedServerClient;
@@ -130,13 +132,18 @@ async fn replace_skill(
     skill: &Skill,
 ) -> Result<Skill, NodeError> {
     validate_name(&skill.name)?;
-    let workspace_key = session.keyring.key_for(workspace_id)?;
+    let workspaces = &skill.scope.workspaces;
+    let workspace_keys =
+        session.keyring.keys_for_scope(workspace_id, workspaces)?;
     let stored_skill = find_stored_skill(client, skill.id).await?;
-    let stored_instructions =
-        session.keyring.open_text(&stored_skill.instructions)?;
-    let sealed_skill = seal_skill(workspace_key, skill)?;
+    session.keyring.open_text(&stored_skill.instructions)?;
+    let sealed_skill = seal_skill(&workspace_keys, skill)?;
 
-    let is_unchanged = stored_instructions == skill.instructions;
+    let is_unchanged = seals_same_text(
+        &workspace_keys,
+        &stored_skill.instructions,
+        &skill.instructions,
+    );
     let instructions = if is_unchanged {
         stored_skill.instructions
     } else {
@@ -171,9 +178,11 @@ async fn replace_rule(
     rule: &Rule,
 ) -> Result<Rule, NodeError> {
     validate_rule_title(&rule.title)?;
-    let workspace_key = session.keyring.key_for(workspace_id)?;
+    let workspaces = &rule.scope.workspaces;
+    let workspace_keys =
+        session.keyring.keys_for_scope(workspace_id, workspaces)?;
     let request = SaveRuleRequest {
-        rule: seal_rule(workspace_key, rule)?,
+        rule: seal_rule(&workspace_keys, rule)?,
     };
     let stored = client.update_rule(rule.id, &request).await?;
     Ok(open_rule(&session.keyring, &stored)?)

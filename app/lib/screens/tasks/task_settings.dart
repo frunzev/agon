@@ -24,28 +24,19 @@ import 'package:agent_orchestration/widgets/forms/select_field.dart';
 
 const double _pairedFieldsMinimumWidth = 360;
 
-class TaskSettings extends StatefulWidget {
+class TaskSettings extends StatelessWidget {
   const TaskSettings({
     required this.task,
+    required this.saves,
     required this.dependencies,
     super.key,
   });
 
   final Task task;
+  final SettingSaves<TaskDraft> saves;
   final AppDependencies dependencies;
 
-  @override
-  State<TaskSettings> createState() => _TaskSettingsState();
-}
-
-class _TaskSettingsState extends State<TaskSettings> {
-  late final SettingSaves<TaskDraft> _saves = SettingSaves<TaskDraft>(
-    onChanged: _showLatest,
-  );
-
-  AppDependencies get _dependencies => widget.dependencies;
-
-  TaskDraft get _settings => _saves.findLatest(widget.task.toDraft());
+  TaskDraft get _settings => saves.findLatest(task.toDraft());
 
   @override
   Widget build(BuildContext context) {
@@ -96,7 +87,7 @@ class _TaskSettingsState extends State<TaskSettings> {
   Widget _buildWorkflowField() {
     final String doerText = describeDoer(
       _settings.doer,
-      _dependencies.workflowRepository.listWorkflows(),
+      dependencies.workflowRepository.listWorkflows(),
     );
     return FormFieldBlock(
       label: 'Done by',
@@ -108,8 +99,8 @@ class _TaskSettingsState extends State<TaskSettings> {
     return <Widget>[
       ...buildAgentFields(
         choice: doer.choice,
-        catalog: _dependencies.agentCatalogRepository.catalog,
-        runners: _dependencies.runnerRepository.listRunners(),
+        catalog: dependencies.agentCatalogRepository.catalog,
+        runners: dependencies.runnerRepository.listRunners(),
         onChosen: (AgentChoice choice) => _changeAgent(context, choice),
       ),
       FormFieldBlock(
@@ -121,7 +112,7 @@ class _TaskSettingsState extends State<TaskSettings> {
 
   Widget _buildRunnerSelect(BuildContext context, OneAgentDoer doer) {
     return RunnerMenu(
-      dependencies: _dependencies,
+      dependencies: dependencies,
       subscription: doer.choice.subscription,
       switching: RunnerSwitching.possible,
     ).buildField(
@@ -158,12 +149,12 @@ class _TaskSettingsState extends State<TaskSettings> {
   }
 
   String _describeProjectPolicy() {
-    final Project project = _dependencies.projectRepository.findProject(
+    final Project project = dependencies.projectRepository.findProject(
       _settings.projectId,
     );
     final ApprovalPolicy policy =
         project.approvalPolicy ??
-        _dependencies.workspaceRepository.currentWorkspace().approvalPolicy;
+        dependencies.workspaceRepository.currentWorkspace().approvalPolicy;
     return 'Now: ${describeApprovalPolicyTitle(policy)}';
   }
 
@@ -183,18 +174,12 @@ class _TaskSettingsState extends State<TaskSettings> {
         context: context,
         title: settings.title,
         actionLabel: changeSettingLabel,
-        action: () => _saves.save(settings, _updateTask),
+        action: () => saves.save(settings, _updateTask),
       ),
     );
   }
 
   Future<void> _updateTask(TaskDraft settings) {
-    return _dependencies.taskRepository.updateTask(widget.task.id, settings);
-  }
-
-  void _showLatest() {
-    if (mounted) {
-      setState(() {});
-    }
+    return dependencies.taskRepository.updateTask(task.id, settings);
   }
 }

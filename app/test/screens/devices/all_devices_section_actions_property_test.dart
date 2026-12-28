@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/pairing.dart';
+import 'package:agent_orchestration/data/rules/last_clients.dart';
 import 'package:agent_orchestration/presentation/device_data_text.dart';
 import 'package:agent_orchestration/presentation/device_names.dart';
 import 'package:agent_orchestration/presentation/device_text.dart';
@@ -126,6 +127,9 @@ Future<void> _expectDialogStatesTheDeviceFacts(
     device.workspaces,
     galleryCatalog,
   );
+  final String? workspaceLoss = describeWorkspaceLoss(
+    listWorkspacesOnlyOpenedBy(device: device, devices: devices).length,
+  );
   final List<String> facts = <String>[
     'Revoke ${device.name}?',
     describeDeviceRole(
@@ -138,10 +142,15 @@ Future<void> _expectDialogStatesTheDeviceFacts(
     describeLastSeen(device.lastSeen, now),
     describeDevicePairing(device, DeviceNames(devices)),
     if (workspaceNames.isNotEmpty) workspaceNames,
+    ?workspaceLoss,
   ];
   for (final String fact in facts) {
     expect(_findInDialog(fact), findsOneWidget, reason: fact);
   }
+  expect(
+    find.textContaining('nobody can open'),
+    workspaceLoss == null ? findsNothing : findsOneWidget,
+  );
   await tapButtonLabelled(tester, _keepLabel);
 }
 

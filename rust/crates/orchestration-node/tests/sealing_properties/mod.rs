@@ -11,6 +11,7 @@ mod sealed_document_properties;
 mod sealed_key_properties;
 mod sealed_line_properties;
 pub(crate) mod sealing_samples;
+mod shared_item_properties;
 mod skill_opening_properties;
 mod task_and_rule_sealing_properties;
 mod tool_detail_sealing_properties;

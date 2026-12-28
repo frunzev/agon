@@ -12,6 +12,7 @@ use orchestration_core::task::Task;
 use orchestration_core::workspace::AgentAccess;
 use orchestration_runner::run_executor::RunOutcome;
 use proptest::prelude::*;
+use proptest::sample::select;
 
 use crate::approval_strategies::{any_decision, any_policy};
 use crate::assignments::{assignment_for, claude_task};
@@ -23,13 +24,17 @@ use crate::executor_support::{
 use crate::fake_agent::{AgentFolders, prepare_agent_folders};
 use crate::fake_server::FakeServer;
 use crate::git_support::{
-    branch_subjects, create_bare_origin, list_pushed_branches, repository_at,
+    branch_subjects, create_bare_origin, list_pushed_branches,
+    list_pushed_commits, repository_at,
 };
+use crate::server_rules::ApprovalAnswer;
 use crate::support::{TestResult, to_case_error};
 
 const COMMITTING_TITLE: &str = "add-feature\nplease-commit";
 const IDLE_TITLE: &str = "look-around";
 const AGENT_COMMIT: &str = "Change by add-feature";
+const ASKING_WORK: [&str; 2] = ["please-ask", "please-commit"];
+const DENIED_WORD: &str = "denied";
 
 struct PushedPlace {
     branch: String,
@@ -102,11 +107,12 @@ async fn pushes_approved_commits_to_the_origin() -> TestResult<()> {
     let push_place = read_pushed_place(&scenario, &events)?;
     let branch = push_place.branch;
     let expected_request = CreateApprovalRequest {
+        id: None,
         run_id: Some(run_id),
         action: ApprovalAction::PushCommits {
             repository: push_place.repository_address,
             branch: branch.clone(),
-            commits: vec![AGENT_COMMIT.to_string()],
+            commits: list_pushed_commits(&scenario.origin, &branch)?,
         },
     };
     let expected_statuses = step_status_pairs(&[
@@ -133,7 +139,7 @@ async fn keeps_denied_commits_local_and_says_so() -> TestResult<()> {
 
     let push_place = read_pushed_place(&scenario, &events)?;
     let expected_note = format!(
-        "The push to {} in {} was denied, so nothing was pushed.",
+        "You denied the push to {} in {}, so nothing was pushed.",
         push_place.branch, push_place.repository_address
     );
     assert_eq!(outcome, RunOutcome::Finished);
@@ -203,5 +209,39 @@ proptest! {
         let pushed_branches =
             list_pushed_branches(&scenario.origin).map_err(to_case_error)?;
         prop_assert_eq!(pushed_branches.len(), usize::from(is_pushed));
+    }
+
+    #[test]
+    fn test_ask_for_approval_property_a_withdrawn_request_ends_the_step(
+        agent_name in "[a-z]{3,9}",
+        work in select(&ASKING_WORK[..]),
+    ) {
+        let title = format!("{agent_name}\n{work}");
+        let policy = ApprovalPolicy::AskBeforeRiskyActions;
+        let access = AgentAccess::PushAfterApproval;
+        let scenario = prepare_push_scenario(&title, policy, access)
+            .map_err(to_case_error)?;
+        let server = FakeServer::with_queue(Vec::new())
+            .answering_approvals(ApprovalAnswer::Withdraw);
+        let server = Arc::new(server);
+
+        let outcome = finish_in_folders(
+            &scenario.folders,
+            &scenario.assignment,
+            &server,
+        )?;
+
+        let events = server.events_of(scenario.assignment.run.id);
+        let statuses = step_statuses(&events);
+        let waiting = (STEP_NAME.to_string(), StepStatus::WaitingForApproval);
+        prop_assert_eq!(outcome, RunOutcome::Cancelled);
+        prop_assert_eq!(server.approval_requests().len(), 1);
+        prop_assert_eq!(statuses.last(), Some(&waiting));
+        for text in chat_texts(&events) {
+            prop_assert!(!text.contains(DENIED_WORD), "{}", text);
+        }
+        let pushed_branches =
+            list_pushed_branches(&scenario.origin).map_err(to_case_error)?;
+        prop_assert!(pushed_branches.is_empty(), "{:?}", pushed_branches);
     }
 }

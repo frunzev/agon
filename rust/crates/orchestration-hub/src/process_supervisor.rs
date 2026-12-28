@@ -11,6 +11,7 @@ use tokio::sync::mpsc::{
     UnboundedReceiver, UnboundedSender, unbounded_channel,
 };
 
+use crate::app_end_watch::{AppEndWatch, watch_for_app_end};
 use crate::command_specification::CommandSpecification;
 
 const LINE_FEED: u8 = b'\n';
@@ -40,6 +41,8 @@ pub enum SupervisorError {
     StopProcess(#[source] std::io::Error),
     #[error("could not wait for the process: {0}")]
     WaitForProcess(#[source] std::io::Error),
+    #[error("could not watch over the process: {0}")]
+    WatchProcess(#[source] std::io::Error),
     #[error("could not type into the terminal: {0}")]
     WriteInput(#[source] std::io::Error),
 }
@@ -49,6 +52,7 @@ pub struct RunningProcess {
     pub output_lines: UnboundedReceiver<String>,
     child: Box<dyn Child + Send + Sync>,
     has_ended: bool,
+    app_end_watch: Option<AppEndWatch>,
 }
 
 pub fn start_process(
@@ -59,19 +63,23 @@ pub fn start_process(
 
     let (sender, output_lines) = unbounded_channel();
     thread::spawn(move || forward_output_lines(reader, &sender));
-    Ok(RunningProcess::new(output_lines, child))
+    RunningProcess::new(output_lines, child)
 }
 
 impl RunningProcess {
     pub(crate) fn new(
         output_lines: UnboundedReceiver<String>,
         child: Box<dyn Child + Send + Sync>,
-    ) -> Self {
-        Self {
+    ) -> Result<Self, SupervisorError> {
+        let mut process = Self {
             output_lines,
             child,
             has_ended: false,
-        }
+            app_end_watch: None,
+        };
+        process.app_end_watch = watch_for_app_end(&*process.child)
+            .map_err(SupervisorError::WatchProcess)?;
+        Ok(process)
     }
 
     pub fn stop(&mut self) -> Result<(), SupervisorError> {
@@ -83,11 +91,36 @@ impl RunningProcess {
         Ok(())
     }
 
+    pub fn find_exit(
+        &mut self,
+    ) -> Result<Option<ProcessExit>, SupervisorError> {
+        let found_status = self
+            .child
+            .try_wait()
+            .map_err(SupervisorError::WaitForProcess)?;
+        let Some(status) = found_status else {
+            return Ok(None);
+        };
+
+        self.has_ended = true;
+        self.app_end_watch = None;
+        Ok(Some(describe_exit_status(&status)))
+    }
+
     pub fn wait_for_exit(&mut self) -> Result<ProcessExit, SupervisorError> {
         let status =
             self.child.wait().map_err(SupervisorError::WaitForProcess)?;
         self.has_ended = true;
+        self.app_end_watch = None;
         Ok(describe_exit_status(&status))
+    }
+}
+
+impl Drop for RunningProcess {
+    fn drop(&mut self) {
+        if self.stop().is_ok() {
+            let _exit = self.wait_for_exit();
+        }
     }
 }
 

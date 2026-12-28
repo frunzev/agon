@@ -1,15 +1,15 @@
 use orchestration_api::work::RunAssignment;
 use orchestration_core::library::Skill;
-use orchestration_core::run::{ChatAuthor, Run, RunStep};
+use orchestration_core::run::{ChatAuthor, ChatMessage, Run, RunStep};
 
 use crate::earlier_rounds_prompt::describe_earlier_rounds;
 use crate::file_opening::compose_open_file_request;
+use crate::lost_conversation::retell_conversation;
 use crate::step_opening::count_answered_messages;
-use crate::step_outcome::compose_outcome_request;
 use crate::step_plan::StepPlan;
 use crate::step_prompt::{UpstreamResult, compose_step_prompt};
 
-const SECTION_SEPARATOR: &str = "\n\n";
+pub(crate) const SECTION_SEPARATOR: &str = "\n\n";
 pub(crate) const UNREAD_MESSAGES_HEADING: &str = "## Messages from the person";
 
 #[must_use]
@@ -17,6 +17,7 @@ pub fn compose_assignment_prompt(
     step: &StepPlan,
     assignment: &RunAssignment,
     repository_folders: &[String],
+    folder_sections: &[String],
     skills: &[&Skill],
 ) -> String {
     let run = &assignment.run;
@@ -28,33 +29,60 @@ pub fn compose_assignment_prompt(
         skills,
         &upstream_results,
     )];
+    sections.extend_from_slice(folder_sections);
     if let Some(earlier_rounds) = describe_own_earlier_rounds(step, run) {
         sections.push(earlier_rounds);
     }
     if !repository_folders.is_empty() {
         sections.push(compose_open_file_request());
     }
+    if let Some(conversation) = retell_to_new_agent(step, assignment) {
+        sections.push(conversation);
+    }
     let unread_messages = list_unread_messages(assignment);
     if !unread_messages.is_empty() {
         sections.push(UNREAD_MESSAGES_HEADING.to_owned());
         sections.extend(unread_messages);
     }
-    if !step.outcome_choices.is_empty() {
-        sections.push(compose_outcome_request(&step.outcome_choices));
-    }
     sections.join(SECTION_SEPARATOR)
 }
 
-fn list_unread_messages(assignment: &RunAssignment) -> Vec<String> {
+fn retell_to_new_agent(
+    step: &StepPlan,
+    assignment: &RunAssignment,
+) -> Option<String> {
+    let run = &assignment.run;
+    let was_started_before =
+        run.log.iter().any(|line| line.step_name == step.name);
+    let has_person_written = run
+        .chat
+        .iter()
+        .any(|message| message.author == ChatAuthor::You);
+    if !was_started_before || !has_person_written {
+        return None;
+    }
+
+    let read_messages = list_answered_messages(assignment)
+        .take_while(|message| message.read_at.is_some())
+        .count();
+    retell_conversation(&run.chat, read_messages)
+}
+
+fn list_answered_messages(
+    assignment: &RunAssignment,
+) -> impl Iterator<Item = &ChatMessage> {
     let answered_messages = count_answered_messages(assignment);
-    let user_messages = assignment
+    assignment
         .run
         .chat
         .iter()
         .filter(|message| message.author == ChatAuthor::You)
-        .take(answered_messages);
+        .take(answered_messages)
+}
+
+fn list_unread_messages(assignment: &RunAssignment) -> Vec<String> {
     let mut unread_messages = Vec::new();
-    for message in user_messages {
+    for message in list_answered_messages(assignment) {
         if message.read_at.is_none() {
             unread_messages.push(message.text.clone());
         }
@@ -67,7 +95,7 @@ fn describe_own_earlier_rounds(step: &StepPlan, run: &Run) -> Option<String> {
     describe_earlier_rounds(&own_step.earlier_rounds, step.loop_round_limit)
 }
 
-fn find_run_step<'run>(
+pub(crate) fn find_run_step<'run>(
     run: &'run Run,
     step_name: &str,
 ) -> Option<&'run RunStep> {

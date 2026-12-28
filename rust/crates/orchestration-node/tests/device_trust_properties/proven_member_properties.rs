@@ -131,8 +131,9 @@ proptest! {
         join_with_proof(&mut listed, unknown, unknown_proof);
         join_with_proof(&mut listed, known, known_proof);
 
-        let kept = keep_proven_workspaces(&keyring, vec![listed]);
+        let kept = keep_proven_workspaces(&keyring, vec![listed.clone()]);
 
         prop_assert_eq!(&kept[0].workspaces, &vec![known]);
+        prop_assert_eq!(&kept[0].workspace_proofs, &listed.workspace_proofs);
     }
 }

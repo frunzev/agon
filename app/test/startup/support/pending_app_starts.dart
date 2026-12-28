@@ -15,6 +15,8 @@ final class PendingAppStarts {
   final List<Completer<StartedApp>> oldCopyStarts = <Completer<StartedApp>>[];
   final List<Completer<StartedApp>> runningNodeStarts =
       <Completer<StartedApp>>[];
+  final List<Completer<StartedApp>> settingDataAsideStarts =
+      <Completer<StartedApp>>[];
   final List<Completer<StartedApp>> everyStartInOrder =
       <Completer<StartedApp>>[];
   final List<Completer<OldCopyFinding>> oldCopySearches =
@@ -25,6 +27,7 @@ final class PendingAppStarts {
       startApp: _startApp,
       startAppAsNewDevice: _startAppAsNewDevice,
       startAppOnOldCopy: _startAppOnOldCopy,
+      startAppSettingDataAside: _startAppSettingDataAside,
       startAppOnRunningNode: _startAppOnRunningNode,
       findOldCopy: _findOldCopy,
     );
@@ -35,6 +38,10 @@ final class PendingAppStarts {
   Future<StartedApp> _startAppAsNewDevice() => _record(newDeviceStarts);
 
   Future<StartedApp> _startAppOnOldCopy() => _record(oldCopyStarts);
+
+  Future<StartedApp> _startAppSettingDataAside() {
+    return _record(settingDataAsideStarts);
+  }
 
   Future<StartedApp> _startAppOnRunningNode() => _record(runningNodeStarts);
 

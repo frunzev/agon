@@ -33,6 +33,7 @@ fn not_active_answer() -> NodeError {
 fn transient_failure() -> impl Strategy<Value = NodeError> {
     prop_oneof![
         "\\PC{0,20}".prop_map(NodeError::ServerUnreachable),
+        LazyJust::new(|| NodeError::OutsideOwnNetwork),
         server_error(),
         LazyJust::new(not_active_answer),
     ]
@@ -85,6 +86,7 @@ proptest! {
     fn test_is_transient_failure_property_lost_links_and_crashes_retry(
         failure in prop_oneof![
             "\\PC{0,20}".prop_map(NodeError::ServerUnreachable),
+            LazyJust::new(|| NodeError::OutsideOwnNetwork),
             server_error(),
         ],
     ) {

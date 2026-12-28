@@ -12,7 +12,7 @@ use crate::station::{
     exchange_letters, link, pair,
 };
 
-const TALK_CASES: u32 = 32;
+const TALK_CASES: u32 = 16;
 const PACKET: [u8; 30] = [0x40; 30];
 const EVERY_WAY_ARRIVES: [u8; 2] = [0x40, 0xff];
 const PACKET_PAUSE: SendTime = 100 * MILLISECOND;

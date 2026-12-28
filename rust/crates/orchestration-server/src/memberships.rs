@@ -62,10 +62,13 @@ pub fn require_whole_account(
     device_id: &DeviceId,
 ) -> Result<(), ServerError> {
     let used_workspaces = list_used_workspaces(state);
+    if used_workspaces.is_empty() {
+        return Err(ServerError::Forbidden("the device is in no workspace"));
+    }
     require_every_workspace(state, device_id, &used_workspaces)
 }
 
-fn list_used_workspaces(state: &StoredState) -> Vec<WorkspaceId> {
+pub fn list_used_workspaces(state: &StoredState) -> Vec<WorkspaceId> {
     let mut used_workspaces = Vec::new();
     for workspace_id in state.workspaces.keys() {
         let is_used = state.devices.values().any(|device| {

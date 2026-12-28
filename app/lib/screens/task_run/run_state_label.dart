@@ -1,14 +1,15 @@
 import 'package:agent_orchestration/data/models/run.dart';
-import 'package:agent_orchestration/data/models/runner.dart';
-import 'package:agent_orchestration/data/rules/place_offers.dart';
+import 'package:agent_orchestration/data/rules/run_lifecycle.dart';
 import 'package:agent_orchestration/data/rules/task_groups.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
+import 'package:agent_orchestration/presentation/device_names.dart';
+import 'package:agent_orchestration/presentation/step_text.dart';
 import 'package:agent_orchestration/widgets/status_label.dart';
 
 StatusLabel buildRunStateLabel({
   required Run run,
   required ListedTask listed,
-  required List<Runner> runners,
+  required DeviceNames deviceNames,
 }) {
   final bool waitsForUser =
       listed.approval != null ||
@@ -28,16 +29,9 @@ StatusLabel buildRunStateLabel({
       icon: AppIconKind.offline,
     );
   }
-  final bool waitsForRunner =
-      run.status == RunStatus.queued ||
-      isWaitingForPlace(
-        run: run,
-        place: listed.task.agentPlace,
-        runners: runners,
-      );
-  if (waitsForRunner) {
-    return const StatusLabel(
-      text: 'Waiting for a runner',
+  if (isWaitingForNextStep(run)) {
+    return StatusLabel(
+      text: describeStepWait(findCurrentStep(run), deviceNames),
       tone: StatusTone.attention,
       icon: AppIconKind.clock,
     );

@@ -1,5 +1,6 @@
 use std::io;
-use std::process::Child as StartedProcess;
+use std::os::unix::process::CommandExt;
+use std::process::{Child as StartedProcess, Command, Stdio};
 use std::thread;
 use std::time::Duration;
 
@@ -11,6 +12,11 @@ use portable_pty::{Child, ChildKiller, ExitStatus};
 const HANG_UP_GRACE_PERIOD: Duration = Duration::from_millis(250);
 const NOT_A_GROUP_LEADER: &str =
     "the process does not lead its own process group";
+const SHELL: &str = "/bin/sh";
+const SCRIPT_OPTION: &str = "-c";
+const SCRIPT_NAME: &str = "sh";
+const STOP_GROUP_ONCE_INPUT_ENDS: &str = "read -r _; \
+    kill -s HUP -- \"-$1\"; /bin/sleep \"$2\"; kill -s KILL -- \"-$1\"";
 
 #[derive(Debug)]
 pub struct ProcessGroupLeader {
@@ -81,6 +87,19 @@ fn ensure_group_exists(group: Pid) -> io::Result<()> {
         return Err(io::Error::other(NOT_A_GROUP_LEADER));
     }
     Ok(())
+}
+
+pub(crate) fn start_group_watcher(group: u32) -> io::Result<StartedProcess> {
+    let grace_seconds = HANG_UP_GRACE_PERIOD.as_secs_f32();
+    Command::new(SHELL)
+        .args([SCRIPT_OPTION, STOP_GROUP_ONCE_INPUT_ENDS, SCRIPT_NAME])
+        .args([group.to_string(), grace_seconds.to_string()])
+        .env_clear()
+        .stdin(Stdio::piped())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .process_group(0)
+        .spawn()
 }
 
 pub(crate) fn stop_process_group(group: Pid) -> io::Result<()> {

@@ -115,11 +115,13 @@ class ListTable extends StatelessWidget {
     final List<Widget> cells = <Widget>[
       row.main,
       for (final Widget meta in row.meta)
-        DefaultTextStyle.merge(
-          style: context.textStyles.smallMuted,
-          child: meta,
+        WordSafeBox(
+          child: DefaultTextStyle.merge(
+            style: context.textStyles.smallMuted,
+            child: meta,
+          ),
         ),
-      row.end ?? const SizedBox.shrink(),
+      WordSafeBox(child: row.end ?? const SizedBox.shrink()),
     ];
     if (cells.length != columns.length) {
       throw ArgumentError('A row needs ${columns.length} cells');
@@ -132,10 +134,7 @@ class ListTable extends StatelessWidget {
           row,
           Align(
             alignment: columns[index].cellAlignment,
-            child: Padding(
-              padding: _rowPadding,
-              child: WordSafeBox(child: cells[index]),
-            ),
+            child: Padding(padding: _rowPadding, child: cells[index]),
           ),
         ),
     ];

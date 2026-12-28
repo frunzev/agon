@@ -4,6 +4,7 @@ import 'package:agent_orchestration/background/system_notifications.dart';
 import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
 import 'package:agent_orchestration/data/agent_choice_store.dart';
 import 'package:agent_orchestration/data/agon_placement_store.dart';
+import 'package:agent_orchestration/data/agon_progress_store.dart';
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/appearance_setting.dart';
 import 'package:agent_orchestration/data/clock.dart';
@@ -18,7 +19,6 @@ const Duration _serverRetryInterval = Duration(seconds: 30);
 const Duration _pairingPollInterval = Duration(seconds: 2);
 const Duration _livePollInterval = Duration(seconds: 1);
 const Duration _loginTerminalPollInterval = Duration(milliseconds: 300);
-const List<String> _labelsOfAClientOnlyNode = <String>[];
 
 final class NodeDependencies {
   const NodeDependencies({required this.app, required this.synchronization});
@@ -33,6 +33,7 @@ NodeDependencies buildNodeDependencies({
   required QrCodeScanner qrCodeScanner,
   required WorkspaceChoiceStore workspaceChoiceStore,
   required AgonPlacementStore agonPlacementStore,
+  required AgonProgressStore agonProgressStore,
   required AgentChoiceStore agentChoiceStore,
   required AppearanceSetting appearanceSetting,
   required RunnerPresence? runnerPresence,
@@ -141,7 +142,6 @@ NodeDependencies buildNodeDependencies({
       channel: channel,
       clock: clock,
       pollInterval: _pairingPollInterval,
-      runnerLabels: _labelsOfAClientOnlyNode,
     ),
     fileRepository: NodeBackedFileRepository(channel: channel),
     terminalRepository: NodeBackedTerminalRepository(channel: channel),
@@ -150,6 +150,7 @@ NodeDependencies buildNodeDependencies({
     ),
     agonRepository: agonRepository,
     agonPlacementStore: agonPlacementStore,
+    agonProgressStore: agonProgressStore,
     agentChoiceStore: agentChoiceStore,
     appearanceSetting: appearanceSetting,
     agonStage: AgonStage(),

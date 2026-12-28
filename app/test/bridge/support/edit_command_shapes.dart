@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/bridge/codecs/schedule_values.dart';
+import 'package:agent_orchestration/bridge/codecs/workspace_values.dart';
 import 'package:agent_orchestration/bridge/commands/live_commands.dart';
 import 'package:agent_orchestration/bridge/commands/node_command.dart';
 import 'package:agent_orchestration/bridge/commands/project_commands.dart';
@@ -60,6 +61,13 @@ const List<CommandShape> editCommandShapes = <CommandShape>[
     buildReplyJson: buildNoReply,
     encodeReply: encodeNoReply,
   ),
+  CommandShape(
+    commandName: 'update_repository',
+    argumentFields: <String>{'project_id', 'repository'},
+    buildCommand: _buildUpdateRepository,
+    buildReplyJson: randomProjectJson,
+    encodeReply: encodeValueReply,
+  ),
 ];
 
 NodeCommand<Object?> _buildUpdateTask(Random random) {
@@ -82,6 +90,13 @@ NodeCommand<Object?> _buildUpdateProject(Random random) {
     projectId: randomProjectId(random),
     projectName: randomText(random),
     approvalPolicy: randomOptionalApprovalPolicy(random),
+  );
+}
+
+NodeCommand<Object?> _buildUpdateRepository(Random random) {
+  return UpdateRepositoryCommand(
+    projectId: randomProjectId(random),
+    repository: Repository.fromJson(randomRepositoryJson(random)),
   );
 }
 

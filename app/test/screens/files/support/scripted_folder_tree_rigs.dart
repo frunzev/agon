@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/screens/files/file_tree_controller.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../../support/random_inputs.dart';
 import '../file_property_inputs.dart';
@@ -40,6 +41,16 @@ Iterable<FolderTreeRig> generateHoldingTrees(Random random) sync* {
     final FolderTreeRig rig = _openAnsweringTree(random);
     rig.repository.isHoldingAnswers = true;
     yield rig;
+  }
+}
+
+Future<void> releaseEveryAnswer(
+  Random random,
+  ScriptedFolderRepository repository,
+) async {
+  while (repository.heldAnswers.isNotEmpty) {
+    repository.releaseOneAnswer(random);
+    await pumpEventQueue();
   }
 }
 

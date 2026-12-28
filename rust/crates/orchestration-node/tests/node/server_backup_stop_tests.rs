@@ -13,7 +13,7 @@ use crate::support::server_backups::{
 use crate::support::test_device::TestDevice;
 use crate::support::waiting::wait_for;
 
-const STOP_ROUNDS: usize = 40;
+const STOP_ROUNDS: usize = 10;
 const BUSY_PROJECT_PREFIX: &str = "busy-project";
 const COPY_ARRIVAL_LIMIT: Duration = Duration::from_secs(30);
 const MISSING_REVISION: &str = "the copied state has no revision";

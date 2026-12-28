@@ -3,6 +3,7 @@ use std::path::{Path, PathBuf};
 
 use crate::fleet_text::describe;
 use crate::fleet_work::CLAIM_LIMIT;
+use crate::process_survival::process_life::is_process_alive;
 use crate::waiting::wait_for;
 
 const STARTS_FOLDER_NAME: &str = "starts";
@@ -15,6 +16,7 @@ const ACCOUNT_RECORD_EXTENSION: &str = "account";
 
 #[derive(Debug)]
 pub struct AgentStart {
+    pub process_id: String,
     pub folder: PathBuf,
     pub status: String,
     pub program: String,
@@ -39,7 +41,9 @@ fn read_agent_start(folder_record: &Path) -> Result<AgentStart, String> {
         read_sibling_record(folder_record, ARGUMENTS_RECORD_EXTENSION)?;
     let account =
         read_sibling_record(folder_record, ACCOUNT_RECORD_EXTENSION)?;
+    let process_id = folder_record.file_stem().unwrap_or_default();
     Ok(AgentStart {
+        process_id: process_id.to_string_lossy().into_owned(),
         folder: PathBuf::from(folder_text.trim()),
         status: read_sibling_record(folder_record, STATUS_RECORD_EXTENSION)?,
         program: program.trim().to_owned(),
@@ -67,6 +71,22 @@ pub fn read_agent_starts(
         }
     }
     Ok(starts)
+}
+
+pub fn find_only_living_agent(
+    records: &Path,
+    agent_key: &str,
+) -> Result<Option<AgentStart>, String> {
+    let mut living_agents = Vec::new();
+    for start in read_agent_starts(records, agent_key)? {
+        if is_process_alive(&start.process_id).map_err(describe)? {
+            living_agents.push(start);
+        }
+    }
+    if living_agents.len() > 1 {
+        return Err(format!("{} agents work at once", living_agents.len()));
+    }
+    Ok(living_agents.pop())
 }
 
 fn find_start_under(

@@ -2,6 +2,7 @@ export 'fakes/fake_agent_catalog_repository.dart';
 export 'fakes/fake_agent_choice_store.dart';
 export 'fakes/fake_agent_login_repository.dart';
 export 'fakes/fake_agon_placement_store.dart';
+export 'fakes/fake_agon_progress_store.dart';
 export 'fakes/fake_agon_repository.dart';
 export 'fakes/fake_appearance_store.dart';
 export 'fakes/fake_approval_repository.dart';

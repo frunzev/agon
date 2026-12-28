@@ -3,14 +3,13 @@ use orchestration_api::routes::{
     RUNNER_HEARTBEAT, RUNNERS,
 };
 use orchestration_api::work::{
-    ClaimResponse, ForgottenWork, HeartbeatRequest, RepositoryAccessRequest,
-    RunEventsRequest, SetAcceptingRunsRequest,
+    ClaimRequest, ClaimResponse, ForgottenWork, HeartbeatRequest,
+    RepositoryAccessRequest, RunEventsRequest, SetAcceptingRunsRequest,
 };
 use orchestration_core::device::Runner;
 use orchestration_core::identifiers::{DeviceId, RunId};
 use reqwest::Method;
 
-use super::decode_answer;
 use super::route_paths::fill_route;
 use super::signed_server_client::SignedServerClient;
 use super::work_routes::fill_run_route;
@@ -30,10 +29,11 @@ impl SignedServerClient<'_> {
         self.exchange(Method::POST, RUNNER_HEARTBEAT, request).await
     }
 
-    pub async fn claim_run(&self) -> Result<ClaimResponse, NodeError> {
-        let answer =
-            self.submit_without_body(Method::POST, RUNNER_CLAIM).await?;
-        decode_answer(&answer)
+    pub async fn claim_run(
+        &self,
+        request: &ClaimRequest,
+    ) -> Result<ClaimResponse, NodeError> {
+        self.exchange(Method::POST, RUNNER_CLAIM, request).await
     }
 
     pub async fn check_repository_access(

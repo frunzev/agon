@@ -91,3 +91,17 @@ Feature: Jobs
       Given the job "Nightly tests" has never run
       When the user opens the page of the job
       Then the page does not offer "Open the last run"
+
+  Rule: The page of a job says where its agents run
+
+    @ui
+    Scenario: The agents of a job run in Docker
+      Given the job "Nightly check" runs its agents in Docker
+      When the user opens the page of the job
+      Then the page says "In Docker" beside "Agents run in"
+
+    @ui
+    Scenario: The agents of a job run without Docker
+      Given the job "Nightly check" runs its agents without Docker
+      When the user opens the page of the job
+      Then the page says "On its own computer" beside "Agents run in"

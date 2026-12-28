@@ -18,12 +18,20 @@ pub const PLAIN_FILE: &str = "file";
 pub const HARDWARE_OR_FILE: &str = "hardware_or_file";
 const PLAIN_KEY_FILE_NAME: &str = "device-identity.key";
 const RUNNER_ROLE: &str = "runner";
-const CHIP_KEY_HANDLE: &[u8] = b"a handle only this chip can use";
 const CHIP_SECRET: [u8; 32] = [7; 32];
 const FOREIGN_HANDLE: &str = "the key was made by another chip";
 
+pub const OWN_CHIP: TestChip = TestChip {
+    key_handle: b"a handle only this chip can use",
+};
+pub const NEW_CHIP: TestChip = TestChip {
+    key_handle: b"a handle only the new chip can use",
+};
+
 #[derive(Clone, Copy, Debug)]
-pub struct TestChip;
+pub struct TestChip {
+    key_handle: &'static [u8],
+}
 
 impl SecureHardware for TestChip {
     fn key_kind(&self) -> HardwareKeyKind {
@@ -31,14 +39,14 @@ impl SecureHardware for TestChip {
     }
 
     fn make_key(&self) -> Result<Vec<u8>, IdentityStoreError> {
-        Ok(CHIP_KEY_HANDLE.to_vec())
+        Ok(self.key_handle.to_vec())
     }
 
     fn derive_store_key(
         &self,
         key_handle: &[u8],
     ) -> Result<Zeroizing<[u8; 32]>, IdentityStoreError> {
-        if key_handle != CHIP_KEY_HANDLE {
+        if key_handle != self.key_handle {
             let problem = FOREIGN_HANDLE.to_owned();
             return Err(IdentityStoreError::SecureHardware(problem));
         }
@@ -51,7 +59,7 @@ pub struct ChipMachine {
     pub name: String,
     pub pairing_replies: Vec<Value>,
     runtime: NodeRuntime,
-    data_folder: TempDir,
+    data_folder: Arc<TempDir>,
 }
 
 impl ChipMachine {
@@ -60,14 +68,21 @@ impl ChipMachine {
         identity_store: &str,
         chip: Option<Arc<dyn SecureHardware>>,
     ) -> Result<Self, String> {
-        let data_folder = TempDir::new().map_err(describe)?;
-        let settings = json!({
-            "data_directory": data_folder.path(),
-            "machine_identity": { "named": data_folder.path() },
-            "identity_store": identity_store,
-            "link_network": "this_computer",
-            "runner": "off",
-        });
+        let data_folder = Arc::new(TempDir::new().map_err(describe)?);
+        let settings = json!({ "identity_store": identity_store });
+        Self::start_on_folder(name, data_folder, settings, chip)
+    }
+
+    pub fn start_on_folder(
+        name: &str,
+        data_folder: Arc<TempDir>,
+        mut settings: Value,
+        chip: Option<Arc<dyn SecureHardware>>,
+    ) -> Result<Self, String> {
+        settings["data_directory"] = json!(data_folder.path());
+        settings["machine_identity"] = json!({ "named": name });
+        settings["link_network"] = json!("this_computer");
+        settings["runner"] = json!("off");
         let configuration =
             NodeConfiguration::from_json(&settings.to_string())
                 .map_err(describe)?;
@@ -90,6 +105,10 @@ impl ChipMachine {
 
     pub fn data_folder(&self) -> &Path {
         self.data_folder.path()
+    }
+
+    pub fn leave_data_folder(self) -> Arc<TempDir> {
+        self.data_folder
     }
 
     pub fn plain_key_path(&self) -> PathBuf {

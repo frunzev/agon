@@ -1,5 +1,6 @@
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/run.dart';
+import 'package:agent_orchestration/data/rules/run_lifecycle.dart';
 import 'package:agent_orchestration/screens/chat/chat_composer.dart';
 import 'package:agent_orchestration/screens/chat/chat_message_views.dart';
 import 'package:agent_orchestration/screens/tasks/task_row.dart';
@@ -16,6 +17,8 @@ import 'live_task_world.dart';
 import 'task_window_page_steps.dart';
 import 'task_window_ui_world.dart';
 import 'workflows_ui_dependencies.dart';
+
+const String _liveRunnerName = 'office-server';
 
 Future<void> _checkEmptyMessageBox(
   TaskWindowUiWorld world,
@@ -66,6 +69,15 @@ Future<void> _waitForRunner(
   world.stepStatus = StepStatus.waiting;
 }
 
+Future<void> _takeTask(
+  TaskWindowUiWorld world,
+  StepCaptures captures,
+  DataTable table,
+) async {
+  expect(captures.texts.first, _liveRunnerName);
+  world.stepStatus = StepStatus.waiting;
+}
+
 Future<void> _tapInMessageBox(
   TaskWindowUiWorld world,
   StepCaptures captures,
@@ -73,7 +85,7 @@ Future<void> _tapInMessageBox(
 ) async {
   final [String label, String title] = captures.texts;
   await world.openTask(title);
-  expect(world.openedRun.status, RunStatus.queued);
+  expect(isRunActive(world.openedRun), isTrue);
   await world.tester.tap(
     find.descendant(
       of: find.byType(ChatComposer),
@@ -150,6 +162,10 @@ const List<TaskWindowUiStep> taskWindowWorkSteps = <TaskWindowUiStep>[
   TaskWindowUiStep(
     pattern: 'the task {string} waits for a runner',
     handler: _waitForRunner,
+  ),
+  TaskWindowUiStep(
+    pattern: '{string} took the task {string} and gets ready',
+    handler: _takeTask,
   ),
   TaskWindowUiStep(
     pattern: 'the user taps {string} in the message box of {string}',

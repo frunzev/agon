@@ -7,12 +7,14 @@ import 'package:agent_orchestration/bridge/commands/workflow_commands.dart';
 import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
+import 'package:agent_orchestration/data/models/workspace.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
 import 'package:agent_orchestration/data/node_backed/mapping.dart';
 import 'package:agent_orchestration/data/node_backed/workspace_listing.dart';
 import 'package:agent_orchestration/data/repository/workflow_repository.dart';
 import 'package:agent_orchestration/data/repository/workspace_repository.dart';
 import 'package:agent_orchestration/data/rules/record_lists.dart';
+import 'package:agent_orchestration/data/rules/scope_rules.dart';
 import 'package:agent_orchestration/data/rules/workflow_records.dart';
 
 const Set<node.ChangeArea> _workflowAreas = <node.ChangeArea>{
@@ -83,7 +85,7 @@ final class NodeBackedWorkflowRepository extends ChangeNotifier
     final node.WorkflowView created = await executeNodeCommand(
       _channel,
       CreateWorkflowCommand(
-        workspaceId: _workspaceRepository.currentWorkspace().id,
+        workspaceId: _findWorkspaceWith(unsavedWorkflow).id,
         workflowName: unsavedWorkflow.name,
         availability: unsavedWorkflow.availability,
         agents: unsavedWorkflow.agents,
@@ -100,7 +102,7 @@ final class NodeBackedWorkflowRepository extends ChangeNotifier
     final node.WorkflowView saved = await executeNodeCommand(
       _channel,
       SaveWorkflowCommand(
-        workspaceId: _workspaceRepository.currentWorkspace().id,
+        workspaceId: _findWorkspaceWith(workflow).id,
         workflow: workflow.withSignature(null),
       ),
     );
@@ -158,6 +160,19 @@ final class NodeBackedWorkflowRepository extends ChangeNotifier
 
   void _loadAfterWorkspaceChange() {
     startBackgroundNodeWork(load);
+  }
+
+  Workspace _findWorkspaceWith(Workflow workflow) {
+    final Workspace openWorkspace = _workspaceRepository.currentWorkspace();
+    final List<Workspace> openWorkspaceFirst = <Workspace>[
+      openWorkspace,
+      ..._workspaceRepository.listWorkspaces(),
+    ];
+    return openWorkspaceFirst.firstWhere(
+      (Workspace workspace) =>
+          includesWorkspace(workflow.availability, workspace.id),
+      orElse: () => openWorkspace,
+    );
   }
 
   Future<List<node.WorkflowView>> _loadViews() async {

@@ -7,6 +7,8 @@ use crate::waiting::wait_for;
 
 const AGENT_AUTHOR: &str = "agent";
 const WORK_SIGN: &str = "still at work";
+pub const STOP_COMMAND: &str = "cancel_run";
+pub const RETRY_COMMAND: &str = "retry_run";
 pub const FILES_HEADING: &str = "\n\nAttached files:\n";
 
 fn list_agent_texts(run: &Value) -> Vec<String> {
@@ -51,6 +53,14 @@ impl TaskAgents {
         text: &str,
     ) -> Result<(), String> {
         let run_id = self.run_id(title)?;
+        self.send_message_to_run(&run_id, text)
+    }
+
+    pub fn send_message_to_run(
+        &mut self,
+        run_id: &str,
+        text: &str,
+    ) -> Result<(), String> {
         let fleet = self.fleet()?;
         fleet.run(&json!({
             "command": "send_chat_message",
@@ -58,6 +68,17 @@ impl TaskAgents {
             "run_id": run_id,
             "text": text,
         }))?;
+        Ok(())
+    }
+
+    pub fn change_run(
+        &mut self,
+        title: &str,
+        command: &str,
+    ) -> Result<(), String> {
+        let run_id = self.run_id(title)?;
+        let change = json!({ "command": command, "run_id": run_id });
+        self.fleet()?.run(&change)?;
         Ok(())
     }
 

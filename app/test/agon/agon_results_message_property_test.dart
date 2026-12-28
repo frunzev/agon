@@ -4,12 +4,15 @@ import 'dart:math';
 import 'package:agent_orchestration/agon/agon_note.dart';
 import 'package:agent_orchestration/agon/agon_results_message.dart';
 import 'package:agent_orchestration/data/models/attached_file.dart';
+import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/rules/attached_files.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../desktop/support/desktop_rig.dart';
 import '../support/attached_file_samples.dart';
 import '../support/random_inputs.dart';
+
+const DeviceId _device = DeviceId('this-computer');
 
 AgonResult _seePicture(AttachedFile picture) {
   return AgonResult(
@@ -48,20 +51,29 @@ void main() {
             rig.control.enterSecretField();
         }
 
+        final DateTime askedAt = randomUtcMoment(random);
         final String message = writeAgonResults(
           results: results,
+          askedAt: askedAt,
           desktopControl: rig.control,
+          writtenOn: _device,
         );
-        final AgonNote? note = readAgonNote(message);
+        final AgonResultsNote note = readAgonNote(message)! as AgonResultsNote;
 
         expect(
           readAttachedFiles(message).files,
           closing == 3 ? pictures : isEmpty,
         );
-        expect((note! as AgonResultsNote).results, hasLength(results.length));
+        expect(note.results, hasLength(results.length));
+        expect(note.askedAt, askedAt);
         expect(
           readAttachedFiles(
-            writeAgonResults(results: results, desktopControl: null),
+            writeAgonResults(
+              results: results,
+              askedAt: askedAt,
+              desktopControl: null,
+              writtenOn: _device,
+            ),
           ).files,
           isEmpty,
         );

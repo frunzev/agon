@@ -7,6 +7,7 @@ import 'package:agent_orchestration/theme/app_palettes.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/widgets/blinking_cursor.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
@@ -61,6 +62,14 @@ Finder _findScreen() {
 TextSpan _readLineSpan(WidgetTester tester, int index) {
   final Text line = tester.widget<Text>(findTerminalLines().at(index));
   return line.textSpan! as TextSpan;
+}
+
+Rect _readCharacterRect(RenderParagraph line, int position) {
+  final TextSelection character = TextSelection(
+    baseOffset: position,
+    extentOffset: position + 1,
+  );
+  return line.getBoxesForSelection(character).single.toRect();
 }
 
 void main() {
@@ -195,6 +204,30 @@ void main() {
       expect(prompt.style!.color, lightAppColors.inkMuted);
       expect(command.text, terminal.command);
       expect(command.style, isNull);
+    }
+  });
+
+  testWidgets('test_terminal_line_build_property_a_space_and_a_gap_follow_'
+      'the_prompt', (WidgetTester tester) async {
+    final Random random = seededRandom(108610);
+
+    for (int i = 0; i < widgetPropertyIterations; i += 1) {
+      final LoginTerminal terminal = await _pumpRandomTerminal(tester, random);
+
+      final RenderParagraph line = tester.renderObject(
+        find.descendant(
+          of: findTerminalLines().first,
+          matching: find.byType(RichText),
+        ),
+      );
+      final String shownText = line.text.toPlainText();
+      final int commandStart = shownText.indexOf(terminal.command);
+      final Rect prompt = _readCharacterRect(line, 0);
+      final Rect command = _readCharacterRect(line, commandStart);
+      expect(
+        command.left - prompt.right,
+        closeTo(prompt.width + AppSpacing.space2, 1),
+      );
     }
   });
 

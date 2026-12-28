@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import 'package:agent_orchestration/data/secret_store.dart';
+import 'package:agent_orchestration/data/work_in_order.dart';
 import 'package:agent_orchestration/desktop/desktop_control_logging.dart';
 import 'package:agent_orchestration/desktop/desktop_question.dart';
 
@@ -35,9 +36,9 @@ final class DesktopControl extends ChangeNotifier {
   }
 
   final SecretStore _store;
+  final WorkInOrder _choiceSaving = WorkInOrder();
   bool _isAllowed;
   int _choiceCount = 0;
-  Future<void> _latestSaving = Future<void>.value();
   bool _isTurnedPrivate = false;
   bool _isAtSecretField = false;
   DesktopQuestion? _openQuestion;
@@ -128,16 +129,9 @@ final class DesktopControl extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> _saveChoice(String choice) async {
-    final Future<void> earlierSaving = _latestSaving;
-    final Completer<void> saved = Completer<void>();
-    _latestSaving = saved.future;
-
-    await earlierSaving;
-    try {
-      await _store.writeSecret(name: desktopControlSecretName, value: choice);
-    } finally {
-      saved.complete();
-    }
+  Future<void> _saveChoice(String choice) {
+    return _choiceSaving.run(
+      () => _store.writeSecret(name: desktopControlSecretName, value: choice),
+    );
   }
 }

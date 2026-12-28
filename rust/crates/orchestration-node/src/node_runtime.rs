@@ -1,8 +1,8 @@
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
 use orchestration_p2p::network_watch::get_if_addrs;
-use tokio::runtime::Runtime;
+use tokio::runtime::{Handle, Runtime};
 use tokio::time::timeout;
 
 #[cfg(feature = "runner")]
@@ -31,10 +31,13 @@ use crate::runner_bridge::RunnerLauncher;
 use crate::runner_settings::RunnerChoice;
 
 const ENDPOINT_CLOSE_LIMIT: Duration = Duration::from_secs(3);
+const LEFT_WORK_LIMIT: Duration = Duration::from_secs(3);
+const STOPPED_PROBLEM: &str = "the node has stopped";
 
 #[derive(Debug)]
 pub struct NodeRuntime {
-    runtime: Runtime,
+    handle: Handle,
+    running_runtime: Mutex<Option<Runtime>>,
     node: Arc<Node>,
     peer_side: Arc<PeerSide>,
     #[cfg(feature = "runner")]
@@ -109,9 +112,10 @@ impl NodeRuntime {
         start_announcer(&runtime, Arc::clone(&node), Arc::clone(&peer_side));
 
         #[cfg(feature = "runner")]
-        runner_launcher.start_when_ready(&runtime, &node)?;
+        runner_launcher.start_when_ready(runtime.handle(), &node)?;
         Ok(Self {
-            runtime,
+            handle: runtime.handle().clone(),
+            running_runtime: Mutex::new(Some(runtime)),
             node,
             peer_side,
             #[cfg(feature = "runner")]
@@ -123,28 +127,37 @@ impl NodeRuntime {
     pub fn handle_command(&self, command_json: &str) -> String {
         let node = Arc::clone(&self.node);
         let command_text = command_json.to_owned();
-        let dispatching = self.runtime.spawn(async move {
+        let dispatching = self.handle.spawn(async move {
             dispatch_command(&node, &command_text).await
         });
-        let reply = match self.runtime.block_on(dispatching) {
+        let reply = match self.handle.block_on(dispatching) {
             Ok(reply) => reply,
+            Err(problem) if problem.is_cancelled() => {
+                return render_error_reply(STOPPED_PROBLEM);
+            }
             Err(problem) => render_error_reply(&problem.to_string()),
         };
         #[cfg(feature = "runner")]
         if let Err(problem) = self
             .runner_launcher
-            .start_when_ready(&self.runtime, &self.node)
+            .start_when_ready(&self.handle, &self.node)
         {
             return render_node_error_reply(&problem);
         }
         reply
     }
-}
 
-impl Drop for NodeRuntime {
-    fn drop(&mut self) {
+    pub fn stop(&self) {
+        let mut running_runtime = self
+            .running_runtime
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        let Some(runtime) = running_runtime.take() else {
+            return;
+        };
+
         #[cfg(feature = "runner")]
-        self.runner_launcher.stop(&self.runtime);
+        self.runner_launcher.stop(&self.handle);
         let link_point = self.peer_side.link_point();
         let node = Arc::clone(&self.node);
         let closing = async move {
@@ -154,7 +167,16 @@ impl Drop for NodeRuntime {
         };
         let bounded_closing =
             async move { timeout(ENDPOINT_CLOSE_LIMIT, closing).await };
-        let _endpoints_closed = self.runtime.block_on(bounded_closing);
+        let _endpoints_closed = runtime.block_on(bounded_closing);
+        runtime.shutdown_timeout(LEFT_WORK_LIMIT);
+        #[cfg(feature = "runner")]
+        self.runner_launcher.remove_left_containers();
+    }
+}
+
+impl Drop for NodeRuntime {
+    fn drop(&mut self) {
+        self.stop();
     }
 }
 

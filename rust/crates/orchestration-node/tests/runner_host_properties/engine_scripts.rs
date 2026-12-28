@@ -12,11 +12,19 @@ use orchestration_node::runner_bridge::{
 use crate::support::test_device::describe;
 
 pub const ENGINE_FILE_NAME: &str = "engine";
+pub const INFO_CALL: &str = "info";
+pub const IMAGE_CALL: &str = "image";
 pub const PROBE_LIMIT: Duration = Duration::from_secs(30);
 const EXECUTABLE_MODE: u32 = 0o755;
 const CALLS_SUFFIX: &str = ".calls";
 const IMAGE_SUFFIX: &str = ".image";
+const HELD_SUFFIX: &str = ".held-";
 const RECORD_CALL: &str = "printf '%s\\n' \"$1\" >> \"$0.calls\"\n";
+const WAIT_WHILE_HELD: &str = "looks=0\n\
+     while [ -f \"$0.held-$1\" ] && [ $looks -lt 100 ]; do\n\
+     sleep 0.1\n\
+     looks=$((looks + 1))\n\
+     done\n";
 const RECORD_IMAGE: &str = "printf '%s' \"$3\" > \"$0.image\"\n";
 const READ_ALL_INPUT: &str = "cat > /dev/null\n";
 const REMOVE_ENGINE: &str = "rm \"$0\"\n";
@@ -54,7 +62,7 @@ fn build_engine_script(
     let info_exit_code = answers.info_exit_code;
     let image_exit_code = answers.image_exit_code;
     format!(
-        "#!/bin/sh\n{RECORD_CALL}{manner_lines}\
+        "#!/bin/sh\n{RECORD_CALL}{WAIT_WHILE_HELD}{manner_lines}\
          if [ \"$1\" = info ]; then exit {info_exit_code}; fi\n\
          {RECORD_IMAGE}exit {image_exit_code}\n"
     )
@@ -77,6 +85,18 @@ fn with_suffix(engine_path: &Path, suffix: &str) -> PathBuf {
     let mut suffixed = engine_path.as_os_str().to_owned();
     suffixed.push(suffix);
     PathBuf::from(suffixed)
+}
+
+pub fn hold_call(engine_path: &Path, call: &str) -> Result<(), String> {
+    fs::write(locate_hold(engine_path, call), "").map_err(describe)
+}
+
+pub fn release_call(engine_path: &Path, call: &str) -> Result<(), String> {
+    fs::remove_file(locate_hold(engine_path, call)).map_err(describe)
+}
+
+fn locate_hold(engine_path: &Path, call: &str) -> PathBuf {
+    with_suffix(engine_path, &format!("{HELD_SUFFIX}{call}"))
 }
 
 pub fn read_calls(engine_path: &Path) -> Vec<String> {

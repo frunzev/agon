@@ -8,7 +8,10 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../support/random_inputs.dart';
 import 'approvals_answer_ui_steps.dart';
+import 'approvals_ended_work_ui_steps.dart';
 import 'approvals_request_ui_steps.dart';
+import 'approvals_sleeping_phone_ui_steps.dart';
+import 'approvals_told_command_ui_steps.dart';
 import 'approvals_ui_steps.dart';
 import 'approvals_ui_world.dart';
 import 'bound_features.dart';
@@ -38,12 +41,15 @@ void _askQuestion(ApprovalsUiWorld world, String title) {
   askOnApprovalsPage(world, title: title, choices: const <String>['main']);
 }
 
-Future<String> _openApprovalsOfSomeTasks(
-  WidgetTester tester, {
+void _askWhilePhoneSleeps(ApprovalsUiWorld world, String title) {
+  world.askWhilePhoneSleeps(taskTitle: title, branch: title);
+}
+
+List<String> _askInSomeTasks(
+  ApprovalsUiWorld world, {
   required Random random,
   required Asking ask,
-}) async {
-  final ApprovalsUiWorld world = ApprovalsUiWorld(tester: tester);
+}) {
   final List<String> titles = randomDistinctTexts(
     random,
     count: 1 + random.nextInt(_mostAskingTasks),
@@ -52,6 +58,16 @@ Future<String> _openApprovalsOfSomeTasks(
   for (final String title in titles) {
     ask(world, title);
   }
+  return titles;
+}
+
+Future<String> _openApprovalsOfSomeTasks(
+  WidgetTester tester, {
+  required Random random,
+  required Asking ask,
+}) async {
+  final ApprovalsUiWorld world = ApprovalsUiWorld(tester: tester);
+  final List<String> titles = _askInSomeTasks(world, random: random, ask: ask);
   final String openedTitle = pickOne(random, titles);
 
   await world.tasks.openApprovals();
@@ -67,6 +83,9 @@ void main() {
           ...approvalsSteps,
           ...approvalsAnswerSteps,
           ...approvalsRequestSteps,
+          ...approvalsToldCommandSteps,
+          ...approvalsEndedWorkSteps,
+          ...approvalsSleepingPhoneSteps,
           ...repositoryAccessSteps,
           ...listPressSteps<ApprovalsUiWorld>(),
         ],
@@ -174,6 +193,59 @@ void main() {
       await pressEntry(tester, '$openedTitle #1');
 
       expect(findPage(openedTitle), findsOneWidget);
+    }
+  });
+
+  testWidgets('test_approvals_page_property_only_the_ended_request_goes', (
+    WidgetTester tester,
+  ) async {
+    final Random random = seededRandom(2028101);
+
+    for (int i = 0; i < widgetPropertyIterations; i += 1) {
+      final ApprovalsUiWorld world = ApprovalsUiWorld(tester: tester);
+      final List<String> titles = _askInSomeTasks(
+        world,
+        random: random,
+        ask: _askToPush,
+      );
+      final String stoppedTitle = pickOne(random, titles);
+      await world.tasks.openApprovals();
+      expect(readWaitingCount(tester), titles.length);
+
+      await stopWork(world, stoppedTitle);
+
+      expect(readWaitingCount(tester), titles.length - 1);
+      for (final String title in titles) {
+        final Finder entry = find.text('Push 1 commit to $title');
+        expect(entry, title == stoppedTitle ? findsNothing : findsWidgets);
+      }
+    }
+  });
+
+  testWidgets('test_catch_up_property_requests_missed_asleep_show_awake', (
+    WidgetTester tester,
+  ) async {
+    final Random random = seededRandom(2028301);
+
+    for (int i = 0; i < widgetPropertyIterations; i += 1) {
+      final ApprovalsUiWorld world = ApprovalsUiWorld(tester: tester);
+      await fallAsleep(tester, world.phone);
+      final List<String> titles = _askInSomeTasks(
+        world,
+        random: random,
+        ask: _askWhilePhoneSleeps,
+      );
+      await openTasksOnPhone(world);
+      expect(find.text('Approve'), findsNothing);
+
+      await wakePhone(world);
+
+      for (final String title in titles) {
+        final Finder request = world.findInTaskRow(
+          '$title wants to push to $title',
+        );
+        expect(request, findsOneWidget);
+      }
     }
   });
 

@@ -5,11 +5,12 @@ use proptest::prelude::*;
 
 type ErrorMaker = fn(&str) -> SupervisorError;
 
-const TEXT_CARRYING_ERRORS: [ErrorMaker; 6] = [
+const TEXT_CARRYING_ERRORS: [ErrorMaker; 7] = [
     terminal_error,
     reading_error,
     stop_error,
     wait_error,
+    watch_error,
     write_error,
     start_error,
 ];
@@ -28,6 +29,10 @@ fn stop_error(reason: &str) -> SupervisorError {
 
 fn wait_error(reason: &str) -> SupervisorError {
     SupervisorError::WaitForProcess(io::Error::other(reason.to_owned()))
+}
+
+fn watch_error(reason: &str) -> SupervisorError {
+    SupervisorError::WatchProcess(io::Error::other(reason.to_owned()))
 }
 
 fn write_error(reason: &str) -> SupervisorError {

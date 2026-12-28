@@ -124,6 +124,18 @@ proptest! {
     }
 
     #[test]
+    fn test_take_out_of_workspace_property_a_backup_machine_stays(
+        replacements in distinct_values(TWO_MACHINES),
+    ) {
+        let outcome = run_varied_scenario(
+            "A backup machine is not taken out of its workspace",
+            &["laptop", "desktop"],
+            &replacements,
+        );
+        prop_assert_eq!(outcome, Ok(()));
+    }
+
+    #[test]
     fn test_turn_on_backups_property_starts_a_copy(
         replacements in distinct_values(TWO_MACHINES),
     ) {

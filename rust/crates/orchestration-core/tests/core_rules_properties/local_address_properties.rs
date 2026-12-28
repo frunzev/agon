@@ -89,6 +89,20 @@ proptest! {
     }
 
     #[test]
+    fn test_name_property_is_the_last_part_of_the_path(
+        device in device_text(),
+        parent in absolute_folder(),
+        last_part in folder_part(),
+    ) {
+        let folder = LocalFolder {
+            device_id: DeviceId(device),
+            path: format!("{parent}/{last_part}"),
+        };
+
+        prop_assert_eq!(folder.name(), last_part);
+    }
+
+    #[test]
     fn test_parse_local_address_property_refuses_text_without_the_prefix(
         text in "[^l].*",
     ) {

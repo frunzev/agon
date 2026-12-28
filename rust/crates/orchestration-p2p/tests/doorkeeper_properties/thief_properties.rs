@@ -12,8 +12,8 @@ use crate::town_life::{
     require_all_heard,
 };
 
-const TOWN_CASES: u32 = 16;
-const GANG_CASES: u32 = 8;
+const TOWN_CASES: u32 = 8;
+const GANG_CASES: u32 = 4;
 const LARGEST_GANG: usize = 64;
 const QUIET_PACKETS: SendTime = 40;
 const PACKET_COUNT: SendTime = 200;

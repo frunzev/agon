@@ -55,6 +55,11 @@ List<Repository> randomDistinctRepositories(Random random) {
   ];
 }
 
+String describeRepository(Repository repository) {
+  return '${repository.address}|${repository.defaultBranch}|'
+      '${repository.agentAccess.name}';
+}
+
 List<String> listAddresses(Project project) {
   return <String>[
     for (final Repository repository in project.repositories)

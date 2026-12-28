@@ -9,7 +9,7 @@ use orchestration_requirements::step_pattern::StepCaptures;
 use crate::fleet_work::{
     CLAIM_LIMIT, find_step, is_step_running_on, show_run,
 };
-use crate::runners_steps::{captured, captured_runner_and_title};
+use crate::runners_steps::{captured, captured_pair};
 use crate::runners_world::RunnersWorld;
 
 const RUNNING_CHECK_PAUSE: Duration = Duration::from_millis(200);
@@ -94,7 +94,7 @@ fn arrange_runner_runs_task(
     captures: &StepCaptures,
     _table: &DataTable,
 ) -> Result<(), String> {
-    let (runner_name, title) = captured_runner_and_title(captures)?;
+    let (runner_name, title) = captured_pair(captures)?;
     world.start_task_on(&runner_name, &title).map(|_step| ())
 }
 
@@ -118,11 +118,17 @@ fn wait_until_runner_runs_task(
     captures: &StepCaptures,
     _table: &DataTable,
 ) -> Result<(), String> {
-    let (runner_name, title) = captured_runner_and_title(captures)?;
+    let (runner_name, title) = captured_pair(captures)?;
     let deadline = Instant::now() + CLAIM_LIMIT;
     while !is_task_running_on(world, &runner_name, &title)? {
         if Instant::now() >= deadline {
-            return Err(format!("{runner_name} never ran {title}"));
+            let run_id = world.run_id(&title)?;
+            let fleet = world.fleet()?;
+            let run = show_run(fleet, &run_id)?;
+            let runners = fleet.server.read_stored_state()?.runners;
+            return Err(format!(
+                "{runner_name} never ran {title}: {run} {runners:?}"
+            ));
         }
         thread::sleep(RUNNING_CHECK_PAUSE);
     }
@@ -134,7 +140,7 @@ fn check_runner_still_runs_task(
     captures: &StepCaptures,
     _table: &DataTable,
 ) -> Result<(), String> {
-    let (runner_name, title) = captured_runner_and_title(captures)?;
+    let (runner_name, title) = captured_pair(captures)?;
     if !is_task_running_on(world, &runner_name, &title)? {
         return Err(format!("{runner_name} no longer runs {title}"));
     }

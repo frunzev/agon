@@ -79,8 +79,28 @@ void main() {
       final String prefix =
           'Run #${run.number}$_separator$projectName$_separator';
       final String timing = summary.substring(prefix.length);
-      expect(timing, startsWith('waiting '));
+      expect(timing, startsWith('waiting'));
       expect(timing, isNot(contains(' ago')));
+    }
+  });
+
+  test('test_describe_run_summary_property_a_run_queued_just_now_waits', () {
+    final Random random = seededRandom(115503);
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final Task task = pickOne(random, galleryTasks);
+      final Run run = _queue(_randomRun(random, task));
+      final Duration age = Duration(
+        seconds: random.nextInt(Duration.secondsPerMinute),
+      );
+
+      final String summary = describeRunSummary(
+        run: run,
+        workflow: null,
+        projectName: randomWordPhrase(random),
+        now: run.startedAt.add(age),
+      );
+
+      expect(summary, endsWith('${_separator}waiting'));
     }
   });
 }

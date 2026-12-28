@@ -1,12 +1,14 @@
 import 'dart:async';
 
+import 'package:agent_orchestration/agon/agon_answer_work.dart';
 import 'package:agent_orchestration/agon/agon_desktop_text.dart';
 import 'package:agent_orchestration/agon/agon_message_settings.dart';
 import 'package:agent_orchestration/agon/agon_note.dart';
-import 'package:agent_orchestration/agon/agon_reply.dart';
+import 'package:agent_orchestration/agon/agon_restart_report.dart';
 import 'package:agent_orchestration/agon/agon_results_message.dart';
 import 'package:agent_orchestration/agon/agon_shown_page.dart';
 import 'package:agent_orchestration/agon/agon_stage.dart';
+import 'package:agent_orchestration/agon/agon_task_answer.dart';
 import 'package:agent_orchestration/agon/agon_worker.dart';
 import 'package:agent_orchestration/agon/listenable_waiting.dart';
 import 'package:agent_orchestration/data/app_dependencies.dart';
@@ -14,19 +16,28 @@ import 'package:agent_orchestration/data/models/agent_choice.dart';
 import 'package:agent_orchestration/data/models/agent_subscription.dart';
 import 'package:agent_orchestration/data/models/agon_action.dart';
 import 'package:agent_orchestration/data/models/agon_chat.dart';
+import 'package:agent_orchestration/data/models/agon_progress.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/repository/agon_repository.dart';
-import 'package:agent_orchestration/data/repository/record_not_found.dart';
-import 'package:agent_orchestration/data/repository/task_repository.dart';
+import 'package:agent_orchestration/data/server_waiting.dart';
+import 'package:agent_orchestration/data/work_in_order.dart';
 import 'package:agent_orchestration/desktop/desktop_control.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 
-const String _unreadableBlock = 'the block of commands';
+typedef _Question = ({
+  ChatMessage message,
+  AppNavigation navigation,
+  AgonPermission permission,
+  int stopCount,
+});
 
-typedef _SentMessage = (DateTime, String);
+typedef _AnswerWork = FutureOr<List<AgonResult>> Function(
+  _Question question,
+  AgonExchange exchange,
+);
 
 final class AgonSession {
   AgonSession({required AppDependencies dependencies})
@@ -36,17 +47,17 @@ final class AgonSession {
   late final AgonMessageSettings messageSettings = AgonMessageSettings(
     dependencies: _dependencies,
   );
-  final Set<_SentMessage> _unansweredMessages = <_SentMessage>{};
-  late AgonWorker _worker;
+  final WorkInOrder _answerWork = WorkInOrder();
   AgonPermission _permission = AgonPermission.onlyLooking;
-  Future<void>? _following;
+  int _stopCount = 0;
   bool _isDisposed = false;
 
   AgonRepository get _agon => _dependencies.agonRepository;
 
-  TaskRepository get _tasks => _dependencies.taskRepository;
-
   DesktopControl? get _desktopControl => _dependencies.desktopGate?.control;
+
+  DeviceId get _thisDevice =>
+      _dependencies.deviceRepository.currentDevice().id;
 
   Future<void> sendUserMessage(
     String text, {
@@ -56,7 +67,6 @@ final class AgonSession {
   }) async {
     if (_namesAnotherAgent(choice)) {
       _agon.leaveChat();
-      await _following;
     }
 
     final String message = addShownPage(
@@ -64,22 +74,46 @@ final class AgonSession {
       route: navigation.currentRoute,
       dependencies: _dependencies,
     );
-    _worker = AgonWorker(
-      dependencies: _dependencies,
-      navigation: navigation,
-      stage: _dependencies.agonStage,
-      onTaskAgentAsked: _bringBackAnswerInBackground,
-    );
-    await _send(
+    final int earlierStopCount = _stopCount;
+    final ChatMessage? sent = await _agon.sendMessage(
       addDesktopCommands(
         message: message,
         chat: _agon.chat,
         desktopControl: _desktopControl,
       ),
-      AgonPermission.everything,
       choice: choice,
       runnerOfNewChat: runnerOfNewChat,
     );
+    if (earlierStopCount == _stopCount) {
+      _permission = AgonPermission.everything;
+    }
+    _followInBackground(sent, navigation, _carryOut);
+  }
+
+  Future<void> reportAfterRestart(AppNavigation navigation) async {
+    final AgonChat? chat = _agon.chat;
+    final AgonProgress? progress = await _dependencies.agonProgressStore
+        .readProgress();
+    if (chat == null) {
+      return;
+    }
+
+    final List<ChatMessage> cutOffQuestions = listCutOffQuestions(
+      chat: chat,
+      progress: progress,
+      writtenOn: _thisDevice,
+    );
+    for (final ChatMessage message in cutOffQuestions) {
+      _followInBackground(
+        message,
+        navigation,
+        (_Question _, AgonExchange exchange) => reportCutOffAnswer(
+          exchange: exchange,
+          progress: progress,
+          dependencies: _dependencies,
+        ),
+      );
+    }
   }
 
   bool _namesAnotherAgent(AgentChoice? choice) {
@@ -90,9 +124,11 @@ final class AgonSession {
   }
 
   Future<void> stop() async {
+    _permission = AgonPermission.onlyLooking;
+    _stopCount += 1;
+
     final AgonStage stage = _dependencies.agonStage;
     if (stage.isCarryingOut) {
-      _permission = AgonPermission.onlyLooking;
       stage.stopCarryingOut();
       _desktopControl?.withdrawQuestion();
     } else {
@@ -105,174 +141,144 @@ final class AgonSession {
     messageSettings.dispose();
   }
 
-  Future<void> _send(
-    String text,
-    AgonPermission permission, {
-    AgentChoice? choice,
-    RunnerTarget? runnerOfNewChat,
-  }) async {
-    final int earlierAnswerCount = _agon.chat?.answers.length ?? 0;
-    await _sendToAgon(text, choice: choice, runnerOfNewChat: runnerOfNewChat);
-    _permission = permission;
-    _following ??= _follow(earlierAnswerCount).whenComplete(_stopFollowing);
-  }
-
-  Future<void> _sendToAgon(
-    String text, {
-    AgentChoice? choice,
-    RunnerTarget? runnerOfNewChat,
-  }) async {
-    final ChatMessage? sent = await _agon.sendMessage(
-      text,
-      choice: choice,
-      runnerOfNewChat: runnerOfNewChat,
-    );
-    if (sent != null) {
-      _unansweredMessages.add((sent.at, text));
+  void _followInBackground(
+    ChatMessage? sent,
+    AppNavigation navigation,
+    _AnswerWork work,
+  ) {
+    if (sent == null) {
+      return;
     }
+
+    final _Question question = (
+      message: sent,
+      navigation: navigation,
+      permission: _permission,
+      stopCount: _stopCount,
+    );
+    unawaited(_answerWork.run(() => _follow(question, work)));
   }
 
-  void _stopFollowing() {
-    _following = null;
+  Future<void> _follow(_Question question, _AnswerWork work) async {
+    final AgonExchange? exchange = await _waitForAnswer(question.message);
+    if (_isDisposed ||
+        exchange == null ||
+        exchange.turn != AgonTurn.answered) {
+      return;
+    }
+
+    final List<AgonResult> results = await work(question, exchange);
+    if (results.isEmpty) {
+      return;
+    }
+
+    final ChatMessage? sent = await askUntilServerAnswers<ChatMessage?>(
+      () => _sendResultsOnce(question.message, results),
+      isUnwanted: () => _isLeft(question.message),
+    );
+    _followInBackground(sent, question.navigation, _carryOut);
   }
 
-  Future<void> _follow(int earlierAnswerCount) async {
-    int handledAnswerCount = earlierAnswerCount;
+  Future<ChatMessage?> _sendResultsOnce(
+    ChatMessage question,
+    List<AgonResult> results,
+  ) async {
+    await _agon.refreshChat();
+    if (_isLeft(question)) {
+      return null;
+    }
+
+    final String note = writeAgonResults(
+      results: results,
+      askedAt: question.at,
+      desktopControl: _desktopControl,
+      writtenOn: _thisDevice,
+    );
+    return _agon.chat?.findLaterMessage(note, after: question) ??
+        await _agon.sendMessage(note);
+  }
+
+  bool _isLeft(ChatMessage question) {
+    return _isDisposed || _findExchange(question) == null;
+  }
+
+  Future<AgonExchange?> _waitForAnswer(ChatMessage question) async {
     while (true) {
       await waitUntil(
         _agon,
-        () => _isDisposed || _hasEnded(_agon.chat, handledAnswerCount),
+        () => _isDisposed || _findExchange(question)?.turn != AgonTurn.working,
       );
-      if (_isDisposed || _agon.chat?.turn != AgonTurn.answered) {
-        return;
-      }
+      await askUntilServerAnswers(
+        _agon.refreshChat,
+        isUnwanted: () => _isDisposed || _agon.chat == null,
+      );
 
-      await _agon.refreshChat();
-      final AgonChat? chat = _agon.chat;
-      if (_isDisposed || chat == null) {
-        return;
-      }
-
-      handledAnswerCount = chat.answers.length;
-      final List<AgonResult> results = await _carryOutOwnAnswer(chat);
-      final AgonChat? openChat = _agon.chat;
-      if (_isDisposed || openChat == null) {
-        return;
-      }
-      if (results.isNotEmpty) {
-        await _sendToAgon(
-          writeAgonResults(results: results, desktopControl: _desktopControl),
-        );
-      } else if (openChat.turn != AgonTurn.working) {
-        return;
+      final AgonExchange? exchange = _findExchange(question);
+      if (_isDisposed || exchange?.turn != AgonTurn.working) {
+        return exchange;
       }
     }
   }
 
-  bool _hasEnded(AgonChat? chat, int earlierAnswerCount) {
-    if (chat == null) {
-      return true;
-    }
-    return switch (chat.turn) {
-      AgonTurn.working => false,
-      AgonTurn.stopped => true,
-      AgonTurn.answered => chat.answers.length > earlierAnswerCount,
-    };
+  AgonExchange? _findExchange(ChatMessage question) {
+    return _agon.chat?.findExchange(question);
   }
 
-  Future<List<AgonResult>> _carryOutOwnAnswer(AgonChat chat) async {
-    final ChatMessage? asked = chat.latestAnsweredMessage;
-    final bool isOwnAnswer =
-        asked != null && _unansweredMessages.remove((asked.at, asked.text));
-    if (!isOwnAnswer) {
-      return const <AgonResult>[];
-    }
-    return await _carryOut(chat.answers.last);
-  }
-
-  Future<List<AgonResult>> _carryOut(String answer) async {
-    final List<AgonAction> actions;
-    try {
-      actions = readAgonActions(answer);
-    } on FormatException catch (problem) {
-      return <AgonResult>[_refuse(_unreadableBlock, problem.message)];
+  Future<List<AgonResult>> _carryOut(
+    _Question question,
+    AgonExchange exchange,
+  ) async {
+    if (question.stopCount != _stopCount) {
+      return refuseStoppedAnswer(exchange);
     }
 
-    final AgonStage stage = _dependencies.agonStage;
-    final List<AgonResult> results = <AgonResult>[];
-    stage.startCarryingOut();
-    try {
-      for (final AgonAction action in actions) {
-        final AgonResult result = stage.isStopped
-            ? _refuse(action.name, stoppedByUserProblem)
-            : await _worker.carryOut(action, _permission);
-        results.add(result);
-        final bool isRefused = result.problem != null && !stage.isStopped;
-        if (isRefused || _agon.chat == null) {
-          break;
-        }
-      }
-    } finally {
-      stage.finishCarryingOut();
-    }
-    return results;
-  }
-
-  AgonResult _refuse(String command, String problem) {
-    return AgonResult(
-      command: command,
-      item: null,
-      reply: null,
-      problem: problem,
+    final AgonWorker worker = AgonWorker(
+      dependencies: _dependencies,
+      navigation: question.navigation,
+      stage: _dependencies.agonStage,
+      onTaskAgentAsked: (Task task, RunId runId, int earlierAnswerCount) =>
+          unawaited(
+            _bringBackAnswer(
+              task,
+              runId,
+              earlierAnswerCount,
+              question.navigation,
+            ),
+          ),
     );
-  }
-
-  void _bringBackAnswerInBackground(
-    Task task,
-    RunId runId,
-    int earlierAnswerCount,
-  ) {
-    unawaited(_bringBackAnswer(task, runId, earlierAnswerCount));
+    return await carryOutAnswer(
+      exchange: exchange,
+      dependencies: _dependencies,
+      carryOut: (AgonAction action) =>
+          worker.carryOut(action, question.permission),
+    );
   }
 
   Future<void> _bringBackAnswer(
     Task task,
     RunId runId,
     int earlierAnswerCount,
+    AppNavigation navigation,
   ) async {
-    _tasks.watchRun(runId);
-    try {
-      await waitUntil(
-        _tasks,
-        () =>
-            _isDisposed || _hasEnded(_findTaskChat(runId), earlierAnswerCount),
-      );
-    } finally {
-      _tasks.stopWatchingRun(runId);
-    }
-    while (_following != null) {
-      await _following;
-    }
-
-    final AgonChat? taskChat = _findTaskChat(runId);
-    final bool isAnswered =
-        taskChat != null && taskChat.turn == AgonTurn.answered;
-    if (_isDisposed || _agon.chat == null || !isAnswered) {
+    final String? answer = await waitForTaskAnswer(
+      runId: runId,
+      earlierAnswerCount: earlierAnswerCount,
+      taskRepository: _dependencies.taskRepository,
+      isUnwanted: () => _isDisposed,
+    );
+    await _answerWork.waitUntilIdle();
+    if (_isDisposed || _agon.chat == null || answer == null) {
       return;
     }
 
     final TaskAnswerNote note = TaskAnswerNote(
       taskTitle: task.title,
-      answer: taskChat.answers.last,
+      answer: answer,
     );
-    await _send(writeAgonNote(note), AgonPermission.onlyLooking);
-  }
-
-  AgonChat? _findTaskChat(RunId runId) {
-    try {
-      return readTaskChat(_tasks.findRun(runId));
-    } on RecordNotFound {
-      return null;
-    }
+    final ChatMessage? sent = await _agon.sendMessage(
+      writeAgonNote(note, writtenOn: _thisDevice),
+    );
+    _permission = AgonPermission.onlyLooking;
+    _followInBackground(sent, navigation, _carryOut);
   }
 }

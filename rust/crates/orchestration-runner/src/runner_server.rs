@@ -1,12 +1,15 @@
 use orchestration_api::catalog::ImproveSkillRequest;
 use orchestration_api::work::{
-    ClaimResponse, CreateApprovalRequest, ForgottenWork, HeartbeatRequest,
-    RepositoryAccessRequest, RunEventsRequest,
+    ClaimRequest, ClaimResponse, CreateApprovalRequest, ForgottenWork,
+    HeartbeatRequest, RepositoryAccessRequest, RunEventsRequest, StepInWork,
 };
 use orchestration_core::approval::ApprovalDecision;
 use orchestration_core::identifiers::{AttachedFileId, RunId, SkillId};
 use orchestration_core::run::ChatMessage;
 use thiserror::Error;
+
+pub type HeldStepMessages = Option<Vec<ChatMessage>>;
+pub type GivenDecision = Option<ApprovalDecision>;
 
 #[derive(Clone, Debug, PartialEq, Eq, Error)]
 #[error("the app server request failed: {reason}")]
@@ -22,6 +25,7 @@ pub trait RunnerServer: Send + Sync + 'static {
 
     fn claim_next_run(
         &self,
+        request: &ClaimRequest,
     ) -> impl Future<Output = Result<ClaimResponse, ServerError>> + Send;
 
     fn check_repository_access(
@@ -39,7 +43,7 @@ pub trait RunnerServer: Send + Sync + 'static {
     fn request_approval_decision(
         &self,
         request: &CreateApprovalRequest,
-    ) -> impl Future<Output = Result<ApprovalDecision, ServerError>> + Send;
+    ) -> impl Future<Output = Result<GivenDecision, ServerError>> + Send;
 
     fn propose_skill_improvement(
         &self,
@@ -49,8 +53,8 @@ pub trait RunnerServer: Send + Sync + 'static {
 
     fn read_user_messages(
         &self,
-        run_id: RunId,
-    ) -> impl Future<Output = Result<Vec<ChatMessage>, ServerError>> + Send;
+        step: &StepInWork,
+    ) -> impl Future<Output = Result<HeldStepMessages, ServerError>> + Send;
 
     fn read_attached_file(
         &self,
@@ -64,8 +68,8 @@ pub trait RunnerServer: Send + Sync + 'static {
         contents: &[u8],
     ) -> impl Future<Output = Result<AttachedFileId, ServerError>> + Send;
 
-    fn is_run_stopped(
+    fn is_step_taken_back(
         &self,
-        run_id: RunId,
+        step: &StepInWork,
     ) -> impl Future<Output = Result<bool, ServerError>> + Send;
 }

@@ -1,8 +1,11 @@
 use orchestration_hub::piped_process::PipedProcess;
-use orchestration_hub::process_supervisor::RunningProcess;
+use orchestration_hub::process_supervisor::start_process;
 use proptest::prelude::*;
+use proptest::sample::select;
 
-use crate::process_and_cover_properties::group_support::READY_LINE;
+use crate::process_and_cover_properties::group_support::{
+    ensure_no_survivors, read_members_until_ready, script_with_members,
+};
 use crate::process_and_cover_properties::process_support::{
     CaseOutcome, finish_within_time_limit, list_survivors, read_next_line,
     read_process_group, run_piped_to_end, shell_command, start_piped,
@@ -15,19 +18,8 @@ const NESTED_MEMBERS: &str =
     "(sleep 30 & echo $!; sleep 30 & echo $!; wait) & echo ready; wait";
 const IGNORING_MEMBERS: &str =
     "trap '' HUP; sleep 30 & echo $!; echo ready; wait";
-
-fn read_members_until_ready(
-    process: &mut RunningProcess,
-) -> Result<Vec<String>, TestCaseError> {
-    let mut member_ids = Vec::new();
-    loop {
-        let line = read_next_line(process)?;
-        if line == READY_LINE {
-            return Ok(member_ids);
-        }
-        member_ids.push(line);
-    }
-}
+const HANG_UP_ANSWERS: [&str; 2] = ["", "trap '' HUP; "];
+const MOST_MEMBERS: usize = 3;
 
 fn stop_and_list_survivors(
     script: &str,
@@ -104,6 +96,38 @@ proptest! {
 
             prop_assert!(survivors.is_empty(), "still running: {survivors:?}");
             Ok(())
+        })?;
+    }
+
+    #[test]
+    fn test_running_process_drop_property_ends_the_program_and_its_children(
+        member_count in 1..=MOST_MEMBERS,
+        hang_up_answer in select(HANG_UP_ANSWERS.to_vec()),
+    ) {
+        finish_within_time_limit(move || -> CaseOutcome {
+            let script = script_with_members(member_count, hang_up_answer);
+            let mut started = start_piped(&shell_command(&script, &[]))?;
+            let member_ids = read_members_until_ready(&mut started.process)?;
+
+            drop(started);
+
+            ensure_no_survivors(&member_ids)
+        })?;
+    }
+
+    #[test]
+    fn test_running_process_drop_property_ends_a_program_in_a_terminal(
+        waiting_seconds in 20_u8..40,
+    ) {
+        finish_within_time_limit(move || -> CaseOutcome {
+            let script = format!("echo $$; exec sleep {waiting_seconds}");
+            let mut process = start_process(&shell_command(&script, &[]))
+                .map_err(|problem| fail_with(&problem))?;
+            let process_id = read_next_line(&mut process)?;
+
+            drop(process);
+
+            ensure_no_survivors(&[process_id])
         })?;
     }
 }

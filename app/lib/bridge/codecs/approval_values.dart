@@ -206,6 +206,7 @@ final class ApprovalRequest implements JsonEncodable {
     required this.requestedBy,
     required this.requestedAt,
     required this.decision,
+    required this.isWithdrawn,
   });
 
   factory ApprovalRequest.fromJson(Object? json) {
@@ -217,6 +218,7 @@ final class ApprovalRequest implements JsonEncodable {
       requestedBy: readField(fields, 'requested_by', decodeDeviceId),
       requestedAt: readField(fields, 'requested_at', decodeMoment),
       decision: readOptionalField(fields, 'decision', SignedDecision.fromJson),
+      isWithdrawn: readField(fields, 'is_withdrawn', decodeFlag),
     );
   }
 
@@ -226,6 +228,7 @@ final class ApprovalRequest implements JsonEncodable {
   final DeviceId requestedBy;
   final DateTime requestedAt;
   final SignedDecision? decision;
+  final bool isWithdrawn;
 
   @override
   JsonObject toJson() {
@@ -236,6 +239,7 @@ final class ApprovalRequest implements JsonEncodable {
       'requested_by': requestedBy.value,
       'requested_at': encodeMoment(requestedAt),
       'decision': decision?.toJson(),
+      'is_withdrawn': isWithdrawn,
     };
   }
 }

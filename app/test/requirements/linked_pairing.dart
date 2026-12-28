@@ -92,6 +92,7 @@ final class LinkedPairing {
         signingPublicKey: _linkedPublicKey,
         sealingPublicKey: _linkedPublicKey,
         workspaces: workspaces,
+        workspacesNamedByServer: workspaces,
         pairedAt: now,
         approvedBy: approver.id,
         lastSeen: now,

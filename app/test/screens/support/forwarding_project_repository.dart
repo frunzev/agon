@@ -49,6 +49,14 @@ abstract class ForwardingProjectRepository implements ProjectRepository {
   }
 
   @override
+  Future<Project> updateRepository(
+    ProjectId projectId,
+    Repository repository,
+  ) {
+    return stored.updateRepository(projectId, repository);
+  }
+
+  @override
   Future<Project> removeRepository(ProjectId projectId, String address) {
     return stored.removeRepository(projectId, address);
   }

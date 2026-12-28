@@ -2,7 +2,7 @@ use orchestration_core::approval::{ApprovalAction, ApprovalRequest};
 use orchestration_core::identifiers::DeviceId;
 
 use crate::error::ServerError;
-use crate::library_access::require_skill_change;
+use crate::library_access::{require_skill_change, require_workflow_change};
 use crate::memberships::is_workspace_member;
 use crate::runs::{find_run, require_run_access};
 use crate::stored_state::StoredState;
@@ -16,6 +16,11 @@ pub fn require_approval_access(
         && state.skills.contains_key(skill_id)
     {
         require_skill_change(state, caller_id, *skill_id)?;
+    }
+    if let ApprovalAction::SignWorkflow { workflow_id } = &approval.action
+        && state.workflows.contains_key(workflow_id)
+    {
+        return require_workflow_change(state, caller_id, *workflow_id);
     }
     match approval.run_id {
         Some(run_id) => {

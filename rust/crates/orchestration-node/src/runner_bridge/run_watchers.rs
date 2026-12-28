@@ -3,7 +3,6 @@ use std::collections::BTreeMap;
 use orchestration_api::work::{RunEvent, RunEventsRequest};
 use orchestration_core::device::RunnerLink;
 use orchestration_core::identifiers::RunId;
-use orchestration_runner::runner_server::RunnerServer;
 use tokio::sync::Mutex;
 
 use super::node_runner_server::NodeRunnerServer;
@@ -48,7 +47,8 @@ async fn post_link_change(
     link: RunnerLink,
 ) {
     let request = RunEventsRequest {
+        batch_id: None,
         events: vec![RunEvent::LinkChanged { link }],
     };
-    let _link_recorded = server.post_run_events(run_id, &request).await;
+    let _link_recorded = server.post_sealed(run_id, &request).await;
 }

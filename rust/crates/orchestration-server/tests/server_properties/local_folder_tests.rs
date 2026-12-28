@@ -21,7 +21,7 @@ fn any_folder_path() -> impl Strategy<Value = String> {
     "(/[A-Za-z0-9_-]{1,8}){1,4}"
 }
 
-fn folder_repository(device_id: &DeviceId, path: &str) -> Repository {
+pub fn folder_repository(device_id: &DeviceId, path: &str) -> Repository {
     let folder = LocalFolder {
         device_id: device_id.clone(),
         path: path.to_owned(),

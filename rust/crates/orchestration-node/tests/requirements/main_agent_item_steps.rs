@@ -3,7 +3,9 @@ use orchestration_requirements::scenario_running::StepDefinition;
 use orchestration_requirements::step_pattern::StepCaptures;
 use serde_json::{Value, json};
 
-use crate::agon_edits::{AgonEdit, plan_asking, plan_edit, plan_rename};
+use crate::agon_edits::{
+    AgonEdit, plan_asking, plan_edit, plan_pushing, plan_rename,
+};
 use crate::agon_items::{
     PROJECT_KIND, TASK_KIND, create_command, delete_command, find_item,
     list_command, read_listed_items,
@@ -31,6 +33,7 @@ const CREATIONS: [(&str, &str, &str); 7] = [
 ];
 const DELETE_OPENING: &str = "delete the ";
 const ASKING_CLOSING: &str = " ask before every push";
+const PUSHING_OPENING: &str = "let agents push to ";
 const RENAME_OPENING: &str = "rename ";
 const RENAME_SEPARATOR: &str = " to ";
 const UNCLEAR_QUESTION: &str = "Which project is it for: api or docs?";
@@ -115,6 +118,8 @@ pub fn edit_requested(
     let kind = world.known_item()?.kind;
     let edit = if request.ends_with(ASKING_CLOSING) {
         plan_asking(&kind, &item)?
+    } else if request.starts_with(PUSHING_OPENING) {
+        plan_pushing(&item)
     } else {
         plan_edit(world.fleet()?, &kind, &item)?
     };

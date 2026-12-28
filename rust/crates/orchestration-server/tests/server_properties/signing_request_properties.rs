@@ -1,25 +1,29 @@
+use orchestration_api::routes::APPROVALS;
 use orchestration_core::approval::{ApprovalAction, ApprovalRequest};
 use orchestration_core::identifiers::WorkflowId;
 use orchestration_core::workflow::Workflow;
 use proptest::prelude::*;
+use proptest::sample::Index;
 
+use crate::deletion_fixtures::{assert_deleted, read_last_audit_event};
 use crate::fixtures::{Account, create_account};
 use crate::signature_check_fixtures::{
     STEP_NAME_PATTERN, create_sample_workflow, discard_change,
-    is_new_step_name, rename_second_step, sign_as,
+    is_new_step_name, rename_second_step, sign_as, workflow_path,
 };
 use crate::test_client::{TestServer, block_on};
 
-const APPROVALS_PATH: &str = "/approvals";
 const SIGNING_CASES: u32 = 6;
 const MOST_CHANGES: usize = 5;
+const MOST_WORKFLOWS: usize = 4;
+const UNSIGNED_STEP_NAME: &str = "check";
 
 async fn list_signing_requests(
     test: &TestServer,
     account: &Account,
 ) -> Vec<WorkflowId> {
     let approvals: Vec<ApprovalRequest> =
-        test.get(&account.owner, APPROVALS_PATH).await.json();
+        test.get(&account.owner, APPROVALS).await.json();
     let mut workflow_ids = Vec::new();
     for approval in approvals {
         if let ApprovalAction::SignWorkflow { workflow_id } = approval.action {
@@ -82,6 +86,35 @@ proptest! {
         });
 
         prop_assert_eq!(asked, Vec::new());
+    }
+
+    #[test]
+    fn test_drop_signing_requests_property_a_deletion_ends_only_its_own(
+        workflow_count in 1..=MOST_WORKFLOWS,
+        deleted_position in any::<Index>(),
+    ) {
+        let test = TestServer::start();
+        let (mut waiting_ids, mut asked, event) = block_on(async {
+            let account = create_account(&test).await;
+            let mut waiting_ids = Vec::new();
+            for _position in 0..workflow_count {
+                let signed = create_signed_sample(&test, &account).await;
+                let new_name = UNSIGNED_STEP_NAME;
+                rename_second_step(&test, &account, &signed, new_name).await;
+                waiting_ids.push(signed.id);
+            }
+            let deleted = deleted_position.index(workflow_count);
+            let path = workflow_path(waiting_ids.remove(deleted));
+            assert_deleted(&test.delete(&account.owner, &path).await);
+            let event = read_last_audit_event(&test, &account).await;
+            let asked = list_signing_requests(&test, &account).await;
+            (waiting_ids, asked, event)
+        });
+
+        waiting_ids.sort();
+        asked.sort();
+        prop_assert_eq!(asked, waiting_ids);
+        prop_assert_eq!(event, "Deleted workflow release");
     }
 
     #[test]

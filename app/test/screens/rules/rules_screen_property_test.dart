@@ -38,7 +38,7 @@ List<ListRowData> _readRuleRows(WidgetTester tester) {
 
 List<String> _listRuleStatuses(AppDependencies dependencies) {
   return <String>[
-    for (final Rule rule in dependencies.ruleRepository.listRules())
+    for (final Rule rule in listShownRules(dependencies))
       describeRuleStatus(rule),
   ];
 }
@@ -71,7 +71,7 @@ void main() {
   });
 
   testWidgets('test_rules_screen_constructor_property_shows_the_given_'
-      'rules_in_order', (WidgetTester tester) async {
+      'rules_by_name', (WidgetTester tester) async {
     final Random random = seededRandom(107702);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
@@ -79,7 +79,7 @@ void main() {
       final List<Rule> rules = randomListedRules(
         random,
         knownProjectIds: listKnownProjectIds(hasProjects: hasProjects),
-      );
+      )..shuffle(random);
       final RulesScreenPage page = await pumpRulesScreen(
         tester,
         random,
@@ -93,7 +93,7 @@ void main() {
         for (final ListRowData row in _readRuleRows(tester)) row.key,
       ];
       expect(keys, <LocalKey>[
-        for (final Rule rule in page.dependencies.ruleRepository.listRules())
+        for (final Rule rule in listShownRules(page.dependencies))
           ValueKey<RuleId>(rule.id),
       ]);
       expect(keys, hasLength(rules.length));

@@ -22,5 +22,6 @@ mod project_view_properties;
 mod protected_files_properties;
 pub(crate) mod repository_source_desk;
 mod repository_source_properties;
+mod repository_update_properties;
 mod requirement_review_properties;
 mod skill_lookup_properties;

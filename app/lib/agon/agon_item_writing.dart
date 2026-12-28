@@ -82,7 +82,7 @@ Future<String> updateJob(
   return updated.id.value;
 }
 
-Repository _readRepository(Object? json) {
+Repository readRepository(Object? json) {
   return mapRepositoryFromNode(node.Repository.fromJson(json));
 }
 
@@ -98,7 +98,7 @@ Future<String> createProject(
     ProjectDraft(
       workspaceId: readField(arguments, 'workspace_id', decodeWorkspaceId),
       name: readField(arguments, 'name', decodeText),
-      repositories: readListField(arguments, 'repositories', _readRepository),
+      repositories: readListField(arguments, 'repositories', readRepository),
       approvalPolicy: readOptionalField(
         arguments,
         'approval_policy',
@@ -138,8 +138,20 @@ Future<String> addRepository(
 ) async {
   final Project changed = await dependencies.projectRepository.addRepository(
     _readProjectId(arguments),
-    readField(arguments, 'repository', _readRepository),
+    readField(arguments, 'repository', readRepository),
   );
+  return changed.id.value;
+}
+
+Future<String> updateRepository(
+  AppDependencies dependencies,
+  JsonObject arguments,
+) async {
+  final Project changed = await dependencies.projectRepository
+      .updateRepository(
+        _readProjectId(arguments),
+        readField(arguments, 'repository', readRepository),
+      );
   return changed.id.value;
 }
 

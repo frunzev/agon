@@ -22,15 +22,14 @@ const EVENTS_BEFORE_ANSWER: &str = "the runner sent events before accepting";
 pub(crate) async fn connect_to_runner(
     peer_side: &PeerSide,
     devices: &[Device],
-    run: &Run,
+    runner_id: &DeviceId,
+    run_id: RunId,
 ) -> Result<PeerLink, NodeError> {
-    let runner_id =
-        find_active_runner(run).ok_or(NodeError::NoActiveRunner)?;
     let runner = devices
         .iter()
         .find(|device| &device.id == runner_id && !device.revoked)
         .ok_or(NodeError::NoActiveRunner)?;
-    let opening = open_watch(peer_side, runner, run.id);
+    let opening = open_watch(peer_side, runner, run_id);
     timeout(LINK_ANSWER_LIMIT, opening)
         .await
         .map_err(|_| NodeError::LinkTimedOut)?
@@ -62,11 +61,7 @@ async fn open_watch(
     }
 }
 
-pub(crate) fn is_worked_on_by(run: &Run, device_id: &DeviceId) -> bool {
-    find_active_runner(run) == Some(device_id)
-}
-
-fn find_active_runner(run: &Run) -> Option<&DeviceId> {
+pub(crate) fn find_active_runner(run: &Run) -> Option<&DeviceId> {
     run.steps
         .iter()
         .filter(|step| ACTIVE_STEP_STATUSES.contains(&step.status))

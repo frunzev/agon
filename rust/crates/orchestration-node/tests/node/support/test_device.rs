@@ -128,11 +128,15 @@ impl TestDevice {
         })
     }
 
-    pub fn open_runner_server(&self) -> Result<NodeRunnerServer, String> {
+    pub fn open_node(&self) -> Result<Arc<Node>, String> {
         let configuration = configure_bare_node(self.data_directory.path());
         let node =
             Node::open_on_hardware(&configuration, None).map_err(describe)?;
-        Ok(NodeRunnerServer::new(Arc::new(node)))
+        Ok(Arc::new(node))
+    }
+
+    pub fn open_runner_server(&self) -> Result<NodeRunnerServer, String> {
+        Ok(NodeRunnerServer::new(self.open_node()?))
     }
 
     pub fn send(&self, command: &Value) -> Value {

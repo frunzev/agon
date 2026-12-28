@@ -55,6 +55,15 @@ final class EncryptedFileIdentityStore extends IdentityStoreSettings {
   }
 }
 
+enum OtherDeviceData {
+  refuse('refuse'),
+  setAside('set_aside');
+
+  OtherDeviceData(this.wireName);
+
+  final String wireName;
+}
+
 final class NodeStartConfiguration implements JsonEncodable {
   NodeStartConfiguration({
     required this.dataDirectory,
@@ -62,6 +71,7 @@ final class NodeStartConfiguration implements JsonEncodable {
     required this.runner,
     this.appServerPort,
     this.machineName,
+    this.otherDeviceData = OtherDeviceData.refuse,
   }) {
     if (dataDirectory.trim().isEmpty) {
       throw ArgumentError.value(
@@ -86,6 +96,7 @@ final class NodeStartConfiguration implements JsonEncodable {
   final RunnerChoice runner;
   final int? appServerPort;
   final String? machineName;
+  final OtherDeviceData otherDeviceData;
 
   @override
   JsonObject toJson() {
@@ -95,6 +106,7 @@ final class NodeStartConfiguration implements JsonEncodable {
       'runner': runner.toJson(),
       'app_server_port': ?appServerPort,
       'machine_identity': ?_encodeMachineIdentity(),
+      'other_device_data': otherDeviceData.wireName,
     };
   }
 

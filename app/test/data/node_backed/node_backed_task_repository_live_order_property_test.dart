@@ -1,14 +1,11 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/bridge/codecs/device_values.dart' as node;
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
-import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
 import 'package:agent_orchestration/data/repository/record_not_found.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../../bridge/support/node_wire_names.dart';
 import '../../bridge/support/random_run_json.dart';
 import '../../support/random_inputs.dart';
 import 'support/held_next_reply_transport.dart';
@@ -62,10 +59,23 @@ Future<_LiveRig> _openLiveRig(
   );
 }
 
-Map<String, Object?> _buildLiveLine(Random random, String text) {
+void _addLiveLine(Random random, _LiveRig rig, String text) {
   final Map<String, Object?> line = randomLogLineJson(random);
   line['text'] = text;
-  return <String, Object?>{'kind': 'log_appended', 'line': line};
+  rig.node.liveEvents[rig.runId.value] = <Map<String, Object?>>[
+    <String, Object?>{'kind': 'log_appended', 'line': line},
+  ];
+}
+
+Future<void> _holdPollWithLiveLine(
+  Random random,
+  _LiveRig rig,
+  String text,
+) async {
+  _addLiveLine(random, rig, text);
+  rig.transport.holdNextReply(_watchRunCommand);
+  rig.tasks.watchRun(rig.runId);
+  await rig.transport.heldReplyArrival;
 }
 
 bool _showsLine(_LiveRig rig, String text) {
@@ -78,26 +88,12 @@ void _closeLiveRig(_LiveRig rig) {
   rig.jobs.dispose();
 }
 
-RunnerLink _mapLinkWireName(String wireName) {
-  final node.RunnerLink link = node.RunnerLink.values.firstWhere(
-    (node.RunnerLink candidate) => candidate.wireName == wireName,
-  );
-  return link;
-}
-
-({String older, String newer}) _pickTwoLinks(Random random) {
-  final List<String> links = List<String>.of(nodeRunnerLinks)..shuffle(random);
-  return (older: links[0], newer: links[1]);
-}
-
 Future<void> _holdShowRunThenPoll(Random random, _LiveRig rig) async {
   final String liveText = 'live-${randomText(random)}';
   rig.transport.holdNextReply(_showRunCommand);
   final Future<Run> refreshing = rig.tasks.refreshRun(rig.runId);
   await rig.transport.heldReplyArrival;
-  rig.node.liveEvents[rig.runId.value] = <Map<String, Object?>>[
-    _buildLiveLine(random, liveText),
-  ];
+  _addLiveLine(random, rig, liveText);
 
   rig.tasks.watchRun(rig.runId);
   await waitUntilLivePollingReaches(() => _showsLine(rig, liveText));
@@ -109,19 +105,15 @@ Future<void> _holdShowRunThenPoll(Random random, _LiveRig rig) async {
 }
 
 Future<void> _holdPollThenShowRun(Random random, _LiveRig rig) async {
-  final ({String older, String newer}) links = _pickTwoLinks(random);
-  rig.node.liveLinks[rig.runId.value] = links.older;
-  rig.transport.holdNextReply(_watchRunCommand);
-  rig.tasks.watchRun(rig.runId);
-  await rig.transport.heldReplyArrival;
-  rig.node.runs[rig.runId.value]!['link'] = links.newer;
+  final String liveText = 'late-${randomText(random)}';
+  await _holdPollWithLiveLine(random, rig, liveText);
 
-  await rig.tasks.refreshRun(rig.runId);
+  final Run newer = await rig.tasks.refreshRun(rig.runId);
   rig.transport.releaseHeldReply();
   await settleLivePolling();
 
-  final RunnerLink shown = rig.tasks.findRun(rig.runId).link;
-  expect(shown, _mapLinkWireName(links.newer));
+  expect(_showsLine(rig, liveText), isTrue);
+  expect(rig.tasks.findRun(rig.runId).status, newer.status);
   rig.tasks.stopWatchingRun(rig.runId);
 }
 
@@ -140,7 +132,7 @@ void main() {
     }
   });
 
-  test('test_apply_live_view_property_a_late_live_view_keeps_the_newer_show_'
+  test('test_apply_live_view_property_a_late_live_view_joins_the_newer_show_'
       'run', () async {
     final Random random = seededRandom(90502);
     for (int i = 0; i < _iterations; i += 1) {
@@ -162,12 +154,8 @@ void main() {
         random,
         livePollInterval: quietLivePollInterval,
       );
-      rig.node.liveEvents[rig.runId.value] = <Map<String, Object?>>[
-        _buildLiveLine(random, 'late-${randomText(random)}'),
-      ];
-      rig.transport.holdNextReply(_watchRunCommand);
-      rig.tasks.watchRun(rig.runId);
-      await rig.transport.heldReplyArrival;
+      final String liveText = 'late-${randomText(random)}';
+      await _holdPollWithLiveLine(random, rig, liveText);
 
       await rig.tasks.deleteTask(TaskId(rig.taskId));
       rig.transport.releaseHeldReply();
@@ -198,9 +186,7 @@ void main() {
       rig.tasks.watchRun(rig.runId);
 
       for (final String text in texts) {
-        rig.node.liveEvents[rig.runId.value] = <Map<String, Object?>>[
-          _buildLiveLine(random, text),
-        ];
+        _addLiveLine(random, rig, text);
         await waitUntilLivePollingReaches(() => _showsLine(rig, text));
       }
 
@@ -208,24 +194,6 @@ void main() {
         expect(_showsLine(rig, text), isTrue);
       }
       rig.tasks.stopWatchingRun(rig.runId);
-      _closeLiveRig(rig);
-    }
-  });
-
-  test('test_follow_run_property_the_newest_sent_read_wins_either_'
-      'way', () async {
-    final Random random = seededRandom(90505);
-    for (int i = 0; i < _iterations; i += 1) {
-      final _LiveRig rig = await _openLiveRig(
-        random,
-        livePollInterval: quietLivePollInterval,
-      );
-
-      if (random.nextBool()) {
-        await _holdShowRunThenPoll(random, rig);
-      } else {
-        await _holdPollThenShowRun(random, rig);
-      }
       _closeLiveRig(rig);
     }
   });
@@ -239,12 +207,7 @@ void main() {
         livePollInterval: quietLivePollInterval,
       );
       final String liveText = 'stopped-${randomText(random)}';
-      rig.node.liveEvents[rig.runId.value] = <Map<String, Object?>>[
-        _buildLiveLine(random, liveText),
-      ];
-      rig.transport.holdNextReply(_watchRunCommand);
-      rig.tasks.watchRun(rig.runId);
-      await rig.transport.heldReplyArrival;
+      await _holdPollWithLiveLine(random, rig, liveText);
       final Run before = rig.tasks.findRun(rig.runId);
 
       rig.tasks.stopWatchingRun(rig.runId);

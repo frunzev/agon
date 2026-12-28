@@ -9,6 +9,7 @@ import 'package:agent_orchestration/data/models/person_step.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/data/repository/approval_repository.dart';
 import 'package:agent_orchestration/data/repository/device_repository.dart';
+import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
 import 'package:agent_orchestration/data/repository/person_step_repository.dart';
 import 'package:agent_orchestration/data/repository/task_repository.dart';
 import 'package:agent_orchestration/data/repository/workflow_repository.dart';
@@ -16,6 +17,7 @@ import 'package:agent_orchestration/presentation/device_names.dart';
 import 'package:agent_orchestration/presentation/time_phrases.dart';
 import 'package:agent_orchestration/screens/approvals/approval_review.dart';
 import 'package:agent_orchestration/screens/approvals/approval_text.dart';
+import 'package:agent_orchestration/screens/shared/action_refusal.dart';
 import 'package:agent_orchestration/screens/shared/person_step_questions.dart';
 import 'package:agent_orchestration/screens/shared/run_label_lookup.dart';
 import 'package:agent_orchestration/screens/task_run/run_decisions.dart';
@@ -27,7 +29,6 @@ import 'package:agent_orchestration/widgets/lists/item_action.dart';
 import 'package:agent_orchestration/widgets/lists/list_column.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_data.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_main.dart';
-import 'package:agent_orchestration/widgets/lists/long_word_breaking_box.dart';
 import 'package:agent_orchestration/widgets/lists/responsive_list.dart';
 import 'package:agent_orchestration/widgets/lists/row_lead.dart';
 import 'package:agent_orchestration/widgets/mixed_text.dart';
@@ -36,8 +37,16 @@ import 'package:agent_orchestration/widgets/page_section.dart';
 
 const List<String> _columnLabels = <String>['Request', 'From', 'Asked', ''];
 const String _reviewLabel = 'Review';
+const String _taskIsElsewhere =
+    'This task is in another workspace. Switch to it first.';
+const String _workflowIsElsewhere =
+    'This workflow is in another workspace. Switch to it first.';
 const String questionsSectionTitle = 'Questions for you';
 const String approvalsSectionTitle = 'Waiting for your approval';
+
+int _compareNewestFirst(ApprovalRequest first, ApprovalRequest second) {
+  return second.requestedAt.compareTo(first.requestedAt);
+}
 
 class ApprovalsScreen extends StatelessWidget {
   const ApprovalsScreen({
@@ -74,8 +83,9 @@ class ApprovalsScreen extends StatelessWidget {
   }
 
   Widget _buildPage(BuildContext context, Widget? _) {
-    final List<ApprovalRequest> pending = approvalRepository
-        .listPendingApprovals();
+    final List<ApprovalRequest> pending = List<ApprovalRequest>.of(
+      approvalRepository.listPendingApprovals(),
+    )..sort(_compareNewestFirst);
     final List<OpenPersonStep> questions = personStepRepository
         .listOpenPersonSteps();
     if (pending.isEmpty && questions.isEmpty) {
@@ -177,14 +187,12 @@ class ApprovalsScreen extends StatelessWidget {
         icon: chooseApprovalIcon(action),
         tone: RowLeadTone.attention,
       ),
-      main: LongWordBreakingBox(
-        child: ListRowMain(
-          title: describeApprovalTitle(action, workflows),
-          subtitle: describeApprovalContext(
-            action: action,
-            runLabel: _describeRunLabel(request.runId, workflows),
-            change: change,
-          ),
+      main: ListRowMain(
+        title: describeApprovalTitle(action, workflows),
+        subtitle: describeApprovalContext(
+          action: action,
+          runLabel: _describeRunLabel(request.runId, workflows),
+          change: change,
         ),
       ),
       meta: <Widget>[
@@ -217,12 +225,44 @@ class ApprovalsScreen extends StatelessWidget {
     final ApprovalAction action = request.action;
 
     if (action is SignWorkflowAction) {
-      navigation.openRoute(WorkflowChangeRoute(action.workflowId));
+      _openPage(context, action, () => _openChange(action.workflowId));
     } else if (action is ImproveSkillAction || runId == null) {
       unawaited(_reviewHere(context, request));
     } else {
-      navigation.openRoute(TaskRunRoute(runId));
+      _openPage(context, action, () => _openRun(runId));
     }
+  }
+
+  void _openPage(
+    BuildContext context,
+    ApprovalAction action,
+    PersonAction openPage,
+  ) {
+    final Future<ActionOutcome> opening = runShowingRefusal(
+      context: context,
+      title: describeApprovalTitle(action, workflowRepository.listWorkflows()),
+      actionLabel: _reviewLabel,
+      action: openPage,
+    );
+    unawaited(opening);
+  }
+
+  Future<void> _openChange(WorkflowId workflowId) async {
+    final bool isInThisWorkspace = workflowRepository.listWorkflows().any(
+      (Workflow workflow) => workflow.id == workflowId,
+    );
+    if (!isInThisWorkspace) {
+      throw PeopleFacingRefusal(_workflowIsElsewhere);
+    }
+    navigation.openRoute(WorkflowChangeRoute(workflowId));
+  }
+
+  Future<void> _openRun(RunId runId) async {
+    final List<Workflow> workflows = workflowRepository.listWorkflows();
+    if (_describeRunLabel(runId, workflows) == null) {
+      throw PeopleFacingRefusal(_taskIsElsewhere);
+    }
+    navigation.openRoute(TaskRunRoute(runId));
   }
 
   Future<void> _reviewHere(BuildContext context, ApprovalRequest request) {

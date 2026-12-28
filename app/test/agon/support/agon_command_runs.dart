@@ -18,6 +18,26 @@ String nameIdField(AgonItemKind kind) {
   };
 }
 
+String nameChangeCommand(AgonItemKind kind) {
+  return switch (kind) {
+    AgonItemKind.project => 'create_repository',
+    AgonItemKind.workflow => 'save_workflow',
+    AgonItemKind.task ||
+    AgonItemKind.job ||
+    AgonItemKind.skill ||
+    AgonItemKind.rule => 'update_${kind.wireName}',
+  };
+}
+
+JsonObject buildItemChange(AgonItem item, JsonObject fields) {
+  if (item.kind == AgonItemKind.workflow) {
+    return <String, Object?>{
+      'workflow': <String, Object?>{...fields, 'id': item.id},
+    };
+  }
+  return <String, Object?>{...fields, nameIdField(item.kind): item.id};
+}
+
 Future<String> writeAsAgon(
   String commandName,
   AppDependencies dependencies,

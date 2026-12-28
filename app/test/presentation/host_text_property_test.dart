@@ -14,7 +14,8 @@ const List<String> _repositoryHosts = <String>[
   'bitbucket.org',
 ];
 const List<String> _hostEndings = <String>['', '.', ',', ')', '!'];
-const String _nothingElse = '. Nothing else.';
+const String _nothingElse = 'Nothing else.';
+const String _zeroWidthSpace = '\u{200B}';
 final RegExp _bareHostPattern = RegExp(r'^[a-z0-9-]+(\.[a-z0-9-]+)+$');
 
 List<String> _monospaceTexts(List<TextSegment> segments) {
@@ -151,12 +152,19 @@ void main() {
         _randomAllowedHost(random),
         ..._randomAllowedHosts(random),
       ];
-      final String reachable = joinSegmentTexts(describeReachableHosts(hosts));
 
       final List<TextSegment> segments = describeContainerNetwork(hosts);
+      final String shownText = joinSegmentTexts(segments);
+      final List<String> shownNames = <String>[
+        for (final String name in _monospaceTexts(segments))
+          name.replaceAll(_zeroWidthSpace, ''),
+      ];
 
-      expect(joinSegmentTexts(segments), '$reachable$_nothingElse');
-      expect(_monospaceTexts(segments), hosts);
+      expect(shownText.replaceAll(_zeroWidthSpace, '').split('\n'), <String>[
+        for (final String host in hosts) _describeAccess(host),
+        _nothingElse,
+      ]);
+      expect(shownNames, hosts);
       expect(segments.last.face, TextFace.body);
     }
   });

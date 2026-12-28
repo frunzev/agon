@@ -167,8 +167,7 @@ proptest! {
         let plan = plan_or_fail(&request)?;
 
         let expected_url = format!("{prefix}{address}{suffix}");
-        let arguments = &plan.repositories[0].clone_command.arguments;
-        prop_assert_eq!(&arguments[3], &expected_url);
+        prop_assert_eq!(&plan.repositories[0].clone_url, &expected_url);
     }
 
     #[test]

@@ -25,6 +25,11 @@ Future<void> _deleteTaskOfRun(AgonSessionRig rig, RunId runId) async {
   ]);
 }
 
+Future<void> _deleteTaskBeforeItsEndIsSeen(AgonSessionRig rig, RunId runId) {
+  rig.tasks.showRun(rig.tasks.findRun(runId));
+  return _deleteTaskOfRun(rig, runId);
+}
+
 Future<void> _expectNoAnswerAfter(
   WidgetTester tester,
   Future<void> Function(AgonSessionRig rig, RunId runId) endRun,
@@ -159,6 +164,7 @@ void main() {
   ) async {
     for (int i = 0; i < _sessionIterations; i += 1) {
       await _expectNoAnswerAfter(tester, _deleteTaskOfRun);
+      await _expectNoAnswerAfter(tester, _deleteTaskBeforeItsEndIsSeen);
     }
   });
 

@@ -3,9 +3,11 @@ import 'dart:math';
 import 'package:agent_orchestration/app.dart';
 import 'package:agent_orchestration/data/models/old_copy.dart';
 import 'package:agent_orchestration/data/repository/app_server_unreachable.dart';
+import 'package:agent_orchestration/data/repository/data_of_another_device.dart';
 import 'package:agent_orchestration/data/repository/device_to_pair_again.dart';
 import 'package:agent_orchestration/data/repository/device_without_account.dart';
 import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
+import 'package:agent_orchestration/presentation/runner_text.dart';
 import 'package:agent_orchestration/presentation/time_phrases.dart';
 import 'package:agent_orchestration/startup/startup_pages.dart';
 import 'package:agent_orchestration/startup/use_old_copy_dialog.dart';
@@ -29,6 +31,7 @@ Object _randomOtherProblem(Random random) {
   return pickOne(random, <Object>[
     PeopleFacingRefusal(message),
     DeviceToPairAgain(message),
+    DataOfAnotherDevice(message),
     DeviceWithoutAccount(message),
   ]);
 }
@@ -70,6 +73,23 @@ void main() {
       expect(find.textContaining(age), findsOneWidget);
       expect(find.text(retryStartupLabel), findsOneWidget);
       expect(find.text(useOldCopyLabel), findsOneWidget);
+    }
+  });
+
+  testWidgets('test_build_unreachable_page_property_names_the_same_network', (
+    WidgetTester tester,
+  ) async {
+    final Random random = seededRandom(97518);
+
+    for (int i = 0; i < widgetPropertyIterations; i += 1) {
+      final PendingAppStarts starts = await _pumpUnreachable(tester, random);
+      expect(find.text(useOldCopyLabel), findsNothing);
+      expect(find.textContaining(serverNetworkHint), findsOneWidget);
+
+      await answerOldCopySearch(tester, starts, randomOldCopy(random));
+
+      expect(find.text(useOldCopyLabel), findsOneWidget);
+      expect(find.textContaining(serverNetworkHint), findsOneWidget);
     }
   });
 

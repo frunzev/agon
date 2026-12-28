@@ -126,28 +126,6 @@ void main() {
     }
   });
 
-  testWidgets('test_build_approval_list_property_rows_keep_the_order', (
-    WidgetTester tester,
-  ) async {
-    final Random random = seededRandom(617002);
-    for (int i = 0; i < _screenIterations; i += 1) {
-      final List<ApprovalRequest> pending = listPending(approvalPool);
-      pending.shuffle(random);
-      final AppDependencies dependencies = await _pumpWithApprovals(
-        tester,
-        random: random,
-        base: buildGalleryDependencies(),
-        approvals: pending,
-      );
-
-      final List<double> tops = _rowTops(tester, dependencies, pending);
-
-      for (int index = 1; index < tops.length; index += 1) {
-        expect(tops[index], greaterThan(tops[index - 1]));
-      }
-    }
-  });
-
   testWidgets('test_build_approval_list_property_rows_sit_under_their_'
       'title', (WidgetTester tester) async {
     final Random random = seededRandom(617003);

@@ -51,18 +51,35 @@ Future<AppDependencies> _pumpWith(
   return dependencies;
 }
 
-ApprovalRequest _withRun(ApprovalRequest request, RunId? runId) {
-  return ApprovalRequest(
-    id: request.id,
-    runId: runId,
-    action: request.action,
-    requestedBy: request.requestedBy,
-    requestedAt: request.requestedAt,
-    decision: null,
-  );
-}
-
 void main() {
+  testWidgets('test_build_page_property_newer_requests_stand_higher', (
+    WidgetTester tester,
+  ) async {
+    final Random random = seededRandom(616507);
+    for (int i = 0; i < _screenIterations; i += 1) {
+      final List<ApprovalRequest> pending = listPending(approvalPool)
+        ..shuffle(random);
+
+      final AppDependencies dependencies = await _pumpWith(
+        tester,
+        random,
+        pending,
+      );
+
+      final Map<ApprovalRequest, double> tops = <ApprovalRequest, double>{
+        for (final ApprovalRequest request in pending)
+          request: findTopOf(tester, _titleOf(dependencies, request)),
+      };
+      for (final ApprovalRequest newer in pending) {
+        for (final ApprovalRequest older in pending) {
+          if (newer.requestedAt.isAfter(older.requestedAt)) {
+            expect(tops[newer], lessThan(tops[older]!));
+          }
+        }
+      }
+    }
+  });
+
   testWidgets('test_build_row_property_title_follows_the_approval_text', (
     WidgetTester tester,
   ) async {
@@ -156,7 +173,7 @@ void main() {
     for (int i = 0; i < _screenIterations; i += 1) {
       final ApprovalRequest request = pickOne(random, <ApprovalRequest>[
         deployApproval,
-        _withRun(deleteApproval, null),
+        withRun(deleteApproval, null),
       ]);
 
       await _pumpWith(tester, random, <ApprovalRequest>[request]);
@@ -170,9 +187,9 @@ void main() {
       'row', (WidgetTester tester) async {
     final Random random = seededRandom(616506);
     for (int i = 0; i < _screenIterations; i += 1) {
-      final ApprovalRequest request = _withRun(
+      final ApprovalRequest request = withUnknownRun(
         pickOne(random, listPending(approvalPool)),
-        RunId('unknown-run-${random.nextInt(1 << 30)}'),
+        random,
       );
 
       final AppDependencies dependencies = await _pumpWith(

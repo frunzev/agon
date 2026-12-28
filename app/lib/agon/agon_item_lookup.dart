@@ -1,6 +1,7 @@
 import 'package:agent_orchestration/agon/agon_item.dart';
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
+import 'package:agent_orchestration/data/repository/record_not_found.dart';
 import 'package:agent_orchestration/screens/tasks/task_page.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
@@ -23,6 +24,15 @@ AgonItem findAgonItem({
       dependencies.ruleRepository.findRule(RuleId(id)).title,
   };
   return AgonItem(kind: kind, id: id, title: title);
+}
+
+bool isAgonItemMissing(AgonItem item, AppDependencies dependencies) {
+  try {
+    findAgonItem(kind: item.kind, id: item.id, dependencies: dependencies);
+  } on RecordNotFound {
+    return true;
+  }
+  return false;
 }
 
 AppRoute findAgonItemPage({

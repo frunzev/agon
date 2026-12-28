@@ -20,7 +20,7 @@ use crate::workflows::{
     WORKFLOW_NUMBER, WorkflowShape, agent_id, agent_name, build_workflow,
 };
 
-const CHOICES: [&str; 2] = ["approved", "changes"];
+pub const CHOICES: [&str; 2] = ["approved", "changes"];
 
 #[derive(Debug)]
 struct OutcomeRun {
@@ -29,7 +29,7 @@ struct OutcomeRun {
     events: Vec<RunEvent>,
 }
 
-fn review_workflow(review_task: &str) -> Workflow {
+pub fn review_workflow(review_task: &str) -> Workflow {
     let shape = WorkflowShape {
         agent_count: 3,
         connections: Vec::new(),
@@ -51,7 +51,7 @@ fn review_workflow(review_task: &str) -> Workflow {
     workflow
 }
 
-fn review_doer() -> TaskDoer {
+pub fn review_doer() -> TaskDoer {
     TaskDoer::Workflow {
         workflow_id: WorkflowId(Uuid::from_u128(WORKFLOW_NUMBER)),
     }
@@ -75,7 +75,7 @@ fn execute_review(review_task: &str) -> TestResult<OutcomeRun> {
     })
 }
 
-fn reported_outcomes(events: &[RunEvent]) -> Vec<Option<String>> {
+pub fn reported_outcomes(events: &[RunEvent]) -> Vec<Option<String>> {
     let mut outcomes = Vec::new();
     for event in events {
         if let RunEvent::StepResultRecorded { outcome, .. } = event {

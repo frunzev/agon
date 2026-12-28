@@ -183,6 +183,40 @@ void main() {
     }
   });
 
+  test('test_build_step_conversation_property_a_failed_step_ends_red', () {
+    final Random random = seededRandom(80015);
+
+    for (final _LinedSceneStep lined in _generateLinedSceneSteps(random)) {
+      final ConversationScene scene = lined.sceneStep.scene;
+      final RunStep step = lined.sceneStep.step;
+      final List<LogLine> stepLines = lined.stepLines;
+      final RunFailure failure = RunFailure(
+        stepName: pickOne(random, scene.run.steps).name,
+        runner: null,
+        reason: 'the ${randomHostileText(random)}',
+        retryRunsOnSameRunner: random.nextBool(),
+      );
+
+      final List<LogLine> shown = listShownLines(
+        buildStepConversation(
+          run: scene.run.withFailure(failure),
+          step: step,
+          messages: scene.messages,
+        ),
+      );
+
+      final bool isAlreadyTold =
+          failure.stepName != step.name ||
+          stepLines.isEmpty ||
+          stepLines.last.isError;
+      expect(shown.length, stepLines.length + (isAlreadyTold ? 0 : 1));
+      if (!isAlreadyTold) {
+        expect(shown.last.text, 'Failed: ${failure.reason}');
+        expect(shown.last.isError, isTrue);
+      }
+    }
+  });
+
   test('test_build_step_conversation_property_speech_drops_its_prefix', () {
     final Random random = seededRandom(80008);
 

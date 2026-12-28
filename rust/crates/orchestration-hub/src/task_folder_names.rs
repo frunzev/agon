@@ -4,6 +4,8 @@ use uuid::Uuid;
 const RUN_NUMBER_MARKER: &str = "-run-";
 const NAME_PART_SEPARATOR: char = '-';
 const SIMPLE_IDENTIFIER_LENGTH: usize = 32;
+const UNFINISHED_FOLDER_ENDING: &str = " unfinished";
+const REPOSITORY_NAME_SEPARATOR: char = ' ';
 
 #[must_use]
 pub fn read_task_id(folder_name: &str) -> Option<TaskId> {
@@ -20,6 +22,29 @@ pub fn is_folder_of_run(
     let named_run = read_run_number(folder_name);
     read_task_id(folder_name) == Some(task_id)
         && named_run.is_none_or(|number| number == run_number)
+}
+
+pub(crate) fn name_unfinished_folder(
+    task_folder_name: &str,
+    repository_name: &str,
+) -> String {
+    format!(
+        "{task_folder_name}{REPOSITORY_NAME_SEPARATOR}{repository_name}\
+         {UNFINISHED_FOLDER_ENDING}"
+    )
+}
+
+pub(crate) fn read_task_id_of_held_folder(
+    folder_name: &str,
+) -> Option<TaskId> {
+    let names = folder_name
+        .strip_suffix(UNFINISHED_FOLDER_ENDING)
+        .and_then(|name| name.rsplit_once(REPOSITORY_NAME_SEPARATOR));
+    let task_folder_name = match names {
+        Some((task_folder_name, _repository_name)) => task_folder_name,
+        None => folder_name,
+    };
+    read_task_id(task_folder_name)
 }
 
 fn read_run_number(folder_name: &str) -> Option<u32> {

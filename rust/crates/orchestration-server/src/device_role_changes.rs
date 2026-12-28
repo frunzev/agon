@@ -12,6 +12,7 @@ use crate::device_approvals::let_in_by;
 use crate::device_registration::{describe_role, signing_key_of};
 use crate::error::ServerError;
 use crate::extractors::{PathValue, parse_json_body};
+use crate::last_clients::{list_other_clients, refuse_last_client};
 use crate::lost_steps::find_steps_held_by;
 use crate::memberships::require_device_access;
 use crate::server::SharedServer;
@@ -129,16 +130,14 @@ fn refuse_needed_client(
     state: &StoredState,
     device: &Device,
 ) -> Result<(), ServerError> {
-    let has_other_client = state.devices.values().any(|other| {
-        other.id != device.id
-            && !other.revoked
-            && other.role != DeviceRole::Runner
-    });
-    if !has_other_client {
+    if list_other_clients(state, &device.id).is_empty() {
         return Err(ServerError::Conflict(format!(
             "{} is the only client, so it stays one",
             device.name
         )));
+    }
+    for workspace_id in &device.workspaces {
+        refuse_last_client(state, &device.id, *workspace_id)?;
     }
 
     let keeps_server = state

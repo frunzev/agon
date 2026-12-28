@@ -10,11 +10,13 @@ import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/data/rules/offered_choice.dart';
+import 'package:agent_orchestration/data/rules/run_lifecycle.dart';
 import 'package:agent_orchestration/data/rules/turn_choice.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/presentation/device_names.dart';
 import 'package:agent_orchestration/presentation/message_box_notes.dart';
 import 'package:agent_orchestration/screens/chat/chat_composer.dart';
+import 'package:agent_orchestration/screens/chat/composer_hint.dart';
 import 'package:agent_orchestration/screens/chat/message_box_room.dart';
 import 'package:agent_orchestration/screens/chat/message_box_selects.dart';
 import 'package:agent_orchestration/screens/chat/message_files.dart';
@@ -70,9 +72,6 @@ class _RunMessageBoxState extends State<RunMessageBox> {
   @override
   Widget build(BuildContext context) {
     final RunStep recipient = _findRecipient();
-    final bool canStop =
-        recipient.status == StepStatus.running ||
-        widget.run.status == RunStatus.queued;
     final DateTime? linkLostAt = widget.dependencies.chatRepository
         .findConversation(widget.run.id)
         .linkLostAt;
@@ -81,7 +80,7 @@ class _RunMessageBoxState extends State<RunMessageBox> {
       agentName: recipient.name,
       hint: _describeHint(recipient),
       notes: <Widget>[
-        if (widget.shownStep.name != recipient.name)
+        if (widget.onAnswer == null && widget.shownStep.name != recipient.name)
           MessageBoxNote(
             icon: AppIconKind.send,
             text: describeMessageReader(recipient.name),
@@ -98,7 +97,7 @@ class _RunMessageBoxState extends State<RunMessageBox> {
       slashCommands: widget.onAnswer == null
           ? recipient.slashCommands
           : const <String>[],
-      onStop: canStop ? () => unawaited(_stop()) : null,
+      onStop: isRunActive(widget.run) ? () => unawaited(_stop()) : null,
     );
   }
 
@@ -114,12 +113,12 @@ class _RunMessageBoxState extends State<RunMessageBox> {
       return answerHint;
     }
     if (widget.run.status == RunStatus.failed) {
-      return 'Tell ${recipient.name} what to do differently, then retry';
+      return 'Tell ${recipient.name} what to do differently to start it again';
     }
-    if (widget.run.status == RunStatus.queued) {
-      return 'Message ${recipient.name}';
+    if (recipient.status == StepStatus.running) {
+      return null;
     }
-    return null;
+    return describeIdleAgentHint(recipient.name);
   }
 
   List<Widget> _buildSettings(BuildContext context, RunStep recipient) {

@@ -1,8 +1,7 @@
 use std::fs;
 
 use orchestration_node::identity_store::{
-    FileIdentityStore, IdentityStore, IdentityStoreError,
-    detect_secure_hardware,
+    FileIdentityStore, IdentityStore, detect_secure_hardware,
 };
 use orchestration_node::node::Node;
 use orchestration_node::node_error::NodeError;
@@ -23,6 +22,11 @@ const LONGEST_FOREIGN_HANDLE: usize = 64;
 fn find_device_id(node: &Node) -> Result<Option<String>, TestCaseError> {
     let found = node.find_identity().map_err(fail)?;
     Ok(found.map(|identity| identity.device_id().0))
+}
+
+fn is_other_device_refusal(opened: Result<Node, TestCaseError>) -> bool {
+    let expected = NodeError::OtherDeviceData.to_string();
+    opened.is_err_and(|refusal| refusal.to_string().contains(&expected))
 }
 
 proptest! {
@@ -64,14 +68,9 @@ proptest! {
         drop(node);
 
         let moved =
-            open_preferring_hardware(&directory, Some(other_chip.share()))?;
-        let found = moved.find_identity();
+            open_preferring_hardware(&directory, Some(other_chip.share()));
 
-        let is_unreadable = matches!(
-            found,
-            Err(NodeError::IdentityStore(IdentityStoreError::WrongStoreKey))
-        );
-        prop_assert!(is_unreadable);
+        prop_assert!(is_other_device_refusal(moved));
     }
 
     #[test]
@@ -95,11 +94,7 @@ proptest! {
         fs::write(&handle_path, &own_handle).map_err(fail)?;
         let restored = open_preferring_hardware(&directory, Some(hardware))?;
 
-        let refusal = refused.err().map(|problem| problem.to_string());
-        let refusal = refusal.unwrap_or_default();
-        let hardware_fault =
-            IdentityStoreError::SecureHardware(String::new()).to_string();
-        prop_assert!(refusal.contains(&hardware_fault), "{}", refusal);
+        prop_assert!(is_other_device_refusal(refused));
         prop_assert_eq!(find_device_id(&restored)?, Some(created));
     }
 

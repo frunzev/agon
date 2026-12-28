@@ -8,7 +8,7 @@ use orchestration_p2p::sealed_datagram::SendTime;
 use proptest::prelude::*;
 
 use crate::station::{
-    MILLISECOND, MINUTE, SECOND, Station, any_place, any_start,
+    MILLISECOND, MINUTE, SECOND, STATION_CASES, Station, any_place, any_start,
     any_two_secrets, link, pair, places_of,
 };
 
@@ -99,6 +99,8 @@ fn any_home_places() -> impl Strategy<Value = BTreeSet<SocketAddr>> {
 }
 
 proptest! {
+    #![proptest_config(ProptestConfig::with_cases(STATION_CASES))]
+
     #[test]
     fn test_send_packet_property_a_road_that_dies_one_way_is_left(
         secrets in any_two_secrets(),

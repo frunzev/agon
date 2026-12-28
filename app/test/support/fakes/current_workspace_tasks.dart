@@ -6,6 +6,9 @@ import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
 import 'package:agent_orchestration/data/repository/project_repository.dart';
 import 'package:agent_orchestration/data/repository/workspace_repository.dart';
 
+const String _otherWorkspaceProblem =
+    'the project of this task is in another workspace';
+
 typedef TaskPlaces = ({
   WorkspaceRepository workspaceRepository,
   ProjectRepository projectRepository,
@@ -44,9 +47,6 @@ void refuseProjectOutsideCurrentWorkspace({
       .currentWorkspace()
       .id;
   if (project.workspaceId != workspaceId) {
-    throw PeopleFacingRefusal(
-      'project ${projectId.value} is not part of workspace '
-      '${workspaceId.value}',
-    );
+    throw PeopleFacingRefusal(_otherWorkspaceProblem);
   }
 }

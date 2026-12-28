@@ -1,4 +1,7 @@
 import 'package:agent_orchestration/bridge/codecs/account_values.dart' as node;
+import 'package:agent_orchestration/bridge/codecs/server_group_values.dart'
+    as node;
+import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/workspace.dart';
 
 AppServerState _describeReachability(bool isReachable) {
@@ -6,6 +9,16 @@ AppServerState _describeReachability(bool isReachable) {
     return AppServerState.online;
   }
   return AppServerState.unreachable;
+}
+
+DeviceId? _findOtherServerDevice(node.StatusView status) {
+  for (final node.AppServerView server in status.appServers.servers) {
+    final bool isActive = server.standing == node.ServerStanding.active;
+    if (isActive && server.deviceId != status.deviceId) {
+      return server.deviceId;
+    }
+  }
+  return null;
 }
 
 AppServerStatus? mapAppServerStatusFromNode(
@@ -28,6 +41,7 @@ AppServerStatus? mapAppServerStatusFromNode(
     lastConnectedAt: lastConnectedAt,
     retryInterval: retryInterval,
     answeringDevices: status.answeringDevices,
+    deviceId: _findOtherServerDevice(status),
   );
 }
 
@@ -44,5 +58,6 @@ AppServerStatus applyServerHealthFromNode(
     lastConnectedAt: lastConnectedAt,
     retryInterval: previous.retryInterval,
     answeringDevices: health.answeringDevices,
+    deviceId: previous.deviceId,
   );
 }

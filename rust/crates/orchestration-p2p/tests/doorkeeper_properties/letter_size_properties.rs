@@ -5,8 +5,8 @@ use orchestration_p2p::sealed_datagram::SEAL_LENGTH;
 use proptest::prelude::*;
 
 use crate::station::{
-    MILLISECOND, MINUTE, SECOND, any_packet, any_place, any_start, link, pair,
-    read_out, take_letters, two_stations,
+    MILLISECOND, MINUTE, SECOND, STATION_CASES, any_packet, any_place,
+    any_start, link, pair, read_out, take_letters, two_stations,
 };
 
 const SMALLEST_QUIC_ROAD: usize = 1200;
@@ -21,6 +21,8 @@ fn count_bytes(letters: &[Letter]) -> usize {
 }
 
 proptest! {
+    #![proptest_config(ProptestConfig::with_cases(STATION_CASES))]
+
     #[test]
     fn test_greet_property_a_road_too_narrow_for_packets_is_never_used(
         (mut laptop, mut home) in two_stations(),

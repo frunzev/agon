@@ -1,13 +1,18 @@
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
+import 'package:agent_orchestration/data/repository/app_server_unreachable.dart';
+import 'package:agent_orchestration/presentation/runner_text.dart';
 import 'package:agent_orchestration/screens/runners.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
+import 'package:agent_orchestration/shell/app_section.dart';
+import 'package:agent_orchestration/startup/startup_pages.dart';
 import 'package:agent_orchestration/widgets/notice_banner.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/app_harness.dart';
 import '../support/fakes.dart';
+import '../support/server_group_repositories.dart';
 import 'gherkin/feature_model.dart';
 import 'gherkin/scenario_running.dart';
 import 'gherkin/step_pattern.dart';
@@ -49,6 +54,18 @@ machineCommunicationNetworksSteps =
       StepDefinition<MachineCommunicationUiWorld>(
         pattern: '{string} shows as online',
         handler: _checkOnline,
+      ),
+      StepDefinition<MachineCommunicationUiWorld>(
+        pattern: '{string} cannot reach the app server',
+        handler: _loseServer,
+      ),
+      StepDefinition<MachineCommunicationUiWorld>(
+        pattern: 'the user opens the section {string} on {string}',
+        handler: _openSection,
+      ),
+      StepDefinition<MachineCommunicationUiWorld>(
+        pattern: 'the app asks {string} to join the network of the app server',
+        handler: _checkNetworkHint,
       ),
     ];
 
@@ -152,4 +169,34 @@ Future<void> _checkOnline(
 ) async {
   expect(find.text(captures.texts.single), findsWidgets);
   expect(find.textContaining('Online', findRichText: true), findsWidgets);
+}
+
+Future<void> _loseServer(
+  MachineCommunicationUiWorld world,
+  StepCaptures captures,
+  DataTable table,
+) async {
+  world.startProblem = AppServerUnreachable(silentServerTitle);
+  world.networkDependencies = buildDependenciesWithServerDown();
+}
+
+Future<void> _openSection(
+  MachineCommunicationUiWorld world,
+  StepCaptures captures,
+  DataTable table,
+) async {
+  await pumpApp(
+    world.tester,
+    size: phoneSize,
+    route: SectionRoute(AppSection.decode(captures.texts.first)),
+    dependencies: world.networkDependencies,
+  );
+}
+
+Future<void> _checkNetworkHint(
+  MachineCommunicationUiWorld world,
+  StepCaptures captures,
+  DataTable table,
+) async {
+  expect(find.textContaining(serverNetworkHint), findsOneWidget);
 }

@@ -17,6 +17,11 @@ const OUTSIDE_ACTIONS: &[&str] = &[
     "retry the run of",
     "write to the agent of",
 ];
+const ENDING_EVENTS: &[&str] = &[
+    "the user stops the work and starts it again",
+    "the user stops the work and writes \"Go on\"",
+    "the computer of the agent stops and starts again",
+];
 
 fn name_branch_after(title: &str) -> String {
     title.to_lowercase().replace(' ', "-")
@@ -96,11 +101,24 @@ proptest! {
     }
 
     #[test]
+    fn test_withdraw_forsaken_requests_property_nobody_asks_after_the_end(
+        title in TITLE_PATTERN,
+        event in select(ENDING_EVENTS),
+    ) {
+        let scenario_name = format!(
+            "The request of an ended agent never opens again ({event})"
+        );
+        let outcome =
+            run_varied_scenario(&scenario_name, &["Fix login"], &[title]);
+        prop_assert_eq!(outcome, Ok(()));
+    }
+
+    #[test]
     fn test_describe_push_property_names_the_folder(title in TITLE_PATTERN) {
         let outcome = run_varied_push_place(
             &title,
             "a folder ~/projects/api",
-            "~/projects/api on this computer",
+            "api",
         );
         prop_assert_eq!(outcome, Ok(()));
     }

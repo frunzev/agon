@@ -5,7 +5,7 @@ use orchestration_core::run::{ChatAuthor, LogLine};
 use orchestration_hub::agent_event::AgentEvent;
 use orchestration_hub::agent_log::AgentLogLine;
 
-use crate::run_events::chat_appended;
+use crate::run_events::{chat_appended, messages_read};
 
 pub(crate) fn describe_relayed_events(
     step_name: &str,
@@ -44,11 +44,11 @@ pub(crate) fn describe_relayed_events(
             AgentEvent::SessionStarted(session) => {
                 run_events.push(RunEvent::SessionStarted {
                     session: session.clone(),
+                    step_name: Some(step_name.to_owned()),
                 });
                 if answered_messages > 0 {
-                    run_events.push(RunEvent::MessagesRead {
-                        count: answered_messages,
-                    });
+                    run_events
+                        .push(messages_read(step_name, answered_messages));
                 }
             }
             AgentEvent::ListedSlashCommands(commands) => {

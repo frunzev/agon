@@ -1,3 +1,5 @@
+use std::fmt::Display;
+
 use chrono::{DateTime, Utc};
 use orchestration_api::work::RunEvent;
 use orchestration_core::approval::ApprovalPolicy;
@@ -15,28 +17,47 @@ pub fn describe_push(
     branch: &str,
     repository_address: &str,
 ) -> String {
-    let commits = if commit_count == 1 {
-        ONE_COMMIT.to_owned()
-    } else {
-        format!("{commit_count} commits")
-    };
+    let commits = count_commits(commit_count);
     let place = describe_push_place(repository_address);
     format!("Pushed {commits} to {branch} in {place}")
+}
+
+#[must_use]
+pub fn describe_left_commits(
+    commit_count: usize,
+    branch: &str,
+    repository_address: &str,
+) -> String {
+    let commits = count_commits(commit_count);
+    let place = describe_push_place(repository_address);
+    format!("Left for the next push: {commits} on {branch} in {place}")
+}
+
+fn count_commits(commit_count: usize) -> String {
+    if commit_count == 1 {
+        return ONE_COMMIT.to_owned();
+    }
+    format!("{commit_count} commits")
 }
 
 #[must_use]
 pub fn describe_denied_push(branch: &str, repository_address: &str) -> String {
     let place = describe_push_place(repository_address);
     format!(
-        "The push to {branch} in {place} was denied, so nothing was pushed."
+        "You denied the push to {branch} in {place}, so nothing was pushed."
     )
 }
 
-fn describe_push_place(repository_address: &str) -> String {
+pub(crate) fn describe_push_place(repository_address: &str) -> String {
     match parse_local_address(repository_address) {
-        Ok(folder) => format!("{} on this computer", folder.path),
+        Ok(folder) => folder.name().to_owned(),
         Err(_) => repository_address.to_owned(),
     }
+}
+
+pub(crate) fn shorten_reason(problem: &impl Display) -> String {
+    let reason = problem.to_string();
+    reason.lines().next().unwrap_or_default().to_owned()
 }
 
 #[must_use]

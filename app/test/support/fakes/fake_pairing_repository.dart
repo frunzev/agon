@@ -77,6 +77,7 @@ final class FakePairingRepository extends ChangeNotifier
     }
 
     final DateTime now = _clock.now();
+    final List<WorkspaceId> chosenWorkspaces = workspaces.toSet().toList();
     final Device device = Device(
       id: DeviceId('paired-${request.deviceName}'),
       name: request.deviceName,
@@ -85,7 +86,8 @@ final class FakePairingRepository extends ChangeNotifier
       keyKind: request.keyKind,
       signingPublicKey: _fakePublicKey,
       sealingPublicKey: _fakePublicKey,
-      workspaces: workspaces.toSet().toList(),
+      workspaces: chosenWorkspaces,
+      workspacesNamedByServer: chosenWorkspaces,
       pairedAt: now,
       approvedBy: approver.id,
       lastSeen: now,

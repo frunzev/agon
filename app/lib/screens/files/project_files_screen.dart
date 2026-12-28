@@ -173,13 +173,18 @@ class _ProjectFilesScreenState extends State<ProjectFilesScreen> {
     );
   }
 
-  void _openFile(FilesFromRunner source, String branch, String path) {
+  void _openFile(
+    FilesFromRunner source,
+    FileTreeController tree,
+    String path,
+  ) {
     widget.navigation.openRoute(
       RepositoryFileRoute(
         filesRoute: widget.route,
         source: source,
-        branch: branch,
+        branch: tree.location.branch,
         path: path,
+        openFolders: tree.openFolders,
       ),
     );
   }
@@ -271,8 +276,7 @@ class _ProjectFilesScreenState extends State<ProjectFilesScreen> {
     final Widget treeView = FileTreeView(
       controller: tree,
       currentPath: null,
-      onOpenFile: (String path) =>
-          _openFile(source, tree.location.branch, path),
+      onOpenFile: (String path) => _openFile(source, tree, path),
     );
     if (!LayoutSize.of(context).isLarge) {
       return treeView;

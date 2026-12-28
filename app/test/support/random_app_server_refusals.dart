@@ -1,5 +1,8 @@
 import 'dart:math';
 
+import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
+import 'package:agent_orchestration/presentation/problem_text.dart';
+
 import '../bridge/support/hostile_texts.dart';
 
 const String appServerRefusalPrefix = 'the app server answered';
@@ -12,8 +15,14 @@ String renderRefusalMessage({required int status, required String reason}) {
   return '$appServerRefusalPrefix $status: $reason';
 }
 
+String describeRefusalAsShown(String message) {
+  return describeProblemForPeople(PeopleFacingRefusal(message))!;
+}
+
 String randomRefusalReason(Random random) {
-  return '${randomHostileText(random)}reason ${randomHostileText(random)}';
+  return describeRefusalAsShown(
+    '${randomHostileText(random)}reason ${randomHostileText(random)}',
+  );
 }
 
 RandomRefusal randomRefusalWithReason(Random random, String reason) {

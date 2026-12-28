@@ -62,7 +62,6 @@ void main() {
         channel: channel,
         clock: clock,
         pollInterval: _pollInterval,
-        runnerLabels: const <String>[],
       );
       final PairingOutcome outcome = await pairing.createHostedAccount(
         workspaceName: 'home',

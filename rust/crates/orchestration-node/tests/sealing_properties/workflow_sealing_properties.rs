@@ -27,7 +27,7 @@ fn seal_sample_workflow(
     let (workspace_key, keyring) =
         sample_keyring(workspace_number(4)).map_err(fail)?;
     let workflow = sample_workflow(agent_tasks);
-    let sealed = seal_workflow(&workspace_key, &workflow).map_err(fail)?;
+    let sealed = seal_workflow(&[&workspace_key], &workflow).map_err(fail)?;
     Ok(SealedSampleWorkflow {
         workspace_key,
         keyring,
@@ -120,7 +120,7 @@ proptest! {
 
         let resealed =
             reseal_workflow(
-                &stored.workspace_key,
+                &[&stored.workspace_key],
                 &changed_workflow,
                 &stored.sealed,
             )
@@ -139,7 +139,7 @@ proptest! {
         reordered_workflow.agents.reverse();
 
         let resealed = reseal_workflow(
-            &sample.workspace_key,
+            &[&sample.workspace_key],
             &reordered_workflow,
             stored_workflow,
         )
@@ -163,7 +163,7 @@ proptest! {
         sample.sealed.agents.clear();
 
         let resealed = reseal_workflow(
-            &sample.workspace_key,
+            &[&sample.workspace_key],
             &sample.workflow,
             &sample.sealed,
         )
@@ -183,8 +183,9 @@ proptest! {
         let (workspace_key, keyring) =
             sample_keyring(workspace_number(5)).map_err(fail)?;
 
+        let workspace_keys = [&workspace_key];
         let resealed =
-            reseal_workflow(&workspace_key, &stored.workflow, &stored.sealed)
+            reseal_workflow(&workspace_keys, &stored.workflow, &stored.sealed)
                 .map_err(fail)?;
 
         check_opens_to(&keyring, &resealed, &stored.workflow)?;
@@ -198,7 +199,7 @@ proptest! {
         let workflow = &sample.workflow;
 
         let resealed =
-            reseal_workflow(&sample.workspace_key, workflow, workflow)
+            reseal_workflow(&[&sample.workspace_key], workflow, workflow)
                 .map_err(fail)?;
 
         let agent_pairs = resealed.agents.iter().zip(&workflow.agents);
@@ -220,7 +221,7 @@ proptest! {
         sample.sealed.agents[0].task.clone_from(&tampered_task);
 
         let resealed = reseal_workflow(
-            &sample.workspace_key,
+            &[&sample.workspace_key],
             &sample.workflow,
             &sample.sealed,
         )
@@ -241,7 +242,7 @@ proptest! {
         changed_workflow.agents[0].task.push_str(&suffix);
 
         let resealed = reseal_workflow(
-            &sample.workspace_key,
+            &[&sample.workspace_key],
             &changed_workflow,
             stored_workflow,
         )

@@ -4,7 +4,9 @@ use orchestration_core::library::{Rule, Skill, SkillChange};
 use orchestration_core::task::Task;
 use orchestration_core::workflow::{Workflow, WorkflowAgent};
 use orchestration_core::yaml_text::render_yaml_scalar;
-use orchestration_security::sealing::{WorkspaceKey, open_text, seal_text};
+use orchestration_security::sealing::{
+    WorkspaceKey, open_text, seal_shared_text, seal_text,
+};
 
 use super::sealed_document::read_step_sealed_texts;
 use super::workspace_keyring::{UnreadableSealedText, WorkspaceKeyring};
@@ -31,19 +33,19 @@ pub fn open_task(
 }
 
 pub fn seal_skill(
-    workspace_key: &WorkspaceKey,
+    workspace_keys: &[&WorkspaceKey],
     skill: &Skill,
 ) -> Result<Skill, NodeError> {
     let mut sealed_history = Vec::new();
     for change in &skill.history {
         let replaced = &change.replaced_instructions;
         sealed_history.push(SkillChange {
-            replaced_instructions: seal_text(workspace_key, replaced)?,
+            replaced_instructions: seal_shared_text(workspace_keys, replaced)?,
             ..change.clone()
         });
     }
     Ok(Skill {
-        instructions: seal_text(workspace_key, &skill.instructions)?,
+        instructions: seal_shared_text(workspace_keys, &skill.instructions)?,
         history: sealed_history,
         ..skill.clone()
     })
@@ -69,11 +71,11 @@ pub fn open_skill(
 }
 
 pub fn seal_rule(
-    workspace_key: &WorkspaceKey,
+    workspace_keys: &[&WorkspaceKey],
     rule: &Rule,
 ) -> Result<Rule, NodeError> {
     Ok(Rule {
-        details: seal_text(workspace_key, &rule.details)?,
+        details: seal_shared_text(workspace_keys, &rule.details)?,
         ..rule.clone()
     })
 }
@@ -89,13 +91,13 @@ pub fn open_rule(
 }
 
 pub fn seal_workflow(
-    workspace_key: &WorkspaceKey,
+    workspace_keys: &[&WorkspaceKey],
     workflow: &Workflow,
 ) -> Result<Workflow, NodeError> {
     let mut sealed_agents = Vec::new();
     for agent in &workflow.agents {
         sealed_agents.push(WorkflowAgent {
-            task: seal_text(workspace_key, &agent.task)?,
+            task: seal_shared_text(workspace_keys, &agent.task)?,
             ..agent.clone()
         });
     }
@@ -106,7 +108,7 @@ pub fn seal_workflow(
 }
 
 pub fn reseal_workflow(
-    workspace_key: &WorkspaceKey,
+    workspace_keys: &[&WorkspaceKey],
     workflow: &Workflow,
     stored_workflow: &Workflow,
 ) -> Result<Workflow, NodeError> {
@@ -117,7 +119,7 @@ pub fn reseal_workflow(
             signed: signed_tasks.get(&render_yaml_scalar(&agent.name)),
             stored: find_stored_task(stored_workflow, agent),
         };
-        let task = reseal_step_task(workspace_key, agent, &kept_tasks)?;
+        let task = reseal_step_task(workspace_keys, agent, &kept_tasks)?;
         sealed_agents.push(WorkflowAgent {
             task,
             ..agent.clone()
@@ -155,29 +157,30 @@ fn find_stored_task<'stored>(
 }
 
 fn reseal_step_task(
-    workspace_key: &WorkspaceKey,
+    workspace_keys: &[&WorkspaceKey],
     agent: &WorkflowAgent,
     kept_tasks: &KeptStepTasks<'_>,
 ) -> Result<String, NodeError> {
     for kept_task in [kept_tasks.signed, kept_tasks.stored] {
         if let Some(kept_task) = kept_task
-            && seals_same_text(workspace_key, kept_task, &agent.task)
+            && seals_same_text(workspace_keys, kept_task, &agent.task)
         {
             return Ok(kept_task.clone());
         }
     }
-    Ok(seal_text(workspace_key, &agent.task)?)
+    Ok(seal_shared_text(workspace_keys, &agent.task)?)
 }
 
-fn seals_same_text(
-    workspace_key: &WorkspaceKey,
+#[must_use]
+pub fn seals_same_text(
+    workspace_keys: &[&WorkspaceKey],
     sealed_text: &str,
     plain_text: &str,
 ) -> bool {
-    match open_text(workspace_key, sealed_text) {
-        Ok(opened_text) => opened_text == plain_text,
-        Err(_) => false,
-    }
+    workspace_keys.iter().all(|workspace_key| {
+        open_text(workspace_key, sealed_text)
+            .is_ok_and(|opened_text| opened_text == plain_text)
+    })
 }
 
 pub fn open_workflow(

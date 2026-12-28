@@ -4,6 +4,7 @@ import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/presentation/device_names.dart';
 import 'package:agent_orchestration/presentation/doer_text.dart';
+import 'package:agent_orchestration/presentation/run_text.dart';
 import 'package:agent_orchestration/screens/task_run/run_summary.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -82,7 +83,9 @@ void main() {
         } else {
           expect(find.text(title), findsOneWidget);
           expect(
-            find.textContaining(scene.run.failure!.reason),
+            find.textContaining(
+              capitalizeFirstLetter(scene.run.failure!.reason),
+            ),
             findsOneWidget,
           );
         }

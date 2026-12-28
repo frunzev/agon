@@ -11,11 +11,13 @@ use serde_json::{Value, json};
 use crate::bound_features::{CLI_TAG, RUNNER_TAG, SERVER_TAG};
 use crate::device_registration_steps::REGISTRATION_STEPS;
 use crate::fleet_text::describe;
+use crate::last_client_steps::LAST_CLIENT_STEPS;
 use crate::listed_runners::wait_for_runner_online;
 use crate::machine_roles_world::{MachineRolesWorld, convert_role_word};
 use crate::machine_setup_steps::SETUP_STEPS;
 use crate::role_change_steps::ROLE_CHANGE_STEPS;
 use crate::runners_steps::captured;
+use crate::second_start_steps::SECOND_START_STEPS;
 use crate::setup_answer_steps::SETUP_ANSWER_STEPS;
 
 pub const MACHINE_ROLES_FEATURE: &str = "machine-roles.feature";
@@ -201,7 +203,9 @@ pub fn list_machine_role_steps() -> Vec<StepDefinition<MachineRolesWorld>> {
         SETUP_STEPS,
         SETUP_ANSWER_STEPS,
         ROLE_CHANGE_STEPS,
+        LAST_CLIENT_STEPS,
         REGISTRATION_STEPS,
+        SECOND_START_STEPS,
     ];
     let mut steps = Vec::new();
     for step_table in step_tables {

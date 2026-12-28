@@ -37,6 +37,7 @@ Future<NodeStartup> _startWith(AppStart startApp) async {
     startApp: startApp,
     startAppAsNewDevice: startApp,
     startAppOnOldCopy: startApp,
+    startAppSettingDataAside: startApp,
     startAppOnRunningNode: startApp,
     findOldCopy: findNoOldCopy,
   );

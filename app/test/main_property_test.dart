@@ -70,6 +70,7 @@ void main() {
       startApp: () => pendingStart.future,
       startAppAsNewDevice: startGallery,
       startAppOnOldCopy: startGallery,
+      startAppSettingDataAside: startGallery,
       startAppOnRunningNode: startGallery,
       findOldCopy: findNoOldCopy,
     );

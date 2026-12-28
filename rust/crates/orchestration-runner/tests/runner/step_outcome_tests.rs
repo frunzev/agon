@@ -1,5 +1,6 @@
 use orchestration_runner::step_outcome::{
-    OutcomeProblem, compose_outcome_request, read_reported_outcome,
+    OutcomeProblem, ask_for_outcome, compose_outcome_request,
+    read_reported_outcome,
 };
 use proptest::collection::btree_set;
 use proptest::prelude::*;
@@ -19,6 +20,34 @@ proptest! {
         prop_assert!(request.contains("OUTCOME: <name>"));
         let listed = format!("one of: {}", choices.join(", "));
         prop_assert!(request.contains(&listed), "{}", request);
+    }
+
+    #[test]
+    fn test_ask_for_outcome_property_every_text_ends_with_one_request(
+        words in "[A-Za-z .,?\n]{0,60}",
+        choices in any_choices(),
+    ) {
+        let text = ask_for_outcome(&words, &choices);
+
+        let request = compose_outcome_request(&choices);
+        prop_assert!(text.starts_with(&words));
+        prop_assert!(text.ends_with(&request));
+        prop_assert_eq!(text.matches(&request).count(), 1);
+    }
+
+    #[test]
+    fn test_ask_for_outcome_property_without_outcomes_nothing_is_added(
+        words in any::<String>(),
+    ) {
+        prop_assert_eq!(ask_for_outcome(&words, &[]), words);
+    }
+
+    #[test]
+    fn test_ask_for_outcome_property_a_command_goes_alone(
+        command in "/[a-z]{1,12}( [a-z ]{1,20})?",
+        choices in any_choices(),
+    ) {
+        prop_assert_eq!(ask_for_outcome(&command, &choices), command);
     }
 
     #[test]

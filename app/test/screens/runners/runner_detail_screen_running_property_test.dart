@@ -15,7 +15,7 @@ import '../../support/gallery/gallery_workflows.dart';
 import '../../support/random_inputs.dart';
 import '../support/runner_detail_harness.dart';
 
-const String _nothingRunningText = 'Nothing is running here.';
+const String _nothingRunningText = 'No tasks are running here.';
 final RegExp _wholeMinutes = RegExp(r'^([1-9][0-9]*) min$');
 
 List<RunningStep> _findRunningSteps(RunnerDetailPage page) {

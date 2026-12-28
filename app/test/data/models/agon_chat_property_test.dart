@@ -16,6 +16,45 @@ const Set<RunStatus> _endedEarly = <RunStatus>{
   RunStatus.failed,
   RunStatus.cancelled,
 };
+const int _runCount = 4;
+const Duration _instant = Duration(microseconds: 1);
+
+List<ChatMessage> _randomMessages(Random random) {
+  return <ChatMessage>[
+    for (int i = 0; i < _runCount; i += 1)
+      ...node.decodeRun(randomRunJson(random)).chat,
+  ];
+}
+
+AgonChat _randomChat(Random random) {
+  return AgonChat(
+    messages: _randomMessages(random),
+    turn: pickOne(random, AgonTurn.values),
+  );
+}
+
+bool _isQuestion(ChatMessage message) => message.author == ChatAuthor.you;
+
+Iterable<String> _listWordsAfter(
+  ChatMessage question,
+  List<ChatMessage> messages,
+) {
+  return messages
+      .skip(messages.indexOf(question) + 1)
+      .takeWhile((ChatMessage message) => !_isQuestion(message))
+      .where((ChatMessage message) => message.author == ChatAuthor.agent)
+      .map((ChatMessage message) => message.text);
+}
+
+ChatMessage _writeAgain(ChatMessage message) {
+  return ChatMessage(
+    at: message.at.add(_instant),
+    author: message.author,
+    text: message.text,
+    isError: message.isError,
+    waitingToSend: message.waitingToSend,
+  );
+}
 
 void main() {
   test('test_find_agon_turn_property_only_a_done_run_answers', () {
@@ -86,25 +125,62 @@ void main() {
     }
   });
 
-  test('test_latest_answered_message_property_stands_before_the_answer', () {
+  test('test_exchanges_property_each_answer_stands_with_its_question', () {
     final Random random = seededRandom(2747006);
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<ChatMessage> messages = node
-          .decodeRun(randomRunJson(random))
-          .chat;
-      final AgonChat chat = AgonChat(
-        messages: messages,
-        turn: AgonTurn.answered,
-      );
+      final AgonChat chat = _randomChat(random);
 
-      final int answerPosition = messages.lastIndexWhere(
-        (ChatMessage message) => message.author == ChatAuthor.agent,
-      );
-      final Iterable<ChatMessage> askedBefore = messages
-          .take(max(0, answerPosition))
-          .where((ChatMessage message) => message.author == ChatAuthor.you);
+      final List<AgonExchange> exchanges = chat.exchanges;
 
-      expect(chat.latestAnsweredMessage, askedBefore.lastOrNull);
+      expect(
+        exchanges.map((AgonExchange exchange) => exchange.question),
+        chat.messages.where(_isQuestion),
+      );
+      for (final (int position, AgonExchange exchange) in exchanges.indexed) {
+        final bool isLast = position == exchanges.length - 1;
+        expect(exchange.turn, isLast ? chat.turn : AgonTurn.answered);
+        expect(
+          exchange.answers,
+          _listWordsAfter(exchange.question, chat.messages),
+        );
+      }
+    }
+  });
+
+  test('test_find_exchange_property_a_message_is_known_once_it_was_read', () {
+    final Random random = seededRandom(2747007);
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final AgonChat chat = _randomChat(random);
+
+      for (final ChatMessage question in chat.messages.where(_isQuestion)) {
+        final DateTime readAt = randomUtcMoment(random);
+        final AgonExchange? found = chat.findExchange(
+          question.withReadAt(readAt),
+        );
+
+        expect(found?.question, question);
+        expect(chat.findExchange(_writeAgain(question)), isNull);
+      }
+    }
+  });
+
+  test('test_find_later_message_property_only_what_came_after_counts', () {
+    final Random random = seededRandom(2747008);
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final AgonChat chat = _randomChat(random);
+      final List<ChatMessage> messages = chat.messages;
+
+      for (final (int position, ChatMessage earlier) in messages.indexed) {
+        final List<ChatMessage> later = messages.sublist(position + 1);
+        final String text = pickOne(random, messages).text;
+
+        final ChatMessage? found = chat.findLaterMessage(text, after: earlier);
+
+        final int foundPosition = later.indexWhere(
+          (ChatMessage message) => message.text == text,
+        );
+        expect(found, foundPosition < 0 ? isNull : later[foundPosition]);
+      }
     }
   });
 

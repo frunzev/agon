@@ -6,8 +6,8 @@ use orchestration_p2p::sealed_datagram::SendTime;
 use proptest::prelude::*;
 
 use crate::station::{
-    MILLISECOND, SECOND, Station, answer_unheard, any_place, any_start, link,
-    meet_at, pair, places_of, take_letters, two_stations,
+    MILLISECOND, SECOND, STATION_CASES, Station, answer_unheard, any_place,
+    any_start, link, meet_at, pair, places_of, take_letters, two_stations,
 };
 
 const PACKET: [u8; 30] = [0x40; 30];
@@ -34,6 +34,8 @@ fn talk_along(
 }
 
 proptest! {
+    #![proptest_config(ProptestConfig::with_cases(STATION_CASES))]
+
     #[test]
     fn test_receive_property_a_strangers_answer_closes_no_other_question(
         (mut laptop, mut home) in two_stations(),

@@ -1,5 +1,6 @@
 use std::time::Duration;
 
+use crate::node::{DeviceSession, Node};
 use crate::node_error::NodeError;
 
 pub const FIRST_RETRY_DELAY: Duration = Duration::from_millis(500);
@@ -12,7 +13,7 @@ const LAST_SERVER_ERROR_STATUS: u16 = 599;
 #[must_use]
 pub fn is_transient_failure(problem: &NodeError) -> bool {
     match problem {
-        NodeError::ServerUnreachable(_) => true,
+        NodeError::ServerUnreachable(_) | NodeError::OutsideOwnNetwork => true,
         NodeError::ServerRejected { status, .. } => {
             let is_server_error = (FIRST_SERVER_ERROR_STATUS
                 ..=LAST_SERVER_ERROR_STATUS)
@@ -45,4 +46,18 @@ where
             outcome => return outcome,
         }
     }
+}
+
+pub(super) async fn retry_in_new_sessions<Answer, Asking>(
+    node: &Node,
+    ask: impl Fn(DeviceSession) -> Asking,
+) -> Result<Answer, NodeError>
+where
+    Asking: Future<Output = Result<Answer, NodeError>>,
+{
+    retry_transient(|| async {
+        let session = node.open_session()?;
+        ask(session).await
+    })
+    .await
 }

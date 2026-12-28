@@ -3,14 +3,13 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use orchestration_api::catalog::ImproveSkillRequest;
 use orchestration_api::work::{
-    ClaimResponse, ForgottenWork, HeartbeatRequest, RunEvent, RunEventsRequest,
+    ClaimRequest, ClaimResponse, ForgottenWork, HeartbeatRequest, RunEvent,
+    RunEventsRequest,
 };
 use orchestration_core::identifiers::{
     AttachedFileId, DeviceId, RunId, SkillId, WorkspaceId,
 };
 use orchestration_core::peer_address::ENDPOINT_PUBLIC_KEY_LENGTH;
-use orchestration_core::run::{ChatAuthor, ChatMessage};
-use orchestration_core::run_lifecycle::is_run_stopped;
 use orchestration_security::attached_file_ids::derive_attached_file_id;
 use orchestration_security::sealing::seal_text;
 use tokio::sync::mpsc::{
@@ -20,17 +19,16 @@ use tokio::sync::mpsc::{
 use super::chat_watching::{find_chat_starter, may_watch_chat};
 use super::file_readers::is_trusted_client;
 use super::login_logging::log_unread_logins;
-use super::transient_retry::retry_transient;
-use crate::content_sealing::{
-    open_chat_message, open_run_assignment, seal_run_event,
-};
+use super::transient_retry::retry_in_new_sessions;
+use super::unreadable_steps::describe_unreadable_step;
+use crate::content_sealing::{open_run_assignment, seal_run_event};
 use crate::node::Node;
 use crate::node_error::NodeError;
 use crate::peer_trust::find_devices_with_peer_key;
 use crate::runner_bridge::watched_events::keep_watched_events;
 
 type ClaimedRuns = BTreeMap<RunId, ClaimedRun>;
-type LiveWatchers = Vec<UnboundedSender<LiveUpdate>>;
+type LiveWatchers = Option<Vec<UnboundedSender<LiveUpdate>>>;
 
 #[derive(Clone, Debug)]
 struct ClaimedRun {
@@ -57,7 +55,7 @@ impl NodeRunnerServer {
         Self {
             node,
             claimed_runs: Mutex::new(ClaimedRuns::new()),
-            live_watchers: Mutex::new(LiveWatchers::new()),
+            live_watchers: Mutex::new(Some(Vec::new())),
         }
     }
 
@@ -65,8 +63,14 @@ impl NodeRunnerServer {
         &self,
     ) -> UnboundedReceiver<LiveUpdate> {
         let (watcher, updates) = unbounded_channel();
-        self.lock_live_watchers().push(watcher);
+        if let Some(watchers) = self.lock_live_watchers().as_mut() {
+            watchers.push(watcher);
+        }
         updates
+    }
+
+    pub(super) fn dismiss_live_watchers(&self) {
+        *self.lock_live_watchers() = None;
     }
 
     pub(crate) async fn authorize_watcher(
@@ -120,15 +124,25 @@ impl NodeRunnerServer {
         Ok(forgotten_work)
     }
 
-    pub(super) async fn claim(&self) -> Result<ClaimResponse, NodeError> {
+    pub(super) async fn claim(
+        &self,
+        request: &ClaimRequest,
+    ) -> Result<ClaimResponse, NodeError> {
         let session = self.node.open_session()?;
-        let response = session.client().claim_run().await?;
+        let response = session.client().claim_run(request).await?;
         let Some(sealed_assignment) = response.assignment else {
             return Ok(ClaimResponse { assignment: None });
         };
 
-        let assignment =
-            open_run_assignment(&session.keyring, &sealed_assignment)?;
+        let opening =
+            open_run_assignment(&session.keyring, &sealed_assignment);
+        if let Err(problem) = &opening {
+            let run_id = sealed_assignment.run.id;
+            let report = describe_unreadable_step(&sealed_assignment, problem);
+            session.client().send_run_events(run_id, &report).await?;
+        }
+        let assignment = opening?;
+
         let claimed_run = ClaimedRun {
             workspace_id: assignment.workspace_id,
             chat_starter: find_chat_starter(&assignment),
@@ -154,6 +168,7 @@ impl NodeRunnerServer {
             sealed_events.push(seal_run_event(workspace_key, event)?);
         }
         let request = RunEventsRequest {
+            batch_id: events.batch_id,
             events: sealed_events,
         };
         session.client().send_run_events(run_id, &request).await?;
@@ -165,8 +180,9 @@ impl NodeRunnerServer {
             run_id,
             events: watched_events,
         };
-        self.lock_live_watchers()
-            .retain(|watcher| watcher.send(update.clone()).is_ok());
+        if let Some(watchers) = self.lock_live_watchers().as_mut() {
+            watchers.retain(|watcher| watcher.send(update.clone()).is_ok());
+        }
         Ok(())
     }
 
@@ -186,37 +202,20 @@ impl NodeRunnerServer {
         client.improve_skill(skill_id, &sealed_proposal).await
     }
 
-    pub(super) async fn read_opened_user_messages(
-        &self,
-        run_id: RunId,
-    ) -> Result<Vec<ChatMessage>, NodeError> {
-        let session = self.node.open_session()?;
-        let run = session.client().read_run(run_id).await?;
-
-        let mut user_messages = Vec::new();
-        for message in &run.chat {
-            if message.author == ChatAuthor::You {
-                let opened = open_chat_message(&session.keyring, message)?;
-                user_messages.push(opened);
-            }
-        }
-        Ok(user_messages)
-    }
-
     pub(super) async fn read_opened_file(
         &self,
         run_id: RunId,
         file_id: AttachedFileId,
     ) -> Result<Vec<u8>, NodeError> {
         let workspace_id = self.find_claimed_workspace(run_id)?;
-        let session = self.node.open_session()?;
-        let client = session.client();
-        let sealed_contents = retry_transient(|| {
-            client.read_attached_file(workspace_id, file_id)
+        retry_in_new_sessions(&self.node, |session| async move {
+            let client = session.client();
+            let sealed_contents =
+                client.read_attached_file(workspace_id, file_id).await?;
+            let workspace_key = session.keyring.key_for(workspace_id)?;
+            Ok(workspace_key.decrypt(&sealed_contents)?)
         })
-        .await?;
-        let workspace_key = session.keyring.key_for(workspace_id)?;
-        Ok(workspace_key.decrypt(&sealed_contents)?)
+        .await
     }
 
     pub(super) async fn save_sealed_file(
@@ -225,29 +224,19 @@ impl NodeRunnerServer {
         contents: &[u8],
     ) -> Result<AttachedFileId, NodeError> {
         let workspace_id = self.find_claimed_workspace(run_id)?;
-        let session = self.node.open_session()?;
-        let workspace_key = session.keyring.key_for(workspace_id)?;
-        let sealed_contents = workspace_key.encrypt(contents)?;
-        let file_id = derive_attached_file_id(&sealed_contents);
-        let client = session.client();
-        retry_transient(|| {
-            client.save_attached_file(
-                workspace_id,
-                file_id,
-                sealed_contents.clone(),
-            )
+        let sealing_session = self.node.open_session()?;
+        let workspace_key = sealing_session.keyring.key_for(workspace_id)?;
+        let sealed_contents = &workspace_key.encrypt(contents)?;
+        let file_id = derive_attached_file_id(sealed_contents);
+        retry_in_new_sessions(&self.node, |session| async move {
+            let sent_contents = sealed_contents.clone();
+            session
+                .client()
+                .save_attached_file(workspace_id, file_id, sent_contents)
+                .await
         })
         .await?;
         Ok(file_id)
-    }
-
-    pub(super) async fn read_whether_stopped(
-        &self,
-        run_id: RunId,
-    ) -> Result<bool, NodeError> {
-        let session = self.node.open_session()?;
-        let run = session.client().read_run(run_id).await?;
-        Ok(is_run_stopped(run.status))
     }
 
     pub(super) fn find_claimed_workspace(

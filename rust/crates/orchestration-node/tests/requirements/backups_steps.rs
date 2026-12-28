@@ -6,10 +6,12 @@ use orchestration_requirements::scenario_running::{
 use orchestration_requirements::step_pattern::StepCaptures;
 use serde_json::json;
 
+use crate::backup_approval_steps::BACKUP_APPROVAL_STEPS;
 use crate::backup_choice_steps::BACKUP_CHOICE_STEPS;
 use crate::backup_file_steps::BACKUP_FILE_STEPS;
 use crate::backup_refusal_steps::BACKUP_REFUSAL_STEPS;
 use crate::backup_runner_steps::BACKUP_RUNNER_STEPS;
+use crate::backup_workspace_steps::BACKUP_WORKSPACE_STEPS;
 use crate::backups_world::{ACTIVE_STANDING, BackupsWorld};
 use crate::bound_features::SERVER_TAG;
 use crate::fleet_text::describe;
@@ -116,13 +118,8 @@ fn revoke_machine(
     captures: &StepCaptures,
     _table: &DataTable,
 ) -> Result<(), String> {
-    world.start_observing();
-    let machine_name = captured(captures, 0)?;
-    let device_id = world.machine(&machine_name)?.read_device_id()?;
-    world.host()?.run(&json!({
-        "command": "revoke_device",
-        "device_id": device_id,
-    }))?;
+    let revocation = json!({ "command": "revoke_device" });
+    world.change_machine(&captured(captures, 0)?, revocation)?;
     Ok(())
 }
 
@@ -177,9 +174,11 @@ pub fn list_backup_steps() -> Vec<StepDefinition<BackupsWorld>> {
     join_step_tables(&[
         BACKUP_COPY_STEPS,
         BACKUP_REFUSAL_STEPS,
+        BACKUP_APPROVAL_STEPS,
         BACKUP_CHOICE_STEPS,
         BACKUP_FILE_STEPS,
         BACKUP_RUNNER_STEPS,
+        BACKUP_WORKSPACE_STEPS,
         OLD_COPY_STEPS,
         REMOVED_SERVER_STEPS,
     ])

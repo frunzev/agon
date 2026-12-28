@@ -5,8 +5,8 @@ use proptest::prelude::*;
 use proptest::sample::Index;
 
 use crate::station::{
-    MINUTE, SECOND, any_place, any_start, exchange_letters, link, pair,
-    places_of, take_letters, two_stations,
+    MINUTE, SECOND, STATION_CASES, any_place, any_start, exchange_letters,
+    link, pair, places_of, take_letters, two_stations,
 };
 
 const MOST_NAMED_PLACES: usize = 66;
@@ -15,6 +15,8 @@ const WORD_PAUSE: SendTime = SECOND / 2;
 const WORDS_BEYOND_EVERY_MEMORY: usize = 20;
 
 proptest! {
+    #![proptest_config(ProptestConfig::with_cases(STATION_CASES))]
+
     #[test]
     fn test_receive_property_only_places_left_behind_are_forgotten(
         (mut laptop, mut home) in two_stations(),

@@ -13,6 +13,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/picture_samples.dart';
 import '../../support/random_inputs.dart';
+import '../../support/run_step_status_change.dart';
 import '../task_run/support/random_step_conversations.dart';
 import '../task_run/support/random_step_entries.dart';
 import 'support/random_chat_conversations.dart';
@@ -143,8 +144,8 @@ void main() {
     WidgetTester tester,
   ) async {
     final Random random = seededRandom(84004);
-    for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final RunStep step = _randomStep(random);
+    for (final StepStatus status in StepStatus.values) {
+      final RunStep step = _randomStep(random).withStatus(status);
       await _pumpView(
         tester,
         entries: const <StepConversationEntry>[],
@@ -160,6 +161,10 @@ void main() {
       expect(
         emptyState.title == 'Not started yet',
         step.status == StepStatus.waiting,
+      );
+      expect(
+        emptyState.title == 'No messages yet',
+        step.status == StepStatus.waitingForApproval,
       );
     }
   });

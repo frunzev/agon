@@ -4,20 +4,26 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::Duration;
 
+use orchestration_core::agent_place::AgentPlace;
 use orchestration_core::identifiers::TaskId;
 use orchestration_core::peer_address::PeerAddress;
 use orchestration_core::terminal_screen::TerminalSize;
+use orchestration_hub::leftover_removal::remove_task_folder;
+use orchestration_hub::task_places::note_task_place;
 use orchestration_node::link_point::LinkPoint;
 use orchestration_node::live_link_messages::{
     ClientMessage, RunnerMessage, TerminalPlace,
 };
 use orchestration_p2p::endpoint_secret::EndpointSecret;
 use orchestration_p2p::peer_link::PeerLink;
+use serde_json::{Value, json};
 use tokio::runtime::Runtime;
 use tokio::time::timeout;
 use uuid::Uuid;
 
-use crate::runner_launch_properties::launch_desk::local_settings;
+use crate::runner_launch_properties::engine_desk::{
+    container_sandbox, local_sandbox, runner_settings,
+};
 use crate::support::hosted_runner::WORKTREES_FOLDER_NAME;
 use crate::support::link_points::open_point;
 use crate::support::live_link_exchange::exchange_message;
@@ -40,6 +46,7 @@ const HOME_VARIABLE: &str = "HOME";
 const SEARCH_PATH_VARIABLE: &str = "PATH";
 const SAFE_SHELL: &str = "/bin/sh";
 const SAFE_SEARCH_PATH: &str = "/usr/bin:/bin";
+const RUNNER_LABEL: &str = "mac";
 
 #[derive(Debug)]
 pub struct ShellDesk {
@@ -53,8 +60,16 @@ pub struct ShellDesk {
 
 impl ShellDesk {
     pub fn start() -> Result<Self, String> {
-        let nodes =
-            PairedNodes::start(local_settings(&["mac".to_owned()], 1))?;
+        Self::start_offering(&local_sandbox())
+    }
+
+    pub fn start_in_docker() -> Result<Self, String> {
+        Self::start_offering(&container_sandbox(&[]))
+    }
+
+    fn start_offering(sandbox: &Value) -> Result<Self, String> {
+        let settings = runner_settings(sandbox, &[RUNNER_LABEL.to_owned()]);
+        let nodes = PairedNodes::start(settings)?;
         let runner_address =
             wait_for(REQUEST_LIMIT, "the runner's address", || {
                 read_announced_address(&nodes.runner)
@@ -78,13 +93,39 @@ impl ShellDesk {
             client,
             nodes,
         };
-        let run_folder = desk.worktrees_folder().join(desk.run_folder_name());
-        fs::create_dir_all(run_folder).map_err(describe)?;
+        desk.note_places(&[])?;
         Ok(desk)
+    }
+
+    pub fn note_places(&self, places: &[AgentPlace]) -> Result<(), String> {
+        let run_folder = self.task_folder();
+        remove_task_folder(&run_folder).map_err(describe)?;
+        fs::create_dir_all(&run_folder).map_err(describe)?;
+        for place in places {
+            note_task_place(&run_folder, *place).map_err(describe)?;
+        }
+        Ok(())
     }
 
     pub fn worktrees_folder(&self) -> PathBuf {
         self.nodes.runner_data.path().join(WORKTREES_FOLDER_NAME)
+    }
+
+    pub fn task_folder(&self) -> PathBuf {
+        let task_uuid = self.task_id.0.simple();
+        let folder_name = format!("task-{task_uuid}-run-{FIRST_RUN_NUMBER}");
+        self.worktrees_folder().join(folder_name)
+    }
+
+    pub fn protect_file(&self, file_name: &str) -> Result<(), String> {
+        let client = &self.nodes.client;
+        let views = client.run(&json!({ "command": "list_workspaces" }))?;
+        client.run(&json!({
+            "command": "set_protected_files",
+            "workspace_id": views[0]["workspace"]["id"],
+            "patterns": [file_name],
+        }))?;
+        Ok(())
     }
 
     pub fn place_of_run(&self, run_number: u32) -> TerminalPlace {
@@ -96,6 +137,13 @@ impl ShellDesk {
 
     pub async fn open_shell(&self) -> Result<PeerLink, String> {
         let place = self.place_of_run(FIRST_RUN_NUMBER);
+        self.open_shell_in(place).await
+    }
+
+    pub async fn open_shell_in(
+        &self,
+        place: TerminalPlace,
+    ) -> Result<PeerLink, String> {
         let (link, answer) = self.ask_for_shell(place).await?;
         if answer != RunnerMessage::Accepted {
             return Err(format!("the terminal did not open: {answer:?}"));
@@ -120,7 +168,7 @@ impl ShellDesk {
         })
     }
 
-    async fn ask_for_shell(
+    pub async fn ask_for_shell(
         &self,
         place: TerminalPlace,
     ) -> Result<(PeerLink, RunnerMessage), String> {
@@ -129,11 +177,6 @@ impl ShellDesk {
         let opening = describe_opening(place);
         let answer = exchange_message(&mut link, &opening).await?;
         Ok((link, answer))
-    }
-
-    fn run_folder_name(&self) -> String {
-        let task_uuid = self.task_id.0.simple();
-        format!("task-{task_uuid}-run-{FIRST_RUN_NUMBER}")
     }
 }
 

@@ -13,6 +13,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../data/node_backed/support/host_account_harness.dart'
     show findHostLibrarySkipReason;
+import '../support/random_app_server_refusals.dart';
 import '../support/random_inputs.dart';
 import 'support/host_node_rig.dart';
 import 'support/no_runner.dart';
@@ -73,7 +74,10 @@ void main() {
         expect(failure.kind, noAccountFailureKind);
         expect(failure.message, _noAccountMessage);
         expect(isForgottenDeviceProblem(problem), isTrue);
-        expect(describeProblemForPeople(problem), _noAccountMessage);
+        expect(
+          describeProblemForPeople(problem),
+          describeRefusalAsShown(_noAccountMessage),
+        );
       }
     },
     skip: skipReason,

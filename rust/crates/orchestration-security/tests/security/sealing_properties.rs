@@ -2,7 +2,7 @@ use orchestration_security::error::SecurityError;
 use orchestration_security::identity::{DeviceIdentity, KEY_LENGTH};
 use orchestration_security::sealing::{
     SEALED_TEXT_PREFIX, WorkspaceKey, open_sealed, open_text, seal_for,
-    seal_text,
+    seal_shared_text, seal_text,
 };
 use proptest::collection::vec;
 use proptest::prelude::*;
@@ -12,6 +12,7 @@ use crate::support::{
 };
 
 const LONGEST_WRONG_KEY: usize = 96;
+const MOST_SHARED_KEYS: usize = 5;
 const LOWERCASE_HEX_DIGITS: &[char] = &[
     '0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'a', 'b', 'c', 'd', 'e',
     'f',
@@ -194,6 +195,29 @@ proptest! {
         let sealed = seal_text(&workspace_key, &text)?;
 
         prop_assert_eq!(open_text(&workspace_key, &sealed)?, text);
+    }
+
+    #[test]
+    fn test_seal_shared_text_property_only_the_shared_keys_open_it(
+        shared_key_bytes in
+            vec(workspace_key_bytes_strategy(), 1..MOST_SHARED_KEYS),
+        other_key_bytes in workspace_key_bytes_strategy(),
+        text in any::<String>(),
+    ) {
+        prop_assume!(!shared_key_bytes.contains(&other_key_bytes));
+        let mut shared_keys = Vec::new();
+        for key_bytes in &shared_key_bytes {
+            shared_keys.push(WorkspaceKey::from_bytes(key_bytes)?);
+        }
+        let other_key = WorkspaceKey::from_bytes(&other_key_bytes)?;
+        let key_references: Vec<&WorkspaceKey> = shared_keys.iter().collect();
+
+        let sealed = seal_shared_text(&key_references, &text)?;
+
+        for shared_key in &shared_keys {
+            prop_assert_eq!(open_text(shared_key, &sealed)?, text.clone());
+        }
+        prop_assert!(open_text(&other_key, &sealed).is_err());
     }
 
     #[test]

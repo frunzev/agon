@@ -79,7 +79,11 @@ pub(super) async fn handle_approval_command(
             if matches!(action, ApprovalAction::ImproveSkill { .. }) {
                 return Err(NodeError::SkillProposalAsApproval);
             }
-            let request = CreateApprovalRequest { run_id, action };
+            let request = CreateApprovalRequest {
+                id: None,
+                run_id,
+                action,
+            };
             encode_reply(&client.create_approval(&request).await?)
         }
         ApprovalCommand::DecideApproval {
@@ -153,7 +157,7 @@ fn build_approval_view(
         sealed_skills,
     )?;
     Ok(ApprovalView {
-        is_waiting: approval.decision.is_none(),
+        is_waiting: approval.is_waiting(),
         approval: opened_approval,
         description,
         skill_change,

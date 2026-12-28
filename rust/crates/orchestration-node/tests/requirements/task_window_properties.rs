@@ -5,7 +5,8 @@ use proptest::prelude::*;
 
 use crate::fleet_text::describe;
 use crate::scenario_variation::{
-    ONE_TITLE, distinct_values, run_varied_steps, vary_named_scenario,
+    ONE_TITLE, TITLE_PATTERN, distinct_values, run_varied_steps,
+    vary_named_scenario,
 };
 use crate::task_window_file_steps::{read_heard_place, send_file};
 use crate::task_window_steps::{
@@ -16,6 +17,8 @@ use crate::task_window_world::TaskWindowWorld;
 const PROPERTY_CASES: u32 = 1;
 const TASK_TITLE: &str = "Fix login";
 const FILES_FOLDER: &str = ".agon-files";
+const RENAMED_WORK: &[&str] =
+    &[TITLE_PATTERN, TITLE_PATTERN, "[a-z]{3,8}\\.txt"];
 
 fn run_varied_scenario(
     scenario_name: &str,
@@ -66,6 +69,18 @@ proptest! {
         let outcome = run_varied_scenario(
             "A screenshot the agent takes reaches the chat by itself",
             &["Fix login"],
+            &replacements,
+        );
+        prop_assert_eq!(outcome, Ok(()));
+    }
+
+    #[test]
+    fn test_check_goes_on_with_file_property_holds_for_every_new_name(
+        replacements in distinct_values(RENAMED_WORK),
+    ) {
+        let outcome = run_varied_scenario(
+            "The agent goes on with its files after a new name",
+            &["Fix login", "Repair login", "login.txt"],
             &replacements,
         );
         prop_assert_eq!(outcome, Ok(()));

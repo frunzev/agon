@@ -131,13 +131,22 @@ pub fn pair_into_workspace(
     prepared: &PreparedWorkspace,
     joining_device: &TestDevice,
 ) -> Result<String, String> {
+    let workspace_id = &prepared.workspace_id;
+    pair_into_chosen_workspace(prepared, workspace_id, joining_device)
+}
+
+pub fn pair_into_chosen_workspace(
+    prepared: &PreparedWorkspace,
+    workspace_id: &str,
+    joining_device: &TestDevice,
+) -> Result<String, String> {
     let session = start_pairing(prepared)?;
     let display_code = read_text(&session, "/display_code")?;
     join_with_code(prepared, joining_device, &display_code)?;
     prepared.device.run(&json!({
         "command": "approve_pairing",
         "code": session["code"],
-        "workspace_ids": [prepared.workspace_id],
+        "workspace_ids": [workspace_id],
     }))?;
     let joined = finish_join(&|command| joining_device.run(command))?;
     read_text(&joined, "/device/id")

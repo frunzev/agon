@@ -82,6 +82,17 @@ pub async fn join_group(
     active.put(device, SERVER_GROUP_MEMBERS, &request).await
 }
 
+pub async fn join_as_backup(
+    active: &TestServer,
+    device: &DeviceIdentity,
+    endpoint_fill: u8,
+) -> TestResponse {
+    let own_server = TestServer::start();
+    let joined_at = active.now();
+    let member = member_for(device, &own_server, endpoint_fill, joined_at);
+    join_group(active, device, member).await
+}
+
 pub fn trust_in(test: &TestServer, account: &Account) -> TrustRecord {
     let founder = read_device(test, &account.owner.device_id());
     TrustRecord::begin_with(&founder).expect("the founder let itself in")

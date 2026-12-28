@@ -4,6 +4,7 @@ import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/library.dart';
 import 'package:agent_orchestration/data/repository/rule_repository.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
+import 'package:agent_orchestration/presentation/name_order.dart';
 import 'package:agent_orchestration/presentation/scope_catalog.dart';
 import 'package:agent_orchestration/presentation/scope_text.dart';
 import 'package:agent_orchestration/screens/agon/ask_agon_button.dart';
@@ -43,7 +44,10 @@ class RulesScreen extends ScopedLibraryScreen {
 
   @override
   Widget buildPage(BuildContext context, ScopeCatalog catalog) {
-    final List<Rule> rules = ruleRepository.listRules();
+    final List<Rule> rules = orderByName(
+      ruleRepository.listRules(),
+      (Rule rule) => rule.title,
+    );
 
     if (rules.isEmpty) {
       return AppPage(

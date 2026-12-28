@@ -1,0 +1,5 @@
+[env]
+PROPTEST_RNG_SEED = "1"
+
+[target.'cfg(unix)']
+runner = "rust/crates/orchestration-node/tests/fixtures/run_test_program.sh"

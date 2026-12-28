@@ -1,3 +1,4 @@
+use std::collections::BTreeSet;
 use std::time::Duration;
 
 use serde_json::{Value, json};
@@ -11,9 +12,11 @@ use crate::task_agents::{ASKING_POLICY, TaskAgents};
 use crate::waiting::wait_for;
 
 pub const APPROVED: &str = "approved";
+pub const DENIED: &str = "denied";
 pub const NEVER_ASKING_POLICY: &str = "never_ask";
 const SETTLING_PAUSE: Duration = Duration::from_secs(3);
 const PUSHED_COMMIT: &str = "Fix the login";
+const LATE_REFUSAL: &str = "the agent no longer waits for this decision";
 
 #[derive(Debug, Default)]
 pub struct ApprovalsWorld {
@@ -21,6 +24,7 @@ pub struct ApprovalsWorld {
     pub talk: AgonTalk,
     pub last_title: Option<String>,
     pub approval_id: Option<String>,
+    pub earlier_approval_id: Option<String>,
     pub decision_outcome: Option<Result<Value, String>>,
     pub push_place: Option<String>,
     pub named_branch: Option<String>,
@@ -29,9 +33,26 @@ pub struct ApprovalsWorld {
     pub shared_command: Option<String>,
 }
 
+fn read_views(listed: &Value) -> Vec<Value> {
+    listed["approvals"].as_array().cloned().unwrap_or_default()
+}
+
 pub fn list_approval_views(fleet: &Fleet) -> Result<Vec<Value>, String> {
     let listed = fleet.run(&json!({ "command": "list_approvals" }))?;
-    Ok(listed["approvals"].as_array().cloned().unwrap_or_default())
+    Ok(read_views(&listed))
+}
+
+pub fn find_waiting_approval(
+    listed: &Value,
+    run_id: &str,
+) -> Result<Option<String>, String> {
+    for view in read_views(listed) {
+        let approval = &view["approval"];
+        if approval["run_id"] == run_id && view["is_waiting"] == true {
+            return read_text(approval, "/id").map(Some);
+        }
+    }
+    Ok(None)
 }
 
 pub fn describe_decision(approval_id: &str, decision: &str) -> Value {
@@ -71,6 +92,20 @@ fn name_target_folder(command: &str) -> Result<String, String> {
         .ok_or_else(|| "the command names no folder".to_owned())
 }
 
+impl TaskAgents {
+    pub fn wait_for_approval_of(
+        &mut self,
+        title: &str,
+    ) -> Result<String, String> {
+        let run_id = self.run_id(title)?;
+        let fleet = self.fleet()?;
+        wait_for(CLAIM_LIMIT, "the approval request", || {
+            let listed = fleet.run(&json!({ "command": "list_approvals" }))?;
+            find_waiting_approval(&listed, &run_id)
+        })
+    }
+}
+
 impl ApprovalsWorld {
     pub fn last_title(&self) -> Result<String, String> {
         self.last_title
@@ -96,23 +131,6 @@ impl ApprovalsWorld {
     pub fn start_asking_agent(&mut self, title: &str) -> Result<(), String> {
         self.save_task(title, ASKING_POLICY)?;
         self.agents.start_agent(title)
-    }
-
-    pub fn wait_for_approval_of(
-        &mut self,
-        title: &str,
-    ) -> Result<String, String> {
-        let run_id = self.agents.run_id(title)?;
-        let fleet = self.agents.fleet()?;
-        wait_for(CLAIM_LIMIT, "the approval request", || {
-            for view in list_approval_views(fleet)? {
-                let approval = &view["approval"];
-                if approval["run_id"] == run_id && view["is_waiting"] == true {
-                    return read_text(approval, "/id").map(Some);
-                }
-            }
-            Ok(None)
-        })
     }
 
     pub fn run_command(
@@ -155,6 +173,83 @@ impl ApprovalsWorld {
         self.agents.wait_until_heard(title, &expected)?;
         if self.holds_target_folder(title, command)? {
             return Err(format!("{command} did nothing"));
+        }
+        Ok(())
+    }
+
+    fn list_open_requests(&mut self) -> Result<BTreeSet<String>, String> {
+        let title = self.last_title()?;
+        let computer = self.agents.agent(&title)?.runner_name;
+        let fleet = self.agents.fleet()?;
+        let mut views = list_approval_views(fleet)?;
+        let list = json!({ "command": "list_approvals" });
+        views.extend(read_views(&fleet.run_on_machine(&computer, &list)?));
+
+        let mut open_requests = BTreeSet::new();
+        for view in views {
+            if view["is_waiting"] == true {
+                open_requests.insert(read_text(&view, "/approval/id")?);
+            }
+        }
+        Ok(open_requests)
+    }
+
+    pub fn check_open_requests(
+        &mut self,
+        expected: &BTreeSet<String>,
+    ) -> Result<(), String> {
+        let open_requests = self.list_open_requests()?;
+        if open_requests != *expected {
+            return Err(format!("these requests are open: {open_requests:?}"));
+        }
+        Ok(())
+    }
+
+    pub fn wait_for_request_after(
+        &mut self,
+        earlier_approval_id: &str,
+    ) -> Result<String, String> {
+        wait_for(CLAIM_LIMIT, "the request of the next agent", || {
+            let mut open_requests = self.list_open_requests()?;
+            open_requests.remove(earlier_approval_id);
+            Ok(open_requests.pop_first())
+        })
+    }
+
+    pub fn approve_everywhere(
+        &mut self,
+        approval_id: &str,
+    ) -> Result<(), String> {
+        let title = self.last_title()?;
+        let computer = self.agents.agent(&title)?.runner_name;
+        let approve = describe_decision(approval_id, APPROVED);
+        let fleet = self.agents.fleet()?;
+        let on_computer = fleet.run_on_machine(&computer, &approve);
+        let on_client = fleet.run(&approve);
+        self.decision_outcome = Some(on_computer.or(on_client));
+        Ok(())
+    }
+
+    pub fn check_refused_as_too_late(
+        &mut self,
+        approval_id: &str,
+    ) -> Result<(), String> {
+        let outcome = self.decision_outcome.take().ok_or("nobody decided")?;
+        let is_too_late = matches!(
+            &outcome,
+            Err(refusal) if refusal.contains(LATE_REFUSAL)
+        );
+        if !is_too_late {
+            return Err(format!("the decision ended as {outcome:?}"));
+        }
+
+        let stored_state = self.agents.fleet()?.server.read_stored_state()?;
+        let is_undecided = stored_state.approvals.values().any(|approval| {
+            approval.id.0.to_string() == approval_id
+                && approval.decision.is_none()
+        });
+        if !is_undecided {
+            return Err("the approval was decided".to_owned());
         }
         Ok(())
     }

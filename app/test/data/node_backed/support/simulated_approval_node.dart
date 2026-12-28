@@ -6,6 +6,7 @@ import '../../../bridge/support/scripted_node_transport.dart';
 import 'simulated_work_node.dart';
 
 const String _decisionField = 'decision';
+const String _withdrawnField = 'is_withdrawn';
 const String _identifierPrefix = 'approval-';
 
 final class SimulatedApprovalNode {
@@ -42,7 +43,9 @@ final class SimulatedApprovalNode {
         <String, Object?>{
           'approval': approval,
           'description': '',
-          'is_waiting': approval[_decisionField] == null,
+          'is_waiting':
+              approval[_decisionField] == null &&
+              approval[_withdrawnField] == false,
         },
     ];
     return <String, Object?>{'waiting_count': 0, 'approvals': views};

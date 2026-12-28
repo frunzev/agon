@@ -45,6 +45,18 @@ proptest! {
     }
 
     #[test]
+    fn test_set_moved_data_aside_property_any_machine_pairs_anew(
+        values in distinct_values(TWO_MACHINES),
+    ) {
+        let outcome = run_varied_runner_scenario(
+            "The new computer is paired as a device of its own",
+            &["old-mac", "new-mac"],
+            &values,
+        );
+        prop_assert_eq!(outcome, Ok(()));
+    }
+
+    #[test]
     fn test_listener_ciphertext_scenario_property_no_message_is_readable(
         values in distinct_values(TWO_MACHINES_TWO_NETWORKS_SECRET),
     ) {

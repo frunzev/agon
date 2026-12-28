@@ -31,6 +31,7 @@ Device randomDeviceWithId(
   DeviceId deviceId, {
   required bool isRevoked,
 }) {
+  final List<WorkspaceId> workspaces = randomDeviceWorkspaces(random);
   return Device(
     id: deviceId,
     name: randomText(random),
@@ -39,7 +40,8 @@ Device randomDeviceWithId(
     keyKind: pickOne(random, HardwareKeyKind.values),
     signingPublicKey: <int>[random.nextInt(256)],
     sealingPublicKey: <int>[random.nextInt(256)],
-    workspaces: randomDeviceWorkspaces(random),
+    workspaces: workspaces,
+    workspacesNamedByServer: workspaces,
     pairedAt: randomUtcMoment(random),
     approvedBy: random.nextBool() ? null : deviceTestThisDevice,
     lastSeen: randomUtcMoment(random),

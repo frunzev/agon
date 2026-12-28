@@ -1,5 +1,7 @@
+use std::collections::VecDeque;
+
 use chrono::DateTime;
-use orchestration_api::work::{FollowUp, RunAssignment};
+use orchestration_api::work::{FollowUp, RunAssignment, StepInWork};
 use orchestration_core::agent_choice::AgentChoice;
 use orchestration_core::agent_place::AgentPlace;
 use orchestration_core::approval::ApprovalPolicy;
@@ -9,6 +11,7 @@ use orchestration_core::identifiers::{
 };
 use orchestration_core::library::Rule;
 use orchestration_core::protected_files::ProtectedFiles;
+use orchestration_core::run::LogLine;
 use orchestration_core::run_lifecycle::create_run;
 use orchestration_core::scope::Scope;
 use orchestration_core::task::{Task, TaskDoer, TaskPlace, TaskStatus};
@@ -23,6 +26,16 @@ pub const WORKSPACE_NUMBER: u128 = 0xa0a0;
 pub const PROJECT_NUMBER: u128 = 0xb0b0;
 const FIRST_RUN_NUMBER: u32 = 1;
 const STARTING_DEVICE: &str = "laptop";
+
+pub fn take_next_assignment(
+    queue: &mut VecDeque<RunAssignment>,
+    steps_in_work: &[StepInWork],
+) -> Option<RunAssignment> {
+    let position = queue.iter().position(|assignment| {
+        !steps_in_work.contains(&assignment.step_in_work())
+    })?;
+    queue.remove(position)
+}
 
 pub fn task_for(number: u128, title: &str, doer: TaskDoer) -> Task {
     Task {
@@ -112,6 +125,17 @@ pub fn follow_up_with(answered: Option<usize>) -> Option<FollowUp> {
     answered.map(|answered_user_messages| FollowUp {
         answered_user_messages,
     })
+}
+
+pub fn log_line_of(step_name: &str) -> LogLine {
+    LogLine {
+        at: DateTime::UNIX_EPOCH,
+        step_name: step_name.to_owned(),
+        text: "Session started".to_owned(),
+        is_error: false,
+        tool_call: None,
+        tool_output: None,
+    }
 }
 
 pub fn any_agent_kind() -> impl Strategy<Value = AgentKind> {

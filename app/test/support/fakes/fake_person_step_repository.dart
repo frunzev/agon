@@ -11,7 +11,7 @@ import 'package:flutter/foundation.dart';
 
 import '../rules/person_choice_matching.dart';
 
-const String _openStepKind = 'open person step';
+const String _openStepKind = 'question';
 
 final class FakePersonStepRepository extends ChangeNotifier
     implements PersonStepRepository {

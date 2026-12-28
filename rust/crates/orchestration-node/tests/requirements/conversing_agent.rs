@@ -7,7 +7,7 @@ use serde_json::Value;
 use crate::agent_programs::{INSTALLED_AGENTS_FOLDER_NAME, log_agent_in};
 use crate::fleet::Fleet;
 use crate::fleet_text::describe;
-use crate::fleet_work::{CLAIM_LIMIT, write_agent_request};
+use crate::fleet_work::{CLAIM_LIMIT, write_request_file};
 use crate::waiting::wait_for;
 
 const PROGRAM_TEXT: &str = concat!(
@@ -33,14 +33,14 @@ pub fn install_conversing_agent(home: &Path) -> Result<(), String> {
 }
 
 pub fn order_agent(
-    fleet: &Fleet,
+    records: &Path,
     agent_key: &str,
     order: &Value,
 ) -> Result<(), String> {
+    let agent_folder = records.join(agent_key);
     let order_text = order.to_string();
-    write_agent_request(fleet, agent_key, ORDER_FILE_NAME, &order_text)?;
-    let order_path =
-        fleet.records_folder().join(agent_key).join(ORDER_FILE_NAME);
+    write_request_file(&agent_folder, ORDER_FILE_NAME, &order_text)?;
+    let order_path = agent_folder.join(ORDER_FILE_NAME);
     wait_for(CLAIM_LIMIT, "the agent to take its order", || {
         Ok((!order_path.exists()).then_some(()))
     })

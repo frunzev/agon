@@ -21,6 +21,8 @@ const BLANK_PATTERN: &str = "[ \t\n]{0,6}";
 const TASKS_PATH: &str = "/tasks";
 const PUT_METHOD: &str = "PUT";
 const BLANK_TITLE_PROBLEM: &str = "the task title cannot be empty";
+const OTHER_WORKSPACE_PROBLEM: &str =
+    "the project of this task is in another workspace";
 const MINUTES_PER_HOUR: u32 = 60;
 const LATEST_MINUTE: u32 = 200;
 
@@ -105,11 +107,7 @@ fn test_prepare_task_upload_property_a_project_elsewhere_is_refused() {
             START_LATER,
         ));
 
-        let expected = format!(
-            "project {} is not part of workspace {}",
-            elsewhere.project_id, home.workspace_id
-        );
-        prop_assert_eq!(problem, expected);
+        prop_assert_eq!(problem, OTHER_WORKSPACE_PROBLEM);
         prop_assert!(listed_tasks(device, &home).map_err(fail)?.is_empty());
         prop_assert!(
             listed_tasks(device, &elsewhere).map_err(fail)?.is_empty()

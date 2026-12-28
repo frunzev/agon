@@ -3,14 +3,18 @@ use chrono::TimeDelta;
 use orchestration_api::accounts::{
     DeviceRegistration, PairingRequestView, PublishPeerAddressRequest,
 };
-use orchestration_api::routes::{DEVICE_PEER_ADDRESS, PAIRING_SESSIONS};
-use orchestration_core::device::DeviceRole;
+use orchestration_api::routes::{
+    DEVICE_PEER_ADDRESS, DEVICES, PAIRING_SESSIONS,
+};
+use orchestration_core::device::{Device, DeviceRole};
+use orchestration_core::identifiers::DeviceId;
 use orchestration_security::identity::DeviceIdentity;
 use orchestration_security::machine_fingerprints::fingerprint_machine;
 use orchestration_security::peer_addresses::sign_peer_address;
 use orchestration_server::RUNNER_PRESENCE_TIMEOUT;
 use proptest::prelude::*;
 
+use crate::deletion_fixtures::read_last_audit_event;
 use crate::device_role_fixtures::{
     device_role, pair_registration, read_state,
 };
@@ -54,6 +58,20 @@ async fn publish_fingerprint(
         machine_fingerprint,
     };
     test.put(device, DEVICE_PEER_ADDRESS, &request).await
+}
+
+async fn list_shown_fingerprints(
+    test: &TestServer,
+    reader: &DeviceIdentity,
+) -> Vec<(DeviceId, String)> {
+    let devices: Vec<Device> = test.get(reader, DEVICES).await.json();
+    let mut shown_fingerprints = Vec::new();
+    for device in devices {
+        if let Some(fingerprint) = device.machine_fingerprint {
+            shown_fingerprints.push((device.id, fingerprint));
+        }
+    }
+    shown_fingerprints
 }
 
 async fn join_from_machine(
@@ -122,6 +140,39 @@ proptest! {
     }
 
     #[test]
+    fn test_list_devices_property_a_device_sees_only_its_own_fingerprint(
+        owner_machine_id in "[A-F0-9-]{1,36}",
+        other_machine_id in "[a-f]{1,36}",
+        role in device_role(),
+    ) {
+        let test = TestServer::start();
+        let owner_fingerprint = fingerprint_machine(&owner_machine_id);
+        let (owner_id, shown_to_owner, shown_to_other) = block_on(async {
+            let account = create_account(&test).await;
+            let owner = &account.owner;
+            let known = Some(owner_fingerprint.clone());
+            publish_fingerprint(&test, owner, known).await;
+            let other = registration_on_machine(
+                LATER_SEED,
+                LATER_NAME,
+                role,
+                &other_machine_id,
+            );
+            pair_registration(&test, &account, &other).await;
+            let shown_to_owner = list_shown_fingerprints(&test, owner).await;
+            let other_device = identity_from_seed(LATER_SEED);
+            let shown_to_other =
+                list_shown_fingerprints(&test, &other_device).await;
+            (owner.device_id(), shown_to_owner, shown_to_other)
+        });
+
+        prop_assert_eq!(shown_to_owner, vec![(owner_id, owner_fingerprint)]);
+        let other_id = identity_from_seed(LATER_SEED).device_id();
+        let other_fingerprint = fingerprint_machine(&other_machine_id);
+        prop_assert_eq!(shown_to_other, vec![(other_id, other_fingerprint)]);
+    }
+
+    #[test]
     fn test_replace_earlier_registrations_property_one_install_per_machine(
         machine_id in "[A-F0-9-]{1,36}",
         other_machine_id in "[a-f]{1,36}",
@@ -129,7 +180,7 @@ proptest! {
         role in device_role(),
     ) {
         let test = TestServer::start();
-        let (replaced_name, approved) = block_on(async {
+        let (replaced_name, approved, event) = block_on(async {
             let account = create_account(&test).await;
             let earlier = registration_on_machine(
                 EARLIER_SEED,
@@ -161,12 +212,17 @@ proptest! {
                 view.joining.and_then(|joining| joining.replaces);
             let approved =
                 approve_session(&test, &account, &session.code, &later).await;
-            (replaced_name, approved)
+            let event = read_last_audit_event(&test, &account).await;
+            (replaced_name, approved, event)
         });
 
         prop_assert_eq!(approved.status, StatusCode::OK);
         let expected_name = is_same_machine.then(|| EARLIER_NAME.to_owned());
         prop_assert_eq!(replaced_name, expected_name);
+        prop_assert!(event.starts_with("Paired later-install as a "));
+        let names_the_earlier =
+            event.ends_with(" in place of earlier-install");
+        prop_assert_eq!(names_the_earlier, is_same_machine);
         let state = read_state(&test);
         let earlier_id = identity_from_seed(EARLIER_SEED).device_id();
         let later_id = identity_from_seed(LATER_SEED).device_id();

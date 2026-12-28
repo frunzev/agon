@@ -8,6 +8,10 @@ use orchestration_requirements::step_pattern::StepCaptures;
 use crate::bound_features::{RUNNER_TAG, SERVER_TAG};
 use crate::fleet_text::describe;
 use crate::runners_steps::captured;
+use crate::terminal_place_steps::{
+    ask_for_task_terminal, check_user_told, lay_file_in_home_folder,
+    offer_only_place_now, silence_docker, start_task_in_place,
+};
 use crate::terminal_world::{TerminalWorld, describe_opening};
 use crate::watched_runs::{plan_watched_step, start_run_on};
 
@@ -116,8 +120,15 @@ fn check_request_refused(
     _captures: &StepCaptures,
     _table: &DataTable,
 ) -> Result<(), String> {
+    check_refused_with(world, REFUSAL)
+}
+
+pub fn check_refused_with(
+    world: &TerminalWorld,
+    reason: &str,
+) -> Result<(), String> {
     match &world.request_outcome {
-        Some(Err(refusal)) if refusal.contains(REFUSAL) => Ok(()),
+        Some(Err(refusal)) if refusal.contains(reason) => Ok(()),
         outcome => Err(format!("the request ended as {outcome:?}")),
     }
 }
@@ -186,6 +197,31 @@ pub const TERMINAL_STEPS: &[StepDefinition<TerminalWorld>] = &[
     StepDefinition {
         pattern: "the terminal shows the folder of {string} on {string}",
         handler: check_task_folder_shown,
+    },
+    StepDefinition {
+        pattern: "the task {string} works {string} on the runner {string}",
+        handler: start_task_in_place,
+    },
+    StepDefinition {
+        pattern: "Docker on {string} stopped answering",
+        handler: silence_docker,
+    },
+    StepDefinition {
+        pattern: "the home folder of {string} holds the file {string} \
+                  with {string}",
+        handler: lay_file_in_home_folder,
+    },
+    StepDefinition {
+        pattern: "the runner {string} now runs agents only {string}",
+        handler: offer_only_place_now,
+    },
+    StepDefinition {
+        pattern: "the user asks for the terminal of the task {string}",
+        handler: ask_for_task_terminal,
+    },
+    StepDefinition {
+        pattern: "the user is told {string}",
+        handler: check_user_told,
     },
 ];
 

@@ -1,7 +1,8 @@
 use std::sync::Arc;
 
 use orchestration_api::work::{
-    HeartbeatRequest, RunAssignment, RunEvent, RunEventsRequest,
+    ClaimRequest, HeartbeatRequest, RunAssignment, RunEvent, RunEventsRequest,
+    StepInWork,
 };
 use orchestration_core::agent_place::AgentPlace;
 use orchestration_core::device::RunnerLink;
@@ -13,6 +14,7 @@ use tokio::runtime::Runtime;
 use super::command_builders::{PreparedWorkspace, create_task_command};
 use super::test_device::describe;
 
+pub const NO_RUN_GIVEN: &str = "no run was given to the runner";
 const RUNTIME_WORKER_THREADS: usize = 2;
 const SAMPLE_SLOT_COUNT: u32 = 2;
 const SAMPLE_BUSY_SLOT_COUNT: u32 = 1;
@@ -70,23 +72,36 @@ pub fn claim_next_assignment(
     runner: &NodeRunnerServer,
     runtime: &Runtime,
 ) -> Result<RunAssignment, String> {
+    let assignment = claim_beside(runner, runtime, &[])?;
+    assignment.ok_or_else(|| NO_RUN_GIVEN.to_owned())
+}
+
+pub fn claim_beside(
+    runner: &NodeRunnerServer,
+    runtime: &Runtime,
+    steps_in_work: &[StepInWork],
+) -> Result<Option<RunAssignment>, String> {
     let heartbeat = sample_heartbeat();
     runtime
         .block_on(runner.send_heartbeat(&heartbeat))
         .map_err(describe)?;
+    let claim = ClaimRequest {
+        steps_in_work: steps_in_work.to_vec(),
+    };
     let response = runtime
-        .block_on(runner.claim_next_run())
+        .block_on(runner.claim_next_run(&claim))
         .map_err(describe)?;
-    response
-        .assignment
-        .ok_or_else(|| "no run was given to the runner".to_owned())
+    Ok(response.assignment)
 }
 
 pub fn post_events(
     claimed: &ClaimedRun,
     events: Vec<RunEvent>,
 ) -> Result<(), String> {
-    let request = RunEventsRequest { events };
+    let request = RunEventsRequest {
+        batch_id: None,
+        events,
+    };
     let run_id = claimed.assignment.run.id;
     let posting = claimed.runner.post_run_events(run_id, &request);
     claimed.runtime.block_on(posting).map_err(describe)

@@ -7,6 +7,7 @@ use crate::featureless_node::{
 };
 use crate::test_device::fail;
 
+const SAVE_KEY_COMMAND: &str = "save_agent_api_key";
 const AGENT_LOGIN_COMMANDS: [&str; 8] = [
     "agent_login_status",
     "start_agent_login",
@@ -14,7 +15,7 @@ const AGENT_LOGIN_COMMANDS: [&str; 8] = [
     "type_agent_login",
     "stop_agent_login",
     "remove_agent_subscription",
-    "save_agent_api_key",
+    SAVE_KEY_COMMAND,
     "forget_agent_credential",
 ];
 const CREDENTIAL_FILE_NAME: &str = "agent-credential.key";
@@ -33,7 +34,7 @@ fn build_login_command(name: &str, secret: &str) -> Value {
             command["subscription"] = json!(2);
         }
         "type_agent_login" => command["keys"] = json!(secret),
-        "save_agent_api_key" => command["api_key"] = json!(secret),
+        SAVE_KEY_COMMAND => command["api_key"] = json!(secret),
         _ => {}
     }
     command
@@ -94,7 +95,7 @@ proptest! {
         let node = FeaturelessNode::start().map_err(fail)?;
 
         for secret in &secrets {
-            let command = build_login_command(AGENT_LOGIN_COMMANDS[5], secret);
+            let command = build_login_command(SAVE_KEY_COMMAND, secret);
             prop_assert_eq!(
                 node.run(&command),
                 Err(NOT_A_RUNNER_PROBLEM.to_owned())

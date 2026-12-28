@@ -3,6 +3,7 @@ import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
 import 'package:agent_orchestration/bridge/node/node_command_failure.dart';
 import 'package:agent_orchestration/data/repository/app_server_refusal.dart';
 import 'package:agent_orchestration/data/repository/app_server_unreachable.dart';
+import 'package:agent_orchestration/data/repository/data_of_another_device.dart';
 import 'package:agent_orchestration/data/repository/device_to_pair_again.dart';
 import 'package:agent_orchestration/data/repository/device_without_account.dart';
 import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
@@ -22,6 +23,8 @@ Object translateNodeFailure(NodeCommandFailure failure) {
       return DeviceWithoutAccount(message);
     case pairAgainFailureKind:
       return DeviceToPairAgain(message);
+    case otherDeviceFailureKind:
+      return DataOfAnotherDevice(message);
     case serverUnreachableFailureKind:
       return AppServerUnreachable(message);
   }

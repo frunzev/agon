@@ -1,16 +1,18 @@
 use axum::http::StatusCode;
 use orchestration_api::catalog::AddWorkspaceDeviceRequest;
-use orchestration_core::device::RunnerTarget;
+use orchestration_api::work::ClaimRequest;
 use orchestration_core::identifiers::WorkspaceId;
 use orchestration_security::identity::DeviceIdentity;
 use proptest::prelude::*;
 
-use crate::claim_fixtures::{create_account_with_runner, queue_runs};
+use crate::claim_fixtures::{
+    create_account_with_runner, queue_runs_for_runner,
+};
 use crate::deletion_fixtures::{
     create_workspace, read_last_audit_event, workspace_path,
 };
 use crate::fixtures::{
-    Account, create_project, heartbeat_with, sealed_key_for, send_heartbeat,
+    Account, heartbeat_with, sealed_key_for, send_heartbeat,
 };
 use crate::pairing_fixtures::{approve_session, join_session};
 use crate::saved_state::{read_state, restart_after_change};
@@ -191,20 +193,15 @@ proptest! {
         run_count in 1..=MOST_RUNS,
     ) {
         let test = TestServer::start();
-        let (account, runner) = block_on(async {
-            let (account, runner) =
-                create_account_with_runner(&test, RUNNER_SLOTS).await;
-            let project = create_project(&test, &account).await;
-            let target = RunnerTarget::AnyFreeRunner;
-            queue_runs(&test, &account, project.id, &target, run_count).await;
-            (account, runner)
-        });
+        let (account, runner) =
+            block_on(queue_runs_for_runner(&test, RUNNER_SLOTS, run_count));
         let restarted = lose_workspace(&test, account.workspace_id);
 
         let claimed = block_on(async {
             let heartbeat = heartbeat_with(&[], RUNNER_SLOTS, 0);
             send_heartbeat(&restarted, &runner, &heartbeat).await;
-            restarted.post_empty(&runner, "/runners/claim").await
+            let claim = ClaimRequest::default();
+            restarted.post(&runner, "/runners/claim", &claim).await
         });
 
         prop_assert_eq!(claimed.status, StatusCode::NOT_FOUND);

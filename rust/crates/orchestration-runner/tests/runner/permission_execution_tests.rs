@@ -60,6 +60,7 @@ fn expected_command_request(
     scenario: &PermissionScenario,
 ) -> Vec<CreateApprovalRequest> {
     vec![CreateApprovalRequest {
+        id: None,
         run_id: Some(scenario.assignment.run.id),
         action: ApprovalAction::RunCommand {
             tool: "Bash".to_string(),

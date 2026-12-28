@@ -1,6 +1,9 @@
 import 'package:agent_orchestration/app.dart';
 import 'package:agent_orchestration/data/app_dependencies.dart';
+import 'package:agent_orchestration/data/models/attached_file.dart';
 import 'package:agent_orchestration/screens/agon/agon_chat_view.dart';
+import 'package:agent_orchestration/screens/chat/file_chips.dart';
+import 'package:agent_orchestration/screens/chat/message_files.dart';
 import 'package:agent_orchestration/screens/desktop/agon_popup_screen.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
@@ -13,10 +16,12 @@ import 'package:agent_orchestration/windows/app_window_list.dart';
 import 'package:agent_orchestration/windows/app_window_page.dart';
 import 'package:agent_orchestration/windows/app_windows_host.dart';
 import 'package:agent_orchestration/windows/open_app_window.dart';
+import 'package:file_selector_platform_interface/file_selector_platform_interface.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/app_harness.dart';
+import '../../support/attached_file_samples.dart';
 import '../../support/chat_composer_harness.dart';
 import '../../support/fakes.dart';
 import '../../support/gallery_startup.dart';
@@ -77,6 +82,7 @@ final class DesktopWindows {
     startApp: _start,
     startAppAsNewDevice: _start,
     startAppOnOldCopy: _start,
+    startAppSettingDataAside: _start,
     startAppOnRunningNode: _start,
     findOldCopy: findNoOldCopy,
   );
@@ -88,11 +94,12 @@ final class DesktopWindows {
   Future<void> open() async {
     await tester.pumpWidget(const SizedBox.shrink());
     useViewSize(tester, _twoWindowsSize);
-    AgonRoundButton(
+    final AgonRoundButton roundButton = AgonRoundButton(
       startup: startup,
       surface: surface,
       windowList: windowList,
-    ).start();
+    )..start();
+    addTearDown(() => tester.binding.removeObserver(roundButton));
     startup.start();
     windowList.openStartingWindow();
     await tester.pumpWidget(
@@ -127,6 +134,29 @@ final class DesktopWindows {
   Future<void> openPopup() async {
     windowList.openAgonPopup();
     await pumpFrames(tester);
+  }
+
+  Future<void> closePopup() async {
+    windowList.closeAgonPopup();
+    await pumpFrames(tester);
+  }
+
+  Future<void> addPopupFiles(List<String> names) async {
+    FileSelectorPlatform.instance = ScriptedFileSelector(names);
+    await tester.tap(
+      find.descendant(of: popup, matching: find.byTooltip(addFileLabel)),
+    );
+    await pumpFrames(tester);
+  }
+
+  List<String> listPopupFiles() {
+    final Iterable<FileChips> shownChips = tester.widgetList<FileChips>(
+      find.descendant(of: popup, matching: find.byType(FileChips)),
+    );
+    return <String>[
+      for (final FileChips chips in shownChips)
+        for (final AttachedFile file in chips.files) file.name,
+    ];
   }
 
   Future<void> writeIn(Finder window, String message) async {

@@ -10,6 +10,7 @@ import '../support/server_group_repositories.dart';
 import 'gherkin/feature_model.dart';
 import 'gherkin/scenario_running.dart';
 import 'gherkin/step_pattern.dart';
+import 'page_ui_steps.dart';
 import 'runner_page_ui_steps.dart';
 import 'runners_ui_world.dart';
 
@@ -18,6 +19,10 @@ const List<StepDefinition<RunnersUiWorld>> runnerServerSteps =
       StepDefinition<RunnersUiWorld>(
         pattern: 'the app server cannot be reached',
         handler: _loseServer,
+      ),
+      StepDefinition<RunnersUiWorld>(
+        pattern: 'the app server on {string} cannot be reached',
+        handler: _loseServerOnDevice,
       ),
       StepDefinition<RunnersUiWorld>(
         pattern: 'the app server is reached again',
@@ -40,6 +45,10 @@ const List<StepDefinition<RunnersUiWorld>> runnerServerSteps =
         handler: _checkRunnerState,
       ),
       StepDefinition<RunnersUiWorld>(
+        pattern: 'the device {string} shows {string}',
+        handler: _checkDeviceState,
+      ),
+      StepDefinition<RunnersUiWorld>(
         pattern: 'the slots of {string} are shown as {string}',
         handler: _checkSlots,
       ),
@@ -51,6 +60,21 @@ Future<void> _loseServer(
   DataTable table,
 ) async {
   world.app.replaceDependencies(buildDependenciesWithServerDown());
+}
+
+Future<void> _loseServerOnDevice(
+  RunnersUiWorld world,
+  StepCaptures captures,
+  DataTable table,
+) async {
+  final DeviceId serverDeviceId = findNamedDevice(
+    world.app.dependencies,
+    captures.texts.single,
+  ).id;
+  world.app.windowSize = phoneSize;
+  world.app.replaceDependencies(
+    buildDependenciesWithServerDown(serverDeviceId: serverDeviceId),
+  );
 }
 
 Future<void> _checkServerReached(
@@ -99,6 +123,20 @@ Future<void> _checkRunnerState(
 ) async {
   final [String runnerName, String state] = captures.texts;
   final Finder row = findRunnerRow(world, runnerName);
+  expect(findTextInRow(row, state), findsOneWidget);
+}
+
+Future<void> _checkDeviceState(
+  RunnersUiWorld world,
+  StepCaptures captures,
+  DataTable table,
+) async {
+  final [String deviceName, String state] = captures.texts;
+  final DeviceId deviceId = findNamedDevice(
+    world.app.dependencies,
+    deviceName,
+  ).id;
+  final Finder row = findSectionRow(allDevicesSectionTitle, deviceId);
   expect(findTextInRow(row, state), findsOneWidget);
 }
 

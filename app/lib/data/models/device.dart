@@ -53,13 +53,17 @@ final class Device {
     required List<int> signingPublicKey,
     required List<int> sealingPublicKey,
     required List<WorkspaceId> workspaces,
+    required List<WorkspaceId> workspacesNamedByServer,
     required this.pairedAt,
     required this.approvedBy,
     required this.lastSeen,
     required this.revoked,
   }) : signingPublicKey = List<int>.unmodifiable(signingPublicKey),
        sealingPublicKey = List<int>.unmodifiable(sealingPublicKey),
-       workspaces = List<WorkspaceId>.unmodifiable(workspaces);
+       workspaces = List<WorkspaceId>.unmodifiable(workspaces),
+       workspacesNamedByServer = List<WorkspaceId>.unmodifiable(
+         workspacesNamedByServer,
+       );
 
   final DeviceId id;
   final String name;
@@ -69,6 +73,7 @@ final class Device {
   final List<int> signingPublicKey;
   final List<int> sealingPublicKey;
   final List<WorkspaceId> workspaces;
+  final List<WorkspaceId> workspacesNamedByServer;
   final DateTime pairedAt;
   final DeviceId? approvedBy;
   final DateTime lastSeen;

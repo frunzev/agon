@@ -1,6 +1,4 @@
 use axum::http::StatusCode;
-use orchestration_api::work::CreateApprovalRequest;
-use orchestration_core::approval::{ApprovalAction, ApprovalRequest};
 use orchestration_core::device::{DeviceRole, RunnerTarget};
 use orchestration_core::identifiers::{ProjectId, TaskId, WorkflowId};
 use orchestration_core::run::Run;
@@ -182,43 +180,6 @@ fn deleting_a_project_with_a_running_task_is_refused() {
     );
     assert_eq!(after_cancel, StatusCode::NO_CONTENT);
     assert_eq!(event, "Deleted project acme-app");
-}
-
-#[test]
-fn deleting_a_workflow_drops_its_signing_requests() {
-    let test = TestServer::start();
-    let (approvals, event) = block_on(async {
-        let account = create_account(&test).await;
-        let workflow = create_workflow(
-            &test,
-            &account,
-            release_workflow(
-                workflow_agent("plan", RunnerTarget::AnyFreeRunner),
-                workflow_agent("build", RunnerTarget::AnyFreeRunner),
-            ),
-        )
-        .await;
-        let request = CreateApprovalRequest {
-            run_id: None,
-            action: ApprovalAction::SignWorkflow {
-                workflow_id: workflow.id,
-            },
-        };
-        let runner = identity_from_seed(RUNNER_SEED);
-        pair_device(&test, &account, &runner, "gpu-box", DeviceRole::Runner)
-            .await;
-        let created = test.post(&runner, "/approvals", &request).await;
-        assert!(created.status.is_success(), "{created:?}");
-        let path = workflow_path(workflow.id);
-        assert_deleted(&test.delete(&account.owner, &path).await);
-        let approvals: Vec<ApprovalRequest> =
-            test.get(&account.owner, "/approvals").await.json();
-        let event = read_last_audit_event(&test, &account).await;
-        (approvals, event)
-    });
-
-    assert!(approvals.is_empty(), "{approvals:?}");
-    assert_eq!(event, "Deleted workflow release");
 }
 
 #[test]

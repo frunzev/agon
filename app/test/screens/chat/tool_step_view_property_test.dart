@@ -92,6 +92,9 @@ void main() {
       final AppIconKind denied = chooseLogLineIcon(
         _toolMessageSaying('You denied $detail'),
       );
+      final AppIconKind neverAllowed = chooseLogLineIcon(
+        _toolMessageSaying('Never allowed $detail'),
+      );
       final AppIconKind other = chooseLogLineIcon(
         _toolMessageSaying('$otherVerb $detail'),
       );
@@ -99,6 +102,7 @@ void main() {
       expect(ran, AppIconKind.terminal);
       expect(edited, AppIconKind.edit);
       expect(denied, AppIconKind.offline);
+      expect(neverAllowed, AppIconKind.offline);
       expect(other, AppIconKind.check);
     }
   });

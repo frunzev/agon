@@ -85,15 +85,29 @@ impl TestServer {
     }
 
     pub fn start_again(&self) -> Result<(), String> {
+        let listen_address = self.address.trim_start_matches(ADDRESS_SCHEME);
+        let listener = bind_listener(listen_address)?;
+        self.start_at(listener, &self.address)
+    }
+
+    pub fn start_elsewhere(&self) -> Result<String, String> {
+        let bound = bind_on_loopback()?;
+        self.start_at(bound.listener, &bound.address)?;
+        Ok(bound.address)
+    }
+
+    fn start_at(
+        &self,
+        listener: StandardTcpListener,
+        address: &str,
+    ) -> Result<(), String> {
         let mut serving = self.lock_serving();
         if serving.is_some() {
             return Err("the test server is already running".to_owned());
         }
-        let listen_address = self.address.trim_start_matches(ADDRESS_SCHEME);
-        let listener = bind_listener(listen_address)?;
         *serving = Some(TestServer::serve(
             listener,
-            &self.address,
+            address,
             self.data_directory.path(),
             &self.recording,
         )?);

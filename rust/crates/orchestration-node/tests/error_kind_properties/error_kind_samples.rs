@@ -7,13 +7,14 @@ pub const ERROR_FIELD: &str = "error";
 pub const ERROR_KIND_FIELD: &str = "error_kind";
 pub const SUCCESS_FIELD: &str = "ok";
 pub const NO_ACCOUNT_KIND: &str = "no_account";
+pub const OTHER_DEVICE_KIND: &str = "other_device";
 pub const PAIR_AGAIN_KIND: &str = "pair_again";
 pub const SERVER_UNREACHABLE_KIND: &str = "server_unreachable";
 pub const NO_ACCOUNT_MESSAGE: &str = "this device has no account yet";
 pub const NO_ACCOUNT_COMMANDS: [&str; 3] =
     ["list_workspaces", "list_devices", POLL_EVENTS_COMMAND];
 const POLL_EVENTS_COMMAND: &str = "poll_events";
-const ERROR_SHAPE_COUNT: usize = 10;
+const ERROR_SHAPE_COUNT: usize = 11;
 const LINE_BREAKS: [char; 2] = ['\n', '\r'];
 
 #[derive(Clone, Debug)]
@@ -41,6 +42,7 @@ impl ErrorRecipe {
                 status: 403,
                 message: text,
             },
+            9 => NodeError::OtherDeviceData,
             _ => NodeError::UnknownCommand(text),
         }
     }
@@ -51,6 +53,7 @@ impl ErrorRecipe {
             3 => Some(SERVER_UNREACHABLE_KIND),
             7 => Some(PAIR_AGAIN_KIND),
             8 if self.text == PAIR_AGAIN_REFUSAL => Some(PAIR_AGAIN_KIND),
+            9 => Some(OTHER_DEVICE_KIND),
             _ => None,
         }
     }

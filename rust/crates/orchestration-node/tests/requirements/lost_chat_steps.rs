@@ -5,6 +5,10 @@ use serde_json::json;
 
 use crate::agent_starts::read_agent_starts;
 use crate::fleet_work::{CLAIM_LIMIT, write_agent_request};
+use crate::late_message_steps::{
+    finish_after_reading, stop_agent, wait_until_agent_goes_on,
+    wait_until_read,
+};
 use crate::runners_steps::captured;
 use crate::task_window_world::TaskWindowWorld;
 use crate::waiting::wait_for;
@@ -15,15 +19,34 @@ const RESUME_OPTION: &str = "--resume";
 fn finish_and_lose_chat(
     world: &mut TaskWindowWorld,
     captures: &StepCaptures,
-    _table: &DataTable,
+    table: &DataTable,
 ) -> Result<(), String> {
+    finish_after_reading(world, captures, table)?;
     let title = world.last_title()?;
-    let message = captured(captures, 0)?;
-    world.agents.wait_for_message(&title, &message)?;
-    world.agents.order(&title, &json!({ "order": "finish" }))?;
-    world.agents.wait_for_run_status(&title, "done")?;
     let key = world.agents.agent(&title)?.key;
     write_agent_request(world.agents.fleet()?, &key, LOST_CHAT_FILE_NAME, "")
+}
+
+fn stop_after_reading(
+    world: &mut TaskWindowWorld,
+    captures: &StepCaptures,
+    table: &DataTable,
+) -> Result<(), String> {
+    wait_until_agent_goes_on(world, captures, table)?;
+    let title = world.last_title()?;
+    wait_until_read(world, &title, &captured(captures, 0)?)?;
+    stop_agent(world, &title)
+}
+
+fn try_again(
+    world: &mut TaskWindowWorld,
+    captures: &StepCaptures,
+    _table: &DataTable,
+) -> Result<(), String> {
+    let run_id = world.agents.run_id(&captured(captures, 0)?)?;
+    let retry = json!({ "command": "retry_run", "run_id": run_id });
+    world.agents.fleet()?.run(&retry)?;
+    Ok(())
 }
 
 fn check_starts_again_knowing(
@@ -69,6 +92,14 @@ pub const LOST_CHAT_STEPS: &[StepDefinition<TaskWindowWorld>] = &[
     StepDefinition {
         pattern: "the agent read {string}, finished and lost the chat",
         handler: finish_and_lose_chat,
+    },
+    StepDefinition {
+        pattern: "the agent read {string} and was stopped",
+        handler: stop_after_reading,
+    },
+    StepDefinition {
+        pattern: "the user tries {string} again",
+        handler: try_again,
     },
     StepDefinition {
         pattern: "the agent starts again with {string} and {string}",

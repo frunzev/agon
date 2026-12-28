@@ -82,7 +82,7 @@ fn describe_given_step(
     }
 }
 
-async fn finish_step(
+pub async fn finish_step(
     test: &TestServer,
     holder: &DeviceIdentity,
     assignment: &RunAssignment,

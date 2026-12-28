@@ -14,14 +14,16 @@ use quinn::crypto::rustls::HandshakeData;
 use quinn::{ClientConfig, EndpointConfig, ServerConfig};
 
 use crate::any_secret::any_secret;
-use crate::counting_verifiers::{CountedCallers, CountedHosts};
-use crate::device_setup::public_key_of;
-use crate::link_lab::{
+use crate::link_encryption_properties::counting_verifiers::{
+    CountedCallers, CountedHosts,
+};
+use crate::link_encryption_properties::device_setup::public_key_of;
+use crate::link_encryption_properties::link_lab::{
     LAB_PROTOCOL, LAB_STREAMS, build_runtime, can_link, hears_probe, meet,
     meet_with_laptop,
 };
-use crate::narrow_link_properties::configure_both;
-use crate::stranger_setup::{
+use crate::link_encryption_properties::narrow_link_properties::configure_both;
+use crate::link_encryption_properties::stranger_setup::{
     QUANTUM_SAFE, accept_with_verifier, dial_with_verifier, own_identity,
 };
 

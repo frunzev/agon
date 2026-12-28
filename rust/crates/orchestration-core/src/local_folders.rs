@@ -17,6 +17,14 @@ pub struct LocalFolder {
     pub path: String,
 }
 
+impl LocalFolder {
+    #[must_use]
+    pub fn name(&self) -> &str {
+        let mut parts = self.path.rsplit(FOLDER_SEPARATORS);
+        parts.next().unwrap_or(&self.path)
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Error)]
 pub enum LocalFolderProblem {
     #[error("the folder path is empty")]

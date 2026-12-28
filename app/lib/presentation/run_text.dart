@@ -46,6 +46,10 @@ String capitalizeFirstLetter(String text) {
   return '${firstCharacter.toUpperCase()}$rest';
 }
 
+String describeFailureLine(RunFailure failure) {
+  return 'Failed: ${failure.reason}';
+}
+
 String _describeStart(DateTime startedAt, DateTime now) {
   final int daysAgo = countCalendarDaysBetween(startedAt, now);
   if (daysAgo == 1) {

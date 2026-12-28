@@ -3,13 +3,14 @@ use std::sync::Mutex;
 
 use orchestration_api::catalog::ImproveSkillRequest;
 use orchestration_api::work::{
-    ClaimResponse, CreateApprovalRequest, ForgottenWork, HeartbeatRequest,
-    RepositoryAccessRequest, RunEvent, RunEventsRequest,
+    ClaimRequest, ClaimResponse, CreateApprovalRequest, ForgottenWork,
+    HeartbeatRequest, RepositoryAccessRequest, RunEvent, RunEventsRequest,
+    StepInWork,
 };
-use orchestration_core::approval::ApprovalDecision;
 use orchestration_core::identifiers::{AttachedFileId, RunId, SkillId};
-use orchestration_core::run::ChatMessage;
-use orchestration_runner::runner_server::{RunnerServer, ServerError};
+use orchestration_runner::runner_server::{
+    GivenDecision, HeldStepMessages, RunnerServer, ServerError,
+};
 
 use crate::fake_server::FakeServer;
 use crate::server_refusals::refuse;
@@ -47,8 +48,11 @@ impl RunnerServer for AccessCheckingServer {
         self.recording.send_heartbeat(heartbeat).await
     }
 
-    async fn claim_next_run(&self) -> Result<ClaimResponse, ServerError> {
-        self.recording.claim_next_run().await
+    async fn claim_next_run(
+        &self,
+        request: &ClaimRequest,
+    ) -> Result<ClaimResponse, ServerError> {
+        self.recording.claim_next_run(request).await
     }
 
     fn check_repository_access(
@@ -75,7 +79,7 @@ impl RunnerServer for AccessCheckingServer {
     async fn request_approval_decision(
         &self,
         request: &CreateApprovalRequest,
-    ) -> Result<ApprovalDecision, ServerError> {
+    ) -> Result<GivenDecision, ServerError> {
         self.recording.request_approval_decision(request).await
     }
 
@@ -92,9 +96,9 @@ impl RunnerServer for AccessCheckingServer {
 
     async fn read_user_messages(
         &self,
-        run_id: RunId,
-    ) -> Result<Vec<ChatMessage>, ServerError> {
-        self.recording.read_user_messages(run_id).await
+        step: &StepInWork,
+    ) -> Result<HeldStepMessages, ServerError> {
+        self.recording.read_user_messages(step).await
     }
 
     async fn read_attached_file(
@@ -113,10 +117,10 @@ impl RunnerServer for AccessCheckingServer {
         self.recording.save_attached_file(run_id, contents).await
     }
 
-    async fn is_run_stopped(
+    async fn is_step_taken_back(
         &self,
-        run_id: RunId,
+        step: &StepInWork,
     ) -> Result<bool, ServerError> {
-        self.recording.is_run_stopped(run_id).await
+        self.recording.is_step_taken_back(step).await
     }
 }

@@ -10,6 +10,7 @@ import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/repository/agon_repository.dart';
+import 'package:agent_orchestration/data/repository/app_server_unreachable.dart';
 import 'package:agent_orchestration/data/repository/chat_repository.dart';
 import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
 import 'package:agent_orchestration/data/repository/workspace_repository.dart';
@@ -18,9 +19,21 @@ const RunId _agonRunId = RunId('agon-run');
 
 const AgentChoice _defaultChoice = AgentChoice(agent: AgentKind.claudeCode);
 const String _otherAgentProblem = 'Start a new chat to use another agent';
+const String _awayProblem = 'The app server is away';
 
 typedef AgonAnswering = String? Function(String message);
 typedef AgonLookingUp = Future<Object?> Function(AgonAction action);
+
+final class LossyRequests {
+  int lossesLeft = 0;
+
+  void passOne() {
+    if (lossesLeft > 0) {
+      lossesLeft -= 1;
+      throw AppServerUnreachable(_awayProblem);
+    }
+  }
+}
 
 final class FakeAgonRepository extends ChangeNotifier
     implements AgonRepository {
@@ -42,6 +55,9 @@ final class FakeAgonRepository extends ChangeNotifier
   final ChatRepository _chatRepository;
   final WorkspaceRepository _workspaceRepository;
   final List<ChatMessage> _messagesOfAnotherDevice = <ChatMessage>[];
+  final LossyRequests reads = LossyRequests();
+  final LossyRequests sends = LossyRequests();
+  final LossyRequests sendReplies = LossyRequests();
   AgonChat? _chat;
 
   @override
@@ -53,6 +69,7 @@ final class FakeAgonRepository extends ChangeNotifier
     AgentChoice? choice,
     RunnerTarget? runnerOfNewChat,
   }) async {
+    sends.passOne();
     final AgentChoice openChoice = _chat?.choice ?? _defaultChoice;
     final AgentChoice nextChoice = choice ?? openChoice;
     if (_chat != null && nextChoice.agent != openChoice.agent) {
@@ -76,6 +93,7 @@ final class FakeAgonRepository extends ChangeNotifier
       runsOn: runner,
     );
     notifyListeners();
+    sendReplies.passOne();
     return sent;
   }
 
@@ -85,6 +103,7 @@ final class FakeAgonRepository extends ChangeNotifier
 
   @override
   Future<void> refreshChat() async {
+    reads.passOne();
     final AgonChat chat = _chat!;
     final int messagesBeforeTheAnswer = chat.messages.length - 1;
     _change(chat, chat.turn, <ChatMessage>[
@@ -105,13 +124,9 @@ final class FakeAgonRepository extends ChangeNotifier
     _change(chat, AgonTurn.stopped, chat.messages);
   }
 
-  void answerNow(String answer) {
-    final AgonChat chat = _chat!;
-    _change(chat, AgonTurn.answered, <ChatMessage>[
-      ...chat.messages,
-      _write(ChatAuthor.agent, answer),
-    ]);
-  }
+  void answerNow(String answer) => _say(answer, AgonTurn.answered);
+
+  void answerAndKeepWorking(String answer) => _say(answer, AgonTurn.working);
 
   @override
   void leaveChat() {
@@ -135,6 +150,14 @@ final class FakeAgonRepository extends ChangeNotifier
   @override
   Future<void> openWorkspace(WorkspaceId workspaceId) async {
     await _workspaceRepository.switchWorkspace(workspaceId);
+  }
+
+  void _say(String answer, AgonTurn nextTurn) {
+    final AgonChat chat = _chat!;
+    _change(chat, nextTurn, <ChatMessage>[
+      ...chat.messages,
+      _write(ChatAuthor.agent, answer),
+    ]);
   }
 
   void _change(AgonChat chat, AgonTurn turn, List<ChatMessage> messages) {

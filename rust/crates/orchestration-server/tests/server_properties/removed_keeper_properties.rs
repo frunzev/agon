@@ -8,8 +8,11 @@ use orchestration_server::list_known_callers;
 use proptest::prelude::*;
 
 use crate::device_role_fixtures::read_state;
-use crate::fixtures::{OWNER_SEED, identity_from_seed, pair_device};
+use crate::fixtures::{
+    OWNER_SEED, create_project, identity_from_seed, pair_device,
+};
 use crate::removal_fixtures::revoke;
+use crate::saved_state::read_work;
 use crate::server_group_fixtures::{
     BACKUP_SEED, GroupFixture, copy_to_backup, replica_path, start_group,
     term_for,
@@ -22,7 +25,7 @@ const FAREWELL_SECONDS: i64 = 600;
 const LONGEST_WAIT_SECONDS: i64 = 1200;
 const FIRST_TAKEOVER_NUMBER: u64 = 2;
 const LATEST_TAKEOVER_NUMBER: u64 = 1000;
-const ACTIVE_HOST_STAYS: &str =
+pub const ACTIVE_HOST_STAYS: &str =
     "this device runs the app server; move the app server first";
 
 fn knows(test: &TestServer, address: Option<&PeerAddress>) -> bool {
@@ -147,5 +150,23 @@ proptest! {
         prop_assert!(after.devices[&owner_id].revoked);
         let kept = after.server_group.find_member_of_device(&owner_id);
         prop_assert!(kept.is_none());
+    }
+
+    #[test]
+    fn test_revoke_device_property_a_replaced_app_server_leaves_its_data(
+        number in FIRST_TAKEOVER_NUMBER..LATEST_TAKEOVER_NUMBER,
+    ) {
+        let fixture = block_on(start_group());
+        block_on(create_project(&fixture.active, &fixture.account));
+        replace_active_server(&fixture, number);
+        let before = read_work(&fixture.backup);
+        let owner_id = fixture.account.owner.device_id();
+
+        let answer =
+            block_on(ask_to_revoke(&fixture.backup, BACKUP_SEED, &owner_id));
+
+        prop_assert_eq!(answer.status, StatusCode::OK);
+        prop_assert_eq!(before.projects.len(), 1);
+        prop_assert_eq!(read_work(&fixture.backup), before);
     }
 }

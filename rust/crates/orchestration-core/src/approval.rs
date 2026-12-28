@@ -73,4 +73,13 @@ pub struct ApprovalRequest {
     pub requested_by: DeviceId,
     pub requested_at: DateTime<Utc>,
     pub decision: Option<SignedDecision>,
+    #[serde(default)]
+    pub is_withdrawn: bool,
+}
+
+impl ApprovalRequest {
+    #[must_use]
+    pub fn is_waiting(&self) -> bool {
+        self.decision.is_none() && !self.is_withdrawn
+    }
 }

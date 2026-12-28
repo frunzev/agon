@@ -81,6 +81,7 @@ pub fn remove_projects_with_work(
 ) {
     let task_ids = list_project_tasks(state, project_ids);
     remove_tasks_with_runs(state, &task_ids);
+    forget_projects_in_scopes(state, project_ids);
     for project_id in project_ids {
         let removed_project = state.projects.remove(project_id);
         let repositories = removed_project
@@ -93,7 +94,6 @@ pub fn remove_projects_with_work(
     state
         .requirement_reviews
         .retain(|project_id, _| !project_ids.contains(project_id));
-    forget_projects_in_scopes(state, project_ids);
 }
 
 pub fn announce_removed_work(state: &mut StoredState) {

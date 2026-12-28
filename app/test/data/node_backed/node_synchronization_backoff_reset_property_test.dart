@@ -12,7 +12,7 @@ import 'support/synchronization_rig.dart';
 const int _firstSeed = 8612000;
 const int _iterations = 10;
 const int _largestScriptLength = 10;
-const int _largestEndsInARow = 9;
+const int _mostLostInARow = 9;
 const int _shortestRetrySeconds = 2;
 const int _retrySecondsSpan = 30;
 const int _largestHealthyMinutes = 6 * 60;
@@ -94,7 +94,7 @@ List<ScriptedFeedPoll> _randomScript(Random random) {
   final List<ScriptedFeedPoll> script = <ScriptedFeedPoll>[];
   for (int i = 0; i < length; i += 1) {
     if (random.nextBool()) {
-      script.add(endingFeedPoll());
+      script.add(lostFeedPoll(random));
       continue;
     }
     final Duration hold = Duration(
@@ -141,38 +141,38 @@ Future<void> _advanceUntilPollCount(
 }
 
 void main() {
+  testWidgets('test_follow_changes_property_gaps_follow_the_backoff_model', (
+    WidgetTester tester,
+  ) async {
+    final Random random = seededRandom(_firstSeed);
+
+    for (int i = 0; i < _iterations; i += 1) {
+      final List<ScriptedFeedPoll> script = _randomScript(random);
+      final Duration retryDelay = _randomRetryDelay(random);
+
+      final List<Duration> gaps = await _measureScriptGaps(
+        tester,
+        random: random,
+        script: script,
+        retryDelay: retryDelay,
+      );
+
+      final BackoffModel model = BackoffModel(retryDelay: retryDelay);
+      expect(gaps, orderedEquals(model.predictGapsAfterEachPoll(script)));
+    }
+  });
+
   testWidgets(
-    'test_reset_resubscribe_delay_property_gaps_follow_the_backoff_model',
-    (WidgetTester tester) async {
-      final Random random = seededRandom(_firstSeed);
-
-      for (int i = 0; i < _iterations; i += 1) {
-        final List<ScriptedFeedPoll> script = _randomScript(random);
-        final Duration retryDelay = _randomRetryDelay(random);
-
-        final List<Duration> gaps = await _measureScriptGaps(
-          tester,
-          random: random,
-          script: script,
-          retryDelay: retryDelay,
-        );
-
-        final BackoffModel model = BackoffModel(retryDelay: retryDelay);
-        expect(gaps, orderedEquals(model.predictGapsAfterEachPoll(script)));
-      }
-    },
-  );
-
-  testWidgets(
-    'test_reset_resubscribe_delay_property_ends_in_a_row_double_to_the_cap',
+    'test_follow_changes_property_waits_in_a_row_double_to_the_cap',
     (WidgetTester tester) async {
       final Random random = seededRandom(_firstSeed + 1);
 
       for (int i = 0; i < _iterations; i += 1) {
-        final int endsInARow = 1 + random.nextInt(_largestEndsInARow);
-        final List<ScriptedFeedPoll> script = <ScriptedFeedPoll>[
-          for (int end = 0; end < endsInARow; end += 1) endingFeedPoll(),
-        ];
+        final int lostInARow = 1 + random.nextInt(_mostLostInARow);
+        final List<ScriptedFeedPoll> script = List<ScriptedFeedPoll>.filled(
+          lostInARow,
+          lostFeedPoll(random),
+        );
         final Duration retryDelay = _randomRetryDelay(random);
 
         final List<Duration> gaps = await _measureScriptGaps(
@@ -182,32 +182,33 @@ void main() {
           retryDelay: retryDelay,
         );
 
-        expect(gaps, hasLength(endsInARow));
-        for (int end = 0; end < endsInARow; end += 1) {
-          final Duration doubled = firstResubscribeDelay * (1 << end);
+        expect(gaps, hasLength(lostInARow));
+        for (int lost = 0; lost < lostInARow; lost += 1) {
+          final Duration doubled = firstRetryDelay * (1 << lost);
           final Duration expected = doubled < retryDelay
               ? doubled
               : retryDelay;
-          expect(gaps[end], expected);
+          expect(gaps[lost], expected);
         }
       }
     },
   );
 
   testWidgets(
-    'test_reset_resubscribe_delay_property_healthy_hours_later_waits_first',
+    'test_follow_changes_property_healthy_hours_later_waits_shortest',
     (WidgetTester tester) async {
       final Random random = seededRandom(_firstSeed + 2);
 
       for (int i = 0; i < _iterations; i += 1) {
-        final int endsInARow = 1 + random.nextInt(_largestEndsInARow);
+        final int lostInARow = 1 + random.nextInt(_mostLostInARow);
+        final ScriptedFeedPoll lostPoll = lostFeedPoll(random);
         final Duration healthyTime = Duration(
           minutes: 1 + random.nextInt(_largestHealthyMinutes),
         );
         final List<ScriptedFeedPoll> script = <ScriptedFeedPoll>[
-          for (int end = 0; end < endsInARow; end += 1) endingFeedPoll(),
+          for (int lost = 0; lost < lostInARow; lost += 1) lostPoll,
           healthyFeedPoll(random, hold: healthyTime),
-          endingFeedPoll(),
+          lostPoll,
         ];
         final _FeedRun run = await _startFeedRun(
           tester,
@@ -216,7 +217,7 @@ void main() {
           retryDelay: _productionRetryDelay,
         );
 
-        await _advanceUntilPollCount(tester, run.node, endsInARow + 1);
+        await _advanceUntilPollCount(tester, run.node, lostInARow + 1);
         final DateTime healthyEnd = run.node.feedPollMoments.last.add(
           healthyTime,
         );
@@ -231,8 +232,8 @@ void main() {
         final List<Duration> gaps = run.node
             .measureGapsAfterEachScriptedPoll();
         expect(gaps, hasLength(script.length));
-        expect(gaps[endsInARow], healthyTime);
-        expect(gaps.last, firstResubscribeDelay);
+        expect(gaps[lostInARow], healthyTime);
+        expect(gaps.last, firstRetryDelay);
       }
     },
   );

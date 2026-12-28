@@ -161,6 +161,25 @@ final class NodeBackedProjectRepository extends ChangeNotifier
   }
 
   @override
+  Future<Project> updateRepository(
+    ProjectId projectId,
+    Repository repository,
+  ) async {
+    final Project known = findProject(projectId);
+
+    final int change = _fetches.startLocalChange();
+    final node.Project updated = await executeNodeCommand(
+      _channel,
+      UpdateRepositoryCommand(
+        projectId: known.id,
+        repository: mapRepositoryToNode(repository),
+      ),
+    );
+
+    return _storeProject(mapProjectFromNode(updated), change);
+  }
+
+  @override
   Future<Project> removeRepository(ProjectId projectId, String address) async {
     final Project project = findProject(projectId);
     final int change = _fetches.startLocalChange();

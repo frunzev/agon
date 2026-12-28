@@ -3,6 +3,11 @@ pub const DRIVER_OPENING: &str = "iokit-open-user-client";
 const MICROPHONE_USE: &str = "device-microphone";
 const CAMERA_USE: &str = "device-camera";
 const EVERY_DEVICE: &str = "";
+const TERMINAL_READING: &str = "file-read-data";
+const TERMINAL_WRITING: &str = "file-write-data";
+const OTHER_TERMINAL: &str = "/dev/ttys001";
+const PROGRAM_SIGNAL: &str = "signal";
+const EVERY_PROGRAM: &str = "";
 
 #[derive(Clone, Copy, Debug)]
 pub struct Doorway {
@@ -16,7 +21,7 @@ pub struct ComputerPart {
     pub doorways: &'static [Doorway],
 }
 
-pub const COMPUTER_PARTS: [ComputerPart; 6] = [
+pub const COMPUTER_PARTS: [ComputerPart; 8] = [
     ComputerPart {
         description: "the picture of the screen",
         doorways: &[
@@ -57,6 +62,20 @@ pub const COMPUTER_PARTS: [ComputerPart; 6] = [
         description: "the camera",
         doorways: &[device(CAMERA_USE)],
     },
+    ComputerPart {
+        description: "the other open terminals",
+        doorways: &[
+            other_terminal(TERMINAL_READING),
+            other_terminal(TERMINAL_WRITING),
+        ],
+    },
+    ComputerPart {
+        description: "the other running programs",
+        doorways: &[Doorway {
+            operation: PROGRAM_SIGNAL,
+            name: EVERY_PROGRAM,
+        }],
+    },
 ];
 
 const fn service(name: &'static str) -> Doorway {
@@ -77,6 +96,13 @@ const fn device(operation: &'static str) -> Doorway {
     Doorway {
         operation,
         name: EVERY_DEVICE,
+    }
+}
+
+const fn other_terminal(operation: &'static str) -> Doorway {
+    Doorway {
+        operation,
+        name: OTHER_TERMINAL,
     }
 }
 

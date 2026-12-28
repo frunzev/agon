@@ -35,6 +35,7 @@ Device _buildDevice({
     signingPublicKey: _sampleSigningKey,
     sealingPublicKey: _sampleSealingKey,
     workspaces: workspaces,
+    workspacesNamedByServer: workspaces,
     pairedAt: pairedAt,
     approvedBy: id == GalleryDeviceIds.airLaptop
         ? null

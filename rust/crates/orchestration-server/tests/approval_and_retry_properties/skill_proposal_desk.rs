@@ -34,6 +34,7 @@ pub fn skill_proposal_request(
     instructions: &str,
 ) -> CreateApprovalRequest {
     CreateApprovalRequest {
+        id: None,
         run_id: Some(improvable.claimed.run.id),
         action: ApprovalAction::ImproveSkill {
             skill_id: improvable.skill.id,

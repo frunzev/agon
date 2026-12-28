@@ -3,6 +3,7 @@ import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
 import '../../../support/rules/default_protected_patterns.dart';
 import 'simulated_node_replies.dart';
 import 'simulated_protected_files.dart';
+import 'simulated_runner_status.dart';
 
 const String simulatedPairingCode = '4F7K2Q9XMD';
 const String simulatedDisplayCode = '4F7K2-Q9XMD';
@@ -11,6 +12,7 @@ const String simulatedApproverId = 'simulated-approver';
 const String simulatedApproverName = 'office-mac';
 const List<int> simulatedJoiningKey = <int>[9, 8, 7];
 const List<String> simulatedWords = <String>['amber', 'cedar', 'lunar', 'oak'];
+const List<String> simulatedRunnerLabels = <String>['mac', 'gpu'];
 const int simulatedPollsBeforeReveal = 1;
 
 final class SimulatedPairingNode {
@@ -20,6 +22,7 @@ final class SimulatedPairingNode {
     required this.pollsBeforeJoin,
     required this.joinPollsBeforeAnswer,
     required this.joinAnswer,
+    this.runnerLabels = simulatedRunnerLabels,
   });
 
   final String startedAt;
@@ -27,6 +30,7 @@ final class SimulatedPairingNode {
   final int pollsBeforeJoin;
   final int joinPollsBeforeAnswer;
   final String joinAnswer;
+  final List<String> runnerLabels;
   final List<Map<String, Object?>> devices = <Map<String, Object?>>[];
   final List<Object?> approvedWorkspaceIds = <Object?>[];
   int pairingRequestPollCount = 0;
@@ -51,6 +55,7 @@ final class SimulatedPairingNode {
         'join_with_code': _joinWithCode,
         'join_status': _readJoinStatus,
         'create_hosted_account': _createHostedAccount,
+        'status': _readStatus,
       };
 
   String answer(String inputJson) {
@@ -177,6 +182,10 @@ final class SimulatedPairingNode {
       workspaceName: command['workspace_name']! as String,
       approvedBy: null,
     );
+  }
+
+  Object? _readStatus(SimulatedCommand command) {
+    return buildRunnerStatusJson(runnerLabels);
   }
 
   Map<String, Object?> _buildPairingScreen({

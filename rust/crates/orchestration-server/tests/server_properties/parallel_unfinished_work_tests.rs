@@ -20,14 +20,14 @@ const PARALLEL_STEP_NAMES: [&str; 2] = ["left", "right"];
 const HOLDER_COUNT: usize = 2;
 const RUNNER_COUNT: u8 = 3;
 const RESCUER_INDEX: usize = 2;
-const HOLDER_SLOTS: u32 = 1;
+pub const HOLDER_SLOTS: u32 = 1;
 const RESCUER_SLOTS: u32 = 2;
 const PATCHED_REPOSITORY: &str = "github.com/acme/app";
 const PARALLEL_CASES: u32 = 6;
 
 type SavedWork = BTreeMap<String, Vec<RepositoryPatch>>;
 
-struct HeldStep {
+pub struct HeldStep {
     holder_index: usize,
     step_name: String,
 }
@@ -40,7 +40,9 @@ fn parallel_workflow() -> Workflow {
     branching_workflow(&steps, &[])
 }
 
-async fn hold_both_steps(test: &TestServer) -> (BranchingRun, Vec<HeldStep>) {
+pub async fn hold_both_steps(
+    test: &TestServer,
+) -> (BranchingRun, Vec<HeldStep>) {
     let workflow = parallel_workflow();
     let mut started =
         start_branching_run(test, workflow, RUNNER_COUNT, HOLDER_SLOTS).await;
@@ -133,6 +135,7 @@ fn step_work_strategy(
             changes.push(RepositoryPatch {
                 address: format!("{PATCHED_REPOSITORY}{position}"),
                 patch: format!("{step_name} {patch}"),
+                saved_by: None,
             });
         }
         changes
@@ -159,6 +162,7 @@ fn example_saved_work() -> SavedWork {
         let change = RepositoryPatch {
             address: PATCHED_REPOSITORY.to_owned(),
             patch: format!("+ work of {step_name}"),
+            saved_by: None,
         };
         saved.insert(step_name.to_owned(), vec![change]);
     }

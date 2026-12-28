@@ -5,7 +5,7 @@ import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
 
 import 'memory_start_at_login_choice_store.dart';
 
-const String refusedLoginItemMessage = 'the login item was refused';
+const String refusedLoginItemMessage = 'The login item was refused';
 const String refusedTrayMessage = 'the tray was refused';
 const String registerCall = 'register';
 const String unregisterCall = 'unregister';

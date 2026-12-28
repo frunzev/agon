@@ -6,7 +6,7 @@ use crate::fleet_work::{
     CLAUDE_CODE_KIND, ask_agent_to_report, release_agent, wait_for_step_status,
 };
 use crate::fleet_workflows::{WorkflowAgentPlan, connect_agents};
-use crate::runners_steps::captured;
+use crate::runners_steps::{captured, captured_pair};
 use crate::runners_world::convert_label_to_step_name;
 use crate::workflow_agent_placing::{
     pair_and_target, wait_for_agent_on_runner,
@@ -31,7 +31,7 @@ fn place_two_agents(
     Ok(())
 }
 
-fn take_placed_agent(
+pub fn take_placed_agent(
     world: &mut WorkflowsWorld,
     agent_label: &str,
 ) -> Result<WorkflowAgentPlan, String> {
@@ -81,8 +81,7 @@ fn check_starts_with_plan(
     captures: &StepCaptures,
     _table: &DataTable,
 ) -> Result<(), String> {
-    let agent_label = captured(captures, 0)?;
-    let runner_name = captured(captures, 1)?;
+    let (agent_label, runner_name) = captured_pair(captures)?;
     let plan_text = captured(captures, 2)?;
     let start = wait_for_agent_on_runner(world, &agent_label, &runner_name)?;
     if !start.prompt.contains(&plan_text) {

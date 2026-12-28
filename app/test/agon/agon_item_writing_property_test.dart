@@ -8,8 +8,10 @@ import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/data/repository/record_not_found.dart';
+import 'package:agent_orchestration/data/rules/record_lists.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../data/fakes/support/project_inputs.dart';
 import '../support/agon_item_arguments.dart';
 import '../support/fakes.dart';
 import '../support/random_inputs.dart';
@@ -156,6 +158,49 @@ void main() {
       expect(
         dependencies.projectRepository.findProject(before.id).name,
         before.name,
+      );
+    }
+  });
+
+  test('test_update_repository_property_only_that_one_changes', () async {
+    final Random random = seededRandom(90206);
+
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final AppDependencies dependencies = buildGalleryDependencies();
+      final Project saved = await _saveProject(dependencies, i);
+      final Project before = await dependencies.projectRepository
+          .addRepository(
+            saved.id,
+            randomRepositoryAt(random, describeRepositoryOf('added-$i')),
+          );
+      final Repository chosen = pickOne(random, before.repositories);
+      final Repository next = randomRepositoryAt(random, chosen.address);
+
+      final String changedId = await writeAsAgon(
+        'update_repository',
+        dependencies,
+        <String, Object?>{
+          'project_id': before.id.value,
+          'repository': <String, Object?>{
+            'address': next.address,
+            'default_branch': next.defaultBranch,
+            'agent_access': next.agentAccess.wireName,
+          },
+        },
+      );
+
+      final Project after = dependencies.projectRepository.findProject(
+        before.id,
+      );
+      final List<Repository> expected = replaceRecord(
+        before.repositories,
+        matches: (Repository listed) => listed.address == chosen.address,
+        replacement: next,
+      );
+      expect(changedId, before.id.value);
+      expect(
+        after.repositories.map(describeRepository),
+        expected.map(describeRepository),
       );
     }
   });

@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
 import '../fakes/support/unsaved_workflows.dart';
+import '../fakes/support/workspace_inputs.dart';
 import 'support/node_backed_harness.dart'
     show buildSingleWorkspaceRepository, harnessWorkspaceId;
 import 'support/simulated_node_replies.dart';
@@ -88,4 +89,30 @@ void main() {
       repository.dispose();
     },
   );
+
+  test('test_create_workflow_property_sealed_for_its_workspace', () async {
+    final Random random = seededRandom(9928);
+
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final SeededWorkspaces seeded = seedRandomWorkspaces(random);
+      final WorkspaceId workspaceId = pickOne(random, seeded.workspaces).id;
+      final _CreatingNode creatingNode = _CreatingNode();
+      final NodeBackedWorkflowRepository repository =
+          NodeBackedWorkflowRepository(
+            channel: creatingNode.channel,
+            workspaceRepository: seeded.repository,
+          );
+
+      await repository.createWorkflow(
+        buildUnsavedWorkflow(
+          random,
+          availability: OnlyWorkspaces(<WorkspaceId>[workspaceId]),
+        ),
+      );
+
+      final SimulatedCommand sent = creatingNode.createCommands.single;
+      expect(sent['workspace_id'], workspaceId.value);
+      repository.dispose();
+    }
+  });
 }

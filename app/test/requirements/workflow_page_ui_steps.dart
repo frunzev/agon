@@ -42,6 +42,14 @@ const List<StepDefinition<WorkflowsUiWorld>> workflowPageSteps =
         pattern: 'a task runs the workflow {string}',
         handler: _checkTaskRuns,
       ),
+      StepDefinition<WorkflowsUiWorld>(
+        pattern: 'the task {string} ran the workflow {string}',
+        handler: _checkTaskRan,
+      ),
+      StepDefinition<WorkflowsUiWorld>(
+        pattern: 'the user deletes the workflow {string}',
+        handler: _deleteWorkflow,
+      ),
     ];
 
 Future<void> _rememberChange(
@@ -101,6 +109,33 @@ Future<void> _checkTaskRuns(
   DataTable table,
 ) async {
   expect(listProjectsRunning(world, captures.texts.single), hasLength(1));
+}
+
+Future<void> _checkTaskRan(
+  WorkflowsUiWorld world,
+  StepCaptures captures,
+  DataTable table,
+) async {
+  final [String title, String workflowName] = captures.texts;
+  final AppDependencies dependencies = world.app.dependencies;
+  final Task task = findNamedTask(dependencies, title);
+  final Workflow workflow = findNamedWorkflow(dependencies, workflowName);
+
+  expect(task.doer, WorkflowDoer(workflow.id));
+  expect(dependencies.taskRepository.listRuns(task.id), isNotEmpty);
+}
+
+Future<void> _deleteWorkflow(
+  WorkflowsUiWorld world,
+  StepCaptures captures,
+  DataTable table,
+) {
+  final AppDependencies dependencies = world.app.dependencies;
+  final Workflow workflow = findNamedWorkflow(
+    dependencies,
+    captures.texts.single,
+  );
+  return dependencies.workflowRepository.deleteWorkflow(workflow.id);
 }
 
 WorkflowChange? _findChange(WorkflowsUiWorld world, String name) {

@@ -6,14 +6,20 @@ const WATCHED_EVENT_CASES: u32 = 2;
 
 fn run_event_strategy() -> impl Strategy<Value = RunEvent> {
     prop_oneof![
-        "[a-z0-9-]{1,12}"
-            .prop_map(|session| RunEvent::SessionStarted { session }),
+        "[a-z0-9-]{1,12}".prop_map(|session| RunEvent::SessionStarted {
+            session,
+            step_name: None,
+        }),
         "[a-z/]{1,12}".prop_map(|branch| RunEvent::WorktreeCreated { branch }),
         Just(RunEvent::Finished),
         ("[a-z]{1,8}", "[a-z./]{1,12}", "[a-z +-]{0,30}").prop_map(
             |(step_name, address, patch)| RunEvent::UnfinishedWorkSaved {
                 step_name,
-                changes: vec![RepositoryPatch { address, patch }],
+                changes: vec![RepositoryPatch {
+                    address,
+                    patch,
+                    saved_by: None,
+                }],
             }
         ),
     ]

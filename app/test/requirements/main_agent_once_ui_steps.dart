@@ -14,6 +14,7 @@ import '../support/hosted_windows.dart';
 import '../support/scripted_agon.dart';
 import 'gherkin/feature_model.dart';
 import 'gherkin/step_pattern.dart';
+import 'main_agent_restart_ui_steps.dart';
 import 'main_agent_ui_world.dart';
 import 'main_agent_work_steps.dart';
 
@@ -35,6 +36,16 @@ const List<MainAgentUiStep> mainAgentOnceSteps = <MainAgentUiStep>[
   MainAgentUiStep(
     pattern: 'the task {string} is saved once',
     handler: _checkSavedOnce,
+  ),
+  MainAgentUiStep(
+    pattern:
+        'Agon answered with the new task {string} and the app still writes it',
+    handler: writeTitle,
+  ),
+  MainAgentUiStep(
+    pattern:
+        'the user writes again and Agon answers with the new task {string}',
+    handler: _writeAgainForNewTask,
   ),
 ];
 
@@ -95,6 +106,20 @@ Future<void> _answerWithNewTask(
       buildCreatingAction(world, AgonItemKind.task, captures.texts.single),
     ]),
   );
+  await world.letAgonFinish();
+}
+
+Future<void> _writeAgainForNewTask(
+  MainAgentUiWorld world,
+  StepCaptures captures,
+  DataTable table,
+) async {
+  final String title = captures.texts.single;
+  world.answerWithActions(<JsonObject>[
+    buildCreatingAction(world, AgonItemKind.task, title),
+  ]);
+  await world.writeToAgon(_messages.last);
+  await waitForTask(world, title);
   await world.letAgonFinish();
 }
 

@@ -13,9 +13,7 @@ use crate::authentication::SignedRequest;
 use crate::change::Change;
 use crate::error::ServerError;
 use crate::extractors::{PathValue, parse_json_body};
-use crate::library_access::{
-    reaches_scope, require_skill_change, require_whole_scope_access,
-};
+use crate::library_access::{reaches_scope, require_skill_saving};
 use crate::server::SharedServer;
 use crate::stored_state::StoredState;
 
@@ -42,13 +40,9 @@ pub async fn save_skill(
     let save_request: SaveSkillRequest = parse_json_body(&request.body)?;
     let caller_id = &request.caller.device_id;
     let skill = server.apply(caller_id, |state, _now| {
-        let skill_id = save_request.skill.id;
-        if state.skills.contains_key(&skill_id) {
-            require_skill_change(state, caller_id, skill_id)?;
-        }
-        let new_scope = &save_request.skill.scope;
-        require_whole_scope_access(state, caller_id, new_scope)?;
-        store_skill(state, &save_request.skill)
+        let skill = &save_request.skill;
+        require_skill_saving(state, caller_id, skill.id, &skill.scope)?;
+        store_skill(state, skill)
     });
     Ok(Json(skill?))
 }
@@ -63,10 +57,9 @@ pub async fn update_skill(
     let skill_id = SkillId(skill_uuid);
     let caller_id = &request.caller.device_id;
     let skill = server.apply(caller_id, |state, now| {
-        require_skill_change(state, caller_id, skill_id)?;
-        let new_scope = &save_request.skill.scope;
-        require_whole_scope_access(state, caller_id, new_scope)?;
-        replace_skill(state, skill_id, &save_request.skill, now)
+        let skill = &save_request.skill;
+        require_skill_saving(state, caller_id, skill_id, &skill.scope)?;
+        replace_skill(state, skill_id, skill, now)
     })?;
     Ok(Json(skill))
 }

@@ -1,5 +1,5 @@
 use chrono::{DateTime, Utc};
-use orchestration_core::device::RunnerTarget;
+use orchestration_core::device::{DeviceRole, RunnerTarget};
 use orchestration_core::identifiers::{DeviceId, RunId};
 use orchestration_core::run::RunStep;
 use orchestration_core::run_lifecycle::{is_run_finished, is_step_finished};
@@ -19,12 +19,7 @@ pub fn requeue_abandoned_steps(
     server: &Server,
     watching_since: DateTime<Utc>,
 ) -> Result<usize, ServerError> {
-    let watch = OutageWatch {
-        presence: server.presence_snapshot()?,
-        watching_since,
-        now: server.now(),
-        silence_limit: server.settings().timings.abandoned_step_timeout,
-    };
+    let watch = watch_step_holders(server, watching_since)?;
     let abandoned_runs =
         server.read(|state| Ok(find_abandoned_runs(state, &watch)))?;
 
@@ -36,6 +31,25 @@ pub fn requeue_abandoned_steps(
         })?;
     }
     Ok(released_count)
+}
+
+fn watch_step_holders(
+    server: &Server,
+    watching_since: DateTime<Utc>,
+) -> Result<OutageWatch, ServerError> {
+    let runner_watch = OutageWatch {
+        presence: server.working_runners()?,
+        watching_since,
+        now: server.now(),
+        silence_limit: server.settings().timings.abandoned_step_timeout,
+    };
+    if runner_watch.hears_anyone() {
+        return Ok(runner_watch);
+    }
+    Ok(OutageWatch {
+        presence: server.presence_snapshot()?,
+        ..runner_watch
+    })
 }
 
 fn find_abandoned_runs(
@@ -95,14 +109,16 @@ fn has_abandoned(
     runner_id: &DeviceId,
     watch: &OutageWatch,
 ) -> bool {
-    let is_revoked = state
-        .devices
-        .get(runner_id)
-        .is_none_or(|device| device.revoked);
-    is_revoked || watch.went_out(runner_id)
+    runs_no_tasks(state, runner_id) || watch.went_out(runner_id)
 }
 
-fn has_left_run(
+pub fn runs_no_tasks(state: &StoredState, device_id: &DeviceId) -> bool {
+    state.devices.get(device_id).is_none_or(|device| {
+        device.revoked || device.role == DeviceRole::Client
+    })
+}
+
+pub fn has_left_run(
     state: &StoredState,
     record: &RunRecord,
     runner_id: &DeviceId,
@@ -147,6 +163,5 @@ fn release_abandoned_steps(
     for step_name in &step_names {
         record.pinned_steps.remove(step_name);
     }
-    record.run.agent_session = None;
     Ok(release_steps(state, record, &step_names))
 }

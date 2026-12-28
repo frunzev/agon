@@ -10,8 +10,10 @@ use tokio::sync::mpsc::unbounded_channel;
 use tokio::time::timeout;
 
 use crate::any_secret::any_secret;
-use crate::link_pair::{build_runtime, open_plain_caller};
 use crate::own_machine::open_peer;
+use crate::peer_link_properties::link_pair::{
+    build_runtime, open_plain_caller,
+};
 
 const SERVING_CASES: u32 = 4;
 const PATIENCE: Duration = Duration::from_secs(3);

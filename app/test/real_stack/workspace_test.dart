@@ -105,7 +105,13 @@ void main() {
       );
 
       await openDevices(tester);
-      await waitUntilShown(tester, find.text('In $_secondWorkspaceName'));
+      await waitUntilShown(
+        tester,
+        findWorkspaceDevice(
+          workspaceName: _secondWorkspaceName,
+          deviceName: appDeviceName,
+        ),
+      );
       expect(
         findWorkspaceDevice(
           workspaceName: _secondWorkspaceName,

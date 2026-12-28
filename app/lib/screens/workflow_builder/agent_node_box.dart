@@ -14,6 +14,7 @@ import 'package:agent_orchestration/theme/layout_density.dart';
 import 'package:agent_orchestration/theme/theme_context.dart';
 import 'package:agent_orchestration/widgets/blinking_cursor.dart';
 import 'package:agent_orchestration/widgets/clickable.dart';
+import 'package:agent_orchestration/widgets/kept_in_view.dart';
 
 const int _lineCount = 1;
 
@@ -40,13 +41,17 @@ class AgentNodeBox extends StatelessWidget {
       ),
     );
 
+    final Widget shownBox = node.isBeingAdded ? KeptInView(child: box) : box;
+
     return Semantics(
       label: '${node.name}, ${node.kindText}',
       button: press != null,
       selected: node.isSelected,
       onTap: press,
       excludeSemantics: true,
-      child: press == null ? box : Clickable(onTap: press, child: box),
+      child: press == null
+          ? shownBox
+          : Clickable(onTap: press, child: shownBox),
     );
   }
 

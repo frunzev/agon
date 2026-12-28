@@ -5,9 +5,9 @@ use proptest::prelude::*;
 use serde_json::json;
 use tokio::time::timeout;
 
-use crate::link_runtime::build_runtime;
-use crate::own_computer_node::OwnComputerNode;
-use crate::pairing_steps::{
+use crate::link_properties::link_runtime::build_runtime;
+use crate::link_properties::own_computer_node::OwnComputerNode;
+use crate::link_properties::pairing_steps::{
     count_devices, pair, read_server_address, start_host,
 };
 use crate::support::json_text::read_text;

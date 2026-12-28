@@ -32,6 +32,7 @@ fn runner_events_update_session_branch_link_and_chat() {
             },
             RunEvent::SessionStarted {
                 session: "7c1e".to_owned(),
+                step_name: None,
             },
             RunEvent::LinkChanged {
                 link: RunnerLink::Direct,

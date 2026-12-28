@@ -5,6 +5,7 @@ use orchestration_requirements::step_pattern::StepCaptures;
 
 use crate::link_world::{LinkWorld, WORD_PATTERN};
 use crate::machine_scenarios::draw;
+use crate::mortal_binder::DEAD_AT_ONCE;
 use crate::street::Way;
 
 pub fn name_pair(
@@ -70,6 +71,18 @@ fn block_the_way(
         return Err("there are no two machines yet".to_owned());
     }
     world.plan.way = Way::Blocked;
+    Ok(())
+}
+
+fn lose_connection_asleep(
+    world: &mut LinkWorld,
+    captures: &StepCaptures,
+    _table: &DataTable,
+) -> Result<(), String> {
+    if !world.is_caller(&captures.texts[0])? {
+        return Err("only the app of the client slept".to_owned());
+    }
+    world.plan.caller_fates = vec![DEAD_AT_ONCE];
     Ok(())
 }
 
@@ -183,6 +196,11 @@ pub const MEETING_STEPS: &[StepDefinition<LinkWorld>] = &[
     StepDefinition {
         pattern: "a direct link between them is blocked",
         handler: block_the_way,
+    },
+    StepDefinition {
+        pattern: "the system took the connection of {string} while its app \
+                  slept",
+        handler: lose_connection_asleep,
     },
     StepDefinition {
         pattern: "{string} moved from the network {string} to the network \

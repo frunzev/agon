@@ -66,6 +66,7 @@ final class _DeviceRow {
         return describeDevicePresence(
           device: device,
           thisDeviceId: thisDeviceId,
+          server: dependencies.workspaceRepository.findAppServerStatus(),
           now: now,
         );
     }

@@ -27,6 +27,7 @@ final class HostedWindows {
       startApp: _startWithSharedDependencies,
       startAppAsNewDevice: _startWithSharedDependencies,
       startAppOnOldCopy: _startWithSharedDependencies,
+      startAppSettingDataAside: _startWithSharedDependencies,
       startAppOnRunningNode: _startWithSharedDependencies,
       findOldCopy: findNoOldCopy,
     );

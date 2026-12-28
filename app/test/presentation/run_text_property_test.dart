@@ -4,6 +4,7 @@ import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/data/rules/run_lifecycle.dart';
+import 'package:agent_orchestration/data/rules/run_step_progress.dart';
 import 'package:agent_orchestration/presentation/run_text.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -13,10 +14,13 @@ import '../support/gallery/gallery_workflows.dart';
 import '../support/random_inputs.dart';
 import '../support/run_step_status_change.dart';
 
-const List<StepStatus> _currentStatuses = <StepStatus>[
+const List<StepStatus> _workStatuses = <StepStatus>[
   StepStatus.running,
   StepStatus.waitingForApproval,
   StepStatus.waitingForPerson,
+];
+const List<StepStatus> _currentStatuses = <StepStatus>[
+  ..._workStatuses,
   StepStatus.failed,
 ];
 const List<RunStatus> _shownProgressStatuses = <RunStatus>[
@@ -105,6 +109,36 @@ void main() {
     }
   });
 
+  test('test_is_waiting_for_next_step_property_until_a_step_is_at_work', () {
+    final Random random = seededRandom(930510);
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final RunStatus status = pickOne(random, RunStatus.values);
+      final int doneCount = random.nextInt(_largestStepCount);
+      final List<StepStatus> restingStatuses = <StepStatus>[
+        for (int index = 0; index < doneCount; index += 1) StepStatus.done,
+        StepStatus.waiting,
+      ];
+      final List<StepStatus> busyStatuses = <StepStatus>[
+        ...restingStatuses,
+        pickOne(random, _workStatuses),
+      ]..shuffle(random);
+
+      final Run resting = _runWithSteps(
+        random,
+        status: status,
+        stepStatuses: restingStatuses,
+      );
+      final Run busy = _runWithSteps(
+        random,
+        status: status,
+        stepStatuses: busyStatuses,
+      );
+
+      expect(isWaitingForNextStep(resting), !isRunFinished(status));
+      expect(isWaitingForNextStep(busy), isFalse);
+    }
+  });
+
   test('test_describe_step_progress_property_counts_to_the_open_step', () {
     final Random random = seededRandom(930503);
     for (int i = 0; i < propertyIterations; i += 1) {
@@ -188,6 +222,27 @@ void main() {
         describeRunLabel(task: task, workflow: null, run: run),
         '${task.title} #${run.number}',
       );
+    }
+  });
+
+  test('test_describe_failure_line_property_keeps_the_reason', () {
+    final Random random = seededRandom(930509);
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final String phrase = randomWordPhrase(random);
+      final String reason = pickOne(random, <String>[
+        phrase,
+        capitalizeFirstLetter(phrase),
+      ]);
+      final RunFailure failure = RunFailure(
+        stepName: randomWordPhrase(random),
+        runner: null,
+        reason: reason,
+        retryRunsOnSameRunner: random.nextBool(),
+      );
+
+      final String line = describeFailureLine(failure);
+
+      expect(line, 'Failed: $reason');
     }
   });
 

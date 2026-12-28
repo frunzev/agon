@@ -3,21 +3,33 @@ use std::path::Path;
 
 pub type GitEnvironment = BTreeMap<String, String>;
 type GitSetting = (&'static str, &'static str);
+type GitVariable = (&'static str, &'static str);
 
 const GIT_FOLDER_VARIABLE: &str = "GIT_DIR";
 const COMMON_FOLDER_VARIABLE: &str = "GIT_COMMON_DIR";
-const TERMINAL_PROMPT_VARIABLE: &str = "GIT_TERMINAL_PROMPT";
-const TERMINAL_PROMPT_DISABLED: &str = "0";
+const NOBODY_IS_ASKED: [GitVariable; 5] = [
+    ("GIT_TERMINAL_PROMPT", "0"),
+    ("GIT_ASKPASS", ""),
+    ("SSH_ASKPASS", "false"),
+    ("SSH_ASKPASS_REQUIRE", "force"),
+    ("GCM_INTERACTIVE", "0"),
+];
+const TRUE_COMMITS_ARE_READ: [GitVariable; 2] = [
+    ("GIT_NO_REPLACE_OBJECTS", "1"),
+    ("GIT_GRAFT_FILE", "/dev/null/none"),
+];
 const SETTING_COUNT_VARIABLE: &str = "GIT_CONFIG_COUNT";
 const SETTING_NAME_PREFIX: &str = "GIT_CONFIG_KEY_";
 const SETTING_CHOICE_PREFIX: &str = "GIT_CONFIG_VALUE_";
 const NO_HOOKS: GitSetting = ("core.hooksPath", "/dev/null");
-const GUARDED_SETTINGS: [GitSetting; 5] = [
+const GUARDED_SETTINGS: [GitSetting; 7] = [
     ("core.fsmonitor", "false"),
     ("submodule.recurse", "false"),
     ("fetch.recurseSubmodules", "false"),
     ("push.recurseSubmodules", "no"),
+    ("push.followTags", "false"),
     ("maintenance.auto", "false"),
+    ("core.commitGraph", "false"),
 ];
 
 #[must_use]
@@ -50,16 +62,13 @@ pub fn name_git_folders(
 }
 
 fn describe_settings(settings: &[GitSetting]) -> GitEnvironment {
-    let mut environment = BTreeMap::from([
-        (
-            TERMINAL_PROMPT_VARIABLE.to_owned(),
-            TERMINAL_PROMPT_DISABLED.to_owned(),
-        ),
-        (
-            SETTING_COUNT_VARIABLE.to_owned(),
-            settings.len().to_string(),
-        ),
-    ]);
+    let setting_count = settings.len().to_string();
+    let mut environment =
+        BTreeMap::from([(SETTING_COUNT_VARIABLE.to_owned(), setting_count)]);
+    let variables = NOBODY_IS_ASKED.iter().chain(&TRUE_COMMITS_ARE_READ);
+    for (variable, choice) in variables {
+        environment.insert((*variable).to_owned(), (*choice).to_owned());
+    }
     for (position, (name, choice)) in settings.iter().enumerate() {
         let name_variable = format!("{SETTING_NAME_PREFIX}{position}");
         let choice_variable = format!("{SETTING_CHOICE_PREFIX}{position}");

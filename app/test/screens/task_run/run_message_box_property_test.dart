@@ -7,11 +7,12 @@ import 'package:agent_orchestration/data/models/agent_kind.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/rules/run_lifecycle.dart';
 import 'package:agent_orchestration/presentation/message_box_notes.dart';
+import 'package:agent_orchestration/screens/chat/composer_hint.dart';
 import 'package:agent_orchestration/screens/chat/message_box_selects.dart';
 import 'package:agent_orchestration/screens/task_run/message_steps.dart';
 import 'package:agent_orchestration/screens/task_run/run_message_box.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/app_harness.dart';
@@ -22,6 +23,8 @@ import '../../support/gallery/gallery_identifiers.dart';
 import '../../support/message_box_menus.dart';
 import '../../support/random_inputs.dart';
 import '../../support/run_window_harness.dart';
+import 'support/run_page_retry_harness.dart';
+import 'support/task_run_screen_scenes.dart';
 
 const TaskRunRoute _runRoute = TaskRunRoute(GalleryRunIds.release42);
 final Finder _box = find.byType(RunMessageBox);
@@ -99,6 +102,40 @@ void main() {
       );
 
       expect(note, step.name == reader.name ? findsNothing : findsOneWidget);
+    }
+  });
+
+  testWidgets('test_stop_property_is_offered_until_the_run_ends', (
+    WidgetTester tester,
+  ) async {
+    final Random random = seededRandom(1700702);
+
+    for (int i = 0; i < widgetPropertyIterations; i += 1) {
+      final RunPageScene scene = randomRunPageScene(random);
+      final Run run = scene.run;
+      await tester.pumpWidget(const SizedBox.shrink());
+      await openRunPage(
+        tester,
+        random: random,
+        dependencies: scene.dependencies,
+        runId: run.id,
+      );
+
+      final RunStep reader = findMessageStep(
+        run: run,
+        sentAt: scene.dependencies.clock.now(),
+      );
+      final TextField field = tester.widget(findComposerField());
+      final bool isReaderAtWork =
+          isRunActive(run) && reader.status == StepStatus.running;
+      expect(
+        find.byTooltip('Stop'),
+        isRunActive(run) ? findsOneWidget : findsNothing,
+      );
+      expect(
+        field.decoration!.hintText == describeWorkingAgentHint(reader.name),
+        isReaderAtWork,
+      );
     }
   });
 

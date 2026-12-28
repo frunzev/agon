@@ -27,8 +27,18 @@ pub enum NodeError {
          in a plain file"
     )]
     PlainFileKeyRefused,
+    #[error(
+        "this data belongs to another device: this device has no key that \
+         opens it"
+    )]
+    OtherDeviceData,
     #[error("could not use the data directory: {0}")]
     Storage(#[from] std::io::Error),
+    #[error(
+        "the app is already open on this computer, so use that one or close \
+         it first"
+    )]
+    DataFolderInUse,
     #[error("could not encode or decode JSON: {0}")]
     Json(#[from] serde_json::Error),
     #[error(transparent)]
@@ -128,13 +138,18 @@ pub enum NodeError {
     MissingWorkspaceKey(Uuid),
     #[error(transparent)]
     UnreadableSealedText(#[from] UnreadableSealedText),
+    #[error(
+        "the {kind} \"{name}\" cannot be read in this workspace, so open it \
+         in the app and save it again"
+    )]
+    UnreadableItem { kind: &'static str, name: String },
     #[error("{kind} {identifier} was not found")]
     NotFound {
         kind: &'static str,
         identifier: String,
     },
-    #[error("project {project} is not part of workspace {workspace}")]
-    ProjectOutsideWorkspace { project: Uuid, workspace: Uuid },
+    #[error("the project of this task is in another workspace")]
+    ProjectOutsideWorkspace,
     #[error("the {field} cannot be empty")]
     EmptyText { field: &'static str },
     #[error("the answer names none of the choices: {}", .choices.join(", "))]
@@ -215,6 +230,10 @@ pub enum NodeError {
     TooManyTerminals(usize),
     #[error("the folder of this task no longer exists on the runner")]
     TaskFolderGone,
+    #[error("{0} does not answer, so try again in a moment")]
+    SilentEngine(&'static str),
+    #[error("a task in Docker opens a terminal only while its agent runs")]
+    TaskContainerGone,
     #[error("the shell did not start: {0}")]
     ShellNotStarted(String),
     #[error("a terminal has 1 to 1000 columns and rows")]

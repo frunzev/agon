@@ -3,6 +3,7 @@ use orchestration_api::work::CreateApprovalRequest;
 use orchestration_core::approval::{
     ApprovalAction, ApprovalDecision, ApprovalRequest,
 };
+use orchestration_core::identifiers::ApprovalId;
 use orchestration_core::run::{Run, StepStatus};
 use orchestration_security::identity::DeviceIdentity;
 use proptest::prelude::*;
@@ -51,7 +52,7 @@ pub async fn end_run(
     assert_eq!(response.status, StatusCode::OK, "{response:?}");
 }
 
-fn run_command_action(summary: &str) -> ApprovalAction {
+pub fn run_command_action(summary: &str) -> ApprovalAction {
     ApprovalAction::RunCommand {
         tool: "Bash".to_owned(),
         summary: summary.to_owned(),
@@ -59,15 +60,16 @@ fn run_command_action(summary: &str) -> ApprovalAction {
     }
 }
 
-async fn ask_for_approval(
+pub async fn ask_for_approval(
     test: &TestServer,
     runner: &DeviceIdentity,
     run: &Run,
-    action: ApprovalAction,
+    summary: &str,
 ) -> ApprovalRequest {
     let request = CreateApprovalRequest {
+        id: None,
         run_id: Some(run.id),
-        action,
+        action: run_command_action(summary),
     };
     let response = test.post(runner, "/approvals", &request).await;
     assert_eq!(response.status, StatusCode::CREATED, "{response:?}");
@@ -84,8 +86,7 @@ pub async fn ask_during(
     let response =
         post_run_events(test, &claimed.holder, &claimed.run, waiting).await;
     assert_eq!(response.status, StatusCode::OK, "{response:?}");
-    let action = run_command_action(summary);
-    ask_for_approval(test, &claimed.holder, &claimed.run, action).await
+    ask_for_approval(test, &claimed.holder, &claimed.run, summary).await
 }
 
 pub async fn ask_while_running(
@@ -104,6 +105,19 @@ pub async fn list_approvals(
     let response = test.get(device, "/approvals").await;
     assert_eq!(response.status, StatusCode::OK, "{response:?}");
     response.json()
+}
+
+pub async fn list_open_requests(
+    test: &TestServer,
+    device: &DeviceIdentity,
+) -> Vec<ApprovalId> {
+    let mut open_requests = Vec::new();
+    for approval in list_approvals(test, device).await {
+        if approval.is_waiting() {
+            open_requests.push(approval.id);
+        }
+    }
+    open_requests
 }
 
 pub fn find_listed<'listed>(

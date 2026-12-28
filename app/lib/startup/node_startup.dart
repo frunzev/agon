@@ -19,17 +19,20 @@ final class NodeStartup extends ChangeNotifier {
     required AppStart startApp,
     required AppStart startAppAsNewDevice,
     required AppStart startAppOnOldCopy,
+    required AppStart startAppSettingDataAside,
     required AppStart startAppOnRunningNode,
     required OldCopySearch findOldCopy,
   }) : _startApp = startApp,
        _startAppAsNewDevice = startAppAsNewDevice,
        _startAppOnOldCopy = startAppOnOldCopy,
+       _startAppSettingDataAside = startAppSettingDataAside,
        _startAppOnRunningNode = startAppOnRunningNode,
        _findOldCopy = findOldCopy;
 
   final AppStart _startApp;
   final AppStart _startAppAsNewDevice;
   final AppStart _startAppOnOldCopy;
+  final AppStart _startAppSettingDataAside;
   final AppStart _startAppOnRunningNode;
   final OldCopySearch _findOldCopy;
   AppearanceSetting? _appearanceSetting;
@@ -59,6 +62,10 @@ final class NodeStartup extends ChangeNotifier {
 
   void goOnWithRunningNode() {
     unawaited(_follow(_startAppOnRunningNode()));
+  }
+
+  void setOtherDeviceDataAside() {
+    unawaited(_follow(_startAppSettingDataAside()));
   }
 
   Future<void> lookForOldCopy() async {

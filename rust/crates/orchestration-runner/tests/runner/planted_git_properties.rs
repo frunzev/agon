@@ -4,14 +4,12 @@ use std::path::{Path, PathBuf};
 use orchestration_hub::clone_worktrees::CloneWorktree;
 use orchestration_runner::git_command::GitError;
 use orchestration_runner::uncommitted_changes::commit_uncommitted_changes;
-use orchestration_runner::unfinished_work::{
-    UnfinishedWorkError, read_repository_patch,
-};
+use orchestration_runner::unfinished_work::UnfinishedWorkError;
 use proptest::prelude::*;
 use proptest::sample::select;
 use tokio::runtime::Runtime;
 
-use crate::git_support::run_git;
+use crate::git_support::{read_work_patch, run_git};
 use crate::leftover_changes::{
     CREATED_CONTENT, CREATED_FILE_NAMES, CheckedOutRepository,
     ProjectAgentsFile, check_out_repository, files_in_last_commit,
@@ -113,7 +111,7 @@ impl PlantedCheckout {
         let clone_worktree = self.clone_worktree();
         let runtime = Runtime::new()?;
 
-        let patch = runtime.block_on(read_repository_patch(clone_worktree));
+        let patch = runtime.block_on(read_work_patch(clone_worktree));
         let committing = commit_uncommitted_changes(clone_worktree, SUBJECT);
         let committed = runtime.block_on(committing);
 

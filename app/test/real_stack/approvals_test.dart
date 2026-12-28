@@ -17,7 +17,7 @@ import 'support/task_steps.dart';
 const String _approvedTitle = 'Publish the changes file';
 const String _deniedTitle = 'Publish the release notes';
 const String _approveLabel = 'Approve push';
-const String _deniedNote = 'was denied, so nothing was pushed.';
+const String _deniedNote = 'You denied the push to ';
 
 Future<node.ApprovalDecision?> _readSingleDecision(
   WidgetTester tester,
@@ -36,7 +36,7 @@ Future<bool> _hasPushedBranch(RunnerDevice runner) async {
 bool _hasDeniedNote(node.Run run) {
   for (final node.ChatMessage message in run.chat) {
     final bool isFromTool = message.author == node.ChatAuthor.tool;
-    if (isFromTool && message.text.endsWith(_deniedNote)) {
+    if (isFromTool && message.text.startsWith(_deniedNote)) {
       return true;
     }
   }

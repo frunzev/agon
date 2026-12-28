@@ -5,14 +5,14 @@ use orchestration_core::identifiers::DeviceId;
 use orchestration_core::local_folders::{LocalFolder, render_local_address};
 use orchestration_core::run::StepStatus;
 use orchestration_runner::approval_notes::{
-    describe_automatic_push, describe_denied_push, describe_push,
-    describe_step_start, note_in_log,
+    describe_automatic_push, describe_denied_push, describe_left_commits,
+    describe_push, describe_step_start, note_in_log,
 };
 use proptest::prelude::*;
 
 const BRANCH_PATTERN: &str = "task/[a-z-]{1,20}";
 const ADDRESS_PATTERN: &str = "https://github\\.com/[a-z]{1,9}/[a-z]{1,9}";
-const FOLDER_PATTERN: &str = "/[a-z]{1,9}/[a-z]{1,9}";
+const NAME_PATTERN: &str = "[a-z]{1,9}";
 const MAXIMUM_COMMITS: usize = 500;
 
 fn any_policy() -> impl Strategy<Value = ApprovalPolicy> {
@@ -24,11 +24,11 @@ fn any_policy() -> impl Strategy<Value = ApprovalPolicy> {
 
 fn render_folder_address(
     device: String,
-    path: &str,
+    name: &str,
 ) -> Result<String, TestCaseError> {
     let folder = LocalFolder {
         device_id: DeviceId(device),
-        path: path.to_owned(),
+        path: format!("/projects/{name}"),
     };
     render_local_address(&folder)
         .map_err(|problem| TestCaseError::fail(problem.to_string()))
@@ -60,33 +60,48 @@ proptest! {
     }
 
     #[test]
-    fn test_describe_push_property_a_folder_reads_as_a_path_here(
+    fn test_describe_push_property_a_folder_reads_as_its_name(
         branch in BRANCH_PATTERN,
         device in "[0-9a-f]{32}",
-        path in FOLDER_PATTERN,
+        name in NAME_PATTERN,
     ) {
-        let address = render_folder_address(device, &path)?;
+        let address = render_folder_address(device, &name)?;
 
         let text = describe_push(2, &branch, &address);
 
-        let expected =
-            format!("Pushed 2 commits to {branch} in {path} on this computer");
+        let expected = format!("Pushed 2 commits to {branch} in {name}");
         prop_assert_eq!(text, expected);
     }
 
     #[test]
-    fn test_describe_denied_push_property_a_folder_reads_as_a_path_here(
+    fn test_describe_left_commits_property_names_the_count_and_branch(
+        commit_count in 1..MAXIMUM_COMMITS,
+        branch in BRANCH_PATTERN,
+        address in ADDRESS_PATTERN,
+    ) {
+        let text = describe_left_commits(commit_count, &branch, &address);
+
+        let noun = if commit_count == 1 { "commit" } else { "commits" };
+        let expected = format!(
+            "Left for the next push: {commit_count} {noun} on {branch} in \
+             {address}"
+        );
+        prop_assert_eq!(text, expected);
+    }
+
+    #[test]
+    fn test_describe_denied_push_property_a_folder_reads_as_its_name(
         branch in BRANCH_PATTERN,
         device in "[0-9a-f]{32}",
-        path in FOLDER_PATTERN,
+        name in NAME_PATTERN,
     ) {
-        let address = render_folder_address(device, &path)?;
+        let address = render_folder_address(device, &name)?;
 
         let text = describe_denied_push(&branch, &address);
 
         let expected = format!(
-            "The push to {branch} in {path} on this computer was denied, so \
-             nothing was pushed."
+            "You denied the push to {branch} in {name}, so nothing was \
+             pushed."
         );
         prop_assert_eq!(text, expected);
     }

@@ -14,7 +14,9 @@ final class FakeTaskWork {
   bool isWorkflowInUse(WorkflowId workflowId) {
     final WorkflowDoer usingDoer = WorkflowDoer(workflowId);
     for (final Task task in _taskRepository.listTasksAndJobs()) {
-      if (task.doer == usingDoer) {
+      final bool isStillToStart =
+          task.schedule != null || task.status == TaskStatus.toDo;
+      if (task.doer == usingDoer && isStillToStart) {
         return true;
       }
     }

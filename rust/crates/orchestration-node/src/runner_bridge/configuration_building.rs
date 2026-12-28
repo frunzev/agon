@@ -48,10 +48,7 @@ pub fn build_runner_configuration(
         slot_capacity: settings.slot_capacity,
         link: RUNNER_LINK,
         sandboxes,
-        hidden_folders: HiddenFolders {
-            home: env::home_dir().ok_or(NodeError::NoHomeFolder)?,
-            runner_data: data_directory.to_path_buf(),
-        },
+        hidden_folders: hide_from_agents(data_directory)?,
         worktree_roots,
         clone_source: describe_clone_source(settings)?,
         intervals: RunnerIntervals::claiming_every(claim_interval),
@@ -60,6 +57,15 @@ pub fn build_runner_configuration(
         NodeError::Startup(format!("invalid runner settings: {problem}"))
     })?;
     Ok(configuration)
+}
+
+pub(super) fn hide_from_agents(
+    data_directory: &Path,
+) -> Result<HiddenFolders, NodeError> {
+    Ok(HiddenFolders {
+        home: env::home_dir().ok_or(NodeError::NoHomeFolder)?,
+        runner_data: data_directory.to_path_buf(),
+    })
 }
 
 fn describe_clone_source(
@@ -132,7 +138,7 @@ fn unused_container() -> ContainerSettings {
     }
 }
 
-fn choose_engine(engine: ContainerEngineChoice) -> ContainerEngine {
+pub(crate) fn choose_engine(engine: ContainerEngineChoice) -> ContainerEngine {
     match engine {
         ContainerEngineChoice::Docker => ContainerEngine::Docker,
         ContainerEngineChoice::Podman => ContainerEngine::Podman,

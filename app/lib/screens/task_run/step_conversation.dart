@@ -1,5 +1,6 @@
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/tool_activity.dart';
+import 'package:agent_orchestration/presentation/run_text.dart';
 import 'package:agent_orchestration/screens/task_run/message_steps.dart';
 import 'package:agent_orchestration/screens/task_run/step_conversation_entries.dart';
 
@@ -171,6 +172,26 @@ List<StepConversationEntry> _listEarlierRounds(RunStep step) {
   return entries;
 }
 
+LogLine? _describeUntoldFailure({
+  required RunFailure? failure,
+  required RunStep step,
+  required LogLine? lastLine,
+}) {
+  if (failure == null || failure.stepName != step.name) {
+    return null;
+  }
+  if (lastLine == null || lastLine.isError) {
+    return null;
+  }
+  return LogLine(
+    at: step.finishedAt ?? lastLine.at,
+    stepName: step.name,
+    text: describeFailureLine(failure),
+    isError: true,
+    toolActivity: null,
+  );
+}
+
 List<StepConversationEntry> buildStepConversation({
   required Run run,
   required RunStep step,
@@ -180,9 +201,14 @@ List<StepConversationEntry> buildStepConversation({
     for (final LogLine line in run.log)
       if (line.stepName == step.name && !_isEngineNotice(line)) line,
   ];
+  final LogLine? untoldFailure = _describeUntoldFailure(
+    failure: run.failure,
+    step: step,
+    lastLine: stepLines.lastOrNull,
+  );
   final List<List<StepConversationEntry>> sources =
       <List<StepConversationEntry>>[
-        _describeStepLines(stepLines),
+        _describeStepLines(<LogLine>[...stepLines, ?untoldFailure]),
         _listChatEntries(run: run, step: step, messages: messages),
         _listEarlierRounds(step),
         <StepConversationEntry>[

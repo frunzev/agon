@@ -36,6 +36,13 @@ pub fn retry_run_record(record: &RunRecord) -> Result<RunRecord, ServerError> {
     }
 
     let mut pinned_steps = record.pinned_steps.clone();
+    for step in &record.run.steps {
+        let goes_on = step.status != StepStatus::Done
+            && record.follow_ups.contains_key(&step.name);
+        if goes_on && let Some(runner_id) = &step.runner {
+            pinned_steps.insert(step.name.clone(), runner_id.clone());
+        }
+    }
     if let Some(failure) = &record.run.failure
         && failure.retry_runs_on_same_runner
         && let Some(runner_id) = &failure.runner

@@ -17,6 +17,7 @@ import 'gherkin/step_pattern.dart';
 import 'gherkin/tag_selection.dart';
 import 'machine_roles_change_steps.dart';
 import 'machine_roles_devices_steps.dart';
+import 'machine_roles_second_start_steps.dart';
 import 'machine_roles_set_up_again_steps.dart';
 import 'machine_roles_setup_steps.dart';
 import 'machine_roles_ui_dependencies.dart';
@@ -43,6 +44,7 @@ List<MachineRolesUiStep> listMachineRolesUiSteps() {
   return const <MachineRolesUiStep>[
     ...machineRolesChangeSteps,
     ...machineRolesDevicesSteps,
+    ...machineRolesSecondStartSteps,
     ...machineRolesSetUpAgainSteps,
     ...machineRolesSetupSteps,
     MachineRolesUiStep(

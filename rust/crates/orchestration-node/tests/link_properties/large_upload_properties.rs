@@ -16,8 +16,8 @@ use tokio::task::JoinSet;
 use tokio::time::{sleep, timeout};
 use uuid::Uuid;
 
-use crate::link_runtime::build_runtime;
-use crate::own_servers::call_own_servers;
+use crate::link_properties::link_runtime::build_runtime;
+use crate::link_properties::own_servers::call_own_servers;
 use crate::support::peer_samples::any_secret;
 use crate::support::property_failure::fail;
 

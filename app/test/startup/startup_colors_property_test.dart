@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:agent_orchestration/data/models/appearance.dart';
 import 'package:agent_orchestration/data/repository/app_server_unreachable.dart';
+import 'package:agent_orchestration/data/repository/data_of_another_device.dart';
 import 'package:agent_orchestration/data/repository/device_to_pair_again.dart';
 import 'package:agent_orchestration/startup/node_startup.dart';
 import 'package:agent_orchestration/startup/node_startup_gate.dart';
@@ -24,6 +25,7 @@ Object _randomProblem(Random random) {
   return pickOne(random, <Object>[
     StateError(message),
     DeviceToPairAgain(message),
+    DataOfAnotherDevice(message),
     AppServerUnreachable(message),
   ]);
 }

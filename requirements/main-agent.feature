@@ -252,6 +252,13 @@ Feature: Agon, the main agent
         | in two windows |
         | on two devices |
 
+    @ui
+    Scenario: Agon answers again while the app still does what it answered before
+      Given Agon answered with the new task "Fix login" and the app still writes it
+      When the user writes again and Agon answers with the new task "Fix logout"
+      Then the task "Fix login" is saved once
+      And the task "Fix logout" is saved once
+
     @server @runner
     Scenario: Agon gives a task to the subscription the user names
       When the user tells Agon "fix the login bug in api with Codex 2"
@@ -272,6 +279,7 @@ Feature: Agon, the main agent
         | skill     | Release app   | add signing steps to Release app  |
         | rule      | No force push | make No force push cover all repos|
         | project   | api           | add the docs repo to api          |
+        | project   | api           | let agents push to the api repo   |
         | project   | api           | make api ask before every push    |
         | workspace | acme          | make acme ask before every push   |
 
@@ -331,6 +339,39 @@ Feature: Agon, the main agent
       Given the user wrote "fix the login bug in api" to Agon in "home"
       When the user switches to the workspace "acme"
       Then the chat with Agon still shows "fix the login bug in api"
+
+    @ui
+    Scenario Outline: Agon makes something only for another workspace
+      Given the workspaces "acme" and "home" exist
+      And "home" is open
+      When Agon makes a <kind> only for "acme"
+      Then Agon reads that the <kind> is saved
+      And the app shows the workspace "home"
+      And the chat shows the <kind> as "Not in this workspace"
+      And the chat links to the <kind> when the user opens "acme"
+
+      Examples:
+        | kind     |
+        | workflow |
+        | skill    |
+        | rule     |
+
+    @ui
+    Scenario Outline: Agon moves something to another workspace
+      Given the workspaces "acme" and "home" exist
+      And "home" is open
+      And Agon made a <kind> only for "home"
+      When Agon moves the <kind> to "acme"
+      Then Agon reads that the <kind> is saved
+      And the app shows the workspace "home"
+      And the chat shows the <kind> as "Not in this workspace"
+      And the chat links to the <kind> when the user opens "acme"
+
+      Examples:
+        | kind     |
+        | workflow |
+        | skill    |
+        | rule     |
 
     @server @runner
     Scenario: Agon tells an agent of another workspace what to do
@@ -486,6 +527,20 @@ Feature: Agon, the main agent
       Then the chat with Agon stays open
       And it does not cover the text being written
 
+  Rule: The user always sees the place where Agon works
+
+    @ui
+    Scenario: The page follows the steps Agon adds
+      Given a long chat with Agon is open in the window the app starts with
+      When Agon adds 10 steps to a new workflow
+      Then the user sees each of the 10 steps while Agon adds it
+
+    @ui
+    Scenario: The page follows the words Agon writes
+      Given a long chat with Agon is open in the window the app starts with
+      When Agon writes a text of 400 words into a new task
+      Then the user sees the newest words while Agon writes them
+
   Rule: Agon can write to the agents of tasks in their chats
 
     @server @runner
@@ -613,6 +668,42 @@ Feature: Agon, the main agent
       When the user presses stop in the message box of Agon
       Then Agon saves neither "Fix login" nor "Fix logout"
       And Agon hears that both were stopped
+      And the page shows "You stopped Agon. 2 things were not done."
+
+  Rule: What Agon does is neither lost nor done twice when the app or its server stops
+
+    @ui
+    Scenario: The app was closed before Agon answered
+      Given the app was closed before Agon answered with the new task "Fix login"
+      When the app starts again
+      Then Agon hears that "Fix login" is not done
+      And the page shows "The app was closed. 1 thing was not done."
+
+    @ui
+    Scenario: The app was closed while it did what Agon answered
+      Given the app was closed while it saved the second of the tasks "Fix login", "Fix logout" and "Fix signup"
+      When the app starts again
+      Then Agon hears that "Fix login" is done
+      And Agon hears that nobody knows whether "Fix logout" is done
+      And Agon hears that "Fix signup" is not done
+      And the chat shows the new task "Fix login"
+      And the page shows "The app was closed. 1 thing was perhaps not done."
+      And the page shows "The app was closed. 1 thing was not done."
+      And the task "Fix logout" is saved once
+
+    @ui
+    Scenario: After a restart Agon goes on only when the user says so
+      Given the app was closed before Agon answered with the new task "Fix login"
+      And the app started again and Agon tried to go on by itself
+      When the user tells Agon to do it now
+      Then the task "Fix login" is saved once
+
+    @ui
+    Scenario: The app server is away when Agon has to hear what was done
+      Given the app saved Agon's new task "Fix login" and then the app server went away
+      When the app server is back
+      Then Agon hears once that "Fix login" is done
+      And the task "Fix login" is saved once
 
   Rule: A message that does not reach Agon is not lost
 

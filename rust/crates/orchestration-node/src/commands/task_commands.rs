@@ -1,5 +1,7 @@
 use chrono::Utc;
-use orchestration_api::work::{SaveTaskRequest, TaskStart, UpdateTaskRequest};
+use orchestration_api::work::{
+    SaveTaskRequest, TaskSaved, TaskStart, UpdateTaskRequest,
+};
 use orchestration_core::agent_place::AgentPlace;
 use orchestration_core::approval::ApprovalPolicy;
 use orchestration_core::device::RunnerTarget;
@@ -94,10 +96,10 @@ pub(super) async fn handle_task_command(
         TaskCommand::CreateTask { task, start } => {
             let workspace_id = task.workspace_id;
             let new_task = build_task(task, None);
-            let stored =
+            let saved =
                 queue_task(&session, &client, workspace_id, &new_task, start)
                     .await?;
-            encode_reply(&stored)
+            encode_reply(&saved.task)
         }
         TaskCommand::ListJobs { workspace_id } => {
             let tasks =
@@ -109,7 +111,7 @@ pub(super) async fn handle_task_command(
             next_run_after(&schedule, Utc::now())?;
             let workspace_id = task.workspace_id;
             let new_job = build_task(task, Some(schedule));
-            let stored = queue_task(
+            let saved = queue_task(
                 &session,
                 &client,
                 workspace_id,
@@ -117,7 +119,7 @@ pub(super) async fn handle_task_command(
                 TaskStart::Later,
             )
             .await?;
-            encode_reply(&stored)
+            encode_reply(&saved.task)
         }
         TaskCommand::UpdateTask { task_id, task } => {
             let workspace_id = task.workspace_id;
@@ -209,13 +211,16 @@ pub(super) async fn queue_task(
     workspace_id: WorkspaceId,
     task: &Task,
     start: TaskStart,
-) -> Result<Task, NodeError> {
+) -> Result<TaskSaved, NodeError> {
     let request = SaveTaskRequest {
         task: prepare_task_upload(session, client, workspace_id, task).await?,
         start,
     };
     let saved = client.save_task(&request).await?;
-    Ok(open_task(&session.keyring, &saved.task)?)
+    Ok(TaskSaved {
+        task: open_task(&session.keyring, &saved.task)?,
+        run: saved.run,
+    })
 }
 
 async fn replace_task(
@@ -246,10 +251,7 @@ async fn prepare_task_upload(
         let projects = client.list_projects().await?;
         let project = find_project(&projects, project_id)?;
         if project.workspace_id != workspace_id {
-            return Err(NodeError::ProjectOutsideWorkspace {
-                project: project.id.0,
-                workspace: workspace_id.0,
-            });
+            return Err(NodeError::ProjectOutsideWorkspace);
         }
     }
 

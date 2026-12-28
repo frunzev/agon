@@ -119,6 +119,7 @@ class RunnerNotices {
       title: _serverDownTitle,
       body: <Widget>[
         if (runners.isNotEmpty) Text(outage),
+        const Text(serverNetworkHint),
         Text(describeServerRetry(server), style: context.textStyles.bodyMuted),
       ],
       actions: <Widget>[

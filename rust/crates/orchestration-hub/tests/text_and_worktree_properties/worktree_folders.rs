@@ -1,4 +1,5 @@
 use std::collections::BTreeSet;
+use std::fs;
 use std::path::{Path, PathBuf};
 
 use orchestration_core::identifiers::TaskId;
@@ -22,7 +23,7 @@ use crate::worktree_support::{any_hostile_title, any_lifetime};
 
 pub type CaseResult<T> = Result<T, TestCaseError>;
 
-pub const GIT_CASES: u32 = 6;
+pub const GIT_CASES: u32 = 4;
 pub const WORK_FILE_NAME: &str = "work.txt";
 pub const REPOSITORY_NAMES: [&str; 3] = ["app", "api", "docs"];
 
@@ -178,6 +179,14 @@ pub fn forget_branch(
         ..HeldWork::default()
     };
     remove_forgotten_tasks(&held_work, &BTreeSet::from([task_id]))
+}
+
+pub fn list_entries(folder: &Path) -> CaseResult<BTreeSet<PathBuf>> {
+    let mut entries = BTreeSet::new();
+    for entry in fs::read_dir(folder)? {
+        entries.insert(entry?.path());
+    }
+    Ok(entries)
 }
 
 pub fn git(directory: &Path, arguments: &[&str]) -> CaseResult<String> {

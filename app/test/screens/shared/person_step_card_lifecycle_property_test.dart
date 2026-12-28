@@ -136,11 +136,11 @@ void main() {
       final PersonStepCard card = buildRandomCard(random, repository);
       await pumpCard(tester, width: width, card: card);
       await sendWrittenCardAnswer(tester, 'answer $i');
-      expect(find.text('Refused $i'), findsOneWidget);
+      expect(find.text('refused $i'), findsOneWidget);
 
       await pumpCard(tester, width: width, card: card);
 
-      expect(find.text('Refused $i'), findsNothing);
+      expect(find.text('refused $i'), findsNothing);
       expect(isCardButtonEnabled(tester, sendAnswerLabel), isTrue);
     }
   });

@@ -21,7 +21,7 @@ pub(crate) async fn stage_changes(
     let mut staging = vec!["add".to_owned(), "--all".to_owned()];
     staging.extend(["--".to_owned(), ".".to_owned()]);
     for nested in list_nested_repositories(worktree, index_file).await? {
-        staging.push(format!(":(exclude,literal){nested}"));
+        staging.push(exclude_path(&nested));
     }
     let staging: Vec<&str> = staging.iter().map(String::as_str).collect();
     run_git_with_index(worktree, index_file, &staging).await?;
@@ -29,6 +29,10 @@ pub(crate) async fn stage_changes(
     let unstaging = ["reset", "--quiet", "--", AGENTS_FILE_NAME];
     run_git_with_index(worktree, index_file, &unstaging).await?;
     Ok(())
+}
+
+pub(crate) fn exclude_path(path: &str) -> String {
+    format!(":(exclude,literal){path}")
 }
 
 async fn list_nested_repositories(

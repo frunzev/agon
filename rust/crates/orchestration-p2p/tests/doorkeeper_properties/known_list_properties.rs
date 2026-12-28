@@ -7,10 +7,12 @@ use proptest::sample::Index;
 
 use crate::any_secret::any_secret;
 use crate::station::{
-    Station, any_place, any_start, link, pair, two_stations,
+    STATION_CASES, Station, any_place, any_start, link, pair, two_stations,
 };
 
 proptest! {
+    #![proptest_config(ProptestConfig::with_cases(STATION_CASES))]
+
     #[test]
     fn test_know_only_property_a_bad_entry_shuts_out_nobody_else(
         (mut home, _laptop) in two_stations(),

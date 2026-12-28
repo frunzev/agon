@@ -3,11 +3,16 @@ use std::path::PathBuf;
 use orchestration_hub::cached_clones::cached_clone_folder;
 use orchestration_hub::clone_source::{ADDRESS_PLACEHOLDER, CloneSource};
 use orchestration_hub::command_specification::CommandSpecification;
+use orchestration_hub::worktree_commands::{
+    clone_command, fetch_server_commits_command, fetch_task_branch_command,
+    list_server_branches_command,
+};
 use orchestration_hub::worktree_plan::{
     RepositoryWorktreePlan, WorktreeLifetime, WorktreeRequest,
 };
 use proptest::prelude::*;
 
+use crate::text_and_worktree_properties::adding_commands::add_new_branch;
 use crate::worktree_requests::{any_request_titled, any_worktree_request};
 use crate::worktree_support::{
     CACHE_ROOT, any_canonical_address, any_hostile_title, any_lifetime,
@@ -63,7 +68,8 @@ proptest! {
             clone_url,
             displayed(&cached_clone),
         ];
-        prop_assert_eq!(&planned.clone_command.arguments, &expected);
+        let cloning = clone_command(&planned.clone_url, &cached_clone);
+        prop_assert_eq!(&cloning.arguments, &expected);
         prop_assert_eq!(planned.cached_clone, cached_clone);
     }
 
@@ -73,9 +79,10 @@ proptest! {
     ) {
         let planned = plan_one(&request)?;
 
-        prop_assert_eq!(&planned.clone_command.program, "git");
-        prop_assert_eq!(&planned.clone_command.working_directory, &None);
-        prop_assert!(prompt_is_off(&planned.clone_command));
+        let cloning = clone_command(&planned.clone_url, &planned.cached_clone);
+        prop_assert_eq!(&cloning.program, "git");
+        prop_assert_eq!(&cloning.working_directory, &None);
+        prop_assert!(prompt_is_off(&cloning));
     }
 
     #[test]
@@ -98,7 +105,8 @@ proptest! {
 
         let planned = plan_one(&request)?;
 
-        let arguments = &planned.clone_command.arguments;
+        let cloning = clone_command(&planned.clone_url, &planned.cached_clone);
+        let arguments = &cloning.arguments;
         let separator = arguments.iter().position(|argument| argument == "--");
         let clone_url = template.replacen(ADDRESS_PLACEHOLDER, &address, 1);
         let url_position =
@@ -155,10 +163,55 @@ proptest! {
             first_planned.fetch_command,
             second_planned.fetch_command
         );
+        prop_assert_eq!(first_planned.clone_url, second_planned.clone_url);
+    }
+
+    #[test]
+    fn test_fetch_task_branch_command_property_only_adds_its_own_branch(
+        request in any_worktree_request(),
+    ) {
+        let plan = plan_or_fail(&request)?;
+        let cached_clone = &plan.repositories[0].cached_clone;
+
+        let fetching = fetch_task_branch_command(cached_clone, &plan.branch);
+
+        let branch = &plan.branch;
+        let own_branch =
+            format!("+refs/heads/{branch}*:refs/remotes/origin/{branch}*");
+        let source_and_branch = ["origin".to_owned(), own_branch];
+        prop_assert_eq!(&fetching.arguments[0], "fetch");
+        prop_assert!(fetching.arguments.ends_with(&source_and_branch));
+        for kept in ["--no-prune", "--no-tags"] {
+            prop_assert!(fetching.arguments.contains(&kept.to_owned()));
+        }
         prop_assert_eq!(
-            first_planned.clone_command,
-            second_planned.clone_command
+            fetching.working_directory.as_ref(),
+            Some(cached_clone)
         );
+        prop_assert!(prompt_is_off(&fetching));
+    }
+
+    #[test]
+    fn test_fetch_server_commits_command_property_names_no_reference(
+        request in any_worktree_request(),
+    ) {
+        let plan = plan_or_fail(&request)?;
+        let cached_clone = &plan.repositories[0].cached_clone;
+        let commands = [
+            list_server_branches_command(cached_clone),
+            fetch_server_commits_command(cached_clone),
+        ];
+
+        for command in commands {
+            for argument in &command.arguments {
+                prop_assert!(!argument.contains("refs/"), "{}", argument);
+            }
+            prop_assert_eq!(
+                command.working_directory.as_ref(),
+                Some(cached_clone)
+            );
+            prop_assert!(prompt_is_off(&command));
+        }
     }
 
     #[test]
@@ -180,9 +233,10 @@ proptest! {
             displayed(&planned.worktree),
             format!("origin/{default_branch}"),
         ];
-        prop_assert_eq!(&planned.add_worktree_command.arguments, &expected);
+        let command = add_new_branch(&plan);
+        prop_assert_eq!(&command.arguments, &expected);
         prop_assert_eq!(
-            planned.add_worktree_command.working_directory.as_ref(),
+            command.working_directory.as_ref(),
             Some(&planned.cached_clone)
         );
     }
@@ -195,10 +249,9 @@ proptest! {
             Just("-b".to_owned()),
         ]),
     ) {
-        let planned = plan_one(&request)?;
+        let command = add_new_branch(&plan_or_fail(&request)?);
 
-        let named_arguments = &planned.add_worktree_command.arguments[4..];
-        for argument in named_arguments {
+        for argument in &command.arguments[4..] {
             prop_assert!(!argument.starts_with('-'), "{}", argument);
         }
     }
@@ -210,9 +263,12 @@ proptest! {
         let plan = plan_or_fail(&request)?;
 
         let planned = &plan.repositories[0];
-        let worktree_argument = &planned.add_worktree_command.arguments[5];
+        let command = add_new_branch(&plan);
 
-        prop_assert_eq!(worktree_argument, &displayed(&planned.worktree));
+        prop_assert_eq!(
+            &command.arguments[5],
+            &displayed(&planned.worktree)
+        );
         prop_assert_eq!(
             planned.worktree.parent(),
             Some(plan.task_folder.as_path())

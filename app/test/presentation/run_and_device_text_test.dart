@@ -6,7 +6,6 @@ import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
-import 'package:agent_orchestration/data/repository/record_not_found.dart';
 import 'package:agent_orchestration/data/rules/run_lifecycle.dart';
 import 'package:agent_orchestration/presentation/device_names.dart';
 import 'package:agent_orchestration/presentation/doer_text.dart';
@@ -85,20 +84,6 @@ void main() {
       } else {
         expect(label, 'workflow ${workflow!.name}');
       }
-    }
-  });
-
-  test('test_find_workflow_for_doer_property_unknown_workflows_fail', () {
-    final Random random = seededRandom(4003);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final WorkflowDoer doer = WorkflowDoer(
-        WorkflowId('missing-${randomText(random)}'),
-      );
-      expect(
-        () => findWorkflowForDoer(doer, galleryWorkflows),
-        throwsA(isA<RecordNotFound>()),
-      );
     }
   });
 

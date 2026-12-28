@@ -1,11 +1,15 @@
 use std::path::PathBuf;
 
 use orchestration_hub::command_specification::CommandSpecification;
-use orchestration_hub::worktree_plan::{
-    RepositoryWorktreePlan, WorktreeRequest,
+use orchestration_hub::worktree_commands::{
+    clone_command, move_worktree_command,
 };
+use orchestration_hub::worktree_plan::{WorktreePlan, WorktreeRequest};
 use proptest::prelude::*;
 
+use crate::text_and_worktree_properties::adding_commands::{
+    add_kept_branch, add_new_branch,
+};
 use crate::worktree_requests::any_worktree_request;
 use crate::worktree_support::plan_or_fail;
 
@@ -22,14 +26,18 @@ fn any_hostile_root() -> impl Strategy<Value = PathBuf> {
         })
 }
 
-fn every_command(
-    planned: &RepositoryWorktreePlan,
-) -> [&CommandSpecification; 4] {
+fn every_command(plan: &WorktreePlan) -> [CommandSpecification; 5] {
+    let planned = &plan.repositories[0];
     [
-        &planned.clone_command,
-        &planned.fetch_command,
-        &planned.add_worktree_command,
-        &planned.add_kept_branch_worktree_command,
+        clone_command(&planned.clone_url, &planned.cached_clone),
+        planned.fetch_command.clone(),
+        add_new_branch(plan),
+        add_kept_branch(plan),
+        move_worktree_command(
+            &planned.cached_clone,
+            &planned.unfinished_worktrees,
+            &planned.worktree,
+        ),
     ]
 }
 
@@ -53,9 +61,9 @@ proptest! {
     fn test_git_command_property_every_command_runs_git_without_prompts(
         request in any_worktree_request(),
     ) {
-        let planned = plan_or_fail(&request)?.repositories[0].clone();
+        let plan = plan_or_fail(&request)?;
 
-        for command in every_command(&planned) {
+        for command in every_command(&plan) {
             prop_assert_eq!(&command.program, "git");
             let prompt = command.environment.get(TERMINAL_PROMPT_VARIABLE);
             prop_assert_eq!(prompt.map(String::as_str), Some("0"));
@@ -68,7 +76,7 @@ proptest! {
     ) {
         let plan = plan_or_fail(&request)?;
 
-        for command in every_command(&plan.repositories[0]) {
+        for command in every_command(&plan) {
             let expected = command
                 .working_directory
                 .as_ref()
@@ -88,10 +96,10 @@ proptest! {
         let plan = plan_or_fail(&request)?;
         let planned = &plan.repositories[0];
 
-        let clone_destination =
-            planned.clone_command.arguments.last().map(PathBuf::from);
+        let cloning = clone_command(&planned.clone_url, &planned.cached_clone);
+        let clone_destination = cloning.arguments.last().map(PathBuf::from);
         let worktree_argument =
-            PathBuf::from(&planned.add_worktree_command.arguments[5]);
+            PathBuf::from(&add_new_branch(&plan).arguments[5]);
         prop_assert_eq!(clone_destination, Some(planned.cached_clone.clone()));
         prop_assert_eq!(worktree_argument, planned.worktree.clone());
     }

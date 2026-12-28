@@ -1,8 +1,10 @@
 import 'package:agent_orchestration/bridge/codecs/schedule_values.dart';
+import 'package:agent_orchestration/data/models/agent_place.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/repository/task_repository.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
+import 'package:agent_orchestration/widgets/fact_list.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'gherkin/feature_model.dart';
@@ -16,6 +18,10 @@ const Map<String, TaskStatus> _statusByOutcome = <String, TaskStatus>{
   'passed': TaskStatus.done,
   'failed': TaskStatus.failed,
 };
+const Map<String, AgentPlace> _placeByChoice = <String, AgentPlace>{
+  'in Docker': AgentPlace.container,
+  'without Docker': AgentPlace.localProcess,
+};
 
 final List<StepDefinition<JobsUiWorld>> jobsRunSteps =
     <StepDefinition<JobsUiWorld>>[
@@ -26,6 +32,15 @@ final List<StepDefinition<JobsUiWorld>> jobsRunSteps =
           pattern: 'the last run of the job {string} ${outcome.key}',
           handler: _saveJobThat(outcome.value),
         ),
+      for (final MapEntry<String, AgentPlace> choice in _placeByChoice.entries)
+        StepDefinition<JobsUiWorld>(
+          pattern: 'the job {string} runs its agents ${choice.key}',
+          handler: _saveJobRunningIn(choice.value),
+        ),
+      const StepDefinition<JobsUiWorld>(
+        pattern: 'the page says {string} beside {string}',
+        handler: _checkFact,
+      ),
       const StepDefinition<JobsUiWorld>(
         pattern: 'the job {string} runs right now',
         handler: _saveRunningJob,
@@ -47,6 +62,24 @@ final List<StepDefinition<JobsUiWorld>> jobsRunSteps =
 StepHandler<JobsUiWorld> _saveJobThat(TaskStatus status) {
   return (JobsUiWorld world, StepCaptures captures, DataTable table) async =>
       world.saveDailyJob(captures.texts.single, _anyTime, status: status);
+}
+
+StepHandler<JobsUiWorld> _saveJobRunningIn(AgentPlace place) {
+  return (JobsUiWorld world, StepCaptures captures, DataTable table) async =>
+      world.saveDailyJob(captures.texts.single, _anyTime, agentPlace: place);
+}
+
+Future<void> _checkFact(
+  JobsUiWorld world,
+  StepCaptures captures,
+  DataTable table,
+) async {
+  final [String text, String term] = captures.texts;
+  final FactList list = world.app.tester.widget<FactList>(
+    find.byType(FactList),
+  );
+  final Fact fact = list.facts.singleWhere((Fact fact) => fact.term == term);
+  expect(fact.description.single.text, text);
 }
 
 Future<void> _saveRunningJob(

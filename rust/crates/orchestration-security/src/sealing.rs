@@ -7,7 +7,9 @@ use rand_core::OsRng;
 use crate::error::SecurityError;
 use crate::identity::DeviceIdentity;
 
-pub use sealed_text::{SEALED_TEXT_PREFIX, open_text, seal_text};
+pub use sealed_text::{
+    SEALED_TEXT_PREFIX, open_text, seal_shared_text, seal_text,
+};
 pub use workspace_key::WorkspaceKey;
 
 pub fn seal_for(

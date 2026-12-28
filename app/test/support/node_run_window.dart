@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/bridge/codecs/change_values.dart' as node;
+import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -18,6 +19,17 @@ const node.AreaChanged _tasksChanged = node.AreaChanged(
   area: node.ChangeArea.tasks,
 );
 
+AppDependencies joinRigToGallery(WorkspaceWorkRig rig) {
+  return replaceRepositories(
+    buildGalleryDependencies(),
+    clock: FixedClock(workRigMoment),
+    taskRepository: rig.nodeTasks,
+    jobRepository: rig.nodeJobs,
+    projectRepository: rig.fakeProjects,
+    workspaceRepository: rig.workspaces,
+  );
+}
+
 Future<RunInOneWorkspace> openNodeRunWindow(
   WidgetTester tester,
   Random random,
@@ -29,14 +41,7 @@ Future<RunInOneWorkspace> openNodeRunWindow(
   await pumpRunWindow(
     tester,
     runId: started.run.id,
-    dependencies: replaceRepositories(
-      buildGalleryDependencies(),
-      clock: FixedClock(workRigMoment),
-      taskRepository: rig.nodeTasks,
-      jobRepository: rig.nodeJobs,
-      projectRepository: rig.fakeProjects,
-      workspaceRepository: rig.workspaces,
-    ),
+    dependencies: joinRigToGallery(rig),
     onTopSwitch: RecordingOnTopSwitch(),
   );
   expect(find.text(started.task.title), findsOneWidget);

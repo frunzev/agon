@@ -28,7 +28,7 @@ fn start_working_agent(
     world.start_working_agent(&captured(captures, 0)?)
 }
 
-fn write_message(
+pub fn write_message(
     world: &mut TaskWindowWorld,
     captures: &StepCaptures,
     _table: &DataTable,

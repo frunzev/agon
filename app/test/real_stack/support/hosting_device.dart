@@ -6,6 +6,7 @@ import 'package:agent_orchestration/bridge/commands/account_commands.dart'
 import 'package:agent_orchestration/bridge/native/native_library_source.dart';
 import 'package:agent_orchestration/bridge/native/native_node_transport.dart';
 import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
+import 'package:agent_orchestration/bridge/node/node_command_failure.dart';
 import 'package:agent_orchestration/bridge/node/node_start_configuration.dart';
 import 'package:agent_orchestration/bridge/node/runner_settings.dart';
 import 'package:agent_orchestration/data/clock.dart';
@@ -17,8 +18,10 @@ import '../../bridge/support/own_computer_node.dart';
 import '../../data/node_backed/support/node_dependencies_building.dart';
 import '../../support/fixed_qr_code_scanner.dart';
 import 'counting_node_transport.dart';
+import 'file_agon_progress_store.dart';
 
 const String _hostedRecordName = 'hosted-app-server.json';
+const String _agonProgressRecordName = 'agon-progress.json';
 
 final class HostingDevice {
   HostingDevice({
@@ -46,16 +49,25 @@ final class HostingDevice {
     return File('${workingDirectory.path}/node/$recordName');
   }
 
-  Future<void> startNodeAgain() {
-    return startNodeOnThisComputer(
-      transport: transport,
-      configuration: NodeStartConfiguration(
-        dataDirectory: '${workingDirectory.path}/node',
-        identityStore: const HardwareOrFileIdentityStore(),
-        runner: runner,
-        appServerPort: appServerPort,
-      ),
+  Future<void> startNodeAgain({
+    OtherDeviceData otherDeviceData = OtherDeviceData.refuse,
+  }) async {
+    final NodeStartConfiguration configuration = NodeStartConfiguration(
+      dataDirectory: '${workingDirectory.path}/node',
+      identityStore: const HardwareOrFileIdentityStore(),
+      runner: runner,
+      appServerPort: appServerPort,
+      otherDeviceData: otherDeviceData,
     );
+
+    try {
+      await startNodeOnThisComputer(
+        transport: transport,
+        configuration: configuration,
+      );
+    } on NodeCommandFailure catch (failure, stackTrace) {
+      Error.throwWithStackTrace(translateNodeFailure(failure), stackTrace);
+    }
   }
 
   Future<StartedApp> startApp() async {
@@ -64,11 +76,17 @@ final class HostingDevice {
   }
 
   Future<StartedApp> startAppOnRunningNode() async {
-    final NodeDependencies nodeDependencies = buildDependenciesWith(channel, (
-      clock: const SystemClock(),
-      qrCodeScanner: FixedQrCodeScanner(null),
-      runnerPresence: null,
-    ));
+    final NodeDependencies nodeDependencies = buildDependenciesWith(
+      channel,
+      (
+        clock: const SystemClock(),
+        qrCodeScanner: FixedQrCodeScanner(null),
+        runnerPresence: null,
+      ),
+      agonProgressStore: FileAgonProgressStore(
+        File('${workingDirectory.path}/$_agonProgressRecordName'),
+      ),
+    );
     builtDependencies.add(nodeDependencies);
     return await startAppOnNode(
       channel: channel,
@@ -80,6 +98,11 @@ final class HostingDevice {
     await startNodeAgain();
     await executeNodeCommand(channel, const node.ForgetThisDeviceCommand());
     return await startApp();
+  }
+
+  Future<StartedApp> startAppSettingDataAside() async {
+    await startNodeAgain(otherDeviceData: OtherDeviceData.setAside);
+    return await startAppOnRunningNode();
   }
 
   Future<StartedApp> startAppOnOldCopy() async {

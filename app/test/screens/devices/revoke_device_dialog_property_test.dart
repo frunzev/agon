@@ -39,6 +39,7 @@ RevokeDeviceDialog _randomDialog(Random random) {
     workspaceNames: _randomLongText(random),
     lastSeen: _randomLongText(random),
     pairing: _randomLongText(random),
+    workspaceLoss: random.nextBool() ? null : _randomLongText(random),
   );
 }
 
@@ -83,6 +84,7 @@ void main() {
         dialog.workspaceNames,
         dialog.lastSeen,
         dialog.pairing,
+        ?dialog.workspaceLoss,
       ];
       for (final String text in shownTexts) {
         expect(_findInDialog(text), findsWidgets, reason: text);
@@ -157,6 +159,7 @@ void main() {
       final String workspaceNames = randomHostileText(random);
       final String lastSeen = randomHostileText(random);
       final String pairing = randomHostileText(random);
+      final String? workspaceLoss = randomOptionalHostileText(random);
       final Key key = UniqueKey();
 
       final RevokeDeviceDialog dialog = RevokeDeviceDialog(
@@ -165,6 +168,7 @@ void main() {
         workspaceNames: workspaceNames,
         lastSeen: lastSeen,
         pairing: pairing,
+        workspaceLoss: workspaceLoss,
         key: key,
       );
 
@@ -173,6 +177,7 @@ void main() {
       expect(dialog.workspaceNames, workspaceNames);
       expect(dialog.lastSeen, lastSeen);
       expect(dialog.pairing, pairing);
+      expect(dialog.workspaceLoss, workspaceLoss);
       expect(dialog.key, key);
     }
   });

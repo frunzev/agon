@@ -80,8 +80,7 @@ fn start_node(configuration_json: &str) -> String {
 
     let mut shared_runtime =
         NODE_RUNTIME.write().unwrap_or_else(PoisonError::into_inner);
-    let previous_runtime = shared_runtime.take();
-    drop(previous_runtime);
+    stop_running_node(&mut shared_runtime);
 
     let runtime = match NodeRuntime::start_configured(&configuration) {
         Ok(runtime) => runtime,
@@ -92,12 +91,16 @@ fn start_node(configuration_json: &str) -> String {
 }
 
 fn stop_node() -> String {
-    let stopped_runtime = NODE_RUNTIME
-        .write()
-        .unwrap_or_else(PoisonError::into_inner)
-        .take();
-    drop(stopped_runtime);
+    let mut shared_runtime =
+        NODE_RUNTIME.write().unwrap_or_else(PoisonError::into_inner);
+    stop_running_node(&mut shared_runtime);
     render_success_reply(&Value::Null)
+}
+
+fn stop_running_node(shared_runtime: &mut SharedRuntime) {
+    if let Some(running_node) = shared_runtime.take() {
+        running_node.stop();
+    }
 }
 
 fn handle_command(command: &str) -> String {

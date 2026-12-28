@@ -55,6 +55,7 @@ void _addLibraryRecords(Random random, SimulatedCatalogNode catalog) {
 AppDependencies _buildApp(SimulatedCatalogNode catalog) {
   return buildNodeDependencies(
     agonPlacementStore: FakeAgonPlacementStore(),
+    agonProgressStore: FakeAgonProgressStore(),
     agentChoiceStore: FakeAgentChoiceStore(),
     channel: NodeCommandChannel(
       transport: ScriptedNodeTransport(

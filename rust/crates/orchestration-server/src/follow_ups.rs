@@ -1,61 +1,110 @@
 use std::collections::BTreeMap;
 
+use chrono::{DateTime, Utc};
 use orchestration_api::work::FollowUp;
-use orchestration_core::run::{ChatAuthor, ChatMessage, RunStep, StepStatus};
-use orchestration_core::run_lifecycle::is_run_finished;
+use orchestration_core::run::{
+    ChatAuthor, ChatMessage, Run, RunStep, StepStatus,
+};
+use orchestration_core::run_lifecycle::{is_run_finished, is_run_stopped};
 
 use crate::error::ServerError;
 use crate::message_choices::check_message_choice;
-use crate::run_changes::{reopen_run, requeue_step};
-use crate::run_starts::{has_other_active_run, is_latest_run};
+use crate::run_changes::{reopen_run, requeue_step, retry_run_record};
+use crate::run_starts::{
+    has_other_active_run, is_latest_run, settle_run_record,
+};
+use crate::step_sessions::count_heard_messages;
 use crate::stored_state::{RunRecord, StoredState};
+
+const NEWER_RUN: &str = "a newer run took over, so write your message there";
 
 pub fn append_chat_message(
     state: &StoredState,
     record: &RunRecord,
     message: &ChatMessage,
+    now: DateTime<Utc>,
 ) -> Result<RunRecord, ServerError> {
     check_message_choice(state, record, message)?;
-    let follow_up_step = find_follow_up_step(state, record, message);
-    let woken_record =
-        follow_up_step.map(|step| queue_follow_up(record, step));
-    let mut changed = woken_record.unwrap_or_else(|| record.clone());
+    let wakes_the_run = message.author == ChatAuthor::You
+        && is_run_finished(record.run.status);
+    let mut changed = if wakes_the_run {
+        wake_run(state, record, now)?
+    } else {
+        record.clone()
+    };
     changed.run.chat.push(message.clone());
     Ok(changed)
 }
 
-fn find_follow_up_step<'run>(
+fn wake_run(
     state: &StoredState,
-    record: &'run RunRecord,
-    message: &ChatMessage,
-) -> Option<&'run RunStep> {
+    record: &RunRecord,
+    now: DateTime<Utc>,
+) -> Result<RunRecord, ServerError> {
     let run = &record.run;
-    let wakes_the_run = message.author == ChatAuthor::You
-        && is_run_finished(run.status)
-        && is_latest_run(state, run)
-        && !has_other_active_run(state, run);
-    if !wakes_the_run {
-        return None;
+    if !is_latest_run(state, run) || has_other_active_run(state, run) {
+        return Err(ServerError::Conflict(NEWER_RUN.to_owned()));
     }
-    find_last_agent_step(&record.run.steps)
+
+    if is_run_stopped(run.status) {
+        let mut woken = retry_run_record(record)?;
+        for step in list_stopped_agent_steps(record) {
+            woken = queue_follow_up(&woken, step);
+        }
+        return Ok(settle_run_record(state, woken, now));
+    }
+    let last_step = find_last_agent_step(&run.steps);
+    let woken = last_step.map(|step| queue_follow_up(record, step));
+    Ok(woken.unwrap_or_else(|| record.clone()))
 }
 
-fn find_last_agent_step(steps: &[RunStep]) -> Option<&RunStep> {
-    let failed_step =
-        steps.iter().find(|step| step.status == StepStatus::Failed);
-    if failed_step.is_some() {
-        return failed_step;
+fn list_stopped_agent_steps(record: &RunRecord) -> Vec<&RunStep> {
+    let mut claimed_steps = Vec::new();
+    for step in &record.run.steps {
+        if step.status != StepStatus::Done && step.runner.is_some() {
+            claimed_steps.push(step);
+        }
     }
-    steps
+    let last_started = claimed_steps
         .iter()
         .filter(|step| step.started_at.is_some())
+        .max_by_key(|step| {
+            (step.status == StepStatus::Failed, step.started_at)
+        })
+        .copied();
+    claimed_steps.retain(|step| {
+        let has_own_session = record.step_sessions.contains_key(&step.name);
+        has_own_session || last_started == Some(*step)
+    });
+    claimed_steps
+}
+
+pub fn find_last_agent_step(steps: &[RunStep]) -> Option<&RunStep> {
+    steps
+        .iter()
+        .filter(|step| step.runner.is_some())
         .max_by_key(|step| step.started_at)
 }
 
-fn queue_follow_up(record: &RunRecord, follow_up_step: &RunStep) -> RunRecord {
+pub fn forget_conversations_of_earlier_rounds(
+    earlier_run: &Run,
+    record: &mut RunRecord,
+) {
+    for (earlier, step) in earlier_run.steps.iter().zip(&record.run.steps) {
+        if step.earlier_rounds.len() > earlier.earlier_rounds.len() {
+            record.follow_ups.remove(&step.name);
+            record.step_sessions.remove(&step.name);
+        }
+    }
+}
+
+pub fn queue_follow_up(
+    record: &RunRecord,
+    follow_up_step: &RunStep,
+) -> RunRecord {
     let step_name = &follow_up_step.name;
     let follow_up = FollowUp {
-        answered_user_messages: count_user_messages(&record.run.chat),
+        answered_user_messages: count_heard_messages(record, step_name),
     };
     let mut follow_ups = record.follow_ups.clone();
     follow_ups.insert(step_name.clone(), follow_up);
@@ -77,14 +126,7 @@ fn queue_follow_up(record: &RunRecord, follow_up_step: &RunStep) -> RunRecord {
         run: reopen_run(&record.run, steps),
         pinned_steps,
         follow_ups,
-        started_workflow: record.started_workflow.clone(),
-        unfinished_work: record.unfinished_work.clone(),
         run_tokens: BTreeMap::new(),
+        ..record.clone()
     }
-}
-
-fn count_user_messages(chat: &[ChatMessage]) -> usize {
-    chat.iter()
-        .filter(|message| message.author == ChatAuthor::You)
-        .count()
 }

@@ -1,7 +1,10 @@
 import 'package:agent_orchestration/widgets/mixed_text.dart';
 
-const TextSegment _nothingElseSegment = TextSegment('. Nothing else.');
+const TextSegment _nothingElseSegment = TextSegment('Nothing else.');
 const TextSegment _nothingSegment = TextSegment('Nothing.');
+const TextSegment _readOnlySegment = TextSegment(' read-only');
+const TextSegment _lineEndSegment = TextSegment('\n');
+const String _breakableDot = '.\u{200B}';
 
 final RegExp _hostNamePattern = RegExp(
   r'\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}\b',
@@ -40,7 +43,7 @@ List<TextSegment> describeReachableHosts(List<String> hosts) {
     }
     segments.add(TextSegment.monospace(host));
     if (_repositoryHosts.contains(host)) {
-      segments.add(const TextSegment(' read-only'));
+      segments.add(_readOnlySegment);
     }
   }
 
@@ -53,7 +56,11 @@ List<TextSegment> describeContainerNetwork(List<String> allowedHosts) {
   }
 
   return <TextSegment>[
-    ...describeReachableHosts(allowedHosts),
+    for (final String host in allowedHosts) ...<TextSegment>[
+      TextSegment.monospace(host.replaceAll('.', _breakableDot)),
+      if (_repositoryHosts.contains(host)) _readOnlySegment,
+      _lineEndSegment,
+    ],
     _nothingElseSegment,
   ];
 }

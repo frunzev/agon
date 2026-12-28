@@ -26,6 +26,7 @@ pub fn describe_worktree_request(
     WorktreeRequest {
         task_id: task.id,
         task_title: task.title.clone(),
+        earlier_branch: assignment.run.worktree_branch.clone(),
         lifetime,
         repositories,
         cache_root: worktree_roots.cache_root.clone(),

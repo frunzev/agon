@@ -13,6 +13,31 @@ const double _gapBelow = 8;
 const double _tolerance = 0.5;
 
 void main() {
+  testWidgets('test_build_property_a_long_name_stays_on_one_line', (
+    WidgetTester tester,
+  ) async {
+    final Random random = seededRandom(270398);
+    for (int i = 0; i < widgetPropertyIterations; i += 1) {
+      final double width = randomWidth(
+        random,
+        least: narrowestWidth,
+        most: widestWidth,
+      );
+      final int manyWords = 100 + random.nextInt(100);
+      final List<double> heights = <double>[];
+      for (final int wordCount in <int>[1, manyWords]) {
+        await pumpScrollableAtWidth(
+          tester,
+          width: width,
+          child: AgonActivityLine(activity: 'Clicking ' * wordCount),
+        );
+        heights.add(tester.getSize(find.byType(AgonActivityLine)).height);
+      }
+
+      expect(heights.last, heights.first);
+    }
+  });
+
   testWidgets('test_build_property_starts_at_the_edge_with_8_below', (
     WidgetTester tester,
   ) async {

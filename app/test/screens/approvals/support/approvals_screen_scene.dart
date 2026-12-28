@@ -67,6 +67,21 @@ List<ApprovalRequest> pickApprovals(Random random) {
   return picked;
 }
 
+ApprovalRequest withRun(ApprovalRequest request, RunId? runId) {
+  return ApprovalRequest(
+    id: request.id,
+    runId: runId,
+    action: request.action,
+    requestedBy: request.requestedBy,
+    requestedAt: request.requestedAt,
+    decision: null,
+  );
+}
+
+ApprovalRequest withUnknownRun(ApprovalRequest request, Random random) {
+  return withRun(request, RunId('unknown-run-${random.nextInt(1 << 30)}'));
+}
+
 List<ApprovalRequest> listPending(List<ApprovalRequest> approvals) {
   return <ApprovalRequest>[
     for (final ApprovalRequest request in approvals)

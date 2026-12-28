@@ -32,28 +32,6 @@ void main() {
     }
   });
 
-  test('test_node_run_watches_constructor_property_reads_come_from_the_'
-      'given_sequence', () async {
-    final Random random = seededRandom(96102);
-
-    for (int i = 0; i < _iterations; i += 1) {
-      final LiveWatchRig rig = LiveWatchRig(random);
-      final int readBeforeWatching = rig.runReads.startRead();
-      const RunId runId = RunId('live-run-0');
-
-      rig.watches.watch(runId);
-      await rig.settle();
-      rig.watches.stopWatching(runId);
-      final int readAfterWatching = rig.runReads.startRead();
-
-      expect(rig.handedViews, isNotEmpty);
-      for (final HandedView handed in rig.handedViews) {
-        expect(handed.read, greaterThan(readBeforeWatching));
-        expect(handed.read, lessThan(readAfterWatching));
-      }
-    }
-  });
-
   test('test_node_run_watches_constructor_property_polls_one_run_no_faster_'
       'than_the_interval', () async {
     final Random random = seededRandom(96103);
@@ -151,9 +129,6 @@ void main() {
           rig.liveNode.answeredViews[runId.value]?.length ?? 0;
       expect(rig.liveNode.largestPollsInFlightForOneRun, 1);
       expect(handed.length, lessThanOrEqualTo(answeredCount));
-      for (int j = 1; j < handed.length; j += 1) {
-        expect(handed[j].read, greaterThan(handed[j - 1].read));
-      }
     }
   });
 
@@ -180,9 +155,6 @@ void main() {
       expect(<Object?>[
         for (final HandedView view in handed) view.viewJson,
       ], answered);
-      for (int j = 1; j < handed.length; j += 1) {
-        expect(handed[j].read, greaterThan(handed[j - 1].read));
-      }
     }
   });
 

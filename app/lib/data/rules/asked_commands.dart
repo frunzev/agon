@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/conversation.dart';
 import 'package:agent_orchestration/data/models/run.dart';
@@ -5,12 +7,33 @@ import 'package:agent_orchestration/data/models/tool_activity.dart';
 
 const String ranCommandPrefix = 'Ran ';
 const String deniedCommandPrefix = 'You denied ';
+const String neverAllowedCommandPrefix = 'Never allowed ';
+
+Object? _readInputFields(String input) {
+  try {
+    return jsonDecode(input);
+  } on FormatException {
+    return null;
+  }
+}
+
+bool _isSameInput({required String asked, required String called}) {
+  if (asked == called) {
+    return true;
+  }
+
+  final Object? fields = _readInputFields(called);
+  if (fields is! Map<String, Object?>) {
+    return false;
+  }
+  return fields.containsValue(asked) || jsonEncode(fields) == asked;
+}
 
 bool _asksFor(ApprovalAction action, ToolActivity? activity) {
   return action is RunCommandAction &&
       activity is ToolCall &&
       action.tool == activity.toolName &&
-      action.command == activity.input;
+      _isSameInput(asked: action.command, called: activity.input);
 }
 
 Map<LogLine, ApprovalRequest> _pairCallsWithQuestions({
@@ -40,11 +63,29 @@ Map<LogLine, ApprovalRequest> _pairCallsWithQuestions({
   return questionByCall;
 }
 
-LogLine _writeDeniedLine(LogLine line) {
+String? _findRefusalPrefix(ApprovalRequest? question) {
+  if (question == null) {
+    return null;
+  }
+  if (question.isWithdrawn) {
+    return neverAllowedCommandPrefix;
+  }
+  final bool isDenied = question.decision?.decision == ApprovalDecision.denied;
+  return isDenied ? deniedCommandPrefix : null;
+}
+
+LogLine _writeRefusedLine(
+  LogLine line, {
+  required ToolCall call,
+  required String refusalPrefix,
+}) {
+  final String refusedText = line.text.startsWith(ranCommandPrefix)
+      ? line.text.substring(ranCommandPrefix.length)
+      : call.toolName;
   return LogLine(
     at: line.at,
     stepName: line.stepName,
-    text: line.text.replaceFirst(ranCommandPrefix, deniedCommandPrefix),
+    text: '$refusalPrefix$refusedText',
     isError: false,
     toolActivity: null,
   );
@@ -77,24 +118,25 @@ Run correctCommandLines({
     run: run,
     approvals: approvals,
   );
-  final Set<String> deniedCallIds = <String>{};
+  final Set<String> refusedCallIds = <String>{};
   final List<LogLine> correctedLog = <LogLine>[];
 
   for (final LogLine line in run.log) {
     final ToolActivity? activity = line.toolActivity;
     final ApprovalRequest? question = questionByCall[line];
     final bool isWaiting = question != null && question.isPending;
-    final bool answersDeniedCall =
-        activity is ToolOutput && deniedCallIds.contains(activity.callId);
-    if (isWaiting || answersDeniedCall) {
+    final bool answersRefusedCall =
+        activity is ToolOutput && refusedCallIds.contains(activity.callId);
+    if (isWaiting || answersRefusedCall) {
       continue;
     }
 
-    final bool isDenied =
-        question?.decision?.decision == ApprovalDecision.denied;
-    if (isDenied && activity is ToolCall) {
-      deniedCallIds.add(activity.callId);
-      correctedLog.add(_writeDeniedLine(line));
+    final String? refusalPrefix = _findRefusalPrefix(question);
+    if (refusalPrefix != null && activity is ToolCall) {
+      refusedCallIds.add(activity.callId);
+      correctedLog.add(
+        _writeRefusedLine(line, call: activity, refusalPrefix: refusalPrefix),
+      );
       continue;
     }
     correctedLog.add(line);

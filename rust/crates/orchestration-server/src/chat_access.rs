@@ -4,7 +4,7 @@ use orchestration_core::chat_workspaces::list_chat_workspaces;
 use orchestration_core::identifiers::{DeviceId, TaskId};
 
 use crate::error::ServerError;
-use crate::memberships::require_every_workspace;
+use crate::memberships::{require_every_workspace, require_whole_account};
 use crate::stored_state::StoredState;
 
 pub fn require_chat_access(
@@ -22,8 +22,7 @@ pub fn require_chat_access(
     let is_never_started =
         starter_ids.is_empty() && state.tasks.contains_key(&chat_id);
     if is_never_started {
-        let account_workspaces = state.workspaces.keys();
-        return require_every_workspace(state, device_id, account_workspaces);
+        return require_whole_account(state, device_id);
     }
     for starter_id in starter_ids {
         let chat_workspaces =

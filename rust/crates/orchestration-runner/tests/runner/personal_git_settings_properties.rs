@@ -3,9 +3,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use orchestration_hub::clone_worktrees::CloneWorktree;
-use orchestration_runner::unfinished_work::{
-    apply_repository_patch, read_repository_patch,
-};
+use orchestration_runner::branch_pusher::{BranchPusher, GitBranchPusher};
+use orchestration_runner::unfinished_work::apply_repository_patch;
 use proptest::collection::vec;
 use proptest::prelude::*;
 use proptest::sample::{select, subsequence};
@@ -13,7 +12,10 @@ use proptest::test_runner::{Config, TestRunner};
 use tempfile::TempDir;
 use tokio::runtime::Runtime;
 
-use crate::git_support::{check_out_worktree, create_bare_origin, run_git};
+use crate::git_support::{
+    TASK_BRANCH, check_out_worktree, commit_empty, create_bare_origin,
+    read_work_patch, run_git,
+};
 use crate::restricted_rerun::{is_restricted, rerun_restricted};
 use crate::support::{TestResult, to_case_error};
 
@@ -30,6 +32,7 @@ const DISTURBING_SETTINGS: [(&str, &str); 8] = [
     ("apply.ignoreWhitespace", "change"),
     ("diff.srcPrefix", "from/"),
 ];
+const TAGS_FOLLOW: (&str, &str) = ("push.followTags", "true");
 const LONG_FILE: &str = "long.txt";
 const LINE_COUNT: usize = 24;
 
@@ -83,10 +86,46 @@ fn carry_unfinished_work(edited: &str) -> TestResult<String> {
     let resumed = check_out_long_file()?;
     fs::write(started.worktree.folder.join(LONG_FILE), edited)?;
     let runtime = Runtime::new()?;
-    let patch = runtime.block_on(read_repository_patch(&started.worktree))?;
+    let patch = runtime.block_on(read_work_patch(&started.worktree))?;
     let applying = apply_repository_patch(&resumed.worktree, &patch);
     runtime.block_on(applying)?;
     Ok(fs::read_to_string(resumed.worktree.folder.join(LONG_FILE))?)
+}
+
+fn push_a_tagged_commit(tag: &str) -> TestResult<String> {
+    let checkout = check_out_long_file()?;
+    let worktree = &checkout.worktree;
+    commit_empty(&worktree.folder, "Shown to the user")?;
+    let tagging = ["tag", "--annotate", "--message", "Release", tag];
+    run_git(&worktree.folder, &tagging)?;
+
+    let pushing = GitBranchPusher.push_branch(worktree, "HEAD", TASK_BRANCH);
+    Runtime::new()?.block_on(pushing)?;
+    run_git(&worktree.folder, &["ls-remote", "--refs", "origin"])
+}
+
+#[test]
+fn test_push_branch_property_a_tag_never_goes_with_the_commits()
+-> TestResult<()> {
+    if !is_restricted() {
+        return rerun_with_own_settings(
+            "personal_git_settings_properties::\
+             test_push_branch_property_\
+             a_tag_never_goes_with_the_commits",
+        );
+    }
+    let settings_file = PathBuf::from(env::var(PERSONAL_SETTINGS)?);
+    choose_personal_settings(&settings_file, &[TAGS_FOLLOW])?;
+    let mut runner = TestRunner::new(Config::with_cases(SETTINGS_CASES));
+    runner.run(&"[a-z][a-z0-9]{0,6}", |tag| {
+        let on_the_server =
+            push_a_tagged_commit(&tag).map_err(to_case_error)?;
+
+        prop_assert!(on_the_server.contains(TASK_BRANCH));
+        prop_assert!(!on_the_server.contains("refs/tags/"));
+        Ok(())
+    })?;
+    Ok(())
 }
 
 #[test]
@@ -140,13 +179,13 @@ fn test_read_repository_patch_property_every_setting_gives_the_same_patch()
         choose_personal_settings(&settings_file, &[])
             .map_err(to_case_error)?;
         let plain_patch = runtime
-            .block_on(read_repository_patch(&checkout.worktree))
+            .block_on(read_work_patch(&checkout.worktree))
             .map_err(to_case_error)?;
         choose_personal_settings(&settings_file, &[setting])
             .map_err(to_case_error)?;
 
         let patch = runtime
-            .block_on(read_repository_patch(&checkout.worktree))
+            .block_on(read_work_patch(&checkout.worktree))
             .map_err(to_case_error)?;
 
         prop_assert_eq!(patch, plain_patch);

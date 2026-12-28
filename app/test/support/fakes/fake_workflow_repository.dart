@@ -149,7 +149,8 @@ final class FakeWorkflowRepository extends ChangeNotifier
     final Workflow workflow = findWorkflowInAnyWorkspace(workflowId);
     if (_isInUse(workflowId)) {
       throw PeopleFacingRefusal(
-        'workflow ${workflow.name} is still used by a task or job',
+        'the workflow ${workflow.name} is still used by a job or a task to do; '
+        'delete that one first',
       );
     }
 

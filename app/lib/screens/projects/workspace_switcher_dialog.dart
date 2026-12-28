@@ -132,7 +132,9 @@ class _WorkspaceSwitcherDialogState extends State<WorkspaceSwitcherDialog> {
       action: () => widget.workspaceRepository.switchWorkspace(workspace.id),
     );
 
-    if (outcome == ActionOutcome.done) {
+    final bool isSwitcherShown =
+        widget.navigation.currentRoute == const WorkspaceSwitcherRoute();
+    if (outcome == ActionOutcome.done && isSwitcherShown) {
       widget.navigation.openSection(_projectsRoute);
     }
   }

@@ -10,6 +10,7 @@ use orchestration_node::live_link_messages::{
     RunnerMessage, TerminalPlace, TerminalRequest,
 };
 use proptest::collection::vec;
+use proptest::option;
 use proptest::prelude::*;
 use uuid::Uuid;
 
@@ -103,8 +104,11 @@ pub fn client_message_strategy() -> impl Strategy<Value = ClientMessage> {
 
 fn run_event_strategy() -> impl Strategy<Value = RunEvent> {
     prop_oneof![
-        hostile_text_strategy()
-            .prop_map(|session| RunEvent::SessionStarted { session }),
+        (hostile_text_strategy(), option::of(hostile_text_strategy()))
+            .prop_map(|(session, step_name)| RunEvent::SessionStarted {
+                session,
+                step_name,
+            }),
         hostile_text_strategy()
             .prop_map(|branch| RunEvent::WorktreeCreated { branch }),
         hostile_text_strategy().prop_map(|text| RunEvent::ChatAppended {

@@ -1,4 +1,4 @@
-use std::sync::{Mutex, PoisonError};
+use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use orchestration_node::link_point::LinkPoint;
 use orchestration_node::live_link_messages::{
@@ -14,6 +14,12 @@ use crate::support::runner_access::test_runtime;
 use crate::support::test_device::describe;
 
 static ONE_PLACE_PER_DEVICE: Mutex<()> = Mutex::new(());
+
+fn speak_as_the_only_place() -> MutexGuard<'static, ()> {
+    ONE_PLACE_PER_DEVICE
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+}
 
 pub fn repository_of(
     host: &FileHost,
@@ -35,9 +41,7 @@ pub fn ask_raw(
     host: &FileHost,
     request: FileRequest,
 ) -> Result<RunnerMessage, String> {
-    let _only_place = ONE_PLACE_PER_DEVICE
-        .lock()
-        .unwrap_or_else(PoisonError::into_inner);
+    let _only_place = speak_as_the_only_place();
     let runtime = test_runtime()?;
     runtime.block_on(async {
         let client = open_point(&host.client_secret).map_err(describe)?;
@@ -71,6 +75,7 @@ pub fn ask_client(host: &FileHost, command: &str, extra: &Value) -> Value {
             fields.insert(name.clone(), value.clone());
         }
     }
+    let _only_place = speak_as_the_only_place();
     host.nodes.client.send(&request)
 }
 

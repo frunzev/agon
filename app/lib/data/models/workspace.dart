@@ -24,6 +24,7 @@ final class AppServerStatus {
     required this.lastConnectedAt,
     required this.retryInterval,
     this.answeringDevices = const <DeviceId>{},
+    this.deviceId,
   });
 
   final String address;
@@ -31,4 +32,5 @@ final class AppServerStatus {
   final DateTime? lastConnectedAt;
   final Duration retryInterval;
   final Set<DeviceId> answeringDevices;
+  final DeviceId? deviceId;
 }

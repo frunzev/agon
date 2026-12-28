@@ -4,8 +4,13 @@ use std::process::Command;
 
 use orchestration_core::workspace::{AgentAccess, Repository};
 use orchestration_hub::clone_worktrees::CloneWorktree;
+use orchestration_runner::unfinished_work::{
+    UnfinishedWorkError, read_repository_patch,
+};
 
 use crate::support::TestResult;
+
+pub const TASK_BRANCH: &str = "task/work";
 
 const GIT_TEST_SETTINGS: [&str; 8] = [
     "-c",
@@ -23,7 +28,6 @@ const ORIGIN_OWNER: &str = "local.test/acme";
 const GIT_FOLDER: &str = ".git";
 const CLONE_FOLDER: &str = "cache/app";
 const WORKTREE_FOLDER: &str = "work/app";
-const TASK_BRANCH: &str = "task/work";
 
 pub fn run_git(directory: &Path, arguments: &[&str]) -> TestResult<String> {
     let output = Command::new("git")
@@ -116,6 +120,12 @@ pub fn check_out_worktree(
     })
 }
 
+pub async fn read_work_patch(
+    worktree: &CloneWorktree,
+) -> Result<String, UnfinishedWorkError> {
+    read_repository_patch(worktree, TASK_BRANCH, DEFAULT_BRANCH).await
+}
+
 pub fn commit_empty(directory: &Path, subject: &str) -> TestResult<()> {
     run_git(
         directory,
@@ -134,6 +144,35 @@ pub fn list_pushed_branches(origin: &Path) -> TestResult<Vec<String>> {
         }
     }
     Ok(pushed_branches)
+}
+
+pub fn list_server_commits(origin: &Path) -> TestResult<Vec<String>> {
+    let listing = ["for-each-ref", "--format=%(objectname)", "refs/heads"];
+    let commits = run_git(origin, &listing)?;
+    Ok(commits.lines().map(ToString::to_string).collect())
+}
+
+pub fn list_commits(
+    repository: &Path,
+    commits: &str,
+) -> TestResult<Vec<String>> {
+    let listing = [
+        "log",
+        "--reverse",
+        "--abbrev=7",
+        "--format=%h %s",
+        commits,
+        "--",
+    ];
+    let listed = run_git(repository, &listing)?;
+    Ok(listed.lines().map(ToString::to_string).collect())
+}
+
+pub fn list_pushed_commits(
+    origin: &Path,
+    branch: &str,
+) -> TestResult<Vec<String>> {
+    list_commits(origin, &format!("{DEFAULT_BRANCH}..{branch}"))
 }
 
 pub fn branch_subjects(

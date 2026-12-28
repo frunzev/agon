@@ -10,12 +10,12 @@ use crate::fan_out_runs::{
     FanOutRun, queue_reviewers, run_fan_out, statuses_of_step,
 };
 use crate::git_support::{create_bare_origin, repository_at};
+use crate::held_agents::GATHERED_FILE;
 use crate::support::{TestResult, to_case_error};
 
 const FEWEST_SLOTS: usize = 2;
 const MOST_SLOTS: usize = 4;
 const REPOSITORY_NAME: &str = "app";
-const GATHERED_FILE: &str = "gathered.txt";
 const PROJECT_AGENTS_FILE: &str = "AGENTS.md";
 const PROJECT_AGENTS_TEXT: &str = "Keep reviews short.\n";
 

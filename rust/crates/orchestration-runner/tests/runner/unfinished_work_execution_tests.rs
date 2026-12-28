@@ -3,50 +3,27 @@ use std::fs;
 use orchestration_api::work::{RepositoryPatch, RunEvent};
 use orchestration_runner::agents_file::AGENTS_FILE_NAME;
 use orchestration_runner::run_executor::RunOutcome;
-use orchestration_runner::unfinished_work::read_repository_patch;
 use proptest::prelude::*;
-use tokio::runtime::Runtime;
 
 use crate::claude_runs::ClaudeScenario;
-use crate::event_queries::{failure_reasons, unfinished_work_saves};
+use crate::event_queries::{
+    failure_reasons, has_logged, log_texts, unfinished_work_saves,
+};
 use crate::executor_support::STEP_NAME;
 use crate::fake_agent::read_calls;
 use crate::fake_server::FakeServer;
-use crate::git_support::{
-    clone_working_copy, describe_own_clone, origins_folder,
-};
+use crate::held_agents::HOLD_AGENT;
 use crate::leftover_changes::{CREATED_FILE_NAMES, files_in_last_commit};
-use crate::server_refusals::ServerRefusals;
-use crate::support::{TestResult, to_case_error};
+use crate::push_merging_execution_tests::FIRST_RUNNER;
+use crate::saved_work_taking_execution_tests::work_until;
+use crate::server_refusals::{ServerRefusals, refuse};
+use crate::shared_tasks::SharedTask;
+use crate::support::to_case_error;
 
 const WORK_CASES: u32 = 4;
 const SLOW_CASES: u32 = 2;
-const FEWEST_ATTEMPTS: usize = 2;
-const MOST_ATTEMPTS: usize = 3;
-const EARLIER_COPY: &str = "earlier/app";
-
-fn save_earlier_work(
-    scenario: &ClaudeScenario,
-    file_name: &str,
-    content: &str,
-) -> TestResult<RepositoryPatch> {
-    let project = scenario.assignment.project.as_ref().ok_or("no project")?;
-    let repository = project.repositories.first().ok_or("no repository")?;
-    let temporary = scenario.folders.temporary.path();
-    let origin =
-        origins_folder(temporary).join(format!("{}.git", repository.address));
-    let earlier_copy =
-        clone_working_copy(&origin, &temporary.join(EARLIER_COPY))?;
-    fs::write(earlier_copy.join(file_name), content)?;
-
-    let earlier_worktree = describe_own_clone(&earlier_copy);
-    let runtime = Runtime::new()?;
-    let patch = runtime.block_on(read_repository_patch(&earlier_worktree))?;
-    Ok(RepositoryPatch {
-        address: repository.address.clone(),
-        patch,
-    })
-}
+const SAVING_NOTE_PART: &str = "changes of this step";
+const SAVED_AGAIN_NOTE: &str = "The changes of this step are saved again";
 
 fn is_saved_work(event: &RunEvent) -> bool {
     match event {
@@ -55,30 +32,18 @@ fn is_saved_work(event: &RunEvent) -> bool {
     }
 }
 
+fn read_saving_notes(events: &[RunEvent]) -> Vec<String> {
+    let mut notes = log_texts(events);
+    notes.retain(|text| text.contains(SAVING_NOTE_PART));
+    notes
+}
+
+fn is_saved_again(events: &[RunEvent]) -> bool {
+    has_logged(events, SAVED_AGAIN_NOTE)
+}
+
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(WORK_CASES))]
-
-    #[test]
-    fn test_execute_property_saved_work_continues_in_the_worktree_once(
-        file_name in CREATED_FILE_NAMES,
-        content in "[a-z ]{1,40}\n",
-        attempt_count in FEWEST_ATTEMPTS..=MOST_ATTEMPTS,
-    ) {
-        let mut scenario = ClaudeScenario::in_repository("look-around", &[])
-            .map_err(to_case_error)?;
-        let saved_work = save_earlier_work(&scenario, &file_name, &content)
-            .map_err(to_case_error)?;
-        scenario.assignment.unfinished_work = vec![saved_work];
-
-        for _attempt in 0..attempt_count {
-            let run = scenario.run_quietly().map_err(to_case_error)?;
-            prop_assert_eq!(run.outcome, RunOutcome::Finished);
-        }
-
-        let worktree = scenario.worktree().map_err(to_case_error)?;
-        let continued = fs::read_to_string(worktree.join(&file_name))?;
-        prop_assert_eq!(continued, content);
-    }
 
     #[test]
     fn test_execute_property_work_of_an_unknown_repository_is_refused(
@@ -89,6 +54,7 @@ proptest! {
         scenario.assignment.unfinished_work = vec![RepositoryPatch {
             address: address.clone(),
             patch: String::new(),
+            saved_by: None,
         }];
 
         let reason = scenario.check_run_fails_before_agent_starts()?;
@@ -127,7 +93,7 @@ proptest! {
     #![proptest_config(ProptestConfig::with_cases(SLOW_CASES))]
 
     #[test]
-    fn test_execute_property_refused_saves_never_stop_the_run(
+    fn test_execute_property_refused_saves_are_told_and_never_stop_the_run(
         name in "[a-z]{1,12}",
     ) {
         let title = format!("{name}\nplease-write-own-file\nplease-linger");
@@ -141,23 +107,30 @@ proptest! {
         let cleared_save = (STEP_NAME.to_owned(), Vec::new());
         prop_assert_eq!(run.outcome, RunOutcome::Finished);
         prop_assert_eq!(unfinished_work_saves(&run.events), [cleared_save]);
+        let notes = read_saving_notes(&run.events);
+        prop_assert_eq!(notes.len(), 1);
+        prop_assert!(notes[0].ends_with(&refuse().reason), "{notes:?}");
     }
 
     #[test]
-    fn test_execute_property_work_unreadable_for_a_while_is_still_committed(
+    fn test_execute_property_work_unreadable_for_a_while_is_told_and_kept(
         name in "[a-z]{1,12}",
     ) {
-        let title = format!("{name}\nplease-hide-file");
-        let scenario = ClaudeScenario::in_repository(&title, &[])
-            .map_err(to_case_error)?;
+        let title = format!("{name}\nplease-hide-file\n{HOLD_AGENT}");
+        let task = SharedTask::titled(&title, &[]).map_err(to_case_error)?;
 
-        let run = scenario.run_quietly().map_err(to_case_error)?;
+        let (outcome, events) =
+            work_until(&task, is_saved_again).map_err(to_case_error)?;
 
-        let worktree = scenario.worktree().map_err(to_case_error)?;
-        let committed =
-            files_in_last_commit(&worktree).map_err(to_case_error)?;
-        prop_assert_eq!(run.outcome, RunOutcome::Finished);
         let once_hidden = format!("{name}.md");
+        let notes = read_saving_notes(&events);
+        prop_assert_eq!(notes.len(), 2);
+        prop_assert!(notes[0].contains(&once_hidden), "{notes:?}");
+        prop_assert_eq!(&notes[1], SAVED_AGAIN_NOTE);
+        let here = task.prepare_on(FIRST_RUNNER).map_err(to_case_error)?;
+        let committed = files_in_last_commit(&here.worktree.folder)
+            .map_err(to_case_error)?;
+        prop_assert_eq!(outcome, RunOutcome::Finished);
         prop_assert!(committed.contains(&once_hidden));
     }
 }

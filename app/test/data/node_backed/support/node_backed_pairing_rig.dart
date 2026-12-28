@@ -152,7 +152,7 @@ PairingRig buildPairingRig({
   required int pollsBeforeJoin,
   int joinPollsBeforeAnswer = 0,
   String joinAnswer = 'approved',
-  List<String> runnerLabels = pairingRunnerLabels,
+  List<String> runnerLabels = simulatedRunnerLabels,
 }) {
   final MovableClock clock = MovableClock(pairingStart);
   final FreshCodePairingNode node = FreshCodePairingNode(
@@ -160,6 +160,7 @@ PairingRig buildPairingRig({
       pollsBeforeJoin: pollsBeforeJoin,
       joinPollsBeforeAnswer: joinPollsBeforeAnswer,
       joinAnswer: joinAnswer,
+      runnerLabels: runnerLabels,
     ),
     clock: clock,
   );
@@ -170,7 +171,6 @@ PairingRig buildPairingRig({
     channel: NodeCommandChannel(transport: transport),
     clock: clock,
     pollInterval: _rigPollInterval,
-    runnerLabels: runnerLabels,
   );
   final NotificationCounter notifications = NotificationCounter();
   repository.addListener(notifications.record);

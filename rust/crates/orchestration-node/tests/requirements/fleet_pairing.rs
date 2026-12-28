@@ -8,6 +8,7 @@ use crate::fleet_text::read_text;
 use crate::runner_process::{
     RunnerFolders, RunnerProcess, STANDARD_RUNNER_LABEL,
 };
+use crate::starting_turns::StartingTurn;
 
 pub const RUNNER_ROLE: &str = "runner";
 const CLIENT_ROLE: &str = "client";
@@ -108,10 +109,12 @@ impl Fleet {
         name: &str,
         labels: &[String],
     ) -> Result<StartedMachine, String> {
+        let _turn = StartingTurn::wait_for_one();
         let folders = MachineFolders::create()?;
         let process = RunnerProcess::start(
             self.describe_folders(folders.data.path(), folders.home.path()),
             labels,
+            self.slot_capacity,
         )?;
         Ok(StartedMachine {
             name: name.to_owned(),
@@ -132,8 +135,11 @@ impl Fleet {
             identity: earlier.data.path(),
             ..self.describe_folders(folders.data.path(), folders.home.path())
         };
-        let process =
-            RunnerProcess::start(reinstalled_folders, &earlier.labels)?;
+        let process = RunnerProcess::start(
+            reinstalled_folders,
+            &earlier.labels,
+            self.slot_capacity,
+        )?;
         let machine = StartedMachine {
             name: name.to_owned(),
             folders,

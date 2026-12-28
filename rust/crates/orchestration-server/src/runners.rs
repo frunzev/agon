@@ -14,23 +14,20 @@ use crate::device_registration::name_device;
 use crate::error::ServerError;
 use crate::extractors::{PathValue, parse_json_body};
 use crate::forgotten_work::find_forgotten_work;
-use crate::lost_steps::requeue_steps_lost_by;
+use crate::lost_steps::{WorkReport, requeue_steps_missing_in};
 use crate::memberships::require_device_access;
 use crate::request_ledger::Presence;
+use crate::runner_views::{show_runner_to, show_runners_to};
 use crate::server::SharedServer;
 use crate::stored_state::StoredState;
 
 pub async fn list_runners(
     State(server): State<SharedServer>,
-    _request: SignedRequest,
+    request: SignedRequest,
 ) -> Result<Json<Vec<Runner>>, ServerError> {
-    let presence = server.presence_snapshot()?;
-    let watch = PresenceWatch {
-        presence: &presence,
-        now: server.now(),
-        presence_timeout: server.settings().timings.runner_presence_timeout,
-    };
-    let runners = server.read(|state| Ok(present_runners(state, &watch)))?;
+    let caller_id = &request.caller.device_id;
+    let runners =
+        server.read(|state| Ok(show_runners_to(state, caller_id)))?;
     Ok(Json(runners))
 }
 
@@ -45,7 +42,14 @@ pub async fn receive_heartbeat(
         record_heartbeat(state, runner_id, &heartbeat)
     })?;
     if heartbeat.slots_busy == 0 {
-        requeue_steps_lost_by(&server, runner_id)?;
+        let idle_report = WorkReport {
+            runner_id,
+            signed_at: request.signed_at,
+            steps_in_work: &[],
+        };
+        requeue_steps_missing_in(&server, idle_report)?;
+    } else {
+        server.note_working_runner(runner_id)?;
     }
     let forgotten_work =
         server.read(|state| Ok(find_forgotten_work(state, &heartbeat)))?;
@@ -68,7 +72,9 @@ pub async fn set_accepting_runs(
     let runner = server.apply(caller_id, |state, _now| {
         switch_accepting(state, caller_id, &runner_id, accepting_new_runs)
     })?;
-    Ok(Json(runner))
+    let shown_runner =
+        server.read(|state| Ok(show_runner_to(state, caller_id, runner)))?;
+    Ok(Json(shown_runner))
 }
 
 #[derive(Clone, Copy, Debug)]

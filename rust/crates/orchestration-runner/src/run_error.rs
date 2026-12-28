@@ -6,6 +6,8 @@ use thiserror::Error;
 use tokio::task::JoinError;
 
 use crate::agents_file::AgentsFileError;
+use crate::branch_fetching::BranchFetchProblem;
+use crate::branch_pusher::PushProblem;
 use crate::git_command::GitError;
 use crate::runner_server::ServerError;
 use crate::step_command::StepCommandError;
@@ -41,10 +43,37 @@ pub(crate) enum RunError {
         #[source]
         source: GitError,
     },
+    #[error(
+        "could not ask the git server which commits it has, so nothing was \
+         pushed and the commits stay in the folder of this task: {0}"
+    )]
+    GitServerNotAsked(BranchFetchProblem),
+    #[error(
+        "the commits to push are not the ones that were shown, so nothing was \
+         pushed and they stay in the folder of this task"
+    )]
+    OtherCommitsThanShown,
+    #[error("{refusal}; looking for newer commits failed too: {problem}")]
+    PushRefused {
+        refusal: GitError,
+        problem: BranchFetchProblem,
+    },
+    #[error(transparent)]
+    PushNotFinished(PushProblem),
+    #[error("could not merge the commits pushed to {branch}: {source}")]
+    PushedCommitsNotMerged {
+        branch: String,
+        #[source]
+        source: GitError,
+    },
     #[error("a background task stopped unexpectedly: {0}")]
     BackgroundTask(#[from] JoinError),
     #[error("this runner does not offer where the task's agents run")]
     PlaceNotOffered,
+    #[error("could not note where the task's agents run: {0}")]
+    PlaceNotNoted(std::io::Error),
+    #[error("the step was stopped")]
+    Stopped,
     #[error(transparent)]
     Subscription(#[from] SubscriptionProblem),
     #[error("the agent stopped reading what the runner sends it")]

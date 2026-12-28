@@ -56,7 +56,11 @@ pub fn connect_in_order(agents: &[WorkflowAgentPlan]) -> Vec<Value> {
     connections
 }
 
-pub fn describe_agent(position: usize, agent: &WorkflowAgentPlan) -> Value {
+pub fn describe_agent(
+    position: usize,
+    agent: &WorkflowAgentPlan,
+    approval_policy: &str,
+) -> Value {
     json!({
         "id": agent_id_for(&agent.agent_key),
         "name": agent.name,
@@ -65,7 +69,7 @@ pub fn describe_agent(position: usize, agent: &WorkflowAgentPlan) -> Value {
         "runs_on": agent.runs_on,
         "skills": [],
         "uses_automatic_skills": false,
-        "approval_policy": "never_ask",
+        "approval_policy": approval_policy,
         "limits": agent.limits,
         "position": { "horizontal": position, "vertical": 0.0 },
     })
@@ -77,7 +81,8 @@ pub fn create_workflow(
 ) -> Result<String, String> {
     let mut agents = Vec::new();
     for (position, agent) in plan.agents.iter().enumerate() {
-        agents.push(describe_agent(position, agent));
+        let approval_policy = fleet.approval_policy;
+        agents.push(describe_agent(position, agent, approval_policy));
     }
     let workflow = fleet.run(&json!({
         "command": "create_workflow",
@@ -104,12 +109,22 @@ pub fn describe_task_with_workflow(
     details: &str,
     workflow_id: &str,
 ) -> Value {
+    let doer = json!({ "kind": "workflow", "workflow_id": workflow_id });
+    describe_task(fleet, title, details, &doer)
+}
+
+pub fn describe_task(
+    fleet: &Fleet,
+    title: &str,
+    details: &str,
+    doer: &Value,
+) -> Value {
     json!({
         "workspace_id": fleet.workspace_id,
         "project_id": fleet.project_id,
         "title": title,
         "details": details,
-        "doer": { "kind": "workflow", "workflow_id": workflow_id },
+        "doer": doer,
         "runs_on": { "kind": "any_free_runner" },
         "agent_place": fleet.agent_place,
         "skills": [],

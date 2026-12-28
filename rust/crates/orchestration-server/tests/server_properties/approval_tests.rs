@@ -1,6 +1,6 @@
 use axum::http::StatusCode;
 use orchestration_api::work::{
-    ClaimResponse, CreateApprovalRequest, DecideApprovalRequest, TaskStart,
+    CreateApprovalRequest, DecideApprovalRequest, TaskStart,
 };
 use orchestration_core::approval::{
     ApprovalAction, ApprovalDecision, ApprovalRequest,
@@ -10,6 +10,7 @@ use orchestration_security::decisions::sign_decision;
 use orchestration_security::identity::DeviceIdentity;
 use proptest::prelude::*;
 
+use crate::claim_fixtures::claim;
 use crate::fixtures::{
     Account, create_account, create_project, heartbeat_with,
     identity_from_seed, one_agent_task, pair_device, save_task,
@@ -46,10 +47,10 @@ pub async fn request_approval(
     let project = create_project(test, &account).await;
     let task = one_agent_task(project.id, RunnerTarget::AnyFreeRunner, None);
     save_task(test, &account, task, TaskStart::Now).await;
-    let claim: ClaimResponse =
-        test.post_empty(&runner, "/runners/claim").await.json();
-    let run = claim.assignment.expect("the runner gets the run").run;
+    let claimed = claim(test, &runner).await;
+    let run = claimed.assignment.expect("the runner gets the run").run;
     let request = CreateApprovalRequest {
+        id: None,
         run_id: Some(run.id),
         action,
     };
@@ -153,6 +154,7 @@ fn clients_cannot_ask_for_approvals_and_runners_cannot_decide() {
         let (account, runner, approval) =
             request_approval(&test, push_action()).await;
         let request = CreateApprovalRequest {
+            id: None,
             run_id: None,
             action: push_action(),
         };

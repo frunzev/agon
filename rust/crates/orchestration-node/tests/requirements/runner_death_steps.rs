@@ -4,19 +4,16 @@ use orchestration_requirements::step_pattern::StepCaptures;
 use serde_json::json;
 
 use crate::fleet_work::{
-    CLAIM_LIMIT, ask_agent_to_change, find_step, release_agent, show_run,
-    wait_for_step_running_on, wait_for_step_status,
+    CLAIM_LIMIT, find_step, release_agent, show_run, wait_for_step_running_on,
+    wait_for_step_status,
 };
+use crate::listed_runners::pause_runner;
 use crate::runners_steps::{
-    RunnerStep, captured, captured_runner_and_title, captured_runner_step,
+    RunnerStep, captured, captured_pair, captured_runner_step,
 };
 use crate::runners_world::RunnersWorld;
-use crate::unfinished_work_checks::{
-    check_agent_started_with_change, wait_for_saved_unfinished_work,
-};
 use crate::waiting::wait_for;
 
-const CHANGED_TEXT_PREFIX: &str = "work of the agent on ";
 const FOLLOW_UP_PREFIX: &str = "Please go on with ";
 const TIED_STEP_PATTERN: &str =
     "the step {string} of {string} is tied to the runner {string}";
@@ -41,7 +38,7 @@ fn wait_for_labeled_step_on(
     title: &str,
 ) -> Result<(), String> {
     let step = world.step_for_label(title, label)?;
-    let run_id = world.task(title)?.run_id.clone();
+    let run_id = world.run_id(title)?;
     let device_id = world.device_id_of(runner_name)?;
     wait_for_step_running_on(world.fleet()?, &run_id, &step.name, &device_id)
 }
@@ -109,35 +106,12 @@ fn runner_dies(
     Ok(())
 }
 
-fn agent_changed_file(
-    world: &mut RunnersWorld,
-    captures: &StepCaptures,
-    _table: &DataTable,
-) -> Result<(), String> {
-    let runner_name = captured(captures, 0)?;
-    let changed_path = captured(captures, 1)?;
-    let title = captured(captures, 2)?;
-    let step = world.start_task_on(&runner_name, &title)?;
-
-    let changed_text = format!("{CHANGED_TEXT_PREFIX}{runner_name}");
-    let run_id = world.task(&title)?.run_id.clone();
-    let fleet = world.fleet()?;
-    ask_agent_to_change(fleet, &step.agent_key, &changed_path, &changed_text)?;
-    let marker = fleet.records_folder().join(&step.agent_key).join("changed");
-    wait_for(CLAIM_LIMIT, "the agent to change the file", || {
-        Ok(marker.exists().then_some(()))
-    })?;
-    wait_for_saved_unfinished_work(fleet, &run_id, &step.name)?;
-    world.changed_file = Some((changed_path, changed_text));
-    Ok(())
-}
-
 fn agent_continues_task(
     world: &mut RunnersWorld,
     captures: &StepCaptures,
     _table: &DataTable,
 ) -> Result<(), String> {
-    let (runner_name, title) = captured_runner_and_title(captures)?;
+    let (runner_name, title) = captured_pair(captures)?;
     let device_id = world.device_id_of(&runner_name)?;
     let task = world.task(&title)?.clone();
     let fleet = world.fleet()?;
@@ -156,30 +130,6 @@ fn agent_continues_task(
     Ok(())
 }
 
-fn agent_starts_with_change(
-    world: &mut RunnersWorld,
-    captures: &StepCaptures,
-    _table: &DataTable,
-) -> Result<(), String> {
-    let changed_path = captured(captures, 0)?;
-    let (runner_name, step) = world
-        .continued_step
-        .clone()
-        .ok_or("no agent continued the task")?;
-    let (_path, changed_text) = world
-        .changed_file
-        .clone()
-        .ok_or("no agent changed a file")?;
-    let fleet = world.fleet()?;
-    let runner_data = fleet.runner_data_folder(&runner_name)?;
-    check_agent_started_with_change(
-        fleet.records_folder(),
-        &step.agent_key,
-        &runner_data,
-        (&changed_path, &changed_text),
-    )
-}
-
 fn tie_step_to_runner(
     world: &mut RunnersWorld,
     captures: &StepCaptures,
@@ -190,7 +140,7 @@ fn tie_step_to_runner(
     let runner_name = captured(captures, 2)?;
     let step = world.start_step_on(&runner_name, &label, &title)?;
 
-    let run_id = world.task(&title)?.run_id.clone();
+    let run_id = world.run_id(&title)?;
     let device_id = world.device_id_of(&runner_name)?;
     let workspace_id = world.fleet()?.workspace_id.clone();
     let fleet = world.fleet()?;
@@ -199,8 +149,7 @@ fn tie_step_to_runner(
         let run = show_run(fleet, &run_id)?;
         Ok((run["status"] == "done").then_some(()))
     })?;
-    fleet
-        .run(&json!({ "command": "pause_runner", "device_id": device_id }))?;
+    pause_runner(fleet, &device_id)?;
     fleet.run(&json!({
         "command": "send_chat_message",
         "workspace_id": workspace_id,
@@ -262,16 +211,8 @@ pub const DEATH_STEPS: &[StepDefinition<RunnersWorld>] = &[
         handler: runner_dies,
     },
     StepDefinition {
-        pattern: "the agent on {string} changed {string} in {string}",
-        handler: agent_changed_file,
-    },
-    StepDefinition {
         pattern: "the agent on {string} continues {string}",
         handler: agent_continues_task,
-    },
-    StepDefinition {
-        pattern: "it starts with the change to {string}",
-        handler: agent_starts_with_change,
     },
     StepDefinition {
         pattern: TIED_STEP_PATTERN,

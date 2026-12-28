@@ -27,6 +27,8 @@ pub const TAKEOVER_SECONDS: u64 = 3;
 const ANY_FREE_PORT: u16 = 0;
 const SERVER_FOLDER_NAME: &str = "hosted-app-server";
 const STATE_FILE_NAME: &str = "state.json";
+const UNSAVED_STATE_FILE_NAME: &str = "state.tmp";
+const LATEST_COPY_REQUEST: &str = "/app_servers/servers/1/copy/verified_at";
 const CLIENT_ROLE: &str = "client";
 const IDENTITY_FILE_NAME: &str = "device-identity.key";
 const LEAVING_LIMIT: Duration = Duration::from_secs(10);
@@ -146,6 +148,10 @@ impl BackupMachine {
         read_text(&self.read_status()?, "/app_servers/this_device")
     }
 
+    pub fn read_latest_copy_request(&self) -> Result<String, String> {
+        read_text(&self.read_status()?, LATEST_COPY_REQUEST)
+    }
+
     pub fn read_identity(&self) -> Result<DeviceIdentity, String> {
         read_device_identity(self.data_folder.path())
     }
@@ -201,6 +207,11 @@ impl BackupMachine {
     pub fn read_server_data(&self) -> Result<Value, String> {
         let state_bytes = fs::read(self.state_path()).map_err(describe)?;
         serde_json::from_slice(&state_bytes).map_err(describe)
+    }
+
+    pub fn prevent_saving_copies(&self) -> Result<(), String> {
+        let blocked_path = self.server_folder().join(UNSAVED_STATE_FILE_NAME);
+        fs::create_dir(blocked_path).map_err(describe)
     }
 
     pub fn write_server_data(&self, state: &Value) -> Result<(), String> {

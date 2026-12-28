@@ -16,6 +16,7 @@ const int _signingKeyFieldIndex = 5;
 const int _sealingKeyFieldIndex = 6;
 const int _workspacesFieldIndex = 7;
 const int _revokedFieldIndex = 11;
+const int _namedWorkspacesFieldIndex = 12;
 
 ModelFieldValues _randomDeviceFields(Random random) {
   return <Object?>[
@@ -31,6 +32,7 @@ ModelFieldValues _randomDeviceFields(Random random) {
     if (random.nextBool()) null else randomDeviceId(random),
     randomPreciseMoment(random),
     random.nextBool(),
+    randomWorkspaceIds(random),
   ];
 }
 
@@ -44,6 +46,8 @@ Device _buildDevice(ModelFieldValues fieldValues) {
     signingPublicKey: fieldValues[_signingKeyFieldIndex]! as List<int>,
     sealingPublicKey: fieldValues[_sealingKeyFieldIndex]! as List<int>,
     workspaces: fieldValues[_workspacesFieldIndex]! as List<WorkspaceId>,
+    workspacesNamedByServer:
+        fieldValues[_namedWorkspacesFieldIndex]! as List<WorkspaceId>,
     pairedAt: fieldValues[8]! as DateTime,
     approvedBy: fieldValues[9] as DeviceId?,
     lastSeen: fieldValues[10]! as DateTime,
@@ -65,6 +69,7 @@ ModelFieldValues _readDeviceFields(Device device) {
     device.approvedBy,
     device.lastSeen,
     device.revoked,
+    device.workspacesNamedByServer,
   ];
 }
 
@@ -135,6 +140,17 @@ void main() {
       construct: (Random random, List<WorkspaceId> workspaces) =>
           _deviceWithList(random, _workspacesFieldIndex, workspaces),
       readList: (Device device) => device.workspaces,
+    ),
+  );
+
+  testListCopyProperties(
+    ListCopy<Device, WorkspaceId>(
+      testNamePrefix: 'test_device_constructor_property_named_workspaces',
+      seed: 690641,
+      buildElement: randomWorkspaceId,
+      construct: (Random random, List<WorkspaceId> named) =>
+          _deviceWithList(random, _namedWorkspacesFieldIndex, named),
+      readList: (Device device) => device.workspacesNamedByServer,
     ),
   );
 }

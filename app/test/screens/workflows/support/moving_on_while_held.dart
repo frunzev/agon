@@ -29,7 +29,11 @@ Future<void> checkMovingOnOutlastsHeldSave(
   required AppNavigation navigation,
   required Completer<void> hold,
 }) async {
-  _moveOn(navigation, pickOne(random, _placesToMoveOn));
+  final List<AppRoute> otherPlaces = <AppRoute>[
+    for (final AppRoute place in _placesToMoveOn)
+      if (place != navigation.currentRoute) place,
+  ];
+  _moveOn(navigation, pickOne(random, otherPlaces));
   await pumpFrames(tester);
   final List<AppRoute> wentTo = navigation.routes;
 

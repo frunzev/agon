@@ -7,6 +7,9 @@ use std::path::Path;
 
 use git_branch_check::ask_git;
 use orchestration_hub::command_specification::CommandSpecification;
+use orchestration_hub::worktree_commands::{
+    add_worktree_command, clone_command,
+};
 use orchestration_hub::worktree_plan::{RepositoryWorktreePlan, WorktreePlan};
 use proptest::prelude::*;
 use worktree_requests::any_worktree_request;
@@ -16,9 +19,15 @@ use worktree_support::{
 };
 
 const GIT_FOLDER_VARIABLES: [&str; 2] = ["GIT_DIR", "GIT_COMMON_DIR"];
-const GUARDED_ENVIRONMENT: [(&str, &str); 14] = [
+const GUARDED_ENVIRONMENT: [(&str, &str); 24] = [
     ("GIT_TERMINAL_PROMPT", "0"),
-    ("GIT_CONFIG_COUNT", "6"),
+    ("GIT_ASKPASS", ""),
+    ("SSH_ASKPASS", "false"),
+    ("SSH_ASKPASS_REQUIRE", "force"),
+    ("GCM_INTERACTIVE", "0"),
+    ("GIT_NO_REPLACE_OBJECTS", "1"),
+    ("GIT_GRAFT_FILE", "/dev/null/none"),
+    ("GIT_CONFIG_COUNT", "8"),
     ("GIT_CONFIG_KEY_0", "core.fsmonitor"),
     ("GIT_CONFIG_VALUE_0", "false"),
     ("GIT_CONFIG_KEY_1", "submodule.recurse"),
@@ -27,10 +36,14 @@ const GUARDED_ENVIRONMENT: [(&str, &str); 14] = [
     ("GIT_CONFIG_VALUE_2", "false"),
     ("GIT_CONFIG_KEY_3", "push.recurseSubmodules"),
     ("GIT_CONFIG_VALUE_3", "no"),
-    ("GIT_CONFIG_KEY_4", "maintenance.auto"),
+    ("GIT_CONFIG_KEY_4", "push.followTags"),
     ("GIT_CONFIG_VALUE_4", "false"),
-    ("GIT_CONFIG_KEY_5", "core.hooksPath"),
-    ("GIT_CONFIG_VALUE_5", "/dev/null"),
+    ("GIT_CONFIG_KEY_5", "maintenance.auto"),
+    ("GIT_CONFIG_VALUE_5", "false"),
+    ("GIT_CONFIG_KEY_6", "core.commitGraph"),
+    ("GIT_CONFIG_VALUE_6", "false"),
+    ("GIT_CONFIG_KEY_7", "core.hooksPath"),
+    ("GIT_CONFIG_VALUE_7", "/dev/null"),
 ];
 
 fn any_default_branch() -> impl Strategy<Value = String> {
@@ -87,6 +100,12 @@ proptest! {
         let cached_clone = planned.cached_clone.as_path();
         prop_assert!(cached_clone.starts_with(CACHE_ROOT));
         prop_assert!(planned.worktree.starts_with(WORKTREES_ROOT));
+        let adding = add_worktree_command(
+            cached_clone,
+            &plan.branch,
+            &planned.worktree,
+            &planned.default_branch,
+        );
         let worktree = displayed(&planned.worktree);
         let origin_branch = format!("origin/{default_branch}");
         let address = &request.repositories[0].address;
@@ -108,7 +127,7 @@ proptest! {
             &origin_branch,
         ];
         prop_assert_eq!(
-            &planned.clone_command,
+            &clone_command(&planned.clone_url, cached_clone),
             &git_command(None, &clone_arguments),
         );
         prop_assert_eq!(
@@ -116,7 +135,7 @@ proptest! {
             &git_command(Some(cached_clone), &["fetch", "--prune", "origin"]),
         );
         prop_assert_eq!(
-            &planned.add_worktree_command,
+            &adding,
             &git_command(Some(cached_clone), &add_arguments),
         );
     }

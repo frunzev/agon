@@ -21,6 +21,7 @@ import 'gherkin/scenario_running.dart';
 import 'gherkin/step_pattern.dart';
 import 'gherkin/tag_selection.dart';
 import 'machine_communication_networks_steps.dart';
+import 'machine_communication_other_device_steps.dart';
 import 'machine_communication_pair_again_steps.dart';
 import 'machine_communication_reach_steps.dart';
 import 'machine_communication_terminal_steps.dart';
@@ -52,6 +53,7 @@ Scenario findMachineCommunicationUiScenario(String scenarioName) {
 List<MachineCommunicationUiStep> listMachineCommunicationUiSteps() {
   return const <MachineCommunicationUiStep>[
     ...machineCommunicationNetworksSteps,
+    ...machineCommunicationOtherDeviceSteps,
     ...machineCommunicationPairAgainSteps,
     ...machineCommunicationReachSteps,
     ...machineCommunicationTerminalSteps,

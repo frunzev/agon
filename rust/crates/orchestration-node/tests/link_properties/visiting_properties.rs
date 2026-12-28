@@ -4,11 +4,11 @@ use std::time::Duration;
 use orchestration_security::pairing::PairingCode;
 use proptest::prelude::*;
 
-use crate::own_computer_node::OwnComputerNode;
-use crate::pairing_steps::{
-    NO_SERVER_ACCEPTED_CODE, ask_to_join, count_devices, finish_pairing,
-    open_pairing, start_host,
+use crate::link_properties::own_computer_node::OwnComputerNode;
+use crate::link_properties::pairing_steps::{
+    ask_to_join, count_devices, finish_pairing, open_pairing, start_host,
 };
+use crate::support::hosting_steps::NO_SERVER_ACCEPTED_CODE;
 use crate::support::property_failure::fail;
 
 const VISITING_CASES: u32 = 2;

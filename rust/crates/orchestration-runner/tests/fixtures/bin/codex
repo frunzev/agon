@@ -19,6 +19,7 @@ done
 name=$(printf '%s\n' "$prompt" | head -n 1 | tr -cd 'a-z0-9-')
 printf '%s %s\n' "$name" "$session" >> "$AGENT_RECORDS/calls.txt"
 printf '%s %s %s\n' "$name" "$model" "$effort" >> "$AGENT_RECORDS/choices.txt"
+printf '%s' "$prompt" > "$AGENT_RECORDS/prompt-$name.txt"
 
 say() {
   item="{\"type\":\"agent_message\",\"text\":\"$1\"}"
@@ -32,5 +33,11 @@ case "$prompt" in
     sleep 10
     ;;
 esac
-say "finished $name"
+reply="finished $name"
+. "$(dirname "$0")/../named_outcome.sh"
+outcome=$(name_outcome "$prompt")
+if [ -n "$outcome" ]; then
+  reply="$reply\\nOUTCOME: $outcome"
+fi
+say "$reply"
 printf '{"type":"turn.completed","usage":{}}\n'

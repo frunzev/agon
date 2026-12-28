@@ -2,6 +2,8 @@ use std::collections::BTreeMap;
 
 use orchestration_api::accounts::SealedWorkspaceKey;
 use orchestration_core::identifiers::WorkspaceId;
+use orchestration_core::scope::WorkspaceScope;
+use orchestration_core::scope_rules::workspace_scope_includes;
 use orchestration_security::identity::DeviceIdentity;
 use orchestration_security::sealing::{
     WorkspaceKey, open_sealed, open_text, seal_for,
@@ -45,6 +47,23 @@ impl WorkspaceKeyring {
         self.keys
             .get(&workspace_id)
             .ok_or(NodeError::MissingWorkspaceKey(workspace_id.0))
+    }
+
+    pub fn keys_for_scope(
+        &self,
+        workspace_id: WorkspaceId,
+        workspaces: &WorkspaceScope,
+    ) -> Result<Vec<&WorkspaceKey>, NodeError> {
+        self.key_for(workspace_id)?;
+        let mut scope_keys = Vec::new();
+        for (key_workspace_id, workspace_key) in &self.keys {
+            let is_covered = *key_workspace_id == workspace_id
+                || workspace_scope_includes(workspaces, *key_workspace_id);
+            if is_covered {
+                scope_keys.push(workspace_key);
+            }
+        }
+        Ok(scope_keys)
     }
 
     pub fn open_text(

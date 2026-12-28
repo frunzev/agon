@@ -10,6 +10,7 @@ use tokio::process::Child;
 
 use crate::agent_sandbox::AgentSandbox;
 use crate::engine_commands::{run_engine_command, start_gate_container};
+use crate::network_removals::NetworkRemovals;
 use crate::run_error::RunError;
 use crate::run_network::RunNetwork;
 
@@ -21,12 +22,13 @@ pub(crate) struct ContainerGate {
 pub(crate) async fn limit_container_network(
     sandbox: AgentSandbox,
     runner_data: &Path,
+    removals: &NetworkRemovals,
 ) -> Result<(AgentSandbox, Option<ContainerGate>), RunError> {
     if sandbox.kind != SandboxKind::Container {
         return Ok((sandbox, None));
     }
 
-    let (network, gate) = open_container_gate(&sandbox, runner_data)
+    let (network, gate) = open_container_gate(&sandbox, runner_data, removals)
         .await
         .map_err(RunError::NetworkNotLimited)?;
     Ok((AgentSandbox { network, ..sandbox }, Some(gate)))
@@ -35,8 +37,10 @@ pub(crate) async fn limit_container_network(
 async fn open_container_gate(
     sandbox: &AgentSandbox,
     runner_data: &Path,
+    removals: &NetworkRemovals,
 ) -> Result<(ContainerNetwork, ContainerGate), Error> {
-    let run_network = RunNetwork::create(sandbox, runner_data).await?;
+    let run_network =
+        RunNetwork::create(sandbox, runner_data, removals).await?;
     let name = run_network.name.clone();
     let start =
         describe_gate_start(&sandbox.container, &name, &sandbox.allowed_hosts);

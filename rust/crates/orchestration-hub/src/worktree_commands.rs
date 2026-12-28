@@ -9,14 +9,22 @@ const GIT_PROGRAM: &str = "git";
 const REMOTE_NAME: &str = "origin";
 const BRANCH_REFERENCE_PREFIX: &str = "refs/heads/";
 
-pub(crate) fn clone_command(
+#[must_use]
+pub fn clone_command(
     clone_url: &str,
-    cached_clone: &Path,
+    destination: &Path,
 ) -> CommandSpecification {
-    let destination = cached_clone.display().to_string();
+    let destination = destination.display().to_string();
     git_command(
         None,
         &["clone", "--no-checkout", "--", clone_url, &destination],
+    )
+}
+
+pub(crate) fn find_any_commit_command(clone: &Path) -> CommandSpecification {
+    git_command(
+        Some(clone),
+        &["rev-list", "--max-count=1", "--ignore-missing", "--all"],
     )
 }
 
@@ -24,7 +32,53 @@ pub(crate) fn fetch_command(cached_clone: &Path) -> CommandSpecification {
     git_command(Some(cached_clone), &["fetch", "--prune", REMOTE_NAME])
 }
 
-pub(crate) fn add_worktree_command(
+#[must_use]
+pub fn fetch_task_branch_command(
+    cached_clone: &Path,
+    branch: &str,
+) -> CommandSpecification {
+    let pushed_branch = name_pushed_branch(branch);
+    let task_branch =
+        format!("+{BRANCH_REFERENCE_PREFIX}{branch}*:{pushed_branch}*");
+    git_command(
+        Some(cached_clone),
+        &[
+            "fetch",
+            "--quiet",
+            "--no-prune",
+            "--no-tags",
+            REMOTE_NAME,
+            &task_branch,
+        ],
+    )
+}
+
+#[must_use]
+pub fn list_server_branches_command(
+    cached_clone: &Path,
+) -> CommandSpecification {
+    git_command(Some(cached_clone), &["ls-remote", "--heads", REMOTE_NAME])
+}
+
+#[must_use]
+pub fn fetch_server_commits_command(
+    cached_clone: &Path,
+) -> CommandSpecification {
+    git_command(
+        Some(cached_clone),
+        &[
+            "fetch",
+            "--quiet",
+            "--no-tags",
+            "--no-write-fetch-head",
+            "--stdin",
+            REMOTE_NAME,
+        ],
+    )
+}
+
+#[must_use]
+pub fn add_worktree_command(
     cached_clone: &Path,
     branch: &str,
     worktree: &Path,
@@ -46,7 +100,8 @@ pub(crate) fn add_worktree_command(
     )
 }
 
-pub(crate) fn add_kept_branch_worktree_command(
+#[must_use]
+pub fn add_kept_branch_worktree_command(
     cached_clone: &Path,
     branch: &str,
     worktree: &Path,
@@ -74,6 +129,17 @@ pub(crate) fn continue_pushed_branch_command(
             &pushed_branch,
         ],
     )
+}
+
+#[must_use]
+pub fn move_worktree_command(
+    cached_clone: &Path,
+    worktree: &Path,
+    place: &Path,
+) -> CommandSpecification {
+    let worktree = worktree.display().to_string();
+    let place = place.display().to_string();
+    git_command(Some(cached_clone), &["worktree", "move", &worktree, &place])
 }
 
 pub(crate) fn find_pushed_branch_command(

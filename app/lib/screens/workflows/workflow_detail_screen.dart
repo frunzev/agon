@@ -173,7 +173,7 @@ class _WorkflowDetailScreenState extends State<WorkflowDetailScreen> {
           builder: (BuildContext buttonContext) => AppButton.primary(
             label: startNowLabel,
             icon: AppIconKind.play,
-            onPressed: _isBusy
+            onPressed: _isBusy || _saves.isSaving
                 ? null
                 : () => unawaited(_startNow(buttonContext, workflow)),
           ),
@@ -198,8 +198,13 @@ class _WorkflowDetailScreenState extends State<WorkflowDetailScreen> {
       context: context,
       title: workflow.name,
       actionLabel: signWorkflowLabel,
-      action: () => _dependencies.workflowRepository.signWorkflow(workflow.id),
+      action: () => _signWhenSaved(workflow.id),
     ).whenComplete(_stopBeingBusy);
+  }
+
+  Future<void> _signWhenSaved(WorkflowId workflowId) async {
+    await _saves.waitUntilSaved();
+    await _dependencies.workflowRepository.signWorkflow(workflowId);
   }
 
   Future<void> _startNow(BuildContext buttonContext, Workflow workflow) async {

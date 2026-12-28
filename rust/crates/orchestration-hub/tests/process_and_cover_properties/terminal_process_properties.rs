@@ -213,6 +213,31 @@ proptest! {
     }
 
     #[test]
+    fn test_find_exit_property_is_known_once_the_process_ended(
+        code in 0_u32..256,
+    ) {
+        finish_within_time_limit(move || -> CaseOutcome {
+            let waiting_command = shell_command(WAIT_AFTER_GREETING, &[]);
+            let mut waiting = start_terminal(&waiting_command)?;
+            read_next_line(&mut waiting)?;
+            let early_exit =
+                waiting.find_exit().map_err(|problem| fail_with(&problem))?;
+
+            let ending_command = shell_command(&format!("exit {code}"), &[]);
+            let mut ended = start_terminal(&ending_command)?;
+            let waited_exit = ended
+                .wait_for_exit()
+                .map_err(|problem| fail_with(&problem))?;
+            let found_exit =
+                ended.find_exit().map_err(|problem| fail_with(&problem))?;
+
+            prop_assert_eq!(early_exit, None);
+            prop_assert_eq!(found_exit, Some(waited_exit));
+            Ok(())
+        })?;
+    }
+
+    #[test]
     fn test_wait_for_exit_property_repeated_waits_agree(
         code in 0_u32..256,
         wait_count in 2_usize..5,

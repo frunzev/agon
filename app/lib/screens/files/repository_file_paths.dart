@@ -1,5 +1,5 @@
 const String _pathSeparator = '/';
-const String _rootFolder = '';
+const String repositoryRootFolder = '';
 
 String fileNameOf(String path) {
   final int separatorIndex = path.lastIndexOf(_pathSeparator);
@@ -16,7 +16,7 @@ String joinRepositoryPath(String folder, String name) {
 
 List<String> listAncestorFolders(String path) {
   final List<String> segments = path.split(_pathSeparator);
-  final List<String> ancestors = <String>[_rootFolder];
+  final List<String> ancestors = <String>[repositoryRootFolder];
 
   for (int index = 1; index < segments.length; index += 1) {
     ancestors.add(segments.sublist(0, index).join(_pathSeparator));

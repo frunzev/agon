@@ -133,15 +133,28 @@ pub struct RunRecord {
     #[serde(default)]
     pub follow_ups: BTreeMap<String, FollowUp>,
     #[serde(default)]
+    pub step_sessions: BTreeMap<String, StepSession>,
+    #[serde(default)]
     pub started_workflow: Option<Workflow>,
     #[serde(default)]
     pub unfinished_work: BTreeMap<String, Vec<RepositoryPatch>>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub run_tokens: BTreeMap<String, StoredRunToken>,
+    #[serde(default)]
+    pub received_batches: Vec<Uuid>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct StoredRunToken {
     pub digest: String,
     pub repositories: Vec<String>,
+    #[serde(default)]
+    pub claimed_at: DateTime<Utc>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct StepSession {
+    pub session: String,
+    pub runner_id: DeviceId,
+    pub heard_user_messages: usize,
 }

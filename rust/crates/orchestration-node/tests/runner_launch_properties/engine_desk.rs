@@ -1,5 +1,5 @@
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use serde_json::{Value, json};
@@ -70,12 +70,12 @@ pub fn runner_settings(sandbox: &Value, labels: &[String]) -> Value {
     })
 }
 
-fn write_docker(
-    folder: &TempDir,
+pub fn write_docker(
+    folder: &Path,
     answers: EngineAnswers,
 ) -> Result<PathBuf, String> {
-    let written = write_engine(folder.path(), answers, EngineManner::Plain)?;
-    let docker_path = folder.path().join(ENGINE_PROGRAM);
+    let written = write_engine(folder, answers, EngineManner::Plain)?;
+    let docker_path = folder.join(ENGINE_PROGRAM);
     fs::rename(written, &docker_path).map_err(describe)?;
     Ok(docker_path)
 }
@@ -85,7 +85,7 @@ pub fn open_engine_desk(
     answers: EngineAnswers,
 ) -> Result<EngineDesk, String> {
     let engine_folder = TempDir::new().map_err(describe)?;
-    let engine_path = write_docker(&engine_folder, answers)?;
+    let engine_path = write_docker(engine_folder.path(), answers)?;
     let data = TempDir::new().map_err(describe)?;
     let mut configuration = configure_build_box(data.path());
     configuration["runner"] = settings.clone();

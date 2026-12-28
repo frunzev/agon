@@ -25,6 +25,14 @@ Feature: Workflows
       And the workflow "Release" is not available in "personal"
 
     @server
+    Scenario: A workflow taken out of a workspace starts nothing there
+      Given the user has the workspaces "acme" and "personal"
+      And the signed workflow "Release" has the step "Build"
+      And a task in "acme" uses the workflow "Release"
+      When the user limits "Release" to "personal" and signs the change
+      Then the task with "Release" does not start: "this workflow is not available in this workspace"
+
+    @server
     Scenario: A workflow whose steps loop back is refused
       When the user creates a workflow where "Test" leads back to "Build"
       Then the workflow is refused
@@ -62,6 +70,55 @@ Feature: Workflows
       When the user opens the run of "Release"
       Then "planner" shows "office-pc" and "ios-builder" shows "mac-mini"
 
+  Rule: An agent starts with the commits pushed before it, whichever runner made them
+
+    @server @runner
+    Scenario: The first runner takes what the second one pushed
+      Given "writer" runs on "office-pc" and "reviewer" on "home-pc"
+      And "reviewer" may send the work back to "writer" in the workflow "Release"
+      When "reviewer" on "home-pc" pushes the file "notes.txt" and sends the work back to "writer"
+      Then "writer" finds the file "notes.txt" on "office-pc"
+
+    @server @runner
+    Scenario: An agent merges the pushed commits itself when its runner has commits of its own
+      Given "writer" runs on "office-pc" and "reviewer" on "home-pc"
+      And "reviewer" may send the work back to "writer" in the workflow "Release"
+      And "writer" has a commit on "office-pc" that was never pushed
+      When "reviewer" on "home-pc" pushes the file "notes.txt" and sends the work back to "writer"
+      Then "writer" is told to merge the pushed commits first
+      And the log of "writer" says "works without the newest commits"
+      And "writer" finds the file "notes.txt" on "office-pc"
+      And the pushed branch has the commit of "writer"
+
+    @server @runner
+    Scenario: An agent looks at older changes that were never pushed
+      Given "writer" runs on "office-pc" and "reviewer" on "home-pc"
+      And "reviewer" may send the work back to "writer" in the workflow "Release"
+      And "writer" left the file "draft.md" on "office-pc" and never pushed it
+      When "reviewer" on "home-pc" pushes the file "notes.txt" and sends the work back to "writer"
+      Then "writer" is told to look at the changes that were never pushed
+      And the log of "writer" says "older changes that were never pushed"
+      And "writer" finds the file "notes.txt" on "office-pc"
+      And "writer" still has the file "draft.md" on "office-pc"
+
+  Rule: Commits that two runners push to one branch come together
+
+    @server @runner
+    Scenario: The slower runner merges what the faster one pushed
+      Given "writer" on "office-pc" and "tester" on "home-pc" work at the same time in the workflow "Release"
+      When "writer" on "office-pc" finishes with the file "plan.md"
+      And "tester" on "home-pc" finishes with the file "tests.md"
+      Then "tester" is done
+      And the pushed branch of "tester" has the files "plan.md" and "tests.md"
+
+    @server @runner
+    Scenario: Work that does not fit stays on its runner
+      Given "writer" on "office-pc" and "tester" on "home-pc" work at the same time in the workflow "Release"
+      When "writer" on "office-pc" finishes with the file "plan.md"
+      And "tester" on "home-pc" finishes with the file "plan.md"
+      Then "tester" fails because of "Merge conflict in plan.md"
+      And "tester" still has the file "plan.md" on "home-pc"
+
   Rule: A step of a workflow can ask the user before the run goes on
 
     @server
@@ -84,6 +141,19 @@ Feature: Workflows
       When the user opens the page of the task "Release 2.4"
       And the user presses "Ship"
       Then the step "approve" of the task "Release 2.4" gets the answer "ship"
+
+    @ui
+    Scenario: After the last answer the page shows the work before it
+      Given "build" of the task "Release 2.4" said "The build is ready" before the user answered "approve"
+      When the user opens the page of the task "Release 2.4"
+      Then the page shows "The build is ready"
+
+    @ui
+    Scenario: The page shows the agent that asks, not the one before it
+      Given "plan" of the task "Release 2.4" said "The plan is ready" before "build" said "Two branches fit" and asked the user
+      When the user opens the page of the task "Release 2.4"
+      Then the page shows "Two branches fit"
+      And the page does not show "The plan is ready"
 
   Rule: A step is sent back only as often as its limit of rounds allows
 
@@ -117,6 +187,34 @@ Feature: Workflows
       And the user unfolds "Round 1"
       Then the page shows "First draft"
       And the page no longer shows "Second draft"
+
+  Rule: An agent whose result decides the next step is asked for it with every message
+
+    @server @runner
+    Scenario: A message to a finished workflow does not make it fail
+      Given "reviewer" works in the workflow "Release" and "publish" follows its result "approved"
+      And "reviewer" gives its result in "Release" when it is asked for it
+      And the user answers "publish" with "yes"
+      When the user writes "Which files did you read?" in the chat of "Release"
+      And "reviewer" gives its result in "Release" when it is asked for it
+      Then the run of "Release" ends well
+      And the chat of "Release" shows "Which files did you read?" as the user wrote it
+
+    @server @runner
+    Scenario: A message while the agent works still leads to the next step
+      Given "reviewer" works in the workflow "Release" and "publish" follows its result "approved"
+      When the user writes "Look at the tests too" in the chat of "Release"
+      And "reviewer" gives its result in "Release" when it is asked for it
+      Then the run of "Release" waits for the answer to "publish"
+      And the chat of "Release" shows "Look at the tests too" as the user wrote it
+
+    @server @runner
+    Scenario: An agent that ends without its result is asked for it once more
+      Given "reviewer" works in the workflow "Release" and "publish" follows its result "approved"
+      When the user writes "/compact" in the chat of "Release"
+      And "reviewer" ends its turn in "Release" without its result
+      And "reviewer" gives its result in "Release" when it is asked for it
+      Then the run of "Release" waits for the answer to "publish"
 
   Rule: The user reads in plain words what changed in a workflow
 
@@ -197,6 +295,31 @@ Feature: Workflows
       Then the page says "Sign workflow Release"
       And the page says "Adds huggingface.co to its network allowlist"
 
+  Rule: A workflow can be deleted, and the tasks that ran it stay
+
+    @server
+    Scenario: A started task goes on without its workflow
+      Given the signed workflow "Release" has the step "Build"
+      When the user starts a task with the workflow "Release"
+      And the user deletes the workflow "Release"
+      Then the workflow "Release" is gone
+      And the run of "Release" has only the step "Build"
+
+    @server
+    Scenario: A workflow that a job still needs stays
+      Given the signed workflow "Release" has the step "Build"
+      And a job runs the workflow "Release" every night
+      When the user deletes the workflow "Release"
+      Then the deletion is refused with "used by a job or a task to do"
+      And the workflow "Release" is still there
+
+    @ui
+    Scenario: The page of a task opens without its workflow
+      Given the task "Ship release 2.3" ran the workflow "release"
+      When the user deletes the workflow "release"
+      And the user opens the page of the task "Ship release 2.3"
+      Then the page shows "Ship release 2.3"
+
   Rule: A step can have a time limit and sites it can reach
 
     @server @runner
@@ -276,6 +399,49 @@ Feature: Workflows
       And the user presses "Sign"
       Then the workflow "feature-pipeline" is signed
       And the page shows "Start now"
+
+  Rule: A workflow is signed and started as its page shows it
+
+    @ui
+    Scenario: Sign waits while a setting is being saved
+      Given nobody has signed the workflow "feature-pipeline" yet
+      When the user opens the page of the workflow "feature-pipeline"
+      And the server starts to answer slowly
+      And the user picks "Low" under "Effort"
+      And the user presses "Sign"
+      Then nobody has signed the workflow "feature-pipeline" yet
+
+    @ui
+    Scenario: The workflow is signed once the setting is saved
+      Given nobody has signed the workflow "feature-pipeline" yet
+      When the user opens the page of the workflow "feature-pipeline"
+      And the server starts to answer slowly
+      And the user picks "Low" under "Effort"
+      And the user presses "Sign"
+      And the server saves the setting
+      Then the workflow "feature-pipeline" is signed
+
+    @ui
+    Scenario: A refused setting signs nothing
+      Given nobody has signed the workflow "feature-pipeline" yet
+      When the user opens the page of the workflow "feature-pipeline"
+      And the server starts to answer slowly
+      And the user picks "Low" under "Effort"
+      And the user presses "Sign"
+      And the server refuses the setting with "Nobody may change this step"
+      Then nobody has signed the workflow "feature-pipeline" yet
+      And the page shows "Sign did not work"
+      And the page shows "Nobody may change this step"
+
+    @ui
+    Scenario: A workflow does not start while its change is being saved
+      Given only the project "docs" exists
+      And the workflow "docs-sync" is signed
+      When the user opens the page of the workflow "docs-sync"
+      And the server starts to answer slowly
+      And the user picks "Low" under "Effort"
+      And the user presses "Start now"
+      Then no task runs the workflow "docs-sync"
 
   Rule: A user looks at every part of a workflow on its page
 

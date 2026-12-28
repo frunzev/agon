@@ -3,26 +3,8 @@ use orchestration_core::approval::{ApprovalAction, ApprovalDecision};
 const SINGLE_COMMIT: usize = 1;
 
 pub fn describe_request(action: &ApprovalAction) -> String {
-    match action {
-        ApprovalAction::PushCommits { commits, .. } => {
-            format!("Asked to push {}", count_commits(commits.len()))
-        }
-        ApprovalAction::Deploy { target } => {
-            format!("Asked to deploy to {target}")
-        }
-        ApprovalAction::DeleteBranchOrFiles { what, .. } => {
-            format!("Asked to delete {what}")
-        }
-        ApprovalAction::SignWorkflow { .. } => {
-            "Asked to sign a workflow".to_owned()
-        }
-        ApprovalAction::RunCommand { summary, .. } => {
-            format!("Asked to approve “{summary}”")
-        }
-        ApprovalAction::ImproveSkill { summary, .. } => {
-            format!("Asked to improve a skill: {summary}")
-        }
-    }
+    let asked_action = describe_action_in_progress(action);
+    format!("Asked for approval of {asked_action}")
 }
 
 pub fn describe_decision(
@@ -47,7 +29,9 @@ fn describe_action_in_progress(action: &ApprovalAction) -> String {
         }
         ApprovalAction::SignWorkflow { .. } => "signing a workflow".to_owned(),
         ApprovalAction::RunCommand { summary, .. } => format!("“{summary}”"),
-        ApprovalAction::ImproveSkill { .. } => "improving a skill".to_owned(),
+        ApprovalAction::ImproveSkill { summary, .. } => {
+            format!("improving a skill ({summary})")
+        }
     }
 }
 

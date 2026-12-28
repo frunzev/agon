@@ -1,24 +1,28 @@
 use std::collections::BTreeMap;
 use std::env;
+use std::fmt::Display;
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
-use std::process::Command;
 
+use orchestration_core::agent_place::AgentPlace;
 use orchestration_core::identifiers::TaskId;
 use orchestration_hub::command_specification::CommandSpecification;
 use orchestration_hub::container_shells::{
     describe_container_search, describe_container_shell,
 };
-use orchestration_hub::sandbox::{ContainerEngine, engine_program};
+use orchestration_hub::program_questions::{ProgramAnswer, ask_program};
 use orchestration_hub::task_folder_names::is_folder_of_run;
+use orchestration_hub::task_mounts::find_task_mounts;
+use orchestration_hub::task_places::read_task_place;
+use orchestration_hub::worktree_roots::WorktreeRoots;
+use orchestration_runner::run_guard::RunGuard;
 
 use crate::live_link_messages::TerminalPlace;
 use crate::node_error::NodeError;
-use crate::runner_bridge::is_program_on_path;
+use crate::runner_bridge::{ENGINE_ANSWER_LIMIT, choose_engine, name_engine};
+use crate::runner_settings::ContainerEngineChoice;
 
-const CONTAINER_ENGINES: [ContainerEngine; 2] =
-    [ContainerEngine::Docker, ContainerEngine::Podman];
 const TERMINAL_KIND_VARIABLE: &str = "TERM";
 const TERMINAL_KIND: &str = "vt100";
 #[cfg(unix)]
@@ -34,9 +38,16 @@ const FALLBACK_SHELL: &str = "cmd.exe";
 #[cfg(not(unix))]
 const SHELL_ARGUMENTS: &[&str] = &[];
 
+#[derive(Debug)]
+pub(crate) struct ShellSurroundings {
+    pub(crate) roots: WorktreeRoots,
+    pub(crate) offered_engine: Option<ContainerEngineChoice>,
+    pub(crate) guard: Option<RunGuard>,
+}
+
 pub(super) fn describe_shell(
     place: TerminalPlace,
-    worktrees_root: &Path,
+    surroundings: &ShellSurroundings,
 ) -> Result<CommandSpecification, NodeError> {
     match place {
         TerminalPlace::HomeFolder => {
@@ -47,14 +58,48 @@ pub(super) fn describe_shell(
             task_id,
             run_number,
         } => {
+            let worktrees_root = &surroundings.roots.worktrees_root;
             let folder = find_run_folder(worktrees_root, task_id, run_number)?
                 .ok_or(NodeError::TaskFolderGone)?;
-            if let Some(shell) = find_container_shell(&folder)? {
-                return Ok(shell);
-            }
-            Ok(describe_local_shell(folder))
+            describe_task_shell(folder, surroundings)
         }
     }
+}
+
+pub(crate) fn refuse_shell(problem: impl Display) -> NodeError {
+    NodeError::ShellNotStarted(problem.to_string())
+}
+
+fn describe_task_shell(
+    folder: PathBuf,
+    surroundings: &ShellSurroundings,
+) -> Result<CommandSpecification, NodeError> {
+    let offered_engine = surroundings.offered_engine;
+    let works_on_this_computer = match read_task_place(&folder)? {
+        Some(noted_place) => noted_place == AgentPlace::LocalProcess,
+        None => offered_engine.is_none(),
+    };
+    if works_on_this_computer {
+        return describe_guarded_shell(folder, surroundings);
+    }
+    let engine = offered_engine.ok_or(NodeError::TaskContainerGone)?;
+    find_container_shell(engine, &folder)
+}
+
+fn describe_guarded_shell(
+    folder: PathBuf,
+    surroundings: &ShellSurroundings,
+) -> Result<CommandSpecification, NodeError> {
+    let mounts = find_task_mounts(&folder, &surroundings.roots.cache_root)
+        .map_err(refuse_shell)?;
+    let shell = describe_local_shell(folder);
+    let guarded_shell = surroundings
+        .guard
+        .as_ref()
+        .map(|guard| guard.protect_command(&shell, &mounts))
+        .transpose()
+        .map_err(refuse_shell)?;
+    Ok(guarded_shell.unwrap_or(shell))
 }
 
 fn describe_local_shell(folder: PathBuf) -> CommandSpecification {
@@ -96,22 +141,23 @@ fn find_run_folder(
 }
 
 fn find_container_shell(
+    engine: ContainerEngineChoice,
     folder: &Path,
-) -> Result<Option<CommandSpecification>, NodeError> {
-    for engine in CONTAINER_ENGINES {
-        if !is_program_on_path(engine_program(engine)) {
-            continue;
-        }
-        let search = describe_container_search(engine, folder);
-        let answer = Command::new(&search.program)
-            .args(&search.arguments)
-            .output()?;
-        let listed = String::from_utf8_lossy(&answer.stdout);
-        if let (true, Some(container_id)) =
-            (answer.status.success(), listed.lines().next())
-        {
-            return Ok(Some(describe_container_shell(engine, container_id)));
-        }
-    }
-    Ok(None)
+) -> Result<CommandSpecification, NodeError> {
+    let container_engine = choose_engine(engine);
+    let search = describe_container_search(container_engine, folder);
+    let answer = ask_program(&search, ENGINE_ANSWER_LIMIT);
+    let Ok(Some(ProgramAnswer {
+        has_succeeded: true,
+        printed_text,
+    })) = answer
+    else {
+        return Err(NodeError::SilentEngine(name_engine(engine)));
+    };
+
+    let container_id = printed_text
+        .lines()
+        .next()
+        .ok_or(NodeError::TaskContainerGone)?;
+    Ok(describe_container_shell(container_engine, container_id))
 }

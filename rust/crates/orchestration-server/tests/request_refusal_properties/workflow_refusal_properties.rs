@@ -166,7 +166,7 @@ proptest! {
         prop_assert_eq!(response.status, StatusCode::UNPROCESSABLE_ENTITY);
         prop_assert_eq!(
             response.error_message(),
-            "workflow generated is not available in this workspace"
+            "this workflow is not available in this workspace"
         );
         prop_assert_eq!(task_ids, Vec::new());
     }

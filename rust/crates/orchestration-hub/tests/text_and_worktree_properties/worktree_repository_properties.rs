@@ -5,6 +5,9 @@ use orchestration_hub::slugs::slugify;
 use orchestration_hub::worktree_plan::WorktreeLifetime;
 use proptest::prelude::*;
 
+use crate::text_and_worktree_properties::adding_commands::{
+    add_kept_branch, add_new_branch,
+};
 use crate::worktree_support::{
     any_canonical_address, any_hostile_title, any_lifetime, any_task_id,
     plan_or_fail, repository_at, request_for,
@@ -67,8 +70,8 @@ proptest! {
 
         let working_commands = [
             &planned.fetch_command,
-            &planned.add_worktree_command,
-            &planned.add_kept_branch_worktree_command,
+            &add_new_branch(&plan),
+            &add_kept_branch(&plan),
         ];
         for command in working_commands {
             prop_assert_eq!(
@@ -76,16 +79,6 @@ proptest! {
                 Some(&planned.cached_clone)
             );
         }
-        let destination = planned
-            .clone_command
-            .arguments
-            .last()
-            .cloned()
-            .unwrap_or_default();
-        prop_assert_eq!(
-            destination,
-            planned.cached_clone.display().to_string()
-        );
     }
 
     #[test]
@@ -106,15 +99,11 @@ proptest! {
 
         let planned = &plan.repositories[0];
         let starting_point = format!("origin/{default_branch}");
-        prop_assert_eq!(
-            planned.add_worktree_command.arguments.last(),
-            Some(&starting_point)
-        );
-        let other_commands = [
-            &planned.clone_command,
-            &planned.fetch_command,
-            &planned.add_kept_branch_worktree_command,
-        ];
+        let command = add_new_branch(&plan);
+        prop_assert_eq!(command.arguments.last(), Some(&starting_point));
+        prop_assert!(!planned.clone_url.contains(&default_branch));
+        let other_commands =
+            [&planned.fetch_command, &add_kept_branch(&plan)];
         for command in other_commands {
             let mentions = command
                 .arguments

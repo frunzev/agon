@@ -49,6 +49,10 @@ Device buildLiveMember(Device record, {required DeviceRole role}) {
     signingPublicKey: record.signingPublicKey,
     sealingPublicKey: record.sealingPublicKey,
     workspaces: workspaces.toList(),
+    workspacesNamedByServer: <WorkspaceId>{
+      ...workspaces,
+      ...record.workspacesNamedByServer,
+    }.toList(),
     pairedAt: record.pairedAt,
     approvedBy: null,
     lastSeen: record.lastSeen,

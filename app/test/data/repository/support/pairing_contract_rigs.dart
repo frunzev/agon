@@ -142,7 +142,6 @@ List<NamedPairingRepository> buildEveryAccountPairingRepository() {
         channel: simulated.channel,
         clock: clock,
         pollInterval: pairingWaitStep,
-        runnerLabels: pairingRunnerLabels,
       ),
     ),
     (

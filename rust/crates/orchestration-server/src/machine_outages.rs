@@ -28,6 +28,12 @@ impl OutageWatch {
         self.is_too_long_ago(last_heard)
     }
 
+    pub fn hears_anyone(&self) -> bool {
+        self.presence
+            .keys()
+            .any(|device_id| self.came_back(device_id))
+    }
+
     fn came_back(&self, device_id: &DeviceId) -> bool {
         self.presence
             .get(device_id)

@@ -1,3 +1,4 @@
+use chrono::DateTime;
 use orchestration_core::approval::ApprovalPolicy;
 use orchestration_core::run::{ChatAuthor, ChatMessage};
 use orchestration_runner::lost_conversation::retell_conversation;
@@ -6,7 +7,7 @@ use proptest::collection::vec;
 use proptest::prelude::*;
 
 use crate::approval_strategies::any_policy;
-use crate::assignments::{claude_assignment, follow_up_with};
+use crate::assignments::{claude_assignment, follow_up_with, log_line_of};
 use crate::chat_messages::{any_chat_author, chat_message_by};
 use crate::claude_runs::ClaudeScenario;
 use crate::event_queries::{chat_texts, failure_reasons};
@@ -17,7 +18,6 @@ use crate::fake_agent::{
 use crate::fake_server::FakeServer;
 use crate::support::{TestResult, to_case_error};
 
-const TASK_PROMPT: &str = "Fix the login";
 const LOST_SESSION: &str = "lost-session";
 const KNOWN_SESSION: &str = "known-session";
 const EXECUTION_CASES: u32 = 4;
@@ -53,7 +53,11 @@ fn write_after_loss(
     let mut assignment = claude_assignment(RUN_NUMBER, title)?;
     assignment.task.approval_policy = Some(policy);
     assignment.run.agent_session = Some(LOST_SESSION.to_owned());
-    assignment.run.chat = vec![chat_message_by(ChatAuthor::You, earlier)];
+    assignment.run.log = vec![log_line_of(&assignment.step_name)];
+    assignment.run.chat = vec![ChatMessage {
+        read_at: Some(DateTime::UNIX_EPOCH),
+        ..chat_message_by(ChatAuthor::You, earlier)
+    }];
     assignment.follow_up = follow_up_with(Some(1));
     let run_id = assignment.run.id;
     let server = FakeServer::with_queue(Vec::new())
@@ -83,9 +87,8 @@ proptest! {
         chat in any_chat(),
         answered in 0_usize..8,
     ) {
-        let retold = retell_conversation(TASK_PROMPT, &chat, answered);
+        let retold = retell_conversation(&chat, answered).unwrap_or_default();
 
-        prop_assert!(retold.starts_with(TASK_PROMPT));
         let mut person_messages = 0;
         let mut searched_from = 0;
         for message in &chat {
@@ -108,7 +111,7 @@ proptest! {
             chat.push(chat_message_by(ChatAuthor::Agent, &text));
         }
 
-        let retold = retell_conversation(TASK_PROMPT, &chat, 0);
+        let retold = retell_conversation(&chat, 0).unwrap_or_default();
 
         let newest = format!("message-{}-", chat.len() - 1);
         prop_assert!(retold.len() < LONGEST_PROMPT);

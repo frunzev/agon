@@ -9,7 +9,7 @@ use crate::branch_pusher::BranchPusher;
 use crate::cancellation_watch::wait_until_cancelled;
 use crate::run_context::RunContext;
 use crate::run_error::RunError;
-use crate::run_events::{post_run_events, step_status_changed};
+use crate::run_events::{messages_read, post_run_events, step_status_changed};
 use crate::runner_server::RunnerServer;
 use crate::user_message_watch::{NewUserMessages, wait_for_new_user_messages};
 
@@ -46,9 +46,7 @@ pub(crate) async fn ask_the_person<S: RunnerServer, P: BranchPusher>(
     }
 
     let going_on = vec![
-        RunEvent::MessagesRead {
-            count: answered_messages,
-        },
+        messages_read(step_name, answered_messages),
         step_status_changed(step_name, StepStatus::Running),
     ];
     post_run_events(server, context.run_id, going_on).await?;
@@ -62,16 +60,12 @@ async fn wait_for_answer<S: RunnerServer, P: BranchPusher>(
     context: &RunContext<S, P>,
     answered_messages: usize,
 ) -> Option<NewUserMessages> {
-    let server = context.server.as_ref();
-    let run_id = context.run_id;
-    let check_interval = context.cancellation_check_interval;
-    let answering = wait_for_new_user_messages(
-        server,
-        run_id,
-        answered_messages,
-        check_interval,
+    let answering = wait_for_new_user_messages(context, answered_messages);
+    let cancellation = wait_until_cancelled(
+        context.server.as_ref(),
+        &context.step_in_work,
+        context.cancellation_check_interval,
     );
-    let cancellation = wait_until_cancelled(server, run_id, check_interval);
     tokio::select! {
         answer = answering => Some(answer),
         () = cancellation => None,

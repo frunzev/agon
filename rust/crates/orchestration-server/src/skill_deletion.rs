@@ -11,7 +11,7 @@ use crate::change::Change;
 use crate::error::ServerError;
 use crate::events::append_notification;
 use crate::extractors::PathValue;
-use crate::library_access::require_scope_deletion;
+use crate::library_access::require_skill_change;
 use crate::server::SharedServer;
 use crate::stored_state::StoredState;
 
@@ -24,9 +24,7 @@ pub async fn delete_skill(
     let skill_id = SkillId(skill_uuid);
     let caller_id = &request.caller.device_id;
     server.apply(caller_id, |state, _now| {
-        if let Some(skill) = state.skills.get(&skill_id) {
-            require_scope_deletion(state, caller_id, &skill.scope)?;
-        }
+        require_skill_change(state, caller_id, skill_id)?;
         drop_skill(state, skill_id)
     })?;
     Ok(StatusCode::NO_CONTENT)

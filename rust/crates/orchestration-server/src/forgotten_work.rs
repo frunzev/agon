@@ -1,6 +1,7 @@
 use std::collections::BTreeSet;
 
 use orchestration_api::work::{ForgottenWork, HeartbeatRequest};
+use orchestration_core::workspace::Project;
 
 use crate::stored_state::StoredState;
 
@@ -16,7 +17,7 @@ pub fn find_forgotten_work(
         }
     }
 
-    let used_addresses = list_used_addresses(state);
+    let used_addresses = list_addresses(state.projects.values());
     let mut unused_repositories = Vec::new();
     for address in &heartbeat.cached_repositories {
         let is_deleted = state.deleted_repositories.contains(address);
@@ -32,12 +33,14 @@ pub fn find_forgotten_work(
     }
 }
 
-fn list_used_addresses(state: &StoredState) -> BTreeSet<&str> {
-    let mut used_addresses = BTreeSet::new();
-    for project in state.projects.values() {
+pub fn list_addresses<'project>(
+    projects: impl Iterator<Item = &'project Project>,
+) -> BTreeSet<&'project str> {
+    let mut addresses = BTreeSet::new();
+    for project in projects {
         for repository in &project.repositories {
-            used_addresses.insert(repository.address.as_str());
+            addresses.insert(repository.address.as_str());
         }
     }
-    used_addresses
+    addresses
 }

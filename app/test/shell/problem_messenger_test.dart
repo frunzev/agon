@@ -5,6 +5,7 @@ import 'package:agent_orchestration/shell/problem_messenger.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/random_app_server_refusals.dart';
 import '../support/random_inputs.dart';
 
 const String _describedProblem = 'could not reach the app server';
@@ -54,7 +55,10 @@ void main() {
 
       expect(isShown, isTrue);
       final int expectedCount = removesOne ? windowCount - 1 : windowCount;
-      expect(find.text(_describedProblem), findsNWidgets(expectedCount));
+      expect(
+        find.text(describeRefusalAsShown(_describedProblem)),
+        findsNWidgets(expectedCount),
+      );
       await tester.pumpWidget(const SizedBox.shrink());
     }
   });

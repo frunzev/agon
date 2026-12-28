@@ -5,11 +5,12 @@ use std::thread;
 use std::time::Duration;
 
 use orchestration_hub::process_group::ProcessGroupLeader;
+use orchestration_hub::process_supervisor::RunningProcess;
 use portable_pty::{Child, ChildKiller, ExitStatus};
 use proptest::test_runner::TestCaseError;
 
 use crate::process_and_cover_properties::process_support::{
-    CaseOutcome, SHELL, list_survivors,
+    CaseOutcome, SHELL, list_survivors, read_next_line,
 };
 use crate::process_and_cover_properties::target_folders::fail_with;
 
@@ -77,6 +78,19 @@ pub fn script_with_members(member_count: usize, member_setup: &str) -> String {
     }
     script.push_str("echo ready; wait");
     script
+}
+
+pub fn read_members_until_ready(
+    process: &mut RunningProcess,
+) -> Result<Vec<String>, TestCaseError> {
+    let mut member_ids = Vec::new();
+    loop {
+        let line = read_next_line(process)?;
+        if line == READY_LINE {
+            return Ok(member_ids);
+        }
+        member_ids.push(line);
+    }
 }
 
 impl StartedLeader {

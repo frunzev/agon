@@ -3,14 +3,14 @@ use orchestration_api::routes::RUNS;
 use orchestration_api::work::RunEvent;
 use orchestration_core::library::SkillImprovement;
 use orchestration_core::run::Run;
-use orchestration_server::requeue_abandoned_steps;
 use proptest::option;
 use proptest::prelude::*;
 
 use crate::device_place_fixtures::{add_to_workspace, remove_from_workspace};
 use crate::follow_up_fixtures::{agent_message, end_run, run_ending_strategy};
 use crate::run_fixtures::{
-    ClaimedRun, claim_by, post_events, run_path, start_claimed_run,
+    ClaimedRun, post_events, requeue_then_claim_by_other, run_path,
+    start_claimed_run,
 };
 use crate::saved_state::read_state;
 use crate::skill_improvement_fixtures::{
@@ -90,23 +90,18 @@ proptest! {
         is_added_back in any::<bool>(),
     ) {
         let test = TestServer::start();
-        let (released_count, next_run_id, run_id) = block_on(async {
+        let (moved, run_id) = block_on(async {
             let claimed = start_claimed_run(&test).await;
             take_holder_out(&test, &claimed).await;
             if is_added_back {
                 put_holder_back(&test, &claimed).await;
             }
-            let released_count =
-                requeue_abandoned_steps(&test.server, test.now())
-                    .expect("the requeue pass works");
-            let next_run = claim_by(&test, &claimed.other).await;
-            (released_count, next_run.map(|run| run.id), claimed.run.id)
+            let moved = requeue_then_claim_by_other(&test, &claimed).await;
+            (moved, claimed.run.id)
         });
 
-        if is_added_back {
-            prop_assert_eq!((released_count, next_run_id), (0, None));
-        } else {
-            prop_assert_eq!((released_count, next_run_id), (1, Some(run_id)));
-        }
+        let expected =
+            if is_added_back { (0, None) } else { (1, Some(run_id)) };
+        prop_assert_eq!(moved, expected);
     }
 }

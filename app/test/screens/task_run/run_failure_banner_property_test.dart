@@ -6,6 +6,7 @@ import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/presentation/agent_login_text.dart';
 import 'package:agent_orchestration/presentation/device_names.dart';
 import 'package:agent_orchestration/presentation/identifier_text.dart';
+import 'package:agent_orchestration/presentation/run_text.dart';
 import 'package:agent_orchestration/screens/shared/agent_login_pointer.dart';
 import 'package:agent_orchestration/screens/task_run/run_failure_banner.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
@@ -19,7 +20,6 @@ import '../../support/gallery/gallery_devices.dart';
 import '../../support/random_inputs.dart';
 import '../support/random_page_windows.dart';
 
-const String _anyRunnerNote = 'A retry can run on any matching runner.';
 final DeviceNames _deviceNames = DeviceNames(galleryDevices);
 
 DeviceId? _randomRunner(Random random) {
@@ -122,18 +122,16 @@ void main() {
       final bool staysOnRunner =
           failure.retryRunsOnSameRunner && runner != null;
       final String expectedNote = staysOnRunner
-          ? 'A retry runs on ${_describeRunner(runner)} too.'
-          : _anyRunnerNote;
-      final String ending = failure.reason.endsWith('.') ? '' : '.';
-      expect(
-        find.text('${failure.reason}$ending $expectedNote'),
-        findsOneWidget,
-      );
+          ? ' A retry runs on ${_describeRunner(runner)} too.'
+          : '';
+      final String reason = capitalizeFirstLetter(failure.reason);
+      final String ending = reason.endsWith('.') ? '' : '.';
+      expect(find.text('$reason$ending$expectedNote'), findsOneWidget);
     }
   });
 
-  testWidgets('test_run_failure_banner_build_property_reason_is_shown_'
-      'verbatim', (WidgetTester tester) async {
+  testWidgets('test_run_failure_banner_build_property_reason_begins_with_a_'
+      'capital_letter', (WidgetTester tester) async {
     final Random random = seededRandom(1141003);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
@@ -143,7 +141,10 @@ void main() {
       );
 
       expect(tester.takeException(), isNull);
-      expect(find.textContaining(failure.reason), findsWidgets);
+      expect(
+        find.textContaining(capitalizeFirstLetter(failure.reason)),
+        findsWidgets,
+      );
       expect(find.byType(AppButton), findsNothing);
     }
   });

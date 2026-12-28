@@ -7,8 +7,8 @@ use orchestration_p2p::sealed_datagram::{
 use proptest::prelude::*;
 
 use crate::station::{
-    MILLISECOND, SECOND, any_packet, any_place, any_start, any_two_secrets,
-    link, open_stations, pair, two_stations,
+    MILLISECOND, SECOND, STATION_CASES, any_packet, any_place, any_start,
+    any_two_secrets, link, open_stations, pair, two_stations,
 };
 
 const LARGEST_DRIFT: u64 = 10 * SECOND;
@@ -21,6 +21,8 @@ fn any_unknown_kind() -> impl Strategy<Value = u8> {
 }
 
 proptest! {
+    #![proptest_config(ProptestConfig::with_cases(STATION_CASES))]
+
     #[test]
     fn test_send_packet_property_it_arrives_unchanged_with_its_sender(
         (mut laptop, mut home) in two_stations(),

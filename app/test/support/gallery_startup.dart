@@ -12,6 +12,7 @@ NodeStartup buildGalleryStartup() {
     startApp: startGallery,
     startAppAsNewDevice: startGallery,
     startAppOnOldCopy: startGallery,
+    startAppSettingDataAside: startGallery,
     startAppOnRunningNode: startGallery,
     findOldCopy: findNoOldCopy,
   );

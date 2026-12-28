@@ -32,6 +32,14 @@ const List<ProjectFilesUiStep> projectFilesPressSteps = <ProjectFilesUiStep>[
     handler: _bringRunnerOnline,
   ),
   ProjectFilesUiStep(
+    pattern: 'the runner takes long to answer',
+    handler: _holdAnswers,
+  ),
+  ProjectFilesUiStep(
+    pattern: 'the folder {string} of {string} is deleted',
+    handler: _deleteFolder,
+  ),
+  ProjectFilesUiStep(
     pattern: 'the user presses {string} in the list of files',
     handler: _pressEntry,
   ),
@@ -130,6 +138,23 @@ Future<void> _bringRunnerOnline(
 ) {
   final [String filePath, String projectName] = captures.texts;
   return world.bringRunnerOnline(projectName, filePath);
+}
+
+Future<void> _holdAnswers(
+  ProjectFilesUiWorld world,
+  StepCaptures captures,
+  DataTable table,
+) async {
+  world.holdAnswers();
+}
+
+Future<void> _deleteFolder(
+  ProjectFilesUiWorld world,
+  StepCaptures captures,
+  DataTable table,
+) {
+  final [String folder, String projectName] = captures.texts;
+  return world.deleteFolder(folder, projectName);
 }
 
 Future<void> _pressEntry(

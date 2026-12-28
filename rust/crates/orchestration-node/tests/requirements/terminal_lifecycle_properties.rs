@@ -8,7 +8,7 @@ use crate::scenario_variation::distinct_values;
 use crate::terminal_shells::{OpenedShell, wait_until_process_ends};
 use crate::terminal_world::describe_opening;
 
-const TWO_MACHINES: &[&str] = &[MACHINE_PATTERN, MACHINE_PATTERN];
+pub const TWO_MACHINES: &[&str] = &[MACHINE_PATTERN, MACHINE_PATTERN];
 const CLIENT_ROLE: &str = "client";
 const MOST_OPEN_SHELLS: usize = 8;
 const FULL_RUNNER_PROBLEM: &str = "already has 8 open terminals";
@@ -48,7 +48,7 @@ fn check_closing_ends_the_shell(runner_name: &str) -> Result<(), String> {
     expect_problem(typed_after, CLOSED_PROBLEM)
 }
 
-fn check_lost_link_ends_the_shell(
+pub fn check_lost_link_ends_the_shell(
     machine_names: &[String],
 ) -> Result<(), String> {
     let (mut fleet, _shell, process_id) =
@@ -154,14 +154,6 @@ proptest! {
         runner_name in MACHINE_PATTERN,
     ) {
         prop_assert_eq!(check_closing_ends_the_shell(&runner_name), Ok(()));
-    }
-
-    #[test]
-    fn test_serve_terminal_property_a_lost_link_ends_the_shell(
-        machine_names in distinct_values(TWO_MACHINES),
-    ) {
-        let outcome = check_lost_link_ends_the_shell(&machine_names);
-        prop_assert_eq!(outcome, Ok(()));
     }
 
     #[test]

@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/models/library.dart';
+import 'package:agent_orchestration/presentation/name_order.dart';
 import 'package:agent_orchestration/screens/agon/ask_agon_button.dart';
 import 'package:agent_orchestration/screens/skills/skills_screen.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
@@ -37,7 +38,8 @@ const List<String> _columnTitles = <String>[
 ];
 
 List<String> _listNames(List<Skill> skills) {
-  return <String>[for (final Skill skill in skills) skill.name];
+  final List<Skill> ordered = orderByName(skills, (Skill skill) => skill.name);
+  return <String>[for (final Skill skill in ordered) skill.name];
 }
 
 void main() {
@@ -74,11 +76,11 @@ void main() {
   });
 
   testWidgets('test_skills_screen_constructor_property_lists_exactly_the_'
-      'shown_skills_in_order', (WidgetTester tester) async {
+      'shown_skills_by_name', (WidgetTester tester) async {
     final Random random = seededRandom(1121602);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final List<Skill> skills = randomSkills(random);
+      final List<Skill> skills = randomSkills(random)..shuffle(random);
       final SkillsPage page = await openSkillsPage(
         tester,
         random,

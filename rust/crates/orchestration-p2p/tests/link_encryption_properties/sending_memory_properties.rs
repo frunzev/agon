@@ -13,10 +13,10 @@ use tokio::task::spawn_blocking;
 use tokio::time::timeout;
 
 use crate::any_secret::any_secret;
-use crate::link_lab::{
+use crate::link_encryption_properties::link_lab::{
     LAB_PROTOCOL, SHOWN_NAME, build_runtime, open_caller, open_host,
 };
-use crate::narrow_link_properties::configure_both;
+use crate::link_encryption_properties::narrow_link_properties::configure_both;
 
 const MEMORY_CASES: u32 = 4;
 const UNSENT_LIMIT: usize = 1024 * 1024;

@@ -20,6 +20,7 @@ Device randomDevice(Random random) {
     signingPublicKey: randomBytes(random),
     sealingPublicKey: randomBytes(random),
     workspaces: randomWorkspaceIds(random),
+    workspacesNamedByServer: randomWorkspaceIds(random),
     pairedAt: randomPreciseMoment(random),
     approvedBy: random.nextBool() ? null : randomDeviceId(random),
     lastSeen: randomPreciseMoment(random),
@@ -42,6 +43,7 @@ Device copyDeviceWithLists(
     signingPublicKey: signingPublicKey,
     sealingPublicKey: sealingPublicKey,
     workspaces: workspaces,
+    workspacesNamedByServer: device.workspacesNamedByServer,
     pairedAt: device.pairedAt,
     approvedBy: device.approvedBy,
     lastSeen: device.lastSeen,
@@ -58,6 +60,10 @@ void expectSameDevice(Device actual, Device expected) {
   expect(actual.signingPublicKey, equals(expected.signingPublicKey));
   expect(actual.sealingPublicKey, equals(expected.sealingPublicKey));
   expect(actual.workspaces, equals(expected.workspaces));
+  expect(
+    actual.workspacesNamedByServer,
+    equals(expected.workspacesNamedByServer),
+  );
   expect(actual.pairedAt.isAtSameMomentAs(expected.pairedAt), isTrue);
   expect(actual.approvedBy, expected.approvedBy);
   expect(actual.lastSeen.isAtSameMomentAs(expected.lastSeen), isTrue);

@@ -94,6 +94,11 @@ class ConversationView extends StatelessWidget {
             'it already.',
         action: null,
       ),
+      StepStatus.waitingForApproval => const EmptyState(
+        title: 'No messages yet',
+        message: 'What this agent says, runs and changes shows up here.',
+        action: null,
+      ),
       StepStatus.waiting => const EmptyState(
         title: 'Not started yet',
         message:

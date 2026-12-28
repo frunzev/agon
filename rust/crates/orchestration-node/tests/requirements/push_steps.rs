@@ -1,38 +1,47 @@
 use std::fs;
+use std::path::Path;
 
+use orchestration_core::local_folders::parse_local_address;
 use orchestration_requirements::feature_model::DataTable;
 use orchestration_requirements::scenario_running::StepDefinition;
 use orchestration_requirements::step_pattern::StepCaptures;
 use serde_json::{Value, json};
 
 use crate::approvals_world::{APPROVED, ApprovalsWorld, describe_decision};
+use crate::conversing_agent::order_agent;
 use crate::fleet_text::{describe, read_text};
 use crate::git_origin::{LOCAL_REPOSITORY_ADDRESS, run_git};
 use crate::project_folder_steps::start_folder_repository;
 use crate::runners_steps::captured;
 use crate::task_agents::{
-    ASKING_POLICY, RUNNER_ROLE, describe_project, find_repository_folder,
+    ASKING_POLICY, RUNNER_ROLE, TaskAgents, describe_project,
+    find_repository_folder,
 };
 
 const FOLDER_OPENING: &str = "a folder ~/";
-const FOLDER_CLOSING: &str = " on this computer";
-const HOME_PREFIX: &str = "~/";
 const FOLDER_OWNER: &str = "office-pc";
-const OWNER_ROLE: &str = "client_and_runner";
-const DEVICE_SEPARATOR: char = ':';
-const DEVICE_PARTS: usize = 3;
-const CHANGED_FILE: &str = "notes.txt";
+pub const OWNER_ROLE: &str = "client_and_runner";
+pub const CHANGED_FILE: &str = "notes.txt";
 
 pub fn change_a_file_and_finish(
-    world: &mut ApprovalsWorld,
+    agents: &mut TaskAgents,
     title: &str,
 ) -> Result<(), String> {
-    let folder = world.agents.agent(title)?.folder;
-    let repository_folder = find_repository_folder(&folder)?;
+    let agent = agents.agent(title)?;
+    let records = agents.fleet()?.records_folder();
+    finish_with_changed_file(records, &agent.key, &agent.folder)
+}
+
+pub fn finish_with_changed_file(
+    records: &Path,
+    agent_key: &str,
+    folder: &Path,
+) -> Result<(), String> {
+    let repository_folder = find_repository_folder(folder)?;
     let path = format!("{repository_folder}/{CHANGED_FILE}");
     let write = json!({ "order": "write_file", "path": path, "text": "new" });
-    world.agents.order(title, &write)?;
-    world.agents.order(title, &json!({ "order": "finish" }))
+    order_agent(records, agent_key, &write)?;
+    order_agent(records, agent_key, &json!({ "order": "finish" }))
 }
 
 pub fn finish_with_one_commit(
@@ -40,7 +49,7 @@ pub fn finish_with_one_commit(
     title: &str,
 ) -> Result<(), String> {
     world.agents.start_agent(title)?;
-    change_a_file_and_finish(world, title)
+    change_a_file_and_finish(&mut world.agents, title)
 }
 
 pub fn wait_for_finished_run(
@@ -126,13 +135,11 @@ fn use_folder_repository(
     let project = fleet.run_on_machine(FOLDER_OWNER, &create)?;
     world.agents.adopt_project(&project)?;
 
-    let mut address_parts = address.splitn(DEVICE_PARTS, DEVICE_SEPARATOR);
-    let folder = address_parts.nth(DEVICE_PARTS - 1);
-    let folder = folder.ok_or("the address names no folder")?;
-    if !folder.ends_with(path_in_home) {
-        return Err(format!("the project uses the folder {folder}"));
+    let folder = parse_local_address(&address).map_err(describe)?;
+    if !folder.path.ends_with(path_in_home) {
+        return Err(format!("the project uses the folder {}", folder.path));
     }
-    world.push_place = Some(format!("{folder}{FOLDER_CLOSING}"));
+    world.push_place = Some(folder.name().to_owned());
     Ok(())
 }
 
@@ -157,21 +164,11 @@ fn approve_push_of_one_commit(
 ) -> Result<(), String> {
     let title = name_task_branch(world, captures)?;
     world.agents.start_agent_on(&title, FOLDER_OWNER)?;
-    change_a_file_and_finish(world, &title)?;
-    let approval_id = world.wait_for_approval_of(&title)?;
+    change_a_file_and_finish(&mut world.agents, &title)?;
+    let approval_id = world.agents.wait_for_approval_of(&title)?;
     let approval = describe_decision(&approval_id, APPROVED);
     world.agents.fleet()?.run(&approval)?;
     Ok(())
-}
-
-fn shorten_place(place: &str, shown_place: &str) -> String {
-    let Some(path_in_home) = shown_place.strip_prefix(HOME_PREFIX) else {
-        return place.to_owned();
-    };
-    match place.strip_suffix(path_in_home) {
-        Some(_home) => shown_place.to_owned(),
-        None => place.to_owned(),
-    }
 }
 
 fn check_task_says(
@@ -187,13 +184,11 @@ fn check_task_says(
     let (_, shown_place) = expected_text
         .rsplit_once(" in ")
         .ok_or("the text names no place")?;
-    if shorten_place(&place, shown_place) != shown_place {
+    if place != shown_place {
         return Err(format!("the commit went to {place}"));
     }
 
-    let expected_line = expected_text
-        .replace(&named_branch, &branch)
-        .replace(shown_place, &place);
+    let expected_line = expected_text.replace(&named_branch, &branch);
     let log_lines = run["log"].as_array().cloned().unwrap_or_default();
     let is_said = log_lines.iter().any(|line| line["text"] == expected_line);
     if !is_said {

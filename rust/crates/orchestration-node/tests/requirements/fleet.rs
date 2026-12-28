@@ -8,11 +8,15 @@ use orchestration_server::{Clock, SystemClock};
 use serde_json::{Value, json};
 use tempfile::TempDir;
 
+use crate::approvals_world::NEVER_ASKING_POLICY;
 use crate::fleet_machines::FleetRunner;
 use crate::fleet_server::FleetServer;
 use crate::fleet_text::{describe, read_success, read_text};
 use crate::git_origin::{LOCAL_REPOSITORY_ADDRESS, create_local_origin};
-use crate::runner_process::{RunnerFolders, RunnerProcess};
+use crate::runner_process::{
+    RunnerFolders, RunnerProcess, STANDARD_SLOT_CAPACITY,
+};
+use crate::starting_turns::StartingTurn;
 
 pub const CLIENT_DEVICE_NAME: &str = "air-laptop";
 pub const WORKSPACE_NAME: &str = "acme";
@@ -27,6 +31,8 @@ pub struct Fleet {
     pub records: TempDir,
     pub runners: BTreeMap<String, FleetRunner>,
     pub agent_place: &'static str,
+    pub approval_policy: &'static str,
+    pub slot_capacity: u32,
     client: NodeRuntime,
     client_data: TempDir,
     origin_root: TempDir,
@@ -46,6 +52,7 @@ impl Fleet {
         workspace_name: &str,
         server_clock: Arc<dyn Clock>,
     ) -> Result<Self, String> {
+        let _turn = StartingTurn::wait_for_one();
         let server = FleetServer::start_with_clock(server_clock)?;
         let client_data = TempDir::new().map_err(describe)?;
         let configuration = json!({
@@ -95,6 +102,8 @@ impl Fleet {
             records: TempDir::new().map_err(describe)?,
             runners: BTreeMap::new(),
             agent_place: THIS_COMPUTER_PLACE,
+            approval_policy: NEVER_ASKING_POLICY,
+            slot_capacity: STANDARD_SLOT_CAPACITY,
             client,
             client_data,
             origin_root,
@@ -131,7 +140,7 @@ impl Fleet {
     ) -> Result<RunnerProcess, String> {
         let folders =
             self.describe_folders(runner.data.path(), runner.home.path());
-        RunnerProcess::start(folders, &runner.labels)
+        RunnerProcess::start(folders, &runner.labels, self.slot_capacity)
     }
 
     pub fn run_on_machine(

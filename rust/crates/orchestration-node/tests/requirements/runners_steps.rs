@@ -1,18 +1,20 @@
-use orchestration_requirements::requirement_files::load_requirement_feature;
-use orchestration_requirements::scenario_running::{
-    StepDefinition, run_tagged_scenarios,
-};
+use orchestration_requirements::scenario_running::StepDefinition;
 use orchestration_requirements::step_pattern::StepCaptures;
 
-use crate::bound_features::SERVER_TAG;
 use crate::concurrent_task_steps::TASK_STEPS;
-use crate::fleet_text::describe;
+use crate::gone_computer_steps::GONE_COMPUTER_STEPS;
+use crate::half_copy_steps::COPY_STEPS;
+use crate::open_app_steps::OPEN_APP_STEPS;
+use crate::place_change_steps::PLACE_CHANGE_STEPS;
 use crate::runner_death_steps::DEATH_STEPS;
 use crate::runner_pairing_steps::PAIRING_STEPS;
+use crate::runner_quit_steps::QUIT_STEPS;
 use crate::runner_restart_steps::RESTART_STEPS;
 use crate::runners_world::RunnersWorld;
 use crate::saved_data_steps::SAVED_DATA_STEPS;
+use crate::server_outage_steps::OUTAGE_STEPS;
 use crate::task_place_steps::PLACE_STEPS;
+use crate::unfinished_work_steps::UNFINISHED_WORK_STEPS;
 
 pub const RUNNERS_FEATURE: &str = "runners.feature";
 
@@ -32,7 +34,7 @@ pub fn captured_runner_step(
     })
 }
 
-pub fn captured_runner_and_title(
+pub fn captured_pair(
     captures: &StepCaptures,
 ) -> Result<(String, String), String> {
     Ok((captured(captures, 0)?, captured(captures, 1)?))
@@ -52,9 +54,16 @@ pub fn list_runner_steps() -> Vec<StepDefinition<RunnersWorld>> {
         PAIRING_STEPS,
         TASK_STEPS,
         SAVED_DATA_STEPS,
+        QUIT_STEPS,
+        COPY_STEPS,
         DEATH_STEPS,
+        OPEN_APP_STEPS,
+        UNFINISHED_WORK_STEPS,
         RESTART_STEPS,
+        OUTAGE_STEPS,
         PLACE_STEPS,
+        PLACE_CHANGE_STEPS,
+        GONE_COMPUTER_STEPS,
     ];
     let mut steps = Vec::new();
     for step_table in step_tables {
@@ -66,13 +75,4 @@ pub fn list_runner_steps() -> Vec<StepDefinition<RunnersWorld>> {
         }
     }
     steps
-}
-
-#[test]
-fn runners_server_scenarios_pass() -> Result<(), String> {
-    let feature =
-        load_requirement_feature(RUNNERS_FEATURE).map_err(describe)?;
-    let steps = list_runner_steps();
-    run_tagged_scenarios(&feature, SERVER_TAG, &steps, RunnersWorld::default)
-        .map_err(describe)
 }

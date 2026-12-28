@@ -30,6 +30,11 @@ pub struct FleetRunner {
 }
 
 impl FleetRunner {
+    pub fn quit(&mut self) -> Result<(), String> {
+        let process = self.process.take().ok_or("the app is not open")?;
+        process.quit()
+    }
+
     pub fn kill(&mut self) {
         if let Some(process) = self.process.take() {
             process.kill();

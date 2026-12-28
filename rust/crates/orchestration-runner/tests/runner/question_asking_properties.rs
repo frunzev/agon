@@ -10,7 +10,9 @@ use proptest::collection::vec;
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
-use crate::event_queries::{asked_questions, step_statuses};
+use crate::event_queries::{
+    asked_questions, count_read_messages, step_statuses,
+};
 use crate::executor_support::step_status_pairs;
 use crate::fake_server::FakeServer;
 use crate::scripted_agent::ScriptedAgent;
@@ -112,16 +114,6 @@ fn ask_questions(
         server,
         agent,
     })
-}
-
-fn count_read_messages(events: &[RunEvent]) -> Vec<usize> {
-    let mut counts = Vec::new();
-    for event in events {
-        if let RunEvent::MessagesRead { count } = event {
-            counts.push(*count);
-        }
-    }
-    counts
 }
 
 proptest! {

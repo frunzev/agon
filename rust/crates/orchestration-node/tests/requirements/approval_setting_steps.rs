@@ -3,7 +3,7 @@ use orchestration_requirements::scenario_running::StepDefinition;
 use orchestration_requirements::step_pattern::StepCaptures;
 use serde_json::json;
 
-use crate::agon_edits::copy_task;
+use crate::agon_edits::plan_task_change;
 use crate::agon_items::{TASK_KIND, find_item, list_command};
 use crate::approvals_steps::check_command_ran;
 use crate::approvals_world::{ApprovalsWorld, NEVER_ASKING_POLICY};
@@ -117,7 +117,7 @@ fn check_only_one_asks(
     let command = world.shared_command.clone().ok_or("nothing ran")?;
     for title in world.two_titles.clone() {
         if title == asking_title {
-            world.wait_for_approval_of(&title)?;
+            world.agents.wait_for_approval_of(&title)?;
         } else {
             world.wait_until_command_ran(&title, &command)?;
         }
@@ -157,15 +157,12 @@ fn tell_agon_to_never_ask(
     let title = world.last_title()?;
     let message = captured(captures, 0)?;
     let fleet = world.agents.fleet()?;
-    let listing = fleet.run(&list_command(fleet, TASK_KIND))?;
-    let saved_task = find_item(TASK_KIND, &listing, &title)?;
-    let mut task = copy_task(fleet, &saved_task);
-    task["approval_policy"] = json!(NEVER_ASKING_POLICY);
-    let update = json!({
-        "command": "update_task",
-        "task_id": saved_task["id"],
-        "task": task,
-    });
+    let update = plan_task_change(
+        fleet,
+        &title,
+        "approval_policy",
+        NEVER_ASKING_POLICY,
+    )?;
     world
         .talk
         .answer_with_commands(fleet, &message, &[update])?;

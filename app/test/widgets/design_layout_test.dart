@@ -4,9 +4,13 @@ import 'package:agent_orchestration/icons/app_icon.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/layout_size.dart';
+import 'package:agent_orchestration/theme/page_metrics.dart';
 import 'package:agent_orchestration/widgets/fact_list.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_data.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_main.dart';
+import 'package:agent_orchestration/widgets/lists/responsive_list.dart';
+import 'package:agent_orchestration/widgets/lists/row_actions.dart';
+import 'package:agent_orchestration/widgets/lists/row_lead.dart';
 import 'package:agent_orchestration/widgets/lists/stacked_list_row.dart';
 import 'package:agent_orchestration/widgets/mixed_text.dart';
 import 'package:agent_orchestration/widgets/route_line.dart';
@@ -19,6 +23,18 @@ import '../support/widget_harness.dart';
 
 const double _factGap = AppSpacing.space3;
 const int _mostFacts = 6;
+const Key _terminalButton = ValueKey<String>('terminal');
+const Key _removeButton = ValueKey<String>('remove');
+const ListRowData _rowWithTwoButtons = ListRowData(
+  lead: RowLead(icon: AppIconKind.terminal, tone: RowLeadTone.muted),
+  main: ListRowMain.monospace(title: 'office-server'),
+  end: RowActions(
+    actions: <Widget>[
+      SizedBox(key: _terminalButton, width: 44, height: 44),
+      SizedBox(key: _removeButton, width: 96, height: 44),
+    ],
+  ),
+);
 
 int _expectedFactColumns({required double width, required int factCount}) {
   final int fittingColumns =
@@ -147,6 +163,39 @@ void main() {
         main.right,
         closeTo(end.left - AppSpacing.space4, 0.5),
         reason: reason,
+      );
+    }
+  });
+
+  testWidgets('test_stacked_list_row_property_two_buttons_share_one_line', (
+    WidgetTester tester,
+  ) async {
+    final Random random = seededRandom(7704);
+
+    for (int i = 0; i < widgetPropertyIterations; i += 1) {
+      final double width = randomWidth(
+        random,
+        least: narrowestWidth,
+        most: phoneWidth,
+      );
+      await pumpScrollableAtWidth(
+        tester,
+        width: width,
+        child: Padding(
+          padding: pagePaddingFor(LayoutSize.compact),
+          child: ResponsiveList.plain(
+            rows: const <ListRowData>[_rowWithTwoButtons],
+          ),
+        ),
+      );
+
+      final Rect terminal = tester.getRect(find.byKey(_terminalButton));
+      final Rect remove = tester.getRect(find.byKey(_removeButton));
+      expect(remove.top, terminal.top, reason: 'width $width');
+      expect(
+        remove.left,
+        closeTo(terminal.right + AppSpacing.space2, 0.5),
+        reason: 'width $width',
       );
     }
   });

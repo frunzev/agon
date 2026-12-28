@@ -24,6 +24,7 @@ AppServerStatus _randomStatus(Random random) {
     lastConnectedAt: randomPreciseMoment(random),
     retryInterval: _randomRetryInterval(random),
     answeringDevices: randomDeviceIds(random),
+    deviceId: random.nextBool() ? null : randomDeviceId(random),
   );
 }
 
@@ -60,6 +61,7 @@ List<Object?> _describeStatus(AppServerStatus? status) {
     status.lastConnectedAt,
     status.retryInterval,
     status.answeringDevices,
+    status.deviceId,
   ];
 }
 
@@ -236,6 +238,7 @@ void main() {
           previous.lastConnectedAt,
           previous.retryInterval,
           health.answeringDevices,
+          previous.deviceId,
         ]);
       }
     },

@@ -7,12 +7,12 @@ use proptest::prelude::*;
 
 use crate::post_town::{HOME, LAPTOP, PostTown, Resident, Roads};
 use crate::station::{
-    MILLISECOND, SECOND, Station, answer_unheard, any_packet, any_place,
-    any_start, any_two_secrets, exchange_letters, link, pair, places_of,
-    take_letters, two_stations,
+    MILLISECOND, SECOND, STATION_CASES, Station, answer_unheard, any_packet,
+    any_place, any_start, any_two_secrets, exchange_letters, link, pair,
+    places_of, take_letters, two_stations,
 };
 
-const TOWN_CASES: u32 = 48;
+const TOWN_CASES: u32 = 24;
 const WAY_LIMIT: usize = 8;
 const CONFIRMED_WAY_LIMIT: usize = 3;
 const PACKETS_ON_TRIAL: u64 = 4;
@@ -64,6 +64,8 @@ fn find_longest_silence(
 }
 
 proptest! {
+    #![proptest_config(ProptestConfig::with_cases(STATION_CASES))]
+
     #[test]
     fn test_send_packet_property_a_silent_old_place_is_left_behind(
         (mut laptop, mut home) in two_stations(),

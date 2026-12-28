@@ -68,8 +68,8 @@ void main() {
 
       final String? shown = _describeNodeMessage(outer.nodeMessage);
 
-      expect(shown, inner.nodeMessage);
-      expect(_describeNodeMessage(shown!), inner.reason);
+      expect(shown, describeRefusalAsShown(inner.nodeMessage));
+      expect(_describeNodeMessage(inner.nodeMessage), inner.reason);
     }
   });
 

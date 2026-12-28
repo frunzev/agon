@@ -4,31 +4,31 @@ use std::time::Duration;
 use orchestration_p2p::peer_endpoint::PeerEndpoint;
 use orchestration_runner::runner::run_runner;
 use orchestration_runner::runner_configuration::RunnerConfiguration;
-use orchestration_runner::runner_loop::RunnerError;
-use tokio::runtime::Runtime;
-use tokio::sync::oneshot;
+use tokio::runtime::Handle;
+use tokio::sync::{Mutex, oneshot};
 use tokio::task::JoinHandle;
-use tokio::time::timeout;
 
 use super::live_host::start_live_host;
 use super::node_runner_server::NodeRunnerServer;
 
-const STOP_LIMIT: Duration = Duration::from_secs(10);
 const TRUST_RECHECK_INTERVAL: Duration = Duration::from_secs(5);
+
+pub(crate) type RunnerTurn = Arc<Mutex<()>>;
 
 #[derive(Debug)]
 pub(crate) struct RunnerHandle {
     shutdown_sender: oneshot::Sender<()>,
-    runner_task: JoinHandle<Result<(), RunnerError>>,
     live_host_task: JoinHandle<()>,
+    server: Arc<NodeRunnerServer>,
 }
 
 impl RunnerHandle {
     pub(crate) fn start(
-        runtime: &Runtime,
+        runtime: &Handle,
         endpoint: Arc<PeerEndpoint>,
         server: NodeRunnerServer,
         configuration: RunnerConfiguration,
+        runner_turn: RunnerTurn,
     ) -> Self {
         let (shutdown_sender, shutdown_receiver) = oneshot::channel();
         let shutdown = async move {
@@ -43,22 +43,21 @@ impl RunnerHandle {
             cache_root,
             TRUST_RECHECK_INTERVAL,
         );
-        let runner_task = runtime.spawn(async move {
-            run_runner(server, &configuration, shutdown).await
+        let working_server = Arc::clone(&server);
+        runtime.spawn(async move {
+            let _turn = runner_turn.lock_owned().await;
+            run_runner(working_server, &configuration, shutdown).await
         });
         Self {
             shutdown_sender,
-            runner_task,
             live_host_task,
+            server,
         }
     }
 
-    pub(crate) fn stop(self, runtime: &Runtime) {
+    pub(crate) fn end(self) {
         self.live_host_task.abort();
+        self.server.dismiss_live_watchers();
         drop(self.shutdown_sender);
-        let runner_task = self.runner_task;
-        let bounded_wait =
-            async move { timeout(STOP_LIMIT, runner_task).await };
-        let _loop_ending = runtime.block_on(bounded_wait);
     }
 }

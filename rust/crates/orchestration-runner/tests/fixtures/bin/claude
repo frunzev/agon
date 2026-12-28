@@ -62,6 +62,7 @@ take_interrupt() {
   prompt=${prompt%x}
   name=$(name_prompt "$prompt")
   printf '%s same-process\n' "$name" >> "$AGENT_RECORDS/calls.txt"
+  printf '%s' "$prompt" > "$AGENT_RECORDS/prompt-$name.txt"
 }
 
 ask_permission() {
@@ -215,7 +216,8 @@ if [ -n "$improved" ]; then
   reply="$reply\\nSKILL IMPROVEMENT: $improved\\nBuild twice."
   reply="$reply\\nEND SKILL IMPROVEMENT"
 fi
-outcome=$(printf '%s\n' "$prompt" | sed -n 's/.*please-outcome-\([a-z]*\).*/\1/p' | head -n 1)
+. "$fixtures/named_outcome.sh"
+outcome=$(name_outcome "$prompt")
 if [ -n "$outcome" ]; then
   reply="$reply\\nOUTCOME: $outcome"
 fi

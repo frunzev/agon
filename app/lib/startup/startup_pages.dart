@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:agent_orchestration/presentation/runner_text.dart';
 import 'package:agent_orchestration/startup/set_up_again_button.dart';
 import 'package:agent_orchestration/startup/startup_choices.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
@@ -59,7 +60,7 @@ class SilentServerPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return StartupChoicePage(
       title: silentServerTitle,
-      message: _silentServerMessage,
+      message: '$_silentServerMessage $serverNetworkHint',
       choices: <Widget>[
         AppButton.primary(label: retryStartupLabel, onPressed: onRetry),
       ],

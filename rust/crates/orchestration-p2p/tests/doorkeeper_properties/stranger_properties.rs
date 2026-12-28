@@ -8,8 +8,8 @@ use proptest::prelude::*;
 
 use crate::any_secret::any_secret;
 use crate::station::{
-    MINUTE, Station, any_packet, any_place, any_start, link, pair,
-    two_stations,
+    MINUTE, STATION_CASES, Station, any_packet, any_place, any_start, link,
+    pair, two_stations,
 };
 
 const TIME_LENGTH: usize = 8;
@@ -18,6 +18,8 @@ const LONGEST_JUNK: usize = 1500;
 const JUNK_CASES: u32 = 64;
 
 proptest! {
+    #![proptest_config(ProptestConfig::with_cases(STATION_CASES))]
+
     #[test]
     fn test_receive_property_a_stranger_gets_no_answer(
         (mut laptop, mut home) in two_stations(),

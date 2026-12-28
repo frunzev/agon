@@ -18,6 +18,10 @@ const SHELL_TEST_NAME: &str = concat!(
     "runner_bridge_properties::shell_opening_properties::",
     "test_refuse_shell_property_a_shell_that_cannot_start_says_why",
 );
+const GUARDED_TEST_NAME: &str = concat!(
+    "runner_bridge_properties::shell_opening_properties::",
+    "test_describe_guarded_shell_property_a_missing_shell_says_why",
+);
 const FALLBACK_TEST_NAME: &str = concat!(
     "runner_bridge_properties::shell_opening_properties::",
     "test_describe_local_shell_property_an_unnamed_shell_still_opens",
@@ -45,6 +49,16 @@ fn list_shell_places(desk: &ShellDesk) -> [TerminalPlace; 2] {
     ]
 }
 
+fn check_refusal_says_why(
+    desk: &ShellDesk,
+    place: TerminalPlace,
+) -> Result<(), String> {
+    let refusal = read_refusal(desk, place)?;
+    let reason = refusal.strip_prefix(NOT_STARTED_START);
+    assert!(reason.is_some_and(|reason| !reason.is_empty()));
+    Ok(())
+}
+
 fn check_folder_is_gone(
     desk: &ShellDesk,
     place: TerminalPlace,
@@ -59,12 +73,7 @@ fn test_refuse_shell_property_a_shell_that_cannot_start_says_why()
 -> Result<(), String> {
     if is_rerun() {
         let desk = ShellDesk::start()?;
-        for place in list_shell_places(&desk) {
-            let refusal = read_refusal(&desk, place)?;
-            let reason = refusal.strip_prefix(NOT_STARTED_START);
-            assert!(reason.is_some_and(|reason| !reason.is_empty()));
-        }
-        return Ok(());
+        return check_refusal_says_why(&desk, TerminalPlace::HomeFolder);
     }
 
     let home = TempDir::new().map_err(describe)?;
@@ -75,6 +84,21 @@ fn test_refuse_shell_property_a_shell_that_cannot_start_says_why()
         rerun_with_shell(home.path(), &shell, SHELL_TEST_NAME)?;
     }
     Ok(())
+}
+
+#[test]
+fn test_describe_guarded_shell_property_a_missing_shell_says_why()
+-> Result<(), String> {
+    if is_rerun() {
+        let desk = ShellDesk::start()?;
+        let place = desk.place_of_run(FIRST_RUN_NUMBER);
+        return check_refusal_says_why(&desk, place);
+    }
+
+    let home = TempDir::new().map_err(describe)?;
+    let missing_file = home.path().join(MISSING_FILE_NAME);
+    rerun_with_shell(home.path(), &missing_file, GUARDED_TEST_NAME)
+        .map(|_output| ())
 }
 
 #[test]

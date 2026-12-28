@@ -16,7 +16,7 @@ use crate::pairing_fixtures::{approve_session, join_session, start_pairing};
 use crate::server_group_fixtures::found_group_on;
 use crate::test_client::{TestResponse, TestServer};
 
-const DEVICE_PLACE: &str = "{device_id}";
+pub const DEVICE_PLACE: &str = "{device_id}";
 
 pub fn device_role() -> impl Strategy<Value = DeviceRole> {
     prop_oneof![

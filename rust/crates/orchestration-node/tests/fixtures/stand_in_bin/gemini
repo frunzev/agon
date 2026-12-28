@@ -1,0 +1,3 @@
+#!/bin/sh
+echo "the stand-in gemini does not know $*"
+exit 9

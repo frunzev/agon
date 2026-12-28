@@ -111,6 +111,7 @@ pub fn plan_for(
     let request = WorktreeRequest {
         task_id,
         task_title: title.to_string(),
+        earlier_branch: None,
         lifetime,
         repositories,
         cache_root: folders.cache_root.clone(),

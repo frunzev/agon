@@ -22,42 +22,23 @@ JsonObject _changeArguments(
   AgonItem item,
   String nextTitle,
 ) {
-  final JsonObject fields = buildAgonItemArguments(
-    kind: item.kind,
-    title: nextTitle,
-    dependencies: rig.dependencies,
-  );
-  return switch (item.kind) {
-    AgonItemKind.project => <String, Object?>{
+  if (item.kind == AgonItemKind.project) {
+    return <String, Object?>{
       'project_id': item.id,
       'repository': <String, Object?>{
         'address': describeRepositoryOf(nextTitle),
         'default_branch': 'main',
         'agent_access': 'read_only',
       },
-    },
-    AgonItemKind.workflow => <String, Object?>{
-      'workflow': <String, Object?>{...fields, 'id': item.id},
-    },
-    AgonItemKind.task ||
-    AgonItemKind.job ||
-    AgonItemKind.skill ||
-    AgonItemKind.rule => <String, Object?>{
-      ...fields,
-      nameIdField(item.kind): item.id,
-    },
-  };
-}
+    };
+  }
 
-String _nameChange(AgonItemKind kind) {
-  return switch (kind) {
-    AgonItemKind.project => 'create_repository',
-    AgonItemKind.workflow => 'save_workflow',
-    AgonItemKind.task ||
-    AgonItemKind.job ||
-    AgonItemKind.skill ||
-    AgonItemKind.rule => 'update_${kind.wireName}',
-  };
+  final JsonObject fields = buildAgonItemArguments(
+    kind: item.kind,
+    title: nextTitle,
+    dependencies: rig.dependencies,
+  );
+  return buildItemChange(item, fields);
 }
 
 void _expectItemPage(AgonWorkerRig rig, AgonResult result, String reason) {
@@ -90,7 +71,7 @@ void main() {
 
       final AgonResult changed = await rig.carryOut(
         tester,
-        _nameChange(kind),
+        nameChangeCommand(kind),
         _changeArguments(rig, created.item!, 'next-${random.nextInt(1000)}'),
       );
       _expectItemPage(rig, changed, 'change ${kind.wireName}');
@@ -235,7 +216,8 @@ void main() {
         <String, Object?>{'kind': kind.wireName, 'id': missingId},
       );
 
-      expect(result.problem, contains(missingId), reason: kind.wireName);
+      expect(result.problem, endsWith(' was not found'));
+      expect(result.problem, isNot(contains(missingId)));
       expect(rig.navigation.currentRoute, agonRigStart);
     }
   });

@@ -207,7 +207,7 @@ impl TaskAgents {
 
     pub fn order(&mut self, title: &str, order: &Value) -> Result<(), String> {
         let key = self.agent(title)?.key;
-        order_agent(self.fleet()?, &key, order)
+        order_agent(self.fleet()?.records_folder(), &key, order)
     }
 
     pub fn read_heard(&mut self, title: &str) -> Result<Vec<Value>, String> {

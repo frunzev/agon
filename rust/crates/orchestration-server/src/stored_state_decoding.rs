@@ -6,6 +6,7 @@ use orchestration_core::workspace::{Project, Repository};
 
 use crate::earlier_records::drop_backups_without_door;
 use crate::stored_state::StoredState;
+use crate::withdrawn_requests::withdraw_earlier_requests;
 
 pub fn decode_stored_state(
     state_bytes: &[u8],
@@ -25,7 +26,12 @@ pub fn decode_stored_state(
         canonical_projects.insert(project_id, canonical_project);
     }
 
+    let approvals = withdraw_earlier_requests(
+        decoded_state.approvals,
+        &decoded_state.runs,
+    );
     Ok(StoredState {
+        approvals,
         projects: canonical_projects,
         server_group: drop_backups_without_door(decoded_state.server_group),
         ..decoded_state

@@ -56,8 +56,9 @@ proptest! {
         let folders = prepare_agent_folders().map_err(to_case_error)?;
         let configuration = local_configuration(&folders, slot_capacity)
             .map_err(to_case_error)?;
+        let queued_count = crashes.len();
         let assignments =
-            queued_assignments(crashes.len()).map_err(to_case_error)?;
+            queued_assignments(queued_count).map_err(to_case_error)?;
         let (crashing, healthy): (Vec<_>, Vec<_>) =
             list_run_ids(&assignments)
                 .into_iter()
@@ -72,7 +73,7 @@ proptest! {
             &configuration,
             FakeServer::with_queue(assignments),
             CountingExecutor::crashing_on(crashing_ids),
-            StopCondition::QueueEmptied,
+            StopCondition::EndedRunCount(queued_count),
         )
         .map_err(to_case_error)?;
 

@@ -16,12 +16,14 @@ use crate::authentication::SignedRequest;
 use crate::change::Change;
 use crate::error::ServerError;
 use crate::extractors::{PathValue, parse_json_body};
+use crate::follow_ups::forget_conversations_of_earlier_rounds;
 use crate::run_starts::find_run_workflow;
 use crate::runs::{find_run, store_changed_run};
 use crate::server::SharedServer;
 use crate::stored_state::{RunRecord, StoredState};
 use crate::task_places::find_task_workspace;
 use crate::tasks::require_task_access;
+use crate::unread_messages::go_on_with_unread_messages;
 
 const NOT_WAITING: &str = "the step is not waiting for a person";
 const NO_WORKFLOW: &str = "the run has no signed workflow";
@@ -192,10 +194,12 @@ fn record_person_answer(
     );
     let advanced =
         advance_after_step(&answered, workflow, answer.step_name, now);
-    let changed = RunRecord {
+    let mut answered_record = RunRecord {
         run: advanced,
         ..record.clone()
     };
+    forget_conversations_of_earlier_rounds(&record.run, &mut answered_record);
+    let changed = go_on_with_unread_messages(&record.run, answered_record);
     Ok(store_changed_run(state, changed, &event_prefix))
 }
 

@@ -39,6 +39,7 @@ class TabStrip extends StatelessWidget {
 
     return Stack(
       children: <Widget>[
+        tabs,
         Positioned(
           left: 0,
           right: 0,
@@ -48,7 +49,6 @@ class TabStrip extends StatelessWidget {
             child: const SizedBox(height: AppBorders.thin),
           ),
         ),
-        tabs,
       ],
     );
   }

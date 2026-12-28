@@ -48,6 +48,14 @@ final class FixedProjectRepository extends ChangeNotifier
   }
 
   @override
+  Future<Project> updateRepository(
+    ProjectId projectId,
+    Repository repository,
+  ) {
+    throw UnsupportedError('the files pages never change repositories');
+  }
+
+  @override
   Future<Project> removeRepository(ProjectId projectId, String address) {
     throw UnsupportedError('the files pages never remove repositories');
   }

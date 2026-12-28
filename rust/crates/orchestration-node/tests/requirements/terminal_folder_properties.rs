@@ -9,11 +9,13 @@ use crate::communication_properties::{MACHINE_PATTERN, PROPERTY_CASES};
 use crate::fleet::{CLIENT_DEVICE_NAME, Fleet};
 use crate::fleet_text::describe;
 use crate::project_files_world::wait_until_reachable;
+use crate::simulated_engine::SimulatedEngine;
+use crate::terminal_place_steps::{ENGINE_PROGRAM, start_placed_run};
 use crate::terminal_shells::OpenedShell;
 use crate::terminal_world::describe_task_opening;
-use crate::watched_runs::{plan_watched_step, start_run_on};
 
-const ENGINE_PROGRAM: &str = "docker";
+const DOCKER_PLACE: &str = "container";
+const THIS_COMPUTER_PLACE: &str = "local_process";
 const SEARCH_RECORD_NAME: &str = "container-search";
 const TASK_TITLE: &str = "Fix login";
 const TASK_FOLDER_GONE: &str = "folder of this task no longer exists";
@@ -23,12 +25,16 @@ struct TaskOnRunner {
     fleet: Fleet,
     opening: Value,
     task_folder: PathBuf,
+    engine: SimulatedEngine,
 }
 
-fn start_task(runner_name: &str) -> Result<TaskOnRunner, String> {
+fn start_task_in(
+    place: &'static str,
+    runner_name: &str,
+) -> Result<TaskOnRunner, String> {
     let mut fleet = Fleet::start()?;
-    let step = plan_watched_step();
-    let watched = start_run_on(&mut fleet, runner_name, TASK_TITLE, step)?;
+    let (engine, watched) =
+        start_placed_run(&mut fleet, runner_name, TASK_TITLE, place)?;
     wait_until_reachable(&fleet, runner_name)?;
     let task_folder = watched.wait_for_task_folder(&fleet)?;
     let runner_id = &fleet.runner(runner_name)?.device_id;
@@ -37,16 +43,23 @@ fn start_task(runner_name: &str) -> Result<TaskOnRunner, String> {
         fleet,
         opening,
         task_folder,
+        engine,
     })
 }
 
-fn install_fake_engine(home: &Path, container: &str) -> Result<(), String> {
+fn find_every_task_in(
+    container: &str,
+    engine: &SimulatedEngine,
+    home: &Path,
+) -> Result<(), String> {
+    let engine_program = engine.describe_program();
     let script = format!(
-        "#!/bin/sh\ncase \"$1\" in\n\
-         ps) echo \"$4\" > \"$HOME/{SEARCH_RECORD_NAME}\"\n\
-         echo {container};;\n\
-         exec) echo \"inside $6 at $5\"; exec /bin/sh;;\n\
-         *) exit 1;;\nesac\n"
+        "#!/bin/sh\ncase \"$1 $4\" in\n\
+         \"ps \"*task-folder=*)\n\
+         echo \"$4\" > \"$HOME/{SEARCH_RECORD_NAME}\"\n\
+         echo {container}; exit;;\n\
+         \"exec \"*) echo \"inside $6 at $5\"; exec /bin/sh;;\n\
+         esac\n{engine_program}"
     );
     install_program(home, ENGINE_PROGRAM, &script)
 }
@@ -55,9 +68,9 @@ fn check_live_container_is_entered(
     runner_name: &str,
     container: &str,
 ) -> Result<(), String> {
-    let mut task = start_task(runner_name)?;
+    let mut task = start_task_in(DOCKER_PLACE, runner_name)?;
     let home = task.fleet.runner(runner_name)?.home.path().to_path_buf();
-    install_fake_engine(&home, container)?;
+    find_every_task_in(container, &task.engine, &home)?;
     let shell = OpenedShell::open_with(
         &mut task.fleet,
         CLIENT_DEVICE_NAME,
@@ -76,7 +89,7 @@ fn check_live_container_is_entered(
 }
 
 fn check_gone_folder_is_said(runner_name: &str) -> Result<(), String> {
-    let mut task = start_task(runner_name)?;
+    let mut task = start_task_in(THIS_COMPUTER_PLACE, runner_name)?;
     let moved_folder = task.fleet.runner_data_folder(runner_name)?;
     fs::rename(&task.task_folder, moved_folder.join("moved"))
         .map_err(describe)?;

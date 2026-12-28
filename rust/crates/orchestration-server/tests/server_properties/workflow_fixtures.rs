@@ -1,5 +1,5 @@
 use axum::http::StatusCode;
-use orchestration_api::catalog::{SaveWorkflowRequest, SignWorkflowRequest};
+use orchestration_api::catalog::SaveWorkflowRequest;
 use orchestration_api::routes::WORKFLOWS;
 use orchestration_core::approval::ApprovalPolicy;
 use orchestration_core::device::RunnerTarget;
@@ -13,11 +13,10 @@ use orchestration_core::workflow::{
     AgentConnection, AgentKind, CanvasPosition, StepKind, Workflow,
     WorkflowAgent,
 };
-use orchestration_core::workflow_document::render_workflow_document;
-use orchestration_security::documents::sign_document;
 use uuid::Uuid;
 
 use crate::fixtures::{Account, SEALED_DETAILS, one_agent_task};
+use crate::signature_check_fixtures::{sign_as, workflow_path};
 use crate::test_client::TestServer;
 
 pub fn workflow_task(project_id: ProjectId, workflow_id: WorkflowId) -> Task {
@@ -81,12 +80,7 @@ pub async fn create_signed_workflow(
     workflow: Workflow,
 ) -> Workflow {
     let created = create_workflow(test, account, workflow).await;
-    let document = render_workflow_document(&created);
-    let signature = sign_document(&account.owner, &document);
-    let sign_path = format!("/workflows/{}/signature", created.id.0);
-    let sign_request = SignWorkflowRequest { signature };
-    let signed = test.post(&account.owner, &sign_path, &sign_request).await;
-    assert_eq!(signed.status, StatusCode::OK, "{signed:?}");
+    sign_as(test, &account.owner, &created).await;
     created
 }
 
@@ -114,21 +108,32 @@ pub fn workflow_with_connections(
     }
 }
 
+pub fn chain_workflow(step_count: usize) -> Workflow {
+    let mut connections = Vec::new();
+    for position in 1..step_count {
+        connections.push((position - 1, position));
+    }
+    workflow_with_connections(step_count, &connections)
+}
+
+pub async fn change_workflow(
+    test: &TestServer,
+    account: &Account,
+    workflow: Workflow,
+) -> Workflow {
+    let path = workflow_path(workflow.id);
+    let request = SaveWorkflowRequest { workflow };
+    let response = test.put(&account.owner, &path, &request).await;
+    assert_eq!(response.status, StatusCode::OK, "{response:?}");
+    response.json()
+}
+
 pub async fn change_and_sign_workflow(
     test: &TestServer,
     account: &Account,
     workflow: Workflow,
 ) -> Workflow {
-    let path = format!("/workflows/{}", workflow.id.0);
-    let request = SaveWorkflowRequest { workflow };
-    let response = test.put(&account.owner, &path, &request).await;
-    assert_eq!(response.status, StatusCode::OK, "{response:?}");
-    let changed: Workflow = response.json();
-    let document = render_workflow_document(&changed);
-    let signature = sign_document(&account.owner, &document);
-    let sign_path = format!("/workflows/{}/signature", changed.id.0);
-    let sign_request = SignWorkflowRequest { signature };
-    let signed = test.post(&account.owner, &sign_path, &sign_request).await;
-    assert_eq!(signed.status, StatusCode::OK, "{signed:?}");
+    let changed = change_workflow(test, account, workflow).await;
+    sign_as(test, &account.owner, &changed).await;
     changed
 }

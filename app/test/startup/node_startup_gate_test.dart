@@ -16,6 +16,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/gallery_startup.dart';
+import '../support/random_app_server_refusals.dart';
 import '../support/random_inputs.dart';
 import '../support/widget_harness.dart';
 import 'support/failing_startup_gate.dart';
@@ -24,48 +25,55 @@ import 'support/pending_app_starts.dart';
 typedef _StartupProblem = ({
   String nodeMessage,
   String? nodeKind,
-  String shownText,
+  String reason,
 });
+
+const String _unreachableProblem = 'could not reach the app server';
 
 const List<_StartupProblem> _forgottenDeviceProblems = <_StartupProblem>[
   (
     nodeMessage: 'the app server answered 401: the device is not paired',
     nodeKind: null,
-    shownText: 'the device is not paired',
+    reason: 'the device is not paired',
   ),
   (
     nodeMessage: 'the app server answered 403: the device has been revoked',
     nodeKind: null,
-    shownText: 'the device has been revoked',
+    reason: 'the device has been revoked',
   ),
   (
     nodeMessage: 'this device has no account yet',
     nodeKind: noAccountFailureKind,
-    shownText: 'this device has no account yet',
+    reason: 'this device has no account yet',
   ),
 ];
 
 const List<_StartupProblem> _otherStartupProblems = <_StartupProblem>[
   (
-    nodeMessage: 'could not reach the app server',
+    nodeMessage: _unreachableProblem,
     nodeKind: null,
-    shownText: 'could not reach the app server',
+    reason: _unreachableProblem,
   ),
   (
     nodeMessage:
         'the app server answered 401: the request signature does not verify',
     nodeKind: null,
-    shownText: 'the request signature does not verify',
+    reason: 'the request signature does not verify',
   ),
   (
     nodeMessage: 'the app server answered 500: internal error',
     nodeKind: null,
-    shownText: 'internal error',
+    reason: 'internal error',
   ),
   (
     nodeMessage: 'this device has no account yet',
     nodeKind: null,
-    shownText: 'this device has no account yet',
+    reason: 'this device has no account yet',
+  ),
+  (
+    nodeMessage: alreadyOpenProblem,
+    nodeKind: null,
+    reason: alreadyOpenProblem,
   ),
 ];
 
@@ -90,9 +98,7 @@ final class _ScriptedStarts {
   void finishLatest() {
     final Completer<StartedApp> latest = pending.last;
     if (attempts <= failuresBeforeSuccess) {
-      latest.completeError(
-        PeopleFacingRefusal('could not reach the app server'),
-      );
+      latest.completeError(PeopleFacingRefusal(_unreachableProblem));
       return;
     }
     latest.complete(
@@ -131,6 +137,7 @@ Widget _buildGate({
     startApp: startApp,
     startAppAsNewDevice: startAppAsNewDevice,
     startAppOnOldCopy: startApp,
+    startAppSettingDataAside: startApp,
     startAppOnRunningNode: startApp,
     findOldCopy: findNoOldCopy,
   );
@@ -184,7 +191,10 @@ void main() {
       ) {
         starts.finishLatest();
         await tester.pump();
-        expect(find.text('could not reach the app server'), findsOneWidget);
+        expect(
+          find.text(describeRefusalAsShown(_unreachableProblem)),
+          findsOneWidget,
+        );
         await tester.tap(find.text(retryStartupLabel));
         await tester.pump();
       }
@@ -212,7 +222,10 @@ void main() {
 
         await _pumpFailedGate(tester, iteration: i, starts: starts);
 
-        expect(find.text(problem.shownText), findsOneWidget);
+        expect(
+          find.text(describeRefusalAsShown(problem.reason)),
+          findsOneWidget,
+        );
         expect(find.textContaining('answered'), findsNothing);
         expect(find.text(retryStartupLabel), findsOneWidget);
         expect(

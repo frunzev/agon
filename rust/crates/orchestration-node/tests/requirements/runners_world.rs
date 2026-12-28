@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
-
-use serde_json::json;
+use std::sync::mpsc::Sender;
+use std::time::Duration;
 
 use crate::fleet::Fleet;
 use crate::fleet_on_demand::FleetOnDemand;
@@ -8,8 +8,10 @@ use crate::fleet_work::{
     PlannedStep, find_step, release_agent, show_run, start_workflow_task,
     wait_for_step_running_on, wait_for_step_status,
 };
-use crate::listed_runners::wait_for_runner_online;
+use crate::listed_runners::{pause_runner, resume_runner};
 use crate::runner_restart_steps::RestartedStep;
+use crate::server_outage_steps::CutOffStep;
+use crate::simulated_engine::SimulatedEngine;
 
 const DEFAULT_STEP_NAME: &str = "work";
 const AGENT_KEY_PREFIX: &str = "agent-key-";
@@ -42,7 +44,11 @@ pub struct RunnersWorld {
     pub last_task_title: Option<String>,
     pub changed_file: Option<(String, String)>,
     pub continued_step: Option<(String, PlannedStep)>,
+    pub quitting_time: Option<Duration>,
+    pub container_engine: Option<SimulatedEngine>,
     pub restarted_step: Option<RestartedStep>,
+    pub cut_off_step: Option<CutOffStep>,
+    pub open_app: Option<Sender<()>>,
     next_agent_number: u32,
     is_observing: bool,
 }
@@ -76,6 +82,15 @@ impl RunnersWorld {
         self.tasks
             .get(title)
             .ok_or_else(|| format!("the task {title} was never started"))
+    }
+
+    pub fn run_id(&self, title: &str) -> Result<String, String> {
+        Ok(self.task(title)?.run_id.clone())
+    }
+
+    pub fn find_step_at_work(&self) -> Result<(String, PlannedStep), String> {
+        let title = self.last_task_title.as_ref().ok_or("no task runs")?;
+        Ok((self.run_id(title)?, self.first_unfinished_step(title)?))
     }
 
     pub fn plan_step(
@@ -139,7 +154,7 @@ impl RunnersWorld {
     ) -> Result<PlannedStep, String> {
         self.pair_runner(runner_name)?;
         self.plan_step(title, label, None);
-        self.pause_other_runners(runner_name)?;
+        self.pause_every_runner()?;
         self.start_task(title)?;
         let step = self.step_for_label(title, label)?;
         self.make_runner_take(runner_name, title, &step.name)?;
@@ -152,7 +167,7 @@ impl RunnersWorld {
         title: &str,
     ) -> Result<PlannedStep, String> {
         self.pair_runner(runner_name)?;
-        self.pause_other_runners(runner_name)?;
+        self.pause_every_runner()?;
         self.start_task(title)?;
         let step = self.first_unfinished_step(title)?;
         self.make_runner_take(runner_name, title, &step.name)?;
@@ -170,7 +185,8 @@ impl RunnersWorld {
             };
             let step = self.step_for_label(title, &step_use.label)?;
             self.make_runner_take(runner_name, title, &step.name)?;
-            let run_id = self.task(title)?.run_id.clone();
+            self.pause_every_runner()?;
+            let run_id = self.run_id(title)?;
             let fleet = self.fleet()?;
             release_agent(fleet, &step.agent_key)?;
             wait_for_step_status(fleet, &run_id, &step.name, "done")?;
@@ -220,24 +236,24 @@ impl RunnersWorld {
         Err(format!("{runner_name} runs no step"))
     }
 
-    pub fn pause_other_runners(
-        &mut self,
-        runner_name: &str,
-    ) -> Result<Vec<String>, String> {
+    pub fn pause_every_runner(&mut self) -> Result<(), String> {
         let fleet = self.fleet()?;
-        let mut paused = Vec::new();
-        for (name, runner) in &fleet.runners {
-            if name != runner_name && runner.is_alive() {
-                paused.push(runner.device_id.clone());
+        for runner in fleet.runners.values() {
+            if runner.is_alive() {
+                pause_runner(fleet, &runner.device_id)?;
             }
         }
-        for paused_id in &paused {
-            wait_for_runner_online(fleet, paused_id)?;
-            fleet.run(
-                &json!({ "command": "pause_runner", "device_id": paused_id }),
-            )?;
+        Ok(())
+    }
+
+    pub fn resume_every_runner(&mut self) -> Result<(), String> {
+        let fleet = self.fleet()?;
+        for runner in fleet.runners.values() {
+            if runner.is_alive() {
+                resume_runner(fleet, &runner.device_id)?;
+            }
         }
-        Ok(paused)
+        Ok(())
     }
 
     pub fn make_runner_take(
@@ -246,17 +262,14 @@ impl RunnersWorld {
         title: &str,
         step_name: &str,
     ) -> Result<(), String> {
-        let run_id = self.task(title)?.run_id.clone();
-        let paused = self.pause_other_runners(runner_name)?;
+        let run_id = self.run_id(title)?;
+        let device_id = self.device_id_of(runner_name)?;
+        self.pause_every_runner()?;
         let fleet = self.fleet()?;
-        let device_id = fleet.runner(runner_name)?.device_id.clone();
+        resume_runner(fleet, &device_id)?;
         let taking =
             wait_for_step_running_on(fleet, &run_id, step_name, &device_id);
-        for paused_id in &paused {
-            fleet.run(
-                &json!({ "command": "resume_runner", "device_id": paused_id }),
-            )?;
-        }
+        self.resume_every_runner()?;
         taking
     }
 

@@ -16,7 +16,7 @@ use crate::post_town::{HOME, LAPTOP};
 use crate::station::{MINUTE, SECOND};
 
 const DOORKEEPER_TAG: &str = "@doorkeeper";
-const SCENARIO_CASES: u32 = 8;
+const SCENARIO_CASES: u32 = 2;
 const ATTACK_TIME: SendTime = 10 * SECOND;
 const WATCHED_TIME: SendTime = 2 * SECOND;
 

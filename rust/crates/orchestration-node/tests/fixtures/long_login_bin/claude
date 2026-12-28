@@ -3,9 +3,13 @@ if [ -z "$AGENT_RECORDS" ]; then
   echo "the fake claude runs only inside the node tests"
   exit 5
 fi
+if [ "$1 $2" != "auth login" ]; then
+  printf '{"loggedIn": false, "authMethod": "none"}\n'
+  exit 1
+fi
 if [ -f "$AGENT_RECORDS/login-ended" ]; then
   yes "waiting for the browser" | head -c 40000
   exit 0
 fi
 yes "waiting for the browser" | head -c 1000000
-: > "$AGENT_RECORDS/login-ended"
+echo "$$" > "$AGENT_RECORDS/login-ended"

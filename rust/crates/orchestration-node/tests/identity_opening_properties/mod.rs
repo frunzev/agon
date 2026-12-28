@@ -5,3 +5,5 @@ mod identity_files;
 mod identity_store_contract_properties;
 mod identity_store_opening_properties;
 mod machine_identity_properties;
+mod moved_folder;
+mod moved_folder_properties;

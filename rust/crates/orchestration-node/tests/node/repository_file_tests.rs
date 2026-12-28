@@ -48,12 +48,13 @@ fn add_origin_files(nodes: &TwoNodes) -> Result<(), String> {
 
 fn find_task_worktree(nodes: &TwoNodes) -> Result<PathBuf, String> {
     let worktrees = nodes.runner_data.path().join("worktrees");
-    let task_folder = fs::read_dir(worktrees)
-        .map_err(describe)?
-        .next()
-        .ok_or("the runner made no worktree")?
-        .map_err(describe)?;
-    Ok(task_folder.path().join("app"))
+    for entry in fs::read_dir(worktrees).map_err(describe)? {
+        let worktree = entry.map_err(describe)?.path().join("app");
+        if worktree.is_dir() {
+            return Ok(worktree);
+        }
+    }
+    Err("the runner made no worktree".to_owned())
 }
 
 fn commit_on_task_branch(nodes: &TwoNodes) -> Result<(), String> {

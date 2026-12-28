@@ -157,6 +157,7 @@ pub fn session_events(prefix: &str, event_count: usize) -> Vec<RunEvent> {
     for position in 0..event_count {
         events.push(RunEvent::SessionStarted {
             session: format!("{prefix}-{position}"),
+            step_name: None,
         });
     }
     events

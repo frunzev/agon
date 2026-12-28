@@ -16,7 +16,9 @@ use serde_json::json;
 use tempfile::TempDir;
 use tokio::time::timeout;
 
-use crate::link_runtime::{build_paused_runtime, build_runtime};
+use crate::link_properties::link_runtime::{
+    build_paused_runtime, build_runtime,
+};
 use crate::support::link_points::open_own_door;
 use crate::support::peer_samples::any_secret;
 use crate::support::property_failure::fail;

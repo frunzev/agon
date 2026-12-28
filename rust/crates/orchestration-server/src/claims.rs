@@ -1,13 +1,13 @@
 use axum::Json;
 use axum::extract::State;
 use orchestration_api::updates::ChangeTopic;
-use orchestration_api::work::{ClaimResponse, FollowUp, RunAssignment};
+use orchestration_api::work::{ClaimRequest, ClaimResponse, RunAssignment};
 use orchestration_core::agent_place::can_take_place;
 use orchestration_core::device::{Runner, RunnerTarget};
 use orchestration_core::identifiers::{DeviceId, RunId, WorkspaceId};
 use orchestration_core::library::{Rule, Skill};
 use orchestration_core::local_folders::find_folder_device;
-use orchestration_core::run::{Run, RunStatus, RunStep};
+use orchestration_core::run::RunStep;
 use orchestration_core::run_routing::is_step_claimable;
 use orchestration_core::runner_matching::choose_runner;
 use orchestration_core::scope_rules::applies_to;
@@ -19,6 +19,8 @@ use crate::authentication::SignedRequest;
 use crate::change::Change;
 use crate::device_registration::name_device;
 use crate::error::ServerError;
+use crate::extractors::parse_json_body;
+use crate::lost_steps::{WorkReport, requeue_steps_missing_in};
 use crate::memberships::is_workspace_member;
 use crate::run_starts::{
     describe_run, describe_run_detail, find_run_workflow,
@@ -27,45 +29,67 @@ use crate::run_tokens::issue_run_token;
 use crate::runners::{PresenceWatch, present_runners};
 use crate::runs::find_run;
 use crate::server::SharedServer;
+use crate::step_sessions::show_own_session;
 use crate::stored_state::{RunRecord, StoredState};
 use crate::subscription_rules::{
     find_step_subscription, keep_runners_with_subscription,
 };
 use crate::task_places::{find_task_project, find_task_workspace};
+use crate::waiting_runs::list_waiting_runs;
 use crate::workspace_approvals::find_workspace_approval_policy;
 use crate::workspace_protected_files::find_workspace_protected_files;
+
+const OLDER_VERSION_REFUSAL: &str = concat!(
+    "this computer runs an older version of the app, ",
+    "so update it to get work again",
+);
 
 pub async fn claim_next_run(
     State(server): State<SharedServer>,
     request: SignedRequest,
 ) -> Result<Json<ClaimResponse>, ServerError> {
     request.caller.require_runner()?;
-    let presence = server.presence_snapshot()?;
+    let claim_request = read_claim_request(&request.body)?;
+    let claim = WorkReport {
+        runner_id: &request.caller.device_id,
+        signed_at: request.signed_at,
+        steps_in_work: &claim_request.steps_in_work,
+    };
+    requeue_steps_missing_in(&server, claim)?;
+
+    server.note_working_runner(claim.runner_id)?;
+    let working_runners = server.working_runners()?;
     let presence_timeout = server.settings().timings.runner_presence_timeout;
-    let runner_id = &request.caller.device_id;
-    let response = server.apply(runner_id, |state, now| {
+    let response = server.apply(claim.runner_id, |state, now| {
         let watch = PresenceWatch {
-            presence: &presence,
+            presence: &working_runners,
             now,
             presence_timeout,
         };
-        give_next_step(state, &watch, runner_id)
+        give_next_step(state, &watch, claim)
     })?;
     Ok(Json(response))
+}
+
+fn read_claim_request(body: &[u8]) -> Result<ClaimRequest, ServerError> {
+    if body.is_empty() {
+        return Err(ServerError::Invalid(OLDER_VERSION_REFUSAL.to_owned()));
+    }
+    parse_json_body(body)
 }
 
 fn give_next_step(
     state: &mut StoredState,
     watch: &PresenceWatch<'_>,
-    runner_id: &DeviceId,
+    claim: WorkReport<'_>,
 ) -> Result<Change<ClaimResponse>, ServerError> {
+    let runner_id = claim.runner_id;
     let runners = present_runners(state, watch);
-    for run_id in queued_run_ids(state) {
+    for run_id in list_waiting_runs(state, runner_id, claim.steps_in_work) {
         let step_name =
             find_claimable_step(state, run_id, &runners, runner_id);
         if let Some(step_name) = step_name {
-            let assignment =
-                assign_step(state, run_id, &step_name, runner_id)?;
+            let assignment = assign_step(state, run_id, &step_name, claim)?;
             let event_text = format!(
                 "Gave step {step_name} of {} to {}",
                 describe_run(state, &assignment.run),
@@ -82,24 +106,6 @@ fn give_next_step(
         }
     }
     Ok(Change::unchanged(ClaimResponse { assignment: None }))
-}
-
-fn queued_run_ids(state: &StoredState) -> Vec<RunId> {
-    let mut waiting_runs: Vec<&Run> = state
-        .runs
-        .values()
-        .map(|record| &record.run)
-        .filter(|run| is_waiting_for_runners(run.status))
-        .collect();
-    waiting_runs.sort_by_key(|run| (run.started_at, run.id));
-    waiting_runs.iter().map(|run| run.id).collect()
-}
-
-fn is_waiting_for_runners(status: RunStatus) -> bool {
-    matches!(
-        status,
-        RunStatus::Queued | RunStatus::Running | RunStatus::WaitingForApproval
-    )
 }
 
 fn find_claimable_step(
@@ -190,7 +196,7 @@ fn assign_step(
     state: &mut StoredState,
     run_id: RunId,
     step_name: &str,
-    runner_id: &DeviceId,
+    claim: WorkReport<'_>,
 ) -> Result<RunAssignment, ServerError> {
     let project = find_run_project(state, run_id)?.cloned();
     let record = state
@@ -199,16 +205,17 @@ fn assign_step(
         .ok_or(ServerError::NotFound("the run"))?;
     for step in &mut record.run.steps {
         if step.name == step_name {
-            step.runner = Some(runner_id.clone());
+            step.runner = Some(claim.runner_id.clone());
         }
     }
     record.pinned_steps.remove(step_name);
-    let follow_up = record.follow_ups.get(step_name).copied();
-    let run_token = issue_run_token(record, step_name, project.as_ref())?;
-    if let Some(runner) = state.runners.get_mut(runner_id) {
+    let claimed_at = claim.signed_at;
+    let run_token =
+        issue_run_token(record, step_name, project.as_ref(), claimed_at)?;
+    if let Some(runner) = state.runners.get_mut(claim.runner_id) {
         runner.slots_busy = runner.slots_busy.saturating_add(1);
     }
-    let assignment = build_assignment(state, run_id, step_name, follow_up)?;
+    let assignment = build_assignment(state, run_id, step_name)?;
     Ok(RunAssignment {
         run_token: Some(run_token),
         ..assignment
@@ -231,13 +238,9 @@ fn build_assignment(
     state: &StoredState,
     run_id: RunId,
     step_name: &str,
-    follow_up: Option<FollowUp>,
 ) -> Result<RunAssignment, ServerError> {
-    let record = state
-        .runs
-        .get(&run_id)
-        .ok_or(ServerError::NotFound("the run"))?;
-    let run = record.run.clone();
+    let record = find_run(state, run_id)?;
+    let run = show_own_session(record, step_name);
     let task = state
         .tasks
         .get(&run.task_id)
@@ -261,7 +264,7 @@ fn build_assignment(
         skills,
         rules,
         run,
-        follow_up,
+        follow_up: record.follow_ups.get(step_name).copied(),
         protected_files: find_workspace_protected_files(state, workspace_id)?,
         unfinished_work: record
             .unfinished_work

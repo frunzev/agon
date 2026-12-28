@@ -1,7 +1,7 @@
 use std::env;
 use std::process::Command;
 
-use super::test_device::describe;
+use super::error_description::describe;
 
 const RERUN_VARIABLE: &str = "NODE_TEST_RERUN";
 

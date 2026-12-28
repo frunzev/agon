@@ -1,52 +1,47 @@
 use axum::http::StatusCode;
+use orchestration_api::routes::APPROVALS;
 use orchestration_api::work::{CreateApprovalRequest, DecideApprovalRequest};
 use orchestration_core::approval::{
     ApprovalAction, ApprovalDecision, ApprovalRequest,
 };
 use orchestration_core::identifiers::WorkflowId;
 use orchestration_core::scope::WorkspaceScope;
-use orchestration_core::workflow::Workflow;
 use orchestration_security::decisions::sign_decision;
 use proptest::prelude::*;
 use uuid::Uuid;
 
 use crate::approval_decisions::{any_decision, decide_approval};
-use crate::approval_tests::{decision_path, push_action, request_approval};
+use crate::approval_tests::{
+    decision_path, pair_ready_runner, push_action, request_approval,
+};
 use crate::deletion_fixtures::{
     assert_deleted, create_workspace, read_last_audit_event, workspace_path,
 };
-use crate::fixtures::Account;
-use crate::signature_check_fixtures::pair_signer;
+use crate::fixtures::{Account, create_account};
+use crate::signature_check_fixtures::{ask_to_sign, pair_signer};
 use crate::test_client::{TestServer, block_on};
-use crate::workflow_fixtures::{create_workflow, workflow_with_connections};
 
 const APPROVAL_CASES: u32 = 6;
 const NAME_PATTERN: &str = "[a-z][a-z0-9-]{0,20}";
-const APPROVALS_PATH: &str = "/approvals";
 const MOST_WORKFLOWS: usize = 3;
 
 async fn list_approvals(
     test: &TestServer,
     account: &Account,
 ) -> Vec<ApprovalRequest> {
-    test.get(&account.owner, APPROVALS_PATH).await.json()
+    test.get(&account.owner, APPROVALS).await.json()
 }
 
-fn audit_request_and_decision(
-    action: ApprovalAction,
+async fn audit_decision(
+    test: &TestServer,
+    account: &Account,
+    approval: &ApprovalRequest,
     decision: ApprovalDecision,
-) -> (String, String) {
-    let test = TestServer::start();
-    block_on(async {
-        let (account, _runner, approval) =
-            request_approval(&test, action).await;
-        let asked = read_last_audit_event(&test, &account).await;
-        let status =
-            decide_approval(&test, &account.owner, &approval, decision).await;
-        assert_eq!(status, StatusCode::OK);
-        let decided = read_last_audit_event(&test, &account).await;
-        (asked, decided)
-    })
+) -> String {
+    let status =
+        decide_approval(test, &account.owner, approval, decision).await;
+    assert_eq!(status, StatusCode::OK);
+    read_last_audit_event(test, account).await
 }
 
 fn verb_of(decision: ApprovalDecision) -> &'static str {
@@ -69,27 +64,62 @@ proptest! {
             what: what.clone(),
         };
 
-        let (asked, decided) = audit_request_and_decision(action, decision);
+        let test = TestServer::start();
+        let (asked, decided) = block_on(async {
+            let (account, _runner, approval) =
+                request_approval(&test, action).await;
+            let asked = read_last_audit_event(&test, &account).await;
+            let decided =
+                audit_decision(&test, &account, &approval, decision).await;
+            (asked, decided)
+        });
 
         let verb = verb_of(decision);
-        prop_assert_eq!(asked, format!("Asked to delete {what}"));
+        let expected = format!("Asked for approval of deleting {what}");
+        prop_assert_eq!(asked, expected);
         prop_assert_eq!(decided, format!("{verb} deleting {what}"));
     }
 
     #[test]
     fn test_describe_decision_property_signings_are_named(
-        workflow_bits in any::<u128>(),
         decision in any_decision(),
     ) {
-        let action = ApprovalAction::SignWorkflow {
-            workflow_id: WorkflowId(Uuid::from_u128(workflow_bits)),
-        };
-
-        let (asked, decided) = audit_request_and_decision(action, decision);
+        let test = TestServer::start();
+        let decided = block_on(async {
+            let account = create_account(&test).await;
+            let everywhere = WorkspaceScope::AllWorkspaces;
+            let approval = ask_to_sign(&test, &account, everywhere).await;
+            audit_decision(&test, &account, &approval, decision).await
+        });
 
         let verb = verb_of(decision);
-        prop_assert_eq!(asked, "Asked to sign a workflow");
         prop_assert_eq!(decided, format!("{verb} signing a workflow"));
+    }
+
+    #[test]
+    fn test_create_approval_property_a_runner_asks_for_no_signature(
+        workflow_bits in any::<u128>(),
+    ) {
+        let test = TestServer::start();
+        let (response, approvals) = block_on(async {
+            let (account, runner) = pair_ready_runner(&test).await;
+            let request = CreateApprovalRequest {
+                id: None,
+                run_id: None,
+                action: ApprovalAction::SignWorkflow {
+                    workflow_id: WorkflowId(Uuid::from_u128(workflow_bits)),
+                },
+            };
+            let response = test.post(&runner, APPROVALS, &request).await;
+            (response, list_approvals(&test, &account).await)
+        });
+
+        prop_assert_eq!(response.status, StatusCode::FORBIDDEN);
+        prop_assert_eq!(
+            response.error_message(),
+            "only a change of a workflow asks for its signature"
+        );
+        prop_assert_eq!(approvals, Vec::new());
     }
 
     #[test]
@@ -131,26 +161,15 @@ proptest! {
     ) {
         let test = TestServer::start();
         let (kept, approvals) = block_on(async {
-            let (account, runner, kept) =
+            let (account, _runner, kept) =
                 request_approval(&test, push_action()).await;
             let doomed_id =
                 create_workspace(&test, &account, &workspace_name).await;
             for _position in 0..workflow_count {
-                let workflow = Workflow {
-                    availability: WorkspaceScope::OnlyWorkspaces {
-                        workspaces: vec![doomed_id],
-                    },
-                    ..workflow_with_connections(1, &[])
+                let only_doomed = WorkspaceScope::OnlyWorkspaces {
+                    workspaces: vec![doomed_id],
                 };
-                let created = create_workflow(&test, &account, workflow).await;
-                let request = CreateApprovalRequest {
-                    run_id: None,
-                    action: ApprovalAction::SignWorkflow {
-                        workflow_id: created.id,
-                    },
-                };
-                let asked = test.post(&runner, APPROVALS_PATH, &request).await;
-                assert_eq!(asked.status, StatusCode::CREATED);
+                ask_to_sign(&test, &account, only_doomed).await;
             }
             let path = workspace_path(doomed_id);
             assert_deleted(&test.delete(&account.owner, &path).await);

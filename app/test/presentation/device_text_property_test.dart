@@ -2,10 +2,12 @@ import 'dart:math';
 
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
+import 'package:agent_orchestration/data/models/workspace.dart';
 import 'package:agent_orchestration/presentation/device_text.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../bridge/support/random_moments.dart';
+import '../support/gallery/gallery_workspaces.dart';
 import '../support/random_device_records.dart';
 import '../support/random_inputs.dart';
 
@@ -49,6 +51,16 @@ _DeviceSeenFrom _randomDeviceSeenFrom(Random random) {
       ? device.id
       : const DeviceId('elsewhere');
   return (device: device, thisDeviceId: thisDeviceId);
+}
+
+AppServerStatus _loseServerOn(DeviceId deviceId) {
+  return AppServerStatus(
+    address: galleryAppServerStatus.address,
+    state: AppServerState.unreachable,
+    lastConnectedAt: galleryAppServerStatus.lastConnectedAt,
+    retryInterval: galleryAppServerStatus.retryInterval,
+    deviceId: deviceId,
+  );
 }
 
 void main() {
@@ -102,6 +114,7 @@ void main() {
       final String presence = describeDevicePresence(
         device: device,
         thisDeviceId: device.id,
+        server: galleryAppServerStatus,
         now: now,
       );
 
@@ -121,11 +134,13 @@ void main() {
       final String presence = describeDevicePresence(
         device: device,
         thisDeviceId: elsewhere,
+        server: galleryAppServerStatus,
         now: now,
       );
       final String laterPresence = describeDevicePresence(
         device: device,
         thisDeviceId: elsewhere,
+        server: galleryAppServerStatus,
         now: later,
       );
 
@@ -145,11 +160,36 @@ void main() {
       final String presence = describeDevicePresence(
         device: seen.device,
         thisDeviceId: seen.thisDeviceId,
+        server: galleryAppServerStatus,
         now: seen.device.lastSeen.add(_randomAge(random)),
       );
 
       expect(presence.trim(), isNotEmpty);
       expect(presence.toLowerCase(), isNot(contains('now')));
+    }
+  });
+
+  test('test_describe_device_presence_property_a_silent_server_is_gone', () {
+    final Random random = seededRandom(97273);
+
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final _DeviceSeenFrom seen = _randomDeviceSeenFrom(random);
+      final DateTime now = seen.device.lastSeen.add(_randomAge(random));
+
+      final String presence = describeDevicePresence(
+        device: seen.device,
+        thisDeviceId: seen.thisDeviceId,
+        server: _loseServerOn(seen.device.id),
+        now: now,
+      );
+
+      final bool isThisDevice = seen.device.id == seen.thisDeviceId;
+      expect(
+        presence,
+        isThisDevice
+            ? onlineDeviceText
+            : describeUnreachableDevice(seen.device, now),
+      );
     }
   });
 
@@ -164,6 +204,7 @@ void main() {
       final String presence = describeDevicePresence(
         device: device,
         thisDeviceId: const DeviceId('elsewhere'),
+        server: galleryAppServerStatus,
         now: now,
       );
 

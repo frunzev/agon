@@ -116,6 +116,7 @@ const List<String> nodeCommandNames = <String>[
   'build_runner_image',
   'update_task',
   'update_job',
+  'update_repository',
   'remove_repository',
   'watch_run',
   'stop_watching_run',

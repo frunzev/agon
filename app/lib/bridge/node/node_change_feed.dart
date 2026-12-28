@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:agent_orchestration/bridge/codecs/change_values.dart';
 import 'package:agent_orchestration/bridge/commands/account_commands.dart';
+import 'package:agent_orchestration/bridge/node/growing_delay.dart';
 import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
 import 'package:agent_orchestration/bridge/node/node_command_failure.dart';
 
@@ -47,6 +48,7 @@ final class NodeChangeFeed {
     int afterSequence,
     _ListenerPause listenerPause,
   ) async {
+    final GrowingDelay nextPollDelay = GrowingDelay(longest: retryDelay);
     int nextAfterSequence = afterSequence;
     bool isRecovering = false;
     while (notifications.hasListener) {
@@ -63,7 +65,9 @@ final class NodeChangeFeed {
       } on NodeCommandFailure catch (failure, stackTrace) {
         notifications.addError(failure, stackTrace);
         isRecovering = true;
-        await Future<void>.delayed(retryDelay);
+        if (notifications.hasListener) {
+          await Future<void>.delayed(nextPollDelay.takeNext());
+        }
         continue;
       } on Object catch (problem, stackTrace) {
         notifications.addError(problem, stackTrace);
@@ -74,8 +78,12 @@ final class NodeChangeFeed {
         break;
       }
 
-      if (isRecovering) {
+      final int changesSinceLastPoll =
+          events.latestSequence - nextAfterSequence;
+      final bool hasGap = events.notifications.length != changesSinceLastPoll;
+      if (isRecovering || hasGap) {
         isRecovering = false;
+        nextPollDelay.startOver();
         onRecovered();
       }
       onPolled();

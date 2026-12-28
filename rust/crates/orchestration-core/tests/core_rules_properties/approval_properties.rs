@@ -17,6 +17,7 @@ const MAXIMUM_COMMITS: usize = 3;
 const MAXIMUM_SIGNATURE_LENGTH: usize = 8;
 const KIND_FIELD: &str = "kind";
 const SUMMARY_FIELD: &str = "summary";
+const WITHDRAWN_FIELD: &str = "is_withdrawn";
 
 fn approval_action() -> impl Strategy<Value = ApprovalAction> {
     prop_oneof![
@@ -81,9 +82,18 @@ fn approval_request() -> impl Strategy<Value = ApprovalRequest> {
         ".*",
         ordinary_timestamp(),
         option::of(signed_decision()),
+        any::<bool>(),
     )
         .prop_map(
-            |(number, run_number, action, device, requested_at, decision)| {
+            |(
+                number,
+                run_number,
+                action,
+                device,
+                requested_at,
+                decision,
+                is_withdrawn,
+            )| {
                 ApprovalRequest {
                     id: ApprovalId(Uuid::from_u128(number)),
                     run_id: run_number.map(|run| RunId(Uuid::from_u128(run))),
@@ -91,6 +101,7 @@ fn approval_request() -> impl Strategy<Value = ApprovalRequest> {
                     requested_by: DeviceId(device),
                     requested_at,
                     decision,
+                    is_withdrawn,
                 }
             },
         )
@@ -212,5 +223,49 @@ proptest! {
             .map_err(|error| fail_with(&error))?;
 
         prop_assert_eq!(decoded, request);
+    }
+
+    #[test]
+    fn test_approval_request_serde_property_earlier_texts_are_not_withdrawn(
+        request in approval_request(),
+    ) {
+        let mut stored = serde_json::to_value(&request)
+            .map_err(|error| fail_with(&error))?;
+        if let Some(fields) = stored.as_object_mut() {
+            fields.remove(WITHDRAWN_FIELD);
+        }
+
+        let decoded: ApprovalRequest = serde_json::from_value(stored)
+            .map_err(|error| fail_with(&error))?;
+
+        let expected = ApprovalRequest {
+            is_withdrawn: false,
+            ..request
+        };
+        prop_assert_eq!(decoded, expected);
+    }
+
+    #[test]
+    fn test_is_waiting_property_a_decision_or_a_withdrawal_ends_the_wait(
+        request in approval_request(),
+        decision in signed_decision(),
+    ) {
+        let waiting = ApprovalRequest {
+            decision: None,
+            is_withdrawn: false,
+            ..request
+        };
+        let decided = ApprovalRequest {
+            decision: Some(decision),
+            ..waiting.clone()
+        };
+        let withdrawn = ApprovalRequest {
+            is_withdrawn: true,
+            ..waiting.clone()
+        };
+
+        prop_assert!(waiting.is_waiting());
+        prop_assert!(!decided.is_waiting());
+        prop_assert!(!withdrawn.is_waiting());
     }
 }

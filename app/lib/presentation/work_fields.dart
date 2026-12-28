@@ -55,7 +55,7 @@ final class WorkFieldWriter {
       ItemField(label: 'Runs on', text: _describeRunner(runsOn)),
       ItemField(
         label: 'Agents run in',
-        text: describeAgentPlaceTitle(agentPlace),
+        text: describeRunnerOffers(<AgentPlace>[agentPlace]),
       ),
     ];
   }

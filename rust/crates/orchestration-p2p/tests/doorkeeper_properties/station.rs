@@ -16,6 +16,7 @@ use crate::any_secret::any_secret;
 pub const MILLISECOND: SendTime = 1_000_000;
 pub const SECOND: SendTime = 1_000 * MILLISECOND;
 pub const MINUTE: SendTime = 60 * SECOND;
+pub const STATION_CASES: u32 = 64;
 const ENDLESS_LETTER_COUNT: usize = 10_000;
 const INTERNET_START: u128 = 0x2001 << 112;
 const PLACE_BITS: u128 = u128::MAX >> 16;

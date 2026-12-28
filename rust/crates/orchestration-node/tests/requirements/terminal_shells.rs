@@ -136,12 +136,17 @@ impl OpenedShell {
     }
 }
 
+pub fn is_process_running(process_id: &str) -> Result<bool, String> {
+    let probing = Command::new(SIGNAL_PROGRAM)
+        .args([PROBE_ONLY, process_id])
+        .output()
+        .map_err(describe)?;
+    Ok(probing.status.success())
+}
+
 pub fn wait_until_process_ends(process_id: &str) -> Result<(), String> {
-    wait_for(CLAIM_LIMIT, "the shell to end", || {
-        let probing = Command::new(SIGNAL_PROGRAM)
-            .args([PROBE_ONLY, process_id])
-            .output()
-            .map_err(describe)?;
-        Ok((!probing.status.success()).then_some(()))
+    wait_for(CLAIM_LIMIT, "the process to end", || {
+        let is_running = is_process_running(process_id)?;
+        Ok((!is_running).then_some(()))
     })
 }

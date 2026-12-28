@@ -1,5 +1,6 @@
 import 'package:agent_orchestration/agon/agon_item.dart';
 import 'package:agent_orchestration/agon/agon_item_lookup.dart';
+import 'package:agent_orchestration/agon/agon_note.dart';
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/screens/agon/agon_message_box.dart';
@@ -20,6 +21,7 @@ typedef MainAgentUiStep = StepDefinition<MainAgentUiWorld>;
 
 const Duration _oneFrame = Duration(milliseconds: 100);
 const int _mostFrames = 400;
+const int _messagesPerAction = 2;
 
 abstract interface class PageUiWorld {
   MainAgentUiWorld get app;
@@ -112,6 +114,27 @@ final class MainAgentUiWorld implements PageUiWorld {
 
   void answerWithActions(List<JsonObject> actions) {
     agon.answerNext(writeAgonReply('Doing it now.', actions));
+  }
+
+  Future<void> letAgonAct(JsonObject action) async {
+    final int earlierMessages = agon.receivedMessages.length;
+    answerWithActions(<JsonObject>[action]);
+    await writeToAgon('take care of it');
+    await pumpUntil(
+      () =>
+          agon.receivedMessages.length == earlierMessages + _messagesPerAction,
+      awaited: 'the result of what Agon did',
+    );
+    await letAgonFinish();
+  }
+
+  AgonResult readLastResult() {
+    final String lastMessage = agon.receivedMessages.last;
+    final AgonNote? note = readAgonNote(lastMessage);
+    if (note is! AgonResultsNote) {
+      throw StateError('Agon got no result: $lastMessage');
+    }
+    return note.results.single;
   }
 
   Future<void> pumpUntil(

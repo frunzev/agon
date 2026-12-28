@@ -1,5 +1,6 @@
 use axum::extract::State;
 use axum::http::StatusCode;
+use chrono::{DateTime, Utc};
 use orchestration_api::work::RepositoryAccessRequest;
 use orchestration_core::identifiers::{DeviceId, RunId};
 use orchestration_core::run::Run;
@@ -39,6 +40,7 @@ pub fn issue_run_token(
     record: &mut RunRecord,
     step_name: &str,
     project: Option<&Project>,
+    claimed_at: DateTime<Utc>,
 ) -> Result<String, ServerError> {
     let mut repositories = Vec::new();
     for repository in project.iter().flat_map(|found| &found.repositories) {
@@ -48,6 +50,7 @@ pub fn issue_run_token(
     let stored_token = StoredRunToken {
         digest: digest_run_token(&run_token),
         repositories,
+        claimed_at,
     };
     record.run_tokens.insert(step_name.to_owned(), stored_token);
     Ok(run_token)

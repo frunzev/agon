@@ -6,6 +6,7 @@ use orchestration_core::device::RunnerTarget;
 use orchestration_core::identifiers::{
     RunId, TaskId, WorkspaceId, generate_uuid,
 };
+use orchestration_core::run::Run;
 use orchestration_core::task::{Task, TaskDoer, TaskPlace, TaskStatus};
 use orchestration_core::turn_choice::choose_turn_choice;
 use orchestration_core::workflow::AgentKind;
@@ -59,21 +60,25 @@ pub(super) async fn handle_agon_chat_command(
 ) -> Result<Value, NodeError> {
     let session = node.open_session()?;
     let client = session.client();
-    if let AgonChatCommand::StartAgonChat {
-        workspace_id,
-        message,
-        choice,
-        runs_on,
-    } = command
-    {
-        let start = AgonStart {
+    let chat = match command {
+        AgonChatCommand::FindAgonChat {} => {
+            find_latest_chat(&session, &client).await?
+        }
+        AgonChatCommand::StartAgonChat {
+            workspace_id,
             message,
-            choice: choice.unwrap_or(AgentChoice::plain(DEFAULT_AGENT)),
-            runs_on: runs_on.unwrap_or(RunnerTarget::AnyFreeRunner),
-        };
-        start_chat(&session, &client, workspace_id, start).await?;
-    }
-    encode_reply(&find_latest_chat(&session, &client).await?)
+            choice,
+            runs_on,
+        } => {
+            let start = AgonStart {
+                message,
+                choice: choice.unwrap_or(AgentChoice::plain(DEFAULT_AGENT)),
+                runs_on: runs_on.unwrap_or(RunnerTarget::AnyFreeRunner),
+            };
+            start_chat(&session, &client, workspace_id, start).await?
+        }
+    };
+    encode_reply(&chat)
 }
 
 async fn start_chat(
@@ -81,7 +86,7 @@ async fn start_chat(
     client: &SignedServerClient<'_>,
     workspace_id: WorkspaceId,
     start: AgonStart,
-) -> Result<(), NodeError> {
+) -> Result<Option<AgonChatView>, NodeError> {
     if start.message.trim().is_empty() {
         return Err(NodeError::EmptyText { field: "message" });
     }
@@ -89,8 +94,10 @@ async fn start_chat(
     let this_device_id = session.identity.device_id();
     let details = render_agon_prompt(&this_device_id, &start.message);
     let task = build_agon_task(workspace_id, details, start);
-    queue_task(session, client, workspace_id, &task, TaskStart::Now).await?;
-    Ok(())
+    let saved =
+        queue_task(session, client, workspace_id, &task, TaskStart::Now)
+            .await?;
+    Ok(view_chat(&saved.task, saved.run.as_ref()))
 }
 
 fn build_agon_task(
@@ -125,25 +132,27 @@ async fn find_latest_chat(
     let task = open_task(&session.keyring, &sealed_task)?;
     let runs = client.list_task_runs(task.id).await?;
     let latest_run = runs.iter().max_by_key(|run| run.number);
-    let first_message = read_first_message(&task.details);
+    Ok(view_chat(&task, latest_run))
+}
+
+fn view_chat(task: &Task, run: Option<&Run>) -> Option<AgonChatView> {
     let (
         TaskPlace::InWorkspace { workspace_id },
-        Some(run),
-        Some(first_message),
-    ) = (task.place, latest_run, first_message)
+        TaskDoer::OneAgent(first_choice),
+    ) = (task.place, &task.doer)
     else {
-        return Ok(None);
+        return None;
     };
-    let TaskDoer::OneAgent(first_choice) = &task.doer else {
-        return Ok(None);
-    };
-    Ok(Some(AgonChatView {
+
+    let run = run?;
+    let first_message = read_first_message(&task.details)?;
+    Some(AgonChatView {
         workspace_id,
         run_id: run.id,
         first_message: first_message.to_owned(),
         choice: choose_turn_choice(first_choice, &run.chat),
         runs_on: task.runs_on.clone(),
-    }))
+    })
 }
 
 async fn find_latest_task(

@@ -155,7 +155,7 @@ void main() {
         final PairingOutcome outcome = await joining;
         expect(outcome.deviceName, 'joining-phone');
         expect(outcome.workspaceNames, <String>['home']);
-        expect(outcome.runnerLabels, pairingRunnerLabels);
+        expect(outcome.runnerLabels, simulatedRunnerLabels);
         expect(outcome.approverName, simulatedApproverName);
       } else {
         await expectLater(joining, throwsStateError);
@@ -197,7 +197,7 @@ void main() {
 
         expect(outcome.approverName, isNull);
         expect(outcome.workspaceNames, <String>[workspaceName]);
-        expect(outcome.runnerLabels, pairingRunnerLabels);
+        expect(outcome.runnerLabels, simulatedRunnerLabels);
         await expectLater(
           repository.createHostedAccount(
             workspaceName: workspaceName,

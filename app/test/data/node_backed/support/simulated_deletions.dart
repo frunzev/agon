@@ -48,7 +48,9 @@ Object? deleteSimulatedTask({
 
 bool _isUsingWorkflow(WireRecord task, Object? workflowId) {
   final WireRecord? doer = task['doer'] as WireRecord?;
-  return doer?['workflow_id'] == workflowId;
+  final bool isStillToStart =
+      task['schedule'] != null || task['status'] == 'to_do';
+  return doer?['workflow_id'] == workflowId && isStillToStart;
 }
 
 Object? deleteSimulatedWorkflow({
@@ -70,7 +72,8 @@ Object? deleteSimulatedWorkflow({
   if (isInUse) {
     final Object? name = (view['workflow']! as Map<String, Object?>)['name'];
     throw SimulatedNodeFailure(
-      'workflow $name is still used by a task or job',
+      'the workflow $name is still used by a job or a task to do; '
+      'delete that one first',
     );
   }
 

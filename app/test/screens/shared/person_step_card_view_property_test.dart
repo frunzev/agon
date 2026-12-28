@@ -13,6 +13,7 @@ import '../support/runner_settings_screen_checks.dart';
 import 'support/person_step_card_harness.dart';
 
 const int _resultMaximumLines = 8;
+const Set<String> _hints = <String>{writtenAnswerHint, onlyAnswerHint};
 
 List<String> _readCardTexts(WidgetTester tester) {
   return readShownTexts(tester, find.byType(PersonStepCard));
@@ -153,7 +154,7 @@ void main() {
             matching: find.byType(Text),
           ),
         ))
-          if (text.maxLines != null && text.data != writtenAnswerHint) text,
+          if (text.maxLines != null && !_hints.contains(text.data)) text,
       ];
       expect(resultTexts, hasLength(card.incomingResults.length));
       for (final Text text in resultTexts) {

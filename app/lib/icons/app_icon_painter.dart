@@ -6,10 +6,15 @@ import 'package:agent_orchestration/icons/icon_shape.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 
 final class AppIconPainter extends CustomPainter {
-  const AppIconPainter({required this.kind, required this.color});
+  const AppIconPainter({
+    required this.kind,
+    required this.color,
+    this.strokeWidth,
+  });
 
   final AppIconKind kind;
   final Color color;
+  final double? strokeWidth;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -28,7 +33,7 @@ final class AppIconPainter extends CustomPainter {
     final Paint strokePaint = Paint()
       ..color = color
       ..style = PaintingStyle.stroke
-      ..strokeWidth = _chooseStrokeWidth(shape)
+      ..strokeWidth = strokeWidth ?? _chooseStrokeWidth(shape)
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
 
@@ -47,7 +52,9 @@ final class AppIconPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(AppIconPainter oldDelegate) {
-    return oldDelegate.kind != kind || oldDelegate.color != color;
+    return oldDelegate.kind != kind ||
+        oldDelegate.color != color ||
+        oldDelegate.strokeWidth != strokeWidth;
   }
 }
 

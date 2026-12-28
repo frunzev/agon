@@ -19,7 +19,7 @@ use serde::Serialize;
 pub(crate) use announcer::start_announcer;
 pub(crate) use file_connect::ask_runner_for_files;
 pub(crate) use known_devices::keep_devices_known;
-pub(crate) use live_connect::{connect_to_runner, is_worked_on_by};
+pub(crate) use live_connect::{connect_to_runner, find_active_runner};
 pub(crate) use live_watches::LiveWatches;
 pub(crate) use reach_choice::ReachChoice;
 pub(crate) use runner_link::find_runner_link;

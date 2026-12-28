@@ -93,6 +93,7 @@ AppDependencies _shareClock(AppDependencies base, Clock clock) {
     requirementReviewRepository: base.requirementReviewRepository,
     agonRepository: base.agonRepository,
     agonPlacementStore: base.agonPlacementStore,
+    agonProgressStore: base.agonProgressStore,
     agentChoiceStore: base.agentChoiceStore,
     agonStage: base.agonStage,
     qrCodeScanner: base.qrCodeScanner,

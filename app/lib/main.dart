@@ -35,6 +35,7 @@ void runAgon(AppearanceStore appearanceStore) {
     startApp: startNodeApp,
     startAppAsNewDevice: startNodeAppAsNewDevice,
     startAppOnOldCopy: startNodeAppOnOldCopy,
+    startAppSettingDataAside: startNodeAppSettingDataAside,
     startAppOnRunningNode: startNodeAppOnRunningNode,
     findOldCopy: findNodeOldCopy,
   );

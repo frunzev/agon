@@ -1,3 +1,4 @@
+import 'package:agent_orchestration/presentation/run_text.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/rules/protected_patterns.dart';
@@ -156,7 +157,7 @@ Future<void> _checkRefusal(
 ) async {
   final String? reason = describeProtectedFilesProblem(captures.texts);
   expect(reason, isNotNull);
-  expect(readShownProblem(world.tester), reason);
+  expect(readShownProblem(world.tester), capitalizeFirstLetter(reason!));
 }
 
 Future<void> _checkUnchanged(

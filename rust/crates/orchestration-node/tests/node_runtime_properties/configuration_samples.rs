@@ -2,7 +2,7 @@ use std::path::PathBuf;
 
 use orchestration_node::node_configuration::{
     IdentityStoreChoice, LinkNetworkChoice, MachineIdentityChoice,
-    NodeConfiguration,
+    NodeConfiguration, OtherDeviceDataChoice,
 };
 use orchestration_node::runner_settings::{RunnerChoice, RunnerOff};
 use proptest::prelude::*;
@@ -12,7 +12,8 @@ use crate::support::runtime_configuration::THIS_COMPUTER;
 
 pub const INVALID_CONFIGURATION_START: &str =
     "the node could not start: invalid configuration: ";
-pub const KNOWN_FIELDS: [&str; 8] = [
+pub const OTHER_DEVICE_FIELD: &str = "other_device_data";
+pub const KNOWN_FIELDS: [&str; 9] = [
     "data_directory",
     "identity_store",
     "runner",
@@ -21,6 +22,7 @@ pub const KNOWN_FIELDS: [&str; 8] = [
     "server_takeover_seconds",
     "runner_claim_seconds",
     "machine_identity",
+    OTHER_DEVICE_FIELD,
 ];
 pub const REQUIRED_FIELDS: [&str; 2] = ["data_directory", "identity_store"];
 const FOLDER_PATTERN: &str = "[a-z]{1,8}(/[a-z0-9 ._-]{1,8}){0,3}";
@@ -51,6 +53,14 @@ fn machine_identity_strategy() -> impl Strategy<Value = MachineIdentityChoice>
     ]
 }
 
+fn other_device_data_strategy() -> impl Strategy<Value = OtherDeviceDataChoice>
+{
+    prop_oneof![
+        Just(OtherDeviceDataChoice::Refuse),
+        Just(OtherDeviceDataChoice::SetAside),
+    ]
+}
+
 type ConfigurationParts = (
     String,
     IdentityStoreChoice,
@@ -60,6 +70,7 @@ type ConfigurationParts = (
     u64,
     u64,
     MachineIdentityChoice,
+    OtherDeviceDataChoice,
 );
 
 fn build_configuration(parts: ConfigurationParts) -> NodeConfiguration {
@@ -72,6 +83,7 @@ fn build_configuration(parts: ConfigurationParts) -> NodeConfiguration {
         takeover_seconds,
         claim_seconds,
         machine_identity,
+        other_device_data,
     ) = parts;
     let runner = is_runner_off.then_some(RunnerChoice::Off(RunnerOff::Off));
     NodeConfiguration {
@@ -83,6 +95,7 @@ fn build_configuration(parts: ConfigurationParts) -> NodeConfiguration {
         server_takeover_seconds: takeover_seconds,
         runner_claim_seconds: claim_seconds,
         machine_identity,
+        other_device_data,
     }
 }
 
@@ -96,6 +109,7 @@ pub fn configuration_strategy() -> impl Strategy<Value = NodeConfiguration> {
         any::<u64>(),
         any::<u64>(),
         machine_identity_strategy(),
+        other_device_data_strategy(),
     )
         .prop_map(build_configuration)
 }
@@ -122,6 +136,13 @@ fn write_link_network(link_network: LinkNetworkChoice) -> Value {
     match link_network {
         LinkNetworkChoice::EveryNetwork => json!("every_network"),
         LinkNetworkChoice::ThisComputer => json!(THIS_COMPUTER),
+    }
+}
+
+fn write_other_device_data(choice: OtherDeviceDataChoice) -> Value {
+    match choice {
+        OtherDeviceDataChoice::Refuse => json!("refuse"),
+        OtherDeviceDataChoice::SetAside => json!("set_aside"),
     }
 }
 
@@ -159,6 +180,10 @@ pub fn write_configuration(
     fields.insert(
         "machine_identity".to_owned(),
         write_machine_identity(&configuration.machine_identity),
+    );
+    fields.insert(
+        OTHER_DEVICE_FIELD.to_owned(),
+        write_other_device_data(configuration.other_device_data),
     );
     fields
 }

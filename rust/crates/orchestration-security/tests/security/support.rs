@@ -125,6 +125,7 @@ pub fn approval_request_strategy() -> impl Strategy<Value = ApprovalRequest> {
                     requested_by: DeviceId(requester),
                     requested_at: moment,
                     decision: None,
+                    is_withdrawn: false,
                 }
             },
         )

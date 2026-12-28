@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:math';
 
 import '../../../bridge/support/scripted_node_transport.dart';
+import 'live_watch_node.dart';
 import 'node_backed_harness.dart';
 import 'simulated_work_node.dart';
 
@@ -27,6 +28,7 @@ final class SimulatedAgonNode {
   final List<WireRecord> lookUps = <WireRecord>[];
   final List<WireRecord> starts = <WireRecord>[];
   final List<Object?> sealingWorkspaceIds = <Object?>[];
+  final Set<Object?> watchedRunIds = <Object?>{};
   WireRecord? chat;
 
   String answer(String inputJson) {
@@ -46,6 +48,9 @@ final class SimulatedAgonNode {
         return encodeSuccessReply(_shownPicture);
       case 'find_agon_chat':
         return encodeSuccessReply(chat);
+      case watchRunCommandName:
+        watchedRunIds.add(command['run_id']);
+        return work.answer(inputJson);
       case 'list_devices':
         lookUps.add(command);
         return encodeSuccessReply(lookUps.length);

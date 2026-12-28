@@ -3,7 +3,7 @@ use orchestration_requirements::scenario_running::StepDefinition;
 use orchestration_requirements::step_pattern::StepCaptures;
 use serde_json::{Value, json};
 
-use crate::approvals_world::list_approval_views;
+use crate::approvals_world::{NEVER_ASKING_POLICY, list_approval_views};
 use crate::fleet_work::{CLAUDE_CODE_KIND, show_run};
 use crate::fleet_workflows::{
     describe_agent, find_saved_workflow, save_workflow,
@@ -28,7 +28,7 @@ fn create_signed_with_step(
     world.create_signed_workflow(&workflow_label, vec![agent], Vec::new())
 }
 
-fn read_saved_view(
+pub fn read_saved_view(
     world: &mut WorkflowsWorld,
     workflow_label: &str,
 ) -> Result<Value, String> {
@@ -63,7 +63,9 @@ fn add_step_unsigned(
     let view = read_saved_view(world, &captured(captures, 1)?)?;
     let workflow = view["workflow"].clone();
     let mut agents = read_agents(&workflow)?;
-    agents.push(describe_agent(ADDED_STEP_POSITION, &added));
+    let added_step =
+        describe_agent(ADDED_STEP_POSITION, &added, NEVER_ASKING_POLICY);
+    agents.push(added_step);
     save_agents(world, workflow, agents)
 }
 

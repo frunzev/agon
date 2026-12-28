@@ -7,7 +7,7 @@ use proptest::prelude::*;
 use serde_json::{Value, json};
 use tempfile::TempDir;
 
-use crate::own_computer_node::OwnComputerNode;
+use crate::link_properties::own_computer_node::OwnComputerNode;
 use crate::support::property_failure::fail;
 
 const NODE_CASES: u32 = 6;

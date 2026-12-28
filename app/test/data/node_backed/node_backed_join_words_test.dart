@@ -74,7 +74,6 @@ void main() {
               channel: simulated.channel,
               clock: FixedClock(DateTime.utc(2026, 10, 31, 12)),
               pollInterval: _pollInterval,
-              runnerLabels: const <String>[],
             );
         final _WaitingJoinRecorder recorder = _WaitingJoinRecorder(repository);
         repository.addListener(recorder.record);

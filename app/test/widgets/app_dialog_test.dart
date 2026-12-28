@@ -137,6 +137,28 @@ void main() {
     }
   });
 
+  testWidgets('test_app_dialog_property_no_actions_take_no_room', (
+    WidgetTester tester,
+  ) async {
+    final Random random = seededRandom(2503);
+
+    for (int i = 0; i < widgetPropertyIterations; i += 1) {
+      await pumpScrollableAtWidth(
+        tester,
+        width: randomWidth(random, least: 320, most: 1600),
+        child: AppDialog(
+          title: 'Dialog $i',
+          content: <Widget>[DialogNote(randomText(random))],
+          actions: const <Widget>[],
+        ),
+      );
+
+      final Rect panel = tester.getRect(find.byType(AppDialog));
+      final Rect note = tester.getRect(find.byType(DialogNote));
+      expect(panel.bottom - note.bottom, closeTo(AppSpacing.space5, 0.5));
+    }
+  });
+
   testWidgets('test_app_dialog_property_wide_actions_share_one_row', (
     WidgetTester tester,
   ) async {

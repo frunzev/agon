@@ -8,6 +8,7 @@ use crate::fleet_on_demand::FleetOnDemand;
 use crate::fleet_text::{describe, read_text};
 use crate::fleet_work::CLAIM_LIMIT;
 use crate::project_files_world::wait_until_reachable;
+use crate::simulated_engine::SimulatedEngine;
 use crate::waiting::wait_for;
 use crate::watched_runs::WatchedRun;
 
@@ -22,6 +23,7 @@ pub struct TerminalWorld {
     pub terminals: BTreeMap<String, String>,
     pub last_runner: Option<String>,
     pub watched_run: Option<WatchedRun>,
+    pub container_engine: Option<SimulatedEngine>,
     pub request_outcome: Option<Result<Value, String>>,
 }
 

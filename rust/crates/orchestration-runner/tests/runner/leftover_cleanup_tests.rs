@@ -30,6 +30,7 @@ const CLEANUP_CASES: u32 = 6;
 const SHUTDOWN_POLL: Duration = Duration::from_millis(1);
 const FIRST_TASK_NUMBER: u128 = 0x4400;
 const STRANGER_FOLDER_NAME: &str = "my-own-notes";
+const HEARTBEATS_AFTER_CLEANUP: usize = 2;
 
 struct ExecutorWithoutWork;
 
@@ -76,7 +77,7 @@ fn create_clone_with_branch(
     Ok(clone)
 }
 
-fn run_until_first_heartbeat(
+fn run_until_leftovers_are_removed(
     folders: &AgentFolders,
     server: &Arc<FakeServer>,
 ) -> TestResult<()> {
@@ -87,7 +88,7 @@ fn run_until_first_heartbeat(
         .build()?;
     let watched_server = Arc::clone(server);
     let shutdown = async move {
-        while watched_server.heartbeats().is_empty() {
+        while watched_server.heartbeats().len() < HEARTBEATS_AFTER_CLEANUP {
             sleep(SHUTDOWN_POLL).await;
         }
     };
@@ -128,7 +129,8 @@ proptest! {
             FakeServer::with_queue(Vec::new()).forgetting(forgotten_work),
         );
 
-        run_until_first_heartbeat(&folders, &server).map_err(to_case_error)?;
+        run_until_leftovers_are_removed(&folders, &server)
+            .map_err(to_case_error)?;
 
         let heartbeats = server.heartbeats();
         let announced: BTreeSet<TaskId> =
@@ -172,7 +174,7 @@ proptest! {
         let log = CapturedLog::default();
 
         with_default(log.clone(), || {
-            run_until_first_heartbeat(&folders, &server)
+            run_until_leftovers_are_removed(&folders, &server)
         })
         .map_err(to_case_error)?;
 

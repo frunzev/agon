@@ -209,6 +209,7 @@ fn workflow_steps_wait_for_their_upstream_step_and_their_runner() {
             .run
             .clone();
         let finish = orchestration_api::work::RunEventsRequest {
+            batch_id: None,
             events: vec![orchestration_api::work::RunEvent::Finished],
         };
         let events_path = format!("/runs/{}/events", run.id.0);

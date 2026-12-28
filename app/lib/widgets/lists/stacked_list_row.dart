@@ -5,6 +5,8 @@ import 'package:agent_orchestration/theme/theme_context.dart';
 import 'package:agent_orchestration/widgets/lists/item_actions_menu.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_data.dart';
 
+const double _widestEndShare = 0.7;
+
 class StackedListRow extends StatelessWidget {
   const StackedListRow({required this.row, super.key});
 
@@ -66,7 +68,7 @@ class StackedListRow extends StatelessWidget {
       return row.main;
     }
 
-    final double widestEnd = constraints.maxWidth / 2;
+    final double widestEnd = constraints.maxWidth * _widestEndShare;
     return Row(
       children: <Widget>[
         Expanded(child: row.main),

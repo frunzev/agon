@@ -108,6 +108,10 @@ ImproveSkillAction randomSkillChangeAction(Random random) {
   );
 }
 
+WorkflowId randomUnlistedWorkflowId(Random random) {
+  return WorkflowId('unlisted-${random.nextInt(1 << 30)}');
+}
+
 ApprovalAction randomPlainApprovalAction(Random random) {
   switch (random.nextInt(_plainActionKindCount)) {
     case 0:

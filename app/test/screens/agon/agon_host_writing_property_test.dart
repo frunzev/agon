@@ -17,11 +17,14 @@ import 'package:agent_orchestration/shell/app_section.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/agon_sight_checks.dart';
 import '../../support/app_harness.dart';
 import '../../support/fakes.dart';
 import '../../support/gallery/gallery_identifiers.dart';
 import '../../support/random_inputs.dart';
+import '../../support/random_workflows.dart';
 import '../../support/scripted_agon.dart';
+import '../workflow_builder/support/step_box_finder.dart';
 
 typedef OpenedAgon = ({AppNavigation navigation, AgonStage stage});
 
@@ -31,6 +34,12 @@ const double _lowestWindow = 700;
 const double _highestWindow = 1100;
 const int _chatWords = 4000;
 const int _mostDetailWords = 400;
+const int _mostSteps = 12;
+const int _mostLanes = 3;
+const double _laneWidth = 240;
+const double _rowHeight = 152;
+const int _longestPause = 300;
+const Duration _addingAStep = Duration(milliseconds: 500);
 
 Future<OpenedAgon> _openAgonWithLongChat(
   WidgetTester tester,
@@ -67,6 +76,29 @@ AgonWork _buildTaskWork(Random random) {
       ),
     ],
     steps: const <WorkflowAgent>[],
+    connections: const <AgentConnection>[],
+  );
+}
+
+AgonWork _buildWorkflowWork(Random random) {
+  final int laneCount = 1 + random.nextInt(_mostLanes);
+  final int stepCount = 1 + random.nextInt(_mostSteps);
+  final List<int> rows = List<int>.generate(stepCount, (int row) => row);
+  rows.shuffle(random);
+
+  return AgonWork(
+    kind: AgonItemKind.workflow,
+    heading: 'New workflow',
+    fields: const <ItemField>[],
+    steps: <WorkflowAgent>[
+      for (int index = 0; index < stepCount; index += 1)
+        randomAgent(random, index).copyWith(
+          position: CanvasPosition(
+            horizontal: random.nextInt(laneCount) * _laneWidth,
+            vertical: rows[index] * _rowHeight,
+          ),
+        ),
+    ],
     connections: const <AgentConnection>[],
   );
 }
@@ -116,6 +148,50 @@ void main() {
       await typing;
       opened.stage.finishTaskMessage();
       await pumpFrames(tester);
+    }
+  });
+
+  testWidgets('test_build_property_the_step_being_added_is_in_sight', (
+    WidgetTester tester,
+  ) async {
+    final Random random = seededRandom(90543);
+
+    for (int i = 0; i < widgetPropertyIterations; i += 1) {
+      final OpenedAgon opened = await _openAgonWithLongChat(tester, random);
+      opened.navigation.openRoute(const AgonWorkRoute(AppSection.workflows));
+      await pumpFrames(tester);
+      final AgonWork work = _buildWorkflowWork(random);
+      final Future<void> building = opened.stage.play(work);
+      await tester.pump();
+
+      for (final WorkflowAgent step in work.steps) {
+        await tester.pump();
+        expectInSightOfPage(tester, findStepBox(step.id));
+        await tester.pump(_addingAStep);
+      }
+      await building;
+    }
+  });
+
+  testWidgets('test_build_property_the_newest_words_are_in_sight', (
+    WidgetTester tester,
+  ) async {
+    final Random random = seededRandom(90544);
+
+    for (int i = 0; i < widgetPropertyIterations; i += 1) {
+      final OpenedAgon opened = await _openAgonWithLongChat(tester, random);
+      opened.navigation.openRoute(const AgonWorkRoute(AppSection.tasks));
+      await pumpFrames(tester);
+      final Future<void> writing = opened.stage.play(_buildTaskWork(random));
+
+      while (opened.stage.activity != null) {
+        await tester.pump();
+        expectNewestWordsInSight(tester);
+        await tester.pump(
+          Duration(milliseconds: 1 + random.nextInt(_longestPause)),
+        );
+      }
+      await writing;
     }
   });
 }

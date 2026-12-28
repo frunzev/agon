@@ -10,13 +10,23 @@ import '../support/gallery/gallery_identifiers.dart';
 import '../support/gallery/gallery_moments.dart';
 import 'live_task_world.dart';
 import 'main_agent_ui_world.dart';
+import 'sleeping_phone.dart';
 import 'tasks_ui_world.dart';
+
+PushCommitsAction buildPushAction(String branch) {
+  return PushCommitsAction(
+    repository: 'github.com/acme/app',
+    branch: branch,
+    commits: const <String>['Fix the login'],
+  );
+}
 
 final class ApprovalsUiWorld implements PageUiWorld {
   ApprovalsUiWorld({required WidgetTester tester})
     : tasks = TasksUiWorld(tester: tester);
 
   final TasksUiWorld tasks;
+  final SleepingPhone phone = SleepingPhone();
   late ApprovalId _askedApproval;
 
   WidgetTester get tester => tasks.tester;
@@ -29,24 +39,25 @@ final class ApprovalsUiWorld implements PageUiWorld {
   }
 
   void askToPush({required String taskTitle, required String branch}) {
-    askFor(
-      PushCommitsAction(
-        repository: 'github.com/acme/app',
-        branch: branch,
-        commits: const <String>['Fix the login'],
-      ),
-      taskTitle: taskTitle,
-    );
+    askFor(buildPushAction(branch), taskTitle: taskTitle);
   }
 
-  void askFor(ApprovalAction action, {required String taskTitle}) {
+  void addAskingTask(String taskTitle) {
     final Task task = buildLiveTask(
       title: taskTitle,
       status: TaskStatus.waitingForApproval,
     );
-    final ApprovalId approvalId = ApprovalId('approval-$taskTitle');
     tasks.tasks.add(task);
     tasks.runs.add(buildLiveRun(task, StepStatus.waitingForApproval));
+  }
+
+  void askFor(ApprovalAction action, {required String taskTitle}) {
+    addAskingTask(taskTitle);
+    raiseRequest(action, taskTitle: taskTitle);
+  }
+
+  void raiseRequest(ApprovalAction action, {required String taskTitle}) {
+    final ApprovalId approvalId = ApprovalId('approval-$taskTitle');
     tasks.live.approvals.raiseApproval(
       ApprovalRequest(
         id: approvalId,
@@ -58,6 +69,14 @@ final class ApprovalsUiWorld implements PageUiWorld {
       ),
     );
     _askedApproval = approvalId;
+  }
+
+  void askWhilePhoneSleeps({
+    required String taskTitle,
+    required String branch,
+  }) {
+    addAskingTask(taskTitle);
+    phone.missPushRequest(taskTitle: taskTitle, branch: branch);
   }
 
   Finder findInTaskRow(String text) {

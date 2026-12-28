@@ -18,17 +18,25 @@ Future<Set<ui.Color>> listSolidColors(ui.Image image) async {
   final ByteData pixels = (await image.toByteData())!;
   final Set<ui.Color> colors = <ui.Color>{};
   for (int i = 0; i < pixels.lengthInBytes; i += _bytesPerPixel) {
-    final int alpha = pixels.getUint8(i + 3);
-    if (alpha == _solid) {
-      colors.add(
-        ui.Color.fromARGB(
-          alpha,
-          pixels.getUint8(i),
-          pixels.getUint8(i + 1),
-          pixels.getUint8(i + 2),
-        ),
-      );
+    if (pixels.getUint8(i + 3) == _solid) {
+      colors.add(_readColor(pixels, i));
     }
   }
   return colors;
+}
+
+Future<ui.Color> readRingColor(ui.Image button) async {
+  final ByteData pixels = (await button.toByteData())!;
+  final int middleRow = button.height ~/ 2;
+  final int ringPixel = middleRow * button.width + 1;
+  return _readColor(pixels, ringPixel * _bytesPerPixel);
+}
+
+ui.Color _readColor(ByteData pixels, int start) {
+  return ui.Color.fromARGB(
+    pixels.getUint8(start + 3),
+    pixels.getUint8(start),
+    pixels.getUint8(start + 1),
+    pixels.getUint8(start + 2),
+  );
 }

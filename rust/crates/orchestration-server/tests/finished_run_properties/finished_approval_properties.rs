@@ -1,12 +1,15 @@
 use axum::http::StatusCode;
 use proptest::prelude::*;
 
+use crate::approval_decisions::send_decision;
 use crate::finished_run_properties::approval_ending_support::{
-    SUMMARY_PATTERN, ask_while_running, choose_decision, decide_approval,
-    find_listed, list_approvals, run_ending,
+    SUMMARY_PATTERN, ask_while_running, choose_decision, find_listed,
+    list_approvals, run_ending,
 };
 use crate::finished_run_properties::ended_questions::ask_then_end_run;
 use crate::test_client::{TestServer, block_on};
+
+const LATE_REFUSAL: &str = "the agent no longer waits for this decision";
 
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(4))]
@@ -36,22 +39,23 @@ proptest! {
     ) {
         let test = TestServer::start();
 
-        let statuses = block_on(async {
+        let refusals = block_on(async {
             let (claimed, approval) =
                 ask_then_end_run(&test, &summary, ending).await;
             let owner = &claimed.account.owner;
-            let mut statuses = Vec::new();
+            let mut refusals = Vec::new();
             for is_approved in attempts {
                 let decision = choose_decision(is_approved);
-                let status =
-                    decide_approval(&test, owner, &approval, decision).await;
-                statuses.push(status);
+                let refusal =
+                    send_decision(&test, owner, &approval, decision).await;
+                refusals.push(refusal);
             }
-            statuses
+            refusals
         });
 
-        for status in statuses {
-            prop_assert_eq!(status, StatusCode::CONFLICT);
+        for refusal in refusals {
+            prop_assert_eq!(refusal.status, StatusCode::CONFLICT);
+            prop_assert_eq!(refusal.error_message(), LATE_REFUSAL);
         }
     }
 }

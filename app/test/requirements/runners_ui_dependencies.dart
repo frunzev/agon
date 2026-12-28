@@ -10,6 +10,7 @@ import '../support/app_harness.dart';
 import '../support/fakes.dart';
 import '../support/gallery/gallery_identifiers.dart';
 import '../support/gallery/gallery_moments.dart';
+import 'paired_computers.dart';
 import 'runners_ui_world.dart';
 
 const String _runnerDevicePrefix = 'scenario-runner-';
@@ -23,27 +24,6 @@ const ProjectId _taskProjectId = GalleryProjectIds.acmeApp;
 
 DeviceId identifyScenarioRunnerDevice(String runnerName) {
   return DeviceId('$_runnerDevicePrefix$runnerName');
-}
-
-Device _buildRunnerDevice({
-  required String runnerName,
-  required DeviceId approvedBy,
-  required WorkspaceId workspaceId,
-}) {
-  return Device(
-    id: identifyScenarioRunnerDevice(runnerName),
-    name: runnerName,
-    role: DeviceRole.runner,
-    kind: DeviceKind.computer,
-    keyKind: HardwareKeyKind.tpm,
-    signingPublicKey: const <int>[],
-    sealingPublicKey: const <int>[],
-    workspaces: <WorkspaceId>[workspaceId],
-    pairedAt: galleryNow,
-    approvedBy: approvedBy,
-    lastSeen: galleryNow,
-    revoked: false,
-  );
 }
 
 int _countTasksOn(String runnerName, List<RunningTask> tasks) {
@@ -167,8 +147,10 @@ AppDependencies buildRunnersUiDependencies({
     devices: <Device>[
       thisDevice,
       for (final PairedRunner runner in runners)
-        _buildRunnerDevice(
-          runnerName: runner.name,
+        buildPairedComputer(
+          id: identifyScenarioRunnerDevice(runner.name),
+          name: runner.name,
+          role: DeviceRole.runner,
           approvedBy: thisDevice.id,
           workspaceId: workspaceId,
         ),

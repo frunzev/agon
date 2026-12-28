@@ -115,6 +115,46 @@ Feature: Project files
       When the user opens the files of "api"
       Then the repository and branch choices are on one line above the list
 
+  Rule: The file list stays while the user goes from file to file
+
+    @ui
+    Scenario: The open folders stay while the next file loads
+      Given the project "api" holds the file "src/main.rs"
+      And the project "api" holds the file "docs/guide.md"
+      When the user opens the files of "api"
+      And the user presses "src" in the list of files
+      And the user presses "main.rs" in the list of files
+      And the user presses "docs" in the list of files
+      And the runner takes long to answer
+      And the user presses "guide.md" in the list of files
+      Then the page "guide.md" opens
+      And the list of files shows "main.rs"
+      And the list of files shows "guide.md"
+
+    @ui
+    Scenario: The open folders stay when the first file opens
+      Given the project "api" holds the file "docs/guide.md"
+      And the project "api" holds the file "login.rs"
+      When the user opens the files of "api"
+      And the user presses "docs" in the list of files
+      And the user presses "login.rs" in the list of files
+      Then the page "login.rs" opens
+      And the list of files shows "guide.md"
+
+    @ui
+    Scenario: A deleted folder leaves the list when the next file opens
+      Given the project "api" holds the file "src/main.rs"
+      And the project "api" holds the file "docs/guide.md"
+      And the project "api" holds the file "login.rs"
+      When the user opens the files of "api"
+      And the user presses "login.rs" in the list of files
+      And the user presses "src" in the list of files
+      And the user presses "docs" in the list of files
+      And the folder "docs" of "api" is deleted
+      And the user presses "main.rs" in the list of files
+      Then the list of files no longer shows "docs"
+      And the list of files shows "main.rs"
+
   Rule: Files of a folder on this computer open without a task first
 
     @runner @ui

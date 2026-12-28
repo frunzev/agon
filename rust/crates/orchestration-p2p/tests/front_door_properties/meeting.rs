@@ -1,17 +1,24 @@
+use std::io::ErrorKind;
+use std::net::SocketAddr;
+
 use orchestration_core::device::RunnerLink;
 use orchestration_p2p::endpoint_secret::EndpointSecret;
 use orchestration_p2p::peer_address::PeerAddress;
 use orchestration_p2p::peer_error::PeerError;
 use orchestration_p2p::surroundings::Surroundings;
 
-use crate::own_machine::inside_own_machine;
+use crate::mortal_binder::{
+    Fate, LIVES_ON, MortalBinder, open_mortal_machine,
+};
+use crate::own_machine::{OWN_IP, inside_own_machine};
 use crate::recorded_road::Traffic;
 use crate::street::{Street, Way, open_machine};
-use crate::town::{Machine, build_runtime, hear_echo};
+use crate::town::{ANY_PORT, Machine, build_runtime, hear_echo};
 
 #[derive(Debug)]
 pub struct MeetingPlan {
     pub caller_surroundings: Surroundings,
+    pub caller_fates: Vec<Fate>,
     pub listener_surroundings: Surroundings,
     pub way: Way,
     pub words: Vec<String>,
@@ -21,6 +28,7 @@ impl Default for MeetingPlan {
     fn default() -> Self {
         Self {
             caller_surroundings: inside_own_machine(),
+            caller_fates: Vec::new(),
             listener_surroundings: inside_own_machine(),
             way: Way::default(),
             words: Vec::new(),
@@ -52,7 +60,7 @@ async fn meet(
     secrets: &[EndpointSecret; 3],
 ) -> Result<Meeting, PeerError> {
     let [caller_secret, listener_secret, other_secret] = secrets;
-    let mut caller = open_machine(caller_secret, &plan.caller_surroundings)?;
+    let mut caller = open_caller(caller_secret, plan)?;
     let listener = open_machine(listener_secret, &plan.listener_surroundings)?;
     let addresses = [caller.address.clone(), listener.address.clone()];
     let street =
@@ -67,7 +75,7 @@ async fn meet(
         heard_words.extend(said.map(|(_, heard_word)| heard_word));
 
         drop(caller);
-        caller = open_machine(caller_secret, &plan.caller_surroundings)?;
+        caller = open_caller(caller_secret, plan)?;
     }
 
     Ok(Meeting {
@@ -79,6 +87,17 @@ async fn meet(
         is_outside_place_called: street.is_outside_place_called()?,
         is_another_computer_called: street.is_another_computer_called()?,
     })
+}
+
+fn open_caller(
+    secret: &EndpointSecret,
+    plan: &MeetingPlan,
+) -> Result<Machine, PeerError> {
+    let fates = plan.caller_fates.clone();
+    let binder = MortalBinder::new(fates, LIVES_ON, ErrorKind::NotConnected);
+    let place = SocketAddr::new(OWN_IP, ANY_PORT);
+    let surroundings = plan.caller_surroundings.clone();
+    open_mortal_machine(secret, place, binder, surroundings)
 }
 
 async fn say(

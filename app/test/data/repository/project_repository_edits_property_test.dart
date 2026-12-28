@@ -85,16 +85,11 @@ void main() {
         spellAddressDifferently(random, listed),
       );
 
-      final List<ProjectStepOutcome> outcomes = await runOnProjectRepositories(
+      await expectProjectStepRefused(
         seeded.world,
         (ProjectRepository repository) =>
             repository.addRepository(seeded.project.id, repeated),
       );
-
-      for (final ProjectStepOutcome outcome in outcomes) {
-        expect(outcome.failure, isA<StateError>(), reason: '$outcome');
-      }
-      expectProjectListingsAgree(seeded.world);
       closeProjectContractWorld(seeded.world);
     }
   });
@@ -154,16 +149,11 @@ void main() {
         continue;
       }
 
-      final List<ProjectStepOutcome> outcomes = await runOnProjectRepositories(
+      await expectProjectStepRefused(
         world,
         (ProjectRepository repository) =>
             repository.removeRepository(project.id, absent),
       );
-
-      for (final ProjectStepOutcome outcome in outcomes) {
-        expect(outcome.failure, isA<StateError>(), reason: '$outcome');
-      }
-      expectProjectListingsAgree(world);
       closeProjectContractWorld(world);
     }
   });

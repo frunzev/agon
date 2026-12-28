@@ -1,15 +1,17 @@
 use orchestration_api::catalog::ImproveSkillRequest;
 use orchestration_api::work::{
-    ClaimResponse, CreateApprovalRequest, ForgottenWork, HeartbeatRequest,
-    RepositoryAccessRequest, RunEventsRequest,
+    ClaimRequest, ClaimResponse, CreateApprovalRequest, ForgottenWork,
+    HeartbeatRequest, RepositoryAccessRequest, RunEventsRequest, StepInWork,
 };
-use orchestration_core::approval::ApprovalDecision;
 use orchestration_core::identifiers::{AttachedFileId, RunId, SkillId};
-use orchestration_core::run::ChatMessage;
-use orchestration_runner::runner_server::{RunnerServer, ServerError};
+use orchestration_runner::runner_server::{
+    GivenDecision, HeldStepMessages, RunnerServer, ServerError,
+};
 
 use super::approval_waiting::wait_for_decision;
+use super::held_run_reading::{read_held_messages, read_held_run};
 use super::node_runner_server::NodeRunnerServer;
+use super::transient_retry::{retry_in_new_sessions, retry_transient};
 use crate::node_error::NodeError;
 
 impl RunnerServer for NodeRunnerServer {
@@ -20,8 +22,11 @@ impl RunnerServer for NodeRunnerServer {
         self.announce(heartbeat).await.map_err(ServerError::from)
     }
 
-    async fn claim_next_run(&self) -> Result<ClaimResponse, ServerError> {
-        self.claim().await.map_err(ServerError::from)
+    async fn claim_next_run(
+        &self,
+        request: &ClaimRequest,
+    ) -> Result<ClaimResponse, ServerError> {
+        self.claim(request).await.map_err(ServerError::from)
     }
 
     async fn check_repository_access(
@@ -29,12 +34,12 @@ impl RunnerServer for NodeRunnerServer {
         run_id: RunId,
         request: &RepositoryAccessRequest,
     ) -> Result<(), ServerError> {
-        let session = self.node().open_session()?;
-        session
-            .client()
-            .check_repository_access(run_id, request)
-            .await
-            .map_err(ServerError::from)
+        retry_in_new_sessions(self.node(), |session| async move {
+            let client = session.client();
+            client.check_repository_access(run_id, request).await
+        })
+        .await
+        .map_err(ServerError::from)
     }
 
     async fn post_run_events(
@@ -42,7 +47,7 @@ impl RunnerServer for NodeRunnerServer {
         run_id: RunId,
         events: &RunEventsRequest,
     ) -> Result<(), ServerError> {
-        self.post_sealed(run_id, events)
+        retry_transient(|| self.post_sealed(run_id, events))
             .await
             .map_err(ServerError::from)
     }
@@ -50,7 +55,7 @@ impl RunnerServer for NodeRunnerServer {
     async fn request_approval_decision(
         &self,
         request: &CreateApprovalRequest,
-    ) -> Result<ApprovalDecision, ServerError> {
+    ) -> Result<GivenDecision, ServerError> {
         wait_for_decision(self, request)
             .await
             .map_err(ServerError::from)
@@ -68,11 +73,13 @@ impl RunnerServer for NodeRunnerServer {
 
     async fn read_user_messages(
         &self,
-        run_id: RunId,
-    ) -> Result<Vec<ChatMessage>, ServerError> {
-        self.read_opened_user_messages(run_id)
-            .await
-            .map_err(ServerError::from)
+        step: &StepInWork,
+    ) -> Result<HeldStepMessages, ServerError> {
+        retry_in_new_sessions(self.node(), |session| async move {
+            read_held_messages(&session, step).await
+        })
+        .await
+        .map_err(ServerError::from)
     }
 
     async fn read_attached_file(
@@ -95,13 +102,13 @@ impl RunnerServer for NodeRunnerServer {
             .map_err(ServerError::from)
     }
 
-    async fn is_run_stopped(
+    async fn is_step_taken_back(
         &self,
-        run_id: RunId,
+        step: &StepInWork,
     ) -> Result<bool, ServerError> {
-        self.read_whether_stopped(run_id)
-            .await
-            .map_err(ServerError::from)
+        let session = self.node().open_session()?;
+        let held_run = read_held_run(&session, step).await?;
+        Ok(held_run.is_none())
     }
 }
 

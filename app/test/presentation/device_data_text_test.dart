@@ -12,6 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../support/gallery/gallery_devices.dart';
 import '../support/gallery/gallery_moments.dart';
+import '../support/gallery/gallery_workspaces.dart';
 import '../support/random_inputs.dart';
 
 const String _unreachableText = "Not syncing: can't reach the app server";
@@ -225,6 +226,7 @@ void main() {
       final String presence = describeDevicePresence(
         device: device,
         thisDeviceId: thisDevice.id,
+        server: galleryAppServerStatus,
         now: now,
       );
 

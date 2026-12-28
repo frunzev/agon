@@ -18,6 +18,15 @@ Feature: Backups
       And the app server on "desktop" holds "Fix login"
 
     @server
+    Scenario: An agent hears the answer of the user after a takeover
+      Given "laptop" hosts the app server
+      And an agent on "office-pc" asks to push its work on "Fix login"
+      And "desktop" became a backup since then
+      When "laptop" stops answering
+      And the user allows the push on "desktop"
+      Then the agent pushes its work
+
+    @server
     Scenario: A backup refuses changes while the app server runs
       Given "laptop" hosts the app server
       And "desktop" keeps a backup of it
@@ -66,6 +75,14 @@ Feature: Backups
       When "laptop" does not answer
       Then "desktop" stays a backup
 
+    @server
+    Scenario: A backup that missed the newest change asks first
+      Given "desktop" keeps a backup of the app server on "laptop"
+      When "desktop" cannot save the newest change from "laptop"
+      And "laptop" stops answering
+      Then "desktop" asks before it uses its copy
+      And "desktop" stays a backup
+
     @ui
     Scenario: The user decides whether an old backup takes over
       Given "desktop" has not reached the app server since it started
@@ -107,6 +124,7 @@ Feature: Backups
       Given "desktop" asks whether to use its old copy
       When the user chooses to use the copy on "desktop"
       Then "desktop" becomes the active app server
+      And the app opens on "desktop" when it starts again
 
     @server
     Scenario: The question ends when the app server answers again
@@ -174,3 +192,19 @@ Feature: Backups
       Then "laptop" shows only "Active server"
       And "desktop" shows "This device · Backup · Up to date"
       And the switch of "desktop" turns its backup off
+
+  Rule: A machine that keeps a backup stays in its workspaces
+
+    @server
+    Scenario: A backup machine is not taken out of its workspace
+      Given "desktop" keeps a backup of the app server on "laptop"
+      When the user takes "desktop" out of its workspace
+      Then the app says "stop the backup first"
+      And "desktop" is still in its workspace
+
+    @server
+    Scenario: A machine taken off backups can leave its workspace
+      Given "desktop" keeps a backup of the app server on "laptop"
+      When the user turns off backups for "desktop"
+      And the user takes "desktop" out of its workspace
+      Then "desktop" is no longer in its workspace

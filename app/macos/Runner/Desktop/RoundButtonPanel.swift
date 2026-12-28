@@ -21,6 +21,7 @@ final class RoundButtonPanel: NSObject {
     button.action = #selector(reportPress)
     button.setAccessibilityLabel("Agon")
     panel.contentView = button
+    panel.hasShadow = true
   }
 
   var isShown: Bool {

@@ -16,6 +16,10 @@ Map<String, Object?> randomDeviceJson(Random random) {
     'signing_public_key': randomBytes(random),
     'sealing_public_key': randomBytes(random),
     'workspaces': randomUuidTexts(random),
+    'workspace_proofs': <String, Object?>{
+      for (final Object? workspaceId in randomUuidTexts(random))
+        '$workspaceId': <Object?>[],
+    },
     'paired_at': randomMomentText(random),
     'approved_by': randomOptional(random, randomDeviceIdText),
     'last_seen': randomMomentText(random),

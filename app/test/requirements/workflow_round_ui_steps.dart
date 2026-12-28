@@ -1,7 +1,9 @@
+import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/gallery/gallery_identifiers.dart';
 import '../support/gallery/gallery_moments.dart';
 import '../support/run_copies.dart';
 import 'gherkin/feature_model.dart';
@@ -9,6 +11,8 @@ import 'gherkin/scenario_running.dart';
 import 'gherkin/step_pattern.dart';
 import 'live_task_world.dart';
 import 'workflows_ui_world.dart';
+
+const DeviceId _agentRunner = GalleryDeviceIds.officeServer;
 
 const List<StepDefinition<WorkflowsUiWorld>>
 workflowRoundSteps = <StepDefinition<WorkflowsUiWorld>>[
@@ -21,6 +25,18 @@ workflowRoundSteps = <StepDefinition<WorkflowsUiWorld>>[
   StepDefinition<WorkflowsUiWorld>(
     pattern: 'the step {string} of the task {string} gets the answer {string}',
     handler: _checkAnswer,
+  ),
+  StepDefinition<WorkflowsUiWorld>(
+    pattern:
+        '{string} of the task {string} said {string} before the user '
+        'answered {string}',
+    handler: _answerLastStep,
+  ),
+  StepDefinition<WorkflowsUiWorld>(
+    pattern:
+        '{string} of the task {string} said {string} before {string} said '
+        '{string} and asked the user',
+    handler: _askAfterAnotherAgent,
   ),
   StepDefinition<WorkflowsUiWorld>(
     pattern:
@@ -53,6 +69,64 @@ Future<void> _checkAnswer(
   expect(world.live.questions.givenAnswers, <GivenAnswer>[
     (runId: identifyLiveRun(title), answer: answer),
   ]);
+}
+
+Future<void> _answerLastStep(
+  WorkflowsUiWorld world,
+  StepCaptures captures,
+  DataTable table,
+) async {
+  final [String agentName, String title, String words, String personStep] =
+      captures.texts;
+  final Task task = buildLiveTask(title: title, status: TaskStatus.done);
+  final Run finishedRun = _finishRun(task, <RunStep>[
+    _buildAgentStep(agentName, const <String?>[]),
+    placeStepOnRunner(_buildAgentStep(personStep, const <String?>[]), null),
+  ]);
+  _showRun(
+    world,
+    task: task,
+    run: copyRunWithLog(finishedRun, <LogLine>[_say(agentName, words)]),
+  );
+}
+
+Future<void> _askAfterAnotherAgent(
+  WorkflowsUiWorld world,
+  StepCaptures captures,
+  DataTable table,
+) async {
+  final [
+    String firstAgent,
+    String title,
+    String firstWords,
+    String askingAgent,
+    String askingWords,
+  ] = captures.texts;
+  final Task task = buildLiveTask(title: title, status: TaskStatus.running);
+  final RunStep askingStep = rescheduleStep(
+    template: _buildAgentStep(askingAgent, const <String?>[]),
+    status: StepStatus.waitingForPerson,
+    startedAt: galleryNow,
+    finishedAt: null,
+  );
+  final Run askingRun = buildLiveRun(task, StepStatus.waitingForPerson)
+      .withProgress(
+        nextStatus: RunStatus.running,
+        nextSteps: <RunStep>[
+          _buildAgentStep(firstAgent, const <String?>[]),
+          askingStep,
+        ],
+        nextFinishedAt: null,
+      );
+  _showRun(
+    world,
+    task: task,
+    run: copyRunWithLog(askingRun, <LogLine>[
+      _say(firstAgent, firstWords),
+      _say(askingAgent, askingWords),
+    ]),
+  );
+  world.live.questions.ask(buildLiveQuestion(title, stepName: askingAgent));
 }
 
 Future<void> _reachLimit(
@@ -112,8 +186,8 @@ void reachRoundLimit(
   final List<String?> roundResults = List<String?>.filled(roundLimit, null);
   final Task task = buildLiveTask(title: title, status: TaskStatus.done);
   final Run finishedRun = _finishRun(task, <RunStep>[
-    _buildRepeatedStep(target, roundResults),
-    _buildRepeatedStep(source, roundResults),
+    _buildAgentStep(target, roundResults),
+    _buildAgentStep(source, roundResults),
   ]);
   _showRun(
     world,
@@ -138,7 +212,7 @@ void finishRounds(
   required List<String> roundResults,
 }) {
   final Task task = buildLiveTask(title: title, status: TaskStatus.done);
-  final RunStep repeatedStep = _buildRepeatedStep(stepName, roundResults);
+  final RunStep repeatedStep = _buildAgentStep(stepName, roundResults);
   _showRun(world, task: task, run: _finishRun(task, <RunStep>[repeatedStep]));
 }
 
@@ -156,11 +230,21 @@ void _showRun(WorkflowsUiWorld world, {required Task task, required Run run}) {
   );
 }
 
-RunStep _buildRepeatedStep(String name, List<String?> roundResults) {
+LogLine _say(String agentName, String words) {
+  return LogLine(
+    at: galleryNow,
+    stepName: agentName,
+    text: 'Said: $words',
+    isError: false,
+    toolActivity: null,
+  );
+}
+
+RunStep _buildAgentStep(String name, List<String?> earlierResults) {
   return RunStep(
     name: name,
     agentId: null,
-    runner: null,
+    runner: _agentRunner,
     status: StepStatus.done,
     startedAt: galleryNow,
     finishedAt: galleryNow,
@@ -168,12 +252,12 @@ RunStep _buildRepeatedStep(String name, List<String?> roundResults) {
     outcome: null,
     loopSource: null,
     earlierRounds: <EarlierRound>[
-      for (final String? roundResult in roundResults)
+      for (final String? earlierResult in earlierResults)
         EarlierRound(
           status: StepStatus.done,
           startedAt: galleryNow,
           finishedAt: galleryNow,
-          result: roundResult,
+          result: earlierResult,
           outcome: null,
         ),
     ],

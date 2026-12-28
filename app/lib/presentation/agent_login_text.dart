@@ -21,7 +21,7 @@ const String apiKeyFieldLabel = 'Anthropic API key';
 const String apiKeyHint =
     'Each container gets it as ANTHROPIC_API_KEY. It stays on this computer.';
 const String terminalPlaceholder = 'Type here, then press Enter';
-const String commandPrompt = r'$';
+const String commandPrompt = r'$ ';
 const String thisComputerLoginHint =
     "Claude Code couldn't log in for this run. Connect it on this "
     "computer's runner page.";

@@ -1,11 +1,15 @@
 use serde_json::{Value, json};
 
-use crate::agon_items::{describe_repository, describe_step, everywhere};
+use crate::agon_items::{
+    TASK_KIND, describe_repository, describe_step, everywhere, find_item,
+    list_command,
+};
 use crate::fleet::Fleet;
 
 const SECOND_STEP_ID: &str = "00000000-0000-0000-0000-000000000002";
 const DOCS_REPOSITORY: &str = "github.com/acme/docs";
 const ASKING_POLICY: &str = "ask_before_risky_actions";
+const PUSHING_ACCESS: &str = "push_after_approval";
 const JOB_FIELDS_WITHOUT_PLACE: [&str; 8] = [
     "title",
     "details",
@@ -24,7 +28,7 @@ pub struct AgonEdit {
     pub changed_to: Value,
 }
 
-pub fn copy_task(fleet: &Fleet, edited_item: &Value) -> Value {
+fn copy_task(fleet: &Fleet, edited_item: &Value) -> Value {
     let mut task = json!({
         "workspace_id": fleet.workspace_id,
         "project_id": fleet.project_id,
@@ -173,6 +177,20 @@ pub fn plan_asking(
     })
 }
 
+pub fn plan_pushing(edited_item: &Value) -> AgonEdit {
+    let mut repository = edited_item["repositories"][0].clone();
+    repository["agent_access"] = json!(PUSHING_ACCESS);
+    AgonEdit {
+        command: json!({
+            "command": "update_repository",
+            "project_id": edited_item["id"],
+            "repository": repository,
+        }),
+        changed_field: "/repositories/0/agent_access",
+        changed_to: json!(PUSHING_ACCESS),
+    }
+}
+
 pub fn plan_rename(
     kind: &str,
     edited_item: &Value,
@@ -213,6 +231,23 @@ pub fn plan_edit(
         "project" => Ok(edit_project(edited_item)),
         _ => Err(format!("Agon edits no {kind}")),
     }
+}
+
+pub fn plan_task_change(
+    fleet: &Fleet,
+    title: &str,
+    changed_field: &str,
+    changed_to: &str,
+) -> Result<Value, String> {
+    let listing = fleet.run(&list_command(fleet, TASK_KIND))?;
+    let saved_task = find_item(TASK_KIND, &listing, title)?;
+    let mut task = copy_task(fleet, &saved_task);
+    task[changed_field] = json!(changed_to);
+    Ok(json!({
+        "command": "update_task",
+        "task_id": saved_task["id"],
+        "task": task,
+    }))
 }
 
 pub fn plan_runner_change(

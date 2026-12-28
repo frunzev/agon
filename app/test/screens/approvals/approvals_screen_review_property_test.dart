@@ -5,6 +5,7 @@ import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/screens/approvals/approval_dialog.dart';
 import 'package:agent_orchestration/screens/approvals/approval_text.dart';
+import 'package:agent_orchestration/screens/shared/action_refusal.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -12,10 +13,13 @@ import '../../support/app_harness.dart';
 import '../../support/approval_lookup.dart';
 import '../../support/fakes.dart';
 import '../../support/gallery/gallery_approvals.dart';
+import '../../support/gallery/gallery_identifiers.dart';
+import '../../support/gallery/gallery_moments.dart';
 import '../../support/gallery_approval_requests.dart';
 import '../../support/random_inputs.dart';
 import '../support/refused_action_properties.dart';
 import 'support/approvals_screen_scene.dart';
+import 'support/random_approval_requests.dart';
 
 const int _screenIterations = 6;
 const Offset _barrierPoint = Offset(4, 4);
@@ -59,6 +63,20 @@ List<ApprovalRequest> _pendingIn(ApprovalsScene scene) {
   return scene.dependencies.approvalRepository.listPendingApprovals();
 }
 
+Future<void> _checkOpensNoPage(
+  WidgetTester tester,
+  Random random,
+  ApprovalRequest request,
+) async {
+  final ApprovalsScene scene = await _openRow(tester, random, request);
+
+  expectNoProblem(tester);
+  expect(scene.navigation.currentRoute, approvalsRoute);
+  expect(find.byType(ActionRefusalDialog), findsOneWidget);
+  expect(find.textContaining('another workspace'), findsOneWidget);
+  expect(_pendingIn(scene).single.id, request.id);
+}
+
 void main() {
   testWidgets('test_open_request_property_sign_requests_open_the_change', (
     WidgetTester tester,
@@ -88,6 +106,35 @@ void main() {
 
       expectNoProblem(tester);
       expect(scene.navigation.currentRoute, TaskRunRoute(request.runId!));
+    }
+  });
+
+  testWidgets('test_open_run_property_a_task_of_another_workspace_opens_no_'
+      'page', (WidgetTester tester) async {
+    final Random random = seededRandom(616607);
+    for (int i = 0; i < _screenIterations; i += 1) {
+      final ApprovalRequest request = withUnknownRun(
+        pickOne(random, _openedInChat),
+        random,
+      );
+
+      await _checkOpensNoPage(tester, random, request);
+    }
+  });
+
+  testWidgets('test_open_change_property_a_workflow_of_another_workspace_'
+      'opens_no_page', (WidgetTester tester) async {
+    final Random random = seededRandom(616608);
+    for (int i = 0; i < _screenIterations; i += 1) {
+      final ApprovalRequest request = buildPendingApproval(
+        action: SignWorkflowAction(
+          workflowId: randomUnlistedWorkflowId(random),
+        ),
+        requestedBy: GalleryDeviceIds.airLaptop,
+        requestedAt: galleryNow,
+      );
+
+      await _checkOpensNoPage(tester, random, request);
     }
   });
 

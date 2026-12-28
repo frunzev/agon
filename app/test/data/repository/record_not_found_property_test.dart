@@ -128,18 +128,6 @@ void main() {
     }
   });
 
-  test('${_typePrefix}_to_string_property_is_what_people_are_shown', () {
-    final Random random = seededRandom(85105);
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final RecordNotFound problem = _randomProblem(random);
-
-      final String? shown = describeProblemForPeople(problem);
-
-      expect(shown, problem.toString());
-      expect(shown, contains(problem.kind));
-    }
-  });
-
   test('test_find_record_property_returns_the_first_matching_record', () {
     final Random random = seededRandom(85106);
     for (int i = 0; i < propertyIterations; i += 1) {

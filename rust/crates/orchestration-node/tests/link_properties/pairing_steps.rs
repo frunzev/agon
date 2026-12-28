@@ -1,10 +1,8 @@
 use serde_json::{Value, json};
 
-use crate::own_computer_node::OwnComputerNode;
+use crate::link_properties::own_computer_node::OwnComputerNode;
 use crate::support::json_text::read_text;
 use crate::support::words_confirmation::confirm_words_of;
-
-pub const NO_SERVER_ACCEPTED_CODE: &str = "no app server accepted the code";
 
 #[derive(Debug)]
 pub struct OpenPairing {

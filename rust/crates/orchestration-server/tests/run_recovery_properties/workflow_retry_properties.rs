@@ -1,7 +1,6 @@
 use axum::http::StatusCode;
 use orchestration_api::work::RunEvent;
 use orchestration_core::run::{Run, RunFailure, RunStatus, StepStatus};
-use orchestration_core::workflow::Workflow;
 use proptest::prelude::*;
 
 use crate::branching_fixtures::{
@@ -12,19 +11,11 @@ use crate::follow_up_fixtures::send_person_message;
 use crate::run_fixtures::post_events;
 use crate::run_requests::retry_run;
 use crate::test_client::{TestServer, block_on};
-use crate::workflow_fixtures::workflow_with_connections;
+use crate::workflow_fixtures::chain_workflow;
 
 const RETRY_CASES: u32 = 6;
 const RUNNER_SLOTS: u32 = 16;
 const MOST_STEPS: usize = 5;
-
-fn chain_workflow(step_count: usize) -> Workflow {
-    let mut connections = Vec::new();
-    for position in 1..step_count {
-        connections.push((position - 1, position));
-    }
-    workflow_with_connections(step_count, &connections)
-}
 
 async fn fail_next_step(test: &TestServer, started: &BranchingRun) -> Run {
     let runner = &started.runners[0];

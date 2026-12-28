@@ -2,9 +2,11 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use orchestration_api::work::{CreateApprovalRequest, RunAssignment};
-use orchestration_core::approval::{ApprovalAction, ApprovalDecision};
+use orchestration_core::approval::ApprovalAction;
 use orchestration_node::runner_bridge::NodeRunnerServer;
-use orchestration_runner::runner_server::{RunnerServer, ServerError};
+use orchestration_runner::runner_server::{
+    GivenDecision, RunnerServer, ServerError,
+};
 use serde_json::{Value, json};
 use tokio::runtime::Runtime;
 use tokio::task::JoinHandle;
@@ -22,7 +24,7 @@ pub const APPROVAL_LIMIT: Duration = Duration::from_secs(20);
 const WATCHED_DETAILS: &str = "Wait for a decision";
 const REPOSITORY: &str = "github.com/acme/app";
 
-pub type DecisionWait = JoinHandle<Result<ApprovalDecision, ServerError>>;
+pub type DecisionWait = JoinHandle<Result<GivenDecision, ServerError>>;
 
 #[derive(Debug)]
 pub struct ApprovalDesk {
@@ -36,6 +38,7 @@ pub struct ApprovalDesk {
 impl ApprovalDesk {
     pub fn push_request(&self, branch: &str) -> CreateApprovalRequest {
         CreateApprovalRequest {
+            id: None,
             run_id: Some(self.assignment.run.id),
             action: ApprovalAction::PushCommits {
                 repository: REPOSITORY.to_owned(),
@@ -58,7 +61,7 @@ impl ApprovalDesk {
     pub fn finish_waiting(
         &self,
         waiting: DecisionWait,
-    ) -> Result<Result<ApprovalDecision, ServerError>, String> {
+    ) -> Result<Result<GivenDecision, ServerError>, String> {
         let bounded =
             async move { tokio::time::timeout(APPROVAL_LIMIT, waiting).await };
         let finished = self.runtime.block_on(bounded);
@@ -67,22 +70,35 @@ impl ApprovalDesk {
         joined.map_err(|problem| problem.to_string())
     }
 
+    pub fn list_branch_approvals(
+        &self,
+        branch: &str,
+    ) -> Result<Vec<String>, String> {
+        let listed =
+            self.device.run(&json!({ "command": "list_approvals" }))?;
+        let mut approval_ids = Vec::new();
+        for entry in listed["approvals"].as_array().into_iter().flatten() {
+            if entry["approval"]["action"]["branch"] == branch {
+                approval_ids.push(read_text(entry, "/approval/id")?);
+            }
+        }
+        Ok(approval_ids)
+    }
+
     pub fn wait_for_branch_approval(
         &self,
         branch: &str,
     ) -> Result<String, String> {
         wait_for(APPROVAL_LIMIT, "the approval", || {
-            let listed =
-                self.device.run(&json!({ "command": "list_approvals" }))?;
-            let approvals = listed["approvals"].as_array().cloned();
-            let found =
-                approvals.unwrap_or_default().into_iter().find(|entry| {
-                    entry["approval"]["action"]["branch"] == json!(branch)
-                });
-            let Some(entry) = found else {
-                return Ok(None);
-            };
-            Ok(Some(read_text(&entry, "/approval/id")?))
+            let approval_ids = self.list_branch_approvals(branch)?;
+            Ok(approval_ids.into_iter().next())
+        })
+    }
+
+    pub fn wait_for_second_request(&self) -> Result<(), String> {
+        wait_for(APPROVAL_LIMIT, "the second request", || {
+            let is_asked_again = self.server.count_requests() > 1;
+            Ok(is_asked_again.then_some(()))
         })
     }
 

@@ -4,7 +4,9 @@ use orchestration_core::approval::{
     ApprovalAction, ApprovalPolicy, SignedDecision,
 };
 use orchestration_core::device::{Runner, RunnerLink};
-use orchestration_core::identifiers::{RunId, TaskId, WorkspaceId};
+use orchestration_core::identifiers::{
+    ApprovalId, DeviceId, RunId, TaskId, WorkspaceId,
+};
 use orchestration_core::library::{Rule, Skill};
 use orchestration_core::protected_files::ProtectedFiles;
 use orchestration_core::run::{
@@ -15,6 +17,7 @@ use orchestration_core::task::Task;
 use orchestration_core::workflow::Workflow;
 use orchestration_core::workspace::Project;
 use serde::{Deserialize, Serialize};
+use uuid::Uuid;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -54,9 +57,13 @@ pub enum RunEvent {
     },
     SessionStarted {
         session: String,
+        #[serde(default)]
+        step_name: Option<String>,
     },
     MessagesRead {
         count: usize,
+        #[serde(default)]
+        step_name: Option<String>,
     },
     SlashCommandsListed {
         step_name: String,
@@ -92,10 +99,14 @@ pub enum RunEvent {
 pub struct RepositoryPatch {
     pub address: String,
     pub patch: String,
+    #[serde(default)]
+    pub saved_by: Option<DeviceId>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct RunEventsRequest {
+    #[serde(default)]
+    pub batch_id: Option<Uuid>,
     pub events: Vec<RunEvent>,
 }
 
@@ -167,6 +178,27 @@ pub struct RepositoryAccessRequest {
     pub repository_address: String,
 }
 
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct StepInWork {
+    pub run_id: RunId,
+    pub step_name: String,
+}
+
+impl RunAssignment {
+    #[must_use]
+    pub fn step_in_work(&self) -> StepInWork {
+        StepInWork {
+            run_id: self.run.id,
+            step_name: self.step_name.clone(),
+        }
+    }
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ClaimRequest {
+    pub steps_in_work: Vec<StepInWork>,
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct ClaimResponse {
     pub assignment: Option<RunAssignment>,
@@ -179,6 +211,8 @@ pub struct SetAcceptingRunsRequest {
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CreateApprovalRequest {
+    #[serde(default)]
+    pub id: Option<ApprovalId>,
     pub run_id: Option<RunId>,
     pub action: ApprovalAction,
 }

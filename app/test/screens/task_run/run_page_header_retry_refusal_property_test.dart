@@ -145,7 +145,9 @@ void main() {
       await pumpFrames(tester);
 
       expect(tester.takeException(), isNull);
-      _expectRefusalShown('the task is already running');
+      _expectRefusalShown(
+        describeRefusalAsShown('the task is already running'),
+      );
       await tapAppButton(tester, closeButtonLabel);
       expect(tasks.findRun(_shownRunId).status, RunStatus.failed);
       expect(tasks.findRun(racingRun.id).status, racingRun.status);

@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:agent_orchestration/agon/agon_item.dart';
 import 'package:agent_orchestration/agon/agon_note.dart';
+import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/random_inputs.dart';
@@ -9,6 +10,7 @@ import '../support/random_inputs.dart';
 const int _mostResults = 4;
 const int _longestKeptReply = 20000;
 const String _cutMark = '… (cut)';
+const DeviceId _device = DeviceId('this-computer');
 
 AgonResult _randomResult(Random random) {
   final bool isRefused = random.nextBool();
@@ -46,6 +48,7 @@ Object? _sendReply(Object? reply) {
           problem: null,
         ),
       ]),
+      writtenOn: _device,
     ),
   );
   return (note! as AgonResultsNote).results.single.reply;
@@ -60,12 +63,20 @@ void main() {
         for (int j = 0; j < random.nextInt(_mostResults + 1); j += 1)
           _randomResult(random),
       ];
+      final DateTime? askedAt = random.nextBool()
+          ? randomUtcMoment(random)
+          : null;
       final AgonNote? read = readAgonNote(
-        writeAgonNote(AgonResultsNote(written)),
+        writeAgonNote(
+          AgonResultsNote(written, askedAt: askedAt),
+          writtenOn: _device,
+        ),
       );
 
+      final AgonResultsNote readNote = read! as AgonResultsNote;
+      expect(readNote.askedAt, askedAt);
       expect(
-        (read! as AgonResultsNote).results.map(_describeResult),
+        readNote.results.map(_describeResult),
         written.map(_describeResult),
       );
     }
@@ -79,8 +90,8 @@ void main() {
         taskTitle: randomText(random),
         answer: randomText(random),
       );
-      final TaskAnswerNote read =
-          readAgonNote(writeAgonNote(written))! as TaskAnswerNote;
+      final String message = writeAgonNote(written, writtenOn: _device);
+      final TaskAnswerNote read = readAgonNote(message)! as TaskAnswerNote;
 
       expect(read.taskTitle, written.taskTitle);
       expect(read.answer, written.answer);

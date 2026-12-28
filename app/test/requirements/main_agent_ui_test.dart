@@ -26,6 +26,8 @@ import 'main_agent_image_steps.dart';
 import 'main_agent_mention_steps.dart';
 import 'main_agent_once_ui_steps.dart';
 import 'main_agent_place_ui_steps.dart';
+import 'main_agent_sight_ui_steps.dart';
+import 'main_agent_restart_ui_steps.dart';
 import 'main_agent_switch_ui_steps.dart';
 import 'main_agent_talk_ui_steps.dart';
 import 'main_agent_ui_world.dart';
@@ -58,12 +60,14 @@ void main() {
           ...listMainAgentMentionSteps(),
           ...listMainAgentPlaceSteps(),
           ...listMainAgentWorkSteps(),
+          ...mainAgentSightSteps,
           ...listMainAgentChangeSteps(),
           ...listMainAgentWorkspaceSteps(),
           ...mainAgentAskSteps,
           ...mainAgentUnsentSteps,
           ...mainAgentSwitchSteps,
           ...mainAgentOnceSteps,
+          ...mainAgentRestartSteps,
         ],
         world: MainAgentUiWorld(tester: tester),
       );

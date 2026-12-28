@@ -1,81 +1,116 @@
 use std::convert::Infallible;
 
+use chrono::Utc;
 use orchestration_api::work::{RepositoryPatch, RunEvent};
-use orchestration_hub::worktrees::WorktreeOrigin;
+use thiserror::Error;
 
+use crate::approval_notes::{note_in_log, shorten_reason};
 use crate::branch_pusher::BranchPusher;
 use crate::run_context::RunContext;
 use crate::run_events::post_run_events;
-use crate::run_workspace::RepositoryCheckout;
+use crate::run_workspace::RunWorkspace;
 use crate::runner_log::log_unfinished_work_failure;
-use crate::runner_server::RunnerServer;
+use crate::runner_server::{RunnerServer, ServerError};
 use crate::steady_interval::steady_interval;
-use crate::unfinished_work::{
-    UnfinishedWorkError, apply_repository_patch, read_repository_patch,
-};
+use crate::unfinished_work::{UnfinishedWorkError, read_repository_patch};
+
+const FAILED_SAVES_BEFORE_NOTE: usize = 2;
+const UNSAVED_NOTE: &str = "The newest changes of this step could not be \
+    saved, so another computer would go on without them";
+const SAVED_AGAIN_NOTE: &str = "The changes of this step are saved again";
+
+#[derive(Debug, Error)]
+enum SavingProblem {
+    #[error(transparent)]
+    NotRead(#[from] UnfinishedWorkError),
+    #[error(transparent)]
+    NotPosted(#[from] ServerError),
+}
+
+struct WorkSaves {
+    last_saved: Vec<RepositoryPatch>,
+    failed_in_a_row: usize,
+}
 
 async fn read_unfinished_work(
-    checkouts: &[RepositoryCheckout],
+    workspace: &RunWorkspace,
 ) -> Result<Vec<RepositoryPatch>, UnfinishedWorkError> {
+    let _one_save_at_a_time = workspace.working_steps.lock().await;
     let mut changes = Vec::new();
-    for checkout in checkouts {
-        let patch = read_repository_patch(&checkout.worktree).await?;
+    for checkout in &workspace.checkouts {
+        let repository = &checkout.repository;
+        let patch = read_repository_patch(
+            &checkout.worktree,
+            &workspace.branch,
+            &repository.default_branch,
+        )
+        .await?;
         if !patch.is_empty() {
             changes.push(RepositoryPatch {
-                address: checkout.repository.address.clone(),
+                address: repository.address.clone(),
                 patch,
+                saved_by: workspace.runner.clone(),
             });
         }
     }
-    Ok(changes)
-}
-
-pub(crate) async fn apply_unfinished_work(
-    checkouts: &[RepositoryCheckout],
-    changes: &[RepositoryPatch],
-) -> Result<(), UnfinishedWorkError> {
-    for change in changes {
-        let checkout = checkouts
-            .iter()
-            .find(|checkout| checkout.repository.address == change.address)
-            .ok_or_else(|| {
-                UnfinishedWorkError::UnknownRepository(change.address.clone())
-            })?;
-        if checkout.origin == WorktreeOrigin::Created {
-            apply_repository_patch(&checkout.worktree, &change.patch).await?;
-        }
+    for kept in &workspace.kept_patches {
+        changes.push(kept.saved.clone());
     }
-    Ok(())
+    Ok(changes)
 }
 
 async fn save_changed_work<S: RunnerServer, P: BranchPusher>(
     context: &RunContext<S, P>,
     step_name: &str,
-    last_saved: Vec<RepositoryPatch>,
-) -> Vec<RepositoryPatch> {
-    let run_id = context.run_id;
-    let current =
-        match read_unfinished_work(&context.workspace.checkouts).await {
-            Ok(current) => current,
-            Err(problem) => {
-                log_unfinished_work_failure(run_id, &problem);
-                return last_saved;
-            }
+    last_saved: &[RepositoryPatch],
+) -> Result<Vec<RepositoryPatch>, SavingProblem> {
+    let current = read_unfinished_work(&context.workspace).await?;
+    if current != last_saved {
+        let saved = RunEvent::UnfinishedWorkSaved {
+            step_name: step_name.to_owned(),
+            changes: current.clone(),
         };
-    if current == last_saved {
-        return last_saved;
+        let server = context.server.as_ref();
+        post_run_events(server, context.run_id, vec![saved]).await?;
     }
+    Ok(current)
+}
 
-    let saved = RunEvent::UnfinishedWorkSaved {
-        step_name: step_name.to_owned(),
-        changes: current.clone(),
-    };
+async fn tell_in_log<S: RunnerServer, P: BranchPusher>(
+    context: &RunContext<S, P>,
+    step_name: &str,
+    note: &str,
+) -> Result<(), ServerError> {
+    let told = note_in_log(step_name, note, Utc::now());
     let server = context.server.as_ref();
-    match post_run_events(server, run_id, vec![saved]).await {
-        Ok(()) => current,
+    post_run_events(server, context.run_id, vec![told]).await
+}
+
+async fn save_and_tell<S: RunnerServer, P: BranchPusher>(
+    context: &RunContext<S, P>,
+    step_name: &str,
+    saves: &mut WorkSaves,
+) -> Result<(), SavingProblem> {
+    let saving =
+        save_changed_work(context, step_name, &saves.last_saved).await;
+    match saving {
+        Ok(saved_patches) => {
+            let was_told = saves.failed_in_a_row >= FAILED_SAVES_BEFORE_NOTE;
+            saves.last_saved = saved_patches;
+            saves.failed_in_a_row = 0;
+            if was_told {
+                tell_in_log(context, step_name, SAVED_AGAIN_NOTE).await?;
+            }
+            Ok(())
+        }
         Err(problem) => {
-            log_unfinished_work_failure(run_id, &problem);
-            last_saved
+            saves.failed_in_a_row += 1;
+            if saves.failed_in_a_row == FAILED_SAVES_BEFORE_NOTE {
+                let reason = shorten_reason(&problem);
+                let note = format!("{UNSAVED_NOTE}: {reason}");
+                tell_in_log(context, step_name, &note).await?;
+            }
+            Err(problem)
         }
     }
 }
@@ -88,9 +123,15 @@ pub(crate) async fn keep_saving_unfinished_work<
     step_name: &str,
 ) -> Infallible {
     let mut timer = steady_interval(context.unfinished_work_save_interval);
-    let mut last_saved = context.saved_unfinished_work.clone();
+    let mut saves = WorkSaves {
+        last_saved: context.saved_unfinished_work.clone(),
+        failed_in_a_row: 0,
+    };
     loop {
         timer.tick().await;
-        last_saved = save_changed_work(context, step_name, last_saved).await;
+        let saving = save_and_tell(context, step_name, &mut saves).await;
+        if let Err(problem) = saving {
+            log_unfinished_work_failure(context.run_id, &problem);
+        }
     }
 }

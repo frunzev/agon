@@ -96,7 +96,7 @@ void main() {
       for (int index = 0; index < routes.length; index += 1) {
         expect(
           pages[index].key,
-          ValueKey<(int, AppRoute)>((index, routes[index])),
+          ValueKey<(int, LocalKey)>((index, routes[index].pageKey)),
         );
       }
     }

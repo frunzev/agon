@@ -7,6 +7,7 @@ import 'package:agent_orchestration/data/repository/skill_repository.dart';
 import 'package:agent_orchestration/data/repository/task_repository.dart';
 import 'package:agent_orchestration/data/repository/workflow_repository.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
+import 'package:agent_orchestration/presentation/name_order.dart';
 import 'package:agent_orchestration/presentation/scope_catalog.dart';
 import 'package:agent_orchestration/presentation/skill_text.dart';
 import 'package:agent_orchestration/screens/agon/ask_agon_button.dart';
@@ -58,7 +59,10 @@ class SkillsScreen extends ScopedLibraryScreen {
 
   @override
   Widget buildPage(BuildContext context, ScopeCatalog catalog) {
-    final List<Skill> skills = skillRepository.listSkills();
+    final List<Skill> skills = orderByName(
+      skillRepository.listSkills(),
+      (Skill skill) => skill.name,
+    );
 
     if (skills.isEmpty) {
       return AppPage(

@@ -7,6 +7,7 @@ use std::thread::JoinHandle;
 use std::time::Duration;
 
 use chrono::TimeDelta;
+use orchestration_core::identifiers::DeviceId;
 use orchestration_server::{
     Clock, EVENTS_LONG_POLL_TIMEOUT, Server, ServerSettings, ServerTimings,
     SharedServer, StoredState, SystemClock, serve_app_server,
@@ -89,7 +90,7 @@ impl FleetServer {
         self.restart(Arc::new(SystemClock))
     }
 
-    fn stop(&mut self) {
+    pub fn stop(&mut self) {
         if let Some(shutdown) = self.shutdown.take() {
             let _already_stopped = shutdown.send(());
         }
@@ -101,6 +102,11 @@ impl FleetServer {
     pub fn read_setup_code(&self) -> Result<String, String> {
         let setup_code = self.server.read_setup_code().map_err(describe)?;
         setup_code.ok_or_else(|| "the server has no open setup code".into())
+    }
+
+    pub fn has_heard(&self, device_id: &str) -> Result<bool, String> {
+        let presence = self.server.presence_snapshot().map_err(describe)?;
+        Ok(presence.contains_key(&DeviceId(device_id.to_owned())))
     }
 
     pub fn read_stored_state(&self) -> Result<StoredState, String> {

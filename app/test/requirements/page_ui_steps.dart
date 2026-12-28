@@ -17,6 +17,7 @@ import 'gherkin/feature_model.dart' hide Rule;
 import 'gherkin/scenario_running.dart';
 import 'gherkin/step_pattern.dart';
 import 'main_agent_ui_world.dart';
+import 'setting_saving_ui_steps.dart';
 
 typedef NamedPageFinder = AppRoute Function(
   AppDependencies dependencies,
@@ -33,6 +34,7 @@ const Map<String, NamedPageFinder> _pagesByKind = <String, NamedPageFinder>{
 
 List<StepDefinition<World>> listPressSteps<World extends PageUiWorld>() {
   return <StepDefinition<World>>[
+    ...listSavingSteps<World>(),
     StepDefinition<World>(
       pattern: 'the user presses {string}',
       handler: _press,

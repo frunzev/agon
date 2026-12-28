@@ -4,8 +4,8 @@ use proptest::prelude::*;
 
 use crate::clocked::{call, is_heard, open_two};
 use crate::station::{
-    MILLISECOND, MINUTE, SECOND, any_packet, any_place, any_start,
-    any_two_secrets, pair, read_out, two_stations,
+    MILLISECOND, MINUTE, SECOND, STATION_CASES, any_packet, any_place,
+    any_start, any_two_secrets, pair, read_out, two_stations,
 };
 
 const LARGEST_BELIEVED_ERROR: SendTime = 4 * MINUTE;
@@ -21,6 +21,8 @@ fn any_clock_error() -> impl Strategy<Value = [SendTime; 2]> {
 }
 
 proptest! {
+    #![proptest_config(ProptestConfig::with_cases(STATION_CASES))]
+
     #[test]
     fn test_receive_property_a_device_is_answered_only_after_its_proof(
         (mut laptop, mut home) in two_stations(),

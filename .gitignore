@@ -8,6 +8,7 @@
 *.jks
 
 docs/design/
+docs/landing/
 docs/to-dos.md
 agent-orchestration-app.md
 
@@ -26,3 +27,5 @@ app/macos/Runner/Configs/LocalSigning.xcconfig
 *.iml
 AGENTS.md
 docs/architecture.md
+
+docs/design/

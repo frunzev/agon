@@ -1,5 +1,5 @@
 use std::io::Error;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use orchestration_core::device::SandboxKind;
 use orchestration_core::identifiers::generate_uuid;
@@ -7,10 +7,12 @@ use orchestration_hub::run_network_commands::{
     describe_container_removal, describe_network_creations,
     describe_network_removal, describe_network_search, describe_run_search,
 };
+use tokio::task::JoinSet;
 
 use crate::agent_sandbox::AgentSandbox;
 use crate::engine_commands::run_engine_command;
 use crate::network_claim::NetworkClaim;
+use crate::network_removals::NetworkRemovals;
 use crate::runner_configuration::RunnerConfiguration;
 use crate::runner_log::log_network_removal_failure;
 
@@ -19,6 +21,7 @@ const NAME_START: &str = "agents-orchestration";
 pub(crate) struct RunNetwork {
     pub(crate) name: String,
     sandbox: AgentSandbox,
+    removals: NetworkRemovals,
     _claim: NetworkClaim,
 }
 
@@ -26,6 +29,7 @@ impl RunNetwork {
     pub(crate) async fn create(
         sandbox: &AgentSandbox,
         runner_data: &Path,
+        removals: &NetworkRemovals,
     ) -> Result<Self, Error> {
         let engine = sandbox.container.engine;
         let name = format!("{NAME_START}-{}", generate_uuid());
@@ -38,6 +42,7 @@ impl RunNetwork {
                     return Ok(Self {
                         name,
                         sandbox: sandbox.clone(),
+                        removals: removals.clone(),
                         _claim: claim,
                     });
                 }
@@ -52,7 +57,7 @@ impl Drop for RunNetwork {
     fn drop(&mut self) {
         let sandbox = self.sandbox.clone();
         let name = self.name.clone();
-        tokio::spawn(async move {
+        self.removals.begin(async move {
             report_failed_removal(remove_network(&sandbox, &name).await);
         });
     }
@@ -78,21 +83,27 @@ async fn remove_unclaimed_networks(
     let search =
         describe_network_search(sandbox.container.engine, runner_data);
     let found_networks = run_engine_command(sandbox, &search).await?;
+    let mut removals = JoinSet::new();
     for network in found_networks.lines() {
-        let removal =
-            remove_unclaimed_network(sandbox, runner_data, network).await;
+        removals.spawn(remove_unclaimed_network(
+            sandbox.clone(),
+            runner_data.to_path_buf(),
+            network.to_owned(),
+        ));
+    }
+    for removal in removals.join_all().await {
         report_failed_removal(removal);
     }
     Ok(())
 }
 
 async fn remove_unclaimed_network(
-    sandbox: &AgentSandbox,
-    runner_data: &Path,
-    network: &str,
+    sandbox: AgentSandbox,
+    runner_data: PathBuf,
+    network: String,
 ) -> Result<(), Error> {
-    let _claim = NetworkClaim::take(runner_data, network)?;
-    remove_network(sandbox, network).await
+    let _claim = NetworkClaim::take(&runner_data, &network)?;
+    remove_network(&sandbox, &network).await
 }
 
 fn report_failed_removal(removal: Result<(), Error>) {

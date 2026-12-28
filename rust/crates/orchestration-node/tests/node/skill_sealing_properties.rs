@@ -26,7 +26,8 @@ proptest! {
             skill = record_skill_change(&skill, version, origin, moment);
         }
 
-        let sealed_skill = seal_skill(&workspace_key, &skill).map_err(fail)?;
+        let workspace_keys = [&workspace_key];
+        let sealed_skill = seal_skill(&workspace_keys, &skill).map_err(fail)?;
 
         prop_assert!(hides_every_secret(&sealed_skill, &versions)?);
         let opened_skill = open_skill(&keyring, &sealed_skill).map_err(fail)?;

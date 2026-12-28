@@ -7,7 +7,6 @@ import 'simulated_pairing_node.dart';
 const Duration _pollInterval = Duration(milliseconds: 1);
 const Duration pairingWaitStep = Duration(milliseconds: 2);
 const int _waitLimit = 500;
-const List<String> pairingRunnerLabels = <String>['mac', 'gpu'];
 const Duration _pairingLifetime = Duration(minutes: 5);
 final DateTime pairingStart = DateTime.utc(2026, 10, 31, 12);
 
@@ -24,6 +23,7 @@ SimulatedPairingNode buildPairingNode({
   int pollsBeforeJoin = 0,
   int joinPollsBeforeAnswer = 0,
   String joinAnswer = 'approved',
+  List<String> runnerLabels = simulatedRunnerLabels,
 }) {
   return SimulatedPairingNode(
     startedAt: pairingStart.toIso8601String(),
@@ -31,6 +31,7 @@ SimulatedPairingNode buildPairingNode({
     pollsBeforeJoin: pollsBeforeJoin,
     joinPollsBeforeAnswer: joinPollsBeforeAnswer,
     joinAnswer: joinAnswer,
+    runnerLabels: runnerLabels,
   );
 }
 
@@ -42,7 +43,6 @@ NodeBackedPairingRepository buildPairingRepository(
     channel: simulated.channel,
     clock: clock,
     pollInterval: _pollInterval,
-    runnerLabels: pairingRunnerLabels,
   );
 }
 

@@ -6,7 +6,7 @@ use orchestration_p2p::link_encryption::{
 use orchestration_p2p::peer_error::PeerError;
 use quinn::{ClientConfig, ServerConfig};
 
-use crate::link_lab::{LAB_PROTOCOL, LAB_STREAMS};
+use crate::link_encryption_properties::link_lab::{LAB_PROTOCOL, LAB_STREAMS};
 
 pub fn public_key_of(secret: &EndpointSecret) -> [u8; 32] {
     EndpointKeys::from_secret(secret)

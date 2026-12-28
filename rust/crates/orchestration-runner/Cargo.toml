@@ -12,13 +12,13 @@ workspace = true
 orchestration-core = { version = "0.1.0", path = "../orchestration-core" }
 orchestration-api = { version = "0.1.0", path = "../orchestration-api" }
 orchestration-hub = { version = "0.1.0", path = "../orchestration-hub" }
+base64 = "0.22.1"
 chrono = "0.4.45"
 thiserror = "2.0.21"
 tracing = "0.1.44"
 tokio = { version = "1.54.1", features = ["rt", "macros", "time", "process", "sync", "io-util"] }
 
 [dev-dependencies]
-base64 = "0.22.1"
 proptest = "1.12.0"
 serde_json = "1.0.154"
 tempfile = "3.27.0"

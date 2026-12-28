@@ -6,6 +6,7 @@ import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_notice.dart';
 import 'package:agent_orchestration/shell/app_notice_card.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
+import 'package:agent_orchestration/shell/closed_notices.dart';
 import 'package:agent_orchestration/shell/notice_tracker.dart';
 import 'package:agent_orchestration/shell/self_closing_notice.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
@@ -31,12 +32,12 @@ class NoticeOverlay extends StatefulWidget {
 
 class _NoticeOverlayState extends State<NoticeOverlay> {
   late final NoticeTracker _tracker = NoticeTracker(widget.dependencies);
+  late final ClosedNotices _closedNotices = ClosedNotices(widget.dependencies);
   late final Listenable _shownState = Listenable.merge(<Listenable?>[
     _tracker,
     widget.navigation,
     widget.dependencies.systemNotifications?.isAppInForeground,
   ]);
-  final Set<String> _closedCauses = <String>{};
 
   @override
   void initState() {
@@ -80,8 +81,7 @@ class _NoticeOverlayState extends State<NoticeOverlay> {
 
   bool _isShown(AppNotice notice) {
     final AppRoute currentRoute = widget.navigation.currentRoute;
-    return !_closedCauses.contains(notice.cause) &&
-        !notice.isShownOn(currentRoute);
+    return !_closedNotices.contains(notice) && !notice.isShownOn(currentRoute);
   }
 
   Widget _buildNotice(AppNotice notice) {
@@ -107,15 +107,11 @@ class _NoticeOverlayState extends State<NoticeOverlay> {
   }
 
   void _close(AppNotice notice) {
-    _closedCauses.add(notice.cause);
+    _closedNotices.add(notice);
     _refresh();
   }
 
   void _refresh() {
-    setState(() {
-      _closedCauses.retainAll(<String>{
-        for (final AppNotice notice in _tracker.notices) notice.cause,
-      });
-    });
+    setState(() => _closedNotices.forgetEndedCauses(_tracker.notices));
   }
 }

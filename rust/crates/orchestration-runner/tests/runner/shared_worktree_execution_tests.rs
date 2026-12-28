@@ -27,6 +27,8 @@ const OWN_FILES: [&str; 2] = ["step-1.md", "step-2.md"];
 const LINGERING_FILE: &str = "step-2.md";
 const LINGERING_FILE_TEXT: &str =
     "first half by step-2\nsecond half by step-2";
+const DELETED_FILE: &str = "\ndeleted file mode ";
+const STEPS_IN_ONE_FOLDER: usize = 4;
 
 fn without_project(assignment: RunAssignment) -> RunAssignment {
     let workspace_id = assignment.workspace_id;
@@ -66,18 +68,39 @@ fn files_in_commit(origin: &Path, reference: &str) -> TestResult<Vec<String>> {
     Ok(names.lines().map(ToString::to_string).collect())
 }
 
-fn run_writers_with_one_lingering() -> TestResult<(PathBuf, FanOutRun)> {
+fn run_writers(instructions: &[String]) -> TestResult<(PathBuf, FanOutRun)> {
     let folders = prepare_agent_folders()?;
     let root = folders.temporary.path();
     let origin = create_bare_origin(root, REPOSITORY_NAME, &[])?;
     let repository = repository_at(&origin, AgentAccess::PushAfterApproval);
-    let instructions = [
-        format!("{GATHER_BOTH}\n{WRITE_OWN_FILE}"),
-        format!("{GATHER_BOTH}\n{WRITE_OWN_FILE}\n{LINGER}"),
-    ];
-    let assignments = queue_reviewers(&instructions, vec![repository])?;
+    let assignments = queue_reviewers(instructions, vec![repository])?;
     let fan_out = run_fan_out(folders, assignments)?;
     Ok((origin, fan_out))
+}
+
+fn run_writers_with_one_lingering() -> TestResult<(PathBuf, FanOutRun)> {
+    run_writers(&[
+        format!("{GATHER_BOTH}\n{WRITE_OWN_FILE}"),
+        format!("{GATHER_BOTH}\n{WRITE_OWN_FILE}\n{LINGER}"),
+    ])
+}
+
+fn assert_saved_work_is_whole_until_cleared(fan_out: &FanOutRun) {
+    let events = fan_out.server.events_of(fan_out.run_id);
+    let mut cleared_names = Vec::new();
+    for (step_name, changes) in unfinished_work_saves(&events) {
+        assert!(fan_out.reviewer_names.contains(&step_name), "{step_name}");
+        for change in &changes {
+            assert!(!change.patch.contains(DELETED_FILE), "{}", change.patch);
+        }
+        if changes.is_empty() {
+            cleared_names.push(step_name);
+        }
+    }
+    cleared_names.sort();
+    let mut reviewer_names = fan_out.reviewer_names.clone();
+    reviewer_names.sort();
+    assert_eq!(cleared_names, reviewer_names);
 }
 
 #[test]
@@ -122,17 +145,17 @@ fn parallel_steps_commit_their_finished_files_together() -> TestResult<()> {
 fn each_parallel_step_clears_only_its_own_saved_work() -> TestResult<()> {
     let (_origin, fan_out) = run_writers_with_one_lingering()?;
 
-    let events = fan_out.server.events_of(fan_out.run_id);
-    let mut cleared_names = Vec::new();
-    for (step_name, changes) in unfinished_work_saves(&events) {
-        assert!(fan_out.reviewer_names.contains(&step_name), "{step_name}");
-        if changes.is_empty() {
-            cleared_names.push(step_name);
-        }
-    }
-    cleared_names.sort();
-    let mut reviewer_names = fan_out.reviewer_names.clone();
-    reviewer_names.sort();
-    assert_eq!(cleared_names, reviewer_names);
+    assert_saved_work_is_whole_until_cleared(&fan_out);
+    Ok(())
+}
+
+#[test]
+fn parallel_steps_save_all_of_their_folder_every_time() -> TestResult<()> {
+    let lingering = format!("{GATHER_BOTH}\n{WRITE_OWN_FILE}\n{LINGER}");
+    let instructions = vec![lingering; STEPS_IN_ONE_FOLDER];
+    let (_origin, fan_out) = run_writers(&instructions)?;
+
+    assert_every_reviewer_done(&fan_out);
+    assert_saved_work_is_whole_until_cleared(&fan_out);
     Ok(())
 }

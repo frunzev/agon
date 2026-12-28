@@ -9,6 +9,13 @@ Feature: Approvals
       Then the app shows "Fix login wants to push to main"
       And it offers "Approve" and "Deny"
 
+    @ui
+    Scenario: A request that came while the phone slept shows when it wakes
+      Given the phone of the user sleeps with the app open
+      And meanwhile the agent of "Fix login" asks to push to "main"
+      When the phone wakes
+      Then the app shows "Fix login wants to push to main"
+
     @server @runner
     Scenario: Approving lets the agent go on
       Given the agent of "Fix login" waits to run "rm -rf build"
@@ -38,6 +45,17 @@ Feature: Approvals
       Then the request is denied
       And the page does not offer "Approve"
 
+    @ui
+    Scenario Outline: A command runs in the task list only when it may run
+      Given the user <decided> the agent of "Fix login" to run "npm test"
+      When the user opens the app
+      Then the app shows "<work> on office-server"
+
+      Examples:
+        | decided | work             |
+        | allowed | Running npm test |
+        | denied  | Working          |
+
     @server
     Scenario: Any client of the user can decide
       Given the clients "laptop" and "phone" are paired
@@ -46,11 +64,48 @@ Feature: Approvals
       Then "laptop" shows the approval as decided
 
     @server
-    Scenario: An approval of a finished run can no longer be decided
-      Given the run of "Fix login" finished with an approval undecided
-      When the user tries to approve it
+    Scenario Outline: An approval of a finished run can no longer be decided
+      Given "Fix login" runs on a computer that is <role>
+      And its run finished with an approval undecided
+      When the user tries to approve it on every device
       Then the decision is refused
-      And the app no longer lists the approval
+      And no device shows the approval as open
+
+      Examples:
+        | role                |
+        | only a runner       |
+        | a client and runner |
+
+  Rule: A request ends with the work that asked for it
+
+    @runner
+    Scenario Outline: The request of an ended agent never opens again
+      Given the agent of "Fix login" waits to run "rm -rf build"
+      When <event>
+      And the next agent asks to run "rm -rf build"
+      Then only the request of the next agent is open
+      And the earlier one can no longer be approved
+
+      Examples:
+        | event                                            |
+        | the user stops the work and starts it again      |
+        | the user stops the work and writes "Go on"       |
+        | the computer of the agent stops and starts again |
+
+    @ui
+    Scenario: The chat says that the command was never allowed
+      Given the chat of "Fix login" is open and its agent asks to run "npm test"
+      When the work of "Fix login" is stopped
+      Then the page shows "Never allowed npm test"
+      And the page does not show "Ran npm test"
+
+    @ui
+    Scenario: The entry and the number in the menu go at once
+      Given the agent of "Fix login" asks to push to "main"
+      And the user opens the Approvals page
+      When the work of "Fix login" is stopped
+      Then the page no longer shows "Push 1 commit to main"
+      And the menu counts no waiting approval
 
   Rule: A request opens where the user decides about it
 
@@ -77,6 +132,20 @@ Feature: Approvals
       And the user presses the entry "Sign workflow train-ranker"
       Then the page "train-ranker" opens
       And the page shows "Sign change"
+
+    @ui
+    Scenario: A request of another workspace says where its task is
+      Given an agent of another workspace asks to push to "main"
+      When the user opens the Approvals page
+      And the user presses the entry "Push 1 commit to main"
+      Then the page shows "This task is in another workspace. Switch to it first."
+
+    @ui
+    Scenario: A changed workflow of another workspace says where it is
+      Given a changed workflow of another workspace waits for a signature
+      When the user opens the Approvals page
+      And the user presses the entry "Sign a workflow"
+      Then the page shows "This workflow is in another workspace. Switch to it first."
 
   Rule: Only clients of a workspace can act on its tasks
 
@@ -124,9 +193,9 @@ Feature: Approvals
       Then the task says "Pushed 1 commit to fix-login in <place>"
 
       Examples:
-        | repository               | place                           |
-        | github.com/acme/api      | github.com/acme/api             |
-        | a folder ~/projects/api  | ~/projects/api on this computer |
+        | repository              | place               |
+        | github.com/acme/api     | github.com/acme/api |
+        | a folder ~/projects/api | api                 |
 
     @server
     Scenario: The setting holds for its own task only
@@ -164,6 +233,38 @@ Feature: Approvals
       When the user opens the project of these repos
       Then the page says "Read and push" beside "acme/app"
       And the page says "Read only" beside "acme/api"
+
+  Rule: A push takes only the commits the user saw
+
+    @runner
+    Scenario: A commit made while the push waits is not pushed
+      Given the push of the agent of "Fix login" waits for the user
+      When the commit "Too late" is made in its folder
+      And the user approves it
+      Then the push goes out without the commit "Too late"
+      And the log says "Left for the next push: 1 commit"
+
+    @runner
+    Scenario: The next push shows the commit that was left
+      Given the push of the agent of "Fix login" waits for the user
+      And the commit "Too late" is made in its folder
+      And the user approves it
+      When the user writes "Go on" and the agent finishes again
+      Then the user is asked to push only the commit "Too late"
+
+    @runner
+    Scenario Outline: The request shows every commit that would go out
+      Given the agent of "Fix login" works in its folder
+      And the commit "Open a door" is made in its folder
+      And <trace>
+      When the agent changes one more file and finishes
+      Then the user is asked to push "Open a door" and this change
+      And both commits are shown with their ids
+
+      Examples:
+        | trace                                            |
+        | a made-up branch of the server holds this commit |
+        | a made-up commit stands in its place             |
 
   Rule: A user answers an agent's question on the Approvals page
 

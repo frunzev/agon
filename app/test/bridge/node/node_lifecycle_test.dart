@@ -26,6 +26,7 @@ const Set<String> _nodeConfigurationFields = <String>{
   'data_directory',
   'identity_store',
   'runner',
+  'other_device_data',
 };
 
 List<String> _randomLabels(Random random) {

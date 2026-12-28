@@ -19,6 +19,7 @@ import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
 import 'package:agent_orchestration/data/repository/task_repository.dart';
 import 'package:agent_orchestration/data/repository/workspace_repository.dart';
 import 'package:agent_orchestration/data/rules/turn_choice.dart';
+import 'package:agent_orchestration/data/server_waiting.dart';
 
 final class NodeBackedAgonRepository extends ChangeNotifier
     implements AgonRepository, NodeSynchronized {
@@ -39,8 +40,10 @@ final class NodeBackedAgonRepository extends ChangeNotifier
   final TaskRepository _taskRepository;
   final WorkspaceRepository _workspaceRepository;
   final List<NodeSynchronized> _workspaceContents;
+  final FetchSequence _fetches = FetchSequence();
   AgonChatView? _found;
   RunId? _leftRunId;
+  bool _isDisposed = false;
 
   @override
   AgonChat? get chat {
@@ -89,6 +92,7 @@ final class NodeBackedAgonRepository extends ChangeNotifier
       return sent;
     }
 
+    final int change = _fetches.startLocalChange();
     final AgonChatView? started = await executeNodeCommand(
       _channel,
       StartAgonChatCommand(
@@ -98,17 +102,21 @@ final class NodeBackedAgonRepository extends ChangeNotifier
         runsOn: runnerOfNewChat,
       ),
     );
-    await _show(started);
+    await askUntilServerAnswers(
+      () => _readRunOf(started),
+      isUnwanted: () => _isDisposed,
+    );
+    if (_isDisposed) {
+      return null;
+    }
+
+    _fetches.finishLocalChange(change, reloadWhenOvertaken: load);
+    _show(started);
     return chat?.messages.first;
   }
 
   @override
-  Future<void> refreshChat() async {
-    final AgonChatView? found = _found;
-    if (found != null) {
-      await _taskRepository.refreshRun(found.runId);
-    }
-  }
+  Future<void> refreshChat() => _readRunOf(_found);
 
   @override
   Future<void> stop() async {
@@ -161,11 +169,17 @@ final class NodeBackedAgonRepository extends ChangeNotifier
       return;
     }
 
+    final int fetch = _fetches.startFetch();
     final AgonChatView? found = await executeNodeCommand(
       _channel,
       const FindAgonChatCommand(),
     );
-    await _show(found);
+    await _readRunOf(found);
+    if (_fetches.acceptIfNewest(fetch)) {
+      _show(found);
+    } else if (_fetches.isLatestFetch(fetch)) {
+      await load();
+    }
   }
 
   @override
@@ -177,6 +191,7 @@ final class NodeBackedAgonRepository extends ChangeNotifier
 
   @override
   void dispose() {
+    _isDisposed = true;
     _taskRepository.removeListener(notifyListeners);
     _workspaceRepository.removeListener(_loadAfterWorkspaceChange);
     super.dispose();
@@ -191,13 +206,15 @@ final class NodeBackedAgonRepository extends ChangeNotifier
     return openChat?.workspaceId ?? _workspaceRepository.currentWorkspace().id;
   }
 
-  Future<void> _show(AgonChatView? found) async {
-    final RunId? shownRunId = _found?.runId;
-    final RunId? foundRunId = found?.runId;
-    if (foundRunId != null) {
-      await _taskRepository.refreshRun(foundRunId);
+  Future<void> _readRunOf(AgonChatView? found) async {
+    if (found != null) {
+      await _taskRepository.refreshRun(found.runId);
     }
+  }
 
+  void _show(AgonChatView? found) {
+    final RunId? foundRunId = found?.runId;
+    final RunId? shownRunId = _found?.runId;
     if (foundRunId != shownRunId) {
       if (shownRunId != null) {
         _taskRepository.stopWatchingRun(shownRunId);

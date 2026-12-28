@@ -16,6 +16,9 @@ const int _largestOutsidePortDistance = 1 << 31;
 const String _keyAlphabet = '0123456789abcdefABCDEFg٣ \n';
 const String _portField = 'app_server_port';
 const String _machineIdentityField = 'machine_identity';
+const String _otherDeviceDataField = 'other_device_data';
+const String _rustRefuseChoice = 'refuse';
+const String _rustSetAsideChoice = 'set_aside';
 
 bool _isLowercaseHexadecimal(String text) {
   for (final String character in text.split('')) {
@@ -197,6 +200,24 @@ void main() {
           'named': machineName,
         });
       }
+    }
+  });
+
+  test('test_node_start_configuration_to_json_property_'
+      'sets_data_aside_only_when_told', () {
+    final Random random = seededRandom(_firstSeed + 11);
+
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final NodeStartConfiguration untold = randomStartConfiguration(random);
+      final NodeStartConfiguration told = NodeStartConfiguration(
+        dataDirectory: untold.dataDirectory,
+        identityStore: untold.identityStore,
+        runner: untold.runner,
+        otherDeviceData: OtherDeviceData.setAside,
+      );
+
+      expect(untold.toJson()[_otherDeviceDataField], _rustRefuseChoice);
+      expect(told.toJson()[_otherDeviceDataField], _rustSetAsideChoice);
     }
   });
 

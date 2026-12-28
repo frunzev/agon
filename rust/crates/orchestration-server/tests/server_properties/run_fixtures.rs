@@ -1,13 +1,16 @@
 use axum::http::StatusCode;
+use chrono::{DateTime, Utc};
 use orchestration_api::work::{
-    ClaimResponse, RunEvent, RunEventsRequest, TaskStart,
+    ClaimRequest, ClaimResponse, RunEvent, RunEventsRequest, TaskStart,
 };
 use orchestration_core::device::{DeviceRole, RunnerTarget};
-use orchestration_core::run::Run;
+use orchestration_core::identifiers::RunId;
+use orchestration_core::run::{LogLine, Run};
 use orchestration_security::identity::DeviceIdentity;
+use orchestration_server::requeue_abandoned_steps;
 
 use crate::fixtures::{
-    Account, create_account, create_project, heartbeat_with,
+    Account, SEALED_DETAILS, create_account, create_project, heartbeat_with,
     identity_from_seed, one_agent_task, pair_device, save_task,
     send_heartbeat,
 };
@@ -28,12 +31,30 @@ pub async fn claim_by(
     test: &TestServer,
     runner: &DeviceIdentity,
 ) -> Option<Run> {
+    let claim = ClaimRequest::default();
     let response: ClaimResponse =
-        test.post_empty(runner, "/runners/claim").await.json();
+        test.post(runner, "/runners/claim", &claim).await.json();
     response.assignment.map(|assignment| assignment.run)
 }
 
+pub async fn requeue_then_claim_by_other(
+    test: &TestServer,
+    claimed: &ClaimedRun,
+) -> (usize, Option<RunId>) {
+    let released_count = requeue_abandoned_steps(&test.server, test.now())
+        .expect("the requeue pass works");
+    let next_run = claim_by(test, &claimed.other).await;
+    (released_count, next_run.map(|run| run.id))
+}
+
 pub async fn start_claimed_run(test: &TestServer) -> ClaimedRun {
+    start_run_claimed_by(test, DeviceRole::Runner).await
+}
+
+pub async fn start_run_claimed_by(
+    test: &TestServer,
+    role: DeviceRole,
+) -> ClaimedRun {
     let account = create_account(test).await;
     let project = create_project(test, &account).await;
     let first = identity_from_seed(FIRST_RUNNER_SEED);
@@ -41,7 +62,7 @@ pub async fn start_claimed_run(test: &TestServer) -> ClaimedRun {
     for (identity, name) in
         [(&first, "office-server"), (&second, "mac-studio")]
     {
-        pair_device(test, &account, identity, name, DeviceRole::Runner).await;
+        pair_device(test, &account, identity, name, role).await;
         send_heartbeat(test, identity, &heartbeat_with(&[], 2, 0)).await;
     }
     let task = one_agent_task(project.id, RunnerTarget::AnyFreeRunner, None);
@@ -74,6 +95,27 @@ pub async fn claim_by_either(
     }
 }
 
+pub fn numbered_log_events(
+    at: DateTime<Utc>,
+    step_name: &str,
+    line_count: usize,
+) -> Vec<RunEvent> {
+    let mut events = Vec::new();
+    for position in 0..line_count {
+        events.push(RunEvent::LogAppended {
+            line: LogLine {
+                at,
+                step_name: step_name.to_owned(),
+                text: format!("{SEALED_DETAILS}{position}"),
+                is_error: false,
+                tool_call: None,
+                tool_output: None,
+            },
+        });
+    }
+    events
+}
+
 fn events_path(run: &Run) -> String {
     format!("/runs/{}/events", run.id.0)
 }
@@ -88,8 +130,20 @@ pub async fn post_events(
     run: &Run,
     events: Vec<RunEvent>,
 ) -> (StatusCode, Option<Run>) {
-    let request = RunEventsRequest { events };
-    let response = test.post(runner, &events_path(run), &request).await;
+    let batch = RunEventsRequest {
+        batch_id: None,
+        events,
+    };
+    post_batch(test, runner, run, &batch).await
+}
+
+pub async fn post_batch(
+    test: &TestServer,
+    runner: &DeviceIdentity,
+    run: &Run,
+    batch: &RunEventsRequest,
+) -> (StatusCode, Option<Run>) {
+    let response = test.post(runner, &events_path(run), batch).await;
     let updated_run =
         (response.status == StatusCode::OK).then(|| response.json());
     (response.status, updated_run)

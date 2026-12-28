@@ -10,7 +10,7 @@ use orchestration_security::identity::DeviceIdentity;
 
 use crate::authentication::SignedRequest;
 use crate::error::ServerError;
-use crate::memberships::require_every_workspace;
+use crate::memberships::require_whole_account;
 use crate::server::SharedServer;
 use crate::stored_state::StoredState;
 
@@ -24,7 +24,7 @@ pub async fn show_audit_log(
     let caller_id = &request.caller.device_id;
     let server_identity = server.public_identity();
     let audit_view = server.read(|state| {
-        require_every_workspace(state, caller_id, state.workspaces.keys())?;
+        require_whole_account(state, caller_id)?;
         let mut signer_keys = state.server_group.audit_signers.clone();
         signer_keys.insert(
             server_identity.device_id.clone(),

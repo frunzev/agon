@@ -1,4 +1,3 @@
-import 'package:agent_orchestration/presentation/run_text.dart';
 import 'package:agent_orchestration/presentation/time_phrases.dart';
 
 const String _sentenceEnd = '.';
@@ -15,9 +14,8 @@ String describeMessageReader(String agentName) {
 }
 
 String describeUnsentMessage(String explanation) {
-  final String reason = capitalizeFirstLetter(explanation);
-  final String sentence = reason.endsWith(_sentenceEnd)
-      ? reason
-      : '$reason$_sentenceEnd';
+  final String sentence = explanation.endsWith(_sentenceEnd)
+      ? explanation
+      : '$explanation$_sentenceEnd';
   return '$sentence $_keptMessageText';
 }

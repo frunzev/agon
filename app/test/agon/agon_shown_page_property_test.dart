@@ -22,6 +22,7 @@ import '../support/agon_item_arguments.dart';
 import '../support/fakes.dart';
 import '../support/random_inputs.dart';
 import '../support/sample_records.dart';
+import 'support/random_shown_page.dart';
 
 JsonObject _readShownPage(AppRoute route) {
   final AppDependencies dependencies = buildGalleryDependencies();
@@ -40,11 +41,7 @@ void main() {
 
     for (int i = 0; i < propertyIterations; i += 1) {
       final String words = randomText(random);
-      final String message = addShownPage(
-        message: words,
-        route: SectionRoute(pickOne(random, AppSection.values)),
-        dependencies: dependencies,
-      );
+      final String message = addRandomShownPage(random, words, dependencies);
 
       expect(readUserWords(message), words);
       expect(readUserWords(words), words);
@@ -53,6 +50,7 @@ void main() {
 
   test('test_add_shown_page_property_every_section_is_named', () {
     final AppDependencies dependencies = buildGalleryDependencies();
+    final Device thisDevice = dependencies.deviceRepository.currentDevice();
     for (final AppSection section in AppSection.values) {
       expect(
         describeShownPlace(SectionRoute(section), dependencies),
@@ -63,10 +61,12 @@ void main() {
         section.label,
       );
       expect(_readShownPage(SectionRoute(section)), <String, Object?>{
+        'written_on': thisDevice.id.value,
         'workspace': describeOpenWorkspace(dependencies),
         'section': section.label,
       });
       expect(_readShownPage(AgonWorkRoute(section)), <String, Object?>{
+        'written_on': thisDevice.id.value,
         'workspace': describeOpenWorkspace(dependencies),
         'section': section.label,
         'page': 'your draft',
@@ -96,10 +96,12 @@ void main() {
 
   test('test_add_shown_page_property_terminals_and_rules_name_their_page', () {
     final AppDependencies dependencies = buildGalleryDependencies();
+    final Device thisDevice = dependencies.deviceRepository.currentDevice();
 
     for (final Device device in dependencies.deviceRepository.listDevices()) {
       final RunnerTerminalRoute route = RunnerTerminalRoute(device.id);
       expect(_readShownPage(route), <String, Object?>{
+        'written_on': thisDevice.id.value,
         'workspace': describeOpenWorkspace(dependencies),
         'section': route.section.label,
         'page': 'terminal',

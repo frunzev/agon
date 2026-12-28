@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart';
 import '../../../support/fixed_clock.dart';
 import 'pairing_reads_node.dart';
 import 'simulated_node_replies.dart';
+import 'simulated_runner_status.dart';
 
 const String confirmJoinWordsCommand = 'confirm_join_words';
 const String refuseJoinWordsCommand = 'refuse_join_words';
@@ -41,6 +42,8 @@ final class JoinWordsNode {
         confirmJoinWordsCommand: _confirmWords,
         refuseJoinWordsCommand: _refuseWords,
         'list_devices': (SimulatedCommand _) => const <Object?>[],
+        'status': (SimulatedCommand _) =>
+            buildRunnerStatusJson(const <String>[]),
       },
       failingCommands: const <String>{},
     );
@@ -95,6 +98,5 @@ NodeBackedPairingRepository buildJoinWordsRepository(JoinWordsNode node) {
     channel: node.channel,
     clock: FixedClock(DateTime.utc(2026, 10, 31, 12)),
     pollInterval: joinWordsPollInterval,
-    runnerLabels: const <String>[],
   );
 }

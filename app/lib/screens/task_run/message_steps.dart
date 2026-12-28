@@ -1,5 +1,12 @@
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/rules/run_lifecycle.dart';
+import 'package:agent_orchestration/screens/task_run/shown_step.dart';
+
+const Map<RunStatus, StepStatus> _wokenStepStatuses = <RunStatus, StepStatus>{
+  RunStatus.failed: StepStatus.failed,
+  RunStatus.cancelled: StepStatus.skipped,
+  RunStatus.done: StepStatus.done,
+};
 
 typedef _RoundSpan = ({DateTime? startedAt, DateTime? finishedAt});
 
@@ -61,6 +68,15 @@ RunStep? _findNextStartedStep(List<RunStep> steps, DateTime moment) {
   return nextStep;
 }
 
+RunStep? _findWokenStep(Run run) {
+  final StepStatus? wokenStatus = _wokenStepStatuses[run.status];
+  return findLatestStartedStep(
+    run.steps.where(
+      (RunStep step) => step.runner != null && step.status == wokenStatus,
+    ),
+  );
+}
+
 RunStep findMessageStep({required Run run, required DateTime sentAt}) {
   if (run.steps.isEmpty) {
     throw StateError('Run ${run.number} has no steps');
@@ -71,5 +87,7 @@ RunStep findMessageStep({required Run run, required DateTime sentAt}) {
       return step;
     }
   }
-  return _findNextStartedStep(run.steps, sentAt) ?? findCurrentStep(run);
+  return _findNextStartedStep(run.steps, sentAt) ??
+      _findWokenStep(run) ??
+      findCurrentStep(run);
 }

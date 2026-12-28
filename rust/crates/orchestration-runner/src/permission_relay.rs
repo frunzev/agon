@@ -1,4 +1,3 @@
-use chrono::Utc;
 use orchestration_core::agent_choice::AgentChoice;
 use orchestration_core::run::StepStatus;
 use orchestration_hub::claude_control::{
@@ -23,10 +22,9 @@ use crate::output_relay::{
 use crate::question_asking::{QuestionOutcome, ask_the_person};
 use crate::run_context::RunContext;
 use crate::run_error::RunError;
-use crate::run_events::{
-    message_delivered, post_run_events, step_status_changed,
-};
+use crate::run_events::{post_delivery, post_run_events, step_status_changed};
 use crate::runner_server::RunnerServer;
+use crate::step_outcome::ask_for_outcome;
 use crate::step_plan::StepPlan;
 use crate::user_message_watch::{NewUserMessages, wait_for_new_user_messages};
 
@@ -45,16 +43,15 @@ pub(crate) async fn relay_answering_permissions<
 
     let server = context.server.as_ref();
     let run_id = context.run_id;
-    let check_interval = context.cancellation_check_interval;
-    let cancellation = wait_until_cancelled(server, run_id, check_interval);
+    let cancellation = wait_until_cancelled(
+        server,
+        &context.step_in_work,
+        context.cancellation_check_interval,
+    );
     tokio::pin!(cancellation);
     let answered_messages = relayed.transcript.answered_messages;
-    let new_user_messages = wait_for_new_user_messages(
-        server,
-        run_id,
-        answered_messages,
-        check_interval,
-    );
+    let new_user_messages =
+        wait_for_new_user_messages(context, answered_messages);
     tokio::pin!(new_user_messages);
     let mut relayed = relayed;
 
@@ -74,14 +71,12 @@ pub(crate) async fn relay_answering_permissions<
                     return Ok(stopped.await?);
                 }
                 let answered_messages = new_messages.answered_messages;
-                let placed_messages =
-                    place_files_of_messages(context, new_messages).await;
-                live_input.interrupt(placed_messages)?;
+                let interruption = interrupt_agent(
+                    context, step, &mut live_input, new_messages,
+                );
+                interruption.await?;
                 new_user_messages.set(wait_for_new_user_messages(
-                    server,
-                    run_id,
-                    answered_messages,
-                    check_interval,
+                    context, answered_messages,
                 ));
                 continue;
             }
@@ -111,10 +106,8 @@ pub(crate) async fn relay_answering_permissions<
                     live_input.send(answers)?;
                     relayed = relayed.having_answered(given.answered_messages);
                     new_user_messages.set(wait_for_new_user_messages(
-                        server,
-                        run_id,
+                        context,
                         given.answered_messages,
-                        check_interval,
                     ));
                     continue;
                 }
@@ -129,9 +122,14 @@ pub(crate) async fn relay_answering_permissions<
             ClaudeControlLine::RequestAnswered(request_id) => {
                 let delivered = live_input.deliver_answered(&request_id)?;
                 if let Some(new_messages) = delivered {
-                    let note = message_delivered(Utc::now());
-                    post_run_events(server, run_id, vec![note]).await?;
                     let answered_messages = new_messages.answered_messages;
+                    post_delivery(
+                        server,
+                        run_id,
+                        &step.name,
+                        answered_messages,
+                    )
+                    .await?;
                     relayed = relayed.having_answered(answered_messages);
                 }
                 continue;
@@ -151,6 +149,21 @@ fn changes_choice(
     new_messages.choice.as_ref().is_some_and(|choice| {
         choice.has_same_subscription(running_choice)
             && choice != running_choice
+    })
+}
+
+async fn interrupt_agent<S: RunnerServer, P: BranchPusher>(
+    context: &RunContext<S, P>,
+    step: &StepPlan,
+    live_input: &mut LiveInput,
+    new_messages: NewUserMessages,
+) -> Result<(), RunError> {
+    let placed_messages = place_files_of_messages(context, new_messages).await;
+    let prompt =
+        ask_for_outcome(&placed_messages.prompt, &step.outcome_choices);
+    live_input.interrupt(NewUserMessages {
+        prompt,
+        ..placed_messages
     })
 }
 

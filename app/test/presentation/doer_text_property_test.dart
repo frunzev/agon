@@ -4,7 +4,6 @@ import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/scope.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
-import 'package:agent_orchestration/data/repository/record_not_found.dart';
 import 'package:agent_orchestration/presentation/doer_text.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -103,27 +102,13 @@ void main() {
     }
   });
 
-  test('test_find_workflow_for_doer_property_failure_names_the_workflow', () {
+  test('test_find_workflow_for_doer_property_a_gone_workflow_is_none', () {
     final Random random = seededRandom(97293);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final WorkflowId unknown = _unknownWorkflowId(random);
+      final WorkflowDoer doer = WorkflowDoer(_unknownWorkflowId(random));
 
-      expect(
-        () => findWorkflowForDoer(
-          WorkflowDoer(unknown),
-          _randomWorkflows(random),
-        ),
-        throwsA(
-          isA<RecordNotFound>()
-              .having((RecordNotFound error) => error.kind, 'kind', 'workflow')
-              .having(
-                (RecordNotFound error) => error.identifier,
-                'identifier',
-                unknown.value,
-              ),
-        ),
-      );
+      expect(findWorkflowForDoer(doer, _randomWorkflows(random)), isNull);
     }
   });
 
@@ -151,16 +136,13 @@ void main() {
     );
   });
 
-  test('test_describe_doer_property_unknown_workflow_fails_cleanly', () {
+  test('test_describe_doer_property_a_gone_workflow_is_told', () {
     final Random random = seededRandom(97295);
 
     for (int i = 0; i < propertyIterations; i += 1) {
       final WorkflowDoer doer = WorkflowDoer(_unknownWorkflowId(random));
 
-      expect(
-        () => describeDoer(doer, _randomWorkflows(random)),
-        throwsA(isA<RecordNotFound>()),
-      );
+      expect(describeDoer(doer, _randomWorkflows(random)), 'missing workflow');
     }
   });
 }

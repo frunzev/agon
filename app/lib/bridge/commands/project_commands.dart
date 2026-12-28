@@ -105,6 +105,30 @@ final class CreateRepositoryCommand implements NodeCommand<Repository> {
   Repository decodeReply(Object? okValue) => Repository.fromJson(okValue);
 }
 
+final class UpdateRepositoryCommand implements NodeCommand<Project> {
+  const UpdateRepositoryCommand({
+    required this.projectId,
+    required this.repository,
+  });
+
+  final ProjectId projectId;
+  final Repository repository;
+
+  @override
+  String get name => 'update_repository';
+
+  @override
+  JsonObject get arguments {
+    return <String, Object?>{
+      'project_id': projectId.value,
+      'repository': repository.toJson(),
+    };
+  }
+
+  @override
+  Project decodeReply(Object? okValue) => Project.fromJson(okValue);
+}
+
 final class RemoveRepositoryCommand implements NodeCommand<List<Repository>> {
   const RemoveRepositoryCommand({
     required this.projectId,

@@ -82,10 +82,9 @@ Future<void> pumpCard(
 }
 
 Finder findWrittenAnswerField() {
-  return find.byWidgetPredicate(
-    (Widget widget) =>
-        widget is TextField &&
-        widget.decoration?.hintText == writtenAnswerHint,
+  return find.descendant(
+    of: find.byType(PersonStepCard),
+    matching: find.byType(TextField),
   );
 }
 

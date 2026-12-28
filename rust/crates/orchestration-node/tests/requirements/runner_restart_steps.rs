@@ -25,7 +25,7 @@ pub struct RestartedStep {
     earlier_start_count: usize,
 }
 
-fn count_agent_starts(
+pub fn count_agent_starts(
     fleet: &Fleet,
     agent_key: &str,
 ) -> Result<usize, String> {
@@ -33,7 +33,7 @@ fn count_agent_starts(
     Ok(starts.len())
 }
 
-fn wait_for_more_agent_starts(
+pub fn wait_for_more_agent_starts(
     fleet: &Fleet,
     agent_key: &str,
     earlier_start_count: usize,
@@ -51,9 +51,7 @@ fn restart_runner(
 ) -> Result<(), String> {
     world.start_observing();
     let runner_name = captured(captures, 0)?;
-    let title = world.last_task_title.clone().ok_or("no task runs")?;
-    let step = world.first_unfinished_step(&title)?;
-    let run_id = world.task(&title)?.run_id.clone();
+    let (run_id, step) = world.find_step_at_work()?;
 
     let fleet = world.fleet()?;
     let earlier_start_count =

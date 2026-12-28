@@ -1,5 +1,6 @@
 use chrono::{DateTime, TimeDelta};
 use orchestration_api::work::{RepositoryPatch, RunAssignment, RunEvent};
+use orchestration_core::identifiers::DeviceId;
 use orchestration_core::run::StepStatus;
 use orchestration_server::{ABANDONED_STEP_TIMEOUT, requeue_abandoned_steps};
 use proptest::prelude::*;
@@ -33,6 +34,7 @@ async fn tie_a_finished_step_to_its_runner(
     change_step_status(test, claimed, StepStatus::Running).await;
     let session = RunEvent::SessionStarted {
         session: SESSION_NAME.to_owned(),
+        step_name: Some(claimed.run.steps[0].name.clone()),
     };
     post_one_event(test, claimed, session).await;
     change_step_status(test, claimed, StepStatus::Done).await;
@@ -61,6 +63,7 @@ fn patch_strategy() -> impl Strategy<Value = Vec<RepositoryPatch>> {
             changes.push(RepositoryPatch {
                 address: format!("{PATCHED_REPOSITORY}{position}"),
                 patch,
+                saved_by: Some(DeviceId(format!("runner-{position}"))),
             });
         }
         changes

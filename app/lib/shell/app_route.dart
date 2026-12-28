@@ -25,6 +25,8 @@ sealed class AppRoute {
   int get hashCode => Object.hash(runtimeType, identity);
 
   String get identity => section.name;
+
+  LocalKey get pageKey => ValueKey<AppRoute>(this);
 }
 
 final class SectionRoute extends AppRoute {
@@ -126,12 +128,14 @@ final class RepositoryFileRoute extends AppRoute {
     required this.source,
     required this.branch,
     required this.path,
+    this.openFolders = const <String>[],
   }) : super(AppSection.projects);
 
   final ProjectFilesRoute filesRoute;
   final FilesFromRunner source;
   final String branch;
   final String path;
+  final List<String> openFolders;
 
   RepositoryBranchLocation get location {
     return RepositoryBranchLocation(
@@ -144,6 +148,11 @@ final class RepositoryFileRoute extends AppRoute {
 
   @override
   String get identity => '${filesRoute.identity} $branch $path';
+
+  @override
+  LocalKey get pageKey {
+    return ValueKey<(ProjectFilesRoute, String)>((filesRoute, branch));
+  }
 }
 
 final class WorkflowDetailRoute extends AppRoute {

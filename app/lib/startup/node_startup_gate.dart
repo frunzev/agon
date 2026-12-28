@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import 'package:agent_orchestration/data/models/old_copy.dart';
 import 'package:agent_orchestration/data/repository/app_server_unreachable.dart';
+import 'package:agent_orchestration/data/repository/data_of_another_device.dart';
 import 'package:agent_orchestration/data/repository/device_to_pair_again.dart';
 import 'package:agent_orchestration/presentation/problem_text.dart';
 import 'package:agent_orchestration/startup/forgotten_device_problem.dart';
@@ -11,6 +12,7 @@ import 'package:agent_orchestration/startup/hosting_problem.dart';
 import 'package:agent_orchestration/startup/node_app_start.dart';
 import 'package:agent_orchestration/startup/node_startup.dart';
 import 'package:agent_orchestration/startup/old_copy_page.dart';
+import 'package:agent_orchestration/startup/other_device_data_page.dart';
 import 'package:agent_orchestration/startup/pair_again_page.dart';
 import 'package:agent_orchestration/startup/startup_pages.dart';
 import 'package:agent_orchestration/startup/startup_stage.dart';
@@ -53,6 +55,13 @@ class NodeStartupGate extends StatelessWidget {
         return _showStartPage(
           PairAgainPage(
             onPairAgain: startup.setUpAgain,
+            onRetry: startup.start,
+          ),
+        );
+      case DataOfAnotherDevice():
+        return _showStartPage(
+          OtherDeviceDataPage(
+            onPair: startup.setOtherDeviceDataAside,
             onRetry: startup.start,
           ),
         );

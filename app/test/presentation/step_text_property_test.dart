@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/presentation/device_names.dart';
 import 'package:agent_orchestration/presentation/step_text.dart';
@@ -90,6 +91,27 @@ void _expectSkippedTextIsHonest(RunStep step, String text) {
 }
 
 void main() {
+  test('test_describe_step_wait_property_a_taken_step_gets_ready', () {
+    final Random random = seededRandom(7320);
+
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final Device device = pickOne(random, galleryDevices);
+      final RunStep waiting = rescheduleStep(
+        template: pickOne(random, _galleryStepTemplates),
+        status: StepStatus.waiting,
+        startedAt: null,
+        finishedAt: null,
+      );
+
+      final String text = _describeAgentStep(
+        random,
+        placeStepOnRunner(waiting, device.id),
+      );
+
+      expect(text, 'Getting ready on ${device.name}');
+    }
+  });
+
   test('test_describe_skipped_step_property_started_step_says_stopped', () {
     final Random random = seededRandom(7311);
 

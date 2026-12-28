@@ -49,6 +49,7 @@ Future<_Rig> _buildRig(Random random) async {
 void _markInUse(SimulatedWorkflowNode simulated, WorkflowId workflowId) {
   simulated.tasks['task-using-${workflowId.value}'] = <String, Object?>{
     'id': 'task-using-${workflowId.value}',
+    'status': 'to_do',
     'doer': <String, Object?>{
       'kind': 'workflow',
       'workflow_id': workflowId.value,

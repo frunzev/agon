@@ -175,6 +175,7 @@ void main() {
         requestedBy: randomDeviceId(random),
         requestedAt: requestedAt,
         decision: null,
+        isWithdrawn: random.nextBool(),
       );
 
       expectUtcMomentText(request.toJson()['requested_at'], requestedAt);

@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'agon_on_the_desktop_chat_steps.dart';
 import 'agon_on_the_desktop_control_steps.dart';
+import 'agon_on_the_desktop_message_steps.dart';
 import 'agon_on_the_desktop_screen_steps.dart';
 import 'agon_on_the_desktop_ui_world.dart';
 import 'agon_on_the_desktop_voice_steps.dart';
@@ -22,6 +23,7 @@ void main() {
           ...listDesktopScreenSteps(),
           ...listDesktopControlSteps(),
           ...listDesktopChatSteps(),
+          ...desktopMessageSteps,
           ...listDesktopVoiceSteps(),
         ],
         world: AgonOnTheDesktopWorld(tester: tester),

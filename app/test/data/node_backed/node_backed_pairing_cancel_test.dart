@@ -61,7 +61,6 @@ void main() {
             channel: NodeCommandChannel(transport: transport),
             clock: FixedClock(pairingStart),
             pollInterval: pairingWaitStep,
-            runnerLabels: pairingRunnerLabels,
           );
       await repository.startPairing();
       await waitUntil(() => transport.isHoldingCommand);

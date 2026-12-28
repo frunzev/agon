@@ -100,20 +100,20 @@ proptest! {
     }
 
     #[test]
-    fn test_hold_lock_property_failed_steps_release_the_clone(
+    fn test_lock_for_property_failed_steps_release_the_clone(
         blocker_text in "[a-z ]{0,12}",
     ) {
         let folders = prepare_folders()?;
         let origins = create_origins(&folders, 1)?;
         let plan = plan_tasks(&folders, 1, &origins)?.remove(0);
         let worktree = plan.repositories[0].worktree.clone();
-        fs::create_dir_all(&plan.task_folder)
-            .map_err(|problem| fail(&problem))?;
-        fs::write(&worktree, blocker_text).map_err(|problem| fail(&problem))?;
+        let blocker = worktree.join(README_NAME);
+        fs::create_dir_all(&worktree).map_err(|problem| fail(&problem))?;
+        fs::write(&blocker, blocker_text).map_err(|problem| fail(&problem))?;
         let clone_locks = Arc::new(CloneLocks::default());
 
         let blocked = create_one(&plan, &clone_locks);
-        fs::remove_file(&worktree).map_err(|problem| fail(&problem))?;
+        fs::remove_dir_all(&worktree).map_err(|problem| fail(&problem))?;
         let retried_plan = plan.clone();
         let retried = finish_in_time(move || {
             create_one(&retried_plan, &clone_locks)
@@ -121,6 +121,30 @@ proptest! {
 
         prop_assert!(blocked.is_err());
         prop_assert_eq!(retried, Ok(()));
+        prop_assert!(has_readme(&plan));
+    }
+
+    #[test]
+    fn test_create_worktrees_property_a_kept_folder_waits_for_no_clone(
+        origin_count in 1_usize..3,
+    ) {
+        let folders = prepare_folders()?;
+        let origins = create_origins(&folders, origin_count)?;
+        let plan = plan_tasks(&folders, 1, &origins)?.remove(0);
+        let clone_locks = Arc::new(CloneLocks::default());
+        let created = create_one(&plan, &clone_locks);
+        let mut clones_in_use = Vec::new();
+        for repository in &plan.repositories {
+            let clone_lock = clone_locks.lock_for(&repository.cached_clone);
+            clones_in_use.push(clone_lock.blocking_lock_owned());
+        }
+
+        let kept_plan = plan.clone();
+        let reused =
+            finish_in_time(move || create_one(&kept_plan, &clone_locks))?;
+
+        prop_assert_eq!(created, Ok(()));
+        prop_assert_eq!(reused, Ok(()));
         prop_assert!(has_readme(&plan));
     }
 }

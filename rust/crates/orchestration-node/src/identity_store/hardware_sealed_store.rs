@@ -5,7 +5,7 @@ use zeroize::Zeroizing;
 
 use super::secret_files::{read_secret_file, write_secret_file};
 use super::secret_slots::{SecretSlot, SecretSlots};
-use super::secure_hardware::SecureHardware;
+use super::secure_hardware::{STORE_KEY_LENGTH, SecureHardware};
 use super::{EncryptedFileIdentityStore, IdentityStoreError};
 
 #[derive(Clone, Debug)]
@@ -33,9 +33,23 @@ impl HardwareSealedStore {
         &self,
         key_handle: &[u8],
     ) -> Result<EncryptedFileIdentityStore, IdentityStoreError> {
-        let store_key = self.hardware.derive_store_key(key_handle)?;
+        let store_key = self.derive_store_key(key_handle)?;
         let identity_path = self.sealed_identity_path.clone();
         EncryptedFileIdentityStore::new(identity_path, store_key.as_slice())
+    }
+
+    fn derive_store_key(
+        &self,
+        key_handle: &[u8],
+    ) -> Result<Zeroizing<[u8; STORE_KEY_LENGTH]>, IdentityStoreError> {
+        if let Ok(store_key) = self.hardware.derive_store_key(key_handle) {
+            return Ok(store_key);
+        }
+        let fresh_key_handle = self.hardware.make_key()?;
+        self.hardware.derive_store_key(&fresh_key_handle)?;
+        self.hardware
+            .derive_store_key(key_handle)
+            .map_err(|_| IdentityStoreError::WrongStoreKey)
     }
 
     fn read_or_make_key_handle(

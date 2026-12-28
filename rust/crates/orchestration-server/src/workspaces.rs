@@ -14,10 +14,12 @@ use orchestration_core::workspace::Workspace;
 use uuid::Uuid;
 
 use crate::authentication::SignedRequest;
+use crate::backup_requests::refuse_server_keeper;
 use crate::change::Change;
 use crate::device_registration::name_device;
 use crate::error::ServerError;
 use crate::extractors::{PathValue, parse_json_body};
+use crate::last_clients::refuse_last_client;
 use crate::memberships::{
     forget_workspace_key, grant_workspace, is_workspace_member,
     join_workspace, require_device_access, require_workspace_member,
@@ -176,6 +178,8 @@ fn remove_member(
     member_id: &DeviceId,
 ) -> Result<Change<()>, ServerError> {
     require_workspace_member(state, caller_id, workspace_id)?;
+    refuse_server_keeper(state, member_id)?;
+    refuse_last_client(state, member_id, workspace_id)?;
     let member = state
         .devices
         .get_mut(member_id)
@@ -191,7 +195,10 @@ fn remove_member(
     Ok(Change::recorded((), ChangeTopic::Workspaces, event_text))
 }
 
-fn name_workspace(state: &StoredState, workspace_id: WorkspaceId) -> String {
+pub fn name_workspace(
+    state: &StoredState,
+    workspace_id: WorkspaceId,
+) -> String {
     state.workspaces.get(&workspace_id).map_or_else(
         || workspace_id.0.to_string(),
         |workspace| workspace.name.clone(),

@@ -27,7 +27,7 @@ impl<'server> SetupCodeClaim<'server> {
     ) -> Result<Self, ServerError> {
         let expected = setup_code
             .as_ref()
-            .ok_or(ServerError::Forbidden("account setup is closed"))?;
+            .ok_or(ServerError::Forbidden("the account setup is closed"))?;
         let offered = SetupCode::parse(offered_text)
             .ok_or(ServerError::Forbidden(WRONG_SETUP_CODE))?;
         if !expected.matches(&offered) {

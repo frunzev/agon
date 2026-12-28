@@ -14,6 +14,7 @@ use crate::account_setup::{SetupCodeClaim, prepare_setup_code};
 use crate::audit_log::{AuditEvent, append_audit_event};
 use crate::change::{Change, ChangeEffect};
 use crate::clock::Clock;
+use crate::devices::keep_last_seen;
 use crate::error::ServerError;
 use crate::events::append_notification;
 use crate::persistence::StateStorage;
@@ -189,6 +190,7 @@ impl Server {
         }
         draft.revision = draft.revision.saturating_add(1);
         draft.counted_requests = self.lock_ledger()?.counted_requests();
+        keep_last_seen(&mut draft, &self.presence_snapshot()?);
         self.replace_state(state, draft)?;
         Ok(applied.outcome)
     }
@@ -227,6 +229,19 @@ impl Server {
 
     pub fn presence_snapshot(&self) -> Result<Presence, ServerError> {
         Ok(self.lock_ledger()?.presence())
+    }
+
+    pub fn note_working_runner(
+        &self,
+        runner_id: &DeviceId,
+    ) -> Result<(), ServerError> {
+        let now = self.now();
+        self.lock_ledger()?.note_working_runner(runner_id, now);
+        Ok(())
+    }
+
+    pub fn working_runners(&self) -> Result<Presence, ServerError> {
+        Ok(self.lock_ledger()?.working_runners())
     }
 
     fn lock_ledger(

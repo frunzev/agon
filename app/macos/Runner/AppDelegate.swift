@@ -5,7 +5,7 @@ private let engineName = "agon"
 
 @main
 class AppDelegate: FlutterAppDelegate {
-  private let engine = FlutterEngine(name: engineName, project: nil)
+  private lazy var engine = FlutterEngine(name: engineName, project: nil)
   private var runnerPresence: RunnerPresenceChannel?
   private var windowChannel: WindowChannel?
   private var systemNotifications: SystemNotificationChannel?

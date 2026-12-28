@@ -32,11 +32,21 @@ Device decodeDevice(Object? json) {
     signingPublicKey: readListField(fields, 'signing_public_key', decodeByte),
     sealingPublicKey: readListField(fields, 'sealing_public_key', decodeByte),
     workspaces: readListField(fields, 'workspaces', decodeWorkspaceId),
+    workspacesNamedByServer: readField(
+      fields,
+      'workspace_proofs',
+      _decodeWorkspacesWithProof,
+    ),
     pairedAt: readField(fields, 'paired_at', decodeMoment),
     approvedBy: readOptionalField(fields, 'approved_by', decodeDeviceId),
     lastSeen: readField(fields, 'last_seen', decodeMoment),
     revoked: readField(fields, 'revoked', decodeFlag),
   );
+}
+
+List<WorkspaceId> _decodeWorkspacesWithProof(Object? json) {
+  final List<String> workspaceIds = decodeObject(json).keys.toList();
+  return decodeList(workspaceIds, decodeWorkspaceId);
 }
 
 JsonObject encodeDevice(Device device) {
@@ -49,6 +59,10 @@ JsonObject encodeDevice(Device device) {
     'signing_public_key': device.signingPublicKey,
     'sealing_public_key': device.sealingPublicKey,
     'workspaces': device.workspaces,
+    'workspace_proofs': <String, Object?>{
+      for (final WorkspaceId workspaceId in device.workspacesNamedByServer)
+        workspaceId.value: const <int>[],
+    },
     'paired_at': encodeMoment(device.pairedAt),
     'approved_by': device.approvedBy?.value,
     'last_seen': encodeMoment(device.lastSeen),

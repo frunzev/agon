@@ -253,6 +253,14 @@ proptest! {
     }
 
     #[test]
+    fn test_claiming_every_property_every_third_claim_has_a_heartbeat(
+        claim in any_interval(),
+    ) {
+        let intervals = RunnerIntervals::claiming_every(claim);
+        prop_assert_eq!(intervals.heartbeat, claim * 3);
+    }
+
+    #[test]
     fn test_describe_heartbeat_property_reports_settings_and_slots(
         configuration in any_configuration(),
         busy in 0_u32..16,

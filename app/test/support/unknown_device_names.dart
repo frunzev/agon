@@ -35,6 +35,7 @@ UnknownDeviceNames randomUnknownDeviceNames(Random random) {
     signingPublicKey: template.signingPublicKey,
     sealingPublicKey: template.sealingPublicKey,
     workspaces: template.workspaces,
+    workspacesNamedByServer: template.workspacesNamedByServer,
     pairedAt: template.pairedAt,
     approvedBy: template.approvedBy,
     lastSeen: template.lastSeen,

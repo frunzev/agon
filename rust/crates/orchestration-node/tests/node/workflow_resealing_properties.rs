@@ -22,10 +22,10 @@ proptest! {
             sample_keyring(sample_workspace()).map_err(fail)?;
         let workflow = sample_workflow(&agent_tasks);
         let stored_workflow =
-            seal_workflow(&workspace_key, &workflow).map_err(fail)?;
+            seal_workflow(&[&workspace_key], &workflow).map_err(fail)?;
 
         let resealed_workflow =
-            reseal_workflow(&workspace_key, &workflow, &stored_workflow)
+            reseal_workflow(&[&workspace_key], &workflow, &stored_workflow)
                 .map_err(fail)?;
 
         prop_assert_eq!(resealed_workflow, stored_workflow);
@@ -43,13 +43,13 @@ proptest! {
             sample_keyring(sample_workspace()).map_err(fail)?;
         let workflow = sample_workflow(&agent_tasks);
         let stored_workflow =
-            seal_workflow(&workspace_key, &workflow).map_err(fail)?;
+            seal_workflow(&[&workspace_key], &workflow).map_err(fail)?;
         let mut changed_tasks = agent_tasks.clone();
         changed_tasks[changed_position] = changed_task.clone();
         let changed_workflow = sample_workflow(&changed_tasks);
 
         let resealed_workflow = reseal_workflow(
-            &workspace_key,
+            &[&workspace_key],
             &changed_workflow,
             &stored_workflow,
         )
@@ -81,10 +81,10 @@ proptest! {
             sample_keyring(sample_workspace()).map_err(fail)?;
         let workflow = sample_workflow(&agent_tasks);
         let stored_workflow =
-            seal_workflow(&other_workspace_key, &workflow).map_err(fail)?;
+            seal_workflow(&[&other_workspace_key], &workflow).map_err(fail)?;
 
         let resealed_workflow =
-            reseal_workflow(&workspace_key, &workflow, &stored_workflow)
+            reseal_workflow(&[&workspace_key], &workflow, &stored_workflow)
                 .map_err(fail)?;
 
         let step_pairs =

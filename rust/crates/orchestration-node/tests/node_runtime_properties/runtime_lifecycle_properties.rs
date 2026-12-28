@@ -19,7 +19,7 @@ use crate::support::waiting::wait_for;
 const LIFECYCLE_CASES: u32 = 2;
 const MOST_RESTARTS: usize = 4;
 const PORT_LIMIT: Duration = Duration::from_secs(30);
-const DROP_LIMIT: Duration = Duration::from_secs(6);
+const DROP_LIMIT: Duration = Duration::from_secs(8);
 const STRAY_NAME_PATTERN: &str = "[a-z]{1,10}_[a-z]{1,10}";
 const PORT_FILE_NAME: &str = "link-port.json";
 

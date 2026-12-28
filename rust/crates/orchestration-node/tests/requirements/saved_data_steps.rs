@@ -22,7 +22,7 @@ fn finish_named_step(
     let runner_name = captured(captures, 0)?;
     let label = captured(captures, 1)?;
     let (title, step) = world.label_running_step(&runner_name, &label)?;
-    let run_id = world.task(&title)?.run_id.clone();
+    let run_id = world.run_id(&title)?;
     let fleet = world.fleet()?;
     release_agent(fleet, &step.agent_key)?;
     wait_for_step_status(fleet, &run_id, &step.name, "done").map(|_run| ())
@@ -39,7 +39,7 @@ fn check_step_result(
         let Ok(step) = world.step_for_label(&title, &label) else {
             continue;
         };
-        let run_id = world.task(&title)?.run_id.clone();
+        let run_id = world.run_id(&title)?;
         let run = show_run(world.fleet()?, &run_id)?;
         let result =
             find_step(&run, &step.name).map(|shown| shown["result"].clone());
@@ -63,8 +63,7 @@ fn agent_writes_log_line(
     _table: &DataTable,
 ) -> Result<(), String> {
     world.start_observing();
-    let title = world.last_task_title.clone().ok_or("no task runs")?;
-    let step = world.first_unfinished_step(&title)?;
+    let (_run_id, step) = world.find_step_at_work()?;
     ask_agent_to_log(world.fleet()?, &step.agent_key, &captured(captures, 0)?)
 }
 
@@ -75,7 +74,7 @@ fn check_log_line(
 ) -> Result<(), String> {
     let line_text = captured(captures, 0)?;
     let title = world.last_task_title.clone().ok_or("no task runs")?;
-    let run_id = world.task(&title)?.run_id.clone();
+    let run_id = world.run_id(&title)?;
     let fleet = world.fleet()?;
     wait_for(CLAIM_LIMIT, "the log line on the app server", || {
         let run = show_run(fleet, &run_id)?;

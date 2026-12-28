@@ -152,13 +152,13 @@ Future<void> _changeTitle(
   await world.letAgonLookUpJobs();
   final JsonObject task = decodeObject(world.readLookedUpJob()['task']);
 
-  await world.letAgonAct(<String, Object?>{
+  await world.app.letAgonAct(<String, Object?>{
     'command': 'update_job',
     'task_id': task['id'],
     'task': <String, Object?>{...task, 'title': _changedTitle},
     'schedule': task['schedule'],
   });
-  expect(world.readLastResult().problem, isNull);
+  expect(world.app.readLastResult().problem, isNull);
 }
 
 Future<void> _checkScheduleKept(

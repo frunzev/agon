@@ -24,7 +24,12 @@ class AgonActivityLine extends StatelessWidget {
         children: <Widget>[
           AppIcon(AppIconKind.agon, color: context.colors.action),
           Expanded(
-            child: Text(shownActivity, style: context.textStyles.smallMuted),
+            child: Text(
+              shownActivity,
+              style: context.textStyles.smallMuted,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
           ),
         ],
       ),

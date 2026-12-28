@@ -12,6 +12,9 @@ use crate::support::git_origin::run_git;
 use crate::support::test_device::describe;
 
 pub const FOLDER_CASES: u32 = 2;
+pub const OTHER_DEVICE_ID: &str = "another-device-0001";
+pub const ANOTHER_COMPUTER_END: &str =
+    "is on another computer, so add it there";
 const TARGET_TEMPORARY_FOLDER: &str = env!("CARGO_TARGET_TMPDIR");
 const DATA_FOLDER_NAME: &str = "library_and_project_command_properties";
 const LOCAL_ADDRESS_PREFIX: &str = "local:";

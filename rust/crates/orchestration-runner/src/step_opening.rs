@@ -4,7 +4,6 @@ use orchestration_core::run::ChatAuthor;
 use crate::agent_invocation::{AgentEnding, invoke_agent};
 use crate::agent_transcript::AgentTranscript;
 use crate::branch_pusher::BranchPusher;
-use crate::lost_conversation::retell_conversation;
 use crate::run_context::RunContext;
 use crate::run_error::RunError;
 use crate::runner_server::RunnerServer;
@@ -16,23 +15,33 @@ pub enum StepOpening {
     ResumedSession {
         session: String,
         retold_conversation: String,
+        folder_sections: Vec<String>,
     },
+}
+
+impl StepOpening {
+    pub(crate) fn list_untold_sections(&self) -> Vec<String> {
+        match self {
+            Self::FreshPrompt(_) => Vec::new(),
+            Self::ResumedSession {
+                folder_sections, ..
+            } => folder_sections.clone(),
+        }
+    }
 }
 
 #[must_use]
 pub fn choose_step_opening(
     assignment: &RunAssignment,
     fresh_prompt: String,
+    folder_sections: Vec<String>,
 ) -> StepOpening {
     let kept_session = &assignment.run.agent_session;
     match (&assignment.follow_up, kept_session) {
         (Some(_), Some(session)) => StepOpening::ResumedSession {
             session: session.clone(),
-            retold_conversation: retell_conversation(
-                &fresh_prompt,
-                &assignment.run.chat,
-                count_answered_messages(assignment),
-            ),
+            retold_conversation: fresh_prompt,
+            folder_sections,
         },
         _ => StepOpening::FreshPrompt(fresh_prompt),
     }

@@ -43,10 +43,6 @@ Workflow _randomListedWorkflow(Random random) {
   return pickOne(random, galleryWorkflows);
 }
 
-WorkflowId _randomUnlistedWorkflowId(Random random) {
-  return WorkflowId('unlisted-${random.nextInt(1 << 30)}');
-}
-
 List<Workflow> _shuffledWorkflows(Random random) {
   final List<Workflow> workflows = List<Workflow>.of(galleryWorkflows);
   workflows.shuffle(random);
@@ -100,7 +96,7 @@ void main() {
       'a_crash', () {
     final Random random = seededRandom(616203);
     for (int i = 0; i < propertyIterations; i += 1) {
-      final WorkflowId workflowId = _randomUnlistedWorkflowId(random);
+      final WorkflowId workflowId = randomUnlistedWorkflowId(random);
 
       final String title = describeApprovalTitle(
         SignWorkflowAction(workflowId: workflowId),

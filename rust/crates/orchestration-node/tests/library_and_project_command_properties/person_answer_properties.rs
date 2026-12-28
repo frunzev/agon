@@ -161,8 +161,7 @@ fn test_answer_person_step_property_an_unknown_step_is_not_found() {
             let refused =
                 answer_step(prepared, &run_id, &step_name, FIRST_CHOICE);
 
-            let expected =
-                format!("open person step {step_name} was not found");
+            let expected = format!("question {step_name} was not found");
             prop_assert_eq!(refused, Err(expected));
             Ok(())
         },

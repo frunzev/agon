@@ -21,6 +21,7 @@ String _writeItemNote(AgonItem item) {
     AgonResultsNote(<AgonResult>[
       AgonResult(command: 'open', item: item, reply: null, problem: null),
     ]),
+    writtenOn: const DeviceId('this-computer'),
   );
 }
 

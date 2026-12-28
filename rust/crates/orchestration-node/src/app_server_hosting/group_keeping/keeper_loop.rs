@@ -129,6 +129,7 @@ async fn follow_leader(
     };
     match memory.links.fetch_replica(&leader, after_revision).await {
         Ok(Some(replica_bytes)) => {
+            memory.watch.forget_copy(Utc::now());
             take_copy(context, memory, &replica_bytes, &leader).await?;
         }
         Ok(None) => {}
@@ -140,7 +141,10 @@ async fn follow_leader(
             fs::write(find_removal_record(context), b"")?;
             return Err(NodeError::RemovedFromServerGroup);
         }
-        Err(problem) => return Err(problem),
+        Err(problem) => {
+            memory.watch.forget_copy(Utc::now());
+            return Err(problem);
+        }
     }
     memory.watch.reach(&leader, Utc::now());
     let leader_client = memory.links.client_for(&leader)?;

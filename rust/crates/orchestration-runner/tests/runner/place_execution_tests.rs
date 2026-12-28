@@ -3,6 +3,7 @@ use orchestration_core::agent_place::AgentPlace;
 use orchestration_core::agent_subscription::{
     ExtraSubscriptionNumber, describe_subscription,
 };
+use orchestration_core::device::SandboxKind;
 use orchestration_core::run::StepStatus;
 use orchestration_core::task::{Task, TaskDoer};
 use orchestration_runner::run_executor::RunOutcome;
@@ -25,12 +26,14 @@ const LOGIN_REASON: &str = "is not logged in on this runner";
 const TASK_TITLE: &str = "Fix login";
 
 fn expect_refused_start(
+    offered_kind: SandboxKind,
     task: Task,
     reason: &str,
 ) -> Result<(), TestCaseError> {
     let folders = prepare_agent_folders().map_err(to_case_error)?;
-    let configuration =
+    let mut configuration =
         local_configuration(&folders, 1).map_err(to_case_error)?;
+    configuration.sandboxes[0].kind = offered_kind;
     let assignment = assignment_for(task, None, Vec::new(), RUN_NUMBER)
         .map_err(to_case_error)?;
     let run_id = assignment.run.id;
@@ -60,7 +63,20 @@ proptest! {
             agent_place: Some(AgentPlace::Container),
             ..claude_task(RUN_NUMBER, &title)
         };
-        expect_refused_start(task, PLACE_REASON)?;
+        let kind = SandboxKind::LocalProcess;
+        expect_refused_start(kind, task, PLACE_REASON)?;
+    }
+
+    #[test]
+    fn test_execute_property_a_kind_that_is_no_place_never_starts_the_agent(
+        title in "[A-Za-z ]{1,20}",
+    ) {
+        let task = Task {
+            agent_place: None,
+            ..claude_task(RUN_NUMBER, &title)
+        };
+        let kind = SandboxKind::MicroVirtualMachine;
+        expect_refused_start(kind, task, PLACE_REASON)?;
     }
 
     #[test]
@@ -77,7 +93,9 @@ proptest! {
         let login = describe_subscription(agent, choice.subscription);
         let doer = TaskDoer::OneAgent(choice);
         let task = task_for(RUN_NUMBER, TASK_TITLE, doer);
+        let kind = SandboxKind::LocalProcess;
+        let reason = format!("{login} {LOGIN_REASON}");
 
-        expect_refused_start(task, &format!("{login} {LOGIN_REASON}"))?;
+        expect_refused_start(kind, task, &reason)?;
     }
 }

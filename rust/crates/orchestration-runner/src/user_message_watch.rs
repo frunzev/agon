@@ -1,9 +1,8 @@
-use std::time::Duration;
-
 use orchestration_core::agent_choice::AgentChoice;
-use orchestration_core::identifiers::RunId;
 use orchestration_core::run::ChatMessage;
 
+use crate::branch_pusher::BranchPusher;
+use crate::run_context::RunContext;
 use crate::runner_log::log_user_message_check_failure;
 use crate::runner_server::RunnerServer;
 use crate::steady_interval::steady_interval;
@@ -43,26 +42,30 @@ pub fn collect_new_user_messages(
     })
 }
 
-pub(crate) async fn wait_for_new_user_messages<S: RunnerServer>(
-    server: &S,
-    run_id: RunId,
+pub(crate) async fn wait_for_new_user_messages<
+    S: RunnerServer,
+    P: BranchPusher,
+>(
+    context: &RunContext<S, P>,
     answered_messages: usize,
-    check_interval: Duration,
 ) -> NewUserMessages {
-    let mut timer = steady_interval(check_interval);
+    let step = &context.step_in_work;
+    let mut timer = steady_interval(context.cancellation_check_interval);
     loop {
         timer.tick().await;
-        match server.read_user_messages(run_id).await {
-            Ok(user_messages) => {
+        match context.server.read_user_messages(step).await {
+            Ok(held_step_messages) => {
                 let new_messages = collect_new_user_messages(
-                    &user_messages,
+                    &held_step_messages.unwrap_or_default(),
                     answered_messages,
                 );
                 if let Some(new_messages) = new_messages {
                     return new_messages;
                 }
             }
-            Err(problem) => log_user_message_check_failure(run_id, &problem),
+            Err(problem) => {
+                log_user_message_check_failure(step.run_id, &problem);
+            }
         }
     }
 }

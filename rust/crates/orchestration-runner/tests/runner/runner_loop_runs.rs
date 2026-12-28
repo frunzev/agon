@@ -29,17 +29,37 @@ pub struct CountingExecutor {
     crashing_run_ids: BTreeSet<RunId>,
     currently_active: AtomicUsize,
     peak_active: AtomicUsize,
+    ended_run_count: AtomicUsize,
     executed_run_ids: Mutex<Vec<RunId>>,
+}
+
+struct ActiveRun<'executor> {
+    executor: &'executor CountingExecutor,
+}
+
+impl<'executor> ActiveRun<'executor> {
+    fn begin(executor: &'executor CountingExecutor) -> Self {
+        let now_active =
+            executor.currently_active.fetch_add(1, Ordering::SeqCst) + 1;
+        executor.peak_active.fetch_max(now_active, Ordering::SeqCst);
+        Self { executor }
+    }
+}
+
+impl Drop for ActiveRun<'_> {
+    fn drop(&mut self) {
+        self.executor
+            .currently_active
+            .fetch_sub(1, Ordering::SeqCst);
+        self.executor.ended_run_count.fetch_add(1, Ordering::SeqCst);
+    }
 }
 
 impl RunExecutor for CountingExecutor {
     async fn execute(&self, assignment: RunAssignment) -> RunOutcome {
         let run_id = assignment.run.id;
-        let now_active =
-            self.currently_active.fetch_add(1, Ordering::SeqCst) + 1;
-        self.peak_active.fetch_max(now_active, Ordering::SeqCst);
+        let _active_run = ActiveRun::begin(self);
         sleep(RUN_DURATION).await;
-        self.currently_active.fetch_sub(1, Ordering::SeqCst);
         if self.crashing_run_ids.contains(&run_id) {
             resume_unwind(Box::new(run_id));
         }
@@ -63,6 +83,7 @@ impl CountingExecutor {
 
 #[derive(Clone, Copy, Debug)]
 pub enum StopCondition {
+    EndedRunCount(usize),
     ExecutedRunCount(usize),
     FirstRunStarted,
     FirstHeartbeatSent,
@@ -75,6 +96,9 @@ fn is_condition_met(
     server: &FakeServer,
 ) -> bool {
     match condition {
+        StopCondition::EndedRunCount(count) => {
+            executor.ended_run_count.load(Ordering::SeqCst) >= count
+        }
         StopCondition::ExecutedRunCount(count) => {
             executor.executed_count() >= count
         }
@@ -88,6 +112,7 @@ fn is_condition_met(
 
 pub struct LoopResult {
     pub executed_run_ids: Vec<RunId>,
+    pub left_active: usize,
     pub peak_active: usize,
     pub server: Arc<FakeServer>,
 }
@@ -172,6 +197,7 @@ pub fn run_loop_with(
     executed_run_ids.sort();
     Ok(LoopResult {
         executed_run_ids,
+        left_active: executor.currently_active.load(Ordering::SeqCst),
         peak_active: executor.peak_active.load(Ordering::SeqCst),
         server,
     })

@@ -11,6 +11,7 @@ import 'package:agent_orchestration/data/repository/chat_repository.dart';
 import 'package:agent_orchestration/desktop/desktop_question_writing.dart';
 import 'package:agent_orchestration/desktop/desktop_refusal.dart';
 import 'package:agent_orchestration/desktop/desktop_step.dart';
+import 'package:agent_orchestration/desktop/screen_element.dart';
 import 'package:agent_orchestration/desktop/screen_point.dart';
 import 'package:agent_orchestration/desktop/step_purpose.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -98,6 +99,26 @@ void main() {
     }
   });
 
+  test('test_carry_out_property_names_what_agon_touches', () async {
+    final Random random = seededRandom(7705);
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final _ComputerUseRig rig = await _ComputerUseRig.open(random);
+      final DesktopStep step = randomStep(random, StepPurpose.ordinary);
+      final ScreenElement? target = switch (step) {
+        OpenApplication() => null,
+        StepAtPlace() => rig.desktop.computer.elements[step.point],
+        TypeText() || PressKeys() => rig.desktop.computer.focusedElement,
+      };
+      final List<String?> activities = <String?>[];
+      rig.stage.addListener(() => activities.add(rig.stage.activity));
+
+      await rig.computerUse.carryOut(step);
+
+      expect(activities, contains(describeDesktopActivity(step, target)));
+      expect(activities.last, isNull);
+    }
+  });
+
   testWidgets('test_carry_out_property_waits_until_private_is_over', (
     WidgetTester tester,
   ) async {
@@ -143,7 +164,7 @@ void main() {
       );
       await tester.pump();
       expect(rig.desktop.control.openQuestion, isNotNull);
-      expect(rig.stage.activity, describeDesktopActivity(step));
+      expect(rig.stage.activity, describeDesktopActivity(step, null));
 
       rig.agonRepository.leaveChat();
       await refusal;

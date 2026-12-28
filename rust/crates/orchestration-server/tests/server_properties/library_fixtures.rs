@@ -1,5 +1,7 @@
 use axum::http::StatusCode;
-use orchestration_api::catalog::{SaveRuleRequest, SaveSkillRequest};
+use orchestration_api::catalog::{
+    SaveRuleRequest, SaveSkillRequest, SetRuleEnabledRequest,
+};
 use orchestration_core::identifiers::{RuleId, SkillId};
 use orchestration_core::library::{
     Rule, Skill, SkillImprovement, SkillSource, SkillUsage,
@@ -60,6 +62,16 @@ pub async fn save_rule(test: &TestServer, account: &Account, rule: &Rule) {
     let request = SaveRuleRequest { rule: rule.clone() };
     let response = test.post(&account.owner, "/rules", &request).await;
     assert_eq!(response.status, StatusCode::OK);
+}
+
+pub async fn switch_rule_off(
+    test: &TestServer,
+    account: &Account,
+    rule_id: RuleId,
+) -> StatusCode {
+    let path = format!("{}/enabled", rule_path(rule_id));
+    let request = SetRuleEnabledRequest { enabled: false };
+    test.put(&account.owner, &path, &request).await.status
 }
 
 pub async fn list_skills(test: &TestServer, account: &Account) -> Vec<Skill> {

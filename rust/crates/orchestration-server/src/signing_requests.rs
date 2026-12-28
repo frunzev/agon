@@ -28,6 +28,7 @@ pub fn refresh_signing_request(
         requested_by: stamp.by.clone(),
         requested_at: stamp.at,
         decision: None,
+        is_withdrawn: false,
     };
     state.approvals.insert(request.id, request);
     append_notification(state, ChangeTopic::Approvals);

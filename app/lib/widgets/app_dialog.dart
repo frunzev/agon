@@ -116,7 +116,7 @@ class AppDialog extends StatelessWidget {
                 children: spaceVertically(<Widget>[
                   Text(title, style: context.textStyles.heading),
                   ...content,
-                  _buildActions(layoutSize),
+                  if (actions.isNotEmpty) _buildActions(layoutSize),
                 ], AppSpacing.space4),
               ),
             ),

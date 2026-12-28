@@ -15,6 +15,7 @@ class RevokeDeviceDialog extends StatelessWidget {
     required this.workspaceNames,
     required this.lastSeen,
     required this.pairing,
+    required this.workspaceLoss,
     super.key,
   });
 
@@ -23,6 +24,7 @@ class RevokeDeviceDialog extends StatelessWidget {
   final String workspaceNames;
   final String lastSeen;
   final String pairing;
+  final String? workspaceLoss;
 
   @override
   Widget build(BuildContext context) {
@@ -35,6 +37,7 @@ class RevokeDeviceDialog extends StatelessWidget {
           'Its key stops working in every workspace at once. To come back, '
           'it has to be paired again.',
         ),
+        if (workspaceLoss case final String loss) Text(loss),
         FactList(
           facts: <Fact>[
             Fact(term: 'Role', description: <TextSegment>[TextSegment(role)]),

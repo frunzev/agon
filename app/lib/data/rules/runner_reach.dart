@@ -1,7 +1,16 @@
+import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/models/workspace.dart';
 
 enum RunnerReach { reachable, unreachable, offline }
+
+bool isSilentAppServer({
+  required DeviceId deviceId,
+  required AppServerStatus server,
+}) {
+  return server.state == AppServerState.unreachable &&
+      server.deviceId == deviceId;
+}
 
 RunnerReach findRunnerReach({
   required Runner runner,
@@ -12,9 +21,9 @@ RunnerReach findRunnerReach({
   }
 
   final bool isServerReached = server.state == AppServerState.online;
-  final bool answersDirectly = server.answeringDevices.contains(
-    runner.deviceId,
-  );
+  final bool answersDirectly =
+      server.answeringDevices.contains(runner.deviceId) &&
+      !isSilentAppServer(deviceId: runner.deviceId, server: server);
   if (isServerReached || answersDirectly) {
     return RunnerReach.reachable;
   }

@@ -20,9 +20,9 @@ const int mostReturnChecks = 40;
 typedef _ComputerTouch = Future<void> Function();
 
 final class _Clearance {
-  const _Clearance({required this.application, required this.approved});
+  const _Clearance({required this.target, required this.approved});
 
-  final String? application;
+  final ScreenElement? target;
   final DesktopQuestion? approved;
 }
 
@@ -42,10 +42,14 @@ final class DesktopGate {
     return picture;
   }
 
-  Future<void> carryOut(DesktopStep step) async {
+  Future<void> carryOut(
+    DesktopStep step, {
+    void Function(String activity)? onActivity,
+  }) async {
     _Clearance? clearance;
     for (final _ComputerTouch touch in _listTouches(step)) {
       clearance = await _clearTheWay(step, clearance);
+      onActivity?.call(describeDesktopActivity(step, clearance.target));
       _requireOpenScreen();
       await touch();
     }
@@ -81,14 +85,14 @@ final class DesktopGate {
     while (true) {
       final ScreenElement? focused = await _readFocus();
       final ScreenElement? target = await _findTarget(step, focused);
-      final String? application = target?.application;
-      if (earlier != null && earlier.application != application) {
+      if (earlier != null &&
+          earlier.target?.application != target?.application) {
         throw DesktopRefusal(otherApplicationProblem);
       }
 
       final DesktopQuestion? question = writeDesktopQuestion(step, target);
       if (question == null || question == approved) {
-        return _Clearance(application: application, approved: approved);
+        return _Clearance(target: target, approved: approved);
       }
       _requireOpenScreen();
       await _askUser(question);

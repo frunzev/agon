@@ -1,5 +1,8 @@
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
+import 'package:agent_orchestration/data/rules/run_step_progress.dart';
+
+import 'run_step_status_change.dart';
 
 RunStep placeStepOnRunner(RunStep step, DeviceId? runner) {
   return RunStep(
@@ -33,6 +36,31 @@ RunStep rescheduleStep({
     outcome: template.outcome,
     loopSource: template.loopSource,
     earlierRounds: template.earlierRounds,
+  );
+}
+
+Run waitForNextStep(
+  Run run, {
+  required int doneCount,
+  required DeviceId? runner,
+}) {
+  final List<RunStep> steps = <RunStep>[
+    for (final RunStep step in run.steps.take(doneCount))
+      step.withStatus(StepStatus.done),
+  ];
+  for (final RunStep step in run.steps.skip(doneCount)) {
+    final RunStep waiting = rescheduleStep(
+      template: step,
+      status: StepStatus.waiting,
+      startedAt: null,
+      finishedAt: null,
+    );
+    steps.add(placeStepOnRunner(waiting, runner));
+  }
+  return run.withProgress(
+    nextStatus: deriveRunStatus(steps),
+    nextSteps: steps,
+    nextFinishedAt: null,
   );
 }
 

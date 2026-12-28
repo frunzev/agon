@@ -98,6 +98,11 @@ class AgonWorkScreen extends StatelessWidget {
   }
 
   Widget _buildTask(AgonWork work) {
+    final List<ItemField> facts = <ItemField>[
+      for (final ItemField field in work.otherFields)
+        if (field.label != _taskTextLabel) field,
+    ];
+
     return SplitLayout(
       proportion: SplitProportion.wideStart,
       start: PageSection(
@@ -107,15 +112,12 @@ class AgonWorkScreen extends StatelessWidget {
             if (field.label == _taskTextLabel) TypedText(field.text),
         ],
       ),
-      end: PageSection(
-        title: 'How it runs',
-        children: <Widget>[
-          _buildFacts(<ItemField>[
-            for (final ItemField field in work.otherFields)
-              if (field.label != _taskTextLabel) field,
-          ]),
-        ],
-      ),
+      end: facts.isEmpty
+          ? const SizedBox.shrink()
+          : PageSection(
+              title: 'How it runs',
+              children: <Widget>[_buildFacts(facts)],
+            ),
     );
   }
 

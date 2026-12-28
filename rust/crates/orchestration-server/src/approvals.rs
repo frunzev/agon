@@ -10,7 +10,6 @@ use orchestration_core::approval::{
 use orchestration_core::identifiers::{
     ApprovalId, DeviceId, RunId, generate_uuid,
 };
-use orchestration_core::run_lifecycle::{RunProblem, is_run_finished};
 use orchestration_security::decisions::verify_decision;
 use uuid::Uuid;
 
@@ -26,9 +25,13 @@ use crate::runs::find_run;
 use crate::server::SharedServer;
 use crate::skill_improvements::save_approved_improvement;
 use crate::stored_state::StoredState;
+use crate::withdrawn_requests::is_forsaken;
 
 const SKILL_PROPOSAL_OUTSIDE_SKILL: &str =
     "a skill improvement is proposed through its skill, not as an approval";
+const SIGNATURE_ASKED_BY_A_RUNNER: &str =
+    "only a change of a workflow asks for its signature";
+const ID_OF_ANOTHER_QUESTION: &str = "another approval already has this id";
 
 pub async fn list_approvals(
     State(server): State<SharedServer>,
@@ -49,6 +52,9 @@ pub async fn create_approval(
         parse_json_body(&request.body)?;
     if matches!(create_request.action, ApprovalAction::ImproveSkill { .. }) {
         return Err(ServerError::Forbidden(SKILL_PROPOSAL_OUTSIDE_SKILL));
+    }
+    if matches!(create_request.action, ApprovalAction::SignWorkflow { .. }) {
+        return Err(ServerError::Forbidden(SIGNATURE_ASKED_BY_A_RUNNER));
     }
     let runner_id = &request.caller.device_id;
     let approval = server.apply(runner_id, |state, now| {
@@ -91,8 +97,7 @@ fn visible_approvals(
         let is_asked_by_caller = approval.requested_by == caller.device_id;
         let caller_id = &caller.device_id;
         let is_open_to_person = caller.is_client()
-            && require_approval_access(state, caller_id, approval).is_ok()
-            && !asks_about_finished_run(state, approval);
+            && require_approval_access(state, caller_id, approval).is_ok();
         if is_open_to_person || is_asked_by_caller {
             approvals.push(approval.clone());
         }
@@ -121,17 +126,39 @@ pub fn open_approval(
     request: &CreateApprovalRequest,
     now: DateTime<Utc>,
 ) -> Result<Change<ApprovalRequest>, ServerError> {
-    if let Some(run_id) = request.run_id {
-        require_step_holder(state, runner_id, run_id)?;
+    let known_approval = request.id.and_then(|id| state.approvals.get(&id));
+    let Some(approval) = known_approval else {
+        return add_approval(state, runner_id, request, now);
+    };
+    let is_same_question = approval.requested_by == *runner_id
+        && approval.run_id == request.run_id
+        && approval.action == request.action;
+    if !is_same_question {
+        return Err(ServerError::Conflict(ID_OF_ANOTHER_QUESTION.to_owned()));
     }
-    let approval = ApprovalRequest {
-        id: ApprovalId(generate_uuid()),
+    Ok(Change::unchanged(approval.clone()))
+}
+
+fn add_approval(
+    state: &mut StoredState,
+    runner_id: &DeviceId,
+    request: &CreateApprovalRequest,
+    now: DateTime<Utc>,
+) -> Result<Change<ApprovalRequest>, ServerError> {
+    let mut approval = ApprovalRequest {
+        id: request.id.unwrap_or_else(|| ApprovalId(generate_uuid())),
         run_id: request.run_id,
         action: request.action.clone(),
         requested_by: runner_id.clone(),
         requested_at: now,
         decision: None,
+        is_withdrawn: false,
     };
+    if let Some(run_id) = request.run_id {
+        require_step_holder(state, runner_id, run_id)?;
+        approval.is_withdrawn =
+            is_forsaken(find_run(state, run_id)?, &approval);
+    }
     state.approvals.insert(approval.id, approval.clone());
     let event_text = describe_request(&approval.action);
     Ok(Change::recorded(
@@ -139,22 +166,6 @@ pub fn open_approval(
         ChangeTopic::Approvals,
         event_text,
     ))
-}
-
-fn asks_about_finished_run(
-    state: &StoredState,
-    approval: &ApprovalRequest,
-) -> bool {
-    let is_skill_proposal =
-        matches!(approval.action, ApprovalAction::ImproveSkill { .. });
-    if approval.decision.is_some() || is_skill_proposal {
-        return false;
-    }
-    let Some(run_id) = approval.run_id else {
-        return false;
-    };
-    let run_record = state.runs.get(&run_id);
-    run_record.is_some_and(|record| is_run_finished(record.run.status))
 }
 
 fn record_decision(
@@ -175,8 +186,10 @@ fn record_decision(
         .get(&approval_id)
         .ok_or(ServerError::NotFound("the approval"))?;
     require_approval_access(state, decider_id, stored_approval)?;
-    if asks_about_finished_run(state, stored_approval) {
-        return Err(RunProblem::RunAlreadyFinished.into());
+    if stored_approval.is_withdrawn {
+        return Err(ServerError::Conflict(
+            "the agent no longer waits for this decision".to_owned(),
+        ));
     }
     let approval = state
         .approvals

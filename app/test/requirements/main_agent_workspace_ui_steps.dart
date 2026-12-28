@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../support/app_harness.dart';
 import 'gherkin/feature_model.dart';
 import 'gherkin/step_pattern.dart';
+import 'main_agent_other_workspace_steps.dart';
 import 'main_agent_talk_steps.dart';
 import 'main_agent_ui_world.dart';
 import 'pages_ui_steps.dart';
@@ -52,6 +53,7 @@ List<MainAgentUiStep> listMainAgentWorkspaceSteps() {
       pattern: 'the chat with Agon still shows {string}',
       handler: checkChatShows,
     ),
+    ...listMainAgentOtherWorkspaceSteps(),
   ];
 }
 

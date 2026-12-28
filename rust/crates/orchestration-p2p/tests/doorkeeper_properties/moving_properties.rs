@@ -7,8 +7,9 @@ use orchestration_p2p::sealed_datagram::SendTime;
 use proptest::prelude::*;
 
 use crate::station::{
-    MILLISECOND, MINUTE, SECOND, Station, any_packet, any_place, any_start,
-    exchange_letters, link, pair, places_of, take_letters, two_stations,
+    MILLISECOND, MINUTE, SECOND, STATION_CASES, Station, any_packet,
+    any_place, any_start, exchange_letters, link, pair, places_of,
+    take_letters, two_stations,
 };
 
 fn is_heard(
@@ -47,6 +48,8 @@ fn move_and_greet(
 }
 
 proptest! {
+    #![proptest_config(ProptestConfig::with_cases(STATION_CASES))]
+
     #[test]
     fn test_receive_property_a_moving_device_is_heard_on_every_network(
         (mut laptop, mut home) in two_stations(),

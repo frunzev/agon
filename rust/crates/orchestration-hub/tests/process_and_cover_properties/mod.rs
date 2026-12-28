@@ -1,3 +1,4 @@
+mod app_end_properties;
 mod clone_folder_length_properties;
 mod clone_name_shortening_properties;
 pub(crate) mod clone_name_support;
@@ -25,7 +26,8 @@ mod placeholder_emptiness_properties;
 mod placeholder_leftovers;
 mod placeholder_mount_properties;
 mod process_output_properties;
-mod process_support;
+pub(crate) mod process_support;
+mod program_question_properties;
 mod protected_cover_properties;
 mod protected_entry_properties;
 mod supervisor_error_properties;

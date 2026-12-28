@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:agent_orchestration/bridge/codecs/approval_values.dart';
 import 'package:agent_orchestration/bridge/codecs/workspace_values.dart';
+import 'package:agent_orchestration/bridge/commands/node_command.dart';
 import 'package:agent_orchestration/bridge/commands/project_commands.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 
@@ -62,6 +63,11 @@ const List<ModelledCommandRow> _projectCommandRows = <ModelledCommandRow>[
     commandName: 'remove_repository',
     build: _buildRemoveRepository,
   ),
+  ModelledCommandRow(
+    typeName: 'update_repository_command',
+    commandName: 'update_repository',
+    build: _buildUpdateRepository,
+  ),
 ];
 
 const List<ReplyRow> _objectReplyRows = <ReplyRow>[
@@ -82,6 +88,12 @@ const List<ReplyRow> _objectReplyRows = <ReplyRow>[
     commandName: 'create_repository',
     buildObjectJson: randomRepositoryJson,
     requiredFields: _repositoryFields,
+  ),
+  ReplyRow(
+    typeName: 'update_repository_command',
+    commandName: 'update_repository',
+    buildObjectJson: randomProjectJson,
+    requiredFields: _projectFields,
   ),
 ];
 
@@ -195,21 +207,47 @@ ModelledCommand _buildListRepositories(Random random) {
   );
 }
 
-ModelledCommand _buildCreateRepository(Random random) {
+ModelledCommand _modelRepositoryCommand<Command extends NodeCommand<Object?>>(
+  Random random, {
+  required Command Function(ProjectId projectId, Repository repository)
+  construct,
+  required List<Object?> Function(Command command) listFields,
+}) {
   final ProjectId projectId = ProjectId(randomHostileText(random));
   final Repository repository = randomHostileRepository(random);
-  final CreateRepositoryCommand command = CreateRepositoryCommand(
-    projectId: projectId,
-    repository: repository,
-  );
+  final Command command = construct(projectId, repository);
   return (
     command: command,
     givenFields: <Object?>[projectId, repository],
-    keptFields: <Object?>[command.projectId, command.repository],
+    keptFields: listFields(command),
     expectedArguments: <String, Object?>{
       'project_id': projectId.value,
       'repository': expectedRepositoryJson(repository),
     },
+  );
+}
+
+ModelledCommand _buildCreateRepository(Random random) {
+  return _modelRepositoryCommand<CreateRepositoryCommand>(
+    random,
+    construct: (ProjectId projectId, Repository repository) =>
+        CreateRepositoryCommand(projectId: projectId, repository: repository),
+    listFields: (CreateRepositoryCommand command) => <Object?>[
+      command.projectId,
+      command.repository,
+    ],
+  );
+}
+
+ModelledCommand _buildUpdateRepository(Random random) {
+  return _modelRepositoryCommand<UpdateRepositoryCommand>(
+    random,
+    construct: (ProjectId projectId, Repository repository) =>
+        UpdateRepositoryCommand(projectId: projectId, repository: repository),
+    listFields: (UpdateRepositoryCommand command) => <Object?>[
+      command.projectId,
+      command.repository,
+    ],
   );
 }
 

@@ -17,7 +17,7 @@ use rustls::server::danger::ClientCertVerifier;
 use rustls::sign::{CertifiedKey, SigningKey};
 use rustls::version::TLS13;
 
-use crate::link_lab::LAB_PROTOCOL;
+use crate::link_encryption_properties::link_lab::LAB_PROTOCOL;
 
 pub type KeyExchange = &'static dyn SupportedKxGroup;
 

@@ -1,7 +1,7 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use orchestration_api::work::RepositoryPatch;
+use orchestration_api::work::{RepositoryPatch, StepInWork};
 use orchestration_core::identifiers::RunId;
 use orchestration_core::protected_files::ProtectedFiles;
 
@@ -17,6 +17,7 @@ pub(crate) struct RunContext<S, P> {
     pub(crate) server: Arc<S>,
     pub(crate) pusher: Arc<P>,
     pub(crate) run_id: RunId,
+    pub(crate) step_in_work: StepInWork,
     pub(crate) repository_access: RepositoryAccess,
     pub(crate) sandbox: AgentSandbox,
     pub(crate) time_limit: Option<TimeLimit>,

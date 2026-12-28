@@ -28,6 +28,24 @@ typedef DesktopStepReading = DesktopStep Function(JsonObject arguments);
 
 sealed class AgonCommand {
   const AgonCommand();
+
+  bool get onlyLooks {
+    return switch (this) {
+      LookUpCommand() ||
+      OpenItemCommand() ||
+      OpenSectionCommand() ||
+      ShowTasksCommand() ||
+      DraftWorkflowCommand() => true,
+      OpenWorkspaceCommand() ||
+      WriteItemCommand() ||
+      RemoveItemCommand() ||
+      ChangeRunCommand() ||
+      ChangeCommand() ||
+      MessageTaskAgentCommand() ||
+      LookAtScreenCommand() ||
+      UseComputerCommand() => false,
+    };
+  }
 }
 
 final class LookUpCommand extends AgonCommand {

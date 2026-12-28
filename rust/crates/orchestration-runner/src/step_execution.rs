@@ -15,7 +15,7 @@ use crate::run_events::{post_run_events, step_status_changed};
 use crate::runner_server::RunnerServer;
 use crate::skill_proposals::hand_over_skill_improvements;
 use crate::step_opening::{StepOpening, open_agent_conversation};
-use crate::step_outcome::{OutcomeProblem, read_reported_outcome};
+use crate::step_outcome::read_step_outcome;
 use crate::step_plan::StepPlan;
 use crate::unfinished_work_saving::keep_saving_unfinished_work;
 use crate::working_steps::Departure;
@@ -57,6 +57,7 @@ pub(crate) async fn execute_step<S: RunnerServer, P: BranchPusher>(
     let finishing = finish_step(context, step, skills, finished_work).await;
     match finishing {
         Ok(ending) => ending,
+        Err(RunError::Stopped) => AgentEnding::Cancelled,
         Err(problem) => AgentEnding::Failed(problem.to_string()),
     }
 }
@@ -137,16 +138,4 @@ async fn finish_step<S: RunnerServer, P: BranchPusher>(
     let server = context.server.as_ref();
     post_run_events(server, context.run_id, finishing_events).await?;
     Ok(AgentEnding::Succeeded(transcript))
-}
-
-fn read_step_outcome(
-    step: &StepPlan,
-    transcript: &AgentTranscript,
-) -> Result<Option<String>, OutcomeProblem> {
-    if step.outcome_choices.is_empty() {
-        return Ok(None);
-    }
-    let final_message = transcript.final_message.as_deref();
-    let outcome = read_reported_outcome(final_message, &step.outcome_choices)?;
-    Ok(Some(outcome))
 }

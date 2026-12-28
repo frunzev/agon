@@ -20,6 +20,8 @@ const FILTERS: [&str; 5] = [
     SERVICE_FILTER,
     DRIVER_FILTER,
 ];
+const FILTERS_OF_OWN_THINGS: [&str; 2] =
+    ["same-sandbox", "com.apple.sandbox.pty"];
 const ANY_KIND: char = '*';
 pub const READING: &str = "file-read*";
 pub const WRITING: &str = "file-write*";
@@ -72,6 +74,9 @@ impl GuardedCommand {
     fn allows(&self, operation: &str, path: &Path) -> bool {
         let mut is_allowed = false;
         for rule in &self.rules {
+            if names_only_own_things(rule) {
+                continue;
+            }
             if let Some(verdict) = self.judge(rule, operation, path) {
                 is_allowed = verdict == ALLOW;
             }
@@ -112,6 +117,12 @@ impl GuardedCommand {
         }
         matches_path.then_some(verdict)
     }
+}
+
+fn names_only_own_things(rule: &str) -> bool {
+    FILTERS_OF_OWN_THINGS
+        .iter()
+        .any(|filter| rule.contains(filter))
 }
 
 fn is_filter(word: &str) -> bool {

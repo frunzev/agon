@@ -83,7 +83,7 @@ class _RunWindowScreenState extends State<RunWindowScreen> {
     final AppRoute shownRoute = navigation.currentRoute;
     if (shownRoute is ProjectFilesRoute) {
       return KeyedSubtree(
-        key: ValueKey<AppRoute>(shownRoute),
+        key: shownRoute.pageKey,
         child: buildProjectFilesScreen(
           route: shownRoute,
           dependencies: dependencies,
@@ -93,7 +93,7 @@ class _RunWindowScreenState extends State<RunWindowScreen> {
     }
     if (shownRoute is RepositoryFileRoute) {
       return KeyedSubtree(
-        key: ValueKey<AppRoute>(shownRoute),
+        key: shownRoute.pageKey,
         child: buildRepositoryFileScreen(
           route: shownRoute,
           dependencies: dependencies,

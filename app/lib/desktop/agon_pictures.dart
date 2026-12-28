@@ -7,13 +7,12 @@ import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/icons/app_icon_painter.dart';
 import 'package:agent_orchestration/product_name.dart';
 import 'package:agent_orchestration/theme/app_colors.dart';
-import 'package:agent_orchestration/theme/app_palettes.dart';
+import 'package:agent_orchestration/theme/app_spacing.dart';
 
-const AppColors _colors = darkAppColors;
 const double _pixelsPerPoint = 2;
 const Size _buttonSize = Size.square(52);
 const double _markSide = 26;
-const double _outlineWidth = 1.5;
+const double _arrowOutlineWidth = 1.5;
 const Size _cursorSize = Size(72, 40);
 const List<Offset> _arrowCorners = <Offset>[
   Offset(1, 1),
@@ -38,18 +37,19 @@ final class AgonPictures {
 
 typedef _Drawing = void Function(Canvas canvas);
 
-Future<AgonPictures> drawAgonPictures(RoundButtonLook look) async {
-  final Color markColor = switch (look) {
-    RoundButtonLook.ready => _colors.action,
-    RoundButtonLook.private => _colors.attention,
-  };
-
+Future<AgonPictures> drawAgonPictures(
+  RoundButtonLook look,
+  AppColors colors,
+) async {
   return AgonPictures(
     roundButton: await _drawPicture(
       _buttonSize,
-      (Canvas canvas) => _drawRoundButton(canvas, markColor),
+      (Canvas canvas) => _drawRoundButton(canvas, look, colors),
     ),
-    cursor: await _drawPicture(_cursorSize, _drawCursor),
+    cursor: await _drawPicture(
+      _cursorSize,
+      (Canvas canvas) => _drawCursor(canvas, colors),
+    ),
   );
 }
 
@@ -72,32 +72,39 @@ Future<Uint8List> _drawPicture(Size size, _Drawing draw) async {
   return encoded!.buffer.asUint8List();
 }
 
-void _drawRoundButton(Canvas canvas, Color markColor) {
+void _drawRoundButton(Canvas canvas, RoundButtonLook look, AppColors colors) {
+  final ({Color mark, Color ring}) shades = switch (look) {
+    RoundButtonLook.ready => (mark: colors.action, ring: colors.lineStrong),
+    RoundButtonLook.private => (
+      mark: colors.attention,
+      ring: colors.attention,
+    ),
+  };
   final Offset center = _buttonSize.center(Offset.zero);
-  final double radius = (_buttonSize.width - _outlineWidth) / 2;
-  final Paint outline = Paint()
-    ..color = _colors.lineStrong
+  final double radius = (_buttonSize.width - AppBorders.thin) / 2;
+  final Paint ring = Paint()
+    ..color = shades.ring
     ..style = PaintingStyle.stroke
-    ..strokeWidth = _outlineWidth;
+    ..strokeWidth = AppBorders.thin;
   canvas
-    ..drawCircle(center, radius, Paint()..color = _colors.paper)
-    ..drawCircle(center, radius, outline)
+    ..drawCircle(center, radius, Paint()..color = colors.paper)
+    ..drawCircle(center, radius, ring)
     ..translate(center.dx - _markSide / 2, center.dy - _markSide / 2);
 
   AppIconPainter(
     kind: AppIconKind.agon,
-    color: markColor,
+    color: shades.mark,
   ).paint(canvas, const Size.square(_markSide));
 }
 
-void _drawCursor(Canvas canvas) {
+void _drawCursor(Canvas canvas, AppColors colors) {
   final Path arrow = Path()..addPolygon(_arrowCorners, true);
   final Paint outline = Paint()
-    ..color = _colors.paper
+    ..color = colors.paper
     ..style = PaintingStyle.stroke
     ..strokeJoin = StrokeJoin.round
-    ..strokeWidth = _outlineWidth;
-  final Paint fill = Paint()..color = _colors.action;
+    ..strokeWidth = _arrowOutlineWidth;
+  final Paint fill = Paint()..color = colors.action;
   final RRect tag = RRect.fromRectAndRadius(
     _nameTag,
     Radius.circular(_nameTag.height / 2),
@@ -111,7 +118,7 @@ void _drawCursor(Canvas canvas) {
     text: TextSpan(
       text: productName,
       style: TextStyle(
-        color: _colors.onFill,
+        color: colors.onFill,
         fontSize: _nameTextSize,
         fontWeight: FontWeight.w600,
       ),

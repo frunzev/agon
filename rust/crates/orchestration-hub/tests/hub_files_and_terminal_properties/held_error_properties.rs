@@ -1,6 +1,7 @@
 use std::fs;
 
 use orchestration_hub::held_work::list_held_work;
+use orchestration_hub::task_mounts::find_task_mounts;
 use orchestration_hub::worktree_roots::WorktreeRoots;
 use orchestration_hub::worktrees::WorktreeError;
 use proptest::prelude::*;
@@ -54,6 +55,23 @@ proptest! {
         let names_the_folder = problem_text
             .is_some_and(|text| text.contains(&folder_text));
         prop_assert!(names_the_folder);
+    }
+
+    #[test]
+    fn test_find_task_mounts_property_a_blocked_folder_is_named(
+        folder_name in any_slug(),
+    ) {
+        let folders = create_held_folders().map_err(to_case_error)?;
+        let blocked_folder = folders.temporary.path().join(folder_name);
+        fs::write(&blocked_folder, "a file").map_err(to_case_error)?;
+
+        let found =
+            find_task_mounts(&blocked_folder, &folders.roots.cache_root);
+
+        let Err(WorktreeError::ReadFolder { path, .. }) = found else {
+            return Err(TestCaseError::fail(format!("{found:?}")));
+        };
+        prop_assert_eq!(path, blocked_folder);
     }
 
     #[test]

@@ -1,6 +1,7 @@
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
+use std::thread;
 
 use orchestration_node::runner_bridge::ImageProbeOutcome;
 use proptest::prelude::*;
@@ -8,14 +9,14 @@ use proptest::sample::select;
 use tempfile::TempDir;
 
 use crate::runner_host_properties::engine_scripts::{
-    ENGINE_FILE_NAME, EngineAnswers, EngineManner, probe_within_limit,
-    read_calls, read_probed_image, write_engine,
+    ENGINE_FILE_NAME, EngineAnswers, EngineManner, IMAGE_CALL, INFO_CALL,
+    hold_call, probe_within_limit, read_calls, read_probed_image,
+    write_engine,
 };
 use crate::support::test_device::{describe, fail};
 
 const PROBE_CASES: u32 = 2;
-const INFO_CALL: &str = "info";
-const IMAGE_CALL: &str = "image";
+const PLAIN_IMAGE: &str = "runner:latest";
 const PLAIN_IMAGE_PATTERN: &str = "[a-z][a-z0-9./-]{0,20}:[a-z0-9.]{1,8}";
 const ODD_IMAGE_PATTERN: &str = "[^\\s\\-\\x00][^\\s\\x00]{0,30}";
 const NOT_EXECUTABLE_MODE: u32 = 0o644;
@@ -38,6 +39,15 @@ fn probe_engine(
     Ok((outcome, calls, probed_image))
 }
 
+fn probe_while_held(call: &str) -> Result<ImageProbeOutcome, String> {
+    let folder = TempDir::new().map_err(describe)?;
+    let answers = build_answers((0, 0));
+    let engine_path =
+        write_engine(folder.path(), answers, EngineManner::Plain)?;
+    hold_call(&engine_path, call)?;
+    probe_within_limit(&program_text(&engine_path)?, PLAIN_IMAGE)
+}
+
 fn expected_outcome(answers: EngineAnswers) -> ImageProbeOutcome {
     if answers.info_exit_code != 0 {
         return ImageProbeOutcome::EngineStopped;
@@ -58,6 +68,21 @@ fn build_answers(exit_codes: (u8, u8)) -> EngineAnswers {
 
 fn answers_strategy() -> impl Strategy<Value = EngineAnswers> {
     (0_u8..=3, 0_u8..=3).prop_map(build_answers)
+}
+
+#[test]
+fn test_probe_local_image_property_an_engine_that_hangs_counts_as_stopped()
+-> Result<(), String> {
+    let mut probings = Vec::new();
+    for call in [INFO_CALL, IMAGE_CALL] {
+        probings.push(thread::spawn(move || probe_while_held(call)));
+    }
+
+    for probing in probings {
+        let outcome = probing.join().map_err(|_| "the probing panicked")??;
+        assert_eq!(outcome, ImageProbeOutcome::EngineStopped);
+    }
+    Ok(())
 }
 
 proptest! {

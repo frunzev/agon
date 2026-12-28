@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
@@ -7,81 +8,93 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../support/random_inputs.dart';
 import '../support/out_of_order_saves.dart';
 
-const int _mostChoices = 6;
+const int _stepCount = 12;
+const int _mostDroppedChoices = 5;
 const String _storedChoice = 'stored';
+const String _refusal = 'Nobody may change this';
 
-typedef _QuickChoice = ({String name, bool isRefused});
+final class _QuickChoices {
+  _QuickChoices(Random random) : held = OutOfOrderSaves(random);
 
-final class _SentChoices {
-  _SentChoices(Random random) : _held = OutOfOrderSaves(random);
-
-  final OutOfOrderSaves _held;
-  final List<String> names = <String>[];
+  final OutOfOrderSaves held;
+  final List<String> chosen = <String>[];
+  final List<String> sent = <String>[];
   int changeCount = 0;
   late final SettingSaves<String> saves = SettingSaves<String>(
     onChanged: () => changeCount += 1,
   );
 
-  int get waitingCount => _held.waitingCount;
+  Future<void> choose() {
+    final String name = 'choice ${chosen.length}';
+    chosen.add(name);
+    return saves.save(name, _send);
+  }
 
-  void releaseSave() => _held.releaseRandomSave();
+  Future<void> chooseOrRelease() async {
+    if (held.waitingCount == 0 || held.random.nextBool()) {
+      unawaited(choose());
+    } else {
+      held.releaseRandomSave();
+    }
+    await pumpEventQueue();
+  }
 
-  Future<bool> isSaved(_QuickChoice choice) async {
-    try {
-      await saves.save(
-        choice.name,
-        (String sent) => _held.holdSave(() => _store(sent, choice.isRefused)),
-      );
-    } on Object catch (problem) {
-      if (problem is! PeopleFacingRefusal) {
-        rethrow;
-      }
-      return false;
+  Future<void> _send(String choice) {
+    expect(choice, chosen.last);
+    sent.add(choice);
+    return held.holdSave(() async {});
+  }
+}
+
+Future<bool> _isRefused(Future<void> action) async {
+  try {
+    await action;
+  } on Object catch (problem) {
+    if (problem is! PeopleFacingRefusal) {
+      rethrow;
     }
     return true;
   }
-
-  Future<void> _store(String sent, bool isRefused) async {
-    names.add(sent);
-    if (isRefused) {
-      throw PeopleFacingRefusal(sent);
-    }
-  }
-}
-
-List<_QuickChoice> _randomChoices(Random random) {
-  final int count = 1 + random.nextInt(_mostChoices);
-  return <_QuickChoice>[
-    for (int i = 0; i < count; i += 1)
-      (name: 'choice $i', isRefused: random.nextBool()),
-  ];
+  return false;
 }
 
 void main() {
-  test('test_save_property_choices_go_out_in_order_one_at_a_time', () async {
+  test('test_save_property_only_the_newest_choice_goes_out_next', () async {
     final Random random = seededRandom(1270701);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final List<_QuickChoice> choices = _randomChoices(random);
-      final _SentChoices sent = _SentChoices(random);
-      final Future<List<bool>> outcomes = Future.wait(<Future<bool>>[
-        for (final _QuickChoice choice in choices) sent.isSaved(choice),
-      ]);
-      await pumpEventQueue();
+      final _QuickChoices quick = _QuickChoices(random);
+      for (int step = 0; step < _stepCount; step += 1) {
+        await quick.chooseOrRelease();
+        expect(quick.held.waitingCount, lessThan(2));
+      }
 
-      for (final _QuickChoice _ in choices) {
-        expect(sent.waitingCount, 1);
-        sent.releaseSave();
+      while (quick.held.waitingCount > 0) {
+        quick.held.releaseRandomSave();
         await pumpEventQueue();
       }
 
-      expect(sent.waitingCount, 0);
-      expect(sent.names, <String>[
-        for (final _QuickChoice choice in choices) choice.name,
-      ]);
-      expect(await outcomes, <bool>[
-        for (final _QuickChoice choice in choices) !choice.isRefused,
-      ]);
+      expect(quick.sent.last, quick.chosen.last);
+      expect(quick.sent.toSet(), hasLength(quick.sent.length));
+    }
+  });
+
+  test('test_save_property_a_refusal_drops_the_waiting_choices', () async {
+    final Random random = seededRandom(1270704);
+
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final _QuickChoices quick = _QuickChoices(random);
+      final Future<bool> isRefused = _isRefused(quick.choose());
+      final int droppedCount = random.nextInt(_mostDroppedChoices + 1);
+      for (int count = 0; count < droppedCount; count += 1) {
+        await quick.choose();
+      }
+
+      quick.held.refuseRandomSave(_refusal);
+
+      expect(await isRefused, isTrue);
+      expect(quick.sent, <String>[quick.chosen.first]);
+      expect(quick.saves.isSaving, isFalse);
     }
   });
 
@@ -91,26 +104,53 @@ void main() {
       final Random random = seededRandom(1270702);
 
       for (int i = 0; i < propertyIterations; i += 1) {
-        final List<_QuickChoice> choices = _randomChoices(random);
-        final _SentChoices sent = _SentChoices(random);
-        final List<Future<bool>> outcomes = <Future<bool>>[];
-        for (final _QuickChoice choice in choices) {
-          outcomes.add(sent.isSaved(choice));
-          expect(sent.saves.findLatest(_storedChoice), choice.name);
-        }
-        await pumpEventQueue();
+        final _QuickChoices quick = _QuickChoices(random);
+        String shown = _storedChoice;
 
-        for (final _QuickChoice _ in choices) {
-          expect(sent.saves.findLatest(_storedChoice), choices.last.name);
-          expect(sent.changeCount, choices.length);
-          sent.releaseSave();
-          await pumpEventQueue();
-        }
+        for (int step = 0; step < _stepCount; step += 1) {
+          final int earlierChangeCount = quick.changeCount;
+          await quick.chooseOrRelease();
 
-        expect(sent.saves.findLatest(_storedChoice), _storedChoice);
-        expect(sent.changeCount, choices.length + 1);
-        await Future.wait(outcomes);
+          final String latest = quick.saves.findLatest(_storedChoice);
+          final bool isOneOut = quick.held.waitingCount > 0;
+          expect(latest, isOneOut ? quick.chosen.last : _storedChoice);
+          expect(quick.changeCount > earlierChangeCount, latest != shown);
+          shown = latest;
+        }
       }
     },
   );
+
+  test('test_wait_until_saved_property_ends_like_the_last_save', () async {
+    final Random random = seededRandom(1270703);
+
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final _QuickChoices quick = _QuickChoices(random);
+      final Future<bool> isSaveRefused = _isRefused(quick.choose());
+      bool isWaiting = true;
+      final Future<bool> isWaitRefused = _isRefused(
+        quick.saves.waitUntilSaved().whenComplete(() => isWaiting = false),
+      );
+      if (random.nextBool()) {
+        await quick.choose();
+      }
+
+      bool isRefused = false;
+      while (quick.held.waitingCount > 0) {
+        expect(isWaiting, isTrue);
+        isRefused = random.nextBool();
+        if (isRefused) {
+          quick.held.refuseRandomSave(_refusal);
+        } else {
+          quick.held.releaseRandomSave();
+        }
+        await pumpEventQueue();
+      }
+
+      expect(isWaiting, isFalse);
+      expect(await isSaveRefused, isRefused);
+      expect(await isWaitRefused, isRefused);
+      expect(await _isRefused(quick.saves.waitUntilSaved()), isFalse);
+    }
+  });
 }

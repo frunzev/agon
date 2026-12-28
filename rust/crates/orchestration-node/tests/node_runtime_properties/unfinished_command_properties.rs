@@ -2,11 +2,11 @@ use std::fs;
 use std::io::Write;
 use std::process::Stdio;
 
+use orchestration_node::device_files::DeviceFiles;
 use proptest::prelude::*;
 use serde_json::{Value, json};
 use tempfile::TempDir;
 
-use crate::node_access_properties::access_node::open_node;
 use crate::reply_and_host_properties::host_runs::{
     HostRun, describe_host, finish_host, parse_reply_lines,
     quiet_configuration,
@@ -38,6 +38,18 @@ fn run_host_without_a_log(
     finish_host(host)
 }
 
+fn copy_data_folder(data_directory: &TempDir) -> Result<TempDir, String> {
+    let copied_folder = TempDir::new().map_err(describe)?;
+    for entry in fs::read_dir(data_directory.path()).map_err(describe)? {
+        let entry = entry.map_err(describe)?;
+        if entry.path().is_file() {
+            let copied_path = copied_folder.path().join(entry.file_name());
+            fs::copy(entry.path(), copied_path).map_err(describe)?;
+        }
+    }
+    Ok(copied_folder)
+}
+
 fn list_skills_without_a_log(
     claimed: &ClaimedRun,
 ) -> Result<Vec<Value>, String> {
@@ -49,8 +61,8 @@ fn list_skills_without_a_log(
         }),
         json!({ "command": "status" }),
     ];
-    let host_run =
-        run_host_without_a_log(&prepared.device.data_directory, &commands)?;
+    let copied_folder = copy_data_folder(&prepared.device.data_directory)?;
+    let host_run = run_host_without_a_log(&copied_folder, &commands)?;
     parse_reply_lines(&host_run)
 }
 
@@ -90,8 +102,9 @@ proptest! {
 
         let reply = device.send(&json!({ "command": command_name }));
 
-        let node = open_node(&device.data_directory).map_err(fail)?;
-        let problem = node.device_files().load_account().map_err(describe);
+        let files =
+            DeviceFiles::open(device.data_directory.path()).map_err(fail)?;
+        let problem = files.load_account().map_err(describe);
         prop_assert_eq!(
             problem.map(|_| ()),
             Err(reply["error"].as_str().unwrap_or_default().to_owned())

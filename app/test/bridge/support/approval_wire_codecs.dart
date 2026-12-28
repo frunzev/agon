@@ -23,9 +23,15 @@ const List<WireCodec> approvalRecordCodecs = <WireCodec>[
   WireCodec(
     typeName: 'approval_request',
     seed: 49360,
-    buildJson: randomApprovalRequestJson,
+    buildJson: _buildApprovalRequestJson,
     decode: ApprovalRequest.fromJson,
-    requiredFields: <String>{'id', 'action', 'requested_by', 'requested_at'},
+    requiredFields: <String>{
+      'id',
+      'action',
+      'requested_by',
+      'requested_at',
+      'is_withdrawn',
+    },
     optionalFields: <String>{'run_id', 'decision'},
   ),
 ];
@@ -85,6 +91,13 @@ const List<WireCodec> approvalActionCodecs = <WireCodec>[
     optionalFields: <String>{},
   ),
 ];
+
+JsonObject _buildApprovalRequestJson(Random random) {
+  return <String, Object?>{
+    ...randomApprovalRequestJson(random),
+    'is_withdrawn': random.nextBool(),
+  };
+}
 
 JsonObject _buildPushCommitsJson(Random random) {
   return _buildActionJsonOfKind(random, PushCommits.kind);

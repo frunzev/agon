@@ -24,8 +24,14 @@ pub(crate) async fn keep_devices_known(
     let mut seen_sequence = NOTHING_SEEN;
     loop {
         match follow_devices(&node, &peer_side, seen_sequence).await {
-            Ok(latest_sequence) => seen_sequence = latest_sequence,
+            Ok(latest_sequence) => {
+                if latest_sequence != seen_sequence {
+                    peer_side.watches.note_change();
+                }
+                seen_sequence = latest_sequence;
+            }
             Err(problem) => {
+                peer_side.watches.note_change();
                 if has_no_devices(&problem) {
                     peer_side.know_devices(BTreeMap::new());
                 } else {

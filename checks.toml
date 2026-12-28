@@ -27,7 +27,7 @@ stable = "pre-commit"
 [checks.coverage]
 when = "pre-push"
 scope = "changed"
-test-bundles = 8
+test-bundles = 16
 memory-disk = 3072
 
 [checks.file-length]

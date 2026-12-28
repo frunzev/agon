@@ -45,6 +45,7 @@ ModelFieldValues _randomRequestFields(Random random) {
     randomDeviceId(random),
     randomPreciseMoment(random),
     if (random.nextBool()) null else _randomSignedDecision(random),
+    random.nextBool(),
   ];
 }
 
@@ -56,6 +57,7 @@ ApprovalRequest _buildRequest(ModelFieldValues fieldValues) {
     requestedBy: fieldValues[3]! as DeviceId,
     requestedAt: fieldValues[4]! as DateTime,
     decision: fieldValues[5] as SignedDecision?,
+    isWithdrawn: fieldValues[6]! as bool,
   );
 }
 
@@ -115,17 +117,19 @@ void main() {
       readFieldValues: (ApprovalRequest request) => <Object?>[
         ..._readRequestFieldsBesidesDecision(request),
         request.decision,
+        request.isWithdrawn,
       ],
     ),
   );
 
-  test('test_is_pending_property_true_exactly_without_a_decision', () {
+  test('test_is_pending_property_true_exactly_while_an_agent_waits', () {
     final Random random = seededRandom(690441);
 
     for (int i = 0; i < propertyIterations; i += 1) {
       final ApprovalRequest request = _randomRequest(random);
 
-      expect(request.isPending, request.decision == null);
+      final bool isWaiting = request.decision == null && !request.isWithdrawn;
+      expect(request.isPending, isWaiting);
     }
   });
 

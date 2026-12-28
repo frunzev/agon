@@ -4,7 +4,7 @@ use orchestration_hub::clone_worktrees::CloneWorktree;
 use orchestration_runner::branch_pusher::{BranchPusher, GitBranchPusher};
 use orchestration_runner::git_command::GitError;
 use orchestration_runner::uncommitted_changes::commit_uncommitted_changes;
-use orchestration_runner::unpushed_commits::list_unpushed_commit_subjects;
+use orchestration_runner::unpushed_commits;
 use proptest::prelude::*;
 use proptest::test_runner::TestCaseError;
 use tokio::runtime::Runtime;
@@ -52,7 +52,9 @@ pub fn list_unpushed_commits(
 ) -> Result<GitOutcome<Vec<String>>, TestCaseError> {
     let runtime = Runtime::new().map_err(fail)?;
     let checkout = describe_checkout(folder);
-    Ok(runtime.block_on(list_unpushed_commit_subjects(&checkout)))
+    let listing =
+        unpushed_commits::list_unpushed_commits(&checkout, "HEAD", &[]);
+    Ok(runtime.block_on(listing))
 }
 
 pub fn push_task_branch(
@@ -60,7 +62,7 @@ pub fn push_task_branch(
 ) -> Result<GitOutcome<()>, TestCaseError> {
     let runtime = Runtime::new().map_err(fail)?;
     let checkout = describe_checkout(folder);
-    let pushing = GitBranchPusher.push_branch(&checkout, TASK_BRANCH);
+    let pushing = GitBranchPusher.push_branch(&checkout, "HEAD", TASK_BRANCH);
     Ok(runtime.block_on(pushing))
 }
 

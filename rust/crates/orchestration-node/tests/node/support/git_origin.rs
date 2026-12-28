@@ -1,6 +1,9 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::sync::OnceLock;
+
+use tempfile::TempDir;
 
 use super::error_description::describe;
 
@@ -17,6 +20,8 @@ const GIT_TEST_SETTINGS: [&str; 8] = [
     "-c",
     "core.hooksPath=/dev/null",
 ];
+
+static PREPARED_ORIGIN: OnceLock<Result<TempDir, String>> = OnceLock::new();
 
 pub fn run_git(
     directory: &Path,
@@ -35,6 +40,18 @@ pub fn run_git(
 }
 
 pub fn create_local_origin(root: &Path) -> Result<PathBuf, String> {
+    let prepared = PREPARED_ORIGIN
+        .get_or_init(prepare_origin)
+        .as_ref()
+        .map_err(String::clone)?;
+    let origin = root.join(LOCAL_REPOSITORY_ADDRESS);
+    copy_folder(&prepared.path().join(LOCAL_REPOSITORY_ADDRESS), &origin)?;
+    Ok(origin)
+}
+
+fn prepare_origin() -> Result<TempDir, String> {
+    let prepared = TempDir::new().map_err(describe)?;
+    let root = prepared.path();
     let seed = root.join(SEED_FOLDER_NAME);
     fs::create_dir_all(&seed).map_err(describe)?;
     run_git(&seed, &["init", "--quiet", "--initial-branch=main"])?;
@@ -51,5 +68,19 @@ pub fn create_local_origin(root: &Path) -> Result<PathBuf, String> {
         root,
         &["clone", "--quiet", "--bare", &seed_text, &origin_text],
     )?;
-    Ok(origin)
+    Ok(prepared)
+}
+
+fn copy_folder(source: &Path, copy: &Path) -> Result<(), String> {
+    fs::create_dir_all(copy).map_err(describe)?;
+    for entry in fs::read_dir(source).map_err(describe)? {
+        let entry = entry.map_err(describe)?;
+        let copied_path = copy.join(entry.file_name());
+        if entry.file_type().map_err(describe)?.is_dir() {
+            copy_folder(&entry.path(), &copied_path)?;
+        } else {
+            fs::copy(entry.path(), copied_path).map_err(describe)?;
+        }
+    }
+    Ok(())
 }

@@ -3,11 +3,13 @@ import 'dart:math';
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/person_step.dart';
+import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/screens/shared/person_step_card.dart';
 import 'package:agent_orchestration/screens/shared/run_label_lookup.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/theme_context.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/app_harness.dart';
@@ -17,7 +19,44 @@ import 'support/person_step_card_harness.dart';
 
 const double _gapAboveProblem = 8;
 
+PersonStepCard _buildCardWithChoices(Random random, List<String> choices) {
+  final OpenPersonStep asked = randomCardQuestion(random);
+  return PersonStepCard(
+    openStep: OpenPersonStep(
+      runId: asked.runId,
+      stepName: asked.stepName,
+      question: asked.question,
+      choices: choices,
+      askedAt: asked.askedAt,
+    ),
+    incomingResults: const <RunStep>[],
+    contextLine: null,
+    personStepRepository: HeldPersonStepRepository(),
+  );
+}
+
 void main() {
+  testWidgets('test_person_step_card_property_hint_says_or_after_choices', (
+    WidgetTester tester,
+  ) async {
+    final Random random = seededRandom(270345);
+
+    for (int count = 0; count < widgetPropertyIterations; count += 1) {
+      final List<String> choices = <String>[
+        for (int index = 0; index < count; index += 1) 'choice $index',
+      ];
+      await pumpCard(
+        tester,
+        width: randomCardWidth(random),
+        card: _buildCardWithChoices(random, choices),
+      );
+
+      final TextField field = tester.widget(findWrittenAnswerField());
+      final String hint = field.decoration!.hintText!;
+      expect(hint.startsWith('Or '), choices.isNotEmpty);
+    }
+  });
+
   testWidgets('test_person_step_card_property_send_is_as_high_as_the_field', (
     WidgetTester tester,
   ) async {

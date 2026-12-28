@@ -275,6 +275,20 @@ pub fn is_run_stopped(status: RunStatus) -> bool {
 }
 
 #[must_use]
+pub fn is_step_taken_back(
+    run: &Run,
+    step_name: &str,
+    runner_id: &DeviceId,
+) -> bool {
+    let is_in_its_hands = run.steps.iter().any(|step| {
+        step.name == step_name
+            && step.runner.as_ref() == Some(runner_id)
+            && step.status != StepStatus::Skipped
+    });
+    is_run_stopped(run.status) || !is_in_its_hands
+}
+
+#[must_use]
 pub fn is_step_finished(status: StepStatus) -> bool {
     matches!(
         status,

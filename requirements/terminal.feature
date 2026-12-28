@@ -81,3 +81,45 @@ Feature: Terminal
         | side  |
         | left  |
         | right |
+
+  Rule: A task's terminal opens only where the task works
+
+    @runner
+    Scenario: A task in Docker opens no terminal while Docker does not answer
+      Given the task "Fix login" works "In Docker" on the runner "office-pc"
+      And Docker on "office-pc" stopped answering
+      When the user asks for the terminal of the task "Fix login"
+      Then the user is told "Docker does not answer, so try again in a moment"
+
+    @runner
+    Scenario: A task that worked in Docker opens no terminal on the computer itself
+      Given the task "Fix login" works "In Docker" on the runner "office-pc"
+      And the runner "office-pc" now runs agents only "On this computer"
+      When the user asks for the terminal of the task "Fix login"
+      Then the user is told "a task in Docker opens a terminal only while its agent runs"
+
+    @runner
+    Scenario: A task on the computer itself opens its terminal without Docker
+      Given the task "Fix login" works "On this computer" on the runner "office-pc"
+      And Docker on "office-pc" stopped answering
+      When the user opens a terminal from the task "Fix login"
+      And the user types "pwd"
+      Then the terminal shows the folder of "Fix login" on "office-pc"
+
+  Rule: A task's terminal reaches no more than the agent of the task
+
+    @runner
+    Scenario: A task's terminal cannot read the home folder of the computer
+      Given the task "Fix login" works "On this computer" on the runner "office-pc"
+      And the home folder of "office-pc" holds the file "diary.txt" with "secret plans"
+      When the user opens a terminal from the task "Fix login"
+      And the user types "cat ~/diary.txt || echo no access"
+      Then the terminal shows "no access"
+
+    @runner
+    Scenario: The terminal of the computer itself reads its home folder
+      Given the runner "office-pc" is paired
+      And the home folder of "office-pc" holds the file "diary.txt" with "secret plans"
+      When the user opens a terminal on "office-pc"
+      And the user types "cat ~/diary.txt"
+      Then the terminal shows "secret plans"

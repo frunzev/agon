@@ -10,29 +10,19 @@ import 'package:agent_orchestration/bridge/node/node_command_failure.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
-import '../support/hostile_texts.dart';
 import '../support/node_json_primitives.dart';
-import '../support/random_account_json.dart';
 import '../support/scripted_node_transport.dart';
 import '../support/wire_json_edits.dart';
+import 'support/feed_poll_transport.dart';
+import 'support/random_poll_script.dart';
 
 const int _firstSeed = 6271000;
 const int _modelIterations = 10;
-const int _largestScriptLength = 8;
-const int _largestBatchLength = 3;
 const Duration _feedPatience = Duration(seconds: 10);
 const String _doneEvent = 'done';
 const String _malformedEvent = 'malformed';
 const String _dataField = 'data';
 const String _failureField = 'failure';
-
-enum _AnswerKind { failure, batch, malformed }
-
-typedef _PollAnswer = ({
-  _AnswerKind kind,
-  String replyJson,
-  JsonObject? batch,
-});
 
 typedef _FeedModel = ({
   List<Object?> events,
@@ -40,83 +30,30 @@ typedef _FeedModel = ({
   int recoveries,
 });
 
-JsonObject _randomBatch(Random random, {required int leastNotifications}) {
-  final int count =
-      leastNotifications + random.nextInt(_largestBatchLength + 1);
-  final List<Object?> notifications = <Object?>[];
-  for (int i = 0; i < count; i += 1) {
-    notifications.add(randomChangeNotificationJson(random));
-  }
-  return <String, Object?>{
-    'notifications': notifications,
-    'latest_sequence': randomCount(random),
-  };
-}
-
-_PollAnswer _batchAnswer(JsonObject batch) {
-  return (
-    kind: _AnswerKind.batch,
-    replyJson: encodeSuccessReply(batch),
-    batch: batch,
-  );
-}
-
-_PollAnswer _randomMiddleAnswer(Random random) {
-  if (random.nextBool()) {
-    return (
-      kind: _AnswerKind.failure,
-      replyJson: encodeErrorReply(randomHostileText(random)),
-      batch: null,
-    );
-  }
-  return _batchAnswer(_randomBatch(random, leastNotifications: 0));
-}
-
-_PollAnswer _randomLastAnswer(Random random) {
-  if (random.nextBool()) {
-    return (
-      kind: _AnswerKind.malformed,
-      replyJson: encodeSuccessReply(<String, Object?>{
-        'notifications': randomHostileText(random),
-      }),
-      batch: null,
-    );
-  }
-  return _batchAnswer(_randomBatch(random, leastNotifications: 1));
-}
-
-List<_PollAnswer> _randomScript(Random random) {
-  final List<_PollAnswer> script = <_PollAnswer>[];
-  final int middleLength = random.nextInt(_largestScriptLength);
-  for (int i = 0; i < middleLength; i += 1) {
-    script.add(_randomMiddleAnswer(random));
-  }
-  script.add(_randomLastAnswer(random));
-  return script;
-}
-
 String _readFailureMessage(String replyJson) {
   final JsonObject reply = decodeObject(jsonDecode(replyJson));
   return reply['error']! as String;
 }
 
-_FeedModel _modelFeed(List<_PollAnswer> script, int afterSequence) {
+_FeedModel _modelFeed(List<PollAnswer> script, int afterSequence) {
   final List<Object?> events = <Object?>[];
   final List<int> pollSequences = <int>[];
   int nextSequence = afterSequence;
   int recoveries = 0;
-  _AnswerKind? previousKind;
-  for (final _PollAnswer answer in script) {
+  PollAnswerKind? previousKind;
+  for (final PollAnswer answer in script) {
     pollSequences.add(nextSequence);
     switch (answer.kind) {
-      case _AnswerKind.failure:
+      case PollAnswerKind.failure:
         final String message = _readFailureMessage(answer.replyJson);
         events.add(<String, Object?>{_failureField: message});
-      case _AnswerKind.malformed:
+      case PollAnswerKind.malformed:
         events.add(_malformedEvent);
         events.add(_doneEvent);
-      case _AnswerKind.batch:
-        if (previousKind == _AnswerKind.failure) {
+      case PollAnswerKind.wholeBatch:
+      case PollAnswerKind.batchWithGap:
+        final bool hasGap = answer.kind == PollAnswerKind.batchWithGap;
+        if (hasGap || previousKind == PollAnswerKind.failure) {
           recoveries += 1;
         }
         final List<Object?> notifications =
@@ -126,7 +63,7 @@ _FeedModel _modelFeed(List<_PollAnswer> script, int afterSequence) {
             _dataField: rereadThroughWire(notification),
           });
         }
-        nextSequence = answer.batch!['latest_sequence']! as int;
+        nextSequence = readNextSequence(answer, afterSequence: nextSequence);
     }
     previousKind = answer.kind;
   }
@@ -140,7 +77,7 @@ _FeedModel _modelFeed(List<_PollAnswer> script, int afterSequence) {
 final class _ScriptedPolls {
   _ScriptedPolls({required this.script});
 
-  final List<_PollAnswer> script;
+  final List<PollAnswer> script;
   int answeredPolls = 0;
 
   String answer(String inputJson) {
@@ -149,10 +86,10 @@ final class _ScriptedPolls {
     if (pollIndex < script.length) {
       return script[pollIndex].replyJson;
     }
-    return encodeSuccessReply(<String, Object?>{
-      'notifications': <Object?>[],
-      'latest_sequence': 0,
-    });
+    return encodeEventsReply(
+      <Object?>[],
+      latestSequence: readPolledAfterSequence(inputJson),
+    );
   }
 }
 
@@ -203,8 +140,11 @@ void main() {
     final Random random = seededRandom(_firstSeed);
 
     for (int i = 0; i < _modelIterations; i += 1) {
-      final List<_PollAnswer> script = _randomScript(random);
       final int afterSequence = randomCount(random);
+      final List<PollAnswer> script = randomPollScript(
+        random,
+        afterSequence: afterSequence,
+      );
       final _FeedModel model = _modelFeed(script, afterSequence);
       final ScriptedNodeTransport transport = ScriptedNodeTransport(
         answer: _ScriptedPolls(script: script).answer,

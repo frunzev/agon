@@ -7,6 +7,7 @@ import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:agent_orchestration/data/rules/run_files.dart';
 import 'package:agent_orchestration/data/rules/task_groups.dart';
+import 'package:agent_orchestration/presentation/device_names.dart';
 import 'package:agent_orchestration/presentation/project_names.dart';
 import 'package:agent_orchestration/screens/shared/open_files_button.dart';
 import 'package:agent_orchestration/screens/shared/task_files_route.dart';
@@ -51,7 +52,7 @@ class RunHeader extends StatelessWidget {
     final StatusLabel state = buildRunStateLabel(
       run: run,
       listed: listed,
-      runners: dependencies.runnerRepository.listRunners(),
+      deviceNames: DeviceNames(dependencies.deviceRepository.listDevices()),
     );
     final ProjectFilesRoute? filesRoute = findTaskFilesRoute(
       run: run,

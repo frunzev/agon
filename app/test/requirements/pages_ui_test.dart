@@ -16,6 +16,7 @@ import 'gherkin/feature_model.dart';
 import 'gherkin/scenario_running.dart';
 import 'page_ui_steps.dart';
 import 'pages_chat_ui_steps.dart';
+import 'pages_late_answer_ui_steps.dart';
 import 'pages_ui_steps.dart';
 import 'pairing_ui_steps.dart';
 import 'ui_scenarios.dart';
@@ -51,6 +52,7 @@ void main() {
         steps: <StepDefinition<PagesUiWorld>>[
           ...pagesSteps,
           ...pagesChatSteps,
+          ...pagesLateAnswerSteps,
           const StepDefinition<PagesUiWorld>(
             pattern: 'the device {string} waits for an approval',
             handler: openPairingApproval,

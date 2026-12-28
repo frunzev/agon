@@ -83,8 +83,8 @@ void main() {
         _projectIn(rig, 'stray-$i', foreignId),
       );
 
-      expect(opened.problem, contains(foreignId));
-      expect(saved.problem, contains(foreignId));
+      expect(opened.problem, 'The workspace was not found');
+      expect(saved.problem, opened.problem);
       expect(workspaces.currentWorkspace().id, openId);
       expect(_listProjectNames(rig, openId), isNot(contains('stray-$i')));
     }
@@ -174,7 +174,7 @@ void main() {
         'send_chat_message',
         <String, Object?>{...message, 'workspace_id': other.id.value},
       );
-      expect(misplaced.problem, contains(task.id));
+      expect(misplaced.problem, 'The task was not found');
       expect(rig.askedRunIds, isEmpty);
 
       final AgonResult sent = await rig.carryOut(

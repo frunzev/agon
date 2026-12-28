@@ -8,7 +8,7 @@ use proptest::prelude::*;
 use proptest::sample::Index;
 
 use crate::station::{
-    MILLISECOND, MINUTE, SECOND, Station, any_place, any_start,
+    MILLISECOND, MINUTE, SECOND, STATION_CASES, Station, any_place, any_start,
     any_two_secrets, link, meet_at, pair, places_of, take_letters,
     two_stations,
 };
@@ -35,6 +35,8 @@ fn talk_both_ways(
 }
 
 proptest! {
+    #![proptest_config(ProptestConfig::with_cases(STATION_CASES))]
+
     #[test]
     fn test_send_packet_property_the_true_place_takes_over(
         (mut laptop, mut home) in two_stations(),

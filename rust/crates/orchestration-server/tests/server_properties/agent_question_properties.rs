@@ -146,7 +146,10 @@ proptest! {
                 send_person_message(&test, owner, &claimed.run, position)
                     .await;
             }
-            let event = RunEvent::MessagesRead { count: read_count };
+            let event = RunEvent::MessagesRead {
+                count: read_count,
+                step_name: None,
+            };
             post_as_holder(&test, &claimed, event).await
         });
 

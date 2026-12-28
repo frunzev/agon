@@ -3,9 +3,7 @@ use orchestration_core::device::{Device, DeviceKind, DeviceRole};
 use orchestration_core::identifiers::DeviceId;
 use proptest::prelude::*;
 
-use crate::branching_fixtures::{
-    claim_and_finish, claim_step, start_branching_run,
-};
+use crate::branching_fixtures::claim_step;
 use crate::device_role_fixtures::{
     backup_path, change_role, create_account_with_second, device_kind,
     device_role, pair_device_of_kind, read_state,
@@ -13,7 +11,7 @@ use crate::device_role_fixtures::{
 use crate::fixtures::{
     create_account, heartbeat_with, identity_from_seed, send_heartbeat,
 };
-use crate::lost_step_properties::{FIRST_STEP, FORK_SLOTS, fork_workflow};
+use crate::lost_step_properties::start_run_at_its_fork;
 use crate::requeue_fixtures::revoke_runner;
 use crate::test_client::{TestServer, block_on};
 
@@ -71,11 +69,8 @@ proptest! {
     ) {
         let test = TestServer::start();
         let changed = block_on(async {
-            let started =
-                start_branching_run(&test, fork_workflow(), 1, FORK_SLOTS)
-                    .await;
+            let started = start_run_at_its_fork(&test).await;
             let runner = &started.runners[0];
-            claim_and_finish(&test, runner, FIRST_STEP, None).await;
             if holds_next_step {
                 claim_step(&test, runner).await;
             }

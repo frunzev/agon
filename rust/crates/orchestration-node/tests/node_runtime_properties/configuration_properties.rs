@@ -1,13 +1,14 @@
 use orchestration_node::node_configuration::{
     DEFAULT_APP_SERVER_PORT, DEFAULT_RUNNER_CLAIM_SECONDS,
-    DEFAULT_TAKEOVER_SECONDS, NodeConfiguration,
+    DEFAULT_TAKEOVER_SECONDS, NodeConfiguration, OtherDeviceDataChoice,
 };
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
 use crate::node_runtime_properties::configuration_samples::{
-    INVALID_CONFIGURATION_START, KNOWN_FIELDS, REQUIRED_FIELDS,
-    configuration_strategy, parse_fields, write_configuration,
+    INVALID_CONFIGURATION_START, KNOWN_FIELDS, OTHER_DEVICE_FIELD,
+    REQUIRED_FIELDS, configuration_strategy, parse_fields,
+    write_configuration,
 };
 
 const PARSE_CASES: u32 = 2;
@@ -114,6 +115,22 @@ proptest! {
         let parsed = parse_fields(fields);
 
         prop_assert!(is_refusal(&parsed), "{:?}", parsed);
+    }
+
+    #[test]
+    fn test_from_json_property_data_is_set_aside_only_when_told(
+        configuration in configuration_strategy(),
+    ) {
+        let mut fields = write_configuration(&configuration);
+        fields.remove(OTHER_DEVICE_FIELD);
+
+        let parsed = parse_fields(fields);
+
+        let expected = NodeConfiguration {
+            other_device_data: OtherDeviceDataChoice::Refuse,
+            ..configuration
+        };
+        prop_assert_eq!(parsed, Ok(expected));
     }
 
     #[test]

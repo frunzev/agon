@@ -59,7 +59,7 @@ wants to build a workflow, send it at once with no steps, so an empty \
 workflow opens. Then send it again each time you agree on a step, with all \
 steps so far and the same ids, and end with create_workflow.";
 
-const COMMANDS: [&str; 50] = [
+const COMMANDS: [&str; 51] = [
     "open_section {\"section\": \"Approvals\", \"Tasks\", \"Jobs\", \
      \"Projects\", \"Workflows\", \"Skills\", \"Rules\", \"Devices\" or \
      \"Settings\"}: shows the user that page",
@@ -76,6 +76,8 @@ const COMMANDS: [&str; 50] = [
     "update_project {\"project_id\": ID, \"name\": NAME, \
      \"approval_policy\": APPROVAL}",
     "create_repository {\"project_id\": ID, \"repository\": REPOSITORY}",
+    "update_repository {\"project_id\": ID, \"repository\": REPOSITORY}: \
+     changes the branch or the access of the repository with that address",
     "remove_repository {\"project_id\": ID, \"address\": TEXT}",
     "check_local_folder {\"path\": TEXT}: gives the address of a git \
      folder on this computer",

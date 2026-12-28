@@ -8,7 +8,7 @@ use crate::branch_names::TASK_BRANCH_PREFIX;
 use crate::cached_clones::{cached_clone_folder, list_cached_repositories};
 use crate::folder_entries::list_folder_entries;
 use crate::folder_removal::is_real_folder;
-use crate::task_folder_names::read_task_id;
+use crate::task_folder_names::{read_task_id, read_task_id_of_held_folder};
 use crate::worktree_commands::list_task_branches_command;
 use crate::worktree_roots::WorktreeRoots;
 use crate::worktrees::{WorktreeError, read_git_output};
@@ -98,7 +98,9 @@ fn list_task_folders(
     let mut task_folders = Vec::new();
     for folder_entry in folder_entries {
         let folder = folder_entry.path();
-        let task_id = folder_entry.file_name().to_str().and_then(read_task_id);
+        let folder_name = folder_entry.file_name();
+        let task_id =
+            folder_name.to_str().and_then(read_task_id_of_held_folder);
         if let (true, Some(task_id)) = (is_real_folder(&folder), task_id) {
             task_folders.push(TaskFolder { folder, task_id });
         }
@@ -127,7 +129,10 @@ pub(crate) fn list_task_branches(
     Ok(task_branches)
 }
 
-fn read_folder_error(folder: &Path, source: io::Error) -> WorktreeError {
+pub(crate) fn read_folder_error(
+    folder: &Path,
+    source: io::Error,
+) -> WorktreeError {
     WorktreeError::ReadFolder {
         path: folder.to_path_buf(),
         source,

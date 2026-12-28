@@ -7,7 +7,7 @@ use orchestration_requirements::scenario_running::StepDefinition;
 use orchestration_requirements::step_pattern::StepCaptures;
 use serde_json::json;
 
-use crate::chip_machines::{ChipMachine, HARDWARE_OR_FILE, TestChip};
+use crate::chip_machines::{ChipMachine, HARDWARE_OR_FILE, OWN_CHIP};
 use crate::fleet_text::describe;
 use crate::link_steps::require_name;
 use crate::runners_steps::captured;
@@ -25,7 +25,7 @@ fn start_machine_with_chip(
 ) -> Result<(), String> {
     let name = captured(captures, 0)?;
     let machine =
-        ChipMachine::start(&name, HARDWARE_OR_FILE, Some(Arc::new(TestChip)))?;
+        ChipMachine::start(&name, HARDWARE_OR_FILE, Some(Arc::new(OWN_CHIP)))?;
     world.chip_machine = Some(machine);
     Ok(())
 }

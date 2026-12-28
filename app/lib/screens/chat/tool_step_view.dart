@@ -24,7 +24,10 @@ AppIconKind chooseLogLineIcon(LogLine line) {
   if (line.text.startsWith(ranCommandPrefix)) {
     return AppIconKind.terminal;
   }
-  if (line.text.startsWith(deniedCommandPrefix)) {
+  final bool isRefused =
+      line.text.startsWith(deniedCommandPrefix) ||
+      line.text.startsWith(neverAllowedCommandPrefix);
+  if (isRefused) {
     return AppIconKind.offline;
   }
   return AppIconKind.check;

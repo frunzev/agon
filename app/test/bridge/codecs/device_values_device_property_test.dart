@@ -25,6 +25,7 @@ const Set<String> _nodeDeviceFields = <String>{
   'signing_public_key',
   'sealing_public_key',
   'workspaces',
+  'workspace_proofs',
   'paired_at',
   'approved_by',
   'last_seen',
@@ -39,6 +40,7 @@ const Set<String> _fieldsTheNodeAlwaysRequires = <String>{
   'signing_public_key',
   'sealing_public_key',
   'workspaces',
+  'workspace_proofs',
   'paired_at',
   'last_seen',
   'revoked',
@@ -162,6 +164,24 @@ void main() {
       expect(device.lastSeen.isUtc, isTrue);
       expect(device.pairedAt, pairedAt);
       expect(device.lastSeen, lastSeen);
+    }
+  });
+
+  test('test_decode_device_property_names_each_workspace_with_a_proof', () {
+    final Random random = seededRandom(50310);
+
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final List<WorkspaceId> namedWorkspaces = randomWorkspaceIds(random);
+      final JsonObject json = randomDeviceJson(random);
+      json['workspace_proofs'] = <String, Object?>{
+        for (final WorkspaceId workspaceId in namedWorkspaces)
+          workspaceId.value: randomBytes(random),
+      };
+
+      final Device device = decodeDevice(json);
+
+      expect(device.workspacesNamedByServer, namedWorkspaces);
+      expect(device.workspaces, json['workspaces']);
     }
   });
 

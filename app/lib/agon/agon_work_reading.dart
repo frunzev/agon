@@ -1,20 +1,23 @@
 import 'package:agent_orchestration/agon/agon_command_list.dart';
 import 'package:agent_orchestration/agon/agon_item.dart';
+import 'package:agent_orchestration/agon/agon_item_writing.dart';
 import 'package:agent_orchestration/agon/agon_work.dart';
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
 import 'package:agent_orchestration/bridge/codecs/library_values.dart';
 import 'package:agent_orchestration/bridge/codecs/schedule_values.dart';
 import 'package:agent_orchestration/bridge/codecs/task_values.dart';
 import 'package:agent_orchestration/bridge/codecs/workflow_values.dart';
-import 'package:agent_orchestration/bridge/codecs/workspace_values.dart';
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/models/agon_action.dart';
 import 'package:agent_orchestration/data/models/drafted_work.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/library.dart';
+import 'package:agent_orchestration/data/models/project.dart';
+import 'package:agent_orchestration/data/models/scope.dart';
 import 'package:agent_orchestration/presentation/project_names.dart';
 import 'package:agent_orchestration/presentation/scope_text.dart';
 import 'package:agent_orchestration/presentation/work_fields.dart';
+import 'package:agent_orchestration/screens/projects/project_text.dart';
 import 'package:agent_orchestration/screens/shared/scope_catalog_lookup.dart';
 import 'package:agent_orchestration/screens/workflow_builder/canvas_geometry.dart';
 import 'package:agent_orchestration/screens/workflow_builder/step_column.dart';
@@ -89,14 +92,25 @@ List<ItemField> _readTaskFields(
 
   return <ItemField>[
     ItemField(label: 'Title', text: work.title),
-    if (work.details.isNotEmpty)
-      ItemField(label: 'Details', text: work.details),
     ...writer.describeWork(
       projectId: work.projectId,
       doer: work.doer,
       runsOn: work.runsOn,
       agentPlace: work.agentPlace,
       schedule: readOptionalField(arguments, 'schedule', decodeSchedule),
+    ),
+    if (work.details.isNotEmpty)
+      ItemField(label: 'Details', text: work.details),
+  ];
+}
+
+List<ItemField> _describeRepository(Repository repository) {
+  return <ItemField>[
+    ItemField(label: 'Repo', text: repository.address),
+    ItemField(label: 'Branch', text: repository.defaultBranch),
+    ItemField(
+      label: 'Agents can',
+      text: describeAgentAccess(repository.agentAccess),
     ),
   ];
 }
@@ -113,10 +127,10 @@ List<ItemField> _readProjectFields(
         projectId: ProjectId(readField(arguments, 'project_id', decodeText)),
       );
   final Object? addedRepository = arguments['repository'];
-  final List<JsonObject> repositories = <JsonObject>[
+  final List<Repository> repositories = <Repository>[
     if (arguments.containsKey('repositories'))
-      ...readListField(arguments, 'repositories', decodeObject),
-    if (addedRepository != null) decodeObject(addedRepository),
+      ...readListField(arguments, 'repositories', readRepository),
+    if (addedRepository != null) readRepository(addedRepository),
   ];
   final String? removedAddress = readOptionalField(
     arguments,
@@ -126,11 +140,8 @@ List<ItemField> _readProjectFields(
 
   return <ItemField>[
     ItemField(label: 'Name', text: name),
-    for (final JsonObject repository in repositories)
-      ItemField(
-        label: 'Repo',
-        text: readField(repository, 'address', decodeText),
-      ),
+    for (final Repository repository in repositories)
+      ..._describeRepository(repository),
     if (removedAddress != null)
       ItemField(label: 'Repo to remove', text: removedAddress),
   ];

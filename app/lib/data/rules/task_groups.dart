@@ -2,6 +2,7 @@ import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/person_step.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/task.dart';
+import 'package:agent_orchestration/data/rules/asked_commands.dart';
 import 'package:agent_orchestration/data/rules/kept_branches.dart';
 import 'package:agent_orchestration/data/rules/run_lifecycle.dart';
 
@@ -85,7 +86,7 @@ ListedTask describeListedTask({
 
   return ListedTask(
     task: task,
-    latestRun: latestRun,
+    latestRun: correctCommandLines(run: latestRun, approvals: approvals),
     approval: listPendingApprovals(latestRun, approvals).firstOrNull,
     question: listQuestions(latestRun, openSteps).firstOrNull,
     keptBranches: findKeptBranches(run: latestRun, approvals: approvals),

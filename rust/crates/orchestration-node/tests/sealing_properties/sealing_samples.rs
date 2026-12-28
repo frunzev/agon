@@ -124,5 +124,11 @@ pub fn is_unreadable<Opened, Problem: Error + 'static>(
     let problem: &(dyn Error + 'static) = problem;
     let node_problem = problem.downcast_ref::<NodeError>();
     problem.is::<UnreadableSealedText>()
-        || matches!(node_problem, Some(NodeError::UnreadableSealedText(_)))
+        || matches!(
+            node_problem,
+            Some(
+                NodeError::UnreadableSealedText(_)
+                    | NodeError::UnreadableItem { .. }
+            )
+        )
 }

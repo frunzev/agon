@@ -11,6 +11,7 @@ import 'package:agent_orchestration/screens/files/repository_file_paths.dart';
 
 import '../../bridge/support/hostile_texts.dart';
 import '../../support/gallery/gallery_file_texts.dart';
+import '../../support/random_app_server_refusals.dart';
 import '../../support/random_inputs.dart';
 
 const List<String> sampleFileExtensions = <String>[
@@ -154,7 +155,7 @@ const int _deepestFolder = 3;
 typedef FolderTree = Map<String, List<RepositoryEntry>>;
 
 String describeListingRefusal(String folder) {
-  return 'the runner could not list $folder';
+  return describeRefusalAsShown('the runner could not list $folder');
 }
 
 FolderTree randomFolderTree(Random random) {

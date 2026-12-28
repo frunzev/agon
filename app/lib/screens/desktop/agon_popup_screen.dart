@@ -28,6 +28,7 @@ class AgonPopupScreen extends StatefulWidget {
     required this.dependencies,
     required this.control,
     required this.session,
+    required this.files,
     required this.popupNavigation,
     required this.appNavigation,
     required this.onFullAppChosen,
@@ -38,6 +39,7 @@ class AgonPopupScreen extends StatefulWidget {
   final AppDependencies dependencies;
   final DesktopControl control;
   final AgonSession session;
+  final MessageFiles files;
   final AppNavigation popupNavigation;
   final AppNavigation appNavigation;
   final VoidCallback onFullAppChosen;
@@ -53,20 +55,11 @@ class _AgonPopupScreenState extends State<AgonPopupScreen> {
     navigation: widget.appNavigation,
     session: widget.session,
   );
-  late final MessageFiles _files = MessageFiles(
-    attachFile: widget.dependencies.agonRepository.attachFile,
-  );
 
   @override
   void initState() {
     super.initState();
     unawaited(widget.session.messageSettings.restoreChoice());
-  }
-
-  @override
-  void dispose() {
-    _files.dispose();
-    super.dispose();
   }
 
   @override
@@ -82,7 +75,7 @@ class _AgonPopupScreenState extends State<AgonPopupScreen> {
         spacing: AppSpacing.space1,
         children: <Widget>[
           PrivateButton(control: widget.control),
-          AppIconButton.quiet(
+          AppIconButton.roundQuiet(
             label: openFullAppLabel,
             icon: AppIconKind.newWindow,
             onPressed: _openFullApp,
@@ -93,7 +86,7 @@ class _AgonPopupScreenState extends State<AgonPopupScreen> {
         dependencies: widget.dependencies,
         navigation: widget.popupNavigation,
         settings: widget.session.messageSettings,
-        files: _files,
+        files: widget.files,
         room: MessageBoxRoom.narrow,
         contextChip: widget.control.isPrivate
             ? const ContextChip(icon: AppIconKind.lock, label: seesNothingText)

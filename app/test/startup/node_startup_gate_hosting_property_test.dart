@@ -11,6 +11,7 @@ import 'package:agent_orchestration/startup/startup_pages.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/random_app_server_refusals.dart';
 import '../support/random_inputs.dart';
 import '../support/random_windows.dart';
 import 'support/failing_startup_gate.dart';
@@ -50,6 +51,10 @@ HostingProblem _randomAnyHostingProblem(Random random) {
     random,
     kind: pickOne(random, _hostingProblemKinds),
   );
+}
+
+Finder _findProblem(HostingProblem problem) {
+  return find.text(describeRefusalAsShown(problem.message));
 }
 
 Future<PendingAppStarts> _pumpGateFailingOnDamagedRecord(
@@ -100,7 +105,7 @@ void main() {
       final String reason = 'size $size, kind ${problem.kind}';
       expect(tester.takeException(), isNull, reason: reason);
       expect(find.text(_problemTitle), findsOneWidget, reason: reason);
-      expect(find.text(problem.message), findsOneWidget, reason: reason);
+      expect(_findProblem(problem), findsOneWidget, reason: reason);
       expect(find.text(retryStartupLabel), findsOneWidget, reason: reason);
       expect(
         find.text(setUpDeviceAgainLabel),
@@ -128,7 +133,7 @@ void main() {
         problem: problem,
       );
 
-      expect(find.text(problem.message), findsOneWidget);
+      expect(_findProblem(problem), findsOneWidget);
       expect(find.text(setUpDeviceAgainLabel), findsNothing);
       await tester.tap(find.text(retryStartupLabel));
       await tester.pump();
@@ -179,7 +184,7 @@ void main() {
       await tester.pump();
       starts.appStarts.last.completeError(portProblem);
       await tester.pump();
-      expect(find.text(portProblem.message), findsOneWidget);
+      expect(_findProblem(portProblem), findsOneWidget);
       expect(find.text(setUpDeviceAgainLabel), findsNothing);
 
       final HostingProblem damagedProblem = _randomDamagedRecordProblem(
@@ -191,7 +196,7 @@ void main() {
       await tester.pump();
 
       expect(tester.takeException(), isNull);
-      expect(find.text(damagedProblem.message), findsOneWidget);
+      expect(_findProblem(damagedProblem), findsOneWidget);
       expect(find.text(setUpDeviceAgainLabel), findsOneWidget);
       expect(starts.newDeviceStarts, isEmpty);
     }
@@ -217,7 +222,7 @@ void main() {
         await tester.pump();
         starts.appStarts.last.completeError(problem);
         await tester.pump();
-        expect(find.text(problem.message), findsOneWidget);
+        expect(_findProblem(problem), findsOneWidget);
       }
       await tester.tap(find.text(retryStartupLabel));
       await tester.pump();

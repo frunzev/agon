@@ -3,11 +3,14 @@ use std::time::Duration;
 use orchestration_core::device::Device;
 use orchestration_core::peer_address::ENDPOINT_PUBLIC_KEY_LENGTH;
 use orchestration_core::terminal_screen::TerminalSize;
+use orchestration_hub::worktree_roots::WorktreeRoots;
 use orchestration_p2p::peer_link::{PeerLinkReceiver, PeerLinkSender};
 use tokio::sync::mpsc;
 use tokio::time::sleep;
 
+use super::agent_placing::find_offered_engine;
 use super::live_host::{refuse, send_message};
+use super::task_shell_guard::guard_task_shell;
 use super::terminal_access::{check_terminal_client, check_terminal_peer};
 use crate::live_link_messages::{
     ClientMessage, RunnerMessage, TerminalPlace, TerminalRequest,
@@ -15,7 +18,9 @@ use crate::live_link_messages::{
 };
 use crate::node::{DeviceSession, Node};
 use crate::node_error::NodeError;
-use crate::terminals::{TerminalChannels, check_terminal_request};
+use crate::terminals::{
+    ShellSurroundings, TerminalChannels, check_terminal_request,
+};
 
 pub(crate) async fn open_own_shell(
     node: &Node,
@@ -83,11 +88,25 @@ async fn open_shell(
     place: TerminalPlace,
     size: TerminalSize,
 ) -> Result<TerminalChannels, NodeError> {
-    let worktrees_root = node.device_files().worktrees_directory();
-    node.terminals()
-        .shells
-        .open(place, size, worktrees_root)
-        .await
+    let (offered_engine, guard) = match place {
+        TerminalPlace::HomeFolder => (None, None),
+        TerminalPlace::TaskFolder { .. } => (
+            find_offered_engine(node.runner_state())?,
+            guard_task_shell(node).await?,
+        ),
+    };
+    let device_files = node.device_files();
+    let surroundings = ShellSurroundings {
+        roots: WorktreeRoots {
+            cache_root: device_files.repository_cache_directory(),
+            worktrees_root: device_files.worktrees_directory(),
+        },
+        offered_engine,
+        guard,
+    };
+
+    let shells = &node.terminals().shells;
+    shells.open(place, size, surroundings).await
 }
 
 async fn check_peer(

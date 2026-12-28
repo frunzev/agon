@@ -1,3 +1,10 @@
+use support::{
+    client_pairing, error_description, folder_contents, git_origin,
+    host_process, json_text, link_points, live_link_exchange, reply_success,
+    saved_peer_secret, thread_serving, waiting, words_confirmation,
+};
+
+mod absent_machine_tests;
 mod agent_cancelled_login_steps;
 mod agent_choice_names;
 mod agent_choice_properties;
@@ -21,12 +28,15 @@ mod approval_setting_steps;
 mod approvals_properties;
 mod approvals_steps;
 mod approvals_world;
+mod approved_commit_steps;
 mod asked_workflows;
+mod backup_approval_steps;
 mod backup_choice_steps;
 mod backup_file_steps;
 mod backup_machines;
 mod backup_refusal_steps;
 mod backup_runner_steps;
+mod backup_workspace_steps;
 mod backups_properties;
 mod backups_steps;
 mod backups_world;
@@ -35,8 +45,6 @@ mod checked_link_steps;
 mod checked_links;
 mod chip_machines;
 mod client_decision_steps;
-#[path = "../node/support/client_pairing.rs"]
-mod client_pairing;
 mod communication_properties;
 mod communication_world;
 mod concurrent_task_steps;
@@ -44,8 +52,7 @@ mod container_network_steps;
 mod conversing_agent;
 mod coverage_check;
 mod device_registration_steps;
-#[path = "../node/support/error_description.rs"]
-mod error_description;
+mod ended_request_steps;
 mod false_server_steps;
 mod fleet;
 mod fleet_machines;
@@ -55,29 +62,25 @@ mod fleet_server;
 mod fleet_text;
 mod fleet_work;
 mod fleet_workflows;
+mod followed_runner_properties;
 mod gemini_login_properties;
-#[path = "../node/support/git_origin.rs"]
-mod git_origin;
-#[path = "../node/support/host_process.rs"]
-mod host_process;
+mod git_origin_properties;
+mod gone_computer_steps;
+mod half_copy_steps;
 mod job_run_steps;
 mod jobs_properties;
 mod jobs_steps;
 mod jobs_world;
-#[path = "../node/support/json_text.rs"]
-mod json_text;
 mod key_keeping_steps;
+mod last_client_steps;
+mod late_message_steps;
 mod link_endpoints;
 mod link_hop;
 mod link_listener_steps;
-#[path = "../node/support/link_points.rs"]
-mod link_points;
 mod link_steps;
 mod link_tamper_steps;
 mod link_world;
 mod listed_runners;
-#[path = "../node/support/live_link_exchange.rs"]
-mod live_link_exchange;
 mod live_log;
 mod lost_chat_steps;
 mod lying_server_properties;
@@ -106,26 +109,32 @@ mod main_agent_steps;
 mod main_agent_subscription_steps;
 mod main_agent_workspace_steps;
 mod main_agent_world;
+mod moved_data_steps;
 mod network_task_steps;
 mod notice_texts;
 mod notifications_properties;
 mod notifications_steps;
 mod notifications_world;
 mod old_copy_steps;
+mod open_app_steps;
 mod outside_client_steps;
 mod paired_machines;
 mod pairing_code_steps;
 mod pairing_link_properties;
 mod pairing_link_steps;
+mod place_change_properties;
+mod place_change_steps;
+#[path = "../../../orchestration-hub/tests/process_survival/mod.rs"]
+mod process_survival;
 mod project_files_properties;
 mod project_files_steps;
 mod project_files_world;
 mod project_folder_steps;
 mod protection_steps;
 mod push_steps;
+mod refusals;
 mod removed_server_steps;
-#[path = "../node/support/reply_success.rs"]
-mod reply_success;
+mod renamed_task_steps;
 mod repository_access_steps;
 mod role_change_steps;
 mod run_reading_steps;
@@ -135,33 +144,41 @@ mod runner_death_steps;
 mod runner_network_steps;
 mod runner_pairing_steps;
 mod runner_process;
+mod runner_quit_steps;
 mod runner_restart_steps;
 mod runners_properties;
 mod runners_steps;
 mod runners_world;
 mod saved_data_steps;
-#[path = "../node/support/saved_peer_secret.rs"]
-mod saved_peer_secret;
 mod scenario_client;
 mod scenario_variation;
 mod scheduled_moments;
+mod second_start_steps;
 mod secret_log_steps;
 mod secure_by_default_properties;
 mod secure_by_default_steps;
 mod secure_request_steps;
 mod secure_world;
 mod server_communication_properties;
+mod server_outage_steps;
 mod setup_answer_steps;
 mod shifted_clock;
 mod signed_calls;
 #[path = "../../../orchestration-hub/tests/simulated_engine/mod.rs"]
 mod simulated_engine;
 mod skill_improvement_steps;
+mod skill_without_project_steps;
+mod skill_workspace_steps;
 mod skills_properties;
 mod skills_steps;
 mod skills_world;
 mod slash_command_steps;
+mod starting_turns;
+mod starting_turns_properties;
+mod stopped_agent_steps;
 mod stored_runs;
+#[path = "../node/support/mod.rs"]
+mod support;
 mod task_agents;
 mod task_file_agents;
 mod task_file_steps;
@@ -176,24 +193,26 @@ mod tasks_properties;
 mod tasks_steps;
 mod terminal_folder_properties;
 mod terminal_lifecycle_properties;
+mod terminal_place_steps;
 mod terminal_properties;
 mod terminal_shells;
 mod terminal_steps;
 mod terminal_world;
-#[path = "../node/support/thread_serving.rs"]
-mod thread_serving;
 mod trust_world;
+mod unanswered_push_steps;
 mod unfinished_work_checks;
-#[path = "../node/support/waiting.rs"]
-mod waiting;
+mod unfinished_work_steps;
 mod watch_trust_steps;
 mod watched_runs;
-#[path = "../node/support/words_confirmation.rs"]
-mod words_confirmation;
 mod workflow_agent_placing;
 mod workflow_answer_steps;
 mod workflow_availability_steps;
+mod workflow_commit_steps;
 mod workflow_creation_steps;
+mod workflow_deletion_steps;
+mod workflow_message_steps;
+mod workflow_old_change_steps;
+mod workflow_push_steps;
 mod workflow_requests;
 mod workflow_result_steps;
 mod workflow_round_steps;

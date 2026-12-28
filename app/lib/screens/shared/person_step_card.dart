@@ -22,6 +22,7 @@ import 'package:agent_orchestration/widgets/gaps.dart';
 
 const String whatCameInLabel = 'What came in';
 const String writtenAnswerHint = 'Or write an answer';
+const String onlyAnswerHint = 'Write an answer';
 const String writtenAnswerLabel = 'Your answer';
 const String sendAnswerLabel = 'Send';
 const String emptyAnswerProblem = 'Write an answer first';
@@ -157,7 +158,9 @@ class _PersonStepCardState extends State<PersonStepCard> {
           Expanded(
             child: MessageField(
               controller: _answerController,
-              hintText: writtenAnswerHint,
+              hintText: widget.openStep.choices.isEmpty
+                  ? onlyAnswerHint
+                  : writtenAnswerHint,
               fieldLabel: writtenAnswerLabel,
               onSend: sendWrittenAnswer,
               border: _problem == null ? null : _buildProblemBorder(),
@@ -211,7 +214,7 @@ class _PersonStepCardState extends State<PersonStepCard> {
       }
       if (mounted) {
         setState(() {
-          _problem = capitalizeFirstLetter(explanation);
+          _problem = explanation;
           _isSending = false;
         });
       }

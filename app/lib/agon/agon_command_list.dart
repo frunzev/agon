@@ -47,6 +47,10 @@ const Map<String, AgonCommand> agonCommands = <String, AgonCommand>{
   'create_project': WriteItemCommand(AgonItemKind.project, createProject),
   'update_project': WriteItemCommand(AgonItemKind.project, updateProject),
   'create_repository': WriteItemCommand(AgonItemKind.project, addRepository),
+  'update_repository': WriteItemCommand(
+    AgonItemKind.project,
+    updateRepository,
+  ),
   'remove_repository': WriteItemCommand(
     AgonItemKind.project,
     removeRepository,

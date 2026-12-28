@@ -1,28 +1,34 @@
 use axum::http::StatusCode;
 use chrono::TimeDelta;
 use orchestration_api::catalog::CreateWorkspaceRequest;
-use orchestration_api::routes::{RUNNERS, WORKSPACES};
-use orchestration_api::work::TaskStart;
+use orchestration_api::routes::{RUNNERS, RUNS, WORKSPACES};
+use orchestration_api::work::{RunEvent, TaskStart};
 use orchestration_core::device::{DeviceRole, Runner, RunnerTarget};
 use orchestration_core::identifiers::{TaskId, WorkspaceId};
-use orchestration_core::run::Run;
+use orchestration_core::run::{ChatAuthor, ChatMessage, Run};
 use orchestration_core::run_lifecycle::is_run_finished;
 use orchestration_core::workspace::Workspace;
+use orchestration_server::report_machine_outages;
 use proptest::collection::vec;
 use proptest::prelude::*;
 use uuid::Uuid;
 
 use crate::deletion_fixtures::cancel_run;
 use crate::fixtures::{
-    Account, WORKSPACE_NAME, create_account, create_project, heartbeat_with,
-    identity_from_seed, one_agent_task, pair_device, save_task,
-    sealed_key_for, send_heartbeat,
+    Account, SEALED_DETAILS, WORKSPACE_NAME, create_account, create_project,
+    heartbeat_with, identity_from_seed, one_agent_task, pair_device,
+    save_task, sealed_key_for, send_heartbeat,
+};
+use crate::run_fixtures::{
+    numbered_log_events, post_events, run_path, start_claimed_run,
 };
 use crate::test_client::{TestServer, block_on};
 
 const LISTING_CASES: u32 = 6;
 const MOST_EXTRA_RUNS: usize = 3;
 const MOST_WORKSPACES: usize = 4;
+const MOST_LOG_LINES: usize = 40;
+const MOST_MESSAGES: usize = 10;
 const FIRST_RUNNER_SEED: u8 = 60;
 const RUNNER_PRESENCE_SECONDS: i64 = 60;
 const MOST_SILENT_SECONDS: i64 = 200;
@@ -61,6 +67,22 @@ async fn cancel_active_runs(
             cancel_run(test, account, run).await;
         }
     }
+}
+
+fn agent_message_events(
+    test: &TestServer,
+    message_count: usize,
+) -> Vec<RunEvent> {
+    let message = ChatMessage {
+        at: test.now(),
+        author: ChatAuthor::Agent,
+        text: SEALED_DETAILS.to_owned(),
+        is_error: false,
+        waiting_to_send: false,
+        choice: None,
+        read_at: None,
+    };
+    vec![RunEvent::ChatAppended { message }; message_count]
 }
 
 async fn save_started_task(test: &TestServer, account: &Account) -> TaskId {
@@ -113,6 +135,33 @@ proptest! {
     }
 
     #[test]
+    fn test_list_runs_property_log_and_chat_never_make_the_list_longer(
+        line_count in 1..=MOST_LOG_LINES,
+        message_count in 1..=MOST_MESSAGES,
+    ) {
+        let test = TestServer::start();
+        let (short_list, long_list, shown) = block_on(async {
+            let claimed = start_claimed_run(&test).await;
+            let owner = &claimed.account.owner;
+            let run = &claimed.run;
+            let short_list = test.get(owner, RUNS).await.body;
+
+            let step_name = &run.steps[0].name;
+            let mut events =
+                numbered_log_events(test.now(), step_name, line_count);
+            events.extend(agent_message_events(&test, message_count));
+            post_events(&test, &claimed.holder, run, events).await;
+            let long_list = test.get(owner, RUNS).await.body;
+            let shown: Run = test.get(owner, &run_path(run)).await.json();
+            (short_list, long_list, shown)
+        });
+
+        prop_assert_eq!(long_list, short_list);
+        prop_assert_eq!(shown.log.len(), line_count);
+        prop_assert_eq!(shown.chat.len(), message_count);
+    }
+
+    #[test]
     fn test_list_runners_property_online_only_while_heartbeats_are_recent(
         silent_seconds in 0..=MOST_SILENT_SECONDS,
     ) {
@@ -124,7 +173,10 @@ proptest! {
                 .await;
             send_heartbeat(&test, &runner, &heartbeat_with(&["mac"], 2, 0))
                 .await;
+            let heard_at = test.now();
             test.clock.advance(TimeDelta::seconds(silent_seconds));
+            report_machine_outages(&test.server, heard_at)
+                .expect("the outages are reported");
             let listed_runners: Vec<Runner> =
                 test.get(&account.owner, RUNNERS).await.json();
             listed_runners

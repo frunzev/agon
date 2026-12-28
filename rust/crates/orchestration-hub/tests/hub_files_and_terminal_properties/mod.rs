@@ -16,6 +16,7 @@ mod linked_task_folder;
 mod printed_line_log_properties;
 mod shown_picture_properties;
 mod speech_code_properties;
+mod task_place_properties;
 mod terminal_control_properties;
 mod terminal_debug_properties;
 mod terminal_output_properties;

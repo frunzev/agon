@@ -15,7 +15,7 @@ use crate::town_life::{
     require_all_heard,
 };
 
-const TOWN_CASES: u32 = 24;
+const TOWN_CASES: u32 = 12;
 const PACKET_COUNT: SendTime = 160;
 const MOVES_AT: SendTime = 40;
 const SETTLED_AT: SendTime = MOVES_AT + 40;

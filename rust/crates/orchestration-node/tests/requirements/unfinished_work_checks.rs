@@ -1,10 +1,10 @@
 use std::fs;
 use std::path::Path;
 
-use crate::agent_starts::wait_for_start_under;
+use crate::agent_starts::AgentStart;
 use crate::fleet::Fleet;
-use crate::fleet_text::describe;
-use crate::fleet_work::CLAIM_LIMIT;
+use crate::fleet_text::{LOG_OF_RUN, describe, list_texts_in};
+use crate::fleet_work::{CLAIM_LIMIT, show_run};
 use crate::waiting::wait_for;
 
 pub fn wait_for_saved_unfinished_work(
@@ -32,6 +32,16 @@ pub fn wait_for_saved_unfinished_work(
     )
 }
 
+pub fn is_in_log(
+    fleet: &Fleet,
+    run_id: &str,
+    text: &str,
+) -> Result<bool, String> {
+    let run = show_run(fleet, run_id)?;
+    let log_texts = list_texts_in(&run, LOG_OF_RUN);
+    Ok(log_texts.iter().any(|logged| logged.contains(text)))
+}
+
 fn read_changed_text(folder: &Path, changed_path: &str) -> Option<String> {
     let entries = fs::read_dir(folder).ok()?;
     for entry in entries.flatten() {
@@ -44,13 +54,10 @@ fn read_changed_text(folder: &Path, changed_path: &str) -> Option<String> {
 }
 
 pub fn check_agent_started_with_change(
-    records: &Path,
-    agent_key: &str,
-    runner_data: &Path,
+    start: &AgentStart,
     change: (&str, &str),
 ) -> Result<(), String> {
     let (changed_path, changed_text) = change;
-    let start = wait_for_start_under(records, agent_key, runner_data)?;
     if !start.status.contains(changed_path) {
         return Err(format!("the agent started with {:?}", start.status));
     }

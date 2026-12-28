@@ -66,7 +66,7 @@ pub fn chat_texts(events: &[RunEvent]) -> Vec<String> {
 pub fn sessions(events: &[RunEvent]) -> Vec<String> {
     let mut started_sessions = Vec::new();
     for event in events {
-        if let RunEvent::SessionStarted { session } = event {
+        if let RunEvent::SessionStarted { session, .. } = event {
             started_sessions.push(session.clone());
         }
     }
@@ -124,6 +124,32 @@ pub fn unfinished_work_saves(
         }
     }
     saves
+}
+
+pub fn count_read_messages(events: &[RunEvent]) -> Vec<usize> {
+    let mut counts = Vec::new();
+    for event in events {
+        if let RunEvent::MessagesRead {
+            count,
+            step_name: Some(_),
+        } = event
+        {
+            counts.push(*count);
+        }
+    }
+    counts
+}
+
+pub fn talking_steps(events: &[RunEvent]) -> Vec<&str> {
+    let mut step_names = Vec::new();
+    for event in events {
+        if let RunEvent::SessionStarted { step_name, .. }
+        | RunEvent::MessagesRead { step_name, .. } = event
+        {
+            step_names.extend(step_name.as_deref());
+        }
+    }
+    step_names
 }
 
 pub fn has_status(events: &[RunEvent], wanted: StepStatus) -> bool {

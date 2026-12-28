@@ -8,6 +8,8 @@ mod terminal_limits;
 
 pub(crate) use open_terminals::{OpenTerminals, TerminalId};
 #[cfg(feature = "runner")]
+pub(crate) use shell_places::{ShellSurroundings, refuse_shell};
+#[cfg(feature = "runner")]
 pub(crate) use shell_sessions::ShellDesk;
 pub(crate) use terminal_channels::{
     TerminalChannels, TerminalFarEnd, create_terminal_channels,

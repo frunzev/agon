@@ -146,6 +146,29 @@ proptest! {
     }
 
     #[test]
+    fn test_take_improvement_property_only_a_runner_of_all_places_saves_it(
+        pick in any_placed_scope_pick()
+            .prop_filter("covers the run", |pick| has_place(*pick, OWN)),
+    ) {
+        let test = TestServer::start();
+        let (status, skill_id, approvals) = block_on(async {
+            let automatic = SkillImprovement::Auto;
+            let desk = open_proposal_desk(&test, pick, automatic).await;
+            let status = propose_change(&test, &desk).await;
+            let owner = &desk.neighbours.owner.owner;
+            let approvals: Vec<ApprovalRequest> =
+                test.get(owner, APPROVALS_PATH).await.json();
+            (status, desk.skill.id, approvals)
+        });
+
+        prop_assert_eq!(status, StatusCode::NO_CONTENT);
+        let saved_skill = &read_state(&test).skills[&skill_id];
+        let is_saved = saved_skill.instructions == PROPOSED_INSTRUCTIONS;
+        prop_assert_eq!(is_saved, is_only_for_own(pick));
+        prop_assert_eq!(approvals.is_empty(), is_only_for_own(pick));
+    }
+
+    #[test]
     fn test_require_approval_access_property_a_skill_needs_all_its_places(
         pick in any_placed_scope_pick()
             .prop_filter("covers the run", |pick| has_place(*pick, OWN)),

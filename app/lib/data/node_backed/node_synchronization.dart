@@ -2,13 +2,12 @@ import 'dart:async';
 
 import 'package:agent_orchestration/bridge/codecs/change_values.dart' as node;
 import 'package:agent_orchestration/bridge/commands/account_commands.dart';
+import 'package:agent_orchestration/bridge/node/growing_delay.dart';
 import 'package:agent_orchestration/bridge/node/node_change_feed.dart';
 import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
 
 const int _sequenceBeforeAnyChange = 0;
-const Duration _firstResubscribeDelay = Duration(seconds: 1);
-const int _resubscribeDelayGrowth = 2;
 
 typedef AppServerRecheck = Future<void> Function();
 
@@ -23,17 +22,19 @@ final class NodeSynchronization {
          repositoriesInLoadOrder,
        ),
        _retryDelay = retryDelay,
+       _resubscribeDelay = GrowingDelay(longest: retryDelay),
        _recheckAppServer = recheckAppServer;
 
   final NodeCommandChannel _channel;
   final List<NodeSynchronized> _repositories;
   final Duration _retryDelay;
+  final GrowingDelay _resubscribeDelay;
   final AppServerRecheck _recheckAppServer;
   StreamSubscription<void>? _changeSubscription;
   Timer? _pendingResubscription;
+  Timer? _pendingLoad;
   int _lifecycleRequestCount = 0;
   int _lastKnownSequence = _sequenceBeforeAnyChange;
-  Duration _resubscribeDelay = _firstResubscribeDelay;
 
   Future<void> start() async {
     _lifecycleRequestCount += 1;
@@ -44,9 +45,7 @@ final class NodeSynchronization {
       _channel,
       PollEventsCommand(after: _sequenceBeforeAnyChange),
     );
-    for (final NodeSynchronized repository in _repositories) {
-      await repository.load();
-    }
+    await _loadInOrder();
 
     final bool isSuperseded = thisStartRequest != _lifecycleRequestCount;
     if (isSuperseded) {
@@ -62,8 +61,15 @@ final class NodeSynchronization {
     await _stopFollowingChanges();
   }
 
+  Future<void> _loadInOrder() async {
+    for (final NodeSynchronized repository in _repositories) {
+      await repository.load();
+    }
+  }
+
   Future<void> _stopFollowingChanges() async {
     _pendingResubscription?.cancel();
+    _pendingLoad?.cancel();
     final Future<void>? cancelling = _changeSubscription?.cancel();
     _changeSubscription = null;
     await cancelling;
@@ -73,8 +79,8 @@ final class NodeSynchronization {
     final NodeChangeFeed feed = NodeChangeFeed(
       channel: _channel,
       retryDelay: _retryDelay,
-      onRecovered: _recheckAppServerInBackground,
-      onPolled: _resetResubscribeDelay,
+      onRecovered: _catchUp,
+      onPolled: _resubscribeDelay.startOver,
     );
     _changeSubscription = feed
         .watchChanges(afterSequence: _lastKnownSequence)
@@ -87,25 +93,44 @@ final class NodeSynchronization {
   }
 
   void _followChangesAfterBackoff() {
-    final Duration delay = _resubscribeDelay < _retryDelay
-        ? _resubscribeDelay
-        : _retryDelay;
-
-    _resubscribeDelay = delay * _resubscribeDelayGrowth;
+    final Duration delay = _resubscribeDelay.takeNext();
     _pendingResubscription = Timer(delay, _followChanges);
-  }
-
-  void _resetResubscribeDelay() {
-    _resubscribeDelay = _firstResubscribeDelay;
   }
 
   Future<void> _applyChange(node.ChangeNotification notification) async {
     _lastKnownSequence = notification.sequence;
 
-    await Future.wait(<Future<void>>[
-      for (final NodeSynchronized repository in _repositories)
-        repository.applyChange(notification.topic),
-    ]);
+    try {
+      await Future.wait(<Future<void>>[
+        for (final NodeSynchronized repository in _repositories)
+          repository.applyChange(notification.topic),
+      ]);
+    } on Object {
+      _loadEverythingLater();
+      rethrow;
+    }
+  }
+
+  void _catchUp() {
+    _recheckAppServerInBackground();
+    unawaited(_loadEverything());
+  }
+
+  Future<void> _loadEverything() async {
+    try {
+      await _loadInOrder();
+    } on Object catch (problem, stackTrace) {
+      logNodeSynchronizationProblem(problem, stackTrace);
+      _loadEverythingLater();
+    }
+  }
+
+  void _loadEverythingLater() {
+    final bool isFollowing = _changeSubscription != null;
+    final bool isPlanned = _pendingLoad?.isActive ?? false;
+    if (isFollowing && !isPlanned) {
+      _pendingLoad = Timer(_retryDelay, _loadEverything);
+    }
   }
 
   void _handleFeedProblem(Object problem, StackTrace stackTrace) {

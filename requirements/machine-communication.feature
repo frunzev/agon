@@ -146,6 +146,44 @@ Feature: Machine communication
       Then the app asks for no pairing any more
       And the workspaces of "laptop" are shown
 
+  Rule: Data that comes from another device is set aside, never opened
+
+    @runner
+    Scenario: A data folder that comes to a new computer stays shut
+      Given the data folder of the paired "old-mac" comes to "new-mac"
+      When "new-mac" starts with that data folder
+      Then the start is refused, the data belongs to another device
+      And nothing in the data folder on "new-mac" has changed
+
+    @runner
+    Scenario: The new computer is paired as a device of its own
+      Given the data folder of the paired "old-mac" comes to "new-mac"
+      When the user lets "new-mac" set that data aside
+      Then every file of that data is still on "new-mac"
+      And "new-mac" is paired as a device of its own
+      And "old-mac" is still paired
+
+    @ui
+    Scenario: The app says that the data belongs to another device
+      Given the data folder on "laptop" comes from another device
+      When the user opens the app on "laptop"
+      Then the app says that this data belongs to another device
+      And it says that pairing "laptop" deletes nothing
+
+    @ui
+    Scenario: The data is set aside once the user says so
+      Given the app says that this data belongs to another device
+      When the user presses "Pair this device"
+      Then the app sets the data aside once
+      And it deletes nothing
+
+    @ui
+    Scenario: Trying again leaves the data where it is
+      Given the app says that this data belongs to another device
+      When the user presses "Try again"
+      Then the app starts again without setting the data aside
+      And it deletes nothing
+
   Rule: The app says plainly when two networks cannot connect
 
     @ui
@@ -161,6 +199,18 @@ Feature: Machine communication
       When "laptop" moves to the network of "office-pc"
       Then the message is gone
       And "office-pc" shows as online
+
+    @ui
+    Scenario: The start page names the same network while the server is silent
+      Given "phone" cannot reach the app server
+      When the user opens the app on "phone"
+      Then the app asks "phone" to join the network of the app server
+
+    @ui
+    Scenario: The devices name the same network while the server is silent
+      Given "phone" cannot reach the app server
+      When the user opens the section "Devices" on "phone"
+      Then the app asks "phone" to join the network of the app server
 
   Rule: Machines talk only to each other, with no computer in between
 
@@ -301,6 +351,14 @@ Feature: Machine communication
       Given the clock of "laptop" was 4 minutes ahead
       When the clock is set right and the app on "laptop" starts again
       Then "server" is linked to "laptop" again within 2 seconds
+
+    @link
+    Scenario: A phone whose app slept is linked again
+      Given the client "phone" and the runner "home-pc" are paired
+      And the system took the connection of "phone" while its app slept
+      When "phone" connects to "home-pc"
+      Then "phone" and "home-pc" are linked
+      And the user entered no new code
 
   Rule: A machine never answers a stranger
 

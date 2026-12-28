@@ -35,6 +35,7 @@ fn push_request(
     branch: String,
 ) -> CreateApprovalRequest {
     CreateApprovalRequest {
+        id: None,
         run_id,
         action: ApprovalAction::PushCommits {
             repository: REPOSITORY.to_owned(),
@@ -69,7 +70,7 @@ proptest! {
         let finished = desk.finish_waiting(waiting).map_err(fail)?;
 
         let decided = finished.map_err(|problem| problem.reason);
-        prop_assert_eq!(decided, Ok(decision));
+        prop_assert_eq!(decided, Ok(Some(decision)));
     }
 
     #[test]
@@ -91,8 +92,8 @@ proptest! {
         let first_decided = first_finished.map_err(|problem| problem.reason);
         let second_decided =
             second_finished.map_err(|problem| problem.reason);
-        prop_assert_eq!(first_decided, Ok(first));
-        prop_assert_eq!(second_decided, Ok(second));
+        prop_assert_eq!(first_decided, Ok(Some(first)));
+        prop_assert_eq!(second_decided, Ok(Some(second)));
     }
 
     #[test]

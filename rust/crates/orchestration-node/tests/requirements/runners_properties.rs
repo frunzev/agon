@@ -9,11 +9,13 @@ use crate::scenario_variation::{distinct_values, vary_named_scenario};
 use crate::task_place_steps::{DOCKER_LABEL, THIS_COMPUTER_LABEL};
 
 const PROPERTY_CASES: u32 = 1;
+const LOG_LINE_PATTERN: &str = "[a-z]{4,9} [a-z]{4,9}";
+const SOURCE_FILE_PATTERN: &str = "src/[a-z]{3,8}\\.rs";
 const RUNNER_NAME_PATTERN: &str = "[a-z]{3,8}-[a-z]{2,4}";
 const TASK_TITLE_PATTERN: &str = "[A-Z][a-z]{2,8} [a-z]{3,8}";
 const STEP_LABEL_PATTERN: &str = "[A-Z][a-z]{3,8}";
 
-fn run_varied_scenario(
+pub fn run_varied_scenario(
     scenario_name: &str,
     literals: &[&str],
     replacements: &[String],
@@ -31,6 +33,18 @@ const RUNNER_TASK_STEP: &[&str] =
     &[RUNNER_NAME_PATTERN, TASK_TITLE_PATTERN, STEP_LABEL_PATTERN];
 const RUNNER_TWO_TASKS: &[&str] =
     &[RUNNER_NAME_PATTERN, TASK_TITLE_PATTERN, TASK_TITLE_PATTERN];
+pub const TWO_RUNNERS_FILE_TASK: &[&str] = &[
+    RUNNER_NAME_PATTERN,
+    RUNNER_NAME_PATTERN,
+    SOURCE_FILE_PATTERN,
+    TASK_TITLE_PATTERN,
+];
+const RUNNER_TASK_STEP_LINE: &[&str] = &[
+    RUNNER_NAME_PATTERN,
+    TASK_TITLE_PATTERN,
+    STEP_LABEL_PATTERN,
+    LOG_LINE_PATTERN,
+];
 
 fn places_in_any_order() -> impl Strategy<Value = Vec<String>> {
     let labels = [DOCKER_LABEL, THIS_COMPUTER_LABEL].map(str::to_owned);
@@ -59,6 +73,30 @@ proptest! {
         let outcome = run_varied_scenario(
             "A finished step is saved on the app server",
             &["office-pc", "Fix login", "Build"],
+            &values,
+        );
+        prop_assert_eq!(outcome, Ok(()));
+    }
+
+    #[test]
+    fn test_server_outage_property_every_line_is_saved_once(
+        values in distinct_values(RUNNER_TASK_STEP_LINE),
+    ) {
+        let outcome = run_varied_scenario(
+            "What the agent writes meanwhile is saved once",
+            &["office-pc", "Fix login", "Build", "tests pass"],
+            &values,
+        );
+        prop_assert_eq!(outcome, Ok(()));
+    }
+
+    #[test]
+    fn test_quitting_the_app_property_no_agent_goes_on(
+        values in distinct_values(RUNNER_TASK_STEP),
+    ) {
+        let outcome = run_varied_scenario(
+            "No agent goes on after the app was quit",
+            &["office-pc", "Fix login", "Test"],
             &values,
         );
         prop_assert_eq!(outcome, Ok(()));

@@ -8,7 +8,7 @@ use tokio::task::yield_now;
 use tokio::time::{Instant, advance, pause, timeout};
 
 use crate::any_secret::any_secret;
-use crate::link_pair::{build_runtime, link_two_peers};
+use crate::peer_link_properties::link_pair::{build_runtime, link_two_peers};
 
 const PATIENCE_CASES: u32 = 3;
 const MEGABYTE: usize = 1024 * 1024;

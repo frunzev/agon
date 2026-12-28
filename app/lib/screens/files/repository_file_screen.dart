@@ -51,6 +51,7 @@ class _RepositoryFileScreenState extends State<RepositoryFileScreen> {
   late final FileTreeController _tree = FileTreeController(
     fileRepository: widget.fileRepository,
     location: widget.route.location,
+    openFolders: widget.route.openFolders,
   );
   RepositoryFile? _file;
   String? _problem;
@@ -73,19 +74,33 @@ class _RepositoryFileScreenState extends State<RepositoryFileScreen> {
   }
 
   @override
+  void didUpdateWidget(RepositoryFileScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.route == oldWidget.route) {
+      return;
+    }
+
+    _file = null;
+    _problem = null;
+    unawaited(_readFile());
+    unawaited(_tree.refreshOpenFolders());
+  }
+
+  @override
   void dispose() {
     _tree.dispose();
     super.dispose();
   }
 
   Future<void> _readFile() async {
+    final RepositoryFileRoute route = widget.route;
     final FileReading reading = await explainFileReading(
       widget.fileRepository.readFile(
-        location: widget.route.location,
-        path: widget.route.path,
+        location: route.location,
+        path: route.path,
       ),
     );
-    if (mounted) {
+    if (mounted && route == widget.route) {
       setState(() {
         _file = reading.file;
         _problem = reading.problem;
@@ -144,6 +159,7 @@ class _RepositoryFileScreenState extends State<RepositoryFileScreen> {
     final String? problem = _problem;
 
     return AppPage(
+      key: ValueKey<RepositoryFileRoute>(route),
       children: <Widget>[
         PageHeader(
           title: fileNameOf(route.path),

@@ -40,7 +40,6 @@ void main() {
     for (int i = 0; i < _iterations; i += 1) {
       final PairingRig rig = buildPairingRig(
         pollsBeforeJoin: random.nextInt(_largestPollsBeforeJoin),
-        runnerLabels: _randomLabels(random),
       );
 
       await waitForPolls(_quietPolls);
@@ -54,18 +53,16 @@ void main() {
     }
   });
 
-  test('${_typePrefix}_constructor_property_keeps_its_own_copy_of_the_'
-      'labels', () async {
+  test('${_typePrefix}_create_hosted_account_property_tells_the_labels_of_'
+      'this_computer', () async {
     final Random random = seededRandom(78102);
 
     for (int i = 0; i < _iterations; i += 1) {
       final List<String> labels = _randomLabels(random);
-      final List<String> expected = List<String>.of(labels);
       final PairingRig rig = buildPairingRig(
         pollsBeforeJoin: 0,
         runnerLabels: labels,
       );
-      labels.add(randomText(random));
 
       final PairingOutcome outcome = await rig.repository.createHostedAccount(
         workspaceName: 'home',
@@ -73,13 +70,13 @@ void main() {
         role: pickOne(random, DeviceRole.values),
       );
 
-      expect(outcome.runnerLabels, orderedEquals(expected));
+      expect(outcome.runnerLabels, orderedEquals(labels));
       rig.dispose();
     }
   });
 
-  test('${_typePrefix}_constructor_property_labels_reach_every_join_'
-      'outcome', () async {
+  test('${_typePrefix}_join_with_code_property_tells_the_labels_of_this_'
+      'computer', () async {
     final Random random = seededRandom(78103);
 
     for (int i = 0; i < _iterations; i += 1) {

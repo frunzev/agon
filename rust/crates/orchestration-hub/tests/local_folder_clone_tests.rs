@@ -100,7 +100,7 @@ proptest! {
 
         let planned = &plan.repositories[0];
         prop_assert_eq!(planned.worktree.file_name(), Some(name.as_ref()));
-        prop_assert!(planned.clone_command.arguments.contains(&path));
+        prop_assert_eq!(&planned.clone_url, &path);
     }
 
     #[test]

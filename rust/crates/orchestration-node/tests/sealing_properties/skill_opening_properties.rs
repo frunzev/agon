@@ -45,7 +45,7 @@ fn seal_sample_skill(
     let (workspace_key, keyring) =
         sample_keyring(workspace_number(3)).map_err(fail)?;
     let skill = skill_with_history(instructions, replaced_texts);
-    let sealed_skill = seal_skill(&workspace_key, &skill).map_err(fail)?;
+    let sealed_skill = seal_skill(&[&workspace_key], &skill).map_err(fail)?;
     Ok(SealedSampleSkill {
         keyring,
         skill,

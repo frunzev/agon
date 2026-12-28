@@ -18,7 +18,8 @@ use crate::fake_agent::{
 };
 use crate::fake_server::FakeServer;
 use crate::git_support::{
-    branch_subjects, create_bare_origin, repository_at, run_git,
+    branch_subjects, create_bare_origin, list_pushed_commits, repository_at,
+    run_git,
 };
 use crate::leftover_changes::PROJECT_AGENTS_NOTES;
 use crate::support::TestResult;
@@ -104,6 +105,23 @@ fn files_in_pushed_commit(
     Ok(names.lines().map(ToString::to_string).collect())
 }
 
+fn check_shown_and_pushed_commits(
+    scenario: &ChangeScenario,
+    server: &FakeServer,
+    own_subjects: &[&str],
+) -> TestResult<()> {
+    let branch = pushed_branch(scenario, server)?;
+    let pushed_commits = list_pushed_commits(&scenario.origin, &branch)?;
+    let mut expected_subjects = vec![ORIGIN_START_COMMIT];
+    expected_subjects.extend(own_subjects);
+    assert_eq!(requested_commits(server), vec![pushed_commits]);
+    assert_eq!(
+        branch_subjects(&scenario.origin, &branch)?,
+        expected_subjects
+    );
+    Ok(())
+}
+
 fn expected_files() -> Vec<String> {
     EDITED_FILES.iter().map(ToString::to_string).collect()
 }
@@ -113,19 +131,8 @@ async fn commits_what_the_agent_left_and_asks_to_push_it() -> TestResult<()> {
     let (scenario, outcome, server) =
         run_change_scenario(EDITING_TITLE, &[]).await?;
 
-    let branch = pushed_branch(&scenario, &server)?;
-    let expected_subjects =
-        vec![ORIGIN_START_COMMIT.to_string(), RUNNER_COMMIT.to_string()];
     assert_eq!(outcome, RunOutcome::Finished);
-    assert_eq!(
-        requested_commits(&server),
-        vec![vec![RUNNER_COMMIT.to_string()]]
-    );
-    assert_eq!(
-        branch_subjects(&scenario.origin, &branch)?,
-        expected_subjects
-    );
-    Ok(())
+    check_shown_and_pushed_commits(&scenario, &server, &[RUNNER_COMMIT])
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -182,14 +189,12 @@ async fn keeps_the_projects_own_agents_file_as_it_was() -> TestResult<()> {
 #[tokio::test(flavor = "multi_thread")]
 async fn keeps_the_agents_commit_and_adds_one_for_the_rest() -> TestResult<()>
 {
-    let (_scenario, outcome, server) =
+    let (scenario, outcome, server) =
         run_change_scenario(COMMITTING_AND_EDITING_TITLE, &[]).await?;
 
-    let expected_commits =
-        vec![AGENT_COMMIT.to_string(), RUNNER_COMMIT.to_string()];
     assert_eq!(outcome, RunOutcome::Finished);
-    assert_eq!(requested_commits(&server), vec![expected_commits]);
-    Ok(())
+    let own_subjects = [AGENT_COMMIT, RUNNER_COMMIT];
+    check_shown_and_pushed_commits(&scenario, &server, &own_subjects)
 }
 
 #[tokio::test(flavor = "multi_thread")]

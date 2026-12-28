@@ -18,17 +18,39 @@ for repository in */; do
   [ -d "$repository" ] || continue
   git -C "$repository" status --porcelain --untracked-files=all
 done > "$start.status"
-pwd > "$start.folder"
+pwd > "$start.unfinished"
+mv "$start.unfinished" "$start.folder"
 
 change_files() {
-  changed_path=$(sed -n 1p "$work/change-request")
-  changed_text=$(sed -n 2p "$work/change-request")
+  changed_path=$(sed -n 1p "$work/$1")
+  changed_text=$(sed -n 2p "$work/$1")
   for repository in */; do
     mkdir -p "$(dirname "$repository$changed_path")"
-    printf '%s\n' "$changed_text" > "$repository$changed_path"
+    printf '%b\n' "$changed_text" > "$repository$changed_path"
   done
-  rm -f "$work/change-request"
+}
+
+commit_files() {
+  for repository in */; do
+    git -C "$repository" add --all
+    git -C "$repository" -c user.name=Agent -c user.email=agent@example.com \
+      -c commit.gpgsign=false commit --quiet --message "$changed_text"
+  done
+}
+
+finish_request() {
+  rm -f "$work/$1"
   : > "$work/changed"
+}
+
+merge_newer_commits() {
+  newer_branch=$(printf '%s\n' "$prompt" \
+    | sed -n 's/^.*Merge \(origin\/[^ ]*\) there.*$/\1/p' | head -n 1)
+  [ -n "$newer_branch" ] || return 0
+  for repository in */; do
+    git -C "$repository" -c user.name=Agent -c user.email=agent@example.com \
+      -c commit.gpgsign=false merge --quiet --no-edit "$newer_branch"
+  done
 }
 
 probe_sandbox() {
@@ -58,6 +80,7 @@ probe_sandbox() {
 if [ -f "$work/probe-request" ]; then
   probe_sandbox
 fi
+merge_newer_commits
 announce_session
 while [ ! -f "$work/release" ]; do
   if [ -f "$work/log-request" ]; then
@@ -65,7 +88,13 @@ while [ ! -f "$work/release" ]; do
     rm -f "$work/log-request"
   fi
   if [ -f "$work/change-request" ]; then
-    change_files
+    change_files change-request
+    finish_request change-request
+  fi
+  if [ -f "$work/commit-request" ]; then
+    change_files commit-request
+    commit_files
+    finish_request commit-request
   fi
   sleep 0.1
 done

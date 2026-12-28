@@ -1,6 +1,7 @@
 use std::fs;
 use std::time::Duration;
 
+use orchestration_api::work::ClaimRequest;
 use orchestration_runner::runner_server::RunnerServer;
 use proptest::collection::vec;
 use proptest::prelude::*;
@@ -154,11 +155,12 @@ fn resume_runner_after_pause_runner_hands_out_work_again() {
         .device
         .run(&started_task_command(&prepared, "paused details"));
     assert!(task.is_ok(), "{task:?}");
-    let while_paused = runtime.block_on(runner.claim_next_run());
+    let claim = ClaimRequest::default();
+    let while_paused = runtime.block_on(runner.claim_next_run(&claim));
 
     let resumed = switch_runner(&prepared, "resume_runner", &device_id);
     let accepting = read_accepting(&prepared);
-    let after_resuming = runtime.block_on(runner.claim_next_run());
+    let after_resuming = runtime.block_on(runner.claim_next_run(&claim));
 
     assert_eq!(paused, Ok(Value::Null));
     assert_eq!(resumed, Ok(Value::Null));

@@ -15,7 +15,7 @@ import '../../support/random_inputs.dart';
 import '../../support/task_repositories.dart';
 import 'support/person_step_card_harness.dart';
 
-const String _missingStepStart = 'No open person step with id ';
+const String _missingQuestion = 'The question was not found';
 
 OpenPersonStep _randomQuestionOnRun(Random random, Run run, int index) {
   return OpenPersonStep(
@@ -69,7 +69,7 @@ void main() {
       await tapCardButton(tester, label);
       await pumpFrames(tester);
 
-      expect(find.text('${_missingStepStart}step-$i'), findsOneWidget);
+      expect(find.text(_missingQuestion), findsOneWidget);
       expect(isCardButtonEnabled(tester, sendAnswerLabel), isTrue);
       expect(repository.listOpenPersonSteps(), isEmpty);
     }

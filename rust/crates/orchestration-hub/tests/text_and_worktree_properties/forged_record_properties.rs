@@ -2,6 +2,7 @@ use std::fs;
 use std::path::PathBuf;
 
 use orchestration_hub::leftover_removal::remove_unused_clones;
+use orchestration_hub::task_mounts::find_task_mounts;
 use orchestration_hub::worktree_plan::{WorktreeLifetime, WorktreePlan};
 use proptest::prelude::*;
 
@@ -10,7 +11,7 @@ use crate::git_support::RunnerFolders;
 use crate::hub_files_and_terminal_properties::held_folders::to_case_error;
 use crate::text_and_worktree_properties::worktree_folders::{
     CaseResult, GIT_CASES, WORK_FILE_NAME, create, create_origins,
-    forget_task, plan_task, prepare_folders, roots_of,
+    forget_task, git, plan_task, prepare_folders, roots_of,
 };
 
 const LIFETIME: WorktreeLifetime = WorktreeLifetime::PerTask;
@@ -122,10 +123,11 @@ proptest! {
         let clones = TwoClones::create()?;
         let unused = &clones.unused.repositories[0];
         let working = &clones.working.repositories[0];
-        let record = unused.cached_clone.join(".git/worktrees/app/gitdir");
-        prop_assert!(record.is_file());
+        let record = git(&unused.worktree, &["rev-parse", "--git-dir"])?;
+        let record_pointer = PathBuf::from(record).join("gitdir");
+        prop_assert!(record_pointer.is_file());
         let pointer = format!("{}/.git\n", working.worktree.display());
-        fs::write(&record, pointer).map_err(to_case_error)?;
+        fs::write(&record_pointer, pointer).map_err(to_case_error)?;
         let unsaved_file = working.worktree.join(WORK_FILE_NAME);
         fs::write(&unsaved_file, &unsaved).map_err(to_case_error)?;
 
@@ -133,5 +135,29 @@ proptest! {
 
         prop_assert!(unsaved_file.exists());
         prop_assert!(!unused.cached_clone.exists());
+    }
+
+    #[test]
+    fn test_find_task_mounts_property_a_borrowed_git_file_opens_nothing(
+        replaces_the_own_file in any::<bool>(),
+    ) {
+        let clones = TwoClones::create()?;
+        let borrower = &clones.unused;
+        let own_repository = &borrower.repositories[0];
+        let own_git_folder = own_repository.cached_clone.join(".git");
+        let (borrowing_folder, expected) = if replaces_the_own_file {
+            (own_repository.worktree.clone(), Vec::new())
+        } else {
+            (borrower.task_folder.join("borrowed"), vec![own_git_folder])
+        };
+        fs::create_dir_all(&borrowing_folder)?;
+        let lender = &clones.working.repositories[0].worktree;
+        fs::copy(lender.join(".git"), borrowing_folder.join(".git"))?;
+
+        let task_folder = borrower.task_folder.canonicalize()?;
+        let mounts = find_task_mounts(&task_folder, &clones.folders.cache_root)
+            .map_err(to_case_error)?;
+
+        prop_assert_eq!(mounts.git_directories, expected);
     }
 }

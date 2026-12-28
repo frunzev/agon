@@ -53,7 +53,7 @@ final class SimulatedPersonStepNode {
     );
     if (index < 0) {
       return encodeErrorReply(
-        'open person step ${command['step_name']} was not found',
+        'question ${command['step_name']} was not found',
       );
     }
     final WireRecord asked = askedSteps[index];

@@ -19,6 +19,7 @@ type RequestKey = (DeviceId, String);
 #[derive(Debug, Default)]
 pub struct RequestLedger {
     presence: Presence,
+    working_runners: Presence,
     counted_at: BTreeMap<RequestKey, Instant>,
 }
 
@@ -72,5 +73,17 @@ impl RequestLedger {
 
     pub fn presence(&self) -> Presence {
         self.presence.clone()
+    }
+
+    pub fn note_working_runner(
+        &mut self,
+        runner_id: &DeviceId,
+        now: DateTime<Utc>,
+    ) {
+        self.working_runners.insert(runner_id.clone(), now);
+    }
+
+    pub fn working_runners(&self) -> Presence {
+        self.working_runners.clone()
     }
 }

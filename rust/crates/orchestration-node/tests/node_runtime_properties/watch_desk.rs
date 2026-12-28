@@ -1,4 +1,5 @@
 use std::sync::Arc;
+use std::time::Duration;
 
 use orchestration_api::work::{RunAssignment, RunEvent, RunEventsRequest};
 use orchestration_core::run::StepStatus;
@@ -27,6 +28,7 @@ pub const NO_ACTIVE_RUNNER: &str =
     "no runner is working on this run right now";
 pub const LOCAL_NETWORK_LINK: &str = "local_network";
 pub const UNREACHABLE_LINK: &str = "unreachable";
+pub const REST_END_LIMIT: Duration = Duration::from_secs(20);
 const WATCHED_DETAILS: &str = "Watch the fake runner";
 
 #[derive(Debug)]
@@ -158,6 +160,7 @@ pub fn post_step_status(
     status: StepStatus,
 ) -> Result<(), String> {
     let request = RunEventsRequest {
+        batch_id: None,
         events: vec![RunEvent::StepStatusChanged {
             step_name: assignment.step_name.clone(),
             status,

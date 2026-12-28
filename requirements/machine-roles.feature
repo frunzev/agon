@@ -141,6 +141,44 @@ Feature: Machine roles
       When the user chooses "Change role" for "home-pc" and picks "Client and runner"
       Then the list shows "home-pc" as a client and runner
 
+  Rule: A workspace keeps a client that can open it
+
+    @server
+    Scenario: The only client cannot leave its workspace
+      Given "laptop" is the only client of its workspace
+      And "home-pc" is a client of another workspace
+      When the user takes "laptop" out of its workspace
+      Then the change is refused with "add another client first"
+      And "laptop" is still in its workspace
+
+    @server
+    Scenario: The only client of a workspace stays a client
+      Given "laptop" is the only client of its workspace
+      And "home-pc" is a client of another workspace
+      When the user changes the role of "laptop" to "Runner"
+      Then the change is refused with "add another client first"
+      And "laptop" is still a client
+
+    @server
+    Scenario: Revoking the only client of a workspace deletes no data
+      Given only "home-pc" opens the workspace "personal"
+      When the user revokes "home-pc"
+      Then the data of the workspace "personal" is still stored
+
+    @ui
+    Scenario: The page says before that nobody can open a workspace any more
+      Given only "tablet" opens the workspace "personal"
+      When the user opens Devices
+      And the user presses "Revoke" for "tablet"
+      Then the page shows "nobody can open 1 of its workspaces any more"
+
+    @ui
+    Scenario: The page says nothing when every workspace stays open
+      Given the user has the devices "laptop" and "mini"
+      When the user opens Devices on "laptop"
+      And the user presses "Revoke" for "mini"
+      Then the page does not show "nobody can open"
+
   Rule: A device is registered only once
 
     @server
@@ -162,6 +200,29 @@ Feature: Machine roles
       Given "home-pc" lost its app data and tries to pair again
       When the user looks at the request on "laptop"
       Then the request says that it replaces "home-pc"
+
+  Rule: Only one app at a time works with the data of a device
+
+    @runner
+    Scenario: A second start is refused and disturbs nothing
+      Given "home-pc" is paired as "Runner"
+      When the app is started a second time on "home-pc"
+      Then the second start says that the app is already open
+      And the runner on "home-pc" is online and takes runs
+
+    @runner
+    Scenario: The app starts again once the first one has ended
+      Given "home-pc" is paired as "Runner"
+      And the app is started a second time on "home-pc"
+      When the user closes the app window and later logs in again
+      Then the runner on "home-pc" is online and takes runs
+
+    @ui
+    Scenario: The start page never offers to delete data that is in use
+      Given the app is already open on "home-pc"
+      When the user opens the app on "home-pc" a second time
+      Then the app says that it is already open
+      And the app offers "Try again" but not "Set up this device again"
 
   Rule: Setting up a device again never deletes its data without asking
 

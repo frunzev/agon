@@ -13,8 +13,7 @@ use crate::fake_agent::{
 };
 use crate::fake_server::FakeServer;
 use crate::runner_loop_runs::{
-    CountingExecutor, StopCondition, prepare_queued_runs, queued_assignments,
-    run_loop_until,
+    CountingExecutor, StopCondition, prepare_queued_runs, run_loop_until,
 };
 use crate::support::{TestResult, to_case_error};
 
@@ -25,21 +24,6 @@ fn read_first_heartbeat(
     let result = run_loop_until(configuration, Vec::new(), condition)?;
     let first = result.server.heartbeats().into_iter().next();
     Ok(first.ok_or("no heartbeat was sent")?)
-}
-
-#[test]
-fn finishes_the_runs_in_progress_before_shutting_down() -> TestResult<()> {
-    let folders = prepare_agent_folders()?;
-    let configuration = local_configuration(&folders, 2)?;
-    let assignments = queued_assignments(5)?;
-
-    let condition = StopCondition::FirstRunStarted;
-
-    let result = run_loop_until(&configuration, assignments, condition)?;
-
-    assert_eq!(result.executed_run_ids.len(), 2);
-    assert_eq!(result.server.queued_count(), 3);
-    Ok(())
 }
 
 #[test]
@@ -105,6 +89,28 @@ fn require_sendable<T: Send>(_value: &T) {}
 
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(6))]
+
+    #[test]
+    fn test_run_runner_loop_property_its_end_ends_every_run(
+        slot_capacity in 1_u32..5,
+        queued_count in 1_usize..14,
+    ) {
+        let queued = prepare_queued_runs(slot_capacity, queued_count)
+            .map_err(to_case_error)?;
+
+        let condition = StopCondition::FirstRunStarted;
+
+        let result = run_loop_until(
+            &queued.configuration,
+            queued.assignments,
+            condition,
+        )
+        .map_err(to_case_error)?;
+
+        prop_assert!(result.peak_active > 0);
+        prop_assert_eq!(result.left_active, 0);
+        prop_assert!(result.executed_run_ids.is_empty());
+    }
 
     #[test]
     fn test_run_runner_loop_property_never_exceeds_its_slot_capacity(

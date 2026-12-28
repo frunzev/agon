@@ -1,9 +1,11 @@
 use orchestration_api::accounts::revocation_statement;
 use orchestration_api::server_group::ReplicaQuery;
 use orchestration_api::updates::{ChangeTopic, EventsQuery};
+use orchestration_api::work::RunEvent;
 use orchestration_core::identifiers::DeviceId;
 use orchestration_core::server_group::ServerStanding;
 use proptest::prelude::*;
+use serde_json::json;
 
 proptest! {
     #[test]
@@ -41,6 +43,25 @@ proptest! {
             .expect("query decodes from JSON");
 
         prop_assert_eq!(decoded_query, query);
+    }
+
+    #[test]
+    fn test_run_event_property_an_older_runner_names_no_step(
+        session in "\\PC{0,40}",
+        count in 0_usize..100,
+    ) {
+        let older_start =
+            json!({"kind": "session_started", "session": session});
+        let older_reading = json!({"kind": "messages_read", "count": count});
+
+        let started: RunEvent = serde_json::from_value(older_start)?;
+        let reading: RunEvent = serde_json::from_value(older_reading)?;
+
+        let step_name = None;
+        let expected_start = RunEvent::SessionStarted { session, step_name };
+        prop_assert_eq!(started, expected_start);
+        let step_name = None;
+        prop_assert_eq!(reading, RunEvent::MessagesRead { count, step_name });
     }
 }
 

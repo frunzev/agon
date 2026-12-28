@@ -20,6 +20,7 @@ const int _largestSeededProjectCount = 4;
 const Set<String> _projectChangeCommands = <String>{
   'create_project',
   'create_repository',
+  'update_repository',
   'remove_repository',
   'delete_project',
 };
@@ -176,15 +177,10 @@ Future<void> _releaseEverything(ProjectReplyRace race) {
   );
 }
 
-String _describeRepository(Repository repository) {
-  return '${repository.address}|${repository.defaultBranch}|'
-      '${repository.agentAccess.name}';
-}
-
 String describeProject(Project project) {
   final List<String> repositories = <String>[
     for (final Repository repository in project.repositories)
-      _describeRepository(repository),
+      describeRepository(repository),
   ];
   return '${project.id.value} ${project.workspaceId.value} ${project.name} '
       '${project.approvalPolicy?.name} ${repositories.join(',')}';

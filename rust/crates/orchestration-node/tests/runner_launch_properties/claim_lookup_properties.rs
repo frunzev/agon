@@ -94,6 +94,7 @@ proptest! {
             let posting_runner = Arc::clone(&runner);
             let run_id = *run_id;
             let request = RunEventsRequest {
+                batch_id: None,
                 events: vec![chat_event(ChatAuthor::Agent, text)],
             };
             postings.push(desk.runtime.spawn(async move {

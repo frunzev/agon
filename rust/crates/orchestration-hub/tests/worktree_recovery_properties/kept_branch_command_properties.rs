@@ -1,3 +1,4 @@
+use std::collections::BTreeSet;
 use std::path::Path;
 
 use orchestration_core::identifiers::TaskId;
@@ -5,6 +6,9 @@ use orchestration_core::workspace::Repository;
 use orchestration_hub::worktree_plan::{WorktreeLifetime, WorktreePlan};
 use proptest::prelude::*;
 
+use crate::text_and_worktree_properties::adding_commands::{
+    add_kept_branch, add_new_branch,
+};
 use crate::text_and_worktree_properties::worktree_folders::{
     CaseResult, REPOSITORY_NAMES,
 };
@@ -54,7 +58,7 @@ proptest! {
         let plan = plan_or_fail(&request)?;
 
         let planned = &plan.repositories[0];
-        let command = &planned.add_kept_branch_worktree_command;
+        let command = add_kept_branch(&plan);
 
         let expected = vec![
             "worktree".to_owned(),
@@ -75,7 +79,7 @@ proptest! {
     ) {
         let plan = plan_or_fail(&request)?;
 
-        let command = &plan.repositories[0].add_kept_branch_worktree_command;
+        let command = add_kept_branch(&plan);
         for argument in &command.arguments[2..] {
             prop_assert!(!argument.starts_with('-'), "{}", argument);
         }
@@ -87,7 +91,7 @@ proptest! {
     ) {
         let plan = plan_or_fail(&request)?;
 
-        let command = &plan.repositories[0].add_kept_branch_worktree_command;
+        let command = add_kept_branch(&plan);
         for argument in &command.arguments {
             let is_moving_option =
                 BRANCH_MOVING_OPTIONS.contains(&argument.as_str());
@@ -95,11 +99,8 @@ proptest! {
             let is_remote_start = argument.starts_with(REMOTE_START_PREFIX);
             prop_assert!(!is_remote_start, "{:?}", command.arguments);
         }
-        let new_branch_command = &plan.repositories[0].add_worktree_command;
-        prop_assert_eq!(
-            &command.environment,
-            &new_branch_command.environment
-        );
+        let new_branch_command = add_new_branch(&plan);
+        prop_assert_eq!(command.environment, new_branch_command.environment);
     }
 
     #[test]
@@ -109,8 +110,8 @@ proptest! {
         let plan = plan_or_fail(&request)?;
 
         let planned = &plan.repositories[0];
-        let kept = &planned.add_kept_branch_worktree_command;
-        let new = &planned.add_worktree_command;
+        let kept = add_kept_branch(&plan);
+        let new = add_new_branch(&plan);
         prop_assert_eq!(&kept.program, &new.program);
         prop_assert_eq!(&kept.working_directory, &new.working_directory);
         let worktree = displayed(&planned.worktree);
@@ -132,23 +133,16 @@ proptest! {
         let first = plan_single(task_id, &address, &first_default)?;
         let second = plan_single(task_id, &address, &second_default)?;
 
+        prop_assert_eq!(add_kept_branch(&first), add_kept_branch(&second));
+        let new_branch_command = add_new_branch(&first);
         prop_assert_eq!(
-            &first.repositories[0].add_kept_branch_worktree_command,
-            &second.repositories[0].add_kept_branch_worktree_command
-        );
-        let first_start = first.repositories[0]
-            .add_worktree_command
-            .arguments
-            .last()
-            .cloned();
-        prop_assert_eq!(
-            first_start,
-            Some(format!("{REMOTE_START_PREFIX}{first_default}"))
+            new_branch_command.arguments.last(),
+            Some(&format!("{REMOTE_START_PREFIX}{first_default}"))
         );
     }
 
     #[test]
-    fn test_plan_repository_property_each_repository_gets_its_kept_command(
+    fn test_plan_repository_property_each_repository_is_filled_on_its_own(
         task_id in any_task_id(),
         title in any_hostile_title(),
         lifetime in any_lifetime(),
@@ -164,15 +158,10 @@ proptest! {
         let plan = plan_or_fail(&request)?;
 
         prop_assert_eq!(plan.repositories.len(), repository_count);
+        let mut folders = BTreeSet::from([plan.task_folder.clone()]);
         for planned in &plan.repositories {
-            let command = &planned.add_kept_branch_worktree_command;
-            prop_assert_eq!(
-                command.working_directory.as_ref(),
-                Some(&planned.cached_clone)
-            );
-            let worktree = displayed(&planned.worktree);
-            prop_assert_eq!(&command.arguments[2], &worktree);
-            prop_assert_eq!(&command.arguments[3], &plan.branch);
+            folders.insert(planned.unfinished_worktrees.clone());
         }
+        prop_assert_eq!(folders.len(), repository_count + 1);
     }
 }

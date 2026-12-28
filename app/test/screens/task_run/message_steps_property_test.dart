@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/rules/run_lifecycle.dart';
 import 'package:agent_orchestration/screens/task_run/message_steps.dart';
@@ -7,10 +8,15 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../bridge/support/random_moments.dart';
 import '../../support/random_inputs.dart';
+import '../../support/rules/run_changes.dart';
+import '../../support/run_copies.dart';
 import 'support/random_runs_with_steps.dart';
 import 'support/timed_run_steps.dart';
 
 const Duration _oneSecond = Duration(seconds: 1);
+const DeviceId _runnerId = DeviceId('timed-runner');
+
+final DateTime _endMoment = timelineStart.add(const Duration(minutes: 1));
 
 typedef _TimedRun = ({int count, List<StepSpan> spans, Run run});
 
@@ -22,6 +28,21 @@ _TimedRun _randomTimedRun(Random random) {
     status: randomRunStatus(random),
   );
   return (count: count, spans: spans, run: run);
+}
+
+RunStep _buildBegunStep(
+  int index, {
+  required StepStatus status,
+  required DateTime? finishedAt,
+}) {
+  final RunStep step = buildTimedStep(
+    name: 'begun $index',
+    status: status,
+    startedAt: timelineStart.add(_oneSecond * (index + 1)),
+    finishedAt: finishedAt,
+    earlierRounds: const <EarlierRound>[],
+  );
+  return placeStepOnRunner(step, _runnerId);
 }
 
 void main() {
@@ -177,6 +198,75 @@ void main() {
       );
 
       expect(identical(step, findCurrentStep(run)), isTrue);
+    }
+  });
+
+  test('test_find_message_step_property_after_stop_names_the_woken_step', () {
+    final Random random = seededRandom(78007);
+
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final int begunCount = random.nextInt(largestTimedStepCount);
+      final List<RunStep> steps = <RunStep>[
+        for (int index = 0; index < begunCount; index += 1)
+          _buildBegunStep(index, status: StepStatus.running, finishedAt: null),
+        if (begunCount > 0)
+          buildTimedStep(
+            name: 'question',
+            status: StepStatus.waitingForPerson,
+            startedAt: _endMoment.subtract(_oneSecond),
+            finishedAt: null,
+            earlierRounds: const <EarlierRound>[],
+          ),
+        buildTimedStep(
+          name: 'road not taken',
+          status: StepStatus.skipped,
+          startedAt: null,
+          finishedAt: timelineStart,
+          earlierRounds: const <EarlierRound>[],
+        ),
+        buildTimedStep(
+          name: 'not begun',
+          status: StepStatus.waiting,
+          startedAt: null,
+          finishedAt: null,
+          earlierRounds: const <EarlierRound>[],
+        ),
+      ]..shuffle(random);
+      final Run active = buildTimedRun(
+        steps: steps,
+        status: RunStatus.running,
+      );
+
+      final RunStep step = findMessageStep(
+        run: buildCancelledRun(active, _endMoment),
+        sentAt: _endMoment.add(_oneSecond),
+      );
+
+      final String lastBegunName = 'begun ${begunCount - 1}';
+      expect(step.name, begunCount == 0 ? 'not begun' : lastBegunName);
+    }
+  });
+
+  test('test_find_message_step_property_done_run_names_the_last_begun', () {
+    final Random random = seededRandom(78008);
+
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final int count = 1 + random.nextInt(largestTimedStepCount);
+      final List<RunStep> steps = <RunStep>[
+        for (int index = 0; index < count; index += 1)
+          _buildBegunStep(
+            index,
+            status: StepStatus.done,
+            finishedAt: _endMoment,
+          ),
+      ]..shuffle(random);
+
+      final RunStep step = findMessageStep(
+        run: buildTimedRun(steps: steps, status: RunStatus.done),
+        sentAt: _endMoment.add(_oneSecond),
+      );
+
+      expect(step.name, 'begun ${count - 1}');
     }
   });
 

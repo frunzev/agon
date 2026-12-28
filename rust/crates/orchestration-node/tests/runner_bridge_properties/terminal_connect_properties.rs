@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 
 use crate::local_network_properties::link_message_samples as link_samples;
 use crate::runner_bridge_properties::terminal_answer_desk::{
-    LinkEnding, TerminalScript, lock_shared_desk,
+    LinkEnding, TerminalDesk, TerminalScript, lock_shared_desk,
 };
 use crate::support::test_device::fail;
 
@@ -220,7 +220,7 @@ proptest! {
     fn test_connect_terminal_property_a_silent_runner_is_not_awaited_forever(
         _seed in any::<u8>(),
     ) {
-        let desk = lock_shared_desk().map_err(fail)?;
+        let desk = TerminalDesk::start().map_err(fail)?;
 
         let opened = desk.open(stay_open_after(Vec::new()));
 

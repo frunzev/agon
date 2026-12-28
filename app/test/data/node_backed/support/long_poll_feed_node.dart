@@ -1,15 +1,16 @@
 import 'dart:math';
 
 import '../../../bridge/node/support/feed_poll_transport.dart';
+import '../../../bridge/support/scripted_node_transport.dart';
 import '../../../support/random_inputs.dart';
 import 'synchronization_rig.dart';
 
 const int _largestBatchLength = 3;
 const int _startSequence = 3;
-const Duration firstResubscribeDelay = Duration(seconds: 1);
+const Duration firstRetryDelay = Duration(seconds: 1);
 const Duration idleLongPoll = Duration(minutes: 1);
 
-enum FeedAnswerKind { ending, quiet, changes }
+enum FeedAnswerKind { ending, failing, quiet, changes }
 
 typedef ScriptedFeedPoll = ({FeedAnswerKind kind, Duration hold});
 
@@ -49,6 +50,8 @@ final class LongPollFeedNode {
     switch (poll.kind) {
       case FeedAnswerKind.ending:
         return pickOne(random, feedEndingAnswers)();
+      case FeedAnswerKind.failing:
+        return encodeErrorReply('the link to the app server is gone');
       case FeedAnswerKind.quiet:
         return quietReply;
       case FeedAnswerKind.changes:
@@ -77,29 +80,43 @@ final class BackoffModel {
   BackoffModel({required this.retryDelay});
 
   final Duration retryDelay;
-  Duration resubscribeDelay = firstResubscribeDelay;
+  Duration resubscribeDelay = firstRetryDelay;
+  Duration nextPollDelay = firstRetryDelay;
 
   List<Duration> predictGapsAfterEachPoll(List<ScriptedFeedPoll> script) {
-    final List<Duration> gaps = <Duration>[];
-    for (final ScriptedFeedPoll poll in script) {
-      if (poll.kind != FeedAnswerKind.ending) {
-        resubscribeDelay = firstResubscribeDelay;
-        gaps.add(poll.hold);
-        continue;
-      }
-
-      final Duration waited = resubscribeDelay < retryDelay
-          ? resubscribeDelay
-          : retryDelay;
-      resubscribeDelay = waited * 2;
-      gaps.add(poll.hold + waited);
-    }
-    return gaps;
+    return <Duration>[
+      for (final ScriptedFeedPoll poll in script)
+        poll.hold + _predictWaitAfter(poll.kind),
+    ];
   }
+
+  Duration _predictWaitAfter(FeedAnswerKind kind) {
+    switch (kind) {
+      case FeedAnswerKind.quiet:
+      case FeedAnswerKind.changes:
+        resubscribeDelay = firstRetryDelay;
+        nextPollDelay = firstRetryDelay;
+        return Duration.zero;
+      case FeedAnswerKind.ending:
+        final Duration waited = _limit(resubscribeDelay);
+        resubscribeDelay = waited * 2;
+        nextPollDelay = firstRetryDelay;
+        return waited;
+      case FeedAnswerKind.failing:
+        final Duration waited = _limit(nextPollDelay);
+        nextPollDelay = waited * 2;
+        return waited;
+    }
+  }
+
+  Duration _limit(Duration delay) => delay < retryDelay ? delay : retryDelay;
 }
 
-ScriptedFeedPoll endingFeedPoll() {
-  return (kind: FeedAnswerKind.ending, hold: Duration.zero);
+ScriptedFeedPoll lostFeedPoll(Random random) {
+  final FeedAnswerKind kind = random.nextBool()
+      ? FeedAnswerKind.ending
+      : FeedAnswerKind.failing;
+  return (kind: kind, hold: Duration.zero);
 }
 
 ScriptedFeedPoll healthyFeedPoll(Random random, {required Duration hold}) {

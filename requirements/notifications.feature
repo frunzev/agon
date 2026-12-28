@@ -107,7 +107,8 @@ Feature: Notifications
     Scenario: An app server that starts again reports no false outage
       Given the runner "office-pc" is online
       When the app server stops and starts again
-      And "office-pc" answers again within a minute
+      Then the app still shows "office-pc" as online
+      When "office-pc" answers again within a minute
       Then the user gets no notification about "office-pc"
 
   Rule: The app asks to show system notifications only when it needs to

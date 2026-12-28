@@ -6,6 +6,7 @@ use orchestration_requirements::step_pattern::StepCaptures;
 
 use crate::agent_programs::install_program;
 use crate::agent_starts::read_agent_starts;
+use crate::fleet::Fleet;
 use crate::fleet_text::describe;
 use crate::fleet_work::{CLAIM_LIMIT, show_run, start_workflow_task};
 use crate::protection_steps::fresh_runner_name;
@@ -29,27 +30,26 @@ fn choose_agent_place(
 ) -> Result<(), String> {
     let runner_name = pair_named_runner(world, captures)?;
     let place = read_place(&captured(captures, 1)?)?;
-    install_simulated_engine(world, &runner_name)?;
-
     let fleet = world.fleet()?;
+    let engine = install_simulated_engine(fleet, &runner_name)?;
+
     fleet.agent_place = place;
     choose_only_offer(fleet, &runner_name, place)?;
+    world.container_engine = Some(engine);
     world.fresh_runner = Some(runner_name);
     Ok(())
 }
 
-fn install_simulated_engine(
-    world: &mut SecureWorld,
+pub fn install_simulated_engine(
+    fleet: &Fleet,
     runner_name: &str,
-) -> Result<(), String> {
+) -> Result<SimulatedEngine, String> {
     let engine = SimulatedEngine::new().map_err(describe)?;
-    let fleet = world.fleet()?;
     let home = fleet.runner(runner_name)?.home.path();
     for program in ENGINE_PROGRAMS {
         install_program(home, program, &engine.describe_program())?;
     }
-    world.container_engine = Some(engine);
-    Ok(())
+    Ok(engine)
 }
 
 fn container_engine(world: &SecureWorld) -> Result<&SimulatedEngine, String> {

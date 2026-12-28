@@ -5,6 +5,7 @@ use serde_json::{Value, json};
 use crate::node_error::NodeError;
 
 const NO_ACCOUNT_KIND: &str = "no_account";
+const OTHER_DEVICE_KIND: &str = "other_device";
 const PAIR_AGAIN_KIND: &str = "pair_again";
 const SERVER_UNREACHABLE_KIND: &str = "server_unreachable";
 const FORBIDDEN_STATUS: u16 = 403;
@@ -41,6 +42,7 @@ pub fn render_reply(outcome: &Result<Value, NodeError>) -> String {
 fn name_error_kind(error: &NodeError) -> Option<&'static str> {
     match error {
         NodeError::NoAccount => Some(NO_ACCOUNT_KIND),
+        NodeError::OtherDeviceData => Some(OTHER_DEVICE_KIND),
         NodeError::NotLetIn => Some(PAIR_AGAIN_KIND),
         NodeError::ServerRejected {
             status: FORBIDDEN_STATUS,

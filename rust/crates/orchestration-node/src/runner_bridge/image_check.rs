@@ -1,9 +1,13 @@
-use std::process::{Command, ExitStatus, Stdio};
+use std::collections::BTreeMap;
+use std::time::Duration;
 
+use orchestration_hub::command_specification::CommandSpecification;
+use orchestration_hub::program_questions::{ProgramAnswer, ask_program};
 use orchestration_hub::sandbox::ensure_valid_image;
 
 use crate::runner_settings::{ContainerEngineChoice, SandboxSettings};
 
+pub(crate) const ENGINE_ANSWER_LIMIT: Duration = Duration::from_secs(5);
 const DOCKER_PROGRAM: &str = "docker";
 const PODMAN_PROGRAM: &str = "podman";
 const DOCKER_NAME: &str = "Docker";
@@ -55,15 +59,16 @@ pub fn probe_local_image(
 ) -> ImageProbeOutcome {
     let engine_check = run_quietly(engine_program, &[INFO_SUBCOMMAND]);
     match engine_check {
-        Ok(status) if status.success() => {}
+        Ok(Some(answer)) if answer.has_succeeded => {}
         Ok(_) => return ImageProbeOutcome::EngineStopped,
         Err(problem) => return ImageProbeOutcome::EngineFailed(problem),
     }
 
     let image_arguments = [IMAGE_SUBCOMMAND, INSPECT_SUBCOMMAND, image];
     match run_quietly(engine_program, &image_arguments) {
-        Ok(status) if status.success() => ImageProbeOutcome::Present,
-        Ok(_) => ImageProbeOutcome::Missing,
+        Ok(Some(answer)) if answer.has_succeeded => ImageProbeOutcome::Present,
+        Ok(Some(_)) => ImageProbeOutcome::Missing,
+        Ok(None) => ImageProbeOutcome::EngineStopped,
         Err(problem) => ImageProbeOutcome::EngineFailed(problem),
     }
 }
@@ -71,13 +76,14 @@ pub fn probe_local_image(
 fn run_quietly(
     engine_program: &str,
     arguments: &[&str],
-) -> Result<ExitStatus, String> {
-    Command::new(engine_program)
-        .args(arguments)
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .status()
+) -> Result<Option<ProgramAnswer>, String> {
+    let question = CommandSpecification {
+        program: engine_program.to_owned(),
+        arguments: arguments.iter().map(ToString::to_string).collect(),
+        environment: BTreeMap::new(),
+        working_directory: None,
+    };
+    ask_program(&question, ENGINE_ANSWER_LIMIT)
         .map_err(|problem| problem.to_string())
 }
 
@@ -90,7 +96,7 @@ pub(super) fn name_engine_program(
     }
 }
 
-fn name_engine(engine: ContainerEngineChoice) -> &'static str {
+pub(crate) fn name_engine(engine: ContainerEngineChoice) -> &'static str {
     match engine {
         ContainerEngineChoice::Docker => DOCKER_NAME,
         ContainerEngineChoice::Podman => PODMAN_NAME,

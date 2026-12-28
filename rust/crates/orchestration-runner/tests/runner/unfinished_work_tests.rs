@@ -3,11 +3,12 @@ use std::collections::BTreeSet;
 use orchestration_hub::clone_worktrees::CloneWorktree;
 use orchestration_runner::agents_file::AGENTS_FILE_NAME;
 use orchestration_runner::unfinished_work::{
-    UnfinishedWorkError, apply_repository_patch, read_repository_patch,
+    UnfinishedWorkError, apply_repository_patch,
 };
 use proptest::prelude::*;
 use tokio::runtime::Runtime;
 
+use crate::git_support::{commit_empty, read_work_patch, run_git};
 use crate::leftover_changes::{
     LeftoverChanges, ProjectAgentsFile, check_out_repository, leave_changes,
     leftover_changes,
@@ -22,7 +23,7 @@ fn read_patch(
     worktree: &CloneWorktree,
 ) -> TestResult<Result<String, UnfinishedWorkError>> {
     let runtime = Runtime::new()?;
-    Ok(runtime.block_on(read_repository_patch(worktree)))
+    Ok(runtime.block_on(read_work_patch(worktree)))
 }
 
 fn apply_patch(
@@ -64,10 +65,16 @@ proptest! {
     #[test]
     fn test_read_repository_patch_property_never_saves_the_agents_file(
         changes in leftover_changes(0..4),
+        is_committed in any::<bool>(),
     ) {
         let checkout = check_out_repository(changes.project_agents_file)
             .map_err(to_case_error)?;
-        leave_changes(&checkout.worktree, &changes).map_err(to_case_error)?;
+        let worktree = &checkout.worktree;
+        leave_changes(worktree, &changes).map_err(to_case_error)?;
+        if is_committed {
+            run_git(worktree, &["add", "--all"]).map_err(to_case_error)?;
+            commit_empty(worktree, "Work").map_err(to_case_error)?;
+        }
         let patch = read_patch(&checkout.clone_worktree)
             .map_err(to_case_error)?
             .map_err(to_case_error)?;

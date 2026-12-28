@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 final RegExp _unbreakableWord = RegExp(r'[^\s-]+');
 
-int _countLinesOf(RenderParagraph paragraph, TextSelection selection) {
+int countLinesOf(RenderParagraph paragraph, TextSelection selection) {
   final Set<int> lineTops = <int>{
     for (final TextBox box in paragraph.getBoxesForSelection(selection))
       box.top.round(),
@@ -21,7 +21,7 @@ int countShownLines(WidgetTester tester, Finder shownText) {
     ),
   );
   final int length = paragraph.text.toPlainText().length;
-  return _countLinesOf(
+  return countLinesOf(
     paragraph,
     TextSelection(baseOffset: 0, extentOffset: length),
   );
@@ -41,7 +41,7 @@ List<String> listCutWords(WidgetTester tester, Finder shownArea) {
         baseOffset: word.start,
         extentOffset: word.end,
       );
-      if (_countLinesOf(paragraph, selection) > 1) {
+      if (countLinesOf(paragraph, selection) > 1) {
         cutWords.add(word.group(0)!);
       }
     }

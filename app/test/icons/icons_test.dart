@@ -12,6 +12,9 @@ import 'package:flutter_test/flutter_test.dart';
 import '../support/random_inputs.dart';
 import '../support/widget_harness.dart';
 import 'support/icon_path_spelling.dart';
+import 'support/recording_canvas.dart';
+
+const int _strokeChoices = 4;
 
 String randomPathData(Random random) {
   final StringBuffer buffer = StringBuffer('M${random.nextInt(24)} 4');
@@ -112,6 +115,46 @@ void main() {
         tester.getSize(find.byType(CustomPaint).last),
         const Size.square(16),
       );
+    }
+  });
+
+  test('test_app_icon_painter_paint_property_a_given_stroke_is_drawn', () {
+    final Random random = seededRandom(2606);
+
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final double stroke = 1.0 + random.nextInt(_strokeChoices);
+      final AppIconPainter painter = AppIconPainter(
+        kind: AppIconKind.check,
+        color: const Color(0xFFFFFFFF),
+        strokeWidth: stroke,
+      );
+      final RecordingCanvas canvas = RecordingCanvas();
+      painter.paint(canvas, const Size.square(16));
+
+      expect(canvas.paints.single.strokeWidth, stroke);
+    }
+  });
+
+  test('test_should_repaint_property_another_stroke_repaints', () {
+    final Random random = seededRandom(2607);
+
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final AppIconKind kind = pickOne(random, AppIconKind.values);
+      final double stroke = 1.0 + random.nextInt(_strokeChoices);
+      final double otherStroke = 1.0 + random.nextInt(_strokeChoices);
+      const Color color = Color(0xFFFFFFFF);
+      final AppIconPainter painter = AppIconPainter(
+        kind: kind,
+        color: color,
+        strokeWidth: stroke,
+      );
+      final AppIconPainter other = AppIconPainter(
+        kind: kind,
+        color: color,
+        strokeWidth: otherStroke,
+      );
+
+      expect(painter.shouldRepaint(other), stroke != otherStroke);
     }
   });
 

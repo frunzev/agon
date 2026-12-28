@@ -1,3 +1,5 @@
+include!("../requirements/main.rs");
+
 mod agent_choice_command_tests;
 mod agent_credential_properties;
 mod agent_login_tests;
@@ -10,6 +12,7 @@ mod approval_flow_tests;
 mod approval_setting_command_tests;
 mod attached_file_command_properties;
 mod attached_file_copying_properties;
+mod backup_revocation_tests;
 mod branching_flow_tests;
 mod catalog_change_flow_tests;
 mod catalog_command_tests;
@@ -37,6 +40,7 @@ mod identity_forgetting_properties;
 mod image_check_properties;
 mod leftover_flow_tests;
 mod library_edit_flow_tests;
+mod live_lag_properties;
 mod live_link_tests;
 mod local_folder_command_tests;
 mod local_folder_creation_tests;
@@ -75,7 +79,6 @@ mod server_retry_tests;
 mod skill_improvement_flow_tests;
 mod skill_sealing_properties;
 mod skill_workflow_cleanup_tests;
-mod support;
 mod swapped_file_properties;
 mod transient_retry_tests;
 mod view_properties;
@@ -113,6 +116,8 @@ mod identity_opening_properties;
 mod identity_store_properties;
 #[path = "../library_and_project_command_properties/mod.rs"]
 mod library_and_project_command_properties;
+#[path = "../link_properties/mod.rs"]
+mod link_properties;
 #[path = "../local_join_attempt_properties/mod.rs"]
 mod local_join_attempt_properties;
 #[path = "../local_network_properties/mod.rs"]
@@ -129,6 +134,8 @@ mod node_access_properties;
 mod node_leftover_properties;
 #[path = "../node_runtime_properties/mod.rs"]
 mod node_runtime_properties;
+#[path = "../program_environment_properties/mod.rs"]
+mod program_environment_properties;
 #[path = "../reply_and_host_properties/mod.rs"]
 mod reply_and_host_properties;
 #[path = "../restart_reachability_properties/mod.rs"]

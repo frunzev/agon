@@ -6,9 +6,9 @@ use proptest::prelude::*;
 
 use crate::any_secret::any_secret;
 use crate::station::{
-    MILLISECOND, MINUTE, SECOND, Station, answer_unheard, any_place,
-    any_start, exchange_letters, link, pair, places_of, take_letters,
-    two_stations,
+    MILLISECOND, MINUTE, SECOND, STATION_CASES, Station, answer_unheard,
+    any_place, any_start, exchange_letters, link, pair, places_of,
+    take_letters, two_stations,
 };
 
 const CLOCK_TOLERANCE: u64 = 5 * MINUTE;
@@ -28,6 +28,8 @@ fn answer_of(arrival: Arrival) -> Result<Letter, TestCaseError> {
 }
 
 proptest! {
+    #![proptest_config(ProptestConfig::with_cases(STATION_CASES))]
+
     #[test]
     fn test_receive_property_one_greeting_is_answered_at_few_places(
         (mut laptop, mut home) in two_stations(),

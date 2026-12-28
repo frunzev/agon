@@ -111,8 +111,11 @@ pub async fn fetch_replica(
     if !changed_in_time {
         return Ok(StatusCode::NO_CONTENT.into_response());
     }
-    let replica_bytes = server
-        .read(|state| serde_json::to_vec(state).map_err(storage_error))?;
+    let caller_id = &request.caller.device_id;
+    let replica_bytes = server.read(|state| {
+        require_group_member(state, caller_id)?;
+        serde_json::to_vec(state).map_err(storage_error)
+    })?;
     let content_type = [(header::CONTENT_TYPE, JSON_CONTENT_TYPE)];
     Ok((content_type, replica_bytes).into_response())
 }
@@ -139,13 +142,19 @@ fn require_server_member(
     server: &SharedServer,
     request: &SignedRequest,
 ) -> Result<(), ServerError> {
-    let caller = &request.caller.device_id;
-    server.read(|state| {
-        if state.server_group.find_member_of_device(caller).is_none() {
-            return Err(ServerError::Forbidden(
-                "only a device keeping the app server can copy it",
-            ));
-        }
-        Ok(())
-    })
+    let caller_id = &request.caller.device_id;
+    server.read(|state| require_group_member(state, caller_id))
+}
+
+fn require_group_member(
+    state: &StoredState,
+    device_id: &DeviceId,
+) -> Result<(), ServerError> {
+    let member = state.server_group.find_member_of_device(device_id);
+    if member.is_none() {
+        return Err(ServerError::Forbidden(
+            "only a device keeping the app server can copy it",
+        ));
+    }
+    Ok(())
 }

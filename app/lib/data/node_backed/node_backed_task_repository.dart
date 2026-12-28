@@ -17,6 +17,7 @@ import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
+import 'package:agent_orchestration/data/node_backed/live_view_replay.dart';
 import 'package:agent_orchestration/data/node_backed/mapping.dart';
 import 'package:agent_orchestration/data/node_backed/run_read_sequence.dart';
 import 'package:agent_orchestration/data/node_backed/task_node_reads.dart';
@@ -44,7 +45,6 @@ final class NodeBackedTaskRepository extends ChangeNotifier
     _liveWatches = NodeRunWatches(
       channel: channel,
       pollInterval: livePollInterval,
-      runReads: _runReads,
       onView: _applyLiveView,
     );
   }
@@ -56,6 +56,7 @@ final class NodeBackedTaskRepository extends ChangeNotifier
   late final NodeRunWatches _liveWatches;
   final FetchSequence _taskFetches = FetchSequence();
   final RunReadSequence _runReads = RunReadSequence();
+  final LiveViewReplay _liveViews = LiveViewReplay();
   List<Task> _tasks = const <Task>[];
   Map<RunId, Run> _runs = const <RunId, Run>{};
 
@@ -234,14 +235,19 @@ final class NodeBackedTaskRepository extends ChangeNotifier
     super.dispose();
   }
 
-  void _applyLiveView(RunId runId, node.WatchView view, int read) {
+  void _applyLiveView(RunId runId, node.WatchView view) {
     final Run? run = _runs[runId];
     if (run == null) {
       return;
     }
-    final DateTime receivedAt = _clock.now().toUtc();
-    final Run updated = applyLiveRunView(run: run, view: view, at: receivedAt);
-    _storeRunIfNewest(updated, read);
+    final ArrivedLiveView arrived = (
+      arrival: _runReads.startRead(),
+      view: view,
+      at: _clock.now().toUtc(),
+    );
+
+    _liveViews.remember(runId, arrived);
+    _storeRun(applyLiveRunView(run: run, view: view, at: arrived.at));
     notifyListeners();
   }
 
@@ -275,7 +281,7 @@ final class NodeBackedTaskRepository extends ChangeNotifier
 
   void _storeRunIfNewest(Run run, int read) {
     if (_runReads.acceptIfNewest(run, read)) {
-      _storeRun(run);
+      _storeRun(_liveViews.replayOnto(run, read: read));
     }
   }
 

@@ -21,14 +21,9 @@ DesktopQuestion? writeDesktopQuestion(
     );
   }
 
-  final String ownLabel = readOwnLabel(target);
-  final String targetName = ownLabel.isEmpty
-      ? 'something without a name'
-      : '“$ownLabel”';
-  final String action = '${describeDesktopStep(step)} ${_nameLink(step)}';
   return DesktopQuestion(
     title: purpose.questionTitle,
-    detail: '$action$targetName in ${target.application}',
+    detail: '${describeDesktopStep(step)} ${_nameTarget(step, target)}',
     place: '${target.application}\n${target.label}',
   );
 }
@@ -44,8 +39,8 @@ String describeDesktopStep(DesktopStep step) {
   };
 }
 
-String describeDesktopActivity(DesktopStep step) {
-  return switch (step) {
+String describeDesktopActivity(DesktopStep step, ScreenElement? target) {
+  final String activity = switch (step) {
     OpenApplication(:final String name) => 'Opening $name',
     MovePointer() => 'Moving',
     Click() => 'Clicking',
@@ -53,6 +48,18 @@ String describeDesktopActivity(DesktopStep step) {
     TypeText() => 'Typing',
     PressKeys(:final List<String> keys) => 'Pressing ${keys.join(' + ')}',
   };
+  if (target == null) {
+    return activity;
+  }
+  return '$activity ${_nameTarget(step, target)}';
+}
+
+String _nameTarget(DesktopStep step, ScreenElement target) {
+  final String ownLabel = readOwnLabel(target);
+  final String targetName = ownLabel.isEmpty
+      ? 'something without a name'
+      : '“$ownLabel”';
+  return '${_nameLink(step)}$targetName in ${target.application}';
 }
 
 String _nameLink(DesktopStep step) {

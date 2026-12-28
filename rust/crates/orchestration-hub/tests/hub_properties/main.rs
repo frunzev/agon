@@ -16,6 +16,8 @@ mod claude_tool_results;
 mod container_cases;
 #[path = "../container_network_properties/mod.rs"]
 mod container_network_properties;
+#[path = "../../../orchestration-node/tests/node/support/folder_contents.rs"]
+mod folder_contents;
 #[path = "../forged_records/mod.rs"]
 mod forged_records;
 #[path = "../git_branch_check/mod.rs"]

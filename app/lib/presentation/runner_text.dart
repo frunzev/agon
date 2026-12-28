@@ -7,6 +7,8 @@ import 'package:agent_orchestration/presentation/joined_names.dart';
 import 'package:agent_orchestration/presentation/time_phrases.dart';
 
 const String serverDownNotice = 'Runners on this network still work.';
+const String serverNetworkHint =
+    'If its computer is on, connect this device to the same network.';
 const String _neverConnectedText = 'Not connected yet';
 
 int countFreeSlots(List<Runner> runners) {

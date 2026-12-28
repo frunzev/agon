@@ -7,6 +7,7 @@ import 'package:agent_orchestration/presentation/time_phrases.dart';
 import 'package:agent_orchestration/widgets/mixed_text.dart';
 
 const String _separator = ' · ';
+const String waitingForRunnerText = 'Waiting for a runner';
 
 Duration _measureStep(RunStep step, DateTime until) {
   final DateTime? startedAt = step.startedAt;
@@ -51,6 +52,14 @@ List<TextSegment> describePersonStepSubtitle({
   }
 }
 
+String describeStepWait(RunStep step, DeviceNames deviceNames) {
+  final DeviceId? runner = step.runner;
+  if (runner == null) {
+    return waitingForRunnerText;
+  }
+  return 'Getting ready on ${deviceNames.describeDevice(runner)}';
+}
+
 List<TextSegment> describeStepSubtitle({
   required RunStep step,
   required RunnerTarget target,
@@ -59,12 +68,15 @@ List<TextSegment> describeStepSubtitle({
 }) {
   final DeviceId? runner = step.runner;
   final String runnerName = runner == null
-      ? 'Waiting for a runner'
+      ? waitingForRunnerText
       : deviceNames.describeDevice(runner);
 
   switch (step.status) {
     case StepStatus.waiting:
-      return describeRunnerTarget(target, deviceNames);
+      if (runner == null) {
+        return describeRunnerTarget(target, deviceNames);
+      }
+      return <TextSegment>[TextSegment(describeStepWait(step, deviceNames))];
     case StepStatus.skipped:
       return _describeSkippedStep(step: step, now: now);
     case StepStatus.waitingForPerson:

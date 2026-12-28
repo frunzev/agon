@@ -26,7 +26,10 @@ final class AgonComputerUse {
   final AgonStage stage;
 
   Future<void> carryOut(DesktopStep step) {
-    return _work(describeDesktopActivity(step), () => gate.carryOut(step));
+    return _work(
+      describeDesktopActivity(step, null),
+      () => gate.carryOut(step, onActivity: stage.showActivity),
+    );
   }
 
   Future<AttachedFile> lookAtScreen() {

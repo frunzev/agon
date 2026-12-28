@@ -66,6 +66,7 @@ final class SimulatedCatalogNode {
         'create_project': _projectEdits.createProject,
         'update_project': _projectEdits.updateProject,
         'create_repository': _projectEdits.createRepository,
+        'update_repository': _projectEdits.updateRepository,
         'remove_repository': _projectEdits.removeRepository,
         'delete_project': _deletions.deleteProject,
         'delete_workspace': _deletions.deleteWorkspace,

@@ -30,6 +30,7 @@ void expectRequestKeepsTheWireFields(
   expect(request.runId, wire.runId);
   expect(request.requestedBy, wire.requestedBy);
   expect(request.requestedAt, wire.requestedAt);
+  expect(request.isWithdrawn, wire.isWithdrawn);
 }
 
 MappedApprovalView mapRandomApprovalView(Random random) {

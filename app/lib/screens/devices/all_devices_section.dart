@@ -7,16 +7,19 @@ import 'package:agent_orchestration/data/models/app_server_group.dart';
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
+import 'package:agent_orchestration/data/models/workspace.dart';
 import 'package:agent_orchestration/data/repository/device_repository.dart';
 import 'package:agent_orchestration/data/repository/pairing_repository.dart';
 import 'package:agent_orchestration/data/repository/runner_repository.dart';
 import 'package:agent_orchestration/data/repository/workspace_repository.dart';
 import 'package:agent_orchestration/data/rules/device_runners.dart';
+import 'package:agent_orchestration/data/rules/last_clients.dart';
 import 'package:agent_orchestration/data/rules/runner_reach.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/presentation/device_data_text.dart';
 import 'package:agent_orchestration/presentation/device_names.dart';
 import 'package:agent_orchestration/presentation/device_text.dart';
+import 'package:agent_orchestration/presentation/name_order.dart';
 import 'package:agent_orchestration/presentation/pairing_text.dart';
 import 'package:agent_orchestration/presentation/scope_catalog.dart';
 import 'package:agent_orchestration/screens/devices/change_device_role_dialog.dart';
@@ -25,6 +28,7 @@ import 'package:agent_orchestration/screens/devices/revoke_device_dialog.dart';
 import 'package:agent_orchestration/screens/shared/action_refusal.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
+import 'package:agent_orchestration/shell/app_section.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
 import 'package:agent_orchestration/widgets/app_dialog.dart';
 import 'package:agent_orchestration/widgets/app_icon_button.dart';
@@ -70,6 +74,10 @@ class AllDevicesSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final AppServerGroup serverGroup = workspaceRepository
         .findAppServerGroup();
+    final List<Device> devices = orderDevices(
+      deviceRepository.listDevices(),
+      deviceRepository.currentDevice().id,
+    );
 
     return PageSection(
       title: allDevicesTitle,
@@ -84,7 +92,7 @@ class AllDevicesSection extends StatelessWidget {
         ResponsiveList(
           columns: buildColumnsWithAction(_columnLabels),
           rows: <ListRowData>[
-            for (final Device device in deviceRepository.listDevices())
+            for (final Device device in devices)
               if (!device.revoked) _buildRow(context, device, serverGroup),
           ],
         ),
@@ -100,7 +108,9 @@ class AllDevicesSection extends StatelessWidget {
       action: _showPairingCode,
     );
 
-    if (outcome == ActionOutcome.done) {
+    final bool isDevicesPageShown =
+        navigation.currentRoute == const SectionRoute(AppSection.devices);
+    if (outcome == ActionOutcome.done && isDevicesPageShown) {
       navigation.openRoute(const PairingCodeRoute());
     }
   }
@@ -173,10 +183,11 @@ class AllDevicesSection extends StatelessWidget {
       runners: runnerRepository.listRunners(),
       deviceId: device.id,
     );
+    final AppServerStatus server = workspaceRepository.findAppServerStatus();
     if (runner != null) {
       final RunnerReach reach = findRunnerReach(
         runner: runner,
-        server: workspaceRepository.findAppServerStatus(),
+        server: server,
       );
       if (reach == RunnerReach.reachable) {
         return onlineDeviceText;
@@ -188,6 +199,7 @@ class AllDevicesSection extends StatelessWidget {
     return describeDevicePresence(
       device: device,
       thisDeviceId: thisDeviceId,
+      server: server,
       now: clock.now(),
     );
   }
@@ -222,6 +234,11 @@ class AllDevicesSection extends StatelessWidget {
       context,
       rootNavigator: true,
     ).context;
+    final List<Device> devices = deviceRepository.listDevices();
+    final List<WorkspaceId> lostWorkspaces = listWorkspacesOnlyOpenedBy(
+      device: device,
+      devices: devices,
+    );
     final RevokeChoice? choice = await showAppDialog<RevokeChoice>(
       context: context,
       builder: (BuildContext _) => RevokeDeviceDialog(
@@ -232,10 +249,8 @@ class AllDevicesSection extends StatelessWidget {
         ),
         workspaceNames: describeWorkspaceNames(device.workspaces, catalog),
         lastSeen: describeLastSeen(device.lastSeen, clock.now()),
-        pairing: describeDevicePairing(
-          device,
-          DeviceNames(deviceRepository.listDevices()),
-        ),
+        pairing: describeDevicePairing(device, DeviceNames(devices)),
+        workspaceLoss: describeWorkspaceLoss(lostWorkspaces.length),
       ),
     );
     if (choice != RevokeChoice.revoke || !rootContext.mounted) {

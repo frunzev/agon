@@ -16,7 +16,56 @@ import '../../support/app_harness.dart';
 import '../../support/fakes.dart';
 import '../../support/random_inputs.dart';
 
+const List<AgonItemKind> _kindsWithAnAgent = <AgonItemKind>[
+  AgonItemKind.task,
+  AgonItemKind.job,
+];
+
+Future<AppNavigation> _openWork(
+  WidgetTester tester,
+  Random random,
+  AppDependencies dependencies,
+  AgonWork work,
+) async {
+  dependencies.agonStage.open(work);
+  await tester.pumpWidget(const SizedBox.shrink());
+  return await pumpApp(
+    tester,
+    size: pickOne(random, const <Size>[desktopSize, phoneSize]),
+    route: AgonWorkRoute(work.kind.section),
+    dependencies: dependencies,
+  );
+}
+
 void main() {
+  testWidgets('test_build_task_property_how_it_runs_waits_for_a_fact', (
+    WidgetTester tester,
+  ) async {
+    final Random random = seededRandom(90522);
+
+    for (final AgonItemKind kind in _kindsWithAnAgent) {
+      for (final int factCount in const <int>[0, 1]) {
+        final AgonWork work = AgonWork(
+          kind: kind,
+          heading: 'New ${kind.wireName}',
+          fields: <ItemField>[
+            ItemField(label: 'Title', text: 'Draft ${randomText(random)}'),
+            for (int i = 0; i < factCount; i += 1)
+              const ItemField(label: 'Runs on', text: 'mac-studio'),
+          ],
+          steps: const <WorkflowAgent>[],
+          connections: const <AgentConnection>[],
+        );
+
+        await _openWork(tester, random, buildGalleryDependencies(), work);
+
+        expect(find.text('What to do'), findsOneWidget);
+        expect(find.text('How it runs'), findsNWidgets(factCount));
+        expect(find.text('Runs on'), findsNWidgets(factCount));
+      }
+    }
+  });
+
   testWidgets('test_build_header_property_back_link_opens_the_section', (
     WidgetTester tester,
   ) async {
@@ -28,7 +77,10 @@ void main() {
         random,
         dependencies.workflowRepository.listWorkflows(),
       );
-      dependencies.agonStage.open(
+      final AppNavigation navigation = await _openWork(
+        tester,
+        random,
+        dependencies,
         AgonWork(
           kind: kind,
           heading: 'New ${kind.wireName}',
@@ -38,13 +90,6 @@ void main() {
           steps: drawnWorkflow.agents,
           connections: drawnWorkflow.connections,
         ),
-      );
-      await tester.pumpWidget(const SizedBox.shrink());
-      final AppNavigation navigation = await pumpApp(
-        tester,
-        size: pickOne(random, const <Size>[desktopSize, phoneSize]),
-        route: AgonWorkRoute(kind.section),
-        dependencies: dependencies,
       );
       final Finder backLink = find.descendant(
         of: find.byType(AgonWorkScreen),

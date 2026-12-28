@@ -5,7 +5,7 @@ use std::time::Duration;
 use orchestration_core::identifiers::DeviceId;
 use orchestration_runner::runner_configuration::RunnerConfiguration;
 
-use super::agent_placing::{find_settings_place, offer_sandboxes};
+use super::agent_placing::{list_offered_places, offer_sandboxes};
 use super::configuration_building::{
     build_runner_configuration, describe_sandbox, pick_passed_environment,
 };
@@ -53,16 +53,9 @@ impl PreparedRunner {
         &self,
         runner_state: &RunnerState,
     ) -> Vec<SandboxSettings> {
-        let starting_place =
-            find_settings_place(&self.starting_settings.sandbox);
-        let offers = runner_state
-            .chosen_offers()
-            .unwrap_or_else(|| vec![starting_place]);
-        offer_sandboxes(
-            &self.starting_settings,
-            &offers,
-            &self.detected_container,
-        )
+        let settings = &self.starting_settings;
+        let offers = list_offered_places(runner_state, settings);
+        offer_sandboxes(settings, &offers, &self.detected_container)
     }
 
     pub(super) fn configure_for_device(

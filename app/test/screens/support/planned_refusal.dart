@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:agent_orchestration/data/repository/app_server_refusal.dart';
@@ -15,10 +16,19 @@ typedef ExplainedRefusal = ({Object problem, String explanation});
 
 final class PlannedRefusal {
   Object? problem;
+  Completer<void>? heldAnswer;
   int attempts = 0;
 
   Future<Result> refuseOr<Result>(ProceedWithAction<Result> proceed) {
     attempts += 1;
+    final Completer<void>? held = heldAnswer;
+    if (held == null) {
+      return _answer(proceed);
+    }
+    return held.future.then((void _) => _answer(proceed));
+  }
+
+  Future<Result> _answer<Result>(ProceedWithAction<Result> proceed) {
     final Object? plannedProblem = problem;
     if (plannedProblem == null) {
       return proceed();
@@ -45,7 +55,7 @@ ExplainedRefusal randomExplainedRefusalAbout(
     ),
     (
       problem: RecordNotFound(kind: recordKind, identifier: reason),
-      explanation: 'No $recordKind with id $reason',
+      explanation: 'The $recordKind was not found',
     ),
   ];
   return pickOne(random, refusals);

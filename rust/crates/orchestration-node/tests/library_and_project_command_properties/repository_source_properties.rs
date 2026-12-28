@@ -241,6 +241,7 @@ fn test_find_runner_device_property_a_revoked_device_is_not_a_runner() {
         let joining = TestDevice::start().map_err(fail)?;
         let joined_id =
             pair_into_workspace(&desk.prepared, &joining).map_err(fail)?;
+        drop(joining);
         let before = desk.list_files(&joined_id);
         desk.prepared
             .device

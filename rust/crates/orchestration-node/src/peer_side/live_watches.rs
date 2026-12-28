@@ -1,4 +1,5 @@
 use std::collections::BTreeMap;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use chrono::{DateTime, Utc};
@@ -29,6 +30,7 @@ struct WatchState {
     undelivered: Vec<RunEvent>,
     sender: Option<PeerLinkSender>,
     reader: Option<JoinHandle<()>>,
+    rests_since_change: Option<u64>,
 }
 
 #[derive(Debug, Serialize)]
@@ -42,6 +44,7 @@ pub(crate) struct WatchView {
 #[derive(Debug, Default)]
 pub(crate) struct LiveWatches {
     table: WatchTable,
+    change_count: AtomicU64,
 }
 
 impl WatchState {
@@ -53,6 +56,7 @@ impl WatchState {
             undelivered: Vec::new(),
             sender: None,
             reader: None,
+            rests_since_change: None,
         }
     }
 
@@ -77,11 +81,28 @@ impl WatchState {
 }
 
 impl LiveWatches {
-    pub(crate) fn is_linked(&self, run_id: RunId) -> bool {
+    pub(crate) fn count_changes(&self) -> u64 {
+        self.change_count.load(Ordering::SeqCst)
+    }
+
+    pub(crate) fn note_change(&self) {
+        self.change_count.fetch_add(1, Ordering::SeqCst);
+    }
+
+    pub(crate) fn rest(&self, run_id: RunId, change_count: u64) {
+        let mut table = lock_table(&self.table);
+        let state =
+            table.entry(run_id).or_insert_with(WatchState::unreachable);
+        state.rests_since_change = Some(change_count);
+    }
+
+    pub(crate) fn is_settled(&self, run_id: RunId) -> bool {
+        let change_count = self.count_changes();
         let table = lock_table(&self.table);
-        table
-            .get(&run_id)
-            .is_some_and(|state| state.sender.is_some())
+        table.get(&run_id).is_some_and(|state| {
+            state.sender.is_some()
+                || state.rests_since_change == Some(change_count)
+        })
     }
 
     pub(crate) fn link_report(&self, run_id: RunId) -> Option<LinkReport> {

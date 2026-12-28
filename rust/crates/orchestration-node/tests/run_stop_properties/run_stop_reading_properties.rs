@@ -1,13 +1,16 @@
 use orchestration_api::work::RunEvent;
 use orchestration_core::run::{RunFailure, StepStatus};
-use orchestration_runner::runner_server::RunnerServer;
+use orchestration_runner::runner_server::{HeldStepMessages, RunnerServer};
 use proptest::prelude::*;
+use serde_json::json;
 
+use crate::node_runtime_properties::separate_runner::pair_separate_runner;
 use crate::support::command_builders::prepare_workspace;
 use crate::support::runner_access::{
-    ClaimedRun, claim_started_task, post_events, started_task_command,
+    ClaimedRun, claim_started_task, claim_task_with, post_events,
+    started_task_command,
 };
-use crate::support::test_device::{describe, fail};
+use crate::support::test_device::{StoppedDevice, describe, fail};
 
 const TASK_DETAILS: &str = "task details only devices can read";
 const READING_CASES: u32 = 2;
@@ -23,10 +26,49 @@ fn claim_a_run() -> Result<ClaimedRun, String> {
     claim_started_task(prepared, &task_command)
 }
 
-fn read_whether_stopped(claimed: &ClaimedRun) -> Result<bool, String> {
-    let run_id = claimed.assignment.run.id;
-    let reading = claimed.runner.is_run_stopped(run_id);
+fn claim_on_a_separate_runner() -> Result<(ClaimedRun, StoppedDevice), String>
+{
+    let prepared = prepare_workspace()?;
+    let separate_runner = pair_separate_runner(&prepared)?;
+    let task_command = started_task_command(&prepared, TASK_DETAILS);
+    let claimed =
+        claim_task_with(separate_runner.server, prepared, &task_command)?;
+    Ok((claimed, separate_runner.device))
+}
+
+fn read_whether_taken_back(claimed: &ClaimedRun) -> Result<bool, String> {
+    let step = claimed.assignment.step_in_work();
+    let reading = claimed.runner.is_step_taken_back(&step);
     claimed.runtime.block_on(reading).map_err(describe)
+}
+
+fn read_messages(claimed: &ClaimedRun) -> Result<HeldStepMessages, String> {
+    let step = claimed.assignment.step_in_work();
+    let reading = claimed.runner.read_user_messages(&step);
+    claimed.runtime.block_on(reading).map_err(describe)
+}
+
+fn change_run(claimed: &ClaimedRun, command: &str) -> Result<(), String> {
+    let run_id = claimed.assignment.run.id;
+    let change = json!({ "command": command, "run_id": run_id });
+    claimed.prepared.device.run(&change)?;
+    Ok(())
+}
+
+fn stop_and_retry(claimed: &ClaimedRun) -> Result<(), String> {
+    change_run(claimed, "cancel_run")?;
+    change_run(claimed, "retry_run")
+}
+
+fn stop_and_write(claimed: &ClaimedRun, text: &str) -> Result<(), String> {
+    change_run(claimed, "cancel_run")?;
+    claimed.prepared.device.run(&json!({
+        "command": "send_chat_message",
+        "workspace_id": claimed.prepared.workspace_id,
+        "run_id": claimed.assignment.run.id,
+        "text": text,
+    }))?;
+    Ok(())
 }
 
 fn status_event(claimed: &ClaimedRun, status: StepStatus) -> RunEvent {
@@ -51,11 +93,11 @@ proptest! {
     #![proptest_config(ProptestConfig::with_cases(READING_CASES))]
 
     #[test]
-    fn test_read_whether_stopped_property_a_failed_run_reads_as_stopped(
+    fn test_is_step_taken_back_property_a_failed_run_takes_it_back(
         reason in "[a-z ]{1,24}",
     ) {
         let claimed = claim_a_run().map_err(fail)?;
-        let before = read_whether_stopped(&claimed).map_err(fail)?;
+        let before = read_whether_taken_back(&claimed).map_err(fail)?;
 
         let failure = vec![
             status_event(&claimed, StepStatus::Failed),
@@ -63,13 +105,13 @@ proptest! {
         ];
         post_events(&claimed, failure).map_err(fail)?;
 
-        let after = read_whether_stopped(&claimed).map_err(fail)?;
+        let after = read_whether_taken_back(&claimed).map_err(fail)?;
         prop_assert!(!before);
         prop_assert!(after);
     }
 
     #[test]
-    fn test_read_whether_stopped_property_open_steps_never_read_as_stopped(
+    fn test_is_step_taken_back_property_an_open_step_stays(
         status in prop::sample::select(&OPEN_STEP_STATUSES[..]),
     ) {
         let claimed = claim_a_run().map_err(fail)?;
@@ -77,12 +119,13 @@ proptest! {
         let progress = vec![status_event(&claimed, status)];
         post_events(&claimed, progress).map_err(fail)?;
 
-        let is_stopped = read_whether_stopped(&claimed).map_err(fail)?;
-        prop_assert!(!is_stopped);
+        let is_taken_back =
+            read_whether_taken_back(&claimed).map_err(fail)?;
+        prop_assert!(!is_taken_back);
     }
 
     #[test]
-    fn test_read_whether_stopped_property_a_done_run_is_not_stopped(
+    fn test_is_step_taken_back_property_a_done_step_stays(
         is_started_first in any::<bool>(),
     ) {
         let claimed = claim_a_run().map_err(fail)?;
@@ -94,7 +137,41 @@ proptest! {
 
         post_events(&claimed, events).map_err(fail)?;
 
-        let is_stopped = read_whether_stopped(&claimed).map_err(fail)?;
-        prop_assert!(!is_stopped);
+        let is_taken_back =
+            read_whether_taken_back(&claimed).map_err(fail)?;
+        prop_assert!(!is_taken_back);
+    }
+
+    #[test]
+    fn test_read_held_run_property_a_retried_step_leaves_the_stopped_agent(
+        is_separate_runner in any::<bool>(),
+    ) {
+        let (claimed, _device) = if is_separate_runner {
+            let (claimed, device) =
+                claim_on_a_separate_runner().map_err(fail)?;
+            (claimed, Some(device))
+        } else {
+            (claim_a_run().map_err(fail)?, None)
+        };
+
+        stop_and_retry(&claimed).map_err(fail)?;
+
+        prop_assert!(read_whether_taken_back(&claimed).map_err(fail)?);
+        prop_assert_eq!(read_messages(&claimed).map_err(fail)?, None);
+    }
+
+    #[test]
+    fn test_read_held_messages_property_a_stopped_agent_hears_no_more(
+        text in "[a-z ]{0,12}[a-z]",
+    ) {
+        let (claimed, _device) =
+            claim_on_a_separate_runner().map_err(fail)?;
+        let started = vec![status_event(&claimed, StepStatus::Running)];
+        post_events(&claimed, started).map_err(fail)?;
+
+        stop_and_write(&claimed, &text).map_err(fail)?;
+
+        prop_assert!(read_whether_taken_back(&claimed).map_err(fail)?);
+        prop_assert_eq!(read_messages(&claimed).map_err(fail)?, None);
     }
 }

@@ -10,8 +10,8 @@ use orchestration_p2p::peer_error::PeerError;
 use orchestration_p2p::service_endpoint::ServiceEndpoint;
 use tokio::io::AsyncWriteExt;
 
-use crate::link_pair::open_plain_caller;
 use crate::own_machine::open_peer;
+use crate::peer_link_properties::link_pair::open_plain_caller;
 
 pub const LINK_GREETING: &[u8] = b"link";
 

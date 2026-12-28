@@ -1,4 +1,6 @@
 use axum::http::StatusCode;
+use orchestration_api::accounts::PairingRequestView;
+use orchestration_api::routes::PAIRING_SESSIONS;
 use orchestration_core::device::{Device, DeviceRole};
 use proptest::prelude::*;
 
@@ -113,6 +115,36 @@ proptest! {
         );
         prop_assert_eq!(approved.status, StatusCode::OK);
         prop_assert_eq!(approved.json::<Device>().name, JOINING_NAME);
+    }
+
+    #[test]
+    fn test_show_pairing_request_property_only_who_showed_the_code_sees_it(
+        is_helper_showing in any::<bool>(),
+        has_joined in any::<bool>(),
+    ) {
+        let test = TestServer::start();
+        let (by_shower, by_other) = block_on(async {
+            let account = create_account(&test).await;
+            let helper = pair_helper(&test, &account).await;
+            let (shower, other) = if is_helper_showing {
+                (&helper, &account)
+            } else {
+                (&account, &helper)
+            };
+            let code = start_pairing(&test, shower).await.code;
+            if has_joined {
+                join_session(&test, &code, joining_registration()).await;
+            }
+            let path = format!("{PAIRING_SESSIONS}/{code}");
+            let by_shower = test.get(&shower.owner, &path).await;
+            let by_other = test.get(&other.owner, &path).await;
+            (by_shower, by_other)
+        });
+
+        prop_assert_eq!(by_other.status, StatusCode::FORBIDDEN);
+        prop_assert_eq!(by_shower.status, StatusCode::OK);
+        let shown: PairingRequestView = by_shower.json();
+        prop_assert_eq!(shown.joining.is_some(), has_joined);
     }
 
     #[test]

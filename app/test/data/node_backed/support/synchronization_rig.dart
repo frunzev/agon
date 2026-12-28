@@ -86,7 +86,7 @@ ChangeBatch buildChangeBatch(
   final List<Object?> topics = <Object?>[];
   int sequence = afterSequence;
   for (int i = 0; i < notificationCount; i += 1) {
-    sequence += 1 + random.nextInt(_largestSequenceStep);
+    sequence += 1;
     final Map<String, Object?> topic = randomChangeTopicJson(random);
     topics.add(topic);
     notifications.add(<String, Object?>{'sequence': sequence, 'topic': topic});

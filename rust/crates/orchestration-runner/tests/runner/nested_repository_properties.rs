@@ -5,11 +5,10 @@ use std::process::Command;
 use orchestration_runner::agents_file::AGENTS_FILE_NAME;
 use orchestration_runner::git_command::GitError;
 use orchestration_runner::uncommitted_changes::commit_uncommitted_changes;
-use orchestration_runner::unfinished_work::read_repository_patch;
 use proptest::prelude::*;
 use tokio::runtime::Runtime;
 
-use crate::git_support::run_git;
+use crate::git_support::{read_work_patch, run_git};
 use crate::leftover_changes::{
     CREATED_CONTENT, CREATED_FILE_NAMES, CheckedOutRepository,
     ProjectAgentsFile, check_out_repository, files_in_last_commit,
@@ -147,7 +146,7 @@ proptest! {
         let checkout =
             NestingCheckout::prepare(&nesting).map_err(to_case_error)?;
         let clone_worktree = &checkout.repository.clone_worktree;
-        let reading = read_repository_patch(clone_worktree);
+        let reading = read_work_patch(clone_worktree);
 
         let patch =
             Runtime::new()?.block_on(reading).map_err(to_case_error)?;
@@ -177,7 +176,7 @@ proptest! {
 
         let committing = commit_uncommitted_changes(clone_worktree, SUBJECT);
         let committed = runtime.block_on(committing);
-        let patch = runtime.block_on(read_repository_patch(clone_worktree));
+        let patch = runtime.block_on(read_work_patch(clone_worktree));
 
         let folder = worktree.display().to_string();
         let refusal = GitError::UnreadableName(folder).to_string();
@@ -210,7 +209,7 @@ proptest! {
         let runtime = Runtime::new()?;
 
         let patch = runtime
-            .block_on(read_repository_patch(clone_worktree))
+            .block_on(read_work_patch(clone_worktree))
             .map_err(to_case_error)?;
 
         prop_assert!(!patch.contains(AGENTS_FILE_NAME), "{}", patch);

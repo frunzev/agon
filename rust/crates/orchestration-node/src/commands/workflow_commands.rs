@@ -10,6 +10,7 @@ use orchestration_core::workflow_document::render_workflow_document;
 use orchestration_core::workflow_graph::validate_workflow;
 use orchestration_core::workflow_layout::lay_out_workflow;
 use orchestration_security::documents::sign_document;
+use orchestration_security::sealing::WorkspaceKey;
 use serde::Deserialize;
 use serde_json::Value;
 
@@ -149,11 +150,10 @@ pub(super) fn prepare_workflow_upload(
     workspace_id: WorkspaceId,
     workflow: &Workflow,
 ) -> Result<SaveWorkflowRequest, NodeError> {
-    check_workflow_upload(workflow)?;
-    let workspace_key = session.keyring.key_for(workspace_id)?;
-    let arranged = lay_out_workflow(workflow);
+    let (workspace_keys, arranged) =
+        prepare_workflow_sealing(session, workspace_id, workflow)?;
     Ok(SaveWorkflowRequest {
-        workflow: seal_workflow(workspace_key, &arranged)?,
+        workflow: seal_workflow(&workspace_keys, &arranged)?,
     })
 }
 
@@ -163,18 +163,24 @@ pub(super) fn prepare_workflow_resave(
     workflow: &Workflow,
     stored_workflow: &Workflow,
 ) -> Result<SaveWorkflowRequest, NodeError> {
-    check_workflow_upload(workflow)?;
-    let workspace_key = session.keyring.key_for(workspace_id)?;
-    let arranged = lay_out_workflow(workflow);
-    Ok(SaveWorkflowRequest {
-        workflow: reseal_workflow(workspace_key, &arranged, stored_workflow)?,
-    })
+    let (workspace_keys, arranged) =
+        prepare_workflow_sealing(session, workspace_id, workflow)?;
+    let resealed =
+        reseal_workflow(&workspace_keys, &arranged, stored_workflow)?;
+    Ok(SaveWorkflowRequest { workflow: resealed })
 }
 
-fn check_workflow_upload(workflow: &Workflow) -> Result<(), NodeError> {
+fn prepare_workflow_sealing<'session>(
+    session: &'session DeviceSession,
+    workspace_id: WorkspaceId,
+    workflow: &Workflow,
+) -> Result<(Vec<&'session WorkspaceKey>, Workflow), NodeError> {
     validate_name(&workflow.name)?;
     validate_workflow(workflow)?;
-    Ok(())
+    let availability = &workflow.availability;
+    let workspace_keys =
+        session.keyring.keys_for_scope(workspace_id, availability)?;
+    Ok((workspace_keys, lay_out_workflow(workflow)))
 }
 
 pub(super) async fn sign_workflow(

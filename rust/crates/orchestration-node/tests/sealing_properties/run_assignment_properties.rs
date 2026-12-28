@@ -1,5 +1,6 @@
 use orchestration_api::work::{FollowUp, RepositoryPatch, RunAssignment};
 use orchestration_core::approval::ApprovalPolicy;
+use orchestration_core::identifiers::DeviceId;
 use orchestration_core::protected_files::ProtectedFiles;
 use orchestration_node::content_sealing::{
     open_run_assignment, seal_rule, seal_skill, seal_task, seal_workflow,
@@ -22,6 +23,7 @@ use crate::support::test_device::{describe, fail};
 
 const TAMPERED_PART_COUNT: usize = 6;
 const PATCHED_REPOSITORY: &str = "local.test/acme/app";
+const SAVING_RUNNER: &str = "home-pc";
 
 fn plain_assignment(texts: &[String]) -> RunAssignment {
     let first_text = texts.first().cloned().unwrap_or_default();
@@ -42,6 +44,7 @@ fn plain_assignment(texts: &[String]) -> RunAssignment {
         unfinished_work: vec![RepositoryPatch {
             address: PATCHED_REPOSITORY.to_owned(),
             patch: first_text,
+            saved_by: Some(DeviceId(SAVING_RUNNER.to_owned())),
         }],
         run_token: None,
     }
@@ -57,18 +60,19 @@ fn seal_assignment(
         seal_task(workspace_key, &assignment.task).map_err(describe)?;
     if let Some(workflow) = &assignment.workflow {
         let sealed_workflow =
-            seal_workflow(workspace_key, workflow).map_err(describe)?;
+            seal_workflow(&[workspace_key], workflow).map_err(describe)?;
         sealed.workflow = Some(sealed_workflow);
     }
     sealed.skills.clear();
     for skill in &assignment.skills {
         let sealed_skill =
-            seal_skill(workspace_key, skill).map_err(describe)?;
+            seal_skill(&[workspace_key], skill).map_err(describe)?;
         sealed.skills.push(sealed_skill);
     }
     sealed.rules.clear();
     for rule in &assignment.rules {
-        let sealed_rule = seal_rule(workspace_key, rule).map_err(describe)?;
+        let sealed_rule =
+            seal_rule(&[workspace_key], rule).map_err(describe)?;
         sealed.rules.push(sealed_rule);
     }
     sealed.unfinished_work.clear();
@@ -76,8 +80,8 @@ fn seal_assignment(
         let sealed_patch =
             seal_text(workspace_key, &change.patch).map_err(describe)?;
         sealed.unfinished_work.push(RepositoryPatch {
-            address: change.address.clone(),
             patch: sealed_patch,
+            ..change.clone()
         });
     }
     Ok(sealed)

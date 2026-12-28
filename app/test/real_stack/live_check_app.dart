@@ -13,6 +13,8 @@ import '../desktop/support/recording_desktop_surface.dart';
 import '../support/fakes.dart';
 import 'support/hosting_device.dart';
 
+export 'support/native_app.dart';
+
 const String _folderVariable = 'LIVE_CHECK_FOLDER';
 const int _appServerPort = 18731;
 
@@ -38,6 +40,7 @@ void main() {
     startApp: device.startApp,
     startAppAsNewDevice: device.startAppAsNewDevice,
     startAppOnOldCopy: device.startAppOnOldCopy,
+    startAppSettingDataAside: device.startAppSettingDataAside,
     startAppOnRunningNode: device.startAppOnRunningNode,
     findOldCopy: device.findOldCopy,
   );

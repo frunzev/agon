@@ -223,4 +223,17 @@ void main() {
       expect(describeWorkspaceNames(repeated, scope.catalog), text);
     }
   });
+
+  test('test_describe_workspace_loss_property_told_only_when_one_is_lost', () {
+    final Random random = seededRandom(97287);
+
+    expect(describeWorkspaceLoss(0), isNull);
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final int lostWorkspaceCount = 1 + random.nextInt(1 << 20);
+
+      final String? loss = describeWorkspaceLoss(lostWorkspaceCount);
+
+      expect(loss, contains(' open $lostWorkspaceCount of its workspaces '));
+    }
+  });
 }

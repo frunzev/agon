@@ -1,4 +1,5 @@
 mod highest_term;
+mod runner_directories;
 
 use std::fs;
 use std::io::ErrorKind;
@@ -18,11 +19,11 @@ use crate::node_error::NodeError;
 use crate::place_offers::StoredOffers;
 use highest_term::HIGHEST_TERM_FILE_NAME;
 
-const ACCOUNT_FILE_NAME: &str = "account.json";
+pub(crate) const ACCOUNT_FILE_NAME: &str = "account.json";
 const PENDING_JOIN_FILE_NAME: &str = "pending-join.json";
 const IDENTITY_FILE_NAME: &str = "device-identity.key";
-const HARDWARE_KEY_FILE_NAME: &str = "hardware-key.handle";
-const SEALED_IDENTITY_FILE_NAME: &str = "device-identity.sealed";
+pub(crate) const HARDWARE_KEY_FILE_NAME: &str = "hardware-key.handle";
+pub(crate) const SEALED_IDENTITY_FILE_NAME: &str = "device-identity.sealed";
 const SERVER_FILE_NAME: &str = "app-server.json";
 const HOSTED_SERVER_FILE_NAME: &str = "hosted-app-server.json";
 const HOSTED_SERVER_DIRECTORY_NAME: &str = "hosted-app-server";
@@ -183,16 +184,6 @@ impl DeviceFiles {
     #[must_use]
     pub fn network_reach_path(&self) -> PathBuf {
         self.data_directory.join(NETWORK_REACH_FILE_NAME)
-    }
-
-    #[must_use]
-    pub fn repository_cache_directory(&self) -> PathBuf {
-        self.data_directory.join(REPOSITORY_CACHE_DIRECTORY_NAME)
-    }
-
-    #[must_use]
-    pub fn worktrees_directory(&self) -> PathBuf {
-        self.data_directory.join(WORKTREES_DIRECTORY_NAME)
     }
 
     #[must_use]

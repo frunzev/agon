@@ -69,7 +69,7 @@ fn open_live_desk() -> Result<LiveDesk, String> {
     let listening = start_listening_peer(client.address())?;
     let cache_root = TempDir::new().map_err(describe)?;
     start_live_host(
-        &listening.runtime,
+        listening.runtime.handle(),
         listening.link_point.endpoint(),
         Arc::clone(&claimed.runner),
         cache_root.path().to_path_buf(),
@@ -103,6 +103,7 @@ impl LiveDesk {
 
     pub async fn post_chat(&self, text: &str) -> Result<(), String> {
         let request = RunEventsRequest {
+            batch_id: None,
             events: vec![chat_event(ChatAuthor::Agent, text)],
         };
         let run_id = self.claimed.assignment.run.id;

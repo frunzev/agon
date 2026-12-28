@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:math';
 
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
@@ -13,7 +14,11 @@ import 'package:agent_orchestration/shell/app_section.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
 import 'package:agent_orchestration/widgets/app_button_style.dart';
+import 'package:agent_orchestration/widgets/app_icon_button.dart';
 import 'package:agent_orchestration/widgets/context_chip.dart';
+import 'package:agent_orchestration/widgets/icon_button_shape.dart';
+import 'package:agent_orchestration/windows/agon_popup_app.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -21,6 +26,12 @@ import '../../desktop/support/desktop_windows.dart';
 import '../../support/app_harness.dart';
 import '../../support/random_inputs.dart';
 import '../../support/scripted_agon.dart';
+
+const String _nativePopupFile = 'macos/Runner/WindowChannel.swift';
+const Map<TargetPlatform, double> _roomsAboveHeader = <TargetPlatform, double>{
+  TargetPlatform.macOS: 32,
+  TargetPlatform.linux: 12,
+};
 
 String _randomMessage(Random random) {
   return 'Please ${randomWordPhrase(random)}'.trim();
@@ -152,8 +163,32 @@ void main() {
       final Rect private = tester.getRect(find.byType(PrivateButton));
       final Rect fullApp = tester.getRect(find.byTooltip(openFullAppLabel));
       expect(fullApp.left - private.right, AppSpacing.space1);
+      final AppIconButton fullAppButton = tester.widget<AppIconButton>(
+        find.ancestor(
+          of: find.byTooltip(openFullAppLabel),
+          matching: find.byType(AppIconButton),
+        ),
+      );
+      expect(fullAppButton.shape, IconButtonShape.round);
     }
   });
+
+  testWidgets(
+    'test_agon_popup_app_property_the_header_stays_below_the_title_strip',
+    (WidgetTester tester) async {
+      await openWindowsWithPopup(tester);
+
+      final Rect window = tester.getRect(find.byType(AgonPopupApp));
+      final Rect header = tester.getRect(find.byType(PrivateButton));
+      final String nativePopup = File(_nativePopupFile).readAsStringSync();
+      expect(
+        header.top - window.top,
+        _roomsAboveHeader[defaultTargetPlatform],
+      );
+      expect(nativePopup, contains('styleMask.insert(.fullSizeContentView)'));
+    },
+    variant: TargetPlatformVariant(_roomsAboveHeader.keys.toSet()),
+  );
 
   testWidgets(
     'test_desktop_question_property_only_the_pressed_answer_counts',
@@ -168,6 +203,8 @@ void main() {
           detail: 'To ${randomWordPhrase(random)}',
           place: randomText(random),
         );
+        final String activity = 'Clicking ${randomWordPhrase(random)}';
+        windows.dependencies.agonStage.showActivity(activity);
         DesktopAnswer? answer;
         unawaited(
           control.ask(question).then((DesktopAnswer given) => answer = given),
@@ -180,6 +217,7 @@ void main() {
         ]);
         expect(find.text(question.title), findsNWidgets(2));
         expect(find.text(question.detail), findsNWidgets(2));
+        expect(find.text(activity), findsNothing);
         expect(answer, isNull);
 
         final bool isApproved = random.nextBool();
@@ -200,6 +238,7 @@ void main() {
           isApproved ? DesktopAnswer.approved : DesktopAnswer.denied,
         );
         expect(find.byType(DesktopQuestionCard), findsNothing);
+        expect(find.text(activity), findsWidgets);
       }
     },
   );

@@ -146,7 +146,7 @@ void main() {
     (WidgetTester tester) async {
       final Random random = seededRandom(310951);
       for (int i = 0; i < widgetPropertyIterations; i += 1) {
-        final String refusal = 'refused $i: ${randomWordPhrase(random)}x';
+        final String refusal = 'Refused $i: ${randomWordPhrase(random)}x';
         await pumpFailingSection(
           tester,
           random: random,

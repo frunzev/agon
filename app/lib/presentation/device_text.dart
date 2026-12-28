@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/workspace.dart';
+import 'package:agent_orchestration/data/rules/runner_reach.dart';
 import 'package:agent_orchestration/presentation/device_names.dart';
 import 'package:agent_orchestration/presentation/scope_catalog.dart';
 import 'package:agent_orchestration/presentation/time_phrases.dart';
@@ -25,9 +26,12 @@ String describeLastSeen(DateTime lastSeen, DateTime now) {
 String describeDevicePresence({
   required Device device,
   required DeviceId thisDeviceId,
+  required AppServerStatus server,
   required DateTime now,
 }) {
-  final bool isSeenNow = now.difference(device.lastSeen) < _presentWithin;
+  final bool isSeenNow =
+      now.difference(device.lastSeen) < _presentWithin &&
+      !isSilentAppServer(deviceId: device.id, server: server);
   if (device.id == thisDeviceId || isSeenNow) {
     return onlineDeviceText;
   }
@@ -91,6 +95,14 @@ String describeWorkspaceNames(
   ];
 
   return names.join(_workspaceSeparator);
+}
+
+String? describeWorkspaceLoss(int lostWorkspaceCount) {
+  if (lostWorkspaceCount == 0) {
+    return null;
+  }
+  return 'After this, nobody can open $lostWorkspaceCount of its workspaces '
+      'any more. Add another client there first.';
 }
 
 String describeTimeLeft({required DateTime expiresAt, required DateTime now}) {

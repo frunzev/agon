@@ -53,6 +53,22 @@ void main() {
     }
   });
 
+  testWidgets('test_build_server_down_banner_property_names_the_network', (
+    WidgetTester tester,
+  ) async {
+    final Random random = seededRandom(73513);
+
+    for (int i = 0; i < widgetPropertyIterations; i += 1) {
+      final AppDependencies? dependencies =
+          await _pumpPageShowingServerDownBanner(tester, random);
+
+      expect(
+        findBannerText(_serverDownTitle, serverNetworkHint),
+        dependencies == null ? findsNothing : findsOneWidget,
+      );
+    }
+  });
+
   testWidgets('test_build_server_down_banner_property_tells_the_retry_pace', (
     WidgetTester tester,
   ) async {

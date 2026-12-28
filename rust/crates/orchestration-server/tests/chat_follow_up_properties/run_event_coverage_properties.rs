@@ -6,7 +6,8 @@ use orchestration_server::{ABANDONED_STEP_TIMEOUT, requeue_abandoned_steps};
 use proptest::prelude::*;
 
 use crate::chat_follow_up_properties::follow_up_desk::{
-    FollowUpDesk, open_follow_up_desk, run_endings_strategy, status_shown_for,
+    FollowUpDesk, find_latest_run, open_follow_up_desk, run_endings_strategy,
+    status_shown_for,
 };
 use crate::follow_up_fixtures::{
     agent_message, chat_texts, run_ending_strategy,
@@ -55,14 +56,13 @@ proptest! {
     #[test]
     fn test_send_person_message_property_the_answer_is_the_stored_run(
         endings in run_endings_strategy(),
-        chosen in any::<usize>(),
     ) {
         let (answered, stored) = block_on(async {
             let desk = open_follow_up_desk().await;
             let runs = desk.run_all_to_end(&endings).await;
-            let chosen_run = &runs[chosen % runs.len()];
-            let answered: Run = desk.send_message(chosen_run, 0).await.json();
-            (answered, desk.read_run(chosen_run).await)
+            let latest_run = find_latest_run(&runs).expect("runs exist");
+            let answered: Run = desk.send_message(latest_run, 0).await.json();
+            (answered, desk.read_run(latest_run).await)
         });
 
         prop_assert_eq!(answered, stored);

@@ -30,7 +30,6 @@ import '../../requirements/live_task_world.dart';
 import '../../support/fakes.dart';
 import '../../support/gallery/gallery_devices.dart';
 import '../../support/gallery/gallery_moments.dart';
-import '../../support/gallery/gallery_runners.dart';
 import '../../support/gallery/gallery_runs.dart';
 import '../../support/gallery/gallery_workflows.dart';
 import '../../support/random_branching_workflows.dart';
@@ -57,6 +56,37 @@ ListedTask _listTask({
 }
 
 void main() {
+  test('test_build_run_state_label_property_names_who_gets_ready', () {
+    final Random random = seededRandom(1142047);
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final Task task = pickOne(random, listGalleryWork());
+      final Device device = pickOne(random, galleryDevices);
+      final bool isTaken = random.nextBool();
+      final Run begun = randomRunOfTask(random, task: task);
+      final Run run = waitForNextStep(
+        begun,
+        doneCount: random.nextInt(begun.steps.length),
+        runner: isTaken ? device.id : null,
+      );
+
+      final StatusLabel label = buildRunStateLabel(
+        run: run,
+        listed: _listTask(
+          task: task,
+          run: run,
+          approval: null,
+          question: null,
+        ),
+        deviceNames: DeviceNames(galleryDevices),
+      );
+
+      final String expectedText = isTaken
+          ? 'Getting ready on ${device.name}'
+          : 'Waiting for a runner';
+      expect(label.text, expectedText);
+    }
+  });
+
   test('test_build_run_state_label_property_waiting_for_a_person_wins', () {
     final Random random = seededRandom(1142041);
     for (int i = 0; i < propertyIterations; i += 1) {
@@ -77,7 +107,7 @@ void main() {
           approval: approval,
           question: question,
         ),
-        runners: galleryRunners,
+        deviceNames: DeviceNames(galleryDevices),
       );
 
       final bool waitsForPerson =

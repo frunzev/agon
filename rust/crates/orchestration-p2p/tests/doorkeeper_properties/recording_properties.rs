@@ -9,7 +9,7 @@ use proptest::sample::Index;
 
 use crate::clocked::{Clocked, call, is_heard, open_two};
 use crate::station::{
-    MINUTE, SECOND, Station, any_packet, any_place, any_start,
+    MINUTE, SECOND, STATION_CASES, Station, any_packet, any_place, any_start,
     any_two_secrets, exchange_letters, link, open_stations, pair,
     take_letters, two_stations,
 };
@@ -48,6 +48,8 @@ fn reopen(
 }
 
 proptest! {
+    #![proptest_config(ProptestConfig::with_cases(STATION_CASES))]
+
     #[test]
     fn test_new_property_nothing_from_before_opening_is_answered(
         secrets in any_two_secrets(),

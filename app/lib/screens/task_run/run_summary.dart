@@ -24,11 +24,12 @@ String _describeTiming(Run run, DateTime now) {
   if (run.status != RunStatus.queued) {
     return describeRunTiming(run, now);
   }
-  final String since = lowercaseFirstLetter(
-    describeTimeSince(run.startedAt, now),
-  );
+  final String since = describeTimeSince(run.startedAt, now);
+  if (since == justNowText) {
+    return 'waiting';
+  }
   if (since.endsWith(_agoEnding)) {
     return 'waiting ${since.substring(0, since.length - _agoEnding.length)}';
   }
-  return 'waiting since $since';
+  return 'waiting since ${lowercaseFirstLetter(since)}';
 }

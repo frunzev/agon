@@ -1,10 +1,14 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
+import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
+import 'package:agent_orchestration/data/repository/people_facing_refusal.dart';
 
+import '../../support/app_harness.dart';
 import 'forwarding_task_repository.dart';
 import 'forwarding_workflow_repository.dart';
 import 'held_save_repositories.dart';
@@ -14,6 +18,7 @@ final class OutOfOrderSaves {
 
   final Random random;
   final List<Completer<void>> _waitingSaves = <Completer<void>>[];
+  int startOrSignCount = 0;
 
   int get waitingCount => _waitingSaves.length;
 
@@ -24,10 +29,32 @@ final class OutOfOrderSaves {
     return await save();
   }
 
-  void releaseRandomSave() {
-    final int position = random.nextInt(_waitingSaves.length);
-    _waitingSaves.removeAt(position).complete();
+  void releaseRandomSave() => _takeRandomSave().complete();
+
+  void refuseRandomSave(String reason) {
+    _takeRandomSave().completeError(PeopleFacingRefusal(reason));
   }
+
+  Completer<void> _takeRandomSave() {
+    return _waitingSaves.removeAt(random.nextInt(_waitingSaves.length));
+  }
+}
+
+AppDependencies holdSettingSaves(
+  AppDependencies stored,
+  OutOfOrderSaves saves,
+) {
+  return replaceRepositories(
+    stored,
+    taskRepository: OutOfOrderTaskRepository(
+      stored: stored.taskRepository,
+      saves: saves,
+    ),
+    workflowRepository: OutOfOrderWorkflowRepository(
+      stored: stored.workflowRepository,
+      saves: saves,
+    ),
+  );
 }
 
 final class OutOfOrderTaskRepository extends ForwardingTaskRepository {
@@ -39,6 +66,12 @@ final class OutOfOrderTaskRepository extends ForwardingTaskRepository {
   Future<Task> updateTask(TaskId taskId, TaskDraft draft) {
     return saves.holdSave(() => stored.updateTask(taskId, draft));
   }
+
+  @override
+  Future<Run> startTask(TaskId taskId) {
+    saves.startOrSignCount += 1;
+    return super.startTask(taskId);
+  }
 }
 
 final class OutOfOrderWorkflowRepository extends ForwardingWorkflowRepository {
@@ -49,5 +82,11 @@ final class OutOfOrderWorkflowRepository extends ForwardingWorkflowRepository {
   @override
   Future<Workflow> saveWorkflow(Workflow workflow) {
     return saves.holdSave(() => stored.saveWorkflow(workflow));
+  }
+
+  @override
+  Future<Workflow> signWorkflow(WorkflowId workflowId) {
+    saves.startOrSignCount += 1;
+    return super.signWorkflow(workflowId);
   }
 }

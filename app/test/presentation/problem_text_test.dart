@@ -21,14 +21,15 @@ void main() {
     }
   });
 
-  test('test_describe_problem_for_people_property_missing_record_named', () {
+  test('test_describe_problem_for_people_property_missing_record_by_kind', () {
     final Random random = seededRandom(9973);
     for (int i = 0; i < propertyIterations; i += 1) {
+      final String kind = randomWordPhrase(random);
       final RecordNotFound problem = RecordNotFound(
-        kind: randomWordPhrase(random),
+        kind: kind,
         identifier: randomText(random),
       );
-      expect(describeProblemForPeople(problem), problem.toString());
+      expect(describeProblemForPeople(problem), 'The $kind was not found');
     }
   });
 

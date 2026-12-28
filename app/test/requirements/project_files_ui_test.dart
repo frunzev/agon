@@ -19,7 +19,7 @@ import 'random_runner_literals.dart';
 import 'ui_scenarios.dart';
 
 const int _mostFolders = 3;
-const int _variedNameCount = 7;
+const int _variedNameCount = 9;
 const String _pathSeparator = '/';
 const List<String> _pressScenarios = <String>[
   'The files are looked for again',
@@ -28,6 +28,8 @@ const List<String> _pressScenarios = <String>[
   'A file opens from the list and its path leads back',
   'The user reads the files of another repository',
   'The user reads the files of another branch',
+  'The open folders stay while the next file loads',
+  'A deleted folder leaves the list when the next file opens',
 ];
 
 Future<void> _runProjectFilesScenario(WidgetTester tester, Scenario scenario) {
@@ -53,6 +55,8 @@ Map<String, String> _randomNames(Random random) {
     String otherFile,
     String branch,
     String repository,
+    String otherFolder,
+    String innerFile,
   ] = randomDistinctTexts(
     random,
     count: _variedNameCount,
@@ -66,6 +70,9 @@ Map<String, String> _randomNames(Random random) {
     'src/main.rs': '$folder$_pathSeparator$file',
     'login.rs': otherFile,
     'index.html': otherFile,
+    'docs': otherFolder,
+    'guide.md': innerFile,
+    'docs/guide.md': '$otherFolder$_pathSeparator$innerFile',
     'fix-login': branch,
     'acme/web': 'acme$_pathSeparator$repository',
   };

@@ -81,7 +81,7 @@ proptest! {
         named in select(vec![vec![OWN], vec![OTHER], vec![OWN, OTHER]]),
     ) {
         let test = TestServer::start();
-        let (seen, by_outsider, by_owner) = block_on(async {
+        let (is_seen, by_outsider, by_owner) = block_on(async {
             let (neighbours, places) = open_places(&test).await;
             let owner = &neighbours.owner;
             let project_id = places.project_ids[named[0]];
@@ -99,17 +99,18 @@ proptest! {
             assert_deleted(&test.delete(&owner.owner, &project_at).await);
 
             let seen = list_library(&test, owner).await;
+            let is_seen = seen.rules == [library.rule.id]
+                && seen.skills == [library.skill.id];
             let rule_at = rule_path(library.rule.id);
             let skill_at = skill_path(library.skill.id);
             let outsider = &neighbours.outsider.owner;
             let by_outsider = test.delete(outsider, &rule_at).await.status;
             let by_owner = delete_twice(&test, owner, &skill_at).await;
-            (seen, by_outsider, by_owner)
+            (is_seen, by_outsider, by_owner)
         });
 
-        prop_assert!(seen.rules.is_empty());
-        prop_assert!(seen.skills.is_empty());
-        let expected_by_outsider = if named == [OWN] {
+        prop_assert!(is_seen);
+        let expected_by_outsider = if named[0] == OWN {
             StatusCode::NO_CONTENT
         } else {
             StatusCode::FORBIDDEN

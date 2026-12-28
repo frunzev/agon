@@ -1,8 +1,10 @@
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use orchestration_core::identifiers::{ProjectId, SkillId, WorkspaceId};
 use orchestration_core::scope::{ProjectScope, Scope, WorkspaceScope};
+use orchestration_core::workspace::Project;
 
+use crate::project_places::list_project_places;
 use crate::skill_deletion::forget_skills_in_tasks;
 use crate::stored_state::StoredState;
 
@@ -10,11 +12,12 @@ pub fn forget_projects_in_scopes(
     state: &mut StoredState,
     project_ids: &BTreeSet<ProjectId>,
 ) {
+    let projects = &state.projects;
     for skill in state.skills.values_mut() {
-        skill.scope = without_projects(&skill.scope, project_ids);
+        skill.scope = without_projects(&skill.scope, project_ids, projects);
     }
     for rule in state.rules.values_mut() {
-        rule.scope = without_projects(&rule.scope, project_ids);
+        rule.scope = without_projects(&rule.scope, project_ids, projects);
     }
 }
 
@@ -72,24 +75,33 @@ pub fn is_seen_in_no_workspace(
 
 fn without_projects(
     scope: &Scope,
-    project_ids: &BTreeSet<ProjectId>,
+    removed_ids: &BTreeSet<ProjectId>,
+    projects: &BTreeMap<ProjectId, Project>,
 ) -> Scope {
-    let projects = match &scope.projects {
-        ProjectScope::AllProjects => ProjectScope::AllProjects,
-        ProjectScope::OnlyProjects { projects } => {
-            let kept_projects = projects
-                .iter()
-                .filter(|project_id| !project_ids.contains(project_id))
-                .copied()
-                .collect();
-            ProjectScope::OnlyProjects {
-                projects: kept_projects,
-            }
+    let ProjectScope::OnlyProjects {
+        projects: named_ids,
+    } = &scope.projects
+    else {
+        return scope.clone();
+    };
+    let mut kept_ids = named_ids.clone();
+    kept_ids.retain(|project_id| !removed_ids.contains(project_id));
+
+    let named = &scope.workspaces;
+    let earlier_places = list_project_places(projects, named, named_ids);
+    let kept_places = list_project_places(projects, named, &kept_ids);
+    let loses_last_place =
+        kept_places.is_empty() && !earlier_places.is_empty();
+    let workspaces = if loses_last_place {
+        WorkspaceScope::OnlyWorkspaces {
+            workspaces: earlier_places.into_iter().collect(),
         }
+    } else {
+        named.clone()
     };
     Scope {
-        workspaces: scope.workspaces.clone(),
-        projects,
+        workspaces,
+        projects: ProjectScope::OnlyProjects { projects: kept_ids },
     }
 }
 

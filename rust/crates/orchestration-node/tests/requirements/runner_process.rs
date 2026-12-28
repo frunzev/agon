@@ -15,6 +15,7 @@ const HOME_VARIABLE: &str = "HOME";
 const SHELL_VARIABLE: &str = "SHELL";
 const SHELL_PROGRAM: &str = "/bin/sh";
 pub const STANDARD_RUNNER_LABEL: &str = "mac";
+pub const STANDARD_SLOT_CAPACITY: u32 = 1;
 pub const RUNNER_CLAIM_SECONDS: u64 = 1;
 
 #[derive(Clone, Copy, Debug)]
@@ -37,6 +38,7 @@ impl RunnerProcess {
     pub fn start(
         folders: RunnerFolders<'_>,
         labels: &[String],
+        slot_capacity: u32,
     ) -> Result<Self, String> {
         let inherited_path =
             std::env::var(SEARCH_PATH_VARIABLE).map_err(describe)?;
@@ -57,8 +59,8 @@ impl RunnerProcess {
             commands: Some(commands),
             replies: BufReader::new(replies),
         };
-        let started = process.send(&describe_runner_start(folders, labels))?;
-        read_success(&started)?;
+        let start = describe_runner_start(folders, labels, slot_capacity);
+        read_success(&process.send(&start)?)?;
         Ok(process)
     }
 
@@ -69,6 +71,11 @@ impl RunnerProcess {
     pub fn run(&mut self, command: &Value) -> Result<Value, String> {
         let reply = self.send(command)?;
         read_success(&reply)
+    }
+
+    pub fn quit(mut self) -> Result<(), String> {
+        drop(self.commands.take());
+        wait_for_host_exit(&mut self.child).map(|_exit| ())
     }
 
     pub fn kill(mut self) {
@@ -99,6 +106,7 @@ impl Drop for RunnerProcess {
 fn describe_runner_start(
     folders: RunnerFolders<'_>,
     labels: &[String],
+    slot_capacity: u32,
 ) -> Value {
     let clone_template =
         format!("file://{}/{{address}}", folders.origin_root.display());
@@ -110,7 +118,7 @@ fn describe_runner_start(
         "runner_claim_seconds": RUNNER_CLAIM_SECONDS,
         "runner": {
             "labels": labels,
-            "slot_capacity": 1,
+            "slot_capacity": slot_capacity,
             "sandbox": { "kind": "local_process" },
             "clone_url_template": clone_template,
         },

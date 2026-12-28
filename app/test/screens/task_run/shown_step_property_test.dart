@@ -5,12 +5,21 @@ import 'package:agent_orchestration/screens/task_run/shown_step.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../bridge/support/hostile_texts.dart';
+import '../../data/rules/support/random_progress_runs.dart';
 import '../../support/random_inputs.dart';
+import '../../support/run_copies.dart';
 import '../../support/run_step_status_change.dart';
 import 'support/random_runs_with_steps.dart';
 import 'support/timed_run_steps.dart';
 
 const String _unknownStepName = '\u0000no such step';
+const List<StepStatus> _statusesOfPersonSteps = <StepStatus>[
+  StepStatus.waitingForPerson,
+  StepStatus.done,
+  StepStatus.skipped,
+];
+
+typedef _PlacedStep = ({Run run, int position});
 
 Run _randomRunWithout(Random random, StepStatus leftOut) {
   final List<StepStatus> statuses = <StepStatus>[
@@ -26,6 +35,27 @@ Run _randomRunWithout(Random random, StepStatus leftOut) {
         step,
   ];
   return buildTimedRun(steps: steps, status: run.status);
+}
+
+RunStep _buildShownStep(StepStatus status, {required DateTime? startedAt}) {
+  return buildTimedStep(
+    name: 'shown step',
+    status: status,
+    startedAt: startedAt,
+    finishedAt: null,
+    earlierRounds: const <EarlierRound>[],
+  );
+}
+
+_PlacedStep _placeInRandomRun(Random random, RunStep step) {
+  final Run run = randomRunWithSteps(random);
+  final int position = random.nextInt(run.steps.length + 1);
+  final List<RunStep> steps = List<RunStep>.of(run.steps);
+  steps.insert(position, step);
+  return (
+    run: buildTimedRun(steps: steps, status: run.status),
+    position: position,
+  );
 }
 
 bool _isKnownStep(Run run, RunStep step) {
@@ -118,26 +148,68 @@ void main() {
     final Random random = seededRandom(270351);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Run run = randomRunWithSteps(random);
-      final int position = random.nextInt(run.steps.length);
-      final RunStep shownStep = run.steps[position];
+      final RunStep personStep = _buildShownStep(
+        pickOne(random, _statusesOfPersonSteps),
+        startedAt: timelineStart,
+      );
+      final _PlacedStep placed = _placeInRandomRun(random, personStep);
 
-      final RunStep step = findStepWithWork(run: run, shownStep: shownStep);
+      final RunStep step = findStepWithWork(
+        run: placed.run,
+        shownStep: personStep,
+      );
 
-      final List<DateTime> earlierStarts = <DateTime>[
-        for (final RunStep earlier in run.steps.take(position))
-          ?earlier.startedAt,
+      final List<RunStep> earlierWork = <RunStep>[
+        for (final RunStep earlier in placed.run.steps.take(placed.position))
+          if (earlier.runner != null && earlier.startedAt != null) earlier,
       ];
-      final bool waitsForPerson =
-          shownStep.status == StepStatus.waitingForPerson;
-      if (!waitsForPerson || earlierStarts.isEmpty) {
-        expect(identical(step, shownStep), isTrue);
+      if (earlierWork.isEmpty) {
+        expect(identical(step, personStep), isTrue);
         continue;
       }
-      expect(run.steps.indexOf(step), lessThan(position));
-      for (final DateTime start in earlierStarts) {
-        expect(step.startedAt!.isBefore(start), isFalse);
+      expect(earlierWork.contains(step), isTrue);
+      for (final RunStep earlier in earlierWork) {
+        expect(step.startedAt!.isBefore(earlier.startedAt!), isFalse);
       }
+    }
+  });
+
+  test('test_find_step_with_work_property_an_agent_shows_its_own_work', () {
+    final Random random = seededRandom(270352);
+
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final RunStep startedStep = _buildShownStep(
+        pickOne(random, StepStatus.values),
+        startedAt: timelineStart,
+      );
+      final RunStep agentStep = placeStepOnRunner(startedStep, holdingRunner);
+      final _PlacedStep placed = _placeInRandomRun(random, agentStep);
+
+      final RunStep step = findStepWithWork(
+        run: placed.run,
+        shownStep: agentStep,
+      );
+
+      expect(identical(step, agentStep), isTrue);
+    }
+  });
+
+  test('test_find_step_with_work_property_running_or_unstarted_stay', () {
+    final Random random = seededRandom(270353);
+
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final RunStep shownStep = pickOne(random, <RunStep>[
+        _buildShownStep(StepStatus.running, startedAt: timelineStart),
+        _buildShownStep(pickOne(random, StepStatus.values), startedAt: null),
+      ]);
+      final _PlacedStep placed = _placeInRandomRun(random, shownStep);
+
+      final RunStep step = findStepWithWork(
+        run: placed.run,
+        shownStep: shownStep,
+      );
+
+      expect(identical(step, shownStep), isTrue);
     }
   });
 

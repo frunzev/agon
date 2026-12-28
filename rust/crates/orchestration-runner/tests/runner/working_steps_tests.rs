@@ -43,7 +43,7 @@ fn leave_step(
     working_steps.leave()
 }
 
-fn enter_steps(step_count: usize) -> WorkingSteps {
+pub fn enter_steps(step_count: usize) -> WorkingSteps {
     let mut working_steps = WorkingSteps::default();
     for _ in 0..step_count {
         working_steps.enter();
@@ -65,6 +65,19 @@ proptest! {
             );
         }
         prop_assert_eq!(working_steps.leave(), Departure::LastOut);
+    }
+
+    #[test]
+    fn test_is_idle_property_is_true_exactly_when_nobody_works(
+        step_count in 0..=MOST_STEPS,
+    ) {
+        let mut working_steps = enter_steps(step_count);
+
+        for _ in 0..step_count {
+            prop_assert!(!working_steps.is_idle());
+            working_steps.leave();
+        }
+        prop_assert!(working_steps.is_idle());
     }
 
     #[test]

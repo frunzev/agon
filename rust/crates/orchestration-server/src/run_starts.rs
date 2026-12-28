@@ -13,7 +13,9 @@ use orchestration_core::workspace::Project;
 
 use crate::error::ServerError;
 use crate::stored_state::{RunRecord, StoredState};
-use crate::task_places::find_task_project;
+use crate::task_places::{
+    find_task_project, require_workflow_in_task_workspace,
+};
 use crate::tasks::describe_task_kind;
 use crate::work_removal::has_unfinished_run;
 use crate::workflows::signed_workflow;
@@ -36,11 +38,13 @@ pub fn start_run(
     let workflow = match &task.doer {
         TaskDoer::OneAgent(_) => None,
         TaskDoer::Workflow { workflow_id } => {
-            Some(signed_workflow(state, *workflow_id)?)
+            let signed_version = signed_workflow(state, *workflow_id)?;
+            require_workflow_in_task_workspace(state, task, signed_version)?;
+            Some(signed_version)
         }
     };
     let number = next_run_number(state, task_id);
-    let created_run = create_run(
+    let fresh_run = create_run(
         task,
         workflow,
         number,
@@ -48,6 +52,10 @@ pub fn start_run(
         started_by.clone(),
         now,
     )?;
+    let created_run = Run {
+        worktree_branch: find_kept_branch(state, task),
+        ..fresh_run
+    };
     let run = match workflow {
         Some(workflow) => settle_waiting_steps(&created_run, workflow, now),
         None => created_run,
@@ -57,9 +65,11 @@ pub fn start_run(
         run: run.clone(),
         pinned_steps: BTreeMap::new(),
         follow_ups: BTreeMap::new(),
+        step_sessions: BTreeMap::new(),
         started_workflow: workflow.cloned(),
         unfinished_work: BTreeMap::new(),
         run_tokens: BTreeMap::new(),
+        received_batches: Vec::new(),
     };
     state.runs.insert(run.id, record);
     sync_task_status(state, task_id);
@@ -139,6 +149,18 @@ pub fn find_run_workflow<'found>(
     run_workflow(state, task)
 }
 
+pub fn settle_run_record(
+    state: &StoredState,
+    record: RunRecord,
+    now: DateTime<Utc>,
+) -> RunRecord {
+    let Some(workflow) = find_run_workflow(state, &record) else {
+        return record;
+    };
+    let run = settle_waiting_steps(&record.run, workflow, now);
+    RunRecord { run, ..record }
+}
+
 pub fn describe_run_detail(state: &StoredState, run: &Run) -> String {
     let project = find_run_project(state, run);
     let place = project.map_or_else(String::new, describe_project_place);
@@ -182,6 +204,13 @@ fn find_latest_run(state: &StoredState, task_id: TaskId) -> Option<&Run> {
         .map(|record| &record.run)
         .filter(|run| run.task_id == task_id)
         .max_by_key(|run| run.number)
+}
+
+fn find_kept_branch(state: &StoredState, task: &Task) -> Option<String> {
+    if task.schedule.is_some() {
+        return None;
+    }
+    find_latest_run(state, task.id)?.worktree_branch.clone()
 }
 
 fn find_latest_run_number(

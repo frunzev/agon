@@ -11,6 +11,11 @@ pub struct WorkingSteps {
 }
 
 impl WorkingSteps {
+    #[must_use]
+    pub fn is_idle(&self) -> bool {
+        self.working_count == 0
+    }
+
     pub fn enter(&mut self) {
         self.working_count += 1;
     }

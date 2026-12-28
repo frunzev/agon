@@ -6,6 +6,7 @@ use orchestration_core::identifiers::TaskId;
 use crate::clone_worktrees::CloneWorktree;
 use crate::folder_removal::{is_real_folder, remove_folder};
 use crate::held_work::{HeldWork, list_real_clones, list_task_branches};
+use crate::task_places::forget_task_place;
 use crate::workspace_mounts::GIT_DIRECTORY_NAME;
 use crate::worktree_commands::{
     delete_branch_command, list_worktrees_command, prune_worktrees_command,
@@ -23,7 +24,7 @@ pub fn remove_forgotten_tasks(
     let mut removals = Vec::new();
     for task_folder in &held_work.task_folders {
         if forgotten_tasks.contains(&task_folder.task_id) {
-            removals.push(remove_folder(&task_folder.folder));
+            removals.push(remove_task_folder(&task_folder.folder));
         }
     }
 
@@ -46,6 +47,16 @@ pub fn remove_forgotten_tasks(
         removals.push(run_git(&deletion));
     }
     list_problems(removals)
+}
+
+pub fn remove_task_folder(task_folder: &Path) -> Result<(), WorktreeError> {
+    remove_folder(task_folder)?;
+    forget_task_place(task_folder).map_err(|source| {
+        WorktreeError::ChangeFolder {
+            path: task_folder.to_path_buf(),
+            source,
+        }
+    })
 }
 
 #[must_use]

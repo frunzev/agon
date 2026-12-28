@@ -45,7 +45,7 @@ pub fn seal_sample(
     let (workspace_key, keyring) =
         sample_keyring(workspace_number(key_number)).map_err(fail)?;
     let plain = sample_workflow(agent_tasks);
-    let stored = seal_workflow(&workspace_key, &plain).map_err(fail)?;
+    let stored = seal_workflow(&[&workspace_key], &plain).map_err(fail)?;
     Ok(SealedSample {
         workspace_key,
         keyring,
@@ -61,7 +61,7 @@ pub fn sign_sample(
     let (workspace_key, keyring) =
         sample_keyring(workspace_number(key_number)).map_err(fail)?;
     let identity = DeviceIdentity::generate().map_err(fail)?;
-    let sealed = seal_workflow(&workspace_key, &plain).map_err(fail)?;
+    let sealed = seal_workflow(&[&workspace_key], &plain).map_err(fail)?;
     let document = render_workflow_document(&sealed);
     let signed = Workflow {
         signature: Some(sign_document(&identity, &document)),
@@ -82,7 +82,7 @@ pub fn save_as_the_server_does(
     stored_workflow: &Workflow,
 ) -> Result<Workflow, TestCaseError> {
     let resealed =
-        reseal_workflow(workspace_key, plain_workflow, stored_workflow)
+        reseal_workflow(&[workspace_key], plain_workflow, stored_workflow)
             .map_err(fail)?;
     Ok(Workflow {
         signature: stored_workflow.signature.clone(),
@@ -125,7 +125,7 @@ pub fn drift_from_signature(
     plain: &Workflow,
 ) -> Result<Workflow, TestCaseError> {
     let fresh_copy =
-        seal_workflow(&sample.workspace_key, plain).map_err(fail)?;
+        seal_workflow(&[&sample.workspace_key], plain).map_err(fail)?;
     Ok(Workflow {
         signature: sample.signed.signature.clone(),
         ..fresh_copy

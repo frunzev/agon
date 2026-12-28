@@ -113,6 +113,32 @@ Feature: Pages
       When the user presses "Cancel"
       Then the page "Devices" opens
 
+  Rule: A late answer never takes the user away from the page they went to
+
+    @ui
+    Scenario: A workspace that opens late opens no page
+      Given the app server answers late
+      And the user opens the section "Projects"
+      And the user opens the list of workspaces
+      And the user chooses the workspace "personal" in the list
+      When the user goes to the section "Devices"
+      And the late answer comes
+      Then the page "Devices" opens
+
+    @ui
+    Scenario Outline: A late decision about a new device opens no page
+      Given the app server answers late
+      And the device "mac-mini" waits for an approval
+      And the user presses "<decision>"
+      When the user goes to the section "Tasks"
+      And the late answer comes
+      Then the page "Tasks" opens
+
+      Examples:
+        | decision |
+        | Approve  |
+        | Reject   |
+
   Rule: What opens over a page closes without changing anything
 
     @ui

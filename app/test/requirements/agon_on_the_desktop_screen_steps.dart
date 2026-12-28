@@ -1,8 +1,11 @@
 import 'dart:io';
 import 'dart:ui';
 
+import 'package:agent_orchestration/data/models/appearance.dart';
 import 'package:agent_orchestration/desktop/agon_pictures.dart';
 import 'package:agent_orchestration/screens/settings/computer_control_section.dart';
+import 'package:agent_orchestration/theme/app_colors.dart';
+import 'package:agent_orchestration/theme/app_palettes.dart';
 import 'package:agent_orchestration/widgets/forms/switch_field.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -25,13 +28,22 @@ const Map<TargetPlatform, _NativeButton> _nativeButtons =
     <TargetPlatform, _NativeButton>{
       TargetPlatform.macOS: (
         file: 'macos/Runner/Desktop/RoundButtonPanel.swift',
-        placing: <String>['level: .statusBar', 'visibleFrame.maxX'],
+        placing: <String>[
+          'level: .statusBar',
+          'visibleFrame.maxX',
+          'hasShadow = true',
+        ],
       ),
       TargetPlatform.linux: (
         file: 'linux/runner/desktop/floating_window.cc',
         placing: <String>['gtk_window_set_keep_above', 'gtk_window_stick'],
       ),
     };
+
+const Map<String, AppColors> _colorsByAppearance = <String, AppColors>{
+  'Light': lightAppColors,
+  'Dark': darkAppColors,
+};
 
 List<AgonOnTheDesktopStep> listDesktopScreenSteps() {
   return <AgonOnTheDesktopStep>[
@@ -78,6 +90,14 @@ List<AgonOnTheDesktopStep> listDesktopScreenSteps() {
     const AgonOnTheDesktopStep(
       pattern: 'it is on top of the other app',
       handler: _checkNativeButtonStaysOnTop,
+    ),
+    const AgonOnTheDesktopStep(
+      pattern: 'the app turns {string}',
+      handler: _chooseAppearance,
+    ),
+    const AgonOnTheDesktopStep(
+      pattern: 'the round Agon button turns {string} too',
+      handler: _checkRoundButtonColors,
     ),
     const AgonOnTheDesktopStep(
       pattern: 'Agon moves to a button in Chrome',
@@ -201,6 +221,33 @@ Future<void> _checkNativeButtonStaysOnTop(
   for (final String placing in nativeButton.placing) {
     expect(nativeCode, contains(placing));
   }
+}
+
+Future<void> _chooseAppearance(
+  AgonOnTheDesktopWorld world,
+  StepCaptures captures,
+  DataTable table,
+) async {
+  final Appearance chosen = Appearance.values.singleWhere(
+    (Appearance appearance) => appearance.label == captures.texts.single,
+  );
+  await world.windows.dependencies.appearanceSetting.choose(chosen);
+  await world.windows.settle();
+}
+
+Future<void> _checkRoundButtonColors(
+  AgonOnTheDesktopWorld world,
+  StepCaptures captures,
+  DataTable table,
+) async {
+  final AppColors colors = _colorsByAppearance[captures.texts.single]!;
+  final AgonPictures shown = world.windows.surface.shownPictures!;
+  await world.tester.runAsync(() async {
+    final Set<Color> shownColors = await listSolidColors(
+      await decodePicture(shown.roundButton),
+    );
+    expect(shownColors, containsAll(<Color>[colors.paper, colors.action]));
+  });
 }
 
 Future<void> _letAgonMove(

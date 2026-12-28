@@ -1,12 +1,15 @@
 import 'dart:convert';
 
 import 'package:agent_orchestration/agon/agon_item.dart';
+import 'package:agent_orchestration/agon/agon_writing_device.dart';
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
 import 'package:agent_orchestration/data/models/attached_file.dart';
+import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/rules/attached_files.dart';
 
 const String _noteOpening = '[Agon app]\n';
 const String _resultsField = 'results';
+const String _askedAtField = 'asked_at';
 const String _taskField = 'answer_from_the_agent_of';
 const String _answerField = 'answer';
 const int _longestReply = 20000;
@@ -21,6 +24,13 @@ final class AgonResult {
     this.picture,
   });
 
+  const AgonResult.withProblem({
+    required this.command,
+    required String this.problem,
+  }) : item = null,
+       reply = null,
+       picture = null;
+
   final String command;
   final AgonItem? item;
   final Object? reply;
@@ -33,10 +43,11 @@ sealed class AgonNote {
 }
 
 final class AgonResultsNote extends AgonNote {
-  AgonResultsNote(List<AgonResult> results)
+  AgonResultsNote(List<AgonResult> results, {this.askedAt})
     : results = List<AgonResult>.unmodifiable(results);
 
   final List<AgonResult> results;
+  final DateTime? askedAt;
 }
 
 final class TaskAnswerNote extends AgonNote {
@@ -46,11 +57,12 @@ final class TaskAnswerNote extends AgonNote {
   final String answer;
 }
 
-String writeAgonNote(AgonNote note) {
+String writeAgonNote(AgonNote note, {required DeviceId writtenOn}) {
   final JsonObject fields = switch (note) {
-    AgonResultsNote(:final List<AgonResult> results) => <String, Object?>{
+    AgonResultsNote() => <String, Object?>{
+      _askedAtField: encodeOptionalMoment(note.askedAt),
       _resultsField: <JsonObject>[
-        for (final AgonResult result in results) _encodeResult(result),
+        for (final AgonResult result in note.results) _encodeResult(result),
       ],
     },
     TaskAnswerNote() => <String, Object?>{
@@ -58,7 +70,11 @@ String writeAgonNote(AgonNote note) {
       _answerField: note.answer,
     },
   };
-  return '$_noteOpening${jsonEncode(fields)}';
+  final JsonObject signedFields = <String, Object?>{
+    ...fields,
+    ...describeWritingDevice(writtenOn),
+  };
+  return '$_noteOpening${jsonEncode(signedFields)}';
 }
 
 AgonNote? readAgonNote(String message) {
@@ -73,6 +89,7 @@ AgonNote? readAgonNote(String message) {
   if (fields.containsKey(_resultsField)) {
     return AgonResultsNote(
       readListField(fields, _resultsField, _decodeResult),
+      askedAt: readOptionalField(fields, _askedAtField, decodeMoment),
     );
   }
   return TaskAnswerNote(

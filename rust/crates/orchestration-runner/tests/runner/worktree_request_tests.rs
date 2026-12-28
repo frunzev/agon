@@ -33,6 +33,7 @@ proptest! {
         schedule in option::of(any_schedule()),
         run_number in 1_u32..1000,
         title in "[a-zA-Z ]{1,30}",
+        earlier_branch in option::of("task/[a-z0-9-]{1,30}"),
         origins in vec("/origins/[a-z]{1,8}", 0..3),
         template in "file:///[a-z]{1,8}/\\{address\\}(\\.git)?",
     ) {
@@ -49,6 +50,7 @@ proptest! {
         let mut assignment = assignment_for(task, None, repositories, 7)
             .map_err(to_case_error)?;
         assignment.run.number = run_number;
+        assignment.run.worktree_branch.clone_from(&earlier_branch);
         let roots = WorktreeRoots {
             cache_root: PathBuf::from("/runner/cache"),
             worktrees_root: PathBuf::from("/runner/worktrees"),
@@ -67,6 +69,7 @@ proptest! {
         prop_assert_eq!(request.lifetime, expected_lifetime);
         prop_assert_eq!(request.task_id, assignment.task.id);
         prop_assert_eq!(&request.task_title, &title);
+        prop_assert_eq!(request.earlier_branch, earlier_branch);
         let project_repositories = assignment
             .project
             .as_ref()

@@ -1,20 +1,22 @@
 use std::collections::VecDeque;
-use std::future::{pending, ready};
+use std::future::ready;
 use std::path::Path;
 use std::sync::Mutex;
 
 use orchestration_api::catalog::ImproveSkillRequest;
 use orchestration_api::work::{
-    ClaimResponse, CreateApprovalRequest, ForgottenWork, HeartbeatRequest,
-    RepositoryAccessRequest, RunAssignment, RunEvent, RunEventsRequest,
+    ClaimRequest, ClaimResponse, CreateApprovalRequest, ForgottenWork,
+    HeartbeatRequest, RepositoryAccessRequest, RunAssignment, RunEvent,
+    RunEventsRequest, StepInWork,
 };
 use orchestration_core::agent_choice::AgentChoice;
 use orchestration_core::approval::ApprovalDecision;
 use orchestration_core::identifiers::{AttachedFileId, RunId, SkillId};
-use orchestration_core::run::ChatMessage;
-use orchestration_runner::runner_server::{RunnerServer, ServerError};
+use orchestration_runner::runner_server::{
+    GivenDecision, HeldStepMessages, RunnerServer, ServerError,
+};
 
-use crate::event_queries::{asked_questions, has_logged};
+use crate::assignments::take_next_assignment;
 use crate::held_files::HeldFiles;
 use crate::person_messages::PersonMessages;
 use crate::server_refusals::{ServerCall, ServerRefusals};
@@ -176,21 +178,11 @@ impl FakeServer {
         hold(&self.state).queued_assignments.len()
     }
 
-    fn is_cancelled_now(&self, run_id: RunId) -> bool {
-        let events = self.events_of(run_id);
-        match &self.cancellation_rule {
-            CancellationRule::Never => false,
-            CancellationRule::WhenLogContains(text) => {
-                has_logged(&events, text)
-            }
-            CancellationRule::WhenApprovalRequested => hold(&self.state)
-                .approval_requests
-                .iter()
-                .any(|request| request.run_id == Some(run_id)),
-            CancellationRule::WhenAskedMoreThan(answer_count) => {
-                asked_questions(&events).len() > *answer_count
-            }
-        }
+    fn is_cancelled_now(&self, step: &StepInWork) -> bool {
+        let events = self.events_of(step.run_id);
+        let approval_requests = self.approval_requests();
+        let rule = &self.cancellation_rule;
+        rule.is_met(step, &events, &approval_requests)
     }
 }
 
@@ -206,10 +198,15 @@ impl RunnerServer for FakeServer {
 
     fn claim_next_run(
         &self,
+        request: &ClaimRequest,
     ) -> impl Future<Output = Result<ClaimResponse, ServerError>> + Send {
         let accepted = self.refusals.check_call(ServerCall::Claim);
-        ready(accepted.map(|()| ClaimResponse {
-            assignment: hold(&self.state).queued_assignments.pop_front(),
+        ready(accepted.map(|()| {
+            let mut state = hold(&self.state);
+            let queue = &mut state.queued_assignments;
+            let steps_in_work = &request.steps_in_work;
+            let assignment = take_next_assignment(queue, steps_in_work);
+            ClaimResponse { assignment }
         }))
     }
 
@@ -239,12 +236,9 @@ impl RunnerServer for FakeServer {
     async fn request_approval_decision(
         &self,
         request: &CreateApprovalRequest,
-    ) -> Result<ApprovalDecision, ServerError> {
+    ) -> Result<GivenDecision, ServerError> {
         hold(&self.state).approval_requests.push(request.clone());
-        match self.approval_answer {
-            ApprovalAnswer::Decide(decision) => Ok(decision),
-            ApprovalAnswer::NeverDecide => pending().await,
-        }
+        self.approval_answer.decide().await
     }
 
     fn propose_skill_improvement(
@@ -263,14 +257,14 @@ impl RunnerServer for FakeServer {
 
     fn read_user_messages(
         &self,
-        run_id: RunId,
-    ) -> impl Future<Output = Result<Vec<ChatMessage>, ServerError>> + Send
+        step: &StepInWork,
+    ) -> impl Future<Output = Result<HeldStepMessages, ServerError>> + Send
     {
         let accepted = self.refusals.check_call(ServerCall::MessageReading);
-        ready(accepted.map(|()| {
-            let events = self.events_of(run_id);
-            self.person_messages.shown_after(&events)
-        }))
+        let events = self.events_of(step.run_id);
+        let messages = self.person_messages.shown_after(&events);
+        let is_held = !self.is_cancelled_now(step);
+        ready(accepted.map(|()| is_held.then_some(messages)))
     }
 
     fn read_attached_file(
@@ -290,11 +284,11 @@ impl RunnerServer for FakeServer {
         ready(accepted.map(|()| self.held_files.save_new(contents)))
     }
 
-    fn is_run_stopped(
+    fn is_step_taken_back(
         &self,
-        run_id: RunId,
+        step: &StepInWork,
     ) -> impl Future<Output = Result<bool, ServerError>> + Send {
         let accepted = self.refusals.check_call(ServerCall::CancellationCheck);
-        ready(accepted.map(|()| self.is_cancelled_now(run_id)))
+        ready(accepted.map(|()| self.is_cancelled_now(step)))
     }
 }

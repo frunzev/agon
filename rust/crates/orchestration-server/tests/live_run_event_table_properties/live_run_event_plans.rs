@@ -128,6 +128,7 @@ fn plan_event(
         },
         EventKind::Session => RunEvent::SessionStarted {
             session: format!("session-{position}"),
+            step_name: None,
         },
         EventKind::Worktree => RunEvent::WorktreeCreated {
             branch: format!("agent/branch-{position}"),

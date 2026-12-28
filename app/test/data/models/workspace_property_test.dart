@@ -89,6 +89,7 @@ void main() {
         randomPreciseMoment(random),
         Duration(milliseconds: random.nextInt(_largestRetryMilliseconds)),
         randomDeviceIds(random),
+        randomDeviceId(random),
       ],
       construct: (ModelFieldValues fieldValues) => AppServerStatus(
         address: fieldValues[0]! as String,
@@ -96,6 +97,7 @@ void main() {
         lastConnectedAt: fieldValues[2]! as DateTime,
         retryInterval: fieldValues[3]! as Duration,
         answeringDevices: fieldValues[4]! as Set<DeviceId>,
+        deviceId: fieldValues[5]! as DeviceId,
       ),
       readFieldValues: (AppServerStatus status) => <Object?>[
         status.address,
@@ -103,6 +105,7 @@ void main() {
         status.lastConnectedAt,
         status.retryInterval,
         status.answeringDevices,
+        status.deviceId,
       ],
     ),
   );

@@ -107,6 +107,7 @@ final class ApprovalRequest {
     required this.requestedBy,
     required this.requestedAt,
     required this.decision,
+    this.isWithdrawn = false,
   });
 
   final ApprovalId id;
@@ -115,6 +116,7 @@ final class ApprovalRequest {
   final DeviceId requestedBy;
   final DateTime requestedAt;
   final SignedDecision? decision;
+  final bool isWithdrawn;
 
-  bool get isPending => decision == null;
+  bool get isPending => decision == null && !isWithdrawn;
 }

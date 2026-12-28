@@ -12,6 +12,7 @@ mod link_refusal_properties;
 mod link_round_trip_properties;
 mod new_device_search;
 mod offered_server_properties;
+pub(crate) mod planned_answers;
 mod repeated_server_properties;
 mod search_joining;
 mod search_lifecycle_properties;

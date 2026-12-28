@@ -10,6 +10,7 @@ Device renameDevice(Device device, String name) {
     signingPublicKey: device.signingPublicKey,
     sealingPublicKey: device.sealingPublicKey,
     workspaces: device.workspaces,
+    workspacesNamedByServer: device.workspacesNamedByServer,
     pairedAt: device.pairedAt,
     approvedBy: device.approvedBy,
     lastSeen: device.lastSeen,

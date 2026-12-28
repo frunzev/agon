@@ -33,7 +33,7 @@ class RunningStepsList extends StatelessWidget {
   Widget build(BuildContext context) {
     if (runningSteps.isEmpty) {
       return Text(
-        'Nothing is running here.',
+        'No tasks are running here.',
         style: context.textStyles.bodyMuted,
       );
     }

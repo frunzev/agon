@@ -69,7 +69,7 @@ pub fn confirm_takeover(device: &TestDevice) -> Result<Value, String> {
     device.run(&json!({ "command": "take_over_app_server" }))
 }
 
-fn read_standing(device: &TestDevice) -> Result<Value, String> {
+pub fn read_standing(device: &TestDevice) -> Result<Value, String> {
     Ok(read_status(device)?["app_servers"]["this_device"].take())
 }
 

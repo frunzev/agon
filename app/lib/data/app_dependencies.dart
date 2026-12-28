@@ -3,6 +3,7 @@ import 'package:agent_orchestration/background/runner_presence.dart';
 import 'package:agent_orchestration/background/system_notifications.dart';
 import 'package:agent_orchestration/data/agent_choice_store.dart';
 import 'package:agent_orchestration/data/agon_placement_store.dart';
+import 'package:agent_orchestration/data/agon_progress_store.dart';
 import 'package:agent_orchestration/data/appearance_setting.dart';
 import 'package:agent_orchestration/data/clock.dart';
 import 'package:agent_orchestration/data/qr_code_scanner.dart';
@@ -53,6 +54,7 @@ final class AppDependencies {
     required this.requirementReviewRepository,
     required this.agonRepository,
     required this.agonPlacementStore,
+    required this.agonProgressStore,
     required this.agentChoiceStore,
     required this.appearanceSetting,
     required this.agonStage,
@@ -85,6 +87,7 @@ final class AppDependencies {
   final RequirementReviewRepository requirementReviewRepository;
   final AgonRepository agonRepository;
   final AgonPlacementStore agonPlacementStore;
+  final AgonProgressStore agonProgressStore;
   final AgentChoiceStore agentChoiceStore;
   final AppearanceSetting appearanceSetting;
   final AgonStage agonStage;

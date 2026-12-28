@@ -90,6 +90,7 @@ proptest! {
             )
             .await;
             let request = CreateApprovalRequest {
+                id: None,
                 run_id: Some(RunId(Uuid::from_u128(run_bits))),
                 action: push_action(),
             };

@@ -18,6 +18,18 @@ extension ApprovalRequestChanges on ApprovalRequest {
       decision: signedDecision,
     );
   }
+
+  ApprovalRequest asWithdrawn() {
+    return ApprovalRequest(
+      id: id,
+      runId: runId,
+      action: action,
+      requestedBy: requestedBy,
+      requestedAt: requestedAt,
+      decision: decision,
+      isWithdrawn: true,
+    );
+  }
 }
 
 extension ConversationChanges on Conversation {
@@ -41,6 +53,11 @@ extension DeviceChanges on Device {
       signingPublicKey: signingPublicKey,
       sealingPublicKey: sealingPublicKey,
       workspaces: nextWorkspaces,
+      workspacesNamedByServer: <WorkspaceId>[
+        ...nextWorkspaces,
+        for (final WorkspaceId workspaceId in workspacesNamedByServer)
+          if (!workspaces.contains(workspaceId)) workspaceId,
+      ],
       pairedAt: pairedAt,
       approvedBy: approvedBy,
       lastSeen: lastSeen,
@@ -58,6 +75,7 @@ extension DeviceChanges on Device {
       signingPublicKey: signingPublicKey,
       sealingPublicKey: sealingPublicKey,
       workspaces: workspaces,
+      workspacesNamedByServer: workspacesNamedByServer,
       pairedAt: pairedAt,
       approvedBy: approvedBy,
       lastSeen: lastSeen,
@@ -75,6 +93,7 @@ extension DeviceChanges on Device {
       signingPublicKey: signingPublicKey,
       sealingPublicKey: sealingPublicKey,
       workspaces: workspaces,
+      workspacesNamedByServer: workspacesNamedByServer,
       pairedAt: pairedAt,
       approvedBy: approvedBy,
       lastSeen: lastSeen,

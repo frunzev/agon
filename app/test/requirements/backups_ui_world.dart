@@ -17,27 +17,11 @@ import '../support/fakes.dart';
 import '../support/gallery/gallery_identifiers.dart';
 import '../support/gallery/gallery_moments.dart';
 import '../support/gallery/gallery_workspaces.dart';
+import 'paired_computers.dart';
 
 const String usualServerHost = 'laptop';
 
 DeviceId identifyBackupMachine(String name) => DeviceId('machine-$name');
-
-Device _buildMachine(String name, DeviceRole role) {
-  return Device(
-    id: identifyBackupMachine(name),
-    name: name,
-    role: role,
-    kind: DeviceKind.computer,
-    keyKind: HardwareKeyKind.secureEnclave,
-    signingPublicKey: const <int>[],
-    sealingPublicKey: const <int>[],
-    workspaces: const <WorkspaceId>[GalleryWorkspaceIds.acme],
-    pairedAt: galleryNow,
-    approvedBy: null,
-    lastSeen: galleryNow,
-    revoked: false,
-  );
-}
 
 final class BackupsUiWorld {
   BackupsUiWorld({required this.tester});
@@ -82,7 +66,13 @@ final class BackupsUiWorld {
       deviceRepository: FakeDeviceRepository(
         devices: <Device>[
           for (final MapEntry<String, DeviceRole> machine in _machines.entries)
-            _buildMachine(machine.key, machine.value),
+            buildPairedComputer(
+              id: identifyBackupMachine(machine.key),
+              name: machine.key,
+              role: machine.value,
+              approvedBy: null,
+              workspaceId: GalleryWorkspaceIds.acme,
+            ),
         ],
         currentDeviceId: thisDeviceId,
         peerAddressProblem: null,

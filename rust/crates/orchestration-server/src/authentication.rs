@@ -3,6 +3,7 @@ use axum::extract::{FromRequest, Request};
 use axum::http::request::Parts;
 use axum::http::uri::PathAndQuery;
 use axum::http::{HeaderMap, Uri};
+use chrono::{DateTime, Utc};
 use orchestration_api::accounts::PAIR_AGAIN_REFUSAL;
 use orchestration_api::routes::{
     BODY_HASH_HEADER, DEVICE_HEADER, NONCE_HEADER, SIGNATURE_HEADER,
@@ -54,6 +55,7 @@ impl AuthenticatedDevice {
 #[derive(Debug)]
 pub struct SignedRequest {
     pub caller: AuthenticatedDevice,
+    pub signed_at: DateTime<Utc>,
     pub body: Bytes,
 }
 
@@ -91,7 +93,11 @@ impl FromRequest<SharedServer> for SignedRequest {
             device_id: device.id,
             role: device.role,
         };
-        Ok(Self { caller, body })
+        Ok(Self {
+            caller,
+            signed_at: request_signature.timestamp,
+            body,
+        })
     }
 }
 

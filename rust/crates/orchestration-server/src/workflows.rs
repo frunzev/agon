@@ -136,7 +136,10 @@ pub fn signed_workflow(
 }
 
 fn describe_unsigned(workflow: &Workflow) -> ServerError {
-    ServerError::Conflict(format!("workflow {} is not signed", workflow.name))
+    ServerError::Conflict(format!(
+        "the workflow {} is not signed",
+        workflow.name
+    ))
 }
 
 fn describe_unverifiable(workflow: &Workflow) -> ServerError {

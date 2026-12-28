@@ -1,11 +1,12 @@
 use axum::http::StatusCode;
 use orchestration_api::accounts::{RevokeDeviceRequest, revocation_statement};
-use orchestration_api::work::{ClaimResponse, TaskStart};
+use orchestration_api::work::{ClaimRequest, ClaimResponse, TaskStart};
 use orchestration_core::device::{DeviceRole, RunnerTarget};
 use orchestration_core::identifiers::DeviceId;
 use orchestration_security::identity::DeviceIdentity;
 use orchestration_server::StoredState;
 
+use crate::claim_fixtures::list_held_steps;
 use crate::fixtures::{
     Account, create_account, create_project, heartbeat_with,
     identity_from_seed, one_agent_task, pair_device, save_task,
@@ -61,7 +62,10 @@ pub async fn claim_as(
     test: &TestServer,
     runner: &DeviceIdentity,
 ) -> (StatusCode, Option<ClaimResponse>) {
-    let response = test.post_empty(runner, "/runners/claim").await;
+    let request = ClaimRequest {
+        steps_in_work: list_held_steps(test, runner),
+    };
+    let response = test.post(runner, "/runners/claim", &request).await;
     let claim = (response.status == StatusCode::OK).then(|| response.json());
     (response.status, claim)
 }

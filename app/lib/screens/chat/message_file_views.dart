@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
-import 'package:agent_orchestration/presentation/run_text.dart';
 import 'package:agent_orchestration/screens/chat/file_chips.dart';
 import 'package:agent_orchestration/screens/chat/message_box_note.dart';
 import 'package:agent_orchestration/screens/chat/message_files.dart';
@@ -56,10 +55,7 @@ class MessageContext extends StatelessWidget {
         if (files.files.isNotEmpty)
           FileChips(files: files.files, onRemoved: files.remove),
         if (problem != null)
-          MessageBoxNote(
-            icon: AppIconKind.alert,
-            text: capitalizeFirstLetter(problem),
-          ),
+          MessageBoxNote(icon: AppIconKind.alert, text: problem),
       ],
     );
   }

@@ -9,7 +9,6 @@ use orchestration_core::agent_catalog::check_agent_choice;
 use orchestration_core::agent_choice::read_step_choice;
 use orchestration_core::identifiers::{DeviceId, TaskId, WorkflowId};
 use orchestration_core::schedule_rules::next_run_after;
-use orchestration_core::scope_rules::workspace_scope_includes;
 use orchestration_core::task::{Task, TaskDoer, TaskPlace, TaskStatus};
 use uuid::Uuid;
 
@@ -23,7 +22,9 @@ use crate::run_starts::{describe_run_detail, start_run};
 use crate::server::SharedServer;
 use crate::stored_state::StoredState;
 use crate::subscription_rules::check_subscription_place;
-use crate::task_places::find_task_workspace;
+use crate::task_places::{
+    find_task_workspace, require_workflow_in_task_workspace,
+};
 
 pub async fn list_tasks(
     State(server): State<SharedServer>,
@@ -200,15 +201,7 @@ fn check_task_workflow(
         .workflows
         .get(&workflow_id)
         .ok_or(ServerError::NotFound("the workflow"))?;
-    let workspace_id = find_task_workspace(state, task)?;
-    let is_available =
-        workspace_scope_includes(&record.current.availability, workspace_id);
-    if !is_available {
-        return Err(ServerError::Invalid(format!(
-            "workflow {} is not available in this workspace",
-            record.current.name
-        )));
-    }
+    require_workflow_in_task_workspace(state, task, &record.current)?;
     for choice in record.current.agents.iter().filter_map(read_step_choice) {
         check_subscription_place(task, &choice)?;
     }

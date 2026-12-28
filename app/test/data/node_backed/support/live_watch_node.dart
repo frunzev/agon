@@ -9,7 +9,6 @@ import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
 import 'package:agent_orchestration/bridge/node/node_transport.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
-import 'package:agent_orchestration/data/node_backed/run_read_sequence.dart';
 
 import '../../../bridge/support/random_live_json.dart';
 import '../../../bridge/support/scripted_node_transport.dart';
@@ -24,7 +23,7 @@ const int _settlingPolls = 6;
 
 typedef LiveWatchExchange = ({String command, String runId});
 
-typedef HandedView = ({String runId, Object? viewJson, int read});
+typedef HandedView = ({String runId, Object? viewJson});
 
 final class LiveWatchNode implements NodeTransport {
   LiveWatchNode({required this.random});
@@ -114,18 +113,16 @@ final class LiveWatchRig {
     watches = NodeRunWatches(
       channel: NodeCommandChannel(transport: liveNode),
       pollInterval: liveWatchPollInterval,
-      runReads: runReads,
       onView: _recordView,
     );
   }
 
   final LiveWatchNode liveNode;
-  final RunReadSequence runReads = RunReadSequence();
   final List<HandedView> handedViews = <HandedView>[];
   late final NodeRunWatches watches;
 
-  void _recordView(RunId runId, node.WatchView view, int read) {
-    handedViews.add((runId: runId.value, viewJson: view.toJson(), read: read));
+  void _recordView(RunId runId, node.WatchView view) {
+    handedViews.add((runId: runId.value, viewJson: view.toJson()));
   }
 
   List<HandedView> listHandedViews(String runId) {

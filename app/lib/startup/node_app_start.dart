@@ -12,6 +12,7 @@ import 'package:agent_orchestration/background/system_notifications.dart';
 import 'package:agent_orchestration/bridge/codecs/account_values.dart' as node;
 import 'package:agent_orchestration/bridge/commands/account_commands.dart';
 import 'package:agent_orchestration/bridge/node/node_command_channel.dart';
+import 'package:agent_orchestration/bridge/node/node_start_configuration.dart';
 import 'package:agent_orchestration/bridge/node/runner_settings.dart';
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/appearance_setting.dart';
@@ -23,6 +24,7 @@ import 'package:agent_orchestration/data/repository/app_server_unreachable.dart'
 import 'package:agent_orchestration/desktop/desktop_gate_opening.dart';
 import 'package:agent_orchestration/desktop/platform_computer.dart';
 import 'package:agent_orchestration/scanning/camera_qr_code_scanner.dart';
+import 'package:agent_orchestration/screens/chat/message_files.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
@@ -54,6 +56,9 @@ final class StartedApp {
   final AppNavigation navigation;
   final RunningNode? runningNode;
   late final AgonSession agonSession = AgonSession(dependencies: dependencies);
+  late final MessageFiles popupFiles = MessageFiles(
+    attachFile: dependencies.agonRepository.attachFile,
+  );
 }
 
 Future<StartedApp> startNodeApp() => _openNodeApp(_startNode);
@@ -81,6 +86,7 @@ Future<StartedApp> _openNodeApp(_NodeOpening openNode) async {
     qrCodeScanner: const CameraQrCodeScanner(),
     workspaceChoiceStore: const SharedPreferencesWorkspaceChoiceStore(),
     agonPlacementStore: const SharedPreferencesAgonPlacementStore(),
+    agonProgressStore: const SharedPreferencesAgonProgressStore(),
     agentChoiceStore: const SharedPreferencesAgentChoiceStore(),
     appearanceSetting: appearanceSetting,
     runnerPresence: buildPlatformRunnerPresence(defaultTargetPlatform),
@@ -132,11 +138,15 @@ Future<StartedApp> startAppOnNode({
     initialRoute: const SectionRoute(AppSection.tasks),
   );
   _startSystemNotices(nodeDependencies.app, navigation);
-  return StartedApp(
+  final StartedApp started = StartedApp(
     dependencies: nodeDependencies.app,
     navigation: navigation,
     runningNode: _buildRunningNode(channel, nodeDependencies),
   );
+  startBackgroundNodeWork(
+    () => started.agonSession.reportAfterRestart(navigation),
+  );
+  return started;
 }
 
 void _startSystemNotices(
@@ -159,14 +169,26 @@ void _startSystemNotices(
 Future<StartedApp> startNodeAppAsNewDevice() async {
   final NodeCommandChannel channel = await _startNode();
   await executeNodeCommand(channel, const ForgetThisDeviceCommand());
+  await _removeRunnerPresence();
+  return await startNodeApp();
+}
 
+Future<StartedApp> startNodeAppSettingDataAside() async {
+  await startLocalNode(
+    runner: const DetectedRunnerSettings(),
+    otherDeviceData: OtherDeviceData.setAside,
+  );
+  await _removeRunnerPresence();
+  return await startNodeApp();
+}
+
+Future<void> _removeRunnerPresence() async {
   final RunnerPresence? runnerPresence = buildPlatformRunnerPresence(
     defaultTargetPlatform,
   );
   if (runnerPresence != null) {
     await runnerPresence.remove();
   }
-  return await startNodeApp();
 }
 
 Future<NodeCommandChannel> takeOverOnNode(NodeCommandChannel channel) async {
@@ -193,7 +215,10 @@ Future<OldCopyFinding> findOldCopyOnNode(NodeCommandChannel channel) async {
 }
 
 Future<NodeCommandChannel> _startNode() {
-  return startLocalNode(runner: const DetectedRunnerSettings());
+  return startLocalNode(
+    runner: const DetectedRunnerSettings(),
+    otherDeviceData: OtherDeviceData.refuse,
+  );
 }
 
 Future<void> _synchronize(NodeDependencies nodeDependencies) async {

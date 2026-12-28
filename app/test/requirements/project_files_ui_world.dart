@@ -138,6 +138,20 @@ final class ProjectFilesUiWorld implements PageUiWorld {
     _answerFiles(await projects.findOrAddProject(projectName));
   }
 
+  void holdAnswers() {
+    _files.heldOperations.addAll(FileOperation.values);
+  }
+
+  Future<void> deleteFolder(String folder, String projectName) async {
+    final String address = describeRepositoryOf(projectName);
+    _heldFiles.removeWhere(
+      (FakeRepositoryFile file) =>
+          file.repositoryAddress == address &&
+          file.path.startsWith('$folder/'),
+    );
+    _answerFiles(await projects.findOrAddProject(projectName));
+  }
+
   void _holdFiles(
     String repositoryAddress,
     List<String> paths, {

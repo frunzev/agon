@@ -1,6 +1,7 @@
 use std::fs;
 use std::path::PathBuf;
 
+use orchestration_api::updates::ChangeTopic;
 use orchestration_server::{StateStorage, StoredState};
 
 use crate::test_client::TestServer;
@@ -10,6 +11,33 @@ const ATTACHED_FILES_FOLDER_NAME: &str = "attached-files";
 
 pub fn read_state(test: &TestServer) -> StoredState {
     test.server.snapshot_state().expect("the state is readable")
+}
+
+pub fn list_topics_after(
+    test: &TestServer,
+    sequence: u64,
+) -> Vec<ChangeTopic> {
+    let mut topics = Vec::new();
+    for notification in read_state(test).notifications {
+        if notification.sequence > sequence {
+            topics.push(notification.topic);
+        }
+    }
+    topics
+}
+
+pub fn read_work(test: &TestServer) -> StoredState {
+    let state = read_state(test);
+    StoredState {
+        workspaces: state.workspaces,
+        projects: state.projects,
+        workflows: state.workflows,
+        skills: state.skills,
+        rules: state.rules,
+        tasks: state.tasks,
+        runs: state.runs,
+        ..StoredState::default()
+    }
 }
 
 pub fn block_state_file(test: &TestServer) -> PathBuf {

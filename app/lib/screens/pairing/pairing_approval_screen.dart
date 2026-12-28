@@ -275,7 +275,9 @@ class _PairingApprovalScreenState extends State<PairingApprovalScreen> {
       action: decision,
     ).whenComplete(_stopDeciding);
 
-    if (outcome == ActionOutcome.done) {
+    final bool isApprovalShown =
+        widget.navigation.currentRoute == const PairingApprovalRoute();
+    if (outcome == ActionOutcome.done && isApprovalShown) {
       _returnToDevices();
     }
   }

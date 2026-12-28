@@ -1,34 +1,52 @@
 use std::time::Duration;
 
 use orchestration_api::work::CreateApprovalRequest;
-use orchestration_core::approval::{
-    ApprovalDecision, ApprovalRequest, SignedDecision,
-};
+use orchestration_core::approval::{ApprovalRequest, SignedDecision};
 use orchestration_core::device::Device;
-use orchestration_core::identifiers::{ApprovalId, WorkspaceId};
+use orchestration_core::identifiers::{
+    ApprovalId, WorkspaceId, generate_uuid,
+};
+use orchestration_runner::runner_server::GivenDecision;
 use orchestration_security::decisions::verify_decision;
 
 use super::file_readers::is_trusted_client;
 use super::node_runner_server::NodeRunnerServer;
-use super::transient_retry::retry_transient;
+use super::transient_retry::retry_in_new_sessions;
+use crate::node::DeviceSession;
 use crate::node_error::NodeError;
-use crate::server_client::SignedServerClient;
 
 const DECISION_CHECK_INTERVAL: Duration = Duration::from_secs(1);
 
 pub(super) async fn wait_for_decision(
     server: &NodeRunnerServer,
     request: &CreateApprovalRequest,
-) -> Result<ApprovalDecision, NodeError> {
-    let session = server.node().open_session()?;
-    let workspace_id = find_asking_workspace(server, request)?;
-    let client = session.client();
-    let created = retry_transient(|| client.create_approval(request)).await?;
+) -> Result<GivenDecision, NodeError> {
+    let node = server.node();
+    let request = &CreateApprovalRequest {
+        id: Some(ApprovalId(generate_uuid())),
+        ..request.clone()
+    };
+    let (workspace_id, mut approval_id) =
+        retry_in_new_sessions(node, |session| async move {
+            let workspace_id = find_asking_workspace(server, request)?;
+            let created = session.client().create_approval(request).await?;
+            Ok((workspace_id, created.id))
+        })
+        .await?;
 
     loop {
         tokio::time::sleep(DECISION_CHECK_INTERVAL).await;
-        let approval =
-            retry_transient(|| read_approval(&client, created.id)).await?;
+        let approval = retry_in_new_sessions(node, |session| async move {
+            match read_approval(&session, approval_id).await? {
+                Some(approval) => Ok(approval),
+                None => session.client().create_approval(request).await,
+            }
+        })
+        .await?;
+        approval_id = approval.id;
+        if approval.is_withdrawn {
+            return Ok(None);
+        }
         let Some(signed_decision) = &approval.decision else {
             continue;
         };
@@ -40,14 +58,17 @@ pub(super) async fn wait_for_decision(
                 "the approval no longer matches the request".to_owned(),
             ));
         }
-        let devices = retry_transient(|| session.list_devices()).await?;
+        let devices = retry_in_new_sessions(node, |session| async move {
+            session.list_devices().await
+        })
+        .await?;
         verify_trusted_decision(
             &approval,
             signed_decision,
             &devices,
             workspace_id,
         )?;
-        return Ok(signed_decision.decision);
+        return Ok(Some(signed_decision.decision));
     }
 }
 
@@ -62,17 +83,14 @@ fn find_asking_workspace(
 }
 
 async fn read_approval(
-    client: &SignedServerClient<'_>,
+    session: &DeviceSession,
     approval_id: ApprovalId,
-) -> Result<ApprovalRequest, NodeError> {
-    let approvals = client.list_approvals().await?;
+) -> Result<Option<ApprovalRequest>, NodeError> {
+    let approvals = session.client().list_approvals().await?;
     let found_approval = approvals
         .into_iter()
         .find(|approval| approval.id == approval_id);
-    found_approval.ok_or_else(|| NodeError::NotFound {
-        kind: "approval",
-        identifier: approval_id.0.to_string(),
-    })
+    Ok(found_approval)
 }
 
 fn verify_trusted_decision(

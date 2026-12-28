@@ -1,4 +1,5 @@
 use std::fs;
+use std::path::Path;
 use std::time::Duration;
 
 use serde_json::{Value, json};
@@ -16,12 +17,15 @@ pub const CLAIM_LIMIT: Duration = Duration::from_secs(90);
 pub const TASK_DETAILS: &str = "Work on the task";
 pub const CLAUDE_CODE_KIND: &str = "claude_code";
 pub const STEP_ALLOWED_HOST: &str = "localhost";
+pub const CHANGE_REQUEST_FILE_NAME: &str = "change-request";
+pub const COMMIT_REQUEST_FILE_NAME: &str = "commit-request";
+const CHANGE_MARKER_NAME: &str = "changed";
 const RELEASE_FILE_NAME: &str = "release";
 const LOG_REQUEST_FILE_NAME: &str = "log-request";
 const PROBE_REQUEST_FILE_NAME: &str = "probe-request";
-const CHANGE_REQUEST_FILE_NAME: &str = "change-request";
 const RESULT_REQUEST_FILE_NAME: &str = "result-request";
 const WRITING_SUFFIX: &str = ".writing";
+const LISTENING_LINE: &str = "listening";
 
 #[derive(Clone, Debug)]
 pub struct PlannedStep {
@@ -138,11 +142,20 @@ pub fn write_agent_request(
     file_name: &str,
     request_text: &str,
 ) -> Result<(), String> {
-    let folder = fleet.records_folder().join(agent_key);
-    fs::create_dir_all(&folder).map_err(describe)?;
-    let writing_path = folder.join(format!("{file_name}{WRITING_SUFFIX}"));
+    let agent_folder = fleet.records_folder().join(agent_key);
+    write_request_file(&agent_folder, file_name, request_text)
+}
+
+pub fn write_request_file(
+    agent_folder: &Path,
+    file_name: &str,
+    request_text: &str,
+) -> Result<(), String> {
+    fs::create_dir_all(agent_folder).map_err(describe)?;
+    let writing_name = format!("{file_name}{WRITING_SUFFIX}");
+    let writing_path = agent_folder.join(writing_name);
     fs::write(&writing_path, request_text).map_err(describe)?;
-    fs::rename(&writing_path, folder.join(file_name)).map_err(describe)
+    fs::rename(&writing_path, agent_folder.join(file_name)).map_err(describe)
 }
 
 pub fn release_agent(fleet: &Fleet, agent_key: &str) -> Result<(), String> {
@@ -155,6 +168,19 @@ pub fn ask_agent_to_log(
     line_text: &str,
 ) -> Result<(), String> {
     write_agent_request(fleet, agent_key, LOG_REQUEST_FILE_NAME, line_text)
+}
+
+pub fn wait_for_listening_agent(
+    fleet: &Fleet,
+    agent_key: &str,
+) -> Result<(), String> {
+    ask_agent_to_log(fleet, agent_key, LISTENING_LINE)?;
+
+    let agent_folder = fleet.records_folder().join(agent_key);
+    let log_request = agent_folder.join(LOG_REQUEST_FILE_NAME);
+    wait_for(CLAIM_LIMIT, "the agent to listen", || {
+        Ok((!log_request.exists()).then_some(()))
+    })
 }
 
 pub fn ask_agent_to_probe(
@@ -170,19 +196,21 @@ pub fn ask_agent_to_probe(
     )
 }
 
-pub fn ask_agent_to_change(
+pub fn let_agent_change_file(
     fleet: &Fleet,
     agent_key: &str,
-    changed_path: &str,
-    changed_text: &str,
+    request_file_name: &str,
+    change: (&str, &str),
 ) -> Result<(), String> {
+    let (changed_path, changed_text) = change;
     let request_text = format!("{changed_path}\n{changed_text}\n");
-    write_agent_request(
-        fleet,
-        agent_key,
-        CHANGE_REQUEST_FILE_NAME,
-        &request_text,
-    )
+    write_agent_request(fleet, agent_key, request_file_name, &request_text)?;
+
+    let agent_folder = fleet.records_folder().join(agent_key);
+    let marker = agent_folder.join(CHANGE_MARKER_NAME);
+    wait_for(CLAIM_LIMIT, "the agent to change the file", || {
+        Ok(marker.exists().then_some(()))
+    })
 }
 
 pub fn ask_agent_to_report(

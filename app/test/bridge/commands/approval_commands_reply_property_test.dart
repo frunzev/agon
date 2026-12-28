@@ -27,6 +27,7 @@ const List<String> _requestRequiredFields = <String>[
   'action',
   'requested_by',
   'requested_at',
+  'is_withdrawn',
 ];
 const List<String> _requestOptionalFields = <String>['run_id', 'decision'];
 

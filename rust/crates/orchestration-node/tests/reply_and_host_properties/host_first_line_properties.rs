@@ -21,7 +21,7 @@ const LATER_COMMAND_LIMIT: usize = 3;
 const ERROR_FIELD: &str = "error";
 const DATA_DIRECTORY_FIELD: &str = "data_directory";
 const FIELD_NAME_PATTERN: &str = "[a-z_]{1,16}";
-const KNOWN_CONFIGURATION_FIELDS: [&str; 8] = [
+const KNOWN_CONFIGURATION_FIELDS: [&str; 9] = [
     "data_directory",
     "identity_store",
     "runner",
@@ -30,6 +30,7 @@ const KNOWN_CONFIGURATION_FIELDS: [&str; 8] = [
     "server_takeover_seconds",
     "runner_claim_seconds",
     "machine_identity",
+    "other_device_data",
 ];
 const BLOCKING_FILE_NAME: &str = "not-a-folder";
 

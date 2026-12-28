@@ -61,6 +61,18 @@ pub fn name_device(state: &StoredState, device_id: &DeviceId) -> String {
         .clone()
 }
 
+pub fn describe_pairing(
+    device: &Device,
+    replaced_name: Option<&str>,
+) -> String {
+    let role = describe_role(device.role);
+    let paired = format!("Paired {} as {role}", device.name);
+    match replaced_name {
+        Some(replaced_name) => format!("{paired} in place of {replaced_name}"),
+        None => paired,
+    }
+}
+
 pub fn describe_role(role: DeviceRole) -> &'static str {
     match role {
         DeviceRole::Client => "a client",

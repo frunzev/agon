@@ -22,6 +22,11 @@ name = "node"
 path = "tests/node/main.rs"
 required-features = ["runner", "app-server"]
 
+[[test]]
+name = "requirements"
+path = "tests/requirements/main.rs"
+test = false
+
 [dependencies]
 axum = { version = "0.8.9", optional = true }
 base64 = "0.22.1"

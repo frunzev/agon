@@ -4,7 +4,6 @@ import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/models/schedule.dart';
-import 'package:agent_orchestration/presentation/agent_place_text.dart';
 import 'package:agent_orchestration/presentation/work_fields.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -12,6 +11,11 @@ import '../support/fakes.dart';
 import '../support/random_inputs.dart';
 import '../support/random_schedules.dart';
 import '../support/sample_records.dart';
+
+const Map<AgentPlace, String> _placeTexts = <AgentPlace, String>{
+  AgentPlace.container: 'In Docker',
+  AgentPlace.localProcess: 'On its own computer',
+};
 
 void main() {
   test('test_describe_work_property_names_only_what_the_work_has', () {
@@ -51,7 +55,7 @@ void main() {
         fields.map((ItemField field) => field.text),
         everyElement(isNotEmpty),
       );
-      expect(fields.last.text, describeAgentPlaceTitle(agentPlace));
+      expect(fields.last.text, _placeTexts[agentPlace]);
       for (final ItemField field in fields) {
         if (field.label == 'Project') {
           expect(

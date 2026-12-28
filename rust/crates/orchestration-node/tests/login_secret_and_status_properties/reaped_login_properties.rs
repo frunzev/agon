@@ -1,11 +1,14 @@
 use std::env;
-use std::path::PathBuf;
+use std::fs;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::thread;
 use std::time::Duration;
 
+use nix::errno::Errno;
+use nix::sys::wait::{WaitPidFlag, waitpid};
+use nix::unistd::Pid;
 use serde_json::{Value, json};
 use tempfile::TempDir;
 
@@ -31,8 +34,8 @@ const SEARCH_PATH_VARIABLE: &str = "PATH";
 const RECORDS_VARIABLE: &str = "AGENT_RECORDS";
 const ENDED_RECORD_NAME: &str = "login-ended";
 const LOGIN_LIMIT: Duration = Duration::from_secs(120);
-const REAPING_PAUSE: Duration = Duration::from_millis(300);
 const RUNNING_STATE: &str = "running";
+const REAPED_PROBLEM: &str = "No child processes";
 
 #[derive(Debug)]
 struct ReapedLogins {
@@ -59,16 +62,29 @@ fn start_login(device: &TestDevice) -> Result<(), String> {
     Ok(())
 }
 
+fn is_login_program_reaped(ended_record: &Path) -> Result<bool, String> {
+    if !ended_record.exists() {
+        return Ok(false);
+    }
+    let record = fs::read_to_string(ended_record).map_err(describe)?;
+    let Ok(program_number) = record.trim().parse() else {
+        return Ok(false);
+    };
+    let login_program = Pid::from_raw(program_number);
+    let looked = waitpid(login_program, Some(WaitPidFlag::WNOHANG));
+    Ok(looked == Err(Errno::ECHILD))
+}
+
 fn stop_after_the_program_is_reaped(
     device: &TestDevice,
 ) -> Result<Result<Value, String>, String> {
     let records = env::var_os(RECORDS_VARIABLE).ok_or("no records folder")?;
     let ended_record = PathBuf::from(records).join(ENDED_RECORD_NAME);
     start_login(device)?;
-    wait_for(LOGIN_LIMIT, "the login program to end", || {
-        Ok(ended_record.exists().then_some(()))
+    wait_for(LOGIN_LIMIT, "the login program to be reaped", || {
+        let is_reaped = is_login_program_reaped(&ended_record)?;
+        Ok(is_reaped.then_some(()))
     })?;
-    thread::sleep(REAPING_PAUSE);
     Ok(device.run(&json!({ "command": "stop_agent_login" })))
 }
 
@@ -112,6 +128,7 @@ fn test_login_session_property_a_reaped_program_is_never_claimed_stopped() {
     };
     let refusal = stopped.err().unwrap_or_default();
     assert!(refusal.contains(TERMINAL_PROBLEM), "{refusal}");
+    assert!(refusal.contains(REAPED_PROBLEM), "{refusal}");
     let problem = ending["problem"].as_str().unwrap_or_default();
     assert_eq!(ending["state"], FAILED_STATE);
     assert!(!problem.is_empty(), "{ending}");

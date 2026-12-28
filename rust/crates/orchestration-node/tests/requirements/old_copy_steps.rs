@@ -13,6 +13,8 @@ use crate::waiting::wait_for;
 
 const QUESTION_LIMIT: Duration = Duration::from_secs(60);
 const STAYING_PERIOD: Duration = Duration::from_secs(TAKEOVER_SECONDS + 12);
+const MISSED_COPY_LIMIT: Duration = Duration::from_secs(60);
+const MISSED_TASK_TITLE: &str = "Saved while the backup was full";
 
 fn start_without_app_server(
     world: &mut BackupsWorld,
@@ -49,6 +51,13 @@ fn is_asking_about_its_copy(machine: &BackupMachine) -> Result<bool, String> {
     Ok(!health["old_copy_saved_at"].is_null())
 }
 
+fn wait_for_question(machine: &BackupMachine) -> Result<(), String> {
+    wait_for(QUESTION_LIMIT, "the question about the old copy", || {
+        let is_asking = is_asking_about_its_copy(machine)?;
+        Ok(is_asking.then_some(()))
+    })
+}
+
 fn ask_about_old_copy(
     world: &mut BackupsWorld,
     captures: &StepCaptures,
@@ -62,11 +71,34 @@ fn ask_about_old_copy(
     world.machine_mut(&host_name)?.stop();
     world.machine_mut(&machine_name)?.start_again()?;
 
-    let machine = world.machine(&machine_name)?;
-    wait_for(QUESTION_LIMIT, "the question about the old copy", || {
-        let is_asking = is_asking_about_its_copy(machine)?;
-        Ok(is_asking.then_some(()))
+    wait_for_question(world.machine(&machine_name)?)
+}
+
+fn miss_newest_change(
+    world: &mut BackupsWorld,
+    captures: &StepCaptures,
+    _table: &DataTable,
+) -> Result<(), String> {
+    world.start_observing();
+    let backup = world.machine(&captured(captures, 0)?)?;
+    backup.prevent_saving_copies()?;
+    world.save_task(MISSED_TASK_TITLE)?;
+
+    let host = world.machine(&captured(captures, 1)?)?;
+    let first_request = host.read_latest_copy_request()?;
+    wait_for(MISSED_COPY_LIMIT, "the backup to ask again", || {
+        let is_asking_again =
+            host.read_latest_copy_request()? != first_request;
+        Ok(is_asking_again.then_some(()))
     })
+}
+
+fn check_asks_first(
+    world: &mut BackupsWorld,
+    captures: &StepCaptures,
+    _table: &DataTable,
+) -> Result<(), String> {
+    wait_for_question(world.machine(&captured(captures, 0)?)?)
 }
 
 fn choose_old_copy(
@@ -101,6 +133,23 @@ fn check_no_longer_asks(
     })
 }
 
+fn check_opens_after_a_restart(
+    world: &mut BackupsWorld,
+    captures: &StepCaptures,
+    _table: &DataTable,
+) -> Result<(), String> {
+    let machine_name = captured(captures, 0)?;
+    let machine = world.machine_mut(&machine_name)?;
+    machine.stop();
+    machine.start_again()?;
+
+    let status = machine.read_status()?;
+    if status["server_reachable"] != true {
+        return Err(format!("the app does not open on {machine_name}"));
+    }
+    Ok(())
+}
+
 pub const OLD_COPY_STEPS: &[StepDefinition<BackupsWorld>] = &[
     StepDefinition {
         pattern: "{string} has not reached {string} since it started",
@@ -119,6 +168,14 @@ pub const OLD_COPY_STEPS: &[StepDefinition<BackupsWorld>] = &[
         handler: ask_about_old_copy,
     },
     StepDefinition {
+        pattern: "{string} cannot save the newest change from {string}",
+        handler: miss_newest_change,
+    },
+    StepDefinition {
+        pattern: "{string} asks before it uses its copy",
+        handler: check_asks_first,
+    },
+    StepDefinition {
         pattern: "the user chooses to use the copy on {string}",
         handler: choose_old_copy,
     },
@@ -129,5 +186,9 @@ pub const OLD_COPY_STEPS: &[StepDefinition<BackupsWorld>] = &[
     StepDefinition {
         pattern: "{string} no longer asks",
         handler: check_no_longer_asks,
+    },
+    StepDefinition {
+        pattern: "the app opens on {string} when it starts again",
+        handler: check_opens_after_a_restart,
     },
 ];

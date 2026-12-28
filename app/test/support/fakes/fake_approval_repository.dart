@@ -80,6 +80,17 @@ final class FakeApprovalRepository extends ChangeNotifier
     notifyListeners();
   }
 
+  void withdrawRequestsOf(RunId runId) {
+    _approvals = List<ApprovalRequest>.unmodifiable(<ApprovalRequest>[
+      for (final ApprovalRequest request in _approvals)
+        if (request.runId == runId && request.isPending)
+          request.asWithdrawn()
+        else
+          request,
+    ]);
+    notifyListeners();
+  }
+
   void forgetRunApprovals(Set<RunId> removedRunIds) {
     _approvals = removeRecord(
       _approvals,

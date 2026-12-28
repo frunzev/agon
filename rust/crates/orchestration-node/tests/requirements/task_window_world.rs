@@ -1,3 +1,4 @@
+use std::net::TcpStream;
 use std::time::Duration;
 
 use serde_json::{Value, json};
@@ -22,6 +23,9 @@ pub struct TaskWindowWorld {
     pub slash_command: Option<String>,
     pub sent_text: Option<String>,
     pub opened_chat: Option<Value>,
+    pub unanswered_push: Option<TcpStream>,
+    pub stopped_run_id: Option<String>,
+    pub refusal: Option<String>,
 }
 
 impl TaskWindowWorld {

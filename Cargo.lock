@@ -51,6 +51,7 @@ dependencies = [
 name = "agon-shared"
 version = "0.1.0"
 dependencies = [
+ "axum",
  "chacha20poly1305",
  "chrono",
  "crypto_box",
@@ -62,6 +63,7 @@ dependencies = [
  "serde_json",
  "sha2",
  "thiserror 2.0.21",
+ "tokio",
  "uuid",
  "zeroize",
 ]

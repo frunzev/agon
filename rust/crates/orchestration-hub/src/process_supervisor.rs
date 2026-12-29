@@ -13,6 +13,7 @@ use tokio::sync::mpsc::{
 
 use crate::app_end_watch::{AppEndWatch, watch_for_app_end};
 use crate::command_specification::CommandSpecification;
+use crate::piped_process::supervise_with_its_children;
 
 const LINE_FEED: u8 = b'\n';
 const CARRIAGE_RETURN: char = '\r';
@@ -60,6 +61,8 @@ pub fn start_process(
 ) -> Result<RunningProcess, SupervisorError> {
     let (terminal, reader) = open_terminal(PtySize::default())?;
     let child = spawn_terminal_command(&*terminal.slave, command)?;
+    let child = supervise_with_its_children(child)
+        .map_err(|problem| refuse_start(&command.program, &problem))?;
 
     let (sender, output_lines) = unbounded_channel();
     thread::spawn(move || forward_output_lines(reader, &sender));

@@ -39,7 +39,8 @@ pub fn start_piped_process(
 
     let (input_lines, unsent_lines) = unbounded_channel();
     thread::spawn(move || forward_input_lines(unsent_lines, input));
-    let supervised = supervise_with_its_children(child).map_err(refuse)?;
+    let supervised =
+        supervise_with_its_children(Box::new(child)).map_err(refuse)?;
     Ok(PipedProcess {
         process: RunningProcess::new(output_lines, supervised)?,
         input_lines,
@@ -85,7 +86,7 @@ fn start_in_own_process_group(_builder: &mut Command) {}
 
 #[cfg(unix)]
 pub(crate) fn supervise_with_its_children(
-    child: std::process::Child,
+    child: Box<dyn Child + Send + Sync>,
 ) -> io::Result<Box<dyn Child + Send + Sync>> {
     let group_leader = crate::process_group::ProcessGroupLeader::new(child)?;
     Ok(Box::new(group_leader))
@@ -93,7 +94,7 @@ pub(crate) fn supervise_with_its_children(
 
 #[cfg(not(unix))]
 pub(crate) fn supervise_with_its_children(
-    child: std::process::Child,
+    child: Box<dyn Child + Send + Sync>,
 ) -> io::Result<Box<dyn Child + Send + Sync>> {
-    Ok(Box::new(child))
+    Ok(child)
 }

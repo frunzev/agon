@@ -4,7 +4,8 @@ use proptest::prelude::*;
 use proptest::sample::select;
 
 use crate::process_and_cover_properties::group_support::{
-    ensure_no_survivors, read_members_until_ready, script_with_members,
+    READY_LINE, ensure_no_survivors, read_members_until_ready,
+    script_with_members,
 };
 use crate::process_and_cover_properties::process_support::{
     CaseOutcome, finish_within_time_limit, list_survivors, read_next_line,
@@ -128,6 +129,50 @@ proptest! {
             drop(process);
 
             ensure_no_survivors(&[process_id])
+        })?;
+    }
+
+    #[test]
+    fn test_running_process_drop_property_ends_everyone_in_a_terminal(
+        member_count in 1..=MOST_MEMBERS,
+        hang_up_answer in select(HANG_UP_ANSWERS.to_vec()),
+    ) {
+        finish_within_time_limit(move || -> CaseOutcome {
+            let script = script_with_members(member_count, hang_up_answer);
+            let mut process = start_process(&shell_command(&script, &[]))
+                .map_err(|problem| fail_with(&problem))?;
+            let member_ids = read_members_until_ready(&mut process)?;
+
+            drop(process);
+
+            ensure_no_survivors(&member_ids)
+        })?;
+    }
+
+    #[test]
+    fn test_find_exit_property_nobody_goes_on_after_a_killed_leader(
+        member_count in 1..=MOST_MEMBERS,
+        is_in_terminal: bool,
+    ) {
+        finish_within_time_limit(move || -> CaseOutcome {
+            let members = "sleep 30 & echo $!; ".repeat(member_count);
+            let script = format!(
+                "trap '' HUP; {members}echo {READY_LINE}; kill -KILL $$"
+            );
+            let command = shell_command(&script, &[]);
+            let mut process = if is_in_terminal {
+                start_process(&command)
+                    .map_err(|problem| fail_with(&problem))?
+            } else {
+                start_piped(&command)?.process
+            };
+            let member_ids = read_members_until_ready(&mut process)?;
+
+            process
+                .wait_for_exit()
+                .map_err(|problem| fail_with(&problem))?;
+
+            ensure_no_survivors(&member_ids)
         })?;
     }
 }

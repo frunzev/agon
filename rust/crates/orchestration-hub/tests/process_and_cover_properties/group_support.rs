@@ -48,7 +48,7 @@ pub fn spawn_in_shared_group() -> Result<StartedProcess, TestCaseError> {
 }
 
 pub fn lead_and_stop(process: StartedProcess) -> CaseOutcome {
-    let mut leader = ProcessGroupLeader::new(process)
+    let mut leader = ProcessGroupLeader::new(Box::new(process))
         .map_err(|problem| fail_with(&problem))?;
     leader.kill().map_err(|problem| fail_with(&problem))?;
     leader.wait().map_err(|problem| fail_with(&problem))?;
@@ -62,7 +62,7 @@ pub fn start_leader(script: &str) -> Result<StartedLeader, TestCaseError> {
         .stdout
         .take()
         .ok_or_else(|| TestCaseError::fail("the output pipe is missing"))?;
-    let leader = ProcessGroupLeader::new(process)
+    let leader = ProcessGroupLeader::new(Box::new(process))
         .map_err(|problem| fail_with(&problem))?;
     Ok(StartedLeader {
         leader,

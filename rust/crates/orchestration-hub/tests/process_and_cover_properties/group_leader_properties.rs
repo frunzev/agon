@@ -48,7 +48,7 @@ proptest! {
         _attempt in 0_u8..2,
     ) {
         finish_within_time_limit(move || -> CaseOutcome {
-            let leader = ProcessGroupLeader::new(spawn_in_shared_group()?);
+            let leader = ProcessGroupLeader::new(Box::new(spawn_in_shared_group()?));
 
             prop_assert!(leader.is_err());
             Ok(())

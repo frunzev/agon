@@ -20,8 +20,9 @@ const STOP_GROUP_ONCE_INPUT_ENDS: &str = "read -r _; \
 
 #[derive(Debug)]
 pub struct ProcessGroupLeader {
-    process: StartedProcess,
+    process: Box<dyn Child + Send + Sync>,
     killer: ProcessGroupKiller,
+    has_ended: bool,
 }
 
 #[derive(Clone, Debug)]
@@ -30,11 +31,26 @@ struct ProcessGroupKiller {
 }
 
 impl ProcessGroupLeader {
-    pub fn new(process: StartedProcess) -> io::Result<Self> {
-        let group = find_group(process.id())?;
+    pub fn new(process: Box<dyn Child + Send + Sync>) -> io::Result<Self> {
+        let process_id =
+            process.process_id().ok_or(io::ErrorKind::NotFound)?;
+        let group = find_group(process_id)?;
         ensure_group_exists(group)?;
-        let killer = ProcessGroupKiller { group };
-        Ok(Self { process, killer })
+        Ok(Self {
+            process,
+            killer: ProcessGroupKiller { group },
+            has_ended: false,
+        })
+    }
+
+    // A sandbox whose outer process was killed runs on without it.
+    fn note_end(&mut self, status: &ExitStatus) -> io::Result<()> {
+        let was_killed = status.signal().is_some();
+        if was_killed && !self.has_ended {
+            send_to_group(self.killer.group, Signal::SIGKILL)?;
+        }
+        self.has_ended = true;
+        Ok(())
     }
 }
 
@@ -51,16 +67,20 @@ impl ChildKiller for ProcessGroupLeader {
 impl Child for ProcessGroupLeader {
     fn try_wait(&mut self) -> io::Result<Option<ExitStatus>> {
         let status = self.process.try_wait()?;
-        Ok(status.map(ExitStatus::from))
+        if let Some(status) = &status {
+            self.note_end(status)?;
+        }
+        Ok(status)
     }
 
     fn wait(&mut self) -> io::Result<ExitStatus> {
         let status = self.process.wait()?;
-        Ok(ExitStatus::from(status))
+        self.note_end(&status)?;
+        Ok(status)
     }
 
     fn process_id(&self) -> Option<u32> {
-        Some(self.process.id())
+        self.process.process_id()
     }
 }
 

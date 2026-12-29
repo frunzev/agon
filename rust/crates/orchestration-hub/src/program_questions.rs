@@ -24,7 +24,7 @@ pub fn ask_program(
         .stderr(Stdio::null())
         .spawn()?;
     let output = started.stdout.take().ok_or(ErrorKind::BrokenPipe)?;
-    let program = supervise_with_its_children(started)?;
+    let program = supervise_with_its_children(Box::new(started))?;
     let mut killer = program.clone_killer();
 
     let (answer_sender, answer_receiver) = mpsc::channel();

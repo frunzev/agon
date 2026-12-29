@@ -24,7 +24,7 @@ proptest! {
             for _ in 0..process_count {
                 let process = spawn_in_shared_group()?;
 
-                let leader = ProcessGroupLeader::new(process);
+                let leader = ProcessGroupLeader::new(Box::new(process));
 
                 let Err(problem) = leader else {
                     return Err(TestCaseError::fail("a non-leader was taken"));
@@ -57,7 +57,7 @@ proptest! {
                 .wait()
                 .map_err(|problem| fail_with(&problem))?
                 .code();
-            let leader = ProcessGroupLeader::new(process);
+            let leader = ProcessGroupLeader::new(Box::new(process));
 
             prop_assert_eq!(finished, i32::try_from(code).ok());
             prop_assert!(leader.is_err());

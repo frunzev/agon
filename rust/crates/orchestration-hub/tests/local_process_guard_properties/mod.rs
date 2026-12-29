@@ -1,5 +1,7 @@
 mod agent_file_properties;
 #[cfg(target_os = "linux")]
+mod bubblewrap_end_properties;
+#[cfg(target_os = "linux")]
 mod bubblewrap_network_properties;
 #[cfg(target_os = "linux")]
 mod bubblewrap_properties;

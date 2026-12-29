@@ -86,11 +86,13 @@ describe_reach() {
 start_isolated() {
   perl -e '
     setpgrp;
-    alarm 300;
+    $SIG{ALRM} = sub { kill "KILL", -$$ };
+    alarm($ENV{CONTAINER_SECONDS} // 300);
     open my $pid_file, ">", shift;
     print $pid_file $$;
     close $pid_file;
-    exec @ARGV;
+    system @ARGV;
+    exit($? & 127 ? 128 + ($? & 127) : $? >> 8);
   ' "$containers/$container/pid" sh "$fixtures/isolate.sh" "$@"
 }
 

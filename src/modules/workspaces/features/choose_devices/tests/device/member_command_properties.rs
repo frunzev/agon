@@ -7,9 +7,10 @@ use agon_workspaces::{
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
-use crate::made_up_account::{MadeUpDesk, wait_for};
-use crate::made_up_records::ListedDevice;
-use crate::samples::{describe_device, fail, new_identity, workspace_number};
+use crate::made_up_device::{
+    ListedDevice, MadeUpDesk, describe_device, fail, new_identity, wait_for,
+    workspace_number,
+};
 
 const OUTDATED: &str = "a workspace has a new key, so try again in a moment";
 

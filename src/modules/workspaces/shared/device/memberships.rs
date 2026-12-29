@@ -5,9 +5,9 @@ use agon_shared::ids::{DeviceId, WorkspaceId};
 use sha2::{Digest, Sha256};
 use zeroize::Zeroizing;
 
-use super::device_keyring::WorkspaceKeyring;
-use super::device_neighbours::{AccountDevices, OwnKeys, WorkspaceDevice};
-use super::device_problem::{DeviceProblem, WorkspaceKeyProblem};
+use super::keyring::WorkspaceKeyring;
+use super::neighbours::{AccountDevices, OwnKeys, WorkspaceDevice};
+use super::problem::{DeviceProblem, WorkspaceKeyProblem};
 
 const MEMBERSHIP_DOMAIN: &str = "agents-orchestration/workspace-membership/1";
 const MEMBERSHIP_KEY_DOMAIN: &str =

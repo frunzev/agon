@@ -9,8 +9,8 @@ use agon_shared::ids::WorkspaceId;
 use agon_shared::scope::{WorkspaceScope, workspace_scope_includes};
 use zeroize::Zeroizing;
 
-use super::device_problem::{DeviceProblem, UnreadableSealedText};
-use super::sealed_workspace_key::SealedWorkspaceKey;
+use super::problem::{DeviceProblem, UnreadableSealedText};
+use crate::shared::SealedWorkspaceKey;
 
 const UNREADABLE_PART: &str = "(unreadable)";
 

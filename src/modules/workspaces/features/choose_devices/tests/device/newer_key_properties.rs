@@ -4,9 +4,10 @@ use agon_shared::encryption::{DeviceIdentity, WorkspaceKeyChain};
 use agon_workspaces::SealedWorkspaceKey;
 use proptest::prelude::*;
 
-use crate::key_acceptance_properties::Joined;
-use crate::samples::{
-    chain_at, chains_up_to, hand_chain, new_identity, workspace_number,
+use crate::joined_device::Joined;
+use crate::key_history::change_key_often;
+use crate::made_up_device::{
+    chain_at, hand_chain, new_identity, workspace_number,
 };
 
 const MOST_CHANGES: usize = 6;
@@ -31,7 +32,7 @@ proptest! {
     ) {
         let joined = Joined::join()?;
         let stranger = new_identity()?;
-        let chains = chains_up_to(MOST_CHANGES)?;
+        let chains = change_key_often(MOST_CHANGES)?;
         let made_up = chain_at(offered_generation)?;
         let offered_chain = if is_continued {
             &chains[offered_generation]
@@ -58,7 +59,7 @@ proptest! {
         offered_generation in 0..=MOST_CHANGES,
     ) {
         let joined = Joined::join()?;
-        let chains = chains_up_to(MOST_CHANGES)?;
+        let chains = change_key_often(MOST_CHANGES)?;
         let founder = &joined.founder;
         let known = hand_from(&joined, founder, &chains[known_generation])?;
         let offered =

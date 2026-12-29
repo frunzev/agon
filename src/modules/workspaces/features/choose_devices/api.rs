@@ -1,3 +1,5 @@
+#[cfg(feature = "device")]
+mod device;
 #[cfg(feature = "server")]
 mod rules;
 #[cfg(feature = "server")]
@@ -8,6 +10,12 @@ use serde::{Deserialize, Serialize};
 
 use crate::shared::SealedWorkspaceKey;
 
+#[cfg(feature = "device")]
+pub use device::{
+    CHOOSE_DEVICES_COMMAND_NAMES, ChooseDevicesCommand, accept_workspaces,
+    answer_choose_devices_command, answer_key_requests, ask_with_current_keys,
+    catch_up_server, renew_own_workspace_keys, replace_every_key_without,
+};
 #[cfg(feature = "server")]
 pub use rules::{
     ask_for_new_keys, grant_workspace, refuse_last_client, require_current_key,

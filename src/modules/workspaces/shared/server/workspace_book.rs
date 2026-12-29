@@ -3,8 +3,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use agon_shared::ids::{DeviceId, WorkspaceId};
 use serde::{Deserialize, Serialize};
 
-use super::sealed_workspace_key::SealedWorkspaceKey;
-use super::workspace::Workspace;
+use crate::shared::SealedWorkspaceKey;
+use crate::shared::Workspace;
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct WorkspaceBook {

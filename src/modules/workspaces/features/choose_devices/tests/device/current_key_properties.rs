@@ -7,7 +7,7 @@ use agon_workspaces::{
 use proptest::collection::vec;
 use proptest::prelude::*;
 
-use crate::made_up_account::{MadeUpDesk, wait_for};
+use crate::made_up_device::{MadeUpDesk, wait_for};
 
 const UNREAD_KEY: u16 = 428;
 

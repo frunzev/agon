@@ -1,3 +1,4 @@
+use std::collections::BTreeMap;
 use std::slice::from_ref;
 
 use agon_shared::encryption::{
@@ -7,14 +8,14 @@ use agon_shared::encryption::{
 use agon_shared::scope::{WorkspaceScope, workspace_scope_includes};
 use agon_workspaces::{
     DeviceProblem, SealedWorkspaceKey, UnreadableSealedText, WorkspaceKeyring,
-    list_current_keys, seal_workspace_key,
+    list_current_keys,
 };
 use proptest::prelude::*;
 use proptest::sample::{Index, subsequence};
 
+use crate::key_history::change_key_often;
 use crate::samples::{
-    any_text, chain_at, chains_up_to, copy_key, fail, hand_chain, keyring_of,
-    new_identity, workspace_number,
+    chain_at, fail, hand_chain, new_identity, workspace_number,
 };
 
 const MOST_KEYS: usize = 4;
@@ -33,11 +34,23 @@ fn hold(
     keys: &[WorkspaceKey],
     positions: &[usize],
 ) -> Result<WorkspaceKeyring, TestCaseError> {
-    let chosen: Vec<_> = positions
-        .iter()
-        .map(|position| (workspace_number(*position), &keys[*position]))
-        .collect();
-    keyring_of(&chosen)
+    let mut held = BTreeMap::new();
+    for position in positions {
+        let key_bytes = keys[*position].to_bytes();
+        let key = WorkspaceKey::from_bytes(key_bytes.as_ref());
+        held.insert(workspace_number(*position), key.map_err(fail)?);
+    }
+    Ok(WorkspaceKeyring::from_keys(held))
+}
+
+fn any_text() -> impl Strategy<Value = String> {
+    let any_letters = proptest::collection::vec(any::<char>(), 0..60)
+        .prop_map(String::from_iter);
+    prop_oneof![
+        Just(String::new()),
+        "[ \t\n\"]{0,4}sealed-v1:[0-9a-f]{0,12}\"?",
+        any_letters,
+    ]
 }
 
 fn some_positions() -> impl Strategy<Value = Vec<usize>> {
@@ -169,7 +182,7 @@ proptest! {
         flipped_bits in 1_u8..=u8::MAX,
     ) {
         let (own, stranger) = (new_identity()?, new_identity()?);
-        let chains = chains_up_to(generation)?;
+        let chains = change_key_often(generation)?;
         let workspace_id = workspace_number(0);
         let honest =
             hand_chain(&stranger, &own, workspace_id, &chains[generation])?;
@@ -225,14 +238,15 @@ proptest! {
     }
 
     #[test]
-    fn test_seal_workspace_key_property_never_shows_the_key(
+    fn test_hand_over_key_property_never_shows_the_key(
         generation in 0..=MOST_CHANGES,
     ) {
         let (own, stranger) = (new_identity()?, new_identity()?);
         let chain = chain_at(generation)?;
-        let sealing_key = own.public_identity().sealing_public_key;
+        let id = workspace_number(0);
 
-        let sealed = seal_workspace_key(&sealing_key, &chain).map_err(fail)?;
+        let sealed = hand_chain(&stranger, &own, id, &chain)?.sealed_key;
+        let again = hand_chain(&stranger, &own, id, &chain)?.sealed_key;
 
         let plain = chain.to_bytes();
         let shows_a_key = plain.chunks(KEY_LENGTH).any(|key| {
@@ -242,7 +256,6 @@ proptest! {
         prop_assert!(!shows_a_key);
         prop_assert_eq!(opened.as_slice(), plain.as_slice());
         prop_assert!(open_sealed(&stranger, &sealed).is_err());
-        let again = seal_workspace_key(&sealing_key, &chain).map_err(fail)?;
         prop_assert_ne!(sealed, again);
     }
 
@@ -275,7 +288,7 @@ proptest! {
 
         let mut expected = Vec::new();
         for chain in &chains {
-            expected.push(copy_key(chain.current())?.to_bytes());
+            expected.push(chain.current().to_bytes());
         }
         let found: Vec<_> =
             current.into_iter().map(WorkspaceKey::to_bytes).collect();

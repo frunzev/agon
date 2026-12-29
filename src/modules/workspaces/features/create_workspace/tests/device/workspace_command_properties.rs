@@ -7,10 +7,9 @@ use proptest::collection::vec;
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
-use crate::made_up_account::{MadeUpDesk, SHARED_SKILL, wait_for};
-use crate::made_up_records::ListedDevice;
-use crate::samples::{
-    describe_device, fail, hand_chain, new_identity, workspace_number,
+use crate::made_up_device::{
+    ListedDevice, MadeUpDesk, SHARED_SKILL, describe_device, fail, hand_chain,
+    new_identity, wait_for, workspace_number,
 };
 
 fn run(

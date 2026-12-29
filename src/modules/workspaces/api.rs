@@ -11,14 +11,33 @@ pub use crate::features::choose_devices::{
     AddWorkspaceDeviceRequest, ChangeWorkspaceKeyRequest, WORKSPACE_DEVICE,
     WORKSPACE_DEVICES, WORKSPACE_KEY,
 };
+#[cfg(feature = "device")]
+pub use crate::features::choose_devices::{
+    CHOOSE_DEVICES_COMMAND_NAMES, ChooseDevicesCommand, accept_workspaces,
+    answer_choose_devices_command, answer_key_requests, ask_with_current_keys,
+    catch_up_server, renew_own_workspace_keys, replace_every_key_without,
+};
 #[cfg(feature = "server")]
 pub use crate::features::choose_devices::{
     ask_for_new_keys, grant_workspace, refuse_last_client, refuse_unread_keys,
     require_current_key,
 };
+#[cfg(feature = "device")]
+pub use crate::features::create_workspace::{
+    CREATE_WORKSPACE_COMMAND_NAMES, CreateWorkspaceCommand, ProjectPlaces,
+    SharedSkills, answer_create_workspace_command, list_workspaces,
+};
 pub use crate::features::create_workspace::{
     CreateWorkspaceRequest, RenameWorkspaceRequest, WORKSPACE, WORKSPACE_NAME,
     WORKSPACES,
+};
+#[cfg(feature = "device")]
+pub use crate::shared::{
+    AccountDevices, AccountServer, AccountUpdates, AccountWorkspaces,
+    DeviceProblem, KeyRecipient, KeySafe, KeyTrust, OwnKeys, RequestMethod,
+    ServerRequest, TrustedSenders, UnreadableSealedText, WorkspaceDevice,
+    WorkspaceKeyProblem, WorkspaceKeyring, hand_over_key, hand_over_new_key,
+    has_outdated_key, keep_proven_workspaces, list_current_keys,
 };
 #[cfg(feature = "server")]
 pub use crate::shared::{

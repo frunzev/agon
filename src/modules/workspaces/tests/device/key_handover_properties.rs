@@ -1,7 +1,9 @@
-use agon_shared::encryption::SecurityError;
+use agon_shared::encryption::{
+    SecurityError, encode_canonical_message, verify_signature,
+};
 use agon_workspaces::{
-    DeviceProblem, KeyHandover, KeyRecipient, WorkspaceKeyring, hand_over_key,
-    hand_over_new_key, verify_key_handover, verify_membership,
+    DeviceProblem, KeyRecipient, WorkspaceKeyring, hand_over_key,
+    hand_over_new_key,
 };
 use proptest::prelude::*;
 
@@ -11,92 +13,45 @@ use crate::samples::{
 
 const MOST_CHANGES: usize = 3;
 const SEALING_KEY_LENGTH: usize = 32;
-
-#[derive(Clone, Copy, Debug)]
-enum Change {
-    OtherWorkspace,
-    OtherGeneration,
-    OtherRecipient,
-    OtherKey,
-    OtherSender,
-}
-
-fn any_change() -> impl Strategy<Value = Change> {
-    prop_oneof![
-        Just(Change::OtherWorkspace),
-        Just(Change::OtherGeneration),
-        Just(Change::OtherRecipient),
-        Just(Change::OtherKey),
-        Just(Change::OtherSender),
-    ]
-}
+const FIRST_KEY_DOMAIN: &str = "agents-orchestration/workspace-key-handover/1";
+const LATER_KEY_DOMAIN: &str = "agents-orchestration/workspace-key-handover/2";
 
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(24))]
 
     #[test]
-    fn test_hand_over_key_property_the_signature_names_every_part(
+    fn test_hand_over_key_property_signs_the_agreed_message(
+        number in any::<usize>(),
         generation in 0..=MOST_CHANGES,
-        change in any_change(),
     ) {
         let (sender, recipient) = (new_identity()?, new_identity()?);
-        let workspace_id = workspace_number(1);
+        let id = workspace_number(number);
+
         let chain = chain_at(generation)?;
-        let handed = hand_chain(&sender, &recipient, workspace_id, &chain)?;
-        let other = hand_chain(&recipient, &sender, workspace_id, &chain)?;
-        let own_key = recipient.public_identity().sealing_public_key;
-        let other_key = sender.public_identity().sealing_public_key;
-        let honest = KeyHandover {
-            workspace_id,
-            generation: handed.generation,
-            recipient_sealing_key: &own_key,
-            sealed_key: &handed.sealed_key,
+        let handed = hand_chain(&sender, &recipient, id, &chain)?;
+
+        let sender_key = sender.public_identity().signing_public_key;
+        let recipient_key = recipient.public_identity().sealing_public_key;
+        let stated_generation = (generation as u64).to_be_bytes();
+        let workspace: &[u8] = id.0.as_bytes();
+        let sealed_key = handed.sealed_key.as_slice();
+        let message = if generation == 0 {
+            encode_canonical_message(
+                FIRST_KEY_DOMAIN,
+                &[workspace, &recipient_key, sealed_key],
+            )
+        } else {
+            encode_canonical_message(
+                LATER_KEY_DOMAIN,
+                &[workspace, &stated_generation, &recipient_key, sealed_key],
+            )
         };
-        let mut sender_key = &handed.sender_signing_public_key;
-        let mut changed = honest;
-        match change {
-            Change::OtherWorkspace => {
-                changed.workspace_id = workspace_number(2);
-            }
-            Change::OtherGeneration => changed.generation += 1,
-            Change::OtherRecipient => {
-                changed.recipient_sealing_key = &other_key;
-            }
-            Change::OtherKey => changed.sealed_key = &other.sealed_key,
-            Change::OtherSender => {
-                sender_key = &other.sender_signing_public_key;
-            }
-        }
-
-        let signature = &handed.signature;
-        let sender_public = sender.public_identity().signing_public_key;
-        prop_assert_eq!(&handed.sender_signing_public_key, &sender_public);
-        prop_assert!(
-            verify_key_handover(&sender_public, &honest, signature).is_ok()
+        prop_assert_eq!(handed.workspace_id, id);
+        prop_assert_eq!(handed.generation, generation as u64);
+        prop_assert_eq!(&handed.sender_signing_public_key, &sender_key);
+        prop_assert_eq!(
+            verify_signature(&sender_key, &message, &handed.signature), Ok(())
         );
-        prop_assert!(
-            verify_key_handover(sender_key, &changed, signature).is_err()
-        );
-    }
-
-    #[test]
-    fn test_hand_over_key_property_proves_only_the_recipient_a_member(
-        generation in 0..=MOST_CHANGES,
-    ) {
-        let (sender, recipient) = (new_identity()?, new_identity()?);
-        let workspace_id = workspace_number(1);
-        let chain = chain_at(generation)?;
-        let handed = hand_chain(&sender, &recipient, workspace_id, &chain)?;
-
-        for (device, is_member) in [(&recipient, true), (&sender, false)] {
-            let proven = verify_membership(
-                chain.current(),
-                workspace_id,
-                &device.device_id(),
-                &handed.membership_proof,
-            );
-            prop_assert_eq!(proven.is_ok(), is_member);
-        }
     }
 
     #[test]

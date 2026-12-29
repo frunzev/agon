@@ -4,11 +4,11 @@ use agon_shared::encryption::{
 };
 use agon_shared::ids::{DeviceId, WorkspaceId};
 
-use super::device_keyring::seal_workspace_key;
-use super::device_memberships::prove_membership;
-use super::device_neighbours::WorkspaceDevice;
-use super::device_problem::DeviceProblem;
-use super::sealed_workspace_key::SealedWorkspaceKey;
+use super::keyring::seal_workspace_key;
+use super::memberships::prove_membership;
+use super::neighbours::WorkspaceDevice;
+use super::problem::DeviceProblem;
+use crate::shared::SealedWorkspaceKey;
 
 const FIRST_KEY_DOMAIN: &str = "agents-orchestration/workspace-key-handover/1";
 const LATER_KEY_DOMAIN: &str = "agents-orchestration/workspace-key-handover/2";

@@ -10,6 +10,7 @@ path = "api.rs"
 
 [features]
 default = []
+device = ["dep:serde_json", "dep:sha2", "dep:thiserror", "dep:zeroize"]
 server = ["dep:axum", "agon-shared/server"]
 
 [[test]]
@@ -22,6 +23,21 @@ name = "choose_devices"
 path = "features/choose_devices/tests/main.rs"
 required-features = ["server"]
 
+[[test]]
+name = "create_workspace_on_device"
+path = "features/create_workspace/tests/device/main.rs"
+required-features = ["device"]
+
+[[test]]
+name = "choose_devices_on_device"
+path = "features/choose_devices/tests/device/main.rs"
+required-features = ["device"]
+
+[[test]]
+name = "shared_on_device"
+path = "tests/device/main.rs"
+required-features = ["device"]
+
 [lints]
 workspace = true
 
@@ -29,6 +45,10 @@ workspace = true
 agon-shared = { version = "0.1.0", path = "../../shared" }
 axum = { version = "0.8.9", optional = true }
 serde = { version = "1.0.229", features = ["derive"] }
+serde_json = { version = "1.0.154", optional = true }
+sha2 = { version = "0.11.1", optional = true }
+thiserror = { version = "2.0.21", optional = true }
+zeroize = { version = "1.9.1", optional = true }
 
 [dev-dependencies]
 chrono = "0.4.45"

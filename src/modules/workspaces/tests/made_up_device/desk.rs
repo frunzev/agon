@@ -3,24 +3,24 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use agon_shared::encryption::{DeviceIdentity, WorkspaceKey, seal_text};
 use agon_shared::ids::WorkspaceId;
+use agon_shared::policies::{ApprovalPolicy, ProtectedFiles};
 use agon_workspaces::{
     AccountDevices, AccountServer, AccountUpdates, AccountWorkspaces,
     CreateWorkspaceRequest, DeviceProblem, KeySafe, KeyTrust, OwnKeys,
     ProjectPlaces, RenameWorkspaceRequest, RequestMethod, SealedWorkspaceKey,
-    ServerRequest, SharedSkills, TrustedSenders, WorkspaceDevice,
+    ServerRequest, SharedSkills, TrustedSenders, Workspace, WorkspaceDevice,
     WorkspaceKeyring,
 };
 use proptest::prelude::TestCaseError;
 use tokio::runtime::Builder;
 
-use crate::made_up_records::{ListedDevice, Records, Trust};
-use crate::samples::{
-    chain_at, describe_device, describe_workspace, fail, hand_chain,
-    new_identity,
+use super::records::{ListedDevice, Records, Trust};
+use super::samples::{
+    chain_at, describe_device, fail, hand_chain, new_identity,
 };
 
 pub const SHARED_SKILL: &str = "write short sentences";
-pub const REFUSAL: &str = "refused";
+const REFUSAL: &str = "refused";
 
 #[derive(Clone, Debug)]
 pub struct MadeUpDesk {
@@ -95,6 +95,16 @@ impl MadeUpDesk {
     pub fn open_keyring(&self) -> Result<WorkspaceKeyring, DeviceProblem> {
         let keys = self.records().saved.sealed_keys.clone();
         WorkspaceKeyring::open_sealed_keys(&self.identity, &keys)
+    }
+}
+
+pub fn describe_workspace(id: WorkspaceId, name: &str) -> Workspace {
+    Workspace {
+        id,
+        name: name.to_owned(),
+        app_server_address: String::new(),
+        approval_policy: ApprovalPolicy::default(),
+        protected_files: ProtectedFiles::default(),
     }
 }
 

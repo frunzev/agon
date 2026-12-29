@@ -5,8 +5,7 @@ use agon_workspaces::{
 use proptest::collection::vec;
 use proptest::prelude::*;
 
-use crate::made_up_account::{MadeUpDesk, wait_for};
-use crate::samples::{fail, workspace_number};
+use crate::made_up_device::{MadeUpDesk, fail, wait_for, workspace_number};
 
 const MOST_CHANGES: usize = 3;
 

@@ -2,8 +2,8 @@ use agon_shared::ids::{DeviceId, WorkspaceId};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 
-use super::device_neighbours::AccountServer;
-use super::device_problem::DeviceProblem;
+use super::neighbours::AccountServer;
+use super::problem::DeviceProblem;
 
 const WORKSPACE_PLACEHOLDER: &str = "{workspace_id}";
 const DEVICE_PLACEHOLDER: &str = "{device_id}";

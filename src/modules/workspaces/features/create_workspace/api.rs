@@ -1,3 +1,5 @@
+#[cfg(feature = "device")]
+mod device;
 #[cfg(feature = "server")]
 mod rules;
 #[cfg(feature = "server")]
@@ -7,6 +9,11 @@ use serde::{Deserialize, Serialize};
 
 use crate::shared::SealedWorkspaceKey;
 
+#[cfg(feature = "device")]
+pub use device::{
+    CREATE_WORKSPACE_COMMAND_NAMES, CreateWorkspaceCommand, ProjectPlaces,
+    SharedSkills, answer_create_workspace_command, list_workspaces,
+};
 #[cfg(feature = "server")]
 pub use server::answer_requests;
 

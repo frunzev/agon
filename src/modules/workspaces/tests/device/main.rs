@@ -1,13 +1,8 @@
-mod current_key_properties;
-mod key_acceptance_properties;
-mod key_change_properties;
-mod key_handover_properties;
-mod key_renewal_properties;
-mod keyring_properties;
-mod made_up_account;
-mod made_up_records;
-mod member_command_properties;
-mod membership_properties;
-mod newer_key_properties;
+#[path = "../made_up_device/key_history.rs"]
+mod key_history;
+#[path = "../made_up_device/samples.rs"]
 mod samples;
-mod workspace_command_properties;
+
+mod key_handover_properties;
+mod keyring_properties;
+mod membership_properties;

@@ -4,17 +4,15 @@ use agon_shared::encryption::{DeviceIdentity, WorkspaceKeyChain};
 use agon_shared::ids::{DeviceId, WorkspaceId};
 use agon_workspaces::{
     ChangeWorkspaceKeyRequest, RequestMethod, WorkspaceKeyring,
-    answer_key_requests, replace_every_key_without, replace_key_without,
+    answer_key_requests, replace_every_key_without,
 };
 use proptest::collection::vec;
 use proptest::prelude::*;
 use proptest::sample::Index;
 
-use crate::made_up_account::{MadeUpDesk, wait_for};
-use crate::made_up_records::ListedDevice;
-use crate::samples::{
-    chain_at, describe_device, fail, hand_chain, new_identity,
-    workspace_number,
+use crate::made_up_device::{
+    ListedDevice, MadeUpDesk, chain_at, describe_device, fail, hand_chain,
+    new_identity, wait_for, workspace_number,
 };
 
 const MOST_CHANGES: usize = 3;
@@ -110,7 +108,7 @@ proptest! {
         let departed_place = departed.index(devices.len());
         let departed_id = devices[departed_place].device_id();
 
-        wait_for(replace_key_without(&desk, id, &departed_id))?
+        wait_for(replace_every_key_without(&desk, [id], &departed_id))?
             .map_err(fail)?;
 
         let after = desk.open_keyring().map_err(fail)?;
@@ -183,7 +181,8 @@ proptest! {
         let saved = desk.records().saved.clone();
         let stranger = new_identity()?.device_id();
 
-        let outcome = wait_for(replace_key_without(&desk, id, &stranger))?;
+        let change = replace_every_key_without(&desk, [id], &stranger);
+        let outcome = wait_for(change)?;
 
         let conflicts =
             refusals + usize::from(last_status == CHANGED_MEANWHILE);

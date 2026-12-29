@@ -1,15 +1,26 @@
-use agon_shared::encryption::WorkspaceKey;
+use std::collections::BTreeMap;
+
+use agon_shared::encryption::{
+    DeviceIdentity, WorkspaceKey, WorkspaceKeyChain, encode_canonical_message,
+};
+use agon_shared::ids::WorkspaceId;
 use agon_workspaces::{
-    has_outdated_key, is_proven_member, keep_proven_workspaces,
-    prove_membership,
+    WorkspaceKeyring, has_outdated_key, keep_proven_workspaces,
 };
 use proptest::collection::vec;
 use proptest::prelude::*;
 use proptest::sample::Index;
+use sha2::{Digest, Sha256};
 
+use crate::key_history::change_key_often;
 use crate::samples::{
-    describe_device, fail, keyring_of, new_identity, workspace_number,
+    chain_at, describe_device, fail, hand_chain, new_identity,
+    workspace_number,
 };
+
+const MEMBERSHIP_DOMAIN: &str = "agents-orchestration/workspace-membership/1";
+const MEMBERSHIP_KEY_DOMAIN: &str =
+    "agents-orchestration/workspace-membership-key/1";
 
 #[derive(Clone, Copy, Debug)]
 enum Proof {
@@ -18,6 +29,7 @@ enum Proof {
     OfAnotherDevice,
     OfAnotherWorkspace,
     WithAnotherKey,
+    WithAnEarlierKey,
     Changed(u8),
 }
 
@@ -28,8 +40,43 @@ fn any_proof() -> impl Strategy<Value = Proof> {
         1 => Just(Proof::OfAnotherDevice),
         1 => Just(Proof::OfAnotherWorkspace),
         1 => Just(Proof::WithAnotherKey),
+        1 => Just(Proof::WithAnEarlierKey),
         1 => (1_u8..=u8::MAX).prop_map(Proof::Changed),
     ]
+}
+
+fn prove(
+    chain: &WorkspaceKeyChain,
+    workspace_id: WorkspaceId,
+    device: &DeviceIdentity,
+) -> Result<Vec<u8>, TestCaseError> {
+    let handed = hand_chain(device, device, workspace_id, chain)?;
+    Ok(handed.membership_proof)
+}
+
+fn write_proof(
+    proof: Proof,
+    chains: &[WorkspaceKeyChain],
+    workspace_id: WorkspaceId,
+    own: &DeviceIdentity,
+    place: Index,
+) -> Result<Vec<u8>, TestCaseError> {
+    let (earlier, current) = (&chains[0], &chains[1]);
+    match proof {
+        Proof::Honest | Proof::Missing => prove(current, workspace_id, own),
+        Proof::OfAnotherDevice => {
+            prove(current, workspace_id, &new_identity()?)
+        }
+        Proof::OfAnotherWorkspace => prove(current, workspace_number(99), own),
+        Proof::WithAnotherKey => prove(&chain_at(1)?, workspace_id, own),
+        Proof::WithAnEarlierKey => prove(earlier, workspace_id, own),
+        Proof::Changed(flipped_bits) => {
+            let mut changed = prove(current, workspace_id, own)?;
+            let position = place.index(changed.len());
+            changed[position] ^= flipped_bits;
+            Ok(changed)
+        }
+    }
 }
 
 proptest! {
@@ -40,61 +87,61 @@ proptest! {
         memberships in vec((any_proof(), any::<bool>()), 0..5),
         place in any::<Index>(),
     ) {
-        let (own, other) = (new_identity()?, new_identity()?);
+        let own = new_identity()?;
         let mut listed = describe_device(&own);
-        let mut keys = Vec::new();
-        for (number, (proof, is_held)) in memberships.iter().enumerate() {
+        let mut keys = BTreeMap::new();
+        let mut proven_workspaces = Vec::new();
+        let mut has_unproven_key = false;
+        for (number, (proof, is_held)) in memberships.into_iter().enumerate() {
             let workspace_id = workspace_number(number);
-            let key = WorkspaceKey::generate().map_err(fail)?;
-            let other_key = WorkspaceKey::generate().map_err(fail)?;
-            let own_id = own.device_id();
-            let written = match proof {
-                Proof::OfAnotherDevice => {
-                    prove_membership(&key, workspace_id, &other.device_id())
-                }
-                Proof::OfAnotherWorkspace => {
-                    prove_membership(&key, workspace_number(99), &own_id)
-                }
-                Proof::WithAnotherKey => {
-                    prove_membership(&other_key, workspace_id, &own_id)
-                }
-                _ => prove_membership(&key, workspace_id, &own_id),
-            };
-            let mut written = written.map_err(fail)?;
-            if let Proof::Changed(flipped_bits) = proof {
-                let position = place.index(written.len());
-                written[position] ^= flipped_bits;
-            }
+            let chains = change_key_often(1)?;
+            let written =
+                write_proof(proof, &chains, workspace_id, &own, place)?;
+            let is_honest = matches!(proof, Proof::Honest);
             listed.workspaces.push(workspace_id);
             if !matches!(proof, Proof::Missing) {
                 listed.workspace_proofs.insert(workspace_id, written);
             }
-            if *is_held {
-                keys.push((workspace_id, key));
+            if is_held {
+                let key_bytes = chains[1].current().to_bytes();
+                let key = WorkspaceKey::from_bytes(key_bytes.as_ref());
+                keys.insert(workspace_id, key.map_err(fail)?);
+                has_unproven_key |= !is_honest;
+            }
+            if is_held && is_honest {
+                proven_workspaces.push(workspace_id);
             }
         }
-        let borrowed: Vec<_> =
-            keys.iter().map(|(id, key)| (*id, key)).collect();
-        let keyring = keyring_of(&borrowed)?;
+        let keyring = WorkspaceKeyring::from_keys(keys);
 
         let kept = keep_proven_workspaces(&keyring, listed.clone());
 
-        let mut expected = listed.clone();
-        expected.workspaces.clear();
-        let mut has_unproven_key = false;
-        for (number, (proof, is_held)) in memberships.iter().enumerate() {
-            let workspace_id = workspace_number(number);
-            let is_honest = matches!(proof, Proof::Honest);
-            let is_proven = is_honest && *is_held;
-            has_unproven_key |= *is_held && !is_honest;
-            prop_assert_eq!(
-                is_proven_member(&keyring, &listed, workspace_id), is_proven
-            );
-            if is_proven {
-                expected.workspaces.push(workspace_id);
-            }
-        }
-        prop_assert_eq!(kept, expected);
         prop_assert_eq!(has_outdated_key(&keyring, &listed), has_unproven_key);
+        listed.workspaces = proven_workspaces;
+        prop_assert_eq!(kept, listed);
+    }
+
+    #[test]
+    fn test_membership_proof_property_seals_the_agreed_message(
+        number in any::<usize>(),
+        generation in 0_usize..4,
+    ) {
+        let own = new_identity()?;
+        let id = workspace_number(number);
+        let chain = chain_at(generation)?;
+
+        let proof = prove(&chain, id, &own)?;
+
+        let key_message = encode_canonical_message(
+            MEMBERSHIP_KEY_DOMAIN,
+            &[chain.current().to_bytes().as_ref()],
+        );
+        let proof_key = WorkspaceKey::from_bytes(&Sha256::digest(key_message))
+            .map_err(fail)?;
+        let expected = encode_canonical_message(
+            MEMBERSHIP_DOMAIN,
+            &[id.0.as_bytes(), own.device_id().0.as_bytes()],
+        );
+        prop_assert_eq!(proof_key.decrypt(&proof), Ok(expected));
     }
 }

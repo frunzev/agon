@@ -3,11 +3,11 @@ use std::collections::BTreeMap;
 use agon_shared::encryption::DeviceIdentity;
 use agon_shared::ids::{DeviceId, WorkspaceId};
 
-use super::device_keyring::WorkspaceKeyring;
-use super::device_problem::DeviceProblem;
-use super::device_requests::ServerRequest;
-use super::sealed_workspace_key::SealedWorkspaceKey;
-use super::workspace::Workspace;
+use super::keyring::WorkspaceKeyring;
+use super::problem::DeviceProblem;
+use super::requests::ServerRequest;
+use crate::shared::SealedWorkspaceKey;
+use crate::shared::Workspace;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct WorkspaceDevice {

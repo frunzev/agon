@@ -1,12 +1,13 @@
+use std::collections::BTreeMap;
+
 use agon_modules::workspaces::{
-    DeviceProblem, KeyRecipient, SealedWorkspaceKey, WorkspaceKeyring,
-    hand_over_key,
+    DeviceProblem, KeyRecipient, SealedWorkspaceKey, WorkspaceDevice,
+    WorkspaceKeyring, hand_over_key, keep_proven_workspaces,
 };
 use agon_shared::encryption::{
     DeviceIdentity, SecurityError, WorkspaceKeyChain, seal_text,
 };
 use orchestration_node::content_sealing::{reseal_workflow, seal_workflow};
-use orchestration_security::workspace_memberships::verify_membership;
 use proptest::prelude::*;
 use proptest::sample::Index;
 
@@ -39,6 +40,29 @@ fn open_keyring_at(
 ) -> Result<WorkspaceKeyring, TestCaseError> {
     let handed = hand_to(device, chain)?;
     WorkspaceKeyring::open_sealed_keys(device, &[handed]).map_err(fail)
+}
+
+fn is_proven_by(
+    keyring: &WorkspaceKeyring,
+    device: &DeviceIdentity,
+    handed: SealedWorkspaceKey,
+) -> bool {
+    let public = device.public_identity();
+    let workspace_id = handed.workspace_id;
+    let listed = WorkspaceDevice {
+        id: public.device_id,
+        sealing_public_key: public.sealing_public_key,
+        is_client: true,
+        is_runner: false,
+        is_revoked: false,
+        workspaces: vec![workspace_id],
+        workspace_proofs: BTreeMap::from([(
+            workspace_id,
+            handed.membership_proof,
+        )]),
+    };
+    let kept = keep_proven_workspaces(keyring, listed);
+    kept.workspaces == [workspace_id]
 }
 
 proptest! {
@@ -81,11 +105,9 @@ proptest! {
         let expected_first = chains[0].current().to_bytes();
         prop_assert_eq!(first.to_bytes(), expected_first);
         for (generation, chain) in chains.iter().enumerate() {
-            let proof = hand_to(&device, chain)?.membership_proof;
-            let verified = verify_membership(
-                current, workspace_id, &device.device_id(), &proof,
-            );
-            prop_assert_eq!(verified.is_ok(), generation == change_count);
+            let handed = hand_to(&device, chain)?;
+            let is_proven = is_proven_by(&keyring, &device, handed);
+            prop_assert_eq!(is_proven, generation == change_count);
         }
     }
 

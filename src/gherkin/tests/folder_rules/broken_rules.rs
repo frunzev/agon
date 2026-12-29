@@ -41,7 +41,8 @@ fn is_forbidden(parts: &[&str], line: &str) -> bool {
             imports_from_above(line) || needs_an_unsplit_part(line)
         }
         ["modules", _, inner @ ..] => {
-            imports_from_above(line)
+            names_the_start(line)
+                || enters_a_module_past_its_api(line)
                 || needs_an_unsplit_part(line)
                 || breaks_a_module_rule(inner, line)
         }
@@ -97,7 +98,10 @@ fn enters_a_module_past_its_api(line: &str) -> bool {
                 named.starts_with("features::")
                     || named.starts_with("shared::")
             });
-        is_inner_import || line.contains(&format!("/modules/{module}/"))
+        is_inner_import
+            || [&format!("/modules/{module}/"), &format!("../{module}/")]
+                .iter()
+                .any(|folder| line.contains(folder.as_str()))
     })
 }
 

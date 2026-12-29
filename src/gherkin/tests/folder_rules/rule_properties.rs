@@ -54,22 +54,34 @@ proptest! {
     }
 
     #[test]
-    fn test_find_broken_rule_property_a_module_imports_no_other_module(
+    fn test_find_broken_rule_property_a_module_calls_another_by_its_api(
         (own, other) in two_modules(),
         feature in NAME,
         file in NAME,
+        inner in select(vec!["features", "shared"]),
     ) {
-        let code = format!("modules/{own}/features/{feature}/{file}.rs");
+        let places = [
+            format!("modules/{own}/api.rs"),
+            format!("modules/{own}/shared/{file}.rs"),
+            format!("modules/{own}/features/{feature}/{file}.rs"),
+        ];
         let recipe = format!("modules/{own}/Cargo.toml");
-        let import = |module: &str| format!("use agon_{module}::{file};");
-        let need = |module: &str| {
-            format!("agon-{module} = {{ path = \"../{module}\" }}")
-        };
+        let folder = format!("../../../{other}/{inner}/{file}.rs");
+        let past_the_api = [
+            format!("use agon_{other}::{inner}::{file};"),
+            format!("use agon_{other}::{{{inner}::{file}, {feature}}};"),
+            format!("#[path = \"{folder}\"]"),
+        ];
+        let by_api = format!("use agon_{other}::{{{feature}, {file}}};");
+        let need = format!("agon-{other} = {{ path = \"../{other}\" }}");
 
-        prop_assert!(find_broken_rule(&code, &import(other)).is_some());
-        prop_assert!(find_broken_rule(&recipe, &need(other)).is_some());
-        prop_assert_eq!(find_broken_rule(&code, &import("shared")), None);
-        prop_assert_eq!(find_broken_rule(&recipe, &need("shared")), None);
+        for place in &places {
+            for line in &past_the_api {
+                prop_assert!(find_broken_rule(place, line).is_some());
+            }
+            prop_assert_eq!(find_broken_rule(place, &by_api), None);
+        }
+        prop_assert_eq!(find_broken_rule(&recipe, &need), None);
     }
 
     #[test]

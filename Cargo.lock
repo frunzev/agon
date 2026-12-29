@@ -2772,6 +2772,7 @@ name = "orchestration-api"
 version = "0.1.0"
 dependencies = [
  "agon-shared",
+ "agon-workspaces",
  "chrono",
  "orchestration-core",
  "proptest",
@@ -2785,6 +2786,7 @@ name = "orchestration-core"
 version = "0.1.0"
 dependencies = [
  "agon-shared",
+ "agon-workspaces",
  "chrono",
  "proptest",
  "serde",
@@ -2831,6 +2833,7 @@ name = "orchestration-node"
 version = "0.1.0"
 dependencies = [
  "agon-shared",
+ "agon-workspaces",
  "apple-native-keyring-store",
  "axum",
  "base64 0.22.1",
@@ -2952,6 +2955,7 @@ name = "orchestration-server"
 version = "0.1.0"
 dependencies = [
  "agon-shared",
+ "agon-workspaces",
  "axum",
  "chrono",
  "http-body",

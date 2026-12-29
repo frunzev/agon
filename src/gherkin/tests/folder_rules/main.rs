@@ -1,56 +1,18 @@
+mod broken_rules;
+mod layout;
+mod layout_properties;
 mod rule_properties;
 
 use std::error::Error;
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use broken_rules::find_broken_rule;
+use layout::{MODULES, PARTS_BEFORE_THE_SPLIT, find_wrong_entries};
+
 const SOURCE_FOLDER: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/..");
-const BASE_MODULES: [&str; 4] = ["api", "core", "p2p", "security"];
-const TOP_MODULES: [&str; 6] =
-    ["ffi", "hub", "node", "runner", "server", "ui"];
 const UNREAD_FOLDERS: [&str; 5] =
     ["build", "ephemeral", "target", "test", "tests"];
-
-fn find_broken_rule(path: &str, text: &str) -> Option<String> {
-    let parts: Vec<&str> =
-        path.split('/').filter(|part| *part != "lib").collect();
-    let module = parts.first()?;
-    let place = parts.get(1).copied().unwrap_or_default();
-    let feature = parts
-        .get(2)
-        .filter(|_| place == "features")
-        .map(|name| name.split('.').next().unwrap_or(name));
-
-    text.lines()
-        .map(str::trim)
-        .find(|line| {
-            (path.ends_with("Cargo.toml") && lowers_a_base(module, line))
-                || (place == "shared" && names_a_feature(line))
-                || (path.ends_with(".dart") && enters_a_feature(line, feature))
-                || (path.ends_with(".rs")
-                    && place == "features"
-                    && parts.len() == 3
-                    && line.starts_with("pub mod "))
-        })
-        .map(|line| format!("{path}: {line}"))
-}
-
-fn lowers_a_base(module: &str, line: &str) -> bool {
-    BASE_MODULES.contains(&module)
-        && TOP_MODULES
-            .iter()
-            .any(|top| line.contains(&format!("path = \"../{top}\"")))
-}
-
-fn names_a_feature(line: &str) -> bool {
-    line.contains("features::") || line.contains("/features/")
-}
-
-fn enters_a_feature(line: &str, own_feature: Option<&str>) -> bool {
-    line.split_once("/features/")
-        .and_then(|(_, rest)| rest.split_once('/'))
-        .is_some_and(|(entered, _)| own_feature != Some(entered))
-}
 
 fn list_source_files(folder: &Path) -> std::io::Result<Vec<PathBuf>> {
     let mut files = Vec::new();
@@ -71,8 +33,20 @@ fn list_source_files(folder: &Path) -> std::io::Result<Vec<PathBuf>> {
     Ok(files)
 }
 
+fn list_names(folder: &Path) -> std::io::Result<Vec<String>> {
+    let mut names = Vec::new();
+    for entry in fs::read_dir(folder)? {
+        let name = entry?.file_name().to_string_lossy().into_owned();
+        if !name.starts_with('.') {
+            names.push(name);
+        }
+    }
+    Ok(names)
+}
+
 #[test]
-fn test_folder_rules_every_module_keeps_them() -> Result<(), Box<dyn Error>> {
+fn test_folder_rules_modules_and_features_speak_only_through_an_api()
+-> Result<(), Box<dyn Error>> {
     let source_folder = Path::new(SOURCE_FOLDER);
     let files = list_source_files(source_folder)?;
     assert_ne!(files.len(), 0);
@@ -84,5 +58,32 @@ fn test_folder_rules_every_module_keeps_them() -> Result<(), Box<dyn Error>> {
     }
 
     assert_eq!(broken, Vec::<String>::new());
+    Ok(())
+}
+
+#[test]
+fn test_folder_layout_every_module_has_the_same_parts()
+-> Result<(), Box<dyn Error>> {
+    let source_folder = Path::new(SOURCE_FOLDER);
+    let mut wrong = Vec::new();
+    for name in list_names(source_folder)? {
+        let folder = source_folder.join(&name);
+        if MODULES.contains(&name.as_str()) {
+            let names = list_names(&folder)?;
+            let entries: Vec<&str> =
+                names.iter().map(String::as_str).collect();
+            wrong.extend(
+                find_wrong_entries(&entries)
+                    .into_iter()
+                    .map(|entry| format!("{name}: {entry}")),
+            );
+        } else if name != "shared"
+            && !PARTS_BEFORE_THE_SPLIT.contains(&name.as_str())
+        {
+            wrong.push(name);
+        }
+    }
+
+    assert_eq!(wrong, Vec::<String>::new());
     Ok(())
 }

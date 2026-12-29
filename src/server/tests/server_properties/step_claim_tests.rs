@@ -1,10 +1,10 @@
 use std::collections::BTreeSet;
 
+use agon_shared::encryption::DeviceIdentity;
 use axum::http::StatusCode;
 use orchestration_api::work::{RunAssignment, RunEvent, TaskStart};
 use orchestration_core::run::StepStatus;
 use orchestration_core::workflow_graph::upstream_agents;
-use orchestration_security::identity::DeviceIdentity;
 use proptest::prelude::*;
 
 use crate::claim_fixtures::{claim, pair_runners};

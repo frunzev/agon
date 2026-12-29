@@ -1,5 +1,5 @@
+use agon_shared::ids::{DeviceId, RunId};
 use chrono::{DateTime, Utc};
-use orchestration_core::identifiers::{DeviceId, RunId};
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

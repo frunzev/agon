@@ -1,3 +1,4 @@
+use agon_shared::encryption::DeviceIdentity;
 use axum::http::StatusCode;
 use orchestration_api::work::{
     CreateApprovalRequest, DecideApprovalRequest, TaskStart,
@@ -7,7 +8,6 @@ use orchestration_core::approval::{
 };
 use orchestration_core::device::{DeviceRole, RunnerTarget};
 use orchestration_security::decisions::sign_decision;
-use orchestration_security::identity::DeviceIdentity;
 use proptest::prelude::*;
 
 use crate::claim_fixtures::claim;

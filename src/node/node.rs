@@ -16,10 +16,10 @@ use std::sync::{MutexGuard, PoisonError};
 #[cfg(feature = "app-server")]
 use std::time::Duration;
 
+use agon_shared::encryption::DeviceIdentity;
 #[cfg(feature = "app-server")]
 use chrono::{DateTime, Utc};
 use orchestration_core::agent_place::AgentPlace;
-use orchestration_security::identity::DeviceIdentity;
 
 use crate::agent_credentials::AgentCredentials;
 #[cfg(feature = "runner")]

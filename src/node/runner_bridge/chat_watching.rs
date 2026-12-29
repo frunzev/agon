@@ -1,7 +1,7 @@
+use agon_shared::ids::DeviceId;
 use orchestration_api::work::RunAssignment;
 use orchestration_core::chat_workspaces::list_chat_workspaces;
 use orchestration_core::device::Device;
-use orchestration_core::identifiers::DeviceId;
 use orchestration_core::task::TaskPlace;
 
 pub(super) fn find_chat_starter(

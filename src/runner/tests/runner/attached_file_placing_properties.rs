@@ -3,9 +3,9 @@ use std::os::unix::fs::symlink;
 use std::path::PathBuf;
 use std::sync::Arc;
 
+use agon_shared::ids::AttachedFileId;
 use orchestration_core::approval::ApprovalPolicy;
 use orchestration_core::attached_files::ATTACHED_FILES_FOLDER;
-use orchestration_core::identifiers::AttachedFileId;
 use orchestration_runner::run_executor::RunOutcome;
 use proptest::collection::vec;
 use proptest::prelude::*;

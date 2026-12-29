@@ -1,11 +1,11 @@
+use agon_shared::encryption::DeviceIdentity;
+use agon_shared::ids::{DeviceId, WorkspaceId};
 use axum::http::StatusCode;
 use orchestration_api::accounts::{AccountView, SealedWorkspaceKey};
 use orchestration_api::catalog::{
     AddWorkspaceDeviceRequest, ChangeWorkspaceKeyRequest,
 };
 use orchestration_api::routes::ACCOUNTS;
-use orchestration_core::identifiers::{DeviceId, WorkspaceId};
-use orchestration_security::identity::DeviceIdentity;
 
 use crate::deletion_fixtures::workspace_path;
 use crate::fixtures::{Account, sealed_key_for};

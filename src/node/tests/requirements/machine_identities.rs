@@ -1,9 +1,9 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use agon_shared::encryption::DeviceIdentity;
 use orchestration_node::node::Node;
 use orchestration_node::node_configuration::NodeConfiguration;
-use orchestration_security::identity::DeviceIdentity;
 use serde_json::json;
 use tempfile::TempDir;
 

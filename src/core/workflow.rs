@@ -1,10 +1,10 @@
+use agon_shared::ids::{DeviceId, SkillId, WorkflowAgentId, WorkflowId};
 use serde::{Deserialize, Serialize};
 
 use crate::agent_choice::AgentEffort;
 use crate::agent_subscription::ExtraSubscriptionNumber;
 use crate::approval::ApprovalPolicy;
 use crate::device::RunnerTarget;
-use crate::identifiers::{DeviceId, SkillId, WorkflowAgentId, WorkflowId};
 use crate::scope::WorkspaceScope;
 use crate::step_limits::StepLimits;
 

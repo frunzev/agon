@@ -1,9 +1,9 @@
+use agon_shared::encryption::DeviceIdentity;
+use agon_shared::ids::DeviceId;
 use axum::http::StatusCode;
 use orchestration_api::accounts::{RevokeDeviceRequest, revocation_statement};
 use orchestration_api::work::{ClaimRequest, ClaimResponse, TaskStart};
 use orchestration_core::device::{DeviceRole, RunnerTarget};
-use orchestration_core::identifiers::DeviceId;
-use orchestration_security::identity::DeviceIdentity;
 use orchestration_server::StoredState;
 
 use crate::claim_fixtures::list_held_steps;
@@ -87,7 +87,7 @@ pub async fn revoke_runner(
 
 pub fn is_pinned_to(
     state: &StoredState,
-    task_id: orchestration_core::identifiers::TaskId,
+    task_id: agon_shared::ids::TaskId,
     runner_id: &DeviceId,
 ) -> bool {
     let expected_target = RunnerTarget::SpecificRunner {

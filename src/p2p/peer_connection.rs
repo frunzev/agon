@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
+use agon_shared::encryption::ENDPOINT_PUBLIC_KEY_LENGTH;
 use orchestration_core::device::RunnerLink;
-use orchestration_core::peer_address::ENDPOINT_PUBLIC_KEY_LENGTH;
 use quinn::{Connection, ConnectionError, RecvStream, SendStream};
 use tokio::io::{Join, join};
 

@@ -1,8 +1,7 @@
-use orchestration_core::identifiers::DeviceId;
+use agon_shared::ids::{DeviceId, LOCAL_ADDRESS_PREFIX};
 use orchestration_core::local_folders::{
-    LOCAL_ADDRESS_PREFIX, LocalFolder, LocalFolderProblem, is_local_address,
-    normalize_folder_path, parse_local_address, render_local_address,
-    validate_new_folder_name,
+    LocalFolder, LocalFolderProblem, is_local_address, normalize_folder_path,
+    parse_local_address, render_local_address, validate_new_folder_name,
 };
 use proptest::collection::vec;
 use proptest::prelude::*;

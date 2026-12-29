@@ -1,4 +1,4 @@
-use orchestration_core::identifiers::DeviceId;
+use agon_shared::ids::DeviceId;
 use orchestration_core::local_folders::{LocalFolder, render_local_address};
 use proptest::prelude::*;
 

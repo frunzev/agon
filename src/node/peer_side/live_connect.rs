@@ -1,7 +1,7 @@
 use std::time::Duration;
 
+use agon_shared::ids::{DeviceId, RunId};
 use orchestration_core::device::Device;
-use orchestration_core::identifiers::{DeviceId, RunId};
 use orchestration_core::run::{Run, StepStatus};
 use orchestration_p2p::peer_link::PeerLink;
 

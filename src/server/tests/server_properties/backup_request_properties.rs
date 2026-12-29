@@ -1,8 +1,8 @@
+use agon_shared::encryption::DeviceIdentity;
+use agon_shared::ids::DeviceId;
 use axum::http::{Method, StatusCode};
 use orchestration_api::server_group::ServerGroupView;
 use orchestration_core::device::{DeviceKind, DeviceRole};
-use orchestration_core::identifiers::DeviceId;
-use orchestration_security::identity::DeviceIdentity;
 use proptest::prelude::*;
 
 use crate::device_role_fixtures::{

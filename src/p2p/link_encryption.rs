@@ -1,7 +1,7 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use orchestration_core::peer_address::ENDPOINT_PUBLIC_KEY_LENGTH;
+use agon_shared::encryption::ENDPOINT_PUBLIC_KEY_LENGTH;
 use quinn::crypto::rustls::{QuicClientConfig, QuicServerConfig};
 use quinn::{
     ClientConfig, Connection, EndpointConfig, IdleTimeout, MtuDiscoveryConfig,

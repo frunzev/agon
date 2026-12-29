@@ -1,10 +1,9 @@
+use agon_shared::encryption::{DeviceIdentity, SecurityError};
 use orchestration_core::device::DeviceRole;
 use orchestration_node::device_trust::{
     read_introduction, write_introduction,
 };
 use orchestration_node::node_error::NodeError;
-use orchestration_security::error::SecurityError;
-use orchestration_security::identity::DeviceIdentity;
 use orchestration_security::pairing::{
     PairingCode, PairingPublicKeys, PairingTranscript,
 };

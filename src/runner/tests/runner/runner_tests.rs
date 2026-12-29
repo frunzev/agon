@@ -1,8 +1,8 @@
 use std::sync::Arc;
 use std::time::Duration;
 
+use agon_shared::ids::RunId;
 use orchestration_api::work::{RunAssignment, RunEvent};
-use orchestration_core::identifiers::RunId;
 use orchestration_core::run::StepStatus;
 use orchestration_runner::runner::run_runner;
 use proptest::prelude::*;

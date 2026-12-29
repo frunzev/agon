@@ -1,7 +1,7 @@
 use std::collections::BTreeSet;
 
+use agon_shared::ids::WorkflowAgentId;
 use chrono::DateTime;
-use orchestration_core::identifiers::WorkflowAgentId;
 use orchestration_core::run::{Run, StepStatus};
 use orchestration_core::run_routing::advance_after_step;
 use orchestration_core::workflow::{AgentConnection, Workflow};

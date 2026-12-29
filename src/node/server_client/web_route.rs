@@ -1,8 +1,8 @@
 use std::sync::Arc;
 use std::time::Duration;
 
+use agon_shared::encryption::RequestReceiver;
 use hyper::Response;
-use orchestration_security::request_signing::RequestReceiver;
 use reqwest::redirect::Policy;
 use reqwest::{Body, RequestBuilder};
 use rustls::crypto::CryptoProvider;

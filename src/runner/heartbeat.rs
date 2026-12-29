@@ -1,8 +1,8 @@
 use std::collections::BTreeSet;
 
+use agon_shared::ids::TaskId;
 use orchestration_api::work::{ForgottenWork, HeartbeatRequest};
 use orchestration_core::agent_place::find_sandbox_place;
-use orchestration_core::identifiers::TaskId;
 use orchestration_hub::cached_clones::list_cached_repositories;
 use orchestration_hub::slots::SlotCounter;
 

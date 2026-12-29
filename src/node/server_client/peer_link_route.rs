@@ -2,6 +2,7 @@ use std::pin::pin;
 use std::sync::Arc;
 use std::time::Duration;
 
+use agon_shared::encryption::RequestReceiver;
 use http_body_util::Full;
 use hyper::Request;
 use hyper::body::Bytes;
@@ -9,7 +10,6 @@ use hyper::client::conn::http1;
 use hyper_util::rt::TokioIo;
 use orchestration_core::peer_address::PeerAddress;
 use orchestration_p2p::peer_connection::{PeerConnection, PeerStream};
-use orchestration_security::request_signing::RequestReceiver;
 use tokio::sync::Mutex;
 use tokio::task::JoinSet;
 use tokio::time::{Instant, timeout_at};

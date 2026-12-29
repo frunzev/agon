@@ -1,8 +1,8 @@
+use agon_shared::encryption::seal_text;
+use agon_shared::ids::RunId;
 use orchestration_api::work::{AnswerPersonStepRequest, OpenPersonStep};
-use orchestration_core::identifiers::RunId;
 use orchestration_core::run::Run;
 use orchestration_core::step_outcomes::match_choice;
-use orchestration_security::sealing::seal_text;
 
 use crate::content_sealing::open_run;
 use crate::node::DeviceSession;

@@ -1,3 +1,5 @@
+use agon_shared::encryption::DeviceIdentity;
+use agon_shared::ids::WorkspaceId;
 use axum::http::{Method, StatusCode};
 use chrono::{DateTime, TimeDelta, Utc};
 use orchestration_api::accounts::{
@@ -7,11 +9,9 @@ use orchestration_api::accounts::{
 use orchestration_api::routes::{ACCOUNTS, DEVICES};
 use orchestration_core::device::{Device, DeviceRole};
 use orchestration_core::device_grant::GrantedDevice;
-use orchestration_core::identifiers::WorkspaceId;
 use orchestration_security::device_grants::{
     sign_device_grant, verify_device_grant,
 };
-use orchestration_security::identity::DeviceIdentity;
 use orchestration_security::trust_record::TrustRecord;
 use proptest::collection::vec;
 use proptest::prelude::*;

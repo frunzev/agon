@@ -1,5 +1,5 @@
+use agon_shared::ids::{RunId, SkillId};
 use chrono::{DateTime, TimeZone, Utc};
-use orchestration_core::identifiers::{RunId, SkillId};
 use orchestration_core::library::{
     Skill, SkillChangeOrigin, SkillImprovement, SkillSource, SkillUsage,
 };

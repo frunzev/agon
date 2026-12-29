@@ -1,3 +1,4 @@
+use agon_shared::ids::WorkspaceId;
 use axum::http::{Method, StatusCode};
 use chrono::DateTime;
 use orchestration_api::accounts::{
@@ -5,7 +6,6 @@ use orchestration_api::accounts::{
 };
 use orchestration_api::routes::{ACCOUNTS, PAIRING_SESSIONS};
 use orchestration_core::device::{Device, DeviceKind, DeviceRole};
-use orchestration_core::identifiers::WorkspaceId;
 use proptest::prelude::*;
 use uuid::Uuid;
 

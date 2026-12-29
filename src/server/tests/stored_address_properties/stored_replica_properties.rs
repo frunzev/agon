@@ -1,4 +1,4 @@
-use orchestration_core::identifiers::ProjectId;
+use agon_shared::ids::ProjectId;
 use orchestration_server::StoredState;
 use proptest::collection::vec;
 use proptest::prelude::*;

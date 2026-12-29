@@ -1,5 +1,5 @@
+use agon_shared::ids::SkillId;
 use orchestration_api::catalog::ImproveSkillRequest;
-use orchestration_core::identifiers::SkillId;
 use orchestration_runner::runner_server::RunnerServer;
 use serde_json::{Value, json};
 use uuid::Uuid;

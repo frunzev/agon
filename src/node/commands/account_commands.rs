@@ -1,10 +1,10 @@
+use agon_shared::ids::{WorkspaceId, generate_uuid};
+use agon_shared::names::validate_name;
 use chrono::Utc;
 use orchestration_api::accounts::{AccountView, CreateAccountRequest};
 use orchestration_api::updates::ChangeTopic;
 use orchestration_core::device::{Device, DeviceRole};
 use orchestration_core::device_grant::GrantedDevice;
-use orchestration_core::identifiers::{WorkspaceId, generate_uuid};
-use orchestration_core::naming::validate_name;
 use orchestration_core::workspace::Workspace;
 use orchestration_security::device_grants::sign_device_grant;
 use orchestration_security::trust_record::TrustRecord;

@@ -1,10 +1,10 @@
+use agon_shared::ids::DeviceId;
 use axum::Json;
 use axum::extract::State;
 use orchestration_api::accounts::ChangeDeviceRoleRequest;
 use orchestration_api::updates::ChangeTopic;
 use orchestration_core::device::{Device, DeviceKind, DeviceRole};
 use orchestration_core::device_grant::DeviceGrant;
-use orchestration_core::identifiers::DeviceId;
 
 use crate::authentication::SignedRequest;
 use crate::change::Change;

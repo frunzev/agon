@@ -1,5 +1,5 @@
+use agon_shared::encryption::DeviceIdentity;
 use orchestration_api::accounts::AccountView;
-use orchestration_security::identity::DeviceIdentity;
 use orchestration_security::trust_record::TrustRecord;
 use tokio::sync::MutexGuard;
 

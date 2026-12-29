@@ -1,9 +1,9 @@
+use agon_shared::encryption::DeviceIdentity;
+use agon_shared::ids::DeviceId;
 use axum::http::StatusCode;
 use orchestration_api::routes::{RUNNER_ACCEPTING, RUNNERS};
 use orchestration_api::work::SetAcceptingRunsRequest;
 use orchestration_core::device::{DeviceRole, Runner};
-use orchestration_core::identifiers::DeviceId;
-use orchestration_security::identity::DeviceIdentity;
 use proptest::prelude::*;
 
 use crate::device_place_fixtures::save_project;

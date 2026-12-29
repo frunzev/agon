@@ -1,4 +1,4 @@
-use orchestration_core::identifiers::DeviceId;
+use agon_shared::ids::DeviceId;
 use orchestration_core::run::{Run, RunStatus, RunStep, StepStatus};
 use orchestration_core::run_lifecycle::is_step_taken_back;
 use proptest::prelude::*;

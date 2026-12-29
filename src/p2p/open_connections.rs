@@ -1,7 +1,7 @@
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, Weak};
 
-use orchestration_core::peer_address::ENDPOINT_PUBLIC_KEY_LENGTH;
+use agon_shared::encryption::ENDPOINT_PUBLIC_KEY_LENGTH;
 use quinn::{Connection, ConnectionError, VarInt};
 
 use crate::silence::Exchange;

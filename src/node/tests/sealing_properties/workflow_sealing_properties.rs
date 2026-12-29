@@ -1,8 +1,8 @@
+use agon_shared::encryption::WorkspaceKey;
 use orchestration_core::workflow::Workflow;
 use orchestration_node::content_sealing::{
     WorkspaceKeyring, open_workflow, seal_workflow,
 };
-use orchestration_security::sealing::WorkspaceKey;
 use proptest::prelude::*;
 use proptest::sample::Index;
 

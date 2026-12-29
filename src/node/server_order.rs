@@ -1,6 +1,5 @@
-use orchestration_core::peer_address::{
-    ENDPOINT_PUBLIC_KEY_LENGTH, NO_COURIER,
-};
+use agon_shared::encryption::ENDPOINT_PUBLIC_KEY_LENGTH;
+use orchestration_core::peer_address::NO_COURIER;
 use orchestration_core::server_group::{ServerGroup, ServerMember};
 
 use crate::server_address::ServerAddress;

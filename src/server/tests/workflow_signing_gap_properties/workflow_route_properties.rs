@@ -1,9 +1,9 @@
+use agon_shared::ids::WorkflowId;
 use axum::http::StatusCode;
 use orchestration_api::catalog::{SaveWorkflowRequest, WorkflowListing};
 use orchestration_api::routes::WORKFLOWS;
 use orchestration_api::updates::ApiErrorBody;
 use orchestration_core::device::RunnerTarget;
-use orchestration_core::identifiers::WorkflowId;
 use orchestration_core::scope::WorkspaceScope;
 use orchestration_core::workflow::{AgentConnection, Workflow};
 use proptest::collection::btree_set;

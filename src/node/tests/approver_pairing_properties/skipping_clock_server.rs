@@ -1,7 +1,7 @@
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
+use agon_shared::clock::Clock;
 use chrono::{DateTime, TimeDelta, Utc};
-use orchestration_server::Clock;
 
 use crate::support::tampering_server::TamperingServer;
 

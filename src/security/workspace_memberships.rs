@@ -1,10 +1,9 @@
-use orchestration_core::identifiers::{DeviceId, WorkspaceId};
+use agon_shared::encryption::{
+    SecurityError, WorkspaceKey, encode_canonical_message,
+};
+use agon_shared::ids::{DeviceId, WorkspaceId};
 use sha2::{Digest, Sha256};
 use zeroize::Zeroizing;
-
-use crate::canonical_message::encode_canonical_message;
-use crate::error::SecurityError;
-use crate::sealing::WorkspaceKey;
 
 const MEMBERSHIP_DOMAIN: &str = "agents-orchestration/workspace-membership/1";
 const MEMBERSHIP_KEY_DOMAIN: &str =

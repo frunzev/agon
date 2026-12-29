@@ -1,5 +1,5 @@
+use agon_shared::ids::RunId;
 use chrono::Utc;
-use orchestration_core::identifiers::RunId;
 use orchestration_node::live_link_messages::{ClientMessage, RunnerMessage};
 use proptest::prelude::*;
 use uuid::Uuid;

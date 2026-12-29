@@ -1,4 +1,4 @@
-use orchestration_core::identifiers::DeviceId;
+use agon_shared::ids::DeviceId;
 use orchestration_core::run::{ChatAuthor, ChatMessage, Run};
 
 use crate::stored_state::{RunRecord, StepSession};

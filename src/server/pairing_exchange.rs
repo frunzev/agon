@@ -1,9 +1,9 @@
+use agon_shared::ids::DeviceId;
 use axum::extract::State;
 use axum::http::StatusCode;
 use chrono::{DateTime, Utc};
 use orchestration_api::accounts::{PairingCommitment, PairingNonce};
 use orchestration_api::updates::ChangeTopic;
-use orchestration_core::identifiers::DeviceId;
 use orchestration_security::pairing::{
     PAIRING_COMMITMENT_LENGTH, PAIRING_NONCE_LENGTH,
     verify_approver_commitment,

@@ -1,7 +1,8 @@
 use std::collections::BTreeSet;
 use std::ops::RangeInclusive;
 
-use crate::identifiers::WorkflowAgentId;
+use agon_shared::ids::WorkflowAgentId;
+
 use crate::workflow::{AgentConnection, Workflow};
 use crate::workflow_graph::{
     WorkflowProblem, find_agent_by_id, forward_reachable_agents,

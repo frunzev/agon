@@ -1,8 +1,8 @@
+use agon_shared::encryption::ENDPOINT_PUBLIC_KEY_LENGTH;
+use agon_shared::ids::DeviceId;
 use chrono::{DateTime, TimeDelta, Utc};
-use orchestration_core::identifiers::DeviceId;
 use orchestration_core::peer_address::{
-    DOOR_PUBLIC_KEY_LENGTH, ENDPOINT_PUBLIC_KEY_LENGTH, NO_COURIER,
-    PeerAddress,
+    DOOR_PUBLIC_KEY_LENGTH, NO_COURIER, PeerAddress,
 };
 use orchestration_core::server_group::{
     AuditSigners, ServerGroup, ServerMember, ServerMembership, ServerTerm,

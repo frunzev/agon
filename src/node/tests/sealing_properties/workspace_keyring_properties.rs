@@ -1,6 +1,6 @@
+use agon_shared::encryption::seal_text;
 use orchestration_node::content_sealing::WorkspaceKeyring;
 use orchestration_node::node_error::NodeError;
-use orchestration_security::sealing::seal_text;
 use proptest::prelude::*;
 use proptest::sample::Index;
 

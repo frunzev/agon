@@ -1,3 +1,4 @@
+use agon_shared::ids::{DeviceId, RunId};
 use orchestration_api::routes::{
     RUN_EVENTS, RUN_REPOSITORY_ACCESS, RUNNER_ACCEPTING, RUNNER_CLAIM,
     RUNNER_HEARTBEAT, RUNNERS,
@@ -7,7 +8,6 @@ use orchestration_api::work::{
     RepositoryAccessRequest, RunEventsRequest, SetAcceptingRunsRequest,
 };
 use orchestration_core::device::Runner;
-use orchestration_core::identifiers::{DeviceId, RunId};
 use reqwest::Method;
 
 use super::decode_answer;

@@ -1,7 +1,7 @@
 use std::fs;
 
+use agon_shared::encryption::IDENTITY_SECRET_LENGTH;
 use orchestration_node::identity_store::{IdentityStore, PEER_SECRET_LENGTH};
-use orchestration_security::identity::IDENTITY_SECRET_LENGTH;
 use proptest::collection::vec;
 use proptest::prelude::*;
 

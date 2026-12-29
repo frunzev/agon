@@ -1,4 +1,5 @@
-use crate::identifiers::{ProjectId, WorkspaceId};
+use agon_shared::ids::{ProjectId, WorkspaceId};
+
 use crate::library::Rule;
 use crate::rule_titles::validate_rule_title;
 use crate::scope_rules::applies_to;

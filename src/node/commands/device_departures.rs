@@ -1,4 +1,4 @@
-use orchestration_core::identifiers::{DeviceId, WorkspaceId};
+use agon_shared::ids::{DeviceId, WorkspaceId};
 
 use crate::device_trust::approve_revocation;
 use crate::node::{DeviceSession, Node};

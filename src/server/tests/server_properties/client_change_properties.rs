@@ -1,3 +1,4 @@
+use agon_shared::encryption::DeviceIdentity;
 use axum::http::StatusCode;
 use chrono::TimeDelta;
 use orchestration_api::catalog::{
@@ -9,7 +10,6 @@ use orchestration_core::approval::ApprovalPolicy;
 use orchestration_core::device::DeviceRole;
 use orchestration_core::protected_files::ProtectedFiles;
 use orchestration_core::workflow::Workflow;
-use orchestration_security::identity::DeviceIdentity;
 use proptest::prelude::*;
 use uuid::Uuid;
 

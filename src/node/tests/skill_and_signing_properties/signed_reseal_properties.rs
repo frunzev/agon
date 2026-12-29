@@ -1,8 +1,8 @@
+use agon_shared::encryption::DeviceIdentity;
 use orchestration_core::workflow::{SignatureState, Workflow};
 use orchestration_core::workflow_document::render_workflow_document;
 use orchestration_node::content_sealing::open_workflow;
 use orchestration_security::documents::signature_state;
-use orchestration_security::identity::DeviceIdentity;
 use proptest::prelude::*;
 use proptest::sample::Index;
 

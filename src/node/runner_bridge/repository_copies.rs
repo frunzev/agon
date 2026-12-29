@@ -1,6 +1,6 @@
 use std::path::{Path, PathBuf};
 
-use orchestration_core::identifiers::DeviceId;
+use agon_shared::ids::DeviceId;
 use orchestration_core::local_folders::{
     is_local_address, parse_local_address,
 };

@@ -1,6 +1,4 @@
-use orchestration_core::identifiers::{
-    ProjectId, TaskId, WorkflowId, WorkspaceId,
-};
+use agon_shared::ids::{ProjectId, TaskId, WorkflowId, WorkspaceId};
 use serde::Deserialize;
 use serde_json::Value;
 

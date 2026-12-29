@@ -1,6 +1,6 @@
+use agon_shared::encryption::DeviceIdentity;
 use orchestration_node::identity_store::{FileIdentityStore, IdentityStore};
 use orchestration_node::node_error::NodeError;
-use orchestration_security::identity::DeviceIdentity;
 use orchestration_security::pairing::PairingCode;
 use proptest::prelude::*;
 use serde_json::{Value, json};

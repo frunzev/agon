@@ -1,13 +1,12 @@
 use std::collections::{BTreeMap, BTreeSet};
 
+use agon_shared::encryption::{SecurityError, device_id_for};
+use agon_shared::ids::{DeviceId, WorkspaceId};
 use orchestration_core::device::{Device, DeviceRole};
 use orchestration_core::device_grant::{DeviceGrant, GrantedDevice};
-use orchestration_core::identifiers::{DeviceId, WorkspaceId};
 use serde::{Deserialize, Serialize};
 
 use crate::device_grants::verify_device_grant;
-use crate::error::SecurityError;
-use crate::identity::device_id_for;
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 struct ProvenDevice {

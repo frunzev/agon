@@ -1,9 +1,9 @@
+use agon_shared::encryption::DeviceIdentity;
 use orchestration_core::device::DeviceRole;
 use orchestration_core::peer_address::PeerAddress;
 use orchestration_core::server_group::ServerGroup;
 use orchestration_node::device_trust::keep_proven_group;
 use orchestration_node::node_error::NodeError;
-use orchestration_security::identity::DeviceIdentity;
 use orchestration_security::server_group::sign_server_term;
 use orchestration_security::trust_record::TrustRecord;
 use proptest::prelude::*;

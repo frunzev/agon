@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use orchestration_security::identity::DeviceIdentity;
+use agon_shared::encryption::DeviceIdentity;
 use reqwest::Method;
 use serde::Serialize;
 use serde::de::DeserializeOwned;

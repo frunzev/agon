@@ -1,4 +1,4 @@
-use orchestration_core::identifiers::DeviceId;
+use agon_shared::ids::DeviceId;
 use orchestration_core::run::{Run, RunStatus, StepStatus};
 use orchestration_core::run_routing::is_step_claimable;
 use orchestration_core::workflow::Workflow;

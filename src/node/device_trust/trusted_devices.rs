@@ -1,9 +1,9 @@
 use std::path::PathBuf;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
+use agon_shared::ids::DeviceId;
 use orchestration_api::accounts::SealedWorkspaceKey;
 use orchestration_core::device::Device;
-use orchestration_core::identifiers::DeviceId;
 use orchestration_security::trust_record::TrustRecord;
 
 use crate::device_files::{read_device_record, write_json_file};

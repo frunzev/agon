@@ -76,7 +76,7 @@ To build it:
 | App | `src/ui` | Flutter and Dart |
 | Core, server and runners | `src/core`, `src/server`, `src/node`, `src/runner`, `src/hub` | Rust with Tokio and Axum |
 | Links between devices | `src/p2p` | QUIC with TLS 1.3 (Quinn, rustls); between networks, iroh carries only sealed packets |
-| Keys | `src/security`, `src/secure_enclave` | Secure Enclave, Keychain, Secret Service, Keystore |
+| Keys | `src/shared`, `src/security`, `src/secure_enclave` | Secure Enclave, Keychain, Secret Service, Keystore |
 | Containers for agents | `runner-image` | Docker or Podman |
 | Requirements and tests | `requirements` | Gherkin and property tests |
 

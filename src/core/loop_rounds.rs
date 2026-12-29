@@ -1,6 +1,7 @@
 use std::collections::BTreeSet;
 
-use crate::identifiers::WorkflowAgentId;
+use agon_shared::ids::WorkflowAgentId;
+
 use crate::run::{EarlierStepRound, LoopRounds, Run, RunStep, StepStatus};
 use crate::run_lifecycle::derive_run_status;
 use crate::workflow::{AgentConnection, Workflow};

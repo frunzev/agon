@@ -12,6 +12,7 @@ path = "lib.rs"
 workspace = true
 
 [dependencies]
+agon-shared = { version = "0.1.0", path = "../shared" }
 orchestration-core = { version = "0.1.0", path = "../core" }
 orchestration-api = { version = "0.1.0", path = "../api" }
 orchestration-hub = { version = "0.1.0", path = "../hub" }

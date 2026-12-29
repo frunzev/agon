@@ -1,3 +1,4 @@
+use agon_shared::ids::{ProjectId, SkillId, TaskId, WorkflowId, WorkspaceId};
 use chrono::{DateTime, Utc, Weekday};
 use serde::{Deserialize, Serialize};
 
@@ -5,9 +6,6 @@ use crate::agent_choice::AgentChoice;
 use crate::agent_place::AgentPlace;
 use crate::approval::ApprovalPolicy;
 use crate::device::RunnerTarget;
-use crate::identifiers::{
-    ProjectId, SkillId, TaskId, WorkflowId, WorkspaceId,
-};
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]

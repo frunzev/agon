@@ -1,3 +1,5 @@
+use agon_shared::encryption::SEALED_TEXT_PREFIX;
+use agon_shared::ids::{DeviceId, RunId, SkillId};
 use axum::Json;
 use axum::extract::State;
 use axum::http::StatusCode;
@@ -6,7 +8,6 @@ use orchestration_api::catalog::ImproveSkillRequest;
 use orchestration_api::updates::ChangeTopic;
 use orchestration_api::work::CreateApprovalRequest;
 use orchestration_core::approval::{ApprovalAction, ApprovalRequest};
-use orchestration_core::identifiers::{DeviceId, RunId, SkillId};
 use orchestration_core::library::{
     Skill, SkillChangeOrigin, SkillImprovement,
 };
@@ -14,7 +15,6 @@ use orchestration_core::scope_rules::applies_to;
 use orchestration_core::skill_history::{
     record_skill_change, undo_latest_agent_change,
 };
-use orchestration_security::sealing::SEALED_TEXT_PREFIX;
 use uuid::Uuid;
 
 use crate::approvals::{open_approval, require_step_holder};

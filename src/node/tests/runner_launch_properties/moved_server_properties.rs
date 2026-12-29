@@ -2,11 +2,11 @@ use std::sync::Arc;
 use std::thread;
 use std::time::Duration;
 
+use agon_shared::ids::AttachedFileId;
 use orchestration_api::work::{
     CreateApprovalRequest, RepositoryAccessRequest, StepInWork,
 };
 use orchestration_core::approval::ApprovalAction;
-use orchestration_core::identifiers::AttachedFileId;
 use orchestration_node::node::Node;
 use orchestration_node::runner_bridge::NodeRunnerServer;
 use orchestration_node::server_address::ServerAddress;

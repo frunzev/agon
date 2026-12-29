@@ -1,6 +1,10 @@
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 
+use agon_shared::encryption::{
+    DeviceIdentity, is_sealed_address, is_sealed_name, split_hidden_part,
+};
+use agon_shared::ids::DeviceId;
 use axum::Json;
 use axum::extract::State;
 use axum::http::StatusCode;
@@ -8,11 +12,6 @@ use orchestration_api::earlier_names::{
     EarlierNames, PlainNames, SealEarlierNamesRequest, SealedNames,
 };
 use orchestration_api::updates::ChangeTopic;
-use orchestration_core::identifiers::DeviceId;
-use orchestration_security::identity::DeviceIdentity;
-use orchestration_security::sealing::{
-    is_sealed_address, is_sealed_name, split_hidden_part,
-};
 
 use crate::authentication::SignedRequest;
 use crate::change::Change;

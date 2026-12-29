@@ -2,9 +2,9 @@ use std::fs;
 use std::path::PathBuf;
 use std::time::Duration;
 
+use agon_shared::ids::DeviceId;
 use orchestration_api::work::{RepositoryPatch, RunEvent};
 use orchestration_core::approval::ApprovalDecision;
-use orchestration_core::identifiers::DeviceId;
 use orchestration_runner::patch_text::read_patch_text;
 use orchestration_runner::run_executor::RunOutcome;
 use proptest::option;

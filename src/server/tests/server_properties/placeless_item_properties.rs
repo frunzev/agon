@@ -1,6 +1,6 @@
+use agon_shared::ids::ProjectId;
 use axum::http::StatusCode;
 use orchestration_api::catalog::{SaveRuleRequest, SaveSkillRequest};
-use orchestration_core::identifiers::ProjectId;
 use orchestration_core::library::{Rule, Skill};
 use orchestration_core::scope::{ProjectScope, Scope, WorkspaceScope};
 use orchestration_server::StoredState;

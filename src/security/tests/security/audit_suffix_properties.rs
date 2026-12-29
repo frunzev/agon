@@ -1,9 +1,10 @@
+use agon_shared::encryption::{
+    AuditChainProblem, DeviceIdentity, SecurityError,
+};
 use chrono::{DateTime, TimeDelta, Utc};
 use orchestration_security::audit::{
     AuditEntry, SignerKeys, append_entry, verify_chain, verify_chain_suffix,
 };
-use orchestration_security::error::{AuditChainProblem, SecurityError};
-use orchestration_security::identity::DeviceIdentity;
 use proptest::collection::vec;
 use proptest::prelude::*;
 

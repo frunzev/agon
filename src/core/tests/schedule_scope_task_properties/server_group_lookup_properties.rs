@@ -1,6 +1,6 @@
 use std::net::SocketAddr;
 
-use orchestration_core::peer_address::ENDPOINT_PUBLIC_KEY_LENGTH;
+use agon_shared::encryption::ENDPOINT_PUBLIC_KEY_LENGTH;
 use orchestration_core::server_group::{ServerGroup, ServerTerm};
 use proptest::collection::vec;
 use proptest::prelude::*;

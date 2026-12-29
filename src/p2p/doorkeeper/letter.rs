@@ -1,6 +1,6 @@
 use std::net::SocketAddr;
 
-use orchestration_core::peer_address::ENDPOINT_PUBLIC_KEY_LENGTH;
+use agon_shared::encryption::ENDPOINT_PUBLIC_KEY_LENGTH;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Route {

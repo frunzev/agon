@@ -1,11 +1,11 @@
 use std::net::{Ipv4Addr, SocketAddr};
 
-use orchestration_core::peer_address::{
-    COURIER_PUBLIC_KEY_LENGTH, DOOR_PUBLIC_KEY_LENGTH,
-    ENDPOINT_PUBLIC_KEY_LENGTH, NO_COURIER, PeerAddress,
+use agon_shared::encryption::{
+    DeviceIdentity, ENDPOINT_PUBLIC_KEY_LENGTH, SecurityError,
 };
-use orchestration_security::error::SecurityError;
-use orchestration_security::identity::DeviceIdentity;
+use orchestration_core::peer_address::{
+    COURIER_PUBLIC_KEY_LENGTH, DOOR_PUBLIC_KEY_LENGTH, NO_COURIER, PeerAddress,
+};
 use orchestration_security::peer_addresses::{
     generate_peer_secret, sign_peer_address, verify_peer_address,
 };

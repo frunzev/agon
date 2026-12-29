@@ -4,13 +4,13 @@ use std::path::Path;
 use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 
+use agon_shared::encryption::DeviceIdentity;
 use orchestration_api::server_group::ServerGroupView;
 use orchestration_core::peer_address::PeerAddress;
 use orchestration_core::server_group::ServerStanding;
 use orchestration_node::node_configuration::NodeConfiguration;
 use orchestration_node::node_runtime::NodeRuntime;
 use orchestration_node::server_address::ServerAddress;
-use orchestration_security::identity::DeviceIdentity;
 use proptest::test_runner::{Config, TestCaseError};
 use serde_json::{Value, json};
 use tempfile::TempDir;

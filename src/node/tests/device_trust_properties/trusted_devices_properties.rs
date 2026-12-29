@@ -3,11 +3,11 @@ use std::fs;
 use std::path::PathBuf;
 use std::thread;
 
+use agon_shared::encryption::DeviceIdentity;
+use agon_shared::ids::DeviceId;
 use orchestration_core::device::{Device, DeviceRole};
-use orchestration_core::identifiers::DeviceId;
 use orchestration_node::device_trust::TrustedDevices;
 use orchestration_node::node_error::NodeError;
-use orchestration_security::identity::DeviceIdentity;
 use orchestration_security::trust_record::TrustRecord;
 use proptest::prelude::*;
 use proptest::sample::Index;

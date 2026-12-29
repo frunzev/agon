@@ -1,6 +1,7 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
+use agon_shared::encryption::DeviceIdentity;
 use orchestration_node::device_files::DeviceFiles;
 use orchestration_node::identity_store::{FileIdentityStore, IdentityStore};
 use orchestration_node::node::Node;
@@ -8,7 +9,6 @@ use orchestration_node::node_configuration::NodeConfiguration;
 use orchestration_node::node_runtime::NodeRuntime;
 use orchestration_node::runner_bridge::NodeRunnerServer;
 use orchestration_p2p::endpoint_secret::EndpointSecret;
-use orchestration_security::identity::DeviceIdentity;
 use serde_json::{Value, json};
 use tempfile::TempDir;
 

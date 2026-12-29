@@ -1,7 +1,7 @@
 use std::sync::Mutex;
 
+use agon_shared::clock::Clock;
 use chrono::{DateTime, TimeDelta, Utc};
-use orchestration_server::Clock;
 
 #[derive(Debug)]
 pub struct ManualClock {

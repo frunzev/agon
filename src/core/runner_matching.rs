@@ -1,7 +1,8 @@
 use std::cmp::Ordering;
 
+use agon_shared::ids::DeviceId;
+
 use crate::device::{Runner, RunnerTarget};
-use crate::identifiers::DeviceId;
 
 #[must_use]
 pub fn choose_runner(

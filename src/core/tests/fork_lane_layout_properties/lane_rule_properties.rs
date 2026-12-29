@@ -1,4 +1,4 @@
-use orchestration_core::identifiers::WorkflowAgentId;
+use agon_shared::ids::WorkflowAgentId;
 use orchestration_core::workflow::Workflow;
 use orchestration_core::workflow_graph::validate_workflow;
 use orchestration_core::workflow_layout::lay_out_workflow;

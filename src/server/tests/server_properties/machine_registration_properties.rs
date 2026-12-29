@@ -1,3 +1,5 @@
+use agon_shared::encryption::DeviceIdentity;
+use agon_shared::ids::DeviceId;
 use axum::http::StatusCode;
 use chrono::TimeDelta;
 use orchestration_api::accounts::{
@@ -7,8 +9,6 @@ use orchestration_api::routes::{
     DEVICE_PEER_ADDRESS, DEVICES, PAIRING_SESSIONS,
 };
 use orchestration_core::device::{Device, DeviceRole};
-use orchestration_core::identifiers::DeviceId;
-use orchestration_security::identity::DeviceIdentity;
 use orchestration_security::machine_fingerprints::fingerprint_machine;
 use orchestration_security::peer_addresses::sign_peer_address;
 use orchestration_server::RUNNER_PRESENCE_TIMEOUT;

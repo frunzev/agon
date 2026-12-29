@@ -3,9 +3,9 @@ use std::path::Path;
 use std::thread;
 use std::time::Duration;
 
+use agon_shared::encryption::DeviceIdentity;
 use orchestration_node::device_files::{DeviceFiles, HostedServerRecord};
 use orchestration_node::identity_store::{FileIdentityStore, IdentityStore};
-use orchestration_security::identity::DeviceIdentity;
 use proptest::prelude::*;
 use serde_json::Value;
 use tempfile::TempDir;

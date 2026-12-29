@@ -1,3 +1,5 @@
+use agon_shared::encryption::DeviceIdentity;
+use agon_shared::ids::{DeviceId, WorkspaceId};
 use axum::http::StatusCode;
 use orchestration_api::accounts::{AccountView, SealedWorkspaceKey};
 use orchestration_api::catalog::{
@@ -5,8 +7,6 @@ use orchestration_api::catalog::{
 };
 use orchestration_api::routes::{ACCOUNTS, WORKSPACES};
 use orchestration_core::device::DeviceRole;
-use orchestration_core::identifiers::{DeviceId, WorkspaceId};
-use orchestration_security::identity::DeviceIdentity;
 use proptest::collection::vec;
 use proptest::prelude::*;
 use uuid::Uuid;

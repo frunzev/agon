@@ -1,10 +1,10 @@
 use std::collections::VecDeque;
 
+use agon_shared::ids::{RunId, SkillId};
 use orchestration_api::catalog::ImproveSkillRequest;
 use orchestration_api::work::{
     CreateApprovalRequest, HeartbeatRequest, RunAssignment, RunEvent,
 };
-use orchestration_core::identifiers::{RunId, SkillId};
 
 #[derive(Debug, Default)]
 pub struct RecordedState {

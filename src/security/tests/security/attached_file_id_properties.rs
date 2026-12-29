@@ -1,8 +1,8 @@
-use orchestration_core::identifiers::AttachedFileId;
+use agon_shared::encryption::SecurityError;
+use agon_shared::ids::AttachedFileId;
 use orchestration_security::attached_file_ids::{
     check_attached_file, derive_attached_file_id,
 };
-use orchestration_security::error::SecurityError;
 use proptest::collection::vec;
 use proptest::prelude::*;
 use uuid::{Builder, Variant, Version};

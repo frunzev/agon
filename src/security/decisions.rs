@@ -1,13 +1,13 @@
+use agon_shared::encryption::{
+    DeviceIdentity, SecurityError, device_id_for, encode_canonical_message,
+    verify_signature,
+};
+use agon_shared::ids::{ApprovalId, DeviceId, RunId};
 use chrono::{DateTime, Utc};
 use orchestration_core::approval::{
     ApprovalAction, ApprovalDecision, ApprovalRequest, SignedDecision,
 };
-use orchestration_core::identifiers::{ApprovalId, DeviceId, RunId};
 use serde::Serialize;
-
-use crate::canonical_message::encode_canonical_message;
-use crate::error::SecurityError;
-use crate::identity::{DeviceIdentity, device_id_for, verify_signature};
 
 const DECISION_DOMAIN: &str = "orchestration-approval-decision-v1";
 

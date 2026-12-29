@@ -1,6 +1,6 @@
 use std::collections::{BTreeMap, BTreeSet};
 
-use orchestration_core::identifiers::DeviceId;
+use agon_shared::ids::DeviceId;
 use orchestration_core::peer_address::PeerAddress;
 use orchestration_node::direct_answers::DirectAnswers;
 use orchestration_node::link_point::LinkPoint;

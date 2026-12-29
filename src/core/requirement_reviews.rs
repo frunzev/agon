@@ -1,8 +1,7 @@
+use agon_shared::ids::DeviceId;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
-
-use crate::identifiers::DeviceId;
 
 pub const MAXIMUM_REQUIREMENT_NAME_LENGTH: usize = 500;
 pub const FEATURE_FILE_SUFFIX: &str = ".feature";

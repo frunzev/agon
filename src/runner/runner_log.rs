@@ -1,4 +1,4 @@
-use orchestration_core::identifiers::{RunId, SkillId};
+use agon_shared::ids::{RunId, SkillId};
 use orchestration_hub::held_work::UnreadableClone;
 use orchestration_hub::keep_awake::KeepAwakeError;
 use orchestration_hub::worktrees::WorktreeError;

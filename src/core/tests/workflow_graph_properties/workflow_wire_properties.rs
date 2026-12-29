@@ -1,4 +1,4 @@
-use orchestration_core::identifiers::{DeviceId, WorkflowAgentId};
+use agon_shared::ids::{DeviceId, WorkflowAgentId};
 use orchestration_core::workflow::{
     AgentConnection, Workflow, WorkflowSignature,
 };

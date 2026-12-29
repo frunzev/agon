@@ -1,7 +1,7 @@
 use std::collections::BTreeMap;
 
+use agon_shared::ids::WorkflowId;
 use orchestration_core::approval::ApprovalAction;
-use orchestration_core::identifiers::WorkflowId;
 use orchestration_node::views::describe_approval_action;
 use proptest::collection::btree_map;
 use proptest::prelude::*;

@@ -1,11 +1,11 @@
+use agon_shared::encryption::{WorkspaceKey, seal_text};
+use agon_shared::ids::DeviceId;
 use orchestration_api::work::{FollowUp, RepositoryPatch, RunAssignment};
 use orchestration_core::approval::ApprovalPolicy;
-use orchestration_core::identifiers::DeviceId;
 use orchestration_core::protected_files::ProtectedFiles;
 use orchestration_node::content_sealing::{
     open_run_assignment, seal_rule, seal_skill, seal_task, seal_workflow,
 };
-use orchestration_security::sealing::{WorkspaceKey, seal_text};
 use proptest::prelude::*;
 use proptest::sample::Index;
 

@@ -1,7 +1,7 @@
 use std::collections::BTreeSet;
 
+use agon_shared::ids::WorkspaceId;
 use orchestration_core::device::{Device, DeviceRole};
-use orchestration_core::identifiers::WorkspaceId;
 use proptest::collection::btree_set;
 use proptest::prelude::*;
 use uuid::Uuid;

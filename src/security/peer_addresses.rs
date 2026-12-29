@@ -1,13 +1,13 @@
+use agon_shared::encryption::{
+    DeviceIdentity, ENDPOINT_PUBLIC_KEY_LENGTH, SecurityError, device_id_for,
+    encode_canonical_message, encode_timestamp, random_bytes,
+    verify_signature,
+};
 use chrono::{DateTime, Utc};
 use orchestration_core::peer_address::{
-    ENDPOINT_PUBLIC_KEY_LENGTH, NO_COURIER, PeerAddress, SignedPeerAddress,
+    NO_COURIER, PeerAddress, SignedPeerAddress,
 };
 use zeroize::Zeroizing;
-
-use crate::canonical_message::{encode_canonical_message, encode_timestamp};
-use crate::error::SecurityError;
-use crate::identity::{DeviceIdentity, device_id_for, verify_signature};
-use crate::random_source::random_bytes;
 
 const PEER_ADDRESS_DOMAIN: &str = "orchestration-peer-address-v4";
 const ADDRESS_WITHOUT_COURIER_DOMAIN: &str = "orchestration-peer-address-v3";

@@ -1,6 +1,6 @@
 use std::ptr;
 
-use orchestration_core::identifiers::WorkflowAgentId;
+use agon_shared::ids::WorkflowAgentId;
 use orchestration_core::workflow::{AgentConnection, Workflow, WorkflowAgent};
 use orchestration_core::workflow_graph::{
     WorkflowProblem, agents_in_order, upstream_agents, validate_workflow,

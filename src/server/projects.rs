@@ -1,15 +1,15 @@
 use std::collections::BTreeSet;
 use std::slice;
 
+use agon_shared::ids::{DeviceId, ProjectId};
+use agon_shared::names::validate_name;
 use axum::Json;
 use axum::extract::State;
 use orchestration_api::catalog::{
     AddRepositoryRequest, RemoveRepositoryRequest, SaveProjectRequest,
 };
 use orchestration_api::updates::ChangeTopic;
-use orchestration_core::identifiers::{DeviceId, ProjectId};
 use orchestration_core::local_folders::find_folder_device;
-use orchestration_core::naming::validate_name;
 use orchestration_core::repository_address::parse_repository_address;
 use orchestration_core::workspace::{Project, Repository};
 use uuid::Uuid;

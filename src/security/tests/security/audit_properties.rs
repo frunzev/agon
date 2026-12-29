@@ -1,12 +1,13 @@
 use std::collections::BTreeMap;
 
+use agon_shared::encryption::{
+    AuditChainProblem, DeviceIdentity, SecurityError,
+};
+use agon_shared::ids::DeviceId;
 use chrono::{DateTime, TimeDelta, Utc};
-use orchestration_core::identifiers::DeviceId;
 use orchestration_security::audit::{
     AuditEntry, GENESIS_HASH, append_entry, verify_chain,
 };
-use orchestration_security::error::{AuditChainProblem, SecurityError};
-use orchestration_security::identity::DeviceIdentity;
 use proptest::collection::vec;
 use proptest::prelude::*;
 

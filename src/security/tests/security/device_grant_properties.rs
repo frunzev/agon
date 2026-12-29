@@ -1,9 +1,9 @@
+use agon_shared::encryption::SecurityError;
 use orchestration_core::device::Device;
 use orchestration_core::device_grant::{DeviceGrant, GrantedDevice};
 use orchestration_security::device_grants::{
     sign_device_grant, verify_device_grant,
 };
-use orchestration_security::error::SecurityError;
 use proptest::prelude::*;
 
 use crate::account_support::{

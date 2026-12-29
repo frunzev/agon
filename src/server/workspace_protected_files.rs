@@ -1,8 +1,8 @@
+use agon_shared::ids::{DeviceId, WorkspaceId};
 use axum::Json;
 use axum::extract::State;
 use orchestration_api::catalog::SetProtectedFilesRequest;
 use orchestration_api::updates::ChangeTopic;
-use orchestration_core::identifiers::{DeviceId, WorkspaceId};
 use orchestration_core::protected_files::{
     ProtectedFiles, validate_protected_files,
 };

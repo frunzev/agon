@@ -1,9 +1,9 @@
+use agon_shared::ids::{DeviceId, WorkspaceId};
 use chrono::{DateTime, Utc};
 use orchestration_core::device::{
     Device, DeviceKind, DeviceRole, HardwareKeyKind,
 };
 use orchestration_core::device_grant::{DeviceGrant, GrantedDevice};
-use orchestration_core::identifiers::{DeviceId, WorkspaceId};
 use orchestration_core::peer_address::SignedPeerAddress;
 use orchestration_core::workspace::Workspace;
 use serde::{Deserialize, Serialize};

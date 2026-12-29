@@ -1,9 +1,9 @@
 use std::collections::BTreeSet;
 
+use agon_shared::ids::DeviceId;
 use chrono::{DateTime, Utc};
 use orchestration_api::server_group::ServerGroupView;
 use orchestration_core::device::{Device, DeviceRole};
-use orchestration_core::identifiers::DeviceId;
 use orchestration_core::server_group::{
     ServerGroup, ServerMember, ServerStanding,
 };

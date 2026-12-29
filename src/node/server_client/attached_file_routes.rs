@@ -1,11 +1,11 @@
 use std::collections::BTreeSet;
 use std::time::Duration;
 
+use agon_shared::ids::{AttachedFileId, WorkspaceId};
 use orchestration_api::routes::{
     SERVER_GROUP_FILE, SERVER_GROUP_FILES, WORKSPACE_ATTACHED_FILE,
 };
 use orchestration_api::server_group::StoredFile;
-use orchestration_core::identifiers::{AttachedFileId, WorkspaceId};
 use orchestration_security::attached_file_ids::check_attached_file;
 use reqwest::Method;
 

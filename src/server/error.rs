@@ -1,10 +1,11 @@
+use agon_shared::encryption::SecurityError;
+use agon_shared::names::NameProblem;
 use axum::Json;
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use orchestration_api::updates::ApiErrorBody;
 use orchestration_core::agent_catalog::AgentChoiceProblem;
 use orchestration_core::local_folders::LocalFolderProblem;
-use orchestration_core::naming::NameProblem;
 use orchestration_core::protected_files::ProtectedPatternProblem;
 use orchestration_core::repository_address::AddressProblem;
 use orchestration_core::requirement_reviews::RequirementReviewProblem;
@@ -12,7 +13,6 @@ use orchestration_core::rule_titles::RuleTitleProblem;
 use orchestration_core::run_lifecycle::RunProblem;
 use orchestration_core::schedule_rules::ScheduleProblem;
 use orchestration_core::workflow_graph::WorkflowProblem;
-use orchestration_security::error::SecurityError;
 use thiserror::Error;
 
 #[derive(Clone, Debug, PartialEq, Eq, Error)]

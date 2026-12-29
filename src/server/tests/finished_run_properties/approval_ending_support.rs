@@ -1,11 +1,11 @@
+use agon_shared::encryption::DeviceIdentity;
+use agon_shared::ids::ApprovalId;
 use axum::http::StatusCode;
 use orchestration_api::work::CreateApprovalRequest;
 use orchestration_core::approval::{
     ApprovalAction, ApprovalDecision, ApprovalRequest,
 };
-use orchestration_core::identifiers::ApprovalId;
 use orchestration_core::run::{Run, StepStatus};
-use orchestration_security::identity::DeviceIdentity;
 use proptest::prelude::*;
 
 pub use crate::approval_decisions::decide_approval;

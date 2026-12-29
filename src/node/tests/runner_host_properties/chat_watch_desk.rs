@@ -1,8 +1,8 @@
 use std::thread::sleep;
 use std::time::Duration;
 
+use agon_shared::ids::RunId;
 use orchestration_api::work::{RunAssignment, StepInWork};
-use orchestration_core::identifiers::RunId;
 use orchestration_core::peer_address::PeerAddress;
 use orchestration_node::link_point::LinkPoint;
 use orchestration_node::live_link_messages::{

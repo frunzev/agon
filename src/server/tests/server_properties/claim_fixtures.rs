@@ -1,12 +1,12 @@
+use agon_shared::encryption::DeviceIdentity;
+use agon_shared::ids::ProjectId;
 use axum::http::StatusCode;
 use chrono::TimeDelta;
 use orchestration_api::work::{
     ClaimRequest, ClaimResponse, RunAssignment, StepInWork, TaskStart,
 };
 use orchestration_core::device::{DeviceRole, RunnerTarget};
-use orchestration_core::identifiers::ProjectId;
 use orchestration_core::run_lifecycle::{is_run_finished, is_step_finished};
-use orchestration_security::identity::DeviceIdentity;
 use orchestration_server::RUNNER_PRESENCE_TIMEOUT;
 
 use crate::fixtures::{

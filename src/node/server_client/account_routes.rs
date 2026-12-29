@@ -1,5 +1,6 @@
 use std::time::Duration;
 
+use agon_shared::ids::{DeviceId, WorkspaceId};
 use orchestration_api::accounts::{
     AccountView, ApprovePairingRequest, ChangeDeviceRoleRequest,
     CreateAccountRequest, PairingCommitment, PairingNonce, PairingRequestView,
@@ -18,7 +19,6 @@ use orchestration_api::routes::{
 };
 use orchestration_api::updates::{AuditView, EventsResponse};
 use orchestration_core::device::Device;
-use orchestration_core::identifiers::{DeviceId, WorkspaceId};
 use orchestration_core::workspace::Workspace;
 use reqwest::Method;
 

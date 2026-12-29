@@ -1,8 +1,8 @@
 use std::collections::BTreeSet;
 
+use agon_shared::encryption::is_sealed_address;
 use orchestration_api::work::{ForgottenWork, HeartbeatRequest};
 use orchestration_core::workspace::Project;
-use orchestration_security::sealing::is_sealed_address;
 
 use crate::stored_state::StoredState;
 

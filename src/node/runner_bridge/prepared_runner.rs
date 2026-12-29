@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 use std::path::Path;
 use std::time::Duration;
 
-use orchestration_core::identifiers::DeviceId;
+use agon_shared::ids::DeviceId;
 use orchestration_runner::runner_configuration::RunnerConfiguration;
 
 use super::agent_placing::{list_offered_places, offer_sandboxes};

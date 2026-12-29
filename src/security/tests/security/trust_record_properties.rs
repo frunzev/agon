@@ -1,5 +1,5 @@
+use agon_shared::encryption::SecurityError;
 use orchestration_core::device::{Device, DeviceRole};
-use orchestration_security::error::SecurityError;
 use orchestration_security::trust_record::TrustRecord;
 use proptest::prelude::*;
 use proptest::sample::Index;

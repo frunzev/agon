@@ -1,4 +1,4 @@
-use orchestration_core::identifiers::DeviceId;
+use agon_shared::ids::DeviceId;
 use orchestration_core::server_group::{ServerMember, ServerTerm};
 use orchestration_security::server_group::{
     verify_server_membership, verify_server_term,

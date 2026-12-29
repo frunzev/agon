@@ -1,11 +1,10 @@
+use agon_shared::encryption::{DeviceIdentity, RequestHeaderValues};
 use axum::http::{Method, StatusCode};
 use chrono::TimeDelta;
 use orchestration_api::routes::{RUNNER_CLAIM, RUNNER_HEARTBEAT};
 use orchestration_api::work::{
     ClaimRequest, HeartbeatRequest, RunAssignment, RunEvent, StepInWork,
 };
-use orchestration_security::identity::DeviceIdentity;
-use orchestration_security::request_signing::RequestHeaderValues;
 use orchestration_security::run_tokens::digest_run_token;
 use proptest::collection::vec;
 use proptest::prelude::*;

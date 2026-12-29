@@ -1,9 +1,10 @@
 use thiserror::Error;
 
-use crate::identifiers::DeviceId;
 use crate::workspace::Repository;
+use agon_shared::ids::{
+    DeviceId, LOCAL_ADDRESS_PREFIX, is_device_id_text, split_device_part,
+};
 
-pub const LOCAL_ADDRESS_PREFIX: &str = "local:";
 const DEVICE_SEPARATOR: char = ':';
 const UNIX_ROOT: &str = "/";
 const FOLDER_SEPARATORS: [char; 2] = ['/', '\\'];
@@ -95,12 +96,8 @@ pub fn split_local_address(
     address: &str,
 ) -> Result<(DeviceId, &str), LocalFolderProblem> {
     let malformed = || LocalFolderProblem::MalformedAddress(address.into());
-    let device_and_path = address
-        .strip_prefix(LOCAL_ADDRESS_PREFIX)
-        .ok_or_else(malformed)?;
-    let (device_text, path) = device_and_path
-        .split_once(DEVICE_SEPARATOR)
-        .ok_or_else(malformed)?;
+    let (device_text, path) =
+        split_device_part(address).ok_or_else(malformed)?;
 
     let device_id = DeviceId(device_text.to_owned());
     validate_device_id(&device_id)?;
@@ -149,12 +146,7 @@ pub fn validate_new_folder_name(name: &str) -> Result<(), LocalFolderProblem> {
 
 fn validate_device_id(device_id: &DeviceId) -> Result<(), LocalFolderProblem> {
     let device_text = &device_id.0;
-    let has_valid_characters = device_text.chars().all(|character| {
-        character.is_ascii_lowercase()
-            || character.is_ascii_digit()
-            || character == '-'
-    });
-    if device_text.is_empty() || !has_valid_characters {
+    if !is_device_id_text(device_text) {
         return Err(LocalFolderProblem::InvalidDeviceId(device_text.clone()));
     }
     Ok(())

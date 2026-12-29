@@ -1,7 +1,7 @@
 use std::collections::BTreeMap;
 
+use agon_shared::ids::WorkflowId;
 use orchestration_core::approval::ApprovalAction;
-use orchestration_core::identifiers::WorkflowId;
 
 const UNLISTED_WORKFLOW_TITLE: &str = "Sign a workflow";
 

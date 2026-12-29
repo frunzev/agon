@@ -1,9 +1,9 @@
 use std::collections::BTreeSet;
 
+use agon_shared::ids::SkillId;
 use axum::extract::State;
 use axum::http::StatusCode;
 use orchestration_api::updates::ChangeTopic;
-use orchestration_core::identifiers::SkillId;
 use uuid::Uuid;
 
 use crate::authentication::SignedRequest;

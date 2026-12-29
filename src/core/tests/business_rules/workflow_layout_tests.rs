@@ -1,6 +1,6 @@
 use std::collections::BTreeSet;
 
-use orchestration_core::identifiers::WorkflowAgentId;
+use agon_shared::ids::WorkflowAgentId;
 use orchestration_core::workflow::{CanvasPosition, Workflow, WorkflowAgent};
 use orchestration_core::workflow_graph::{
     find_agent_by_id, forward_connections,

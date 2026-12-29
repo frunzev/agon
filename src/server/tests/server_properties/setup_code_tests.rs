@@ -1,5 +1,5 @@
+use agon_shared::ids::WorkspaceId;
 use axum::http::{Method, StatusCode};
-use orchestration_core::identifiers::WorkspaceId;
 use proptest::prelude::*;
 use serde_json::Value;
 use uuid::Uuid;

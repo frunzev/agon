@@ -5,8 +5,8 @@ use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
 
+use agon_shared::ids::RunId;
 use orchestration_api::work::RunAssignment;
-use orchestration_core::identifiers::RunId;
 use orchestration_runner::run_executor::{RunExecutor, RunOutcome};
 use orchestration_runner::runner_configuration::RunnerConfiguration;
 use orchestration_runner::runner_loop::run_runner_loop;

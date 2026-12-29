@@ -1,8 +1,8 @@
 use std::sync::{LazyLock, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
+use agon_shared::ids::RunId;
 use orchestration_api::work::RunEvent;
-use orchestration_core::identifiers::RunId;
 use orchestration_node::link_point::LinkPoint;
 use orchestration_node::live_link_messages::{
     ClientMessage, RunnerMessage, decode_link_message, encode_link_message,

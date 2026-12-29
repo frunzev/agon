@@ -1,6 +1,6 @@
+use agon_shared::encryption::RequestHeaderValues;
 use axum::http::{Method, StatusCode};
 use orchestration_api::routes::PROJECTS;
-use orchestration_security::request_signing::RequestHeaderValues;
 use proptest::prelude::*;
 
 use crate::fixtures::create_account;

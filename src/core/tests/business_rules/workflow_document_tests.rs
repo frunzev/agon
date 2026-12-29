@@ -1,6 +1,6 @@
+use agon_shared::ids::DeviceId;
 use orchestration_core::approval::ApprovalPolicy;
 use orchestration_core::device::RunnerTarget;
-use orchestration_core::identifiers::DeviceId;
 use orchestration_core::step_limits::StepLimits;
 use orchestration_core::workflow::{
     AgentConnection, AgentKind, CanvasPosition, StepKind, Workflow,

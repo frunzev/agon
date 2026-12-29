@@ -1,5 +1,5 @@
+use agon_shared::ids::DeviceId;
 use chrono::Duration;
-use orchestration_core::identifiers::DeviceId;
 use orchestration_node::views::{RepositoryHolder, order_file_sources};
 use proptest::collection::vec;
 use proptest::prelude::*;

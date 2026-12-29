@@ -1,4 +1,4 @@
-use orchestration_core::identifiers::{ProjectId, WorkspaceId};
+use agon_shared::ids::{ProjectId, WorkspaceId};
 use orchestration_core::scope_rules::workspace_scope_includes;
 use orchestration_core::task::{Task, TaskPlace};
 use orchestration_core::workflow::Workflow;

@@ -1,4 +1,5 @@
-use crate::identifiers::WorkflowAgentId;
+use agon_shared::ids::WorkflowAgentId;
+
 use crate::workflow::{Workflow, WorkflowAgent};
 use crate::workflow_graph::forward_connections;
 

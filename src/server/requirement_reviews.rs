@@ -1,9 +1,9 @@
+use agon_shared::ids::{DeviceId, ProjectId};
 use axum::Json;
 use axum::extract::State;
 use chrono::{DateTime, Utc};
 use orchestration_api::catalog::SetRequirementReviewRequest;
 use orchestration_api::updates::ChangeTopic;
-use orchestration_core::identifiers::{DeviceId, ProjectId};
 use orchestration_core::requirement_reviews::{
     RequirementReview, RequirementReviewChoice,
     apply_requirement_review_choice, validate_requirement_review_choice,

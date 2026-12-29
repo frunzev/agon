@@ -1,6 +1,7 @@
 use std::sync::Arc;
 use std::time::Duration;
 
+use agon_shared::encryption::{DeviceIdentity, IDENTITY_SECRET_LENGTH};
 use orchestration_core::device::{Device, DeviceRole};
 use orchestration_core::peer_address::{NO_COURIER, PeerAddress};
 use orchestration_node::link_point::LinkPoint;
@@ -10,9 +11,6 @@ use orchestration_node::peer_trust::{
 };
 use orchestration_p2p::endpoint_secret::EndpointSecret;
 use orchestration_p2p::peer_link::PeerLink;
-use orchestration_security::identity::{
-    DeviceIdentity, IDENTITY_SECRET_LENGTH,
-};
 use orchestration_security::peer_addresses::sign_peer_address;
 use proptest::collection::vec;
 use proptest::prelude::*;

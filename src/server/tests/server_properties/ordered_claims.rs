@@ -1,5 +1,5 @@
+use agon_shared::encryption::DeviceIdentity;
 use orchestration_api::work::RunAssignment;
-use orchestration_security::identity::DeviceIdentity;
 
 use crate::claim_fixtures::claim;
 use crate::test_client::TestServer;

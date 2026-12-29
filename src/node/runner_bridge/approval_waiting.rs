@@ -1,11 +1,9 @@
 use std::time::Duration;
 
+use agon_shared::ids::{ApprovalId, WorkspaceId, generate_uuid};
 use orchestration_api::work::CreateApprovalRequest;
 use orchestration_core::approval::{ApprovalRequest, SignedDecision};
 use orchestration_core::device::Device;
-use orchestration_core::identifiers::{
-    ApprovalId, WorkspaceId, generate_uuid,
-};
 use orchestration_runner::runner_server::GivenDecision;
 use orchestration_security::decisions::verify_decision;
 

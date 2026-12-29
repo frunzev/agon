@@ -1,13 +1,12 @@
 use std::sync::Arc;
 use std::time::Duration;
 
+use agon_shared::encryption::{DeviceIdentity, RequestReceiver, sign_request};
 use chrono::Utc;
 use orchestration_api::routes::{
     BODY_HASH_HEADER, DEVICE_HEADER, NONCE_HEADER, SIGNATURE_HEADER,
     TIMESTAMP_HEADER,
 };
-use orchestration_security::identity::DeviceIdentity;
-use orchestration_security::request_signing::{RequestReceiver, sign_request};
 use reqwest::Method;
 use serde::Serialize;
 

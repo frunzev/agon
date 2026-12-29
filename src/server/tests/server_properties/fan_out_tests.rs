@@ -1,8 +1,8 @@
 use std::collections::BTreeSet;
 
+use agon_shared::encryption::DeviceIdentity;
 use orchestration_core::run::RunStatus;
 use orchestration_core::workflow::{StepKind, Workflow};
-use orchestration_security::identity::DeviceIdentity;
 use proptest::prelude::*;
 
 use crate::branching_fixtures::{

@@ -1,3 +1,4 @@
+use agon_shared::encryption::DeviceIdentity;
 use axum::http::StatusCode;
 use orchestration_api::work::{
     AnswerPersonStepRequest, RunAssignment, RunEvent, RunEventsRequest,
@@ -8,7 +9,6 @@ use orchestration_core::run::{Run, RunStep, StepStatus};
 use orchestration_core::workflow::{
     AgentConnection, StepKind, Workflow, WorkflowAgent,
 };
-use orchestration_security::identity::DeviceIdentity;
 
 use crate::claim_fixtures::{claim, pair_runners};
 use crate::fixtures::{Account, create_account, create_project, save_task};

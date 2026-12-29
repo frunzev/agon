@@ -1,10 +1,10 @@
+use agon_shared::encryption::DeviceIdentity;
+use agon_shared::ids::ProjectId;
 use axum::http::StatusCode;
 use orchestration_api::catalog::SetRequirementReviewRequest;
-use orchestration_core::identifiers::ProjectId;
 use orchestration_core::requirement_reviews::{
     RequirementImportance, RequirementReview, RequirementReviewChoice,
 };
-use orchestration_security::identity::DeviceIdentity;
 use proptest::prelude::*;
 
 use crate::deletion_fixtures::project_path;

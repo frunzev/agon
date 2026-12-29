@@ -1,9 +1,9 @@
+use agon_shared::ids::{DeviceId, RunId, TaskId, WorkflowAgentId};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
 use crate::agent_choice::AgentChoice;
 use crate::device::RunnerLink;
-use crate::identifiers::{DeviceId, RunId, TaskId, WorkflowAgentId};
 use crate::tool_activity::{ToolCall, ToolOutput};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]

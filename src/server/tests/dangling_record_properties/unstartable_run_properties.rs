@@ -1,10 +1,10 @@
+use agon_shared::encryption::DeviceIdentity;
+use agon_shared::ids::WorkflowId;
 use axum::http::StatusCode;
 use orchestration_core::device::RunnerTarget;
-use orchestration_core::identifiers::WorkflowId;
 use orchestration_core::workflow::Workflow;
 use orchestration_core::workflow_document::render_workflow_document;
 use orchestration_security::documents::sign_document;
-use orchestration_security::identity::DeviceIdentity;
 use orchestration_server::StoredState;
 use proptest::prelude::*;
 

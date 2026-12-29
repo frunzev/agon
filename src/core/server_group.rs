@@ -1,12 +1,11 @@
 use std::collections::BTreeMap;
 
+use agon_shared::encryption::ENDPOINT_PUBLIC_KEY_LENGTH;
+use agon_shared::ids::DeviceId;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
-use crate::identifiers::DeviceId;
-use crate::peer_address::{
-    DOOR_PUBLIC_KEY_LENGTH, ENDPOINT_PUBLIC_KEY_LENGTH, PeerAddress,
-};
+use crate::peer_address::{DOOR_PUBLIC_KEY_LENGTH, PeerAddress};
 
 pub type AuditSigners = BTreeMap<DeviceId, Vec<u8>>;
 

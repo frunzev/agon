@@ -1,14 +1,13 @@
 use std::io::{Read, Write};
 use std::net::TcpStream;
 
+use agon_shared::encryption::{
+    DeviceIdentity, RequestHeaderValues, RequestReceiver, sign_request,
+};
 use chrono::{DateTime, Utc};
 use orchestration_api::routes::{
     BODY_HASH_HEADER, DEVICE_HEADER, NONCE_HEADER, SIGNATURE_HEADER,
     TIMESTAMP_HEADER,
-};
-use orchestration_security::identity::DeviceIdentity;
-use orchestration_security::request_signing::{
-    RequestHeaderValues, RequestReceiver, sign_request,
 };
 use serde_json::Value;
 

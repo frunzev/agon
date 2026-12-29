@@ -2,12 +2,12 @@ use std::sync::mpsc::{RecvTimeoutError, Sender, channel};
 use std::thread;
 use std::time::Duration;
 
+use agon_shared::encryption::DeviceIdentity;
 use chrono::Utc;
 use orchestration_api::routes::RUNNERS;
 use orchestration_requirements::feature_model::DataTable;
 use orchestration_requirements::scenario_running::StepDefinition;
 use orchestration_requirements::step_pattern::StepCaptures;
-use orchestration_security::identity::DeviceIdentity;
 
 use crate::listed_runners::wait_for_runner_online;
 use crate::machine_identities::read_device_identity;

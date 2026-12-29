@@ -2,10 +2,10 @@ use std::net::TcpListener;
 use std::path::Path;
 use std::time::Duration;
 
+use agon_shared::ids::DeviceId;
 use chrono::Utc;
 use orchestration_api::server_group::JoinServerGroupRequest;
 use orchestration_core::device::DeviceRole;
-use orchestration_core::identifiers::DeviceId;
 use orchestration_core::server_group::{ServerMember, ServerStanding};
 use orchestration_server::{REPLICA_WAIT, Server, StateStorage};
 

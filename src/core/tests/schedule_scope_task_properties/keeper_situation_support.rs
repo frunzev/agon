@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use orchestration_core::identifiers::DeviceId;
+use agon_shared::ids::DeviceId;
 use orchestration_core::server_group::{
     ServerGroup, ServerStanding, ServerTerm,
 };

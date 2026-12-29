@@ -1,11 +1,11 @@
+use agon_shared::encryption::SEALED_TEXT_PREFIX;
+use agon_shared::ids::DeviceId;
 use orchestration_core::device::RunnerTarget;
-use orchestration_core::identifiers::DeviceId;
 use orchestration_core::workflow::{StepKind, Workflow};
 use orchestration_core::workflow_document::render_workflow_document;
 use orchestration_node::content_sealing::{
     open_sealed_document, seal_workflow,
 };
-use orchestration_security::sealing::SEALED_TEXT_PREFIX;
 use proptest::prelude::*;
 use proptest::sample::Index;
 

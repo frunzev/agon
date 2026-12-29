@@ -1,7 +1,7 @@
+use agon_shared::ids::WorkspaceId;
 use axum::http::StatusCode;
 use orchestration_api::catalog::ChangeWorkspaceApprovalPolicyRequest;
 use orchestration_core::approval::ApprovalPolicy;
-use orchestration_core::identifiers::WorkspaceId;
 use orchestration_core::workspace::Workspace;
 use proptest::prelude::*;
 

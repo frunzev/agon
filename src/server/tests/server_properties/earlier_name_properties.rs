@@ -1,11 +1,9 @@
+use agon_shared::encryption::{WorkspaceKey, open_name, split_hidden_part};
 use axum::http::StatusCode;
 use orchestration_api::earlier_names::EarlierNames;
 use orchestration_api::routes::EARLIER_NAMES;
 use orchestration_api::updates::AuditView;
 use orchestration_core::device::DeviceRole;
-use orchestration_security::sealing::{
-    WorkspaceKey, open_name, split_hidden_part,
-};
 use proptest::collection::vec;
 use proptest::prelude::*;
 

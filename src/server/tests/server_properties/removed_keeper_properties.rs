@@ -1,8 +1,8 @@
+use agon_shared::ids::DeviceId;
 use axum::http::StatusCode;
 use chrono::TimeDelta;
 use orchestration_api::accounts::{RevokeDeviceRequest, revocation_statement};
 use orchestration_core::device::DeviceRole;
-use orchestration_core::identifiers::DeviceId;
 use orchestration_core::peer_address::PeerAddress;
 use orchestration_server::list_known_callers;
 use proptest::prelude::*;

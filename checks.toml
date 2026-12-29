@@ -11,6 +11,7 @@ source_directories = [
     "src/runner",
     "src/security",
     "src/server",
+    "src/shared",
 ]
 stable = "pre-commit"
 

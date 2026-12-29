@@ -2,6 +2,7 @@ use std::future::ready;
 use std::path::Path;
 use std::sync::Mutex;
 
+use agon_shared::ids::{AttachedFileId, RunId, SkillId};
 use orchestration_api::catalog::ImproveSkillRequest;
 use orchestration_api::work::{
     ClaimRequest, ClaimResponse, CreateApprovalRequest, ForgottenWork,
@@ -10,7 +11,6 @@ use orchestration_api::work::{
 };
 use orchestration_core::agent_choice::AgentChoice;
 use orchestration_core::approval::ApprovalDecision;
-use orchestration_core::identifiers::{AttachedFileId, RunId, SkillId};
 use orchestration_runner::runner_server::{
     GivenDecision, HeldStepMessages, RunnerServer, ServerError,
 };

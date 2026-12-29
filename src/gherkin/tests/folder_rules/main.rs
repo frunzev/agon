@@ -5,7 +5,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 const SOURCE_FOLDER: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/..");
-const BASE_MODULES: [&str; 4] = ["api", "core", "p2p", "security"];
+const BASE_MODULES: [&str; 5] = ["api", "core", "p2p", "security", "shared"];
 const TOP_MODULES: [&str; 6] =
     ["ffi", "hub", "node", "runner", "server", "ui"];
 const UNREAD_FOLDERS: [&str; 5] =

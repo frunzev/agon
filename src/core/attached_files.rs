@@ -1,7 +1,6 @@
+use agon_shared::ids::AttachedFileId;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
-
-use crate::identifiers::AttachedFileId;
 
 pub const MAXIMUM_ATTACHED_FILE_BYTES: u64 = 10 * 1024 * 1024;
 pub const ATTACHED_FILES_FOLDER: &str = ".agon-files";

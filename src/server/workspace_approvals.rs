@@ -1,9 +1,9 @@
+use agon_shared::ids::{DeviceId, WorkspaceId};
 use axum::Json;
 use axum::extract::State;
 use orchestration_api::catalog::ChangeWorkspaceApprovalPolicyRequest;
 use orchestration_api::updates::ChangeTopic;
 use orchestration_core::approval::ApprovalPolicy;
-use orchestration_core::identifiers::{DeviceId, WorkspaceId};
 use orchestration_core::workspace::Workspace;
 use uuid::Uuid;
 

@@ -1,7 +1,7 @@
+use agon_shared::encryption::{WorkspaceKey, seal_text};
+use agon_shared::ids::SkillId;
 use orchestration_api::catalog::ImproveSkillRequest;
-use orchestration_core::identifiers::SkillId;
 use orchestration_runner::runner_server::RunnerServer;
-use orchestration_security::sealing::{WorkspaceKey, seal_text};
 use proptest::prelude::*;
 use proptest::test_runner::{Config, TestRunner};
 use serde_json::{Value, json};

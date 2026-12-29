@@ -2,7 +2,7 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
-use orchestration_core::identifiers::generate_uuid;
+use agon_shared::ids::generate_uuid;
 
 use crate::cached_clones::encode_clone_folder_name;
 use crate::folder_removal::remove_folder;

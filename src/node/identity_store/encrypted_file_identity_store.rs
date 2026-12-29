@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use orchestration_security::sealing::WorkspaceKey;
+use agon_shared::encryption::WorkspaceKey;
 use zeroize::Zeroizing;
 
 use super::IdentityStoreError;

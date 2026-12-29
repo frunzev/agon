@@ -1,3 +1,7 @@
+use agon_shared::encryption::{
+    RequestHeaderValues, RequestReceiver, RequestSignature, verify_request,
+};
+use agon_shared::ids::DeviceId;
 use axum::body::Bytes;
 use axum::extract::{FromRequest, Request};
 use axum::http::request::Parts;
@@ -10,10 +14,6 @@ use orchestration_api::routes::{
     TIMESTAMP_HEADER,
 };
 use orchestration_core::device::{Device, DeviceRole};
-use orchestration_core::identifiers::DeviceId;
-use orchestration_security::request_signing::{
-    RequestHeaderValues, RequestReceiver, RequestSignature, verify_request,
-};
 
 use crate::error::ServerError;
 use crate::server::{Server, SharedServer};

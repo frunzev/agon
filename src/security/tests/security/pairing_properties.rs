@@ -1,7 +1,7 @@
 use std::collections::BTreeSet;
 
+use agon_shared::encryption::SecurityError;
 use chrono::TimeDelta;
-use orchestration_security::error::SecurityError;
 use orchestration_security::pairing::{PairingCode, PairingSession};
 use proptest::collection::vec;
 use proptest::prelude::*;

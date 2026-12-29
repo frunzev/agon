@@ -1,4 +1,4 @@
-use orchestration_core::identifiers::{RuleId, SkillId};
+use agon_shared::ids::{RuleId, SkillId};
 use uuid::Uuid;
 
 pub(super) fn log_left_out_skill(skill_id: SkillId) {

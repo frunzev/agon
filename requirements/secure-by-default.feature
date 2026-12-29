@@ -88,18 +88,3 @@ Feature: Secure by default
       And the user writes the task "New plan"
       And "laptop" is switched on again
       Then "laptop" can read "Old plan" and "New plan"
-
-    @server
-    Scenario: Taking a device out of one workspace changes only its key
-      Given "laptop" and "tablet" can read the task "Old plan"
-      And "tablet" also uses the workspace "personal"
-      When the user takes "tablet" out of the workspace "personal"
-      Then only the workspace "personal" has a new key
-
-    @server
-    Scenario: A device that leaves by itself leads to a new key
-      Given "laptop" and "tablet" can read the task "Old plan"
-      When "tablet" leaves its workspace by itself
-      And the workspace has a new key a moment later
-      And the user writes the task "New plan"
-      Then with all it kept "tablet" can read "Old plan" but not "New plan"

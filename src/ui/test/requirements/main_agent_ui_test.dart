@@ -16,9 +16,7 @@ import '../support/app_harness.dart';
 import '../support/random_inputs.dart';
 import 'bound_features.dart';
 import 'gherkin/feature_model.dart';
-import 'gherkin/requirement_files.dart';
 import 'gherkin/scenario_running.dart';
-import 'gherkin/tag_selection.dart';
 import 'main_agent_answer_steps.dart';
 import 'main_agent_ask_ui_steps.dart';
 import 'main_agent_change_ui_steps.dart';
@@ -38,6 +36,7 @@ import 'more_ui_steps.dart';
 import 'page_ui_steps.dart';
 import 'pages_ui_steps.dart';
 import 'random_runner_literals.dart';
+import 'ui_scenarios.dart';
 
 const int _placeChanges = 3;
 const List<String> _ideas = <String>[
@@ -48,8 +47,7 @@ const List<String> _ideas = <String>[
 ];
 
 void main() {
-  final Feature feature = loadRequirementFeature(mainAgentFeatureFile);
-  for (final Scenario scenario in selectTaggedScenarios(feature, uiTag)) {
+  for (final Scenario scenario in selectUiScenarios(mainAgentFeatureFile)) {
     testWidgets(scenario.name, (WidgetTester tester) async {
       await runScenario<MainAgentUiWorld>(
         scenario: scenario,

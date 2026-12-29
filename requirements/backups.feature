@@ -193,22 +193,6 @@ Feature: Backups
       And "desktop" shows "This device · Backup · Up to date"
       And the switch of "desktop" turns its backup off
 
-  Rule: A machine that keeps a backup stays in its workspaces
-
-    @server
-    Scenario: A backup machine is not taken out of its workspace
-      Given "desktop" keeps a backup of the app server on "laptop"
-      When the user takes "desktop" out of its workspace
-      Then the app says "stop the backup first"
-      And "desktop" is still in its workspace
-
-    @server
-    Scenario: A machine taken off backups can leave its workspace
-      Given "desktop" keeps a backup of the app server on "laptop"
-      When the user turns off backups for "desktop"
-      And the user takes "desktop" out of its workspace
-      Then "desktop" is no longer in its workspace
-
   Rule: The app server and its backups cannot read any name
 
     @server

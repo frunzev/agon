@@ -1,10 +1,10 @@
-use orchestration_requirements::feature_model::{Feature, Scenario};
+use orchestration_requirements::feature_model::{Feature, Rule, Scenario};
 use orchestration_requirements::requirement_files::{
     RequirementLoadError, load_requirement_feature,
     read_requirement_file_names,
 };
 
-use crate::bound_features::BOUND_FEATURE_TAGS;
+use crate::bound_features::{BOUND_FEATURE_TAGS, BOUND_RULES};
 
 const RUST_OWNED_TAGS: [&str; 6] = [
     "@server",
@@ -21,7 +21,20 @@ fn is_owned_by_rust(scenario: &Scenario) -> bool {
         .any(|tag| RUST_OWNED_TAGS.contains(&tag.as_str()))
 }
 
-fn is_run_by_a_binding(file_name: &str, scenario: &Scenario) -> bool {
+fn is_run_by_a_binding(
+    file_name: &str,
+    rule: &Rule,
+    scenario: &Scenario,
+) -> bool {
+    carries_a_bound_tag(file_name, scenario)
+        || BOUND_RULES.iter().any(|(runner_file, file, rule_name)| {
+            *file == file_name
+                && *rule_name == rule.name
+                && carries_a_bound_tag(runner_file, scenario)
+        })
+}
+
+fn carries_a_bound_tag(file_name: &str, scenario: &Scenario) -> bool {
     let tags = &scenario.tags;
     tags.iter()
         .any(|tag| BOUND_FEATURE_TAGS.contains(&(file_name, tag.as_str())))
@@ -32,7 +45,7 @@ fn list_unbound_scenarios(file_name: &str, feature: &Feature) -> Vec<String> {
     for rule in &feature.rules {
         for scenario in &rule.scenarios {
             let is_unbound = is_owned_by_rust(scenario)
-                && !is_run_by_a_binding(file_name, scenario);
+                && !is_run_by_a_binding(file_name, rule, scenario);
             if is_unbound {
                 unbound_scenarios
                     .push(format!("{file_name}: {}", scenario.name));

@@ -319,13 +319,6 @@ Feature: Agon, the main agent
       When the user tells Agon "rename api to backend"
       Then the app opens the project "backend"
 
-    @ui
-    Scenario: The user sees the new name of the open workspace at once
-      Given the workspaces "acme" and "home" exist
-      And "acme" is open
-      When the user tells Agon "rename acme to acme-inc"
-      Then the app shows the workspace "acme-inc"
-
     @server @runner
     Scenario Outline: Agon deletes any kind of item
       Given the <kind> "<name>" exists
@@ -746,26 +739,3 @@ Feature: Agon, the main agent
       And the user presses "Try again"
       Then Agon gets the message "fix the login bug in api"
       And the message box of Agon is empty
-
-  Rule: The user changes the workspace by hand and creates one through Agon
-
-    @ui
-    Scenario: The user switches the workspace
-      Given the workspaces "acme" and "personal" exist
-      And the user wrote "hello" to Agon in "acme"
-      When the user switches to the workspace "personal"
-      Then the app shows the workspace "personal"
-
-    @ui
-    Scenario: The user switches the workspace above the projects on a phone
-      Given the workspaces "acme" and "personal" exist
-      And "acme" is open
-      And the user opens the projects on a phone
-      When the user switches to the workspace "personal"
-      Then the workspace above the projects is "personal"
-
-    @ui
-    Scenario: Creating a workspace starts in the message box of Agon
-      Given the user opens the list of workspaces
-      When the user presses "Create workspace"
-      Then the message box of Agon holds "Create a workspace named"

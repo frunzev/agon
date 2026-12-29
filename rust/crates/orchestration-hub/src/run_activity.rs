@@ -23,13 +23,11 @@ impl RunActivity {
         }
     }
 
-    pub fn start_run(&mut self) -> Result<(), SlotError> {
-        let taken = self.slots.take_slot()?;
+    pub fn start_run(&mut self) {
         if matches!(self.sleep_prevention, SleepPrevention::NotNeeded) {
             self.sleep_prevention = prevent_sleep();
         }
-        self.slots = taken;
-        Ok(())
+        self.slots = self.slots.take_slot();
     }
 
     pub fn finish_run(&mut self) -> Result<(), SlotError> {

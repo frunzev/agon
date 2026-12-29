@@ -203,9 +203,13 @@ impl RunnerServer for FakeServer {
         let accepted = self.refusals.check_call(ServerCall::Claim);
         ready(accepted.map(|()| {
             let mut state = hold(&self.state);
+            let Some(heartbeat) = state.heartbeats.last() else {
+                return ClaimResponse { assignment: None };
+            };
+            let steps = &request.steps_in_work;
+            let has_free_slot = steps.len() < heartbeat.slots_total as usize;
             let queue = &mut state.queued_assignments;
-            let steps_in_work = &request.steps_in_work;
-            let assignment = take_next_assignment(queue, steps_in_work);
+            let assignment = take_next_assignment(queue, steps, has_free_slot);
             ClaimResponse { assignment }
         }))
     }

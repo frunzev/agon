@@ -18,6 +18,7 @@ const NOTE_OPENING: &str = "[Agon app]\n";
 #[derive(Debug, Default)]
 pub struct AgonTalk {
     run_id: Option<String>,
+    pub shares_the_runner: bool,
 }
 
 pub fn read_last_message(run: &Value) -> &str {
@@ -111,7 +112,9 @@ impl AgonTalk {
         message: &str,
         planned_reply: &str,
     ) -> Result<String, String> {
-        fleet.pair_runner(AGON_RUNNER_NAME)?;
+        if !self.shares_the_runner {
+            fleet.pair_runner(AGON_RUNNER_NAME)?;
+        }
         plan_answer(fleet, AGON_KEY, planned_reply)?;
         self.send(fleet, message)?;
         let run_id = self.run_id.as_ref().ok_or("the chat has no run")?;

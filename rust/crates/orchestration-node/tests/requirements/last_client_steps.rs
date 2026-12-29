@@ -88,6 +88,22 @@ fn try_to_leave_workspace(
     Ok(())
 }
 
+fn add_again_on(
+    world: &mut MachineRolesWorld,
+    captures: &StepCaptures,
+    _table: &DataTable,
+) -> Result<(), String> {
+    let device_id = world.device_id_of(&captured(captures, 0)?)?;
+    let fleet = world.fleet()?;
+    let addition = json!({
+        "command": "add_device_to_workspace",
+        "workspace_id": fleet.workspace_id,
+        "device_id": device_id,
+    });
+    fleet.run_on_machine(&captured(captures, 1)?, &addition)?;
+    Ok(())
+}
+
 fn revoke_device(
     world: &mut MachineRolesWorld,
     captures: &StepCaptures,
@@ -164,6 +180,10 @@ pub const LAST_CLIENT_STEPS: &[StepDefinition<MachineRolesWorld>] = &[
     StepDefinition {
         pattern: "the user takes {string} out of its workspace",
         handler: try_to_leave_workspace,
+    },
+    StepDefinition {
+        pattern: "the user adds {string} again on {string}",
+        handler: add_again_on,
     },
     StepDefinition {
         pattern: "the user revokes {string}",

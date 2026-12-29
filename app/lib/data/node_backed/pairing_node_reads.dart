@@ -15,8 +15,8 @@ import 'package:agent_orchestration/data/repository/record_not_found.dart';
 import 'package:agent_orchestration/data/server_waiting.dart';
 
 const String _wordsDifferedExplanation =
-    'The words differed, so this device was not paired. Start again with a '
-    'new code.';
+    'The words differed, so this device was not paired. If your other device '
+    'approved it, revoke it there. Then start again with a new code.';
 
 Future<node.PairingRequestScreen?> readPairingRequestWhileCurrent({
   required NodeCommandChannel channel,

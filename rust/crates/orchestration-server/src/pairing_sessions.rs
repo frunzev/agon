@@ -174,6 +174,13 @@ fn approve_join(
         .joins
         .get(&join_id)
         .ok_or(ServerError::NotFound("the join request"))?;
+    if matches!(join.outcome, JoinOutcome::Rejected) {
+        return Err(ServerError::Conflict(format!(
+            "on {} the words differed, so it was not paired; start again with \
+             a new code",
+            join.registration.name
+        )));
+    }
     require_signed_transcript(state, &record, join, approval)?;
 
     let fingerprint = join.registration.machine_fingerprint.as_deref();

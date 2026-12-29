@@ -149,6 +149,20 @@ impl Fleet {
         self.ask_to_join(machine, role)
     }
 
+    pub fn ask_once_more(
+        &self,
+        ended: PendingJoin,
+        role: &str,
+    ) -> Result<PendingJoin, String> {
+        let machine = StartedMachine {
+            name: ended.name,
+            folders: ended.folders,
+            labels: ended.labels,
+            process: ended.process,
+        };
+        self.ask_to_join(machine, role)
+    }
+
     fn ask_to_join(
         &self,
         machine: StartedMachine,

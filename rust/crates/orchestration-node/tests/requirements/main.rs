@@ -24,6 +24,7 @@ mod agon_edits;
 mod agon_items;
 mod agon_talk;
 mod agon_workspaces;
+mod app_opening_steps;
 mod approval_setting_steps;
 mod approvals_properties;
 mod approvals_steps;

@@ -47,7 +47,7 @@ async fn save_addressed_projects(test: &TestServer, placed: &PlacedAccount) {
     }
 }
 
-async fn announce_runner(
+pub async fn announce_runner(
     test: &TestServer,
     placed: &PlacedAccount,
 ) -> DeviceId {

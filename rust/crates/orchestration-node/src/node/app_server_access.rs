@@ -51,11 +51,6 @@ impl Node {
         self.reconnect_app_server()
     }
 
-    pub(crate) fn forget_app_server(&self) -> Result<(), NodeError> {
-        self.device_files.remove_app_server()?;
-        self.reconnect_app_server()
-    }
-
     pub fn remember_server_group(
         &self,
         server_group: &ServerGroup,

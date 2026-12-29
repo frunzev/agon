@@ -7,6 +7,8 @@ import 'package:agent_orchestration/shell/route_records.dart';
 import 'package:agent_orchestration/shell/route_screens.dart';
 import 'package:agent_orchestration/windows/run_window_opener.dart';
 
+const String recordLoadingText = 'Loading…';
+
 class DeletedRecordGuard extends StatelessWidget {
   const DeletedRecordGuard({
     required this.route,
@@ -23,19 +25,6 @@ class DeletedRecordGuard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bool isRecordMissing = isRouteRecordMissing(
-      route: route,
-      dependencies: dependencies,
-    );
-    final Widget? screen = isRecordMissing
-        ? null
-        : buildRouteScreen(
-            route: route,
-            dependencies: dependencies,
-            navigation: navigation,
-            runWindowOpener: runWindowOpener,
-          );
-
     return ListenableBuilder(
       listenable: Listenable.merge(<Listenable>[
         dependencies.taskRepository,
@@ -48,20 +37,29 @@ class DeletedRecordGuard extends StatelessWidget {
         dependencies.deviceRepository,
       ]),
       builder: _showScreenWhileRecordExists,
-      child: screen,
+      child: _isRecordMissing() ? null : _buildScreen(),
     );
   }
 
   Widget _showScreenWhileRecordExists(BuildContext context, Widget? screen) {
-    final bool isRecordMissing = isRouteRecordMissing(
+    if (_isRecordMissing()) {
+      WidgetsBinding.instance.addPostFrameCallback(_closeMissingRecordPage);
+      return const Center(child: Text(recordLoadingText));
+    }
+    return screen ?? _buildScreen();
+  }
+
+  bool _isRecordMissing() {
+    return isRouteRecordMissing(route: route, dependencies: dependencies);
+  }
+
+  Widget _buildScreen() {
+    return buildRouteScreen(
       route: route,
       dependencies: dependencies,
+      navigation: navigation,
+      runWindowOpener: runWindowOpener,
     );
-    if (screen == null || isRecordMissing) {
-      WidgetsBinding.instance.addPostFrameCallback(_closeMissingRecordPage);
-      return const SizedBox.shrink();
-    }
-    return screen;
   }
 
   void _closeMissingRecordPage(Duration _) {

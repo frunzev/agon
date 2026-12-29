@@ -1,4 +1,5 @@
 import 'package:agent_orchestration/data/models/device.dart';
+import 'package:agent_orchestration/shell/app_shell.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_main.dart';
 import 'package:agent_orchestration/widgets/slots_indicator.dart';
 import 'package:flutter/material.dart' hide DataTable;
@@ -64,6 +65,14 @@ const List<StepDefinition<MachineRolesUiWorld>> machineRolesDevicesSteps =
         handler: _listDeviceInWorkspaces,
       ),
       StepDefinition<MachineRolesUiWorld>(
+        pattern: 'the client {string} is in no workspace',
+        handler: _listClientOutside,
+      ),
+      StepDefinition<MachineRolesUiWorld>(
+        pattern: 'the page shows how to add {string} from another device',
+        handler: _checkAddingAdvice,
+      ),
+      StepDefinition<MachineRolesUiWorld>(
         pattern: 'only {string} opens the workspace {string}',
         handler: _listOnlyOpener,
       ),
@@ -107,6 +116,27 @@ Future<void> _openDevices(
   StepCaptures captures,
   DataTable table,
 ) => openDevicesPageOn(world, deviceName: usualClientName, page: devicesPage);
+
+Future<void> _listClientOutside(
+  MachineRolesUiWorld world,
+  StepCaptures captures,
+  DataTable table,
+) async {
+  world.listDevice(
+    name: captures.texts.single,
+    role: DeviceRole.client,
+    workspaceNames: const <String>[],
+  );
+}
+
+Future<void> _checkAddingAdvice(
+  MachineRolesUiWorld world,
+  StepCaptures captures,
+  DataTable table,
+) async {
+  final String advice = describeAddingFromElsewhere(captures.texts.single);
+  expect(find.text(advice), findsOneWidget);
+}
 
 Future<void> _checkRunnerRow(
   MachineRolesUiWorld world,

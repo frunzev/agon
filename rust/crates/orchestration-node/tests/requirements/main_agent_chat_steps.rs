@@ -13,7 +13,7 @@ use crate::fleet_text::read_text;
 use crate::fleet_work::{CLAIM_LIMIT, show_run};
 use crate::main_agent_chat_checks::check_words;
 use crate::main_agent_world::{MainAgentWorld, TaskAgent};
-use crate::runners_steps::captured;
+use crate::runners_steps::{captured, captured_pair};
 use crate::waiting::wait_for;
 
 pub const AGON_OPENING: &str = "Agon: ";
@@ -165,9 +165,20 @@ fn start_agent_on_runner(
     captures: &StepCaptures,
     _table: &DataTable,
 ) -> Result<(), String> {
-    let runner_name = captured(captures, 1)?;
-    world.start_task_agent_on(&captured(captures, 0)?, &runner_name)?;
+    let (title, runner_name) = captured_pair(captures)?;
+    world.start_task_agent_on(&title, &runner_name)?;
     Ok(())
+}
+
+fn keep_only_runner_busy(
+    world: &mut MainAgentWorld,
+    captures: &StepCaptures,
+    _table: &DataTable,
+) -> Result<(), String> {
+    world.talk.shares_the_runner = true;
+    world.fleet()?.slot_capacity = 1;
+    let (runner, title) = captured_pair(captures)?;
+    world.start_task_agent_on(&title, &runner).map(|_agent| ())
 }
 
 fn check_only_running_task(
@@ -257,6 +268,10 @@ pub const CHAT_STEPS: &[StepDefinition<MainAgentWorld>] = &[
     StepDefinition {
         pattern: "a Claude Code agent works on {string} on {string}",
         handler: start_agent_on_runner,
+    },
+    StepDefinition {
+        pattern: "{string} is the only runner and is busy with {string}",
+        handler: keep_only_runner_busy,
     },
     StepDefinition {
         pattern: "no other task is running",

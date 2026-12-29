@@ -5,6 +5,7 @@ import 'package:agent_orchestration/data/models/pairing.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/models/workspace.dart';
 
+import '../data/node_backed/support/unloaded_workspace_repositories.dart';
 import '../support/app_harness.dart';
 import '../support/fakes.dart';
 import '../support/gallery/gallery_moments.dart';
@@ -108,6 +109,9 @@ AppDependencies buildDevicesPageDependencies({
 
   return replaceRepositories(
     base,
+    workspaceRepository: openedHere.isEmpty
+        ? buildNeverLoadedWorkspaces()
+        : null,
     deviceRepository: devices,
     runnerRepository: FakeRunnerRepository(
       runners: <Runner>[

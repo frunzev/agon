@@ -149,6 +149,17 @@ impl ServerClient {
         decode_answer(&answer)
     }
 
+    pub async fn withdraw_join(&self, join_id: Uuid) -> Result<(), NodeError> {
+        let path = fill_identifier_route(
+            PAIRING_JOIN_STATUS,
+            JOIN_PLACEHOLDER,
+            join_id,
+        );
+        let request = OutgoingRequest::without_body(Method::DELETE, &path);
+        self.send_unsigned(request).await?;
+        Ok(())
+    }
+
     async fn post_unsigned<Body: Serialize>(
         &self,
         path: &str,

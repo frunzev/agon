@@ -30,11 +30,17 @@ const STARTING_DEVICE: &str = "laptop";
 pub fn take_next_assignment(
     queue: &mut VecDeque<RunAssignment>,
     steps_in_work: &[StepInWork],
+    has_free_slot: bool,
 ) -> Option<RunAssignment> {
     let position = queue.iter().position(|assignment| {
-        !steps_in_work.contains(&assignment.step_in_work())
+        (has_free_slot || is_chat(assignment))
+            && !steps_in_work.contains(&assignment.step_in_work())
     })?;
     queue.remove(position)
+}
+
+pub fn is_chat(assignment: &RunAssignment) -> bool {
+    matches!(assignment.task.place, TaskPlace::InWorkspace { .. })
 }
 
 pub fn task_for(number: u128, title: &str, doer: TaskDoer) -> Task {

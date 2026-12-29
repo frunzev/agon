@@ -24,7 +24,7 @@ const FAILED_EVENT: &str = "Failed";
 struct StrandedStep {
     run_id: RunId,
     step: RunStep,
-    computer_id: DeviceId,
+    reason: String,
 }
 
 pub fn fail_stranded_steps(server: &Server) -> Result<(), ServerError> {
@@ -49,14 +49,10 @@ fn fail_next_stranded_step(
     let step = stranded.step;
     let failed_run =
         apply_step_status(&record.run, &step.name, StepStatus::Failed, now)?;
-    let computer_name = name_device(state, &stranded.computer_id);
     let failure = RunFailure {
         step_name: step.name,
         runner: step.runner,
-        reason: format!(
-            "its computer {computer_name} runs no tasks here; let it run \
-             tasks or choose another one"
-        ),
+        reason: stranded.reason,
         retry_runs_on_same_runner: false,
     };
 
@@ -77,12 +73,11 @@ fn fail_next_stranded_step(
 fn find_stranded_step(state: &StoredState) -> Option<StrandedStep> {
     for record in state.runs.values() {
         for step in &record.run.steps {
-            if let Some(computer_id) = find_gone_computer(state, record, step)
-            {
+            if let Some(reason) = find_stranding_reason(state, record, step) {
                 return Some(StrandedStep {
                     run_id: record.run.id,
                     step: step.clone(),
-                    computer_id,
+                    reason,
                 });
             }
         }
@@ -90,11 +85,11 @@ fn find_stranded_step(state: &StoredState) -> Option<StrandedStep> {
     None
 }
 
-fn find_gone_computer(
+fn find_stranding_reason(
     state: &StoredState,
     record: &RunRecord,
     step: &RunStep,
-) -> Option<DeviceId> {
+) -> Option<String> {
     let workflow = find_run_workflow(state, record);
     let is_held = step.runner.is_some() && !is_step_finished(step.status);
     if !is_held && !is_step_claimable(&record.run, step, workflow) {
@@ -102,32 +97,44 @@ fn find_gone_computer(
     }
 
     let task = state.tasks.get(&record.run.task_id)?;
-    let target = target_for_step(record, step, task, workflow);
+    let chosen_computer = match target_for_step(record, step, task, workflow) {
+        RunnerTarget::SpecificRunner { device_id } => Some(device_id),
+        _ => None,
+    };
+    let folder_computer = find_project_folder_device(state, task);
     let holder = step.runner.as_ref();
-    for computer_id in list_needed_computers(state, task, target) {
+    for computer_id in [&chosen_computer, &folder_computer] {
+        let Some(computer_id) = computer_id else {
+            continue;
+        };
         let is_held_elsewhere =
-            holder.is_some_and(|holder_id| *holder_id != computer_id);
-        let is_gone = is_gone_from_run(state, record, &computer_id);
-        if is_gone && !is_held_elsewhere {
-            return Some(computer_id);
+            holder.is_some_and(|holder_id| holder_id != computer_id);
+        if is_gone_from_run(state, record, computer_id) && !is_held_elsewhere {
+            let computer_name = name_device(state, computer_id);
+            return Some(format!(
+                "its computer {computer_name} runs no tasks here; let it run \
+                 tasks or choose another one"
+            ));
         }
     }
-    None
+
+    let chosen_id = chosen_computer?;
+    let folder_id = folder_computer?;
+    if is_held || chosen_id == folder_id {
+        return None;
+    }
+    let chosen_name = name_device(state, &chosen_id);
+    let folder_name = name_device(state, &folder_id);
+    Some(format!(
+        "it is set to run on {chosen_name}, but the folder of its project is \
+         on {folder_name}; choose {folder_name} or any runner"
+    ))
 }
 
-fn list_needed_computers(
+fn find_project_folder_device(
     state: &StoredState,
     task: &Task,
-    target: RunnerTarget,
-) -> Vec<DeviceId> {
-    let mut computers = Vec::new();
-    if let RunnerTarget::SpecificRunner { device_id } = target {
-        computers.push(device_id);
-    }
-    if let Ok(Some(project)) = find_task_project(state, task)
-        && let Ok(Some(device_id)) = find_folder_device(&project.repositories)
-    {
-        computers.push(device_id);
-    }
-    computers
+) -> Option<DeviceId> {
+    let project = find_task_project(state, task).ok()??;
+    find_folder_device(&project.repositories).ok()?
 }

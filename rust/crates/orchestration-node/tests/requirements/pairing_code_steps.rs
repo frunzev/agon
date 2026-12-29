@@ -4,10 +4,11 @@ use orchestration_requirements::scenario_running::StepDefinition;
 use orchestration_requirements::step_pattern::StepCaptures;
 use orchestration_security::pairing::PairingCode;
 use orchestration_server::{Clock, list_known_callers};
-use serde_json::Value;
+use serde_json::{Value, json};
 
 use crate::communication_world::CommunicationWorld;
 use crate::fleet_text::{describe, read_text};
+use crate::network_task_steps::is_listed;
 use crate::runners_steps::captured;
 
 const JOINING_ROLE: &str = "runner";
@@ -87,7 +88,64 @@ fn check_no_answer(
     Ok(())
 }
 
+fn answer_that_words_differ(
+    world: &mut CommunicationWorld,
+    captures: &StepCaptures,
+    _table: &DataTable,
+) -> Result<(), String> {
+    let machine_name = captured(captures, 0)?;
+    let pending = world.pending_join.as_mut().ok_or("nothing asked")?;
+    if pending.name != machine_name {
+        return Err(format!("{machine_name} did not ask to join"));
+    }
+    let refusal = json!({ "command": "refuse_join_words" });
+    pending.process.run(&refusal).map(|_nothing| ())
+}
+
+fn check_no_more_approval(
+    world: &mut CommunicationWorld,
+    captures: &StepCaptures,
+    _table: &DataTable,
+) -> Result<(), String> {
+    let machine_name = captured(captures, 1)?;
+    let pending = world.pending_join.as_ref().ok_or("nothing asked")?;
+    let session = pending.session.clone();
+    let fleet = world.fleet()?;
+    let workspace_id = fleet.workspace_id.clone();
+    if fleet.approve_session(&session, &workspace_id).is_ok() {
+        return Err(format!("{machine_name} was still approved"));
+    }
+    if is_listed(world, &machine_name)? {
+        return Err(format!("{machine_name} is paired"));
+    }
+    Ok(())
+}
+
+fn check_asking_again(
+    world: &mut CommunicationWorld,
+    _captures: &StepCaptures,
+    _table: &DataTable,
+) -> Result<(), String> {
+    let refused = world.pending_join.take().ok_or("nothing asked")?;
+    let fleet = world.fleet()?;
+    let pending = fleet.ask_once_more(refused, JOINING_ROLE)?;
+    let workspace_id = fleet.workspace_id.clone();
+    fleet.approve_join(pending, &workspace_id)
+}
+
 pub const PAIRING_CODE_STEPS: &[StepDefinition<CommunicationWorld>] = &[
+    StepDefinition {
+        pattern: "the user answers on {string} that the words differ",
+        handler: answer_that_words_differ,
+    },
+    StepDefinition {
+        pattern: "{string} can no longer approve {string}",
+        handler: check_no_more_approval,
+    },
+    StepDefinition {
+        pattern: "{string} can ask again with a new pairing code",
+        handler: check_asking_again,
+    },
     StepDefinition {
         pattern: "{string} asked to join with a pairing code",
         handler: join_with_shown_code,

@@ -218,6 +218,12 @@ Feature: Agon, the main agent
       Then Agon answers that Claude Code works on "Fix login" on "office-pc"
 
     @server @runner
+    Scenario: Agon answers while the only runner is busy
+      Given "office-pc" is the only runner and is busy with "Fix login"
+      When the user asks Agon "what is running?"
+      Then Agon answers that Claude Code works on "Fix login" on "office-pc"
+
+    @server @runner
     Scenario: Agon answers with the state of now
       Given Agon told the user that "Fix login" is running
       And the run of "Fix login" has finished since then

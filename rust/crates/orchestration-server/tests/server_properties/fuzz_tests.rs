@@ -6,10 +6,11 @@ use serde_json::{Map, Value};
 use crate::fixtures::{Account, create_account};
 use crate::test_client::{TestResponse, TestServer, block_on, encode_json};
 
-const WRITE_ROUTES: [(&str, &str); 24] = [
+const WRITE_ROUTES: [(&str, &str); 25] = [
     ("POST", "/accounts"),
     ("POST", "/pairing/join"),
     ("POST", "/pairing/join/{random}/nonce"),
+    ("DELETE", "/pairing/join/{random}"),
     ("POST", "/pairing/sessions/4F7K2QM8T3/commitment"),
     ("POST", "/pairing/sessions/4F7K2QM8T3/nonce"),
     ("POST", "/pairing/sessions/4F7K2QM8T3/approve"),

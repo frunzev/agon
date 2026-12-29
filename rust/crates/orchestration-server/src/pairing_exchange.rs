@@ -2,6 +2,7 @@ use axum::extract::State;
 use axum::http::StatusCode;
 use chrono::{DateTime, Utc};
 use orchestration_api::accounts::{PairingCommitment, PairingNonce};
+use orchestration_api::updates::ChangeTopic;
 use orchestration_core::identifiers::DeviceId;
 use orchestration_security::pairing::{
     PAIRING_COMMITMENT_LENGTH, PAIRING_NONCE_LENGTH,
@@ -60,6 +61,16 @@ pub async fn receive_joiner_nonce(
     server.apply(&server_id, |state, now| {
         record_joiner_nonce(state, join_id, nonce_body.nonce, now)
     })?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+pub async fn withdraw_join(
+    State(server): State<SharedServer>,
+    PathValue(join_id): PathValue<Uuid>,
+) -> Result<StatusCode, ServerError> {
+    let server_id = server.device_id();
+    server
+        .apply(&server_id, |state, _now| end_undecided_join(state, join_id))?;
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -139,12 +150,7 @@ fn record_joiner_nonce(
     now: DateTime<Utc>,
 ) -> Result<Change<()>, ServerError> {
     require_nonce_length(&nonce)?;
-    let join = find_join_mut(state, join_id)?;
-    if !matches!(join.outcome, JoinOutcome::Waiting) {
-        return Err(ServerError::Conflict(
-            "the join request is already decided".to_owned(),
-        ));
-    }
+    let join = find_undecided_join(state, join_id)?;
     if join.session.is_expired(now) {
         return Err(ServerError::Conflict(
             "the pairing session has expired".to_owned(),
@@ -158,6 +164,30 @@ fn record_joiner_nonce(
 
     join.joiner_nonce = Some(nonce);
     Ok(Change::saved_without_record(()))
+}
+
+fn end_undecided_join(
+    state: &mut StoredState,
+    join_id: Uuid,
+) -> Result<Change<()>, ServerError> {
+    let join = find_undecided_join(state, join_id)?;
+    join.outcome = JoinOutcome::Rejected;
+    let name = &join.registration.name;
+    let event_text = format!("{name} withdrew its request to join");
+    Ok(Change::recorded((), ChangeTopic::Pairing, event_text))
+}
+
+fn find_undecided_join(
+    state: &mut StoredState,
+    join_id: Uuid,
+) -> Result<&mut JoinRecord, ServerError> {
+    let join = find_join_mut(state, join_id)?;
+    if matches!(join.outcome, JoinOutcome::Waiting) {
+        return Ok(join);
+    }
+    Err(ServerError::Conflict(
+        "the join request is already decided".to_owned(),
+    ))
 }
 
 fn require_nonce_length(nonce: &[u8]) -> Result<(), ServerError> {

@@ -32,7 +32,7 @@ fn describe_task_only_on(
     task
 }
 
-fn run_task_only_on(
+fn start_task_only_on(
     world: &mut RunnersWorld,
     captures: &StepCaptures,
     _table: &DataTable,
@@ -46,7 +46,6 @@ fn run_task_only_on(
     let task_id = create_described_task(fleet, &task)?;
     let run_id = start_created_task(fleet, &task_id)?;
     let name = read_text(&show_run(fleet, &run_id)?, "/steps/0/name")?;
-    wait_for_step_running_on(fleet, &run_id, &name, &device_id)?;
 
     let started = StartedTask {
         run_id,
@@ -55,6 +54,48 @@ fn run_task_only_on(
     };
     world.tasks.insert(title, started);
     Ok(())
+}
+
+fn run_task_only_on(
+    world: &mut RunnersWorld,
+    captures: &StepCaptures,
+    table: &DataTable,
+) -> Result<(), String> {
+    start_task_only_on(world, captures, table)?;
+    let (title, runner_name) = captured_pair(captures)?;
+    let device_id = world.device_id_of(&runner_name)?;
+    let run_id = world.run_id(&title)?;
+    let step_name = world.first_unfinished_step(&title)?.name;
+    wait_for_step_running_on(world.fleet()?, &run_id, &step_name, &device_id)
+}
+
+fn run_and_hold_project_on_own_computer(
+    world: &mut RunnersWorld,
+    _captures: &StepCaptures,
+    _table: &DataTable,
+) -> Result<(), String> {
+    let fleet = world.fleet()?;
+    let status = fleet.run(&json!({ "command": "status" }))?;
+    fleet.run(&json!({
+        "command": "change_device_role",
+        "device_id": status["device_id"],
+        "role": "client_and_runner",
+    }))?;
+    let folder = fleet.run(&json!({
+        "command": "create_local_folder",
+        "parent": fleet.records.path().display().to_string(),
+        "name": "api",
+    }))?;
+    let addition = json!({
+        "command": "create_repository",
+        "project_id": fleet.project_id,
+        "repository": {
+            "address": folder["address"],
+            "default_branch": folder["default_branch"],
+            "agent_access": "read_only",
+        },
+    });
+    fleet.run(&addition).map(|_project| ())
 }
 
 fn remove_computer(
@@ -110,6 +151,14 @@ fn choose_computer_and_retry(
 }
 
 pub const GONE_COMPUTER_STEPS: &[StepDefinition<RunnersWorld>] = &[
+    StepDefinition {
+        pattern: "the computer of the user runs tasks and holds the project folder",
+        handler: run_and_hold_project_on_own_computer,
+    },
+    StepDefinition {
+        pattern: "the user starts the task {string} only on {string}",
+        handler: start_task_only_on,
+    },
     StepDefinition {
         pattern: "the task {string} runs only on {string}",
         handler: run_task_only_on,

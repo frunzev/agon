@@ -288,6 +288,13 @@ Feature: Runners
       And the user presses "Resume new runs"
       Then the runner "office-server" takes new runs
 
+    @server
+    Scenario: A runner is paused and resumed on its own computer
+      Given the runner "office-pc" is paired
+      When the user presses "Pause new runs" on "office-pc" itself
+      Then "office-pc" takes no new runs
+      And the user can press "Resume new runs" on "office-pc" itself
+
     @ui
     Scenario: This computer offers a second place for agents
       Given this computer runs agents only "In Docker"
@@ -335,7 +342,7 @@ Feature: Runners
       When the user starts the task "Write docs" that runs "On this computer"
       Then "office-pc" runs "Write docs"
 
-  Rule: A task whose computer is gone says so
+  Rule: A task that its computer cannot run says so
 
     @server @runner
     Scenario: A task fails when its computer is removed
@@ -352,6 +359,13 @@ Feature: Runners
       And the task "Fix login" fails and names "office-pc"
       When the user chooses "home-pc" for "Fix login" and retries it
       Then "home-pc" runs "Fix login"
+
+    @server @runner
+    Scenario: A task fails when its files are on another computer
+      Given the runner "office-pc" is paired
+      And the computer of the user runs tasks and holds the project folder
+      When the user starts the task "Fix login" only on "office-pc"
+      Then the task "Fix login" fails and names "office-pc"
 
   Rule: A user is told when the app server cannot be reached
 

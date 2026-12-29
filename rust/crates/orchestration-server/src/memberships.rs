@@ -49,9 +49,13 @@ pub fn require_device_access(
         return Ok(());
     }
     let is_let_in_by_caller = device.approved_by.as_ref() == Some(caller_id);
-    if device.workspaces.is_empty() && !is_let_in_by_caller {
+    if device.workspaces.is_empty()
+        && !is_let_in_by_caller
+        && require_whole_account(state, caller_id).is_err()
+    {
         return Err(ServerError::Forbidden(
-            "only the device that paired it can use a device of no workspace",
+            "a device of no workspace is used only by a device of every \
+             workspace or by the one that paired it",
         ));
     }
     require_every_workspace(state, caller_id, &device.workspaces)

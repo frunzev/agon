@@ -202,7 +202,7 @@ mod denied_power_control {
         }
         let mut activity = RunActivity::new(1);
 
-        activity.start_run()?;
+        activity.start_run();
 
         assert_eq!(activity.slots().busy_slots(), 1);
         let prevention = activity.sleep_prevention();

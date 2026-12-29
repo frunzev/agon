@@ -1,6 +1,7 @@
 use std::sync::Arc;
 
 use orchestration_api::work::HeartbeatRequest;
+use orchestration_core::task::TaskPlace;
 use orchestration_hub::cached_clones::cached_clone_folder;
 use orchestration_runner::runner_configuration::{
     ConfigurationProblem, RunnerConfiguration,
@@ -110,6 +111,36 @@ proptest! {
         prop_assert!(result.peak_active > 0);
         prop_assert_eq!(result.left_active, 0);
         prop_assert!(result.executed_run_ids.is_empty());
+    }
+
+    #[test]
+    fn test_run_runner_loop_property_chats_start_beside_full_slots(
+        slot_capacity in 1_u32..4,
+        waiting_count in 0_usize..3,
+        chat_count in 1_usize..4,
+    ) {
+        let capacity = usize::try_from(slot_capacity).map_err(to_case_error)?;
+        let task_count = capacity + waiting_count;
+        let queued_count = task_count + chat_count;
+        let mut queued = prepare_queued_runs(slot_capacity, queued_count)
+            .map_err(to_case_error)?;
+        for assignment in &mut queued.assignments[task_count..] {
+            assignment.task.place = TaskPlace::InWorkspace {
+                workspace_id: assignment.workspace_id,
+            };
+        }
+
+        let result = run_loop_until(
+            &queued.configuration,
+            queued.assignments,
+            StopCondition::EndedRunCount(queued_count),
+        )
+        .map_err(to_case_error)?;
+
+        prop_assert_eq!(result.peak_active, capacity + chat_count);
+        for heartbeat in result.server.heartbeats() {
+            prop_assert!(heartbeat.slots_busy <= heartbeat.slots_total);
+        }
     }
 
     #[test]

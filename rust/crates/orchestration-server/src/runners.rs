@@ -64,10 +64,12 @@ pub async fn set_accepting_runs(
     PathValue(device_text): PathValue<String>,
     request: SignedRequest,
 ) -> Result<Json<Runner>, ServerError> {
-    request.caller.require_client()?;
-    let accepting: SetAcceptingRunsRequest = parse_json_body(&request.body)?;
     let runner_id = DeviceId(device_text);
     let caller_id = &request.caller.device_id;
+    if caller_id != &runner_id {
+        request.caller.require_client()?;
+    }
+    let accepting: SetAcceptingRunsRequest = parse_json_body(&request.body)?;
     let accepting_new_runs = accepting.accepting_new_runs;
     let runner = server.apply(caller_id, |state, _now| {
         switch_accepting(state, caller_id, &runner_id, accepting_new_runs)

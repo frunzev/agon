@@ -148,11 +148,6 @@ impl DeviceFiles {
         )
     }
 
-    pub fn remove_app_server(&self) -> Result<(), NodeError> {
-        remove_file_if_present(&self.data_directory.join(SERVER_FILE_NAME))?;
-        Ok(())
-    }
-
     pub fn load_server_group(&self) -> Result<Option<ServerGroup>, NodeError> {
         let path = self.data_directory.join(SERVER_GROUP_FILE_NAME);
         read_device_record(&path, SERVER_GROUP_RECORD_NAME)

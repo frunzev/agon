@@ -100,7 +100,11 @@ fn account_routes() -> Router<SharedServer> {
         .route(PAIRING_REJECT, post(pairing_endings::reject_pairing))
         .route(PAIRING_CANCEL, post(pairing_endings::cancel_pairing))
         .route(PAIRING_JOIN, post(pairing_joins::join_pairing))
-        .route(PAIRING_JOIN_STATUS, get(pairing_joins::show_join_status))
+        .route(
+            PAIRING_JOIN_STATUS,
+            get(pairing_joins::show_join_status)
+                .delete(pairing_exchange::withdraw_join),
+        )
         .route(
             PAIRING_JOINER_NONCE,
             post(pairing_exchange::receive_joiner_nonce),

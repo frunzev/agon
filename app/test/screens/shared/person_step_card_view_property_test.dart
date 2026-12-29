@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/presentation/run_text.dart';
+import 'package:agent_orchestration/screens/files/markdown_view.dart';
 import 'package:agent_orchestration/screens/shared/person_step_card.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
 import 'package:flutter/widgets.dart';
@@ -12,11 +13,27 @@ import '../../support/random_inputs.dart';
 import '../support/runner_settings_screen_checks.dart';
 import 'support/person_step_card_harness.dart';
 
-const int _resultMaximumLines = 8;
-const Set<String> _hints = <String>{writtenAnswerHint, onlyAnswerHint};
-
 List<String> _readCardTexts(WidgetTester tester) {
   return readShownTexts(tester, find.byType(PersonStepCard));
+}
+
+List<String> _readLabelsAndResults(WidgetTester tester) {
+  final List<String> texts = <String>[];
+  final Finder labelsAndResults = find.descendant(
+    of: find.byType(PersonStepCard),
+    matching: find.byWidgetPredicate(
+      (Widget widget) => widget is Text || widget is MarkdownView,
+    ),
+  );
+  for (final Element element in labelsAndResults.evaluate()) {
+    final Widget widget = element.widget;
+    if (widget is MarkdownView) {
+      texts.add(widget.text);
+    } else if (element.findAncestorWidgetOfExactType<MarkdownView>() == null) {
+      texts.add((widget as Text).data ?? '');
+    }
+  }
+  return texts;
 }
 
 List<String> _readButtonLabels(WidgetTester tester) {
@@ -85,7 +102,7 @@ void main() {
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final PersonStepCard card = await _pumpRandomCard(tester, random);
 
-      final List<String> texts = _readCardTexts(tester);
+      final List<String> texts = _readLabelsAndResults(tester);
       final int expectedCount =
           (card.contextLine == null ? 0 : 1) +
           2 +
@@ -124,7 +141,7 @@ void main() {
         continue;
       }
 
-      final List<String> texts = _readCardTexts(tester);
+      final List<String> texts = _readLabelsAndResults(tester);
       final int labelIndex = texts.indexOf(whatCameInLabel);
       final List<String> expected = <String>[
         for (final RunStep step in card.incomingResults) ...<String>[
@@ -136,31 +153,6 @@ void main() {
         texts.sublist(labelIndex + 1, labelIndex + 1 + expected.length),
         expected,
       );
-    }
-  });
-
-  testWidgets('test_build_incoming_results_property_long_results_are_cut', (
-    WidgetTester tester,
-  ) async {
-    final Random random = seededRandom(111506);
-
-    for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final PersonStepCard card = await _pumpRandomCard(tester, random);
-
-      final List<Text> resultTexts = <Text>[
-        for (final Text text in tester.widgetList<Text>(
-          find.descendant(
-            of: find.byType(PersonStepCard),
-            matching: find.byType(Text),
-          ),
-        ))
-          if (text.maxLines != null && !_hints.contains(text.data)) text,
-      ];
-      expect(resultTexts, hasLength(card.incomingResults.length));
-      for (final Text text in resultTexts) {
-        expect(text.maxLines, _resultMaximumLines);
-        expect(text.overflow, TextOverflow.ellipsis);
-      }
     }
   });
 

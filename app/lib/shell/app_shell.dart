@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:agent_orchestration/agon/agon_session.dart';
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/models/device.dart';
+import 'package:agent_orchestration/data/repository/device_repository.dart';
 import 'package:agent_orchestration/data/rules/device_roles.dart';
 import 'package:agent_orchestration/screens/agon/agon_host.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
@@ -15,9 +16,17 @@ import 'package:agent_orchestration/shell/runner_status_routes.dart';
 import 'package:agent_orchestration/shell/side_rail.dart';
 import 'package:agent_orchestration/theme/layout_size.dart';
 import 'package:agent_orchestration/theme/theme_context.dart';
+import 'package:agent_orchestration/widgets/app_page.dart';
+import 'package:agent_orchestration/widgets/empty_state.dart';
 import 'package:agent_orchestration/windows/run_window_opener.dart';
 
 const String accountLoadingText = 'Loading your account…';
+const String outsideWorkspacesTitle = 'This device is in no workspace';
+
+String describeAddingFromElsewhere(String deviceName) {
+  return 'On another device, open Devices, press “Add a device” and choose '
+      '$deviceName.';
+}
 
 class AppShell extends StatefulWidget {
   const AppShell({
@@ -80,7 +89,7 @@ class _AppShellState extends State<AppShell> {
     final AppDependencies dependencies = widget.dependencies;
     final bool isSettingUp = widget.navigation.currentRoute is SetupRoute;
     if (!isSettingUp && !_hasLoadedAccount(dependencies)) {
-      return const Scaffold(body: Center(child: Text(accountLoadingText)));
+      return Scaffold(body: _describeMissingAccount());
     }
 
     if (isSettingUp) {
@@ -178,6 +187,25 @@ class _AppShellState extends State<AppShell> {
         ),
         onDidRemovePage: _handleRemovedPage,
       ),
+    );
+  }
+
+  Widget _describeMissingAccount() {
+    final DeviceRepository devices = widget.dependencies.deviceRepository;
+    final Device? device = devices.listDevices().isEmpty
+        ? null
+        : devices.currentDevice();
+    if (device == null || device.workspaces.isNotEmpty) {
+      return const Center(child: Text(accountLoadingText));
+    }
+    return AppPage(
+      children: <Widget>[
+        EmptyState(
+          title: outsideWorkspacesTitle,
+          message: describeAddingFromElsewhere(device.name),
+          action: null,
+        ),
+      ],
     );
   }
 

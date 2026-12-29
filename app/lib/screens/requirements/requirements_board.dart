@@ -6,14 +6,17 @@ import 'package:agent_orchestration/data/models/project.dart';
 import 'package:agent_orchestration/data/models/requirement_review.dart';
 import 'package:agent_orchestration/data/repository/file_repository.dart';
 import 'package:agent_orchestration/data/repository/requirement_review_repository.dart';
+import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/presentation/identifier_text.dart';
 import 'package:agent_orchestration/presentation/problem_text.dart';
+import 'package:agent_orchestration/screens/agon/ask_agon_button.dart';
 import 'package:agent_orchestration/screens/files/files_page_parts.dart';
 import 'package:agent_orchestration/screens/requirements/requirement_detail.dart';
 import 'package:agent_orchestration/screens/requirements/requirement_filter_bar.dart';
 import 'package:agent_orchestration/screens/requirements/requirement_filters.dart';
 import 'package:agent_orchestration/screens/requirements/requirement_groups.dart';
 import 'package:agent_orchestration/screens/requirements/requirement_list.dart';
+import 'package:agent_orchestration/screens/requirements/requirement_messages.dart';
 import 'package:agent_orchestration/screens/requirements/requirement_text.dart';
 import 'package:agent_orchestration/screens/requirements/requirements_source.dart';
 import 'package:agent_orchestration/screens/shared/action_refusal.dart';
@@ -29,6 +32,8 @@ import 'package:agent_orchestration/widgets/page_header.dart';
 const String _pageTitle = 'Requirements';
 const String _refreshLabel = 'Refresh';
 const String _loadingText = 'Reading the requirements…';
+const String noRequirementsTitle = 'No requirements yet';
+const String _noRequirementsMessage = 'Tell Agon what this project should do.';
 const String _noRunnerTitle = 'No runner has this repo';
 const String _noRunnerMessage =
     'Requirements are read from the repo through a runner. Start a runner '
@@ -240,7 +245,7 @@ class _RequirementsBoardState extends State<RequirementsBoard> {
 
     final Widget? repositoryChoice = _buildRepositoryChoice();
     final RequirementsLoad? load = _load;
-    if (load is LoadedRequirements) {
+    if (load is LoadedRequirements && load.scenarios.isNotEmpty) {
       return <Widget>[
         RequirementFilterBar(
           repositoryChoice: repositoryChoice,
@@ -266,7 +271,17 @@ class _RequirementsBoardState extends State<RequirementsBoard> {
     return <Widget>[
       if (repositoryChoice != null)
         Align(alignment: Alignment.centerLeft, child: repositoryChoice),
-      if (load is RequirementsWithoutRunner)
+      if (load is LoadedRequirements)
+        EmptyState(
+          title: noRequirementsTitle,
+          message: _noRequirementsMessage,
+          action: AppButton.primary(
+            label: askAgonLabel,
+            icon: AppIconKind.send,
+            onPressed: () => widget.onAskAgon(firstRequirementsMessage),
+          ),
+        )
+      else if (load is RequirementsWithoutRunner)
         const EmptyState(
           title: _noRunnerTitle,
           message: _noRunnerMessage,

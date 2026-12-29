@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:agent_orchestration/background/channel_presence.dart';
+import 'package:agent_orchestration/bridge/native/native_library_source.dart';
 import 'package:agent_orchestration/data/repository/data_of_another_device.dart';
 import 'package:agent_orchestration/data/models/old_copy.dart';
 import 'package:agent_orchestration/presentation/problem_text.dart';
@@ -24,7 +25,8 @@ const int _startIterations = 3;
 const int _mostLooks = 3;
 const Duration _stageCheckInterval = Duration(milliseconds: 20);
 const String _setAsideFolderStart = 'from-another-device-';
-const List<String> _foreignKeyFileNames = <String>[
+const List<String> _foreignFileNames = <String>[
+  'account.json',
   'device-identity.sealed',
   'hardware-key.handle',
 ];
@@ -75,18 +77,15 @@ NodeStartup _buildNodeStartup() {
   );
 }
 
-Map<String, String> _leaveForeignKeyFiles(
-  Directory nodeFolder,
-  Random random,
-) {
+Map<String, String> _leaveForeignFiles(Directory nodeFolder, Random random) {
   nodeFolder.createSync(recursive: true);
-  final Map<String, String> keyFiles = <String, String>{};
-  for (final String fileName in _foreignKeyFileNames) {
+  final Map<String, String> foreignFiles = <String, String>{};
+  for (final String fileName in _foreignFileNames) {
     final String content = randomWordPhrase(random);
     File('${nodeFolder.path}/$fileName').writeAsStringSync(content);
-    keyFiles[fileName] = content;
+    foreignFiles[fileName] = content;
   }
-  return keyFiles;
+  return foreignFiles;
 }
 
 List<Directory> _listFoldersSetAside(Directory nodeFolder) {
@@ -97,7 +96,24 @@ List<Directory> _listFoldersSetAside(Directory nodeFolder) {
       .toList();
 }
 
+String? _readStartSkipReason() {
+  final String? missingLibrary = readBundledLibrarySkipReason();
+  if (missingLibrary != null || !Platform.isLinux) {
+    return missingLibrary;
+  }
+  final String searchPath = Platform.environment['LD_LIBRARY_PATH'] ?? '';
+  final bool isFound = searchPath
+      .split(':')
+      .any(
+        (String folder) => File('$folder/$sharedObjectFileName').existsSync(),
+      );
+  return isFound
+      ? null
+      : 'the app finds its library only with LD_LIBRARY_PATH=linux/native';
+}
+
 void main() {
+  final String? startSkipReason = _readStartSkipReason();
   final TestDefaultBinaryMessenger messenger =
       TestWidgetsFlutterBinding.ensureInitialized().defaultBinaryMessenger;
   final List<String> presenceCalls = <String>[];
@@ -161,7 +177,7 @@ void main() {
         await startup.stopBeforeExit();
       }
     },
-    skip: readBundledLibrarySkipReason(),
+    skip: startSkipReason,
     timeout: _startTimeout,
   );
 
@@ -176,7 +192,7 @@ void main() {
         presenceCalls.clear();
         final Directory deviceFolder = Directory('${supportFolder.path}/$i');
         final Directory nodeFolder = Directory('${deviceFolder.path}/node');
-        final Map<String, String> foreignFiles = _leaveForeignKeyFiles(
+        final Map<String, String> foreignFiles = _leaveForeignFiles(
           nodeFolder,
           random,
         );
@@ -207,7 +223,7 @@ void main() {
         await startup.stopBeforeExit();
       }
     },
-    skip: readBundledLibrarySkipReason(),
+    skip: startSkipReason,
     timeout: _startTimeout,
   );
 
@@ -242,7 +258,7 @@ void main() {
         await _expectNoRunningNode(startNodeAppOnRunningNode());
       }
     },
-    skip: readBundledLibrarySkipReason(),
+    skip: startSkipReason,
     timeout: _startTimeout,
   );
 
@@ -271,7 +287,7 @@ void main() {
         );
       }
     },
-    skip: readBundledLibrarySkipReason(),
+    skip: startSkipReason,
     timeout: _startTimeout,
   );
 }

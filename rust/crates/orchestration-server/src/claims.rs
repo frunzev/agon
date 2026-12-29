@@ -10,7 +10,7 @@ use orchestration_core::local_folders::find_folder_device;
 use orchestration_core::run_routing::is_step_claimable;
 use orchestration_core::runner_matching::choose_runner;
 use orchestration_core::scope_rules::applies_to;
-use orchestration_core::task::Task;
+use orchestration_core::task::{Task, TaskPlace};
 use orchestration_core::workspace::{Project, Repository};
 
 use crate::authentication::SignedRequest;
@@ -83,7 +83,14 @@ fn give_next_step(
     claim: WorkReport<'_>,
 ) -> Result<Change<ClaimResponse>, ServerError> {
     let runner_id = claim.runner_id;
-    let runners = present_runners(state, watch);
+    let mut runners = present_runners(state, watch);
+    let work_count = u32::try_from(claim.steps_in_work.len());
+    let work_count = work_count.unwrap_or(u32::MAX);
+    for runner in &mut runners {
+        if runner.device_id == *runner_id {
+            runner.slots_busy = runner.slots_busy.max(work_count);
+        }
+    }
     for run_id in list_waiting_runs(state, runner_id, claim.steps_in_work) {
         let step_name =
             find_claimable_step(state, run_id, &runners, runner_id);
@@ -122,6 +129,7 @@ fn find_claimable_step(
         None => &[],
     };
     let workflow = find_run_workflow(state, record);
+    let is_chat = matches!(task.place, TaskPlace::InWorkspace { .. });
     let eligible_runners =
         eligible_runners(state, runners, task, workspace_id, repositories);
 
@@ -134,12 +142,23 @@ fn find_claimable_step(
         let subscription = find_step_subscription(task, workflow, step);
         let able_runners =
             keep_runners_with_subscription(&eligible_runners, subscription);
-        let chosen_runner = choose_runner(&target, &able_runners);
+        let mut chosen_runner = choose_runner(&target, &able_runners);
+        if chosen_runner.is_none() && is_chat {
+            chosen_runner = choose_runner(&target, &free_slots(able_runners));
+        }
         if chosen_runner.as_ref() == Some(runner_id) {
             return Some(step.name.clone());
         }
     }
     None
+}
+
+// The user can always talk to Agon, also while tasks fill every slot.
+fn free_slots(mut runners: Vec<Runner>) -> Vec<Runner> {
+    for runner in &mut runners {
+        runner.slots_busy = 0;
+    }
+    runners
 }
 
 fn eligible_runners(
@@ -188,7 +207,8 @@ fn assign_step(
     let run_token =
         issue_run_token(record, step_name, project.as_ref(), claimed_at)?;
     if let Some(runner) = state.runners.get_mut(claim.runner_id) {
-        runner.slots_busy = runner.slots_busy.saturating_add(1);
+        let busy_with_this_step = runner.slots_busy.saturating_add(1);
+        runner.slots_busy = busy_with_this_step.min(runner.slots_total);
     }
     let assignment = build_assignment(state, run_id, step_name)?;
     Ok(RunAssignment {

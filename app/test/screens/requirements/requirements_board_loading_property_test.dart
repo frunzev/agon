@@ -3,7 +3,9 @@ import 'dart:math';
 
 import 'package:agent_orchestration/presentation/identifier_text.dart';
 import 'package:agent_orchestration/screens/files/files_page_parts.dart';
+import 'package:agent_orchestration/screens/requirements/requirement_messages.dart';
 import 'package:agent_orchestration/screens/requirements/requirement_scenarios.dart';
+import 'package:agent_orchestration/screens/requirements/requirements_board.dart';
 import 'package:agent_orchestration/widgets/forms/select_field.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -132,6 +134,33 @@ void main() {
       await tapBoardButton(tester, _refreshLabel);
       expect(find.text(refusal.explanation), findsNothing);
       expect(readRowNames(tester), _namesAt(rig, rig.addresses.single));
+    }
+  });
+
+  testWidgets('test_board_property_no_requirements_offers_to_ask_agon', (
+    WidgetTester tester,
+  ) async {
+    final Random random = seededRandom(730707);
+
+    for (int i = 0; i < widgetPropertyIterations; i += 1) {
+      final RequirementsBoardRig rig = RequirementsBoardRig(
+        <String, List<RequirementSample>>{
+          for (int count = 0; count <= random.nextInt(3); count += 1)
+            'github.com/acme/new$count': <RequirementSample>[],
+        },
+      );
+      await closeBoard(tester);
+      await rig.pump(
+        tester,
+        width: randomBoardWidth(random),
+        addresses: rig.addresses,
+      );
+
+      expect(tester.takeException(), isNull);
+      expect(find.text(noRequirementsTitle), findsOneWidget);
+      expect(find.byType(FilesProblem), findsNothing);
+      await tapBoardButton(tester, 'Ask Agon');
+      expect(rig.askedMessages, <String>[firstRequirementsMessage]);
     }
   });
 

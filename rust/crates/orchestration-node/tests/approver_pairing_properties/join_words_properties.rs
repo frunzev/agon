@@ -2,7 +2,7 @@ use proptest::prelude::*;
 use serde_json::{Value, json};
 
 use crate::approver_pairing_properties::approver_desk::{
-    APPROVED_STATE, ApproverDesk, JoinedPairing, PairingEnding, WAITING_STATE,
+    APPROVED_STATE, ApproverDesk, JoinedPairing, WAITING_STATE,
     read_approver_words, read_joiner_status,
 };
 use crate::approver_pairing_properties::desk_cases::check_joined_pairings;
@@ -64,7 +64,12 @@ fn approve_and_answer(
     if matches!(answer_time, AnswerTime::BeforeTheApproval) {
         answer_words(&joined.joiner, answer)?;
     }
-    desk.approve(&desk.approver, &joined.code).map_err(fail)?;
+    let is_refused_before = matches!(
+        (answer, answer_time),
+        (WordsAnswer::No, AnswerTime::BeforeTheApproval)
+    );
+    let approved = desk.approve(&desk.approver, &joined.code);
+    prop_assert_eq!(approved.is_err(), is_refused_before, "{:?}", approved);
     if matches!(answer_time, AnswerTime::AfterTheApproval) {
         answer_words(&joined.joiner, answer)?;
     }
@@ -175,20 +180,21 @@ fn test_refuse_join_words_property_nothing_of_the_account_stays() {
 
 #[test]
 fn test_refuse_join_words_property_the_device_can_join_again() {
-    check_joined_pairings(WORDS_CASES, &Just(()), |desk, joined, ()| {
-        read_approver_words(&desk.approver, &joined.code).map_err(fail)?;
-        answer_words(&joined.joiner, WordsAnswer::No)?;
-        desk.end(&desk.approver, PairingEnding::Reject, &joined.code)
-            .map_err(fail)?;
+    check_joined_pairings(
+        WORDS_CASES,
+        &answer_times(),
+        |desk, joined, answer_time| {
+            approve_and_answer(desk, joined, WordsAnswer::No, answer_time)?;
 
-        let (_, next_code) = start_pairing_or_panic(&desk.approver);
-        let server_address = &desk.server.address;
-        let rejoined =
-            join_at_address(&joined.joiner, server_address, &next_code);
+            let (_, next_code) = start_pairing_or_panic(&desk.approver);
+            let server_address = &desk.server.address;
+            let rejoined =
+                join_at_address(&joined.joiner, server_address, &next_code);
 
-        prop_assert!(rejoined.is_ok(), "{:?}", rejoined);
-        Ok(())
-    });
+            prop_assert!(rejoined.is_ok(), "{:?}", rejoined);
+            Ok(())
+        },
+    );
 }
 
 proptest! {

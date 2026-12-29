@@ -62,6 +62,14 @@ Feature: Machine communication
       Then "home-pc" does not join
       And "home-pc" keeps nothing of that account
 
+    @server
+    Scenario: Words that differ end the request on both machines
+      Given the client "laptop" is paired
+      When the machine "home-pc" asks to join with a pairing code
+      And the user answers on "home-pc" that the words differ
+      Then "laptop" can no longer approve "home-pc"
+      And "home-pc" can ask again with a new pairing code
+
     @runner
     Scenario: A server cannot make a machine join by itself
       Given a false app server tells "home-pc" that it is approved

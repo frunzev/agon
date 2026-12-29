@@ -8,6 +8,7 @@ use orchestration_requirements::scenario_running::{
 use orchestration_requirements::step_pattern::StepCaptures;
 use serde_json::{Value, json};
 
+use crate::app_opening_steps::APP_OPENING_STEPS;
 use crate::bound_features::{CLI_TAG, RUNNER_TAG, SERVER_TAG};
 use crate::device_registration_steps::REGISTRATION_STEPS;
 use crate::fleet_text::describe;
@@ -201,6 +202,7 @@ pub const ROLE_STEPS: &[StepDefinition<MachineRolesWorld>] = &[
 pub fn list_machine_role_steps() -> Vec<StepDefinition<MachineRolesWorld>> {
     let step_tables = [
         ROLE_STEPS,
+        APP_OPENING_STEPS,
         SETUP_STEPS,
         SETUP_ANSWER_STEPS,
         ROLE_CHANGE_STEPS,

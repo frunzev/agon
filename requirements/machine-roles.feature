@@ -46,6 +46,18 @@ Feature: Machine roles
         | Client and runner | shows tasks and approvals    |
         | Runner            | shows only its runner status |
 
+    @server
+    Scenario Outline: The app opens on a machine of any role
+      Given "home-pc" is paired as "<role>"
+      When the app on "home-pc" reads the account
+      Then nothing of it is refused
+
+      Examples:
+        | role              |
+        | Client            |
+        | Runner            |
+        | Client and runner |
+
     @runner
     Scenario: A runner keeps working with its window closed
       Given "home-pc" is paired as "Runner"
@@ -301,6 +313,21 @@ Feature: Machine roles
       And the user presses "Add a device"
       And the user presses "Add" for "gpu-box"
       Then the open workspace uses "gpu-box"
+
+    @server
+    Scenario: Any client of every workspace puts a device back
+      Given "laptop" is paired as "Client"
+      And "office-pc" is paired as "Runner"
+      When the user takes "office-pc" out of its workspace
+      And the user adds "office-pc" again on "laptop"
+      Then "office-pc" takes runs
+
+    @ui
+    Scenario: A computer in no workspace says what to do
+      Given the client "laptop" is in no workspace
+      When the user opens Devices on "laptop"
+      Then the page shows "This device is in no workspace"
+      And the page shows how to add "laptop" from another device
 
   Rule: A device is revoked only after the user confirms it
 

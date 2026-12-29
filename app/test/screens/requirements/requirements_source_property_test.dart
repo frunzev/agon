@@ -79,7 +79,7 @@ void main() {
       for (final RepositoryBranchLocation location in files.askedLocations) {
         expect(location.branch, branch);
       }
-      expect(files.listedFolders, <String>[requirementsFolder]);
+      expect(files.listedFolders, <String>['', requirementsFolder]);
       expect(loaded.features.clear, throwsUnsupportedError);
       expect(loaded.scenarios.clear, throwsUnsupportedError);
     }
@@ -129,7 +129,43 @@ void main() {
       );
 
       await expectLater(_load(files), throwsA(isA<PeopleFacingRefusal>()));
-      expect(files.askedOperations.length, hasBranch ? 3 : 1);
+      expect(files.askedOperations.length, hasBranch ? 4 : 1);
     }
   });
+
+  test(
+    'test_load_requirements_property_no_folder_is_no_requirement',
+    () async {
+      final Random random = seededRandom(731204);
+      const List<String> otherPaths = <String>[
+        'README.md',
+        'requirements',
+        'requirements.txt',
+        'docs/requirements/login.feature',
+      ];
+
+      for (int i = 0; i < propertyIterations; i += 1) {
+        final ScreenFileRepository files = _buildFiles(
+          sources: <String, RepositoryFileSource>{
+            _address: buildRunnerSource(_randomBranches(random)),
+          },
+          files: <FakeRepositoryFile>[
+            for (final String path in otherPaths)
+              if (random.nextBool())
+                FakeRepositoryFile(
+                  repositoryAddress: _address,
+                  path: path,
+                  size: random.nextInt(1000),
+                  preview: const TextFilePreview('Scenario: not one'),
+                ),
+          ],
+        );
+
+        final RequirementsLoad load = await _load(files);
+
+        expect((load as LoadedRequirements).scenarios, isEmpty);
+        expect(load.features, isEmpty);
+      }
+    },
+  );
 }

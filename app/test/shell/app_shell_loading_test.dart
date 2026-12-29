@@ -5,6 +5,7 @@ import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/pairing.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
+import 'package:agent_orchestration/shell/app_section.dart';
 import 'package:agent_orchestration/shell/app_shell.dart';
 import 'package:agent_orchestration/shell/side_rail.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -14,19 +15,28 @@ import '../bridge/support/random_catalog_json.dart';
 import '../data/node_backed/support/simulated_device_node.dart';
 import '../data/node_backed/support/simulated_node_replies.dart';
 import '../data/node_backed/support/simulated_work_node.dart';
+import '../data/node_backed/support/unloaded_workspace_repositories.dart';
 import '../support/app_harness.dart';
 import '../support/form_finders.dart';
 import '../support/random_inputs.dart';
 
 const String _clientWireRole = 'client';
 
-NodeBackedDeviceRepository _buildUnloadedDevices(Random random) {
+NodeBackedDeviceRepository _buildUnloadedDevices(
+  Random random, {
+  bool? isInWorkspace,
+}) {
   final SimulatedDeviceNode simulated = SimulatedDeviceNode(
     thisDeviceId: randomDeviceIdText(random),
   );
   final WireRecord thisDevice = randomDeviceJson(random);
   thisDevice['id'] = simulated.thisDeviceId;
   thisDevice['role'] = _clientWireRole;
+  if (isInWorkspace != null) {
+    thisDevice['workspaces'] = <Object?>[
+      if (isInWorkspace) randomUuidText(random),
+    ];
+  }
   simulated.devices[simulated.thisDeviceId] = thisDevice;
   return NodeBackedDeviceRepository(
     channel: buildSimulatedChannel(simulated.answer),
@@ -44,6 +54,46 @@ PairingOutcome _buildClientOutcome(Random random) {
 }
 
 void main() {
+  testWidgets('test_app_shell_property_only_a_device_outside_is_told_so', (
+    WidgetTester tester,
+  ) async {
+    final Random random = seededRandom(3142);
+    for (int i = 0; i < widgetPropertyIterations; i += 1) {
+      final bool isInWorkspace = random.nextBool();
+      final NodeBackedDeviceRepository devices = _buildUnloadedDevices(
+        random,
+        isInWorkspace: isInWorkspace,
+      );
+      final AppDependencies dependencies = replaceRepositories(
+        buildDependenciesWithoutTasks(),
+        deviceRepository: devices,
+        workspaceRepository: buildNeverLoadedWorkspaces(),
+      );
+      await pumpApp(
+        tester,
+        size: random.nextBool() ? desktopSize : phoneSize,
+        route: const SectionRoute(AppSection.tasks),
+        dependencies: dependencies,
+      );
+      expect(find.text(accountLoadingText), findsOneWidget);
+
+      final Future<void> loading = devices.load();
+      await pumpFrames(tester);
+      await loading;
+      await pumpFrames(tester);
+
+      expect(tester.takeException(), isNull);
+      final Finder advice = find.text(
+        describeAddingFromElsewhere(devices.currentDevice().name),
+      );
+      expect(advice, isInWorkspace ? findsNothing : findsOneWidget);
+      expect(
+        find.text(accountLoadingText),
+        isInWorkspace ? findsOneWidget : findsNothing,
+      );
+    }
+  });
+
   testWidgets('test_app_shell_property_setup_exit_waits_for_this_device', (
     WidgetTester tester,
   ) async {

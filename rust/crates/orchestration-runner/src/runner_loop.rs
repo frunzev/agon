@@ -114,7 +114,7 @@ async fn work_until_shutdown<S: RunnerServer, E: RunExecutor>(
                     Ok(())
                 }
                 LoopWake::ClaimDue => {
-                    claim_free_slots(
+                    claim_waiting_runs(
                         server,
                         executor,
                         &mut activity,
@@ -147,13 +147,14 @@ async fn send_busy_heartbeat<S: RunnerServer>(
     }
 }
 
-async fn claim_free_slots<S: RunnerServer, E: RunExecutor>(
+async fn claim_waiting_runs<S: RunnerServer, E: RunExecutor>(
     server: &S,
     executor: &Arc<E>,
     activity: &mut RunActivity,
     active_runs: &mut ActiveRuns,
 ) -> Result<(), RunnerError> {
-    while has_free_slot(activity.slots()) {
+    // The server gives a runner without a free slot only chats with Agon.
+    loop {
         let claim = active_runs.describe_claim();
         let response = match server.claim_next_run(&claim).await {
             Ok(response) => response,
@@ -166,7 +167,7 @@ async fn claim_free_slots<S: RunnerServer, E: RunExecutor>(
             return Ok(());
         };
 
-        activity.start_run()?;
+        activity.start_run();
         if let SleepPrevention::Unavailable(problem) =
             activity.sleep_prevention()
         {
@@ -180,11 +181,6 @@ async fn claim_free_slots<S: RunnerServer, E: RunExecutor>(
             .spawn(async move { executor.execute(assignment).await });
         active_runs.started_steps.push((step, work));
     }
-    Ok(())
-}
-
-fn has_free_slot(slots: SlotCounter) -> bool {
-    slots.busy_slots() < slots.capacity()
 }
 
 fn release_slot(

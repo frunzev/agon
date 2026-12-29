@@ -9,6 +9,7 @@ import 'package:agent_orchestration/data/rules/unicode_white_space.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/presentation/problem_text.dart';
 import 'package:agent_orchestration/presentation/run_text.dart';
+import 'package:agent_orchestration/screens/files/markdown_view.dart';
 import 'package:agent_orchestration/screens/shared/person_step_heading.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/app_typography.dart';
@@ -26,7 +27,7 @@ const String onlyAnswerHint = 'Write an answer';
 const String writtenAnswerLabel = 'Your answer';
 const String sendAnswerLabel = 'Send';
 const String emptyAnswerProblem = 'Write an answer first';
-const int _resultMaximumLines = 8;
+const double _resultMaximumHeight = 160;
 
 String describeQuestionTitle(String stepName) => '$stepName asks you';
 
@@ -117,11 +118,16 @@ class _PersonStepCardState extends State<PersonStepCard> {
               step.name,
               style: context.textStyles.small.merge(AppTextStyles.monospace),
             ),
-            Text(
-              step.result ?? '',
-              style: context.textStyles.bodyMuted,
-              maxLines: _resultMaximumLines,
-              overflow: TextOverflow.ellipsis,
+            ConstrainedBox(
+              constraints: const BoxConstraints(
+                maxHeight: _resultMaximumHeight,
+              ),
+              child: SingleChildScrollView(
+                child: DefaultTextStyle.merge(
+                  style: context.textStyles.bodyMuted,
+                  child: MarkdownView(text: step.result ?? ''),
+                ),
+              ),
             ),
           ],
         ],

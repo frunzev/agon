@@ -7,6 +7,7 @@ import 'package:agent_orchestration/screens/files/branch_choice.dart';
 import 'package:agent_orchestration/screens/requirements/requirement_scenarios.dart';
 
 const String requirementsFolder = 'requirements';
+const String _rootFolder = '';
 const String _featureSuffix = '.feature';
 const String _metadataFileName = 'metadata.json';
 const String _noBranchText = 'This repo has no branches yet.';
@@ -62,9 +63,9 @@ Future<RequirementsLoad> loadRequirements({
     runnerId: source.runnerId,
     branch: branch,
   );
-  final List<RepositoryEntry> entries = await fileRepository.listFolder(
+  final List<RepositoryEntry> entries = await _listRequirementFiles(
+    fileRepository: fileRepository,
     location: location,
-    folder: requirementsFolder,
   );
 
   final List<String> features = <String>[];
@@ -100,6 +101,28 @@ Future<RequirementsLoad> loadRequirements({
     features: features,
     scenarios: scenarios,
     findings: findings,
+  );
+}
+
+Future<List<RepositoryEntry>> _listRequirementFiles({
+  required FileRepository fileRepository,
+  required RepositoryBranchLocation location,
+}) async {
+  final List<RepositoryEntry> rootEntries = await fileRepository.listFolder(
+    location: location,
+    folder: _rootFolder,
+  );
+  final bool hasFolder = rootEntries.any(
+    (RepositoryEntry entry) =>
+        entry.name == requirementsFolder &&
+        entry.kind == RepositoryEntryKind.folder,
+  );
+  if (!hasFolder) {
+    return const <RepositoryEntry>[];
+  }
+  return await fileRepository.listFolder(
+    location: location,
+    folder: requirementsFolder,
   );
 }
 

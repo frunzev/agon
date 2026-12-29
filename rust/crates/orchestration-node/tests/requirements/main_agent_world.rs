@@ -37,7 +37,7 @@ pub struct TaskAgent {
 #[derive(Debug, Default)]
 pub struct MainAgentWorld {
     fleet: FleetOnDemand,
-    talk: AgonTalk,
+    pub talk: AgonTalk,
     places: BTreeMap<String, WorkPlace>,
     pub task_agents: BTreeMap<String, TaskAgent>,
     pub outside_work: Option<OutsideWork>,

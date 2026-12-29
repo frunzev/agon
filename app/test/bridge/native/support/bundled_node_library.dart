@@ -3,8 +3,9 @@ import 'dart:io';
 import 'package:agent_orchestration/bridge/native/native_library_source.dart';
 import 'package:agent_orchestration/bridge/native/node_entry_point.dart';
 
-const String _bundledLibraryRelativePath =
-    'macos/native/liborchestration_ffi.dylib';
+final String _bundledLibraryRelativePath = Platform.isLinux
+    ? 'linux/native/liborchestration_ffi.so'
+    : 'macos/native/liborchestration_ffi.dylib';
 const String notStartedMessagePrefix = 'the node has not started';
 const String invalidConfigurationMessage = 'invalid configuration';
 
@@ -25,8 +26,8 @@ LibraryFile bundledLibraryFile() {
 }
 
 String? readBundledLibrarySkipReason() {
-  if (!Platform.isMacOS) {
-    return 'the bundled node library is only built for macOS';
+  if (!Platform.isMacOS && !Platform.isLinux) {
+    return 'the bundled node library is only built for macOS and Linux';
   }
   if (!File(_bundledLibraryRelativePath).existsSync()) {
     return 'the bundled node library $_bundledLibraryRelativePath is missing';

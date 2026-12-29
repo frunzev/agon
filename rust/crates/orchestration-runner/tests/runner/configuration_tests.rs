@@ -130,7 +130,7 @@ fn with_zero_interval(
 fn take_slots(capacity: u32, busy: u32) -> SlotCounter {
     let mut slots = SlotCounter::new(capacity);
     for _ in 0..busy.min(capacity) {
-        slots = slots.take_slot().unwrap_or(slots);
+        slots = slots.take_slot();
     }
     slots
 }

@@ -5,7 +5,9 @@ use orchestration_core::scope::Scope;
 use proptest::prelude::*;
 
 use crate::deletion_fixtures::list_task_ids;
+use crate::device_place_fixtures::remove_from_workspace;
 use crate::fixtures::{save_task, workspace_task};
+use crate::foreign_address_properties::{announce_runner, switch_runner};
 use crate::library_access_fixtures::{
     Library, LibraryIds, list_library, save_library,
 };
@@ -111,6 +113,39 @@ proptest! {
         });
 
         prop_assert_eq!(answered, StatusCode::FORBIDDEN);
+    }
+
+    #[test]
+    fn test_require_device_access_property_a_device_of_no_workspace_is_guarded(
+        memberships in any_memberships(),
+    ) {
+        let statuses = block_on(async {
+            let test = TestServer::start();
+            let placed = open_placed_account(&test, &memberships).await;
+            let runner_id = announce_runner(&test, &placed).await;
+            let founder = &placed.devices[FOUNDER];
+            let home_id = founder.workspace_id;
+            remove_from_workspace(&test, founder, home_id, &runner_id).await;
+            let test = leave_unmarked_places(&test, &placed, &memberships);
+            let mut statuses = Vec::new();
+            for device in &placed.devices {
+                let owner = &device.owner;
+                let answer = switch_runner(&test, owner, &runner_id, false);
+                statuses.push(answer.await.status);
+            }
+            statuses
+        });
+
+        for (device, answered) in statuses.into_iter().enumerate() {
+            let is_allowed = device == FOUNDER
+                || is_in_every_used_workspace(&memberships, device);
+            let expected = if is_allowed {
+                StatusCode::OK
+            } else {
+                StatusCode::FORBIDDEN
+            };
+            prop_assert_eq!(answered, expected);
+        }
     }
 
     #[test]

@@ -1,6 +1,13 @@
+use std::time::Duration;
+
+use tokio::time::timeout;
+
+use super::device_forgetting::forget_this_device;
 use crate::device_files::PendingJoin;
 use crate::node::Node;
 use crate::node_error::NodeError;
+
+const WITHDRAWAL_PATIENCE: Duration = Duration::from_secs(5);
 
 pub(super) fn find_pending_join(
     node: &Node,
@@ -21,8 +28,15 @@ pub(super) fn confirm_join_words(
 }
 
 pub(super) async fn refuse_join_words(node: &Node) -> Result<(), NodeError> {
-    let _account_update = node.lock_account_updates().await;
-    find_pending_join(node)?;
-    node.forget_app_server()?;
-    node.device_files().remove_pending_join()
+    let pending_join = find_pending_join(node)?;
+    let server = node.app_server()?;
+
+    // The refusal stands whether or not this server, which may be a false
+    // one, hears of it.
+    let withdrawal = server.withdraw_join(pending_join.join_id);
+    let _heard = timeout(WITHDRAWAL_PATIENCE, withdrawal).await;
+
+    // This device may already be approved under its keys, and a server lets
+    // the same keys join only once.
+    forget_this_device(node).await
 }

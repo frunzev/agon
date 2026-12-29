@@ -23,6 +23,18 @@ pub fn is_runner_online(
     }))
 }
 
+pub fn is_taking_new_runs(
+    fleet: &Fleet,
+    device_id: &str,
+) -> Result<bool, String> {
+    let listed = list_runners(fleet)?;
+    Ok(listed.iter().any(|entry| {
+        let runner = &entry["runner"];
+        runner["device_id"] == device_id
+            && runner["accepting_new_runs"] == true
+    }))
+}
+
 pub fn pause_runner(fleet: &Fleet, device_id: &str) -> Result<(), String> {
     wait_for_runner_online(fleet, device_id)?;
     fleet

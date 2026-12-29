@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import 'package:agent_orchestration/data/models/requirement_review.dart';
+import 'package:agent_orchestration/screens/agon/ask_agon_button.dart';
 import 'package:agent_orchestration/screens/requirements/requirement_messages.dart';
 import 'package:agent_orchestration/screens/requirements/requirement_scenarios.dart';
 import 'package:agent_orchestration/screens/requirements/requirement_text.dart';
@@ -15,7 +16,6 @@ import 'package:agent_orchestration/widgets/forms/select_field.dart';
 
 const String _approveLabel = 'Approve';
 const String _unapproveLabel = 'Unapprove';
-const String _askAgonLabel = 'Ask Agon';
 const String _deleteLabel = 'Delete';
 const String _importancePlaceholder = 'Set importance';
 
@@ -93,7 +93,7 @@ class RequirementDetail extends StatelessWidget {
           onPressed: () => _saveChoice(choice.withApproval(approved: true)),
         ),
       AppButton.secondary(
-        label: _askAgonLabel,
+        label: askAgonLabel,
         onPressed: () => actions.onAskAgon(buildAskAgonMessage(scenario)),
       ),
       AppButton.secondary(

@@ -37,7 +37,10 @@ fn apply_change(
     change: RunChange,
 ) -> Result<(), SlotError> {
     match change {
-        RunChange::Start => activity.start_run(),
+        RunChange::Start => {
+            activity.start_run();
+            Ok(())
+        }
         RunChange::Finish => activity.finish_run(),
     }
 }
@@ -82,24 +85,24 @@ proptest! {
         changes in any_run_changes(),
     ) {
         let mut activity = RunActivity::new(capacity);
-        let mut model_busy = 0_u32;
+        let mut model_active = 0_u32;
 
         for change in changes {
             let outcome = apply_change(&mut activity, change);
             let expected = match change {
-                RunChange::Start if model_busy < capacity => Ok(()),
-                RunChange::Start => Err(SlotError::NoFreeSlot),
-                RunChange::Finish if model_busy > 0 => Ok(()),
+                RunChange::Start => Ok(()),
+                RunChange::Finish if model_active > 0 => Ok(()),
                 RunChange::Finish => Err(SlotError::NoBusySlot),
             };
             if expected.is_ok() {
-                model_busy = match change {
-                    RunChange::Start => model_busy + 1,
-                    RunChange::Finish => model_busy - 1,
+                model_active = match change {
+                    RunChange::Start => model_active + 1,
+                    RunChange::Finish => model_active - 1,
                 };
             }
             prop_assert_eq!(outcome, expected);
-            prop_assert_eq!(activity.slots().busy_slots(), model_busy);
+            let expected_busy = model_active.min(capacity);
+            prop_assert_eq!(activity.slots().busy_slots(), expected_busy);
         }
     }
 
@@ -113,9 +116,8 @@ proptest! {
             let _outcome = apply_change(&mut activity, change);
         }
         let before = activity.slots();
-        prop_assume!(before.busy_slots() < capacity);
 
-        activity.start_run().map_err(to_case_error)?;
+        activity.start_run();
         activity.finish_run().map_err(to_case_error)?;
 
         prop_assert_eq!(activity.slots(), before);
@@ -127,12 +129,11 @@ proptest! {
         runs in 1_u32..5,
     ) {
         let mut activity = RunActivity::new(capacity);
-        let started = runs.min(capacity);
-        for _ in 0..started {
-            activity.start_run().map_err(to_case_error)?;
+        for _ in 0..runs {
+            activity.start_run();
         }
 
-        for remaining in (0..started).rev() {
+        for remaining in (0..runs).rev() {
             activity.finish_run().map_err(to_case_error)?;
             let shape = shape_of(&activity);
             let is_not_needed = shape == PreventionShape::NotNeeded;
@@ -185,26 +186,28 @@ proptest! {
     }
 
     #[test]
-    fn test_slots_property_full_runner_refuses_without_change(
-        capacity in 0_u32..5,
+    fn test_slots_property_runs_beyond_the_slots_keep_them_all_busy(
+        capacity in 1_u32..5,
+        extra_runs in 1_u32..5,
     ) {
         let mut activity = RunActivity::new(capacity);
-        for _ in 0..capacity {
-            activity.start_run().map_err(to_case_error)?;
+        for _ in 0..capacity + extra_runs {
+            activity.start_run();
         }
-        let before = activity.slots();
-        let shape_before = shape_of(&activity);
 
-        let started = activity.start_run();
+        for _ in 0..extra_runs {
+            prop_assert_eq!(activity.slots().busy_slots(), capacity);
+            activity.finish_run().map_err(to_case_error)?;
+        }
 
-        prop_assert_eq!(started, Err(SlotError::NoFreeSlot));
-        prop_assert_eq!(activity.slots(), before);
-        prop_assert_eq!(shape_of(&activity), shape_before);
+        prop_assert_eq!(activity.slots().busy_slots(), capacity);
+        activity.finish_run().map_err(to_case_error)?;
+        prop_assert_eq!(activity.slots().busy_slots(), capacity - 1);
     }
 
     #[test]
     fn test_sleep_prevention_property_needed_exactly_while_runs_are_busy(
-        capacity in 0_u32..5,
+        capacity in 1_u32..5,
         changes in any_run_changes(),
     ) {
         let mut activity = RunActivity::new(capacity);
@@ -223,11 +226,11 @@ proptest! {
         capacity in 2_u32..5,
     ) {
         let mut activity = RunActivity::new(capacity);
-        activity.start_run().map_err(to_case_error)?;
+        activity.start_run();
         let first_shape = shape_of(&activity);
 
         for _ in 1..capacity {
-            activity.start_run().map_err(to_case_error)?;
+            activity.start_run();
             prop_assert_eq!(shape_of(&activity), first_shape);
         }
     }
@@ -272,7 +275,7 @@ proptest! {
         let mut activity = RunActivity::new(capacity);
 
         for _ in 0..rounds {
-            activity.start_run().map_err(to_case_error)?;
+            activity.start_run();
             prop_assert_ne!(shape_of(&activity), PreventionShape::NotNeeded);
             activity.finish_run().map_err(to_case_error)?;
             prop_assert_eq!(shape_of(&activity), PreventionShape::NotNeeded);
@@ -284,7 +287,7 @@ proptest! {
     fn test_prevent_sleep_property_a_mac_is_kept_awake(capacity in 1_u32..5) {
         let mut activity = RunActivity::new(capacity);
 
-        activity.start_run().map_err(to_case_error)?;
+        activity.start_run();
 
         prop_assert_eq!(shape_of(&activity), PreventionShape::Held);
     }

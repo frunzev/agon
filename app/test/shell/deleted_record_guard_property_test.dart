@@ -1,13 +1,17 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/data/app_dependencies.dart';
+import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/library.dart';
+import 'package:agent_orchestration/screens/runners/runner_detail_screen.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
 import 'package:agent_orchestration/shell/deleted_record_guard.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../requirements/machine_roles_ui_dependencies.dart';
+import '../requirements/random_runner_literals.dart';
 import '../screens/support/random_page_windows.dart';
 import '../support/app_harness.dart';
 import '../support/fakes.dart';
@@ -45,6 +49,41 @@ SampledRoute _sampleUnknownRecordRoute(
 }
 
 void main() {
+  testWidgets('test_deleted_record_guard_build_property_a_record_that_comes_'
+      'later_shows_its_page', (WidgetTester tester) async {
+    final Random random = seededRandom(5311104);
+
+    for (int i = 0; i < widgetPropertyIterations; i += 1) {
+      final AppDependencies dependencies = buildPairedMachineDependencies((
+        name: randomRunnerName(random),
+        role: DeviceRole.client,
+      ));
+      final Device machine = dependencies.deviceRepository.currentDevice();
+      await pumpApp(
+        tester,
+        size: randomPageWindowSize(random),
+        route: SectionRoute(pickOne(random, AppSection.values)),
+        dependencies: dependencies,
+      );
+
+      await dependencies.deviceRepository.changeDeviceRole(
+        machine.id,
+        DeviceRole.runner,
+      );
+      await pumpFrames(tester);
+      expect(find.byType(RunnerDetailScreen), findsNothing);
+      expect(find.text(recordLoadingText), findsOneWidget);
+
+      (dependencies.runnerRepository as FakeRunnerRepository)
+          .hearFirstReportOf(buildMachineRunner(machine.id));
+      await pumpFrames(tester);
+
+      expect(tester.takeException(), isNull);
+      expect(find.byType(RunnerDetailScreen), findsOneWidget);
+      expect(find.text(recordLoadingText), findsNothing);
+    }
+  });
+
   testWidgets('test_deleted_record_guard_build_property_a_record_deleted_'
       'elsewhere_closes_its_pages', (WidgetTester tester) async {
     final Random random = seededRandom(5311101);

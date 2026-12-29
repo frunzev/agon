@@ -40,6 +40,13 @@ Feature: Requirements page
       Then the message box of Agon asks to delete "A failed task runs again"
       And the page lists only the scenario "A failed task runs again"
 
+    @ui
+    Scenario: The user asks Agon for the first requirements
+      Given the project has no requirements
+      When the user opens the requirements page
+      And the user presses "Ask Agon"
+      Then the message box of Agon asks for the first requirements
+
   Rule: The user finds a scenario on the requirements page
 
     @ui

@@ -125,6 +125,11 @@ final class FakeRunnerRepository extends ChangeNotifier
     notifyListeners();
   }
 
+  void hearFirstReportOf(Runner runner) {
+    _runners = List<Runner>.unmodifiable(<Runner>[..._runners, runner]);
+    notifyListeners();
+  }
+
   @override
   void dispose() {
     _deviceRepository.removeListener(notifyListeners);

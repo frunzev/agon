@@ -12,7 +12,7 @@ import 'paired_computers.dart';
 const String _machineDevicePrefix = 'scenario-machine-';
 const int _machineSlots = 2;
 
-Runner _buildMachineRunner(DeviceId deviceId) {
+Runner buildMachineRunner(DeviceId deviceId) {
   return Runner(
     deviceId: deviceId,
     labels: const <String>[],
@@ -48,7 +48,7 @@ AppDependencies buildPairedMachineDependencies(PairedMachine machine) {
   );
   final FakeRunnerRepository runners = FakeRunnerRepository(
     runners: <Runner>[
-      if (roleRunsTasks(machine.role)) _buildMachineRunner(machineDevice.id),
+      if (roleRunsTasks(machine.role)) buildMachineRunner(machineDevice.id),
     ],
     deviceRepository: devices,
     workspaceRepository: base.workspaceRepository,

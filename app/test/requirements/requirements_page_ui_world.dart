@@ -38,6 +38,9 @@ final class RequirementsPageUiWorld implements PageUiWorld {
 
   WidgetTester get tester => app.tester;
 
+  bool get hasScenarios =>
+      _samplesByRepository.values.expand(listScenarios).isNotEmpty;
+
   RequirementReviewRepository get _reviews =>
       app.dependencies.requirementReviewRepository;
 

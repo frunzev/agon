@@ -32,7 +32,10 @@ pub async fn list_person_steps(
     State(server): State<SharedServer>,
     request: SignedRequest,
 ) -> Result<Json<Vec<OpenPersonStep>>, ServerError> {
-    request.caller.require_client()?;
+    // Only clients answer questions, so a runner has none to see.
+    if !request.caller.is_client() {
+        return Ok(Json(Vec::new()));
+    }
     let caller_id = &request.caller.device_id;
     let open_steps =
         server.read(|state| Ok(list_open_steps(state, caller_id)))?;

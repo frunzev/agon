@@ -24,6 +24,14 @@ final List<RequirementsPageUiStep> requirementsPageSteps =
         handler: _addScenario,
       ),
       const RequirementsPageUiStep(
+        pattern: 'the project has no requirements',
+        handler: _checkNoScenario,
+      ),
+      const RequirementsPageUiStep(
+        pattern: 'the message box of Agon asks for the first requirements',
+        handler: _checkFirstRequest,
+      ),
+      const RequirementsPageUiStep(
         pattern: 'the scenario {string} has the step {string}',
         handler: _addScenarioWithStep,
       ),
@@ -145,6 +153,22 @@ Future<void> _setImportance(
     world.findScenario(captures.texts.first),
     findNamedImportance(captures.texts.last),
   );
+}
+
+Future<void> _checkNoScenario(
+  RequirementsPageUiWorld world,
+  StepCaptures captures,
+  DataTable table,
+) async {
+  expect(world.hasScenarios, isFalse);
+}
+
+Future<void> _checkFirstRequest(
+  RequirementsPageUiWorld world,
+  StepCaptures captures,
+  DataTable table,
+) async {
+  _checkDraft(world, firstRequirementsMessage);
 }
 
 Future<void> _search(

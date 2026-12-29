@@ -6,7 +6,9 @@ use orchestration_requirements::step_pattern::StepCaptures;
 use serde_json::json;
 
 use crate::fleet_work::CLAIM_LIMIT;
-use crate::listed_runners::list_runners;
+use crate::listed_runners::{
+    is_taking_new_runs, list_runners, wait_for_runner_online,
+};
 use crate::runners_steps::captured;
 use crate::runners_world::RunnersWorld;
 use crate::waiting::wait_for;
@@ -83,10 +85,71 @@ fn check_paired_runners(
     Ok(())
 }
 
+fn switch_on_itself(
+    world: &mut RunnersWorld,
+    runner_name: &str,
+    command_name: &str,
+) -> Result<bool, String> {
+    let fleet = world.fleet()?;
+    let device_id = fleet.runner(runner_name)?.device_id.clone();
+    wait_for_runner_online(fleet, &device_id)?;
+    let switch = json!({ "command": command_name, "device_id": device_id });
+    fleet.run_on_machine(runner_name, &switch)?;
+    is_taking_new_runs(fleet, &device_id)
+}
+
+fn pause_on_itself(
+    world: &mut RunnersWorld,
+    captures: &StepCaptures,
+    _table: &DataTable,
+) -> Result<(), String> {
+    world.start_observing();
+    let runner_name = captured(captures, 0)?;
+    switch_on_itself(world, &runner_name, "pause_runner").map(|_taking| ())
+}
+
+fn resume_on_itself(
+    world: &mut RunnersWorld,
+    captures: &StepCaptures,
+    _table: &DataTable,
+) -> Result<(), String> {
+    let runner_name = captured(captures, 0)?;
+    if switch_on_itself(world, &runner_name, "resume_runner")? {
+        return Ok(());
+    }
+    Err(format!("{runner_name} still takes no new runs"))
+}
+
+fn check_takes_no_new_runs(
+    world: &mut RunnersWorld,
+    captures: &StepCaptures,
+    _table: &DataTable,
+) -> Result<(), String> {
+    let runner_name = captured(captures, 0)?;
+    let fleet = world.fleet()?;
+    let device_id = fleet.runner(&runner_name)?.device_id.clone();
+    if is_taking_new_runs(fleet, &device_id)? {
+        return Err(format!("{runner_name} still takes new runs"));
+    }
+    Ok(())
+}
+
 pub const PAIRING_STEPS: &[StepDefinition<RunnersWorld>] = &[
     StepDefinition {
         pattern: "the runner {string} is paired",
         handler: pair_runner,
+    },
+    StepDefinition {
+        pattern: "the user presses \"Pause new runs\" on {string} itself",
+        handler: pause_on_itself,
+    },
+    StepDefinition {
+        pattern: "{string} takes no new runs",
+        handler: check_takes_no_new_runs,
+    },
+    StepDefinition {
+        pattern: "the user can press \"Resume new runs\" on {string} itself",
+        handler: resume_on_itself,
     },
     StepDefinition {
         pattern: "only the runner {string} is paired",

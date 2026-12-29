@@ -8,6 +8,7 @@ use orchestration_security::identity::DeviceIdentity;
 use orchestration_server::{
     ServerError, fail_stranded_steps, requeue_abandoned_steps, start_due_jobs,
 };
+use proptest::option;
 use proptest::prelude::*;
 use proptest::sample::select;
 
@@ -92,6 +93,31 @@ async fn prepare_job(test: &TestServer, need: Need) -> JobDesk {
     let job = one_agent_task(project.id, runs_on, Some(schedule));
     save_task(test, &account, job, TaskStart::Later).await;
     JobDesk { account, computer }
+}
+
+async fn start_folder_task(
+    test: &TestServer,
+    folder_holder: usize,
+    chosen_runner: Option<usize>,
+) -> Vec<DeviceIdentity> {
+    let account = create_account(test).await;
+    let runners =
+        pair_runners(test, &account, RUNNER_COUNT, RUNNER_SLOTS).await;
+    let holder_id = runners[folder_holder].device_id();
+    let mut project = sample_project(account.workspace_id);
+    project
+        .repositories
+        .push(folder_repository(&holder_id, FOLDER_PATH));
+    let saved = save_project(test, &account, &project).await;
+    assert_eq!(saved, StatusCode::OK);
+
+    let runs_on = chosen_runner
+        .map_or(RunnerTarget::AnyFreeRunner, |position| {
+            only_on(&runners[position])
+        });
+    let task = one_agent_task(project.id, runs_on, None);
+    save_task(test, &account, task, TaskStart::Now).await;
+    runners
 }
 
 async fn leave(test: &TestServer, desk: &JobDesk, leaving: Leaving) {
@@ -185,6 +211,33 @@ proptest! {
         test.clock.advance(JOB_PAUSE);
         let started_runs = start_due_jobs(&test.server)?;
         prop_assert_eq!(started_runs.len(), usize::from(is_stranded));
+    }
+
+    #[test]
+    fn test_fail_stranded_steps_property_work_far_from_its_folder_fails(
+        folder_holder in 0..usize::from(RUNNER_COUNT),
+        chosen_runner in option::of(0..usize::from(RUNNER_COUNT)),
+    ) {
+        let test = TestServer::start();
+        let runners = block_on(start_folder_task(
+            &test, folder_holder, chosen_runner,
+        ));
+
+        let run = look_after_steps(&test)?;
+
+        let is_far =
+            chosen_runner.is_some_and(|chosen| chosen != folder_holder);
+        prop_assert_eq!(run.status == RunStatus::Failed, is_far);
+        let reason = run.failure.map(|failure| failure.reason);
+        for runner in &runners {
+            let runner_name = name_computer(&test, runner);
+            let is_named = reason
+                .as_ref()
+                .is_some_and(|reason| reason.contains(&runner_name));
+            prop_assert_eq!(is_named, is_far);
+        }
+        let taken = block_on(claim(&test, &runners[folder_holder]));
+        prop_assert_eq!(taken.assignment.is_some(), !is_far);
     }
 
     #[test]

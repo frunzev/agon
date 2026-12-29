@@ -47,6 +47,7 @@ pub struct MachineRolesWorld {
     pub setup_process: Option<SetupProcess>,
     pub finished_setup: Option<FinishedSetup>,
     pub claim_outcome: Option<Result<Value, String>>,
+    pub refused_reads: Option<Vec<String>>,
     pub change_outcome: Option<Result<Value, String>>,
     pub pairing_refusal: Option<String>,
     pub second_start_refusal: Option<String>,

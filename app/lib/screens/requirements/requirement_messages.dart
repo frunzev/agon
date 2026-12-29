@@ -9,6 +9,10 @@ const String requirementsWorkGuide =
     'keyed by feature file and the full Scenario line. Agents never approve '
     'a scenario: only the user approves, on this page.';
 
+const String firstRequirementsMessage =
+    'Write the first requirements of this project as Gherkin scenarios in '
+    '$requirementsFolder/*.feature and commit them. Ask me what it should do.';
+
 String buildAskAgonMessage(RequirementScenario scenario) {
   return 'Look at "${scenario.name}" in '
       '$requirementsFolder/${scenario.feature}: does the code meet it, '

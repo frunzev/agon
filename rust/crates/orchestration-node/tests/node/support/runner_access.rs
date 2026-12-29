@@ -81,7 +81,10 @@ pub fn claim_beside(
     runtime: &Runtime,
     steps_in_work: &[StepInWork],
 ) -> Result<Option<RunAssignment>, String> {
-    let heartbeat = sample_heartbeat();
+    let mut heartbeat = sample_heartbeat();
+    heartbeat.slots_busy =
+        u32::try_from(steps_in_work.len()).map_err(describe)?.max(1);
+    heartbeat.slots_total = heartbeat.slots_busy + 1;
     runtime
         .block_on(runner.send_heartbeat(&heartbeat))
         .map_err(describe)?;

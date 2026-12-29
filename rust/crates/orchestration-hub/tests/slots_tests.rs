@@ -27,31 +27,33 @@ proptest! {
     }
 
     #[test]
-    fn test_take_slot_property_busy_slots_never_exceed_capacity(
+    fn test_take_slot_property_counts_work_beyond_the_capacity(
         capacity in 0_u32..6,
         changes in proptest::collection::vec(any_slot_change(), 0..40),
     ) {
         let mut counter = SlotCounter::new(capacity);
+        let mut taken = 0_u32;
         for change in changes {
-            let busy_before = counter.busy_slots();
-            let changed = match change {
-                SlotChange::Take => counter.take_slot(),
-                SlotChange::Release => counter.release_slot(),
-            };
-            let expected = match change {
-                SlotChange::Take if busy_before == capacity => {
-                    Err(SlotError::NoFreeSlot)
+            match change {
+                SlotChange::Take => {
+                    counter = counter.take_slot();
+                    taken += 1;
                 }
-                SlotChange::Release if busy_before == 0 => {
-                    Err(SlotError::NoBusySlot)
+                SlotChange::Release if taken == 0 => {
+                    let released = counter.release_slot();
+                    prop_assert_eq!(released, Err(SlotError::NoBusySlot));
                 }
-                SlotChange::Take => Ok(busy_before + 1),
-                SlotChange::Release => Ok(busy_before - 1),
-            };
+                SlotChange::Release => {
+                    counter = counter
+                        .release_slot()
+                        .map_err(|problem| {
+                            TestCaseError::fail(problem.to_string())
+                        })?;
+                    taken -= 1;
+                }
+            }
 
-            prop_assert_eq!(changed.map(SlotCounter::busy_slots), expected);
-            counter = changed.unwrap_or(counter);
-            prop_assert!(counter.busy_slots() <= counter.capacity());
+            prop_assert_eq!(counter.busy_slots(), taken.min(capacity));
             prop_assert_eq!(counter.capacity(), capacity);
         }
     }
@@ -62,14 +64,11 @@ proptest! {
         busy in 0_u32..64,
     ) {
         let mut counter = SlotCounter::new(capacity);
-        for _ in 0..busy.min(capacity - 1) {
-            counter = counter
-                .take_slot()
-                .map_err(|problem| TestCaseError::fail(problem.to_string()))?;
+        for _ in 0..busy {
+            counter = counter.take_slot();
         }
 
-        let round_trip =
-            counter.take_slot().and_then(SlotCounter::release_slot);
+        let round_trip = counter.take_slot().release_slot();
 
         prop_assert_eq!(round_trip, Ok(counter));
     }

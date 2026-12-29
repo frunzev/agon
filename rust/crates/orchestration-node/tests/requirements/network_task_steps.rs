@@ -27,7 +27,7 @@ fn ask_to_join(
     Ok(())
 }
 
-fn is_listed(
+pub fn is_listed(
     world: &mut CommunicationWorld,
     name: &str,
 ) -> Result<bool, String> {

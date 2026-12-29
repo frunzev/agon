@@ -11,6 +11,7 @@ use orchestration_core::peer_address::PeerAddress;
 use orchestration_p2p::peer_connection::PeerConnection;
 use orchestration_security::request_signing::RequestReceiver;
 use tokio::sync::Mutex;
+use tokio::task::JoinSet;
 use tokio::time::{Instant, timeout_at};
 
 use super::ServerAnswer;
@@ -56,7 +57,20 @@ impl PeerLinkRoute {
         self.receiver
     }
 
+    /// Delivers in a task of its own: a caller may pause a request that it
+    /// waits for, and that must not hold up the others on this link.
     pub(super) async fn deliver(
+        self: &Arc<Self>,
+        request: OutgoingRequest,
+    ) -> Result<ServerAnswer, NodeError> {
+        let route = Arc::clone(self);
+        let mut delivery = JoinSet::new();
+        delivery.spawn(async move { route.deliver_in_turn(request).await });
+        let delivered = delivery.join_next().await;
+        delivered.unwrap_or_else(|| Ok(Err(describe_late_answer())))?
+    }
+
+    async fn deliver_in_turn(
         &self,
         request: OutgoingRequest,
     ) -> Result<ServerAnswer, NodeError> {

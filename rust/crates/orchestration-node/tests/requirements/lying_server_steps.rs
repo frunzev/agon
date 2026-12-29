@@ -14,6 +14,8 @@ use crate::runners_steps::captured;
 pub const CLIENT_ROLE: &str = "client";
 const NOT_LET_IN: &str = "cannot prove who let it in";
 const RUNNER_START_TIME: Duration = Duration::from_secs(5);
+const REACHING_ATTEMPTS: u32 = 60;
+const REACHING_PAUSE: Duration = Duration::from_millis(500);
 
 pub fn rewrite_device(
     fleet: &mut Fleet,
@@ -49,6 +51,24 @@ fn list_as_runner(
     })
 }
 
+fn read_refusal(
+    fleet: &mut Fleet,
+    machine_name: &str,
+) -> Result<String, String> {
+    for _attempt in 0..REACHING_ATTEMPTS {
+        let status = fleet
+            .run_on_machine(machine_name, &json!({ "command": "status" }));
+        match status {
+            Err(refusal) => return Ok(refusal),
+            Ok(view) if view["server_reachable"] == true => {
+                return Ok(format!("no refusal, only {view}"));
+            }
+            Ok(_answer_from_its_own_files) => sleep(REACHING_PAUSE),
+        }
+    }
+    Err(format!("{machine_name} did not reach the restarted server"))
+}
+
 fn check_no_runner_work(
     world: &mut LinkWorld,
     captures: &StepCaptures,
@@ -56,9 +76,7 @@ fn check_no_runner_work(
 ) -> Result<(), String> {
     let machine_name = captured(captures, 0)?;
     let fleet = world.fleet()?;
-    let status =
-        fleet.run_on_machine(&machine_name, &json!({ "command": "status" }));
-    let refusal = status.err().unwrap_or_default();
+    let refusal = read_refusal(fleet, &machine_name)?;
     if !refusal.contains(NOT_LET_IN) {
         return Err(format!("{machine_name} took its new role: {refusal}"));
     }

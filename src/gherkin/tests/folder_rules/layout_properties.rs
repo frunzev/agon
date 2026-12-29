@@ -5,7 +5,7 @@ use proptest::prelude::{Strategy, any, prop_assert_eq, proptest};
 use proptest::sample::select;
 
 use crate::layout::{
-    FEATURE_API, FEATURE_PARTS, MODULES, NEEDED_ENTRIES,
+    FEATURE_API, FEATURE_PARTS, MODULES, NEEDED_ENTRIES, PACKAGE_FILES,
     PARTS_BEFORE_THE_SPLIT, TEST_FOLDER, find_wrong_entries,
     find_wrong_feature_entries, find_wrong_modules, find_wrong_places,
 };
@@ -105,7 +105,8 @@ proptest! {
             find_wrong_places(&beside),
             vec![module.to_owned(), unknown.clone()]
         );
-        prop_assert_eq!(find_wrong_modules(&[module]), Vec::<String>::new());
+        let modules = [&PACKAGE_FILES[..], &[module]].concat();
+        prop_assert_eq!(find_wrong_modules(&modules), Vec::<String>::new());
         prop_assert_eq!(
             find_wrong_modules(&[module, old, &unknown]),
             vec![old.to_owned(), unknown]

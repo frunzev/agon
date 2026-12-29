@@ -18,7 +18,7 @@ use crate::placed_account::{
     FOUNDER, Memberships, PlacedAccount, any_memberships, open_placed_account,
 };
 use crate::removal_fixtures::revoke;
-use crate::saved_state::{read_state, restart_after_change};
+use crate::saved_state::restart_after_change;
 use crate::test_client::{TestServer, block_on};
 use crate::workspace_key_fixtures::{
     change_for, change_key, key_of, list_marked, list_present_members,

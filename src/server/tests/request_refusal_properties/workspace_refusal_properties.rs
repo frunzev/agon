@@ -5,6 +5,7 @@ use agon_modules::workspaces::{
 use axum::http::StatusCode;
 use orchestration_api::accounts::AccountView;
 use orchestration_api::routes::ACCOUNTS;
+use orchestration_core::library::Skill;
 use proptest::collection::vec;
 use proptest::prelude::*;
 
@@ -40,7 +41,7 @@ proptest! {
                     sealed_key,
                     ..sealed_key_for(stored.id)
                 },
-                shared_skills: Vec::new(),
+                shared_skills: Vec::<Skill>::new(),
             };
             let response =
                 test.post(&account.owner, WORKSPACES, &request).await;

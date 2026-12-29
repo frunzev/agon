@@ -33,16 +33,15 @@ proptest! {
         item in ITEM,
     ) {
         let imports = [
-            format!("use agon_{module}::{item};"),
-            format!("use agon_{module} as {file};"),
-            format!("agon_{module}::{item}::new()"),
+            format!("use agon_modules::{module}::{item};"),
+            format!("use agon_modules as {file};"),
+            format!("agon_modules::{module}::{item}::new()"),
         ];
-        let folder = format!("../../modules/{module}");
         let needs = [
-            format!("agon-{module} = {{ path = \"{folder}\" }}"),
-            format!("agon-{module}.workspace = true"),
-            format!("{file} = {{ package = \"agon-{module}\" }}"),
-            format!("{file} = {{ path = \"{folder}\" }}"),
+            "agon-modules = { path = \"../modules\" }".to_owned(),
+            "agon-modules.workspace = true".to_owned(),
+            format!("{file} = {{ package = \"agon-modules\" }}"),
+            format!("{file} = {{ path = \"../modules\" }}"),
         ];
 
         for outsider in ["gherkin", "shared"] {
@@ -79,7 +78,7 @@ proptest! {
         ];
         let places = [
             format!("modules/{module}/api.rs"),
-            format!("modules/{module}/Cargo.toml"),
+            "modules/Cargo.toml".to_owned(),
             format!("modules/{module}/shared/{name}.rs"),
             format!("modules/{module}/features/{name}/server.rs"),
             format!("shared/{name}.rs"),
@@ -106,26 +105,15 @@ proptest! {
         let code = format!("{connecting}/{name}.rs");
         let folder = format!("../../modules/{module}");
         let past_the_api = [
-            format!("use agon_{module}::{inner}::{name};"),
-            format!("use agon_{module}::{{{inner}::{name}, {item}}};"),
             format!("#[path = \"{folder}/{inner}/{name}.rs\"]"),
             format!("#[path = \"{folder}/api.rs\"]"),
         ];
-        let by_api = format!("use agon_{module}::{{{item}, {name}}};");
+        let by_api =
+            format!("use agon_modules::{module}::{{{item}, {name}}};");
 
         for line in past_the_api {
             prop_assert!(find_broken_rule(&code, &line).is_some());
         }
         prop_assert_eq!(find_broken_rule(&code, &by_api), None);
-    }
-
-    #[test]
-    fn test_find_broken_rule_property_a_module_names_itself_in_its_recipe(
-        module in select(MODULES.to_vec()),
-    ) {
-        let recipe = format!("modules/{module}/Cargo.toml");
-        let name = format!("name = \"agon-{module}\"");
-
-        prop_assert_eq!(find_broken_rule(&recipe, &name), None);
     }
 }

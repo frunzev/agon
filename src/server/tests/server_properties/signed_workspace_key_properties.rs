@@ -8,6 +8,7 @@ use axum::http::StatusCode;
 use orchestration_api::accounts::AccountView;
 use orchestration_api::routes::ACCOUNTS;
 use orchestration_core::device::DeviceRole;
+use orchestration_core::library::Skill;
 use proptest::collection::vec;
 use proptest::prelude::*;
 use uuid::Uuid;
@@ -117,7 +118,7 @@ proptest! {
         let request = CreateWorkspaceRequest {
             name: "work".to_owned(),
             sealed_workspace_key: sealed.clone(),
-            shared_skills: Vec::new(),
+            shared_skills: Vec::<Skill>::new(),
         };
         let (status, keys, owner_id) = block_on(async {
             let account = create_account(&test).await;

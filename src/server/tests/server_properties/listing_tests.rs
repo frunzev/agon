@@ -7,6 +7,7 @@ use chrono::TimeDelta;
 use orchestration_api::routes::{RUNNERS, RUNS};
 use orchestration_api::work::{RunEvent, TaskStart};
 use orchestration_core::device::{DeviceRole, Runner, RunnerTarget};
+use orchestration_core::library::Skill;
 use orchestration_core::run::{ChatAuthor, ChatMessage, Run};
 use orchestration_core::run_lifecycle::is_run_finished;
 use orchestration_server::report_machine_outages;
@@ -201,7 +202,7 @@ proptest! {
                 let request = CreateWorkspaceRequest {
                     name: name.clone(),
                     sealed_workspace_key: sealed_key_for(workspace_id),
-                    shared_skills: Vec::new(),
+                    shared_skills: Vec::<Skill>::new(),
                 };
                 let response =
                     test.post(&account.owner, WORKSPACES, &request).await;

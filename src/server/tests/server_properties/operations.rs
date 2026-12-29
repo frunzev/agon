@@ -101,7 +101,7 @@ pub async fn perform_operation(
             let request = CreateWorkspaceRequest {
                 name: "personal".to_owned(),
                 sealed_workspace_key: sealed_key_for(workspace_id),
-                shared_skills: Vec::new(),
+                shared_skills: Vec::<Skill>::new(),
             };
             test.post(owner, "/workspaces", &request).await
         }

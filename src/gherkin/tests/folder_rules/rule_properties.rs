@@ -46,18 +46,17 @@ proptest! {
         item in NAME,
     ) {
         let code = format!("shared/{group}/{item}.rs");
-        let import = format!("use agon_{module}::{item};");
-        let need = format!("agon-{module} = {{ path = \"../{module}\" }}");
+        let import = format!("use agon_modules::{module}::{item};");
+        let need = "agon-modules = { path = \"../modules\" }";
 
         prop_assert!(find_broken_rule(&code, &import).is_some());
-        prop_assert!(find_broken_rule("shared/Cargo.toml", &need).is_some());
+        prop_assert!(find_broken_rule("shared/Cargo.toml", need).is_some());
     }
 
     #[test]
-    fn test_find_broken_rule_property_a_module_calls_another_by_its_api(
+    fn test_find_broken_rule_property_a_module_calls_any_other_by_its_api(
         (own, other) in two_modules(),
-        feature in NAME,
-        file in NAME,
+        (feature, file) in two_names(),
         inner in select(vec!["features", "shared"]),
     ) {
         let places = [
@@ -65,23 +64,14 @@ proptest! {
             format!("modules/{own}/shared/{file}.rs"),
             format!("modules/{own}/features/{feature}/{file}.rs"),
         ];
-        let recipe = format!("modules/{own}/Cargo.toml");
+        let by_api = format!("use crate::{other}::{{{feature}, {file}}};");
         let folder = format!("../../../{other}/{inner}/{file}.rs");
-        let past_the_api = [
-            format!("use agon_{other}::{inner}::{file};"),
-            format!("use agon_{other}::{{{inner}::{file}, {feature}}};"),
-            format!("#[path = \"{folder}\"]"),
-        ];
-        let by_api = format!("use agon_{other}::{{{feature}, {file}}};");
-        let need = format!("agon-{other} = {{ path = \"../{other}\" }}");
+        let past_the_api = format!("#[path = \"{folder}\"]");
 
         for place in &places {
-            for line in &past_the_api {
-                prop_assert!(find_broken_rule(place, line).is_some());
-            }
             prop_assert_eq!(find_broken_rule(place, &by_api), None);
+            prop_assert!(find_broken_rule(place, &past_the_api).is_some());
         }
-        prop_assert_eq!(find_broken_rule(&recipe, &need), None);
     }
 
     #[test]
@@ -115,15 +105,13 @@ proptest! {
     }
 
     #[test]
-    fn test_find_broken_rule_property_a_split_module_needs_no_old_part(
-        module in module(),
+    fn test_find_broken_rule_property_the_split_modules_need_no_old_part(
         part in select(PARTS_BEFORE_THE_SPLIT.to_vec()),
     ) {
         let need =
             format!("orchestration-{part} = {{ path = \"../{part}\" }}");
 
-        let recipe = format!("modules/{module}/Cargo.toml");
-        let split = find_broken_rule(&recipe, &need);
+        let split = find_broken_rule("modules/Cargo.toml", &need);
         let old = find_broken_rule("server/Cargo.toml", &need);
 
         prop_assert!(split.is_some());

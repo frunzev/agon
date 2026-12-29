@@ -1,4 +1,4 @@
-use agon_workspaces::{
+use agon_modules::workspaces::{
     CHOOSE_DEVICES_COMMAND_NAMES, CREATE_WORKSPACE_COMMAND_NAMES,
 };
 

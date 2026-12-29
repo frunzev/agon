@@ -1,5 +1,5 @@
+use agon_modules::workspaces::{answer_key_requests, catch_up_server};
 use agon_shared::encryption::DeviceIdentity;
-use agon_workspaces::{answer_key_requests, catch_up_server};
 use orchestration_api::accounts::AccountView;
 use orchestration_security::trust_record::TrustRecord;
 use tokio::sync::MutexGuard;

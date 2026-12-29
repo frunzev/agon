@@ -1,4 +1,4 @@
-use agon_workspaces::{UnreadableSealedText, WorkspaceKeyring};
+use agon_modules::workspaces::{UnreadableSealedText, WorkspaceKeyring};
 use orchestration_core::approval::ApprovalAction;
 use orchestration_core::document_diff::{DiffLine, diff_lines};
 use orchestration_core::library::Skill;

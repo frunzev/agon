@@ -15,8 +15,8 @@ use std::sync::{MutexGuard, PoisonError};
 #[cfg(feature = "app-server")]
 use std::time::Duration;
 
+use agon_modules::workspaces::WorkspaceKeyring;
 use agon_shared::encryption::DeviceIdentity;
-use agon_workspaces::WorkspaceKeyring;
 #[cfg(feature = "app-server")]
 use chrono::{DateTime, Utc};
 use orchestration_core::agent_place::AgentPlace;

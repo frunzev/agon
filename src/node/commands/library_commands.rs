@@ -1,9 +1,9 @@
+use agon_modules::workspaces::{UnreadableSealedText, WorkspaceKeyring};
 use agon_shared::ids::{
     ProjectId, RuleId, SkillId, WorkspaceId, generate_uuid,
 };
 use agon_shared::names::validate_name;
 use agon_shared::scope::{Scope, workspace_scope_includes};
-use agon_workspaces::{UnreadableSealedText, WorkspaceKeyring};
 use chrono::Utc;
 use orchestration_api::catalog::{
     SaveRuleRequest, SaveSkillRequest, SetRuleEnabledRequest,

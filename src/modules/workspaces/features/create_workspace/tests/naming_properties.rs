@@ -1,5 +1,5 @@
+use agon_modules::workspaces::{RenameWorkspaceRequest, Workspace};
 use agon_shared::names::validate_name;
-use agon_workspaces::{RenameWorkspaceRequest, Workspace};
 use axum::http::{Method, StatusCode};
 use proptest::prelude::*;
 

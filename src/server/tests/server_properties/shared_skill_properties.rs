@@ -1,5 +1,5 @@
+use agon_modules::workspaces::CreateWorkspaceRequest;
 use agon_shared::ids::WorkspaceId;
-use agon_workspaces::CreateWorkspaceRequest;
 use axum::http::StatusCode;
 use chrono::DateTime;
 use orchestration_core::library::{Skill, SkillChange, SkillChangeOrigin};

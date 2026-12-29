@@ -1,6 +1,6 @@
+use agon_modules::workspaces::{UnreadableSealedText, WorkspaceKeyProblem};
 use agon_shared::encryption::SecurityError;
 use agon_shared::names::NameProblem;
-use agon_workspaces::{UnreadableSealedText, WorkspaceKeyProblem};
 use orchestration_core::local_folders::LocalFolderProblem;
 use orchestration_core::protected_files::ProtectedPatternProblem;
 use orchestration_core::repository_address::AddressProblem;

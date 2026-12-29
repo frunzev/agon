@@ -1,5 +1,5 @@
+use agon_modules::workspaces::{UnreadableSealedText, WorkspaceKeyring};
 use agon_shared::ids::{DeviceId, WorkflowId};
-use agon_workspaces::{UnreadableSealedText, WorkspaceKeyring};
 use chrono::{DateTime, Utc};
 use orchestration_api::catalog::WorkflowListing;
 use orchestration_core::device::Device;

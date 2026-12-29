@@ -1,5 +1,5 @@
+use agon_modules::workspaces::SealedWorkspaceKey;
 use agon_shared::ids::WorkspaceId;
-use agon_workspaces::SealedWorkspaceKey;
 
 pub fn unsigned_key(
     workspace_id: WorkspaceId,

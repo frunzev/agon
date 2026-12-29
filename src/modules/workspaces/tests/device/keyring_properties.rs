@@ -1,15 +1,15 @@
 use std::collections::BTreeMap;
 use std::slice::from_ref;
 
+use agon_modules::workspaces::{
+    DeviceProblem, SealedWorkspaceKey, UnreadableSealedText, WorkspaceKeyring,
+    list_current_keys,
+};
 use agon_shared::encryption::{
     WorkspaceKey, WorkspaceKeyChain, open_sealed, seal_address, seal_for,
     seal_name, seal_text,
 };
 use agon_shared::scope::{WorkspaceScope, workspace_scope_includes};
-use agon_workspaces::{
-    DeviceProblem, SealedWorkspaceKey, UnreadableSealedText, WorkspaceKeyring,
-    list_current_keys,
-};
 use proptest::prelude::*;
 use proptest::sample::{Index, subsequence};
 

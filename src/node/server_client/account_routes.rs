@@ -1,7 +1,7 @@
 use std::time::Duration;
 
+use agon_modules::workspaces::Workspace;
 use agon_shared::ids::{DeviceId, WorkspaceId};
-use agon_workspaces::Workspace;
 use orchestration_api::accounts::{
     AccountView, ApprovePairingRequest, ChangeDeviceRoleRequest,
     CreateAccountRequest, PairingCommitment, PairingNonce, PairingRequestView,

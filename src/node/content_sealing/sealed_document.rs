@@ -1,7 +1,7 @@
 use std::collections::BTreeMap;
 
+use agon_modules::workspaces::{UnreadableSealedText, WorkspaceKeyring};
 use agon_shared::encryption::SEALED_TEXT_PREFIX;
-use agon_workspaces::{UnreadableSealedText, WorkspaceKeyring};
 use orchestration_core::workflow_document::{
     QUESTION_LINE_START, STEP_NAME_LINE_START, TASK_LINE_START,
 };

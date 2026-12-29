@@ -1,6 +1,6 @@
 use std::collections::BTreeSet;
 
-use agon_workspaces::WorkspaceKeyring;
+use agon_modules::workspaces::WorkspaceKeyring;
 use orchestration_api::work::{ForgottenWork, HeartbeatRequest};
 use orchestration_core::workspace::Repository;
 

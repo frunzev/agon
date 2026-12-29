@@ -1,4 +1,4 @@
-use agon_workspaces::{
+use agon_modules::workspaces::{
     AccountUpdates, AccountWorkspaces, DeviceProblem, KeySafe,
 };
 

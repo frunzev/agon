@@ -1,5 +1,5 @@
+use agon_modules::workspaces::{WORKSPACES, Workspace};
 use agon_shared::ids::{TaskId, WorkspaceId};
-use agon_workspaces::{WORKSPACES, Workspace};
 use axum::http::StatusCode;
 use orchestration_api::routes::{PROJECTS, RUNS, TASKS};
 use orchestration_api::work::SendChatMessageRequest;

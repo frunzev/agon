@@ -1,8 +1,10 @@
 use std::collections::BTreeSet;
 
+use agon_modules::workspaces::{
+    require_every_workspace, require_whole_account,
+};
 use agon_shared::answering::ServerError;
 use agon_shared::ids::{DeviceId, TaskId};
-use agon_workspaces::{require_every_workspace, require_whole_account};
 use orchestration_core::chat_workspaces::list_chat_workspaces;
 
 use crate::stored_state::StoredState;

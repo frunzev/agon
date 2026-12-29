@@ -1,12 +1,12 @@
 use std::sync::Arc;
 
-use agon_shared::answering::ServerError;
-use agon_shared::encryption::RequestReceiver;
-use agon_workspaces::refuse_unread_keys;
-use agon_workspaces::{
+use agon_modules::workspaces::refuse_unread_keys;
+use agon_modules::workspaces::{
     WORKSPACE, WORKSPACE_DEVICE, WORKSPACE_DEVICES, WORKSPACE_KEY,
     WORKSPACE_NAME, WORKSPACES,
 };
+use agon_shared::answering::ServerError;
+use agon_shared::encryption::RequestReceiver;
 use axum::http::StatusCode;
 use axum::middleware::from_fn_with_state;
 use axum::routing::{delete, get, post, put};
@@ -49,7 +49,7 @@ pub fn build_router(
     Router::new()
         .route(HEALTH, get(report_health))
         .merge(account_routes())
-        .merge(agon_workspaces::answer_requests())
+        .merge(agon_modules::workspaces::answer_requests())
         .merge(content_routes(&server))
         .merge(server_group_routes())
         .fallback(report_unknown_route)

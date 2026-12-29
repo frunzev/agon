@@ -1,5 +1,5 @@
+use agon_modules::workspaces::DeviceProblem;
 use agon_shared::ids::WorkspaceId;
-use agon_workspaces::DeviceProblem;
 
 use crate::node_error::NodeError;
 

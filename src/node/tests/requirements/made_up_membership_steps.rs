@@ -1,6 +1,6 @@
+use agon_modules::workspaces::SealedWorkspaceKey;
 use agon_shared::encryption::{DeviceIdentity, WorkspaceKeyChain};
 use agon_shared::ids::WorkspaceId;
-use agon_workspaces::SealedWorkspaceKey;
 use orchestration_core::device::Device;
 use orchestration_core::terminal_screen::TerminalSize;
 use orchestration_node::content_sealing::{KeyRecipient, hand_over_key};

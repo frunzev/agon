@@ -1,7 +1,7 @@
+use agon_modules::workspaces::{UnreadableSealedText, WorkspaceKeyring};
 use agon_shared::encryption::{
     WorkspaceKey, seal_address, seal_name, seal_text,
 };
-use agon_workspaces::{UnreadableSealedText, WorkspaceKeyring};
 use orchestration_api::work::{RepositoryPatch, RunAssignment, RunEvent};
 use orchestration_core::library::Skill;
 use orchestration_core::run::{

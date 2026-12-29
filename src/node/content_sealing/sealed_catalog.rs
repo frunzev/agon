@@ -1,11 +1,11 @@
 use std::collections::BTreeMap;
 
+use agon_modules::workspaces::{
+    UnreadableSealedText, WorkspaceKeyring, list_current_keys,
+};
 use agon_shared::encryption::{
     WorkspaceKey, WorkspaceKeyChain, seal_name, seal_shared_text, seal_text,
     share_sealed_text,
-};
-use agon_workspaces::{
-    UnreadableSealedText, WorkspaceKeyring, list_current_keys,
 };
 use orchestration_core::library::{Rule, Skill, SkillChange};
 use orchestration_core::task::Task;

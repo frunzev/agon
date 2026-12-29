@@ -1,5 +1,5 @@
+use agon_modules::workspaces::{UnreadableSealedText, WorkspaceKeyring};
 use agon_shared::encryption::{WorkspaceKey, seal_address, seal_name};
-use agon_workspaces::{UnreadableSealedText, WorkspaceKeyring};
 use orchestration_core::approval::{ApprovalAction, ApprovalRequest};
 
 use super::sealed_log_lines::{TextConversion, convert_texts};

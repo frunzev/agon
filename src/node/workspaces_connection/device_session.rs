@@ -1,11 +1,11 @@
-use agon_shared::encryption::{DeviceIdentity, WorkspaceKey};
-use agon_shared::ids::WorkspaceId;
-use agon_shared::scope::Scope;
-use agon_workspaces::{
+use agon_modules::workspaces::{
     AccountDevices, AccountServer, DeviceProblem, OwnKeys, ProjectPlaces,
     RequestMethod, ServerRequest, SharedSkills, WorkspaceDevice,
     WorkspaceKeyring,
 };
+use agon_shared::encryption::{DeviceIdentity, WorkspaceKey};
+use agon_shared::ids::WorkspaceId;
+use agon_shared::scope::Scope;
 use orchestration_core::device::Device;
 use orchestration_core::library::Skill;
 use reqwest::Method;

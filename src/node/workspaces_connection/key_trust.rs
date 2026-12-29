@@ -1,7 +1,7 @@
-use agon_shared::ids::{DeviceId, WorkspaceId};
-use agon_workspaces::{
+use agon_modules::workspaces::{
     DeviceProblem, KeyTrust, SealedWorkspaceKey, TrustedSenders,
 };
+use agon_shared::ids::{DeviceId, WorkspaceId};
 use orchestration_security::trust_record::TrustRecord;
 
 use crate::device_trust::TrustedDevices;

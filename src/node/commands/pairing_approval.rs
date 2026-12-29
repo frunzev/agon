@@ -1,6 +1,6 @@
+use agon_modules::workspaces::{KeyRecipient, hand_over_key};
 use agon_shared::encryption::device_id_for;
 use agon_shared::ids::WorkspaceId;
-use agon_workspaces::{KeyRecipient, hand_over_key};
 use chrono::{DateTime, Utc};
 use orchestration_api::accounts::{
     ApprovePairingRequest, JoiningDevice, PairingCommitment, PairingNonce,

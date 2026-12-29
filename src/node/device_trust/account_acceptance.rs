@@ -1,5 +1,5 @@
+use agon_modules::workspaces::{SealedWorkspaceKey, accept_workspaces};
 use agon_shared::encryption::DeviceIdentity;
-use agon_workspaces::{SealedWorkspaceKey, accept_workspaces};
 use orchestration_api::accounts::AccountView;
 use orchestration_core::device::Device;
 

@@ -1,4 +1,4 @@
-use agon_workspaces::{AccountWorkspaces, WorkspaceDevice};
+use agon_modules::workspaces::{AccountWorkspaces, WorkspaceDevice};
 use orchestration_api::accounts::AccountView;
 use orchestration_core::device::{Device, DeviceRole};
 

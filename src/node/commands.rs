@@ -57,7 +57,7 @@ mod workflow_logging;
 mod workflow_skill_removal;
 mod workflow_view;
 
-use agon_workspaces::{
+use agon_modules::workspaces::{
     DeviceProblem, answer_choose_devices_command,
     answer_create_workspace_command,
 };

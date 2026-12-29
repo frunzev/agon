@@ -1,4 +1,4 @@
-use agon_workspaces::{
+use agon_modules::workspaces::{
     AccountUpdates, AddWorkspaceDeviceRequest, WorkspaceKeyring,
     catch_up_server, renew_own_workspace_keys,
 };

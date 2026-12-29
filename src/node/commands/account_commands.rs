@@ -1,7 +1,7 @@
+use agon_modules::workspaces::{Workspace, hand_over_new_key};
 use agon_shared::changes::ChangeTopic;
 use agon_shared::ids::{WorkspaceId, generate_uuid};
 use agon_shared::names::validate_name;
-use agon_workspaces::{Workspace, hand_over_new_key};
 use chrono::Utc;
 use orchestration_api::accounts::{AccountView, CreateAccountRequest};
 use orchestration_core::device::{Device, DeviceRole};

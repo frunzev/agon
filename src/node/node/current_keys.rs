@@ -1,4 +1,4 @@
-use agon_workspaces::{DeviceProblem, ask_with_current_keys};
+use agon_modules::workspaces::{DeviceProblem, ask_with_current_keys};
 
 use super::{DeviceSession, Node};
 use crate::node_error::NodeError;

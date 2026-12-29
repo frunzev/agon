@@ -1,7 +1,7 @@
 use std::collections::BTreeMap;
 
+use agon_modules::workspaces::{UnreadableSealedText, WorkspaceKeyring};
 use agon_shared::ids::{ApprovalId, RunId, WorkflowId};
-use agon_workspaces::{UnreadableSealedText, WorkspaceKeyring};
 use chrono::Utc;
 use orchestration_api::work::{CreateApprovalRequest, DecideApprovalRequest};
 use orchestration_core::approval::{

@@ -3,10 +3,10 @@ use serde::Deserialize;
 use serde_json::Value;
 
 use super::key_changes::replace_key_without;
-use crate::features::choose_devices::{
+use crate::workspaces::features::choose_devices::{
     AddWorkspaceDeviceRequest, WORKSPACE_DEVICE, WORKSPACE_DEVICES,
 };
-use crate::shared::{
+use crate::workspaces::shared::{
     AccountServer, AccountUpdates, DeviceProblem, KeyRecipient, KeySafe,
     KeyTrust, OwnKeys, RequestMethod, ServerRequest, WorkspaceSession,
     hand_over_key, list_proven_devices, name_member_path, name_workspace_path,

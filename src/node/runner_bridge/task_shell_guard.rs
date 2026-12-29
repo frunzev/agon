@@ -1,7 +1,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
+use agon_modules::workspaces::list_workspaces;
 use agon_shared::policies::ProtectedFiles;
-use agon_workspaces::list_workspaces;
 use orchestration_runner::run_guard::{RunGuard, start_run_guard};
 
 use super::configuration_building::{describe_sandbox, hide_from_agents};

@@ -1,4 +1,4 @@
-use agon_workspaces::renew_own_workspace_keys;
+use agon_modules::workspaces::renew_own_workspace_keys;
 use chrono::Utc;
 use orchestration_api::accounts::ChangeDeviceRoleRequest;
 use orchestration_core::device::Device;

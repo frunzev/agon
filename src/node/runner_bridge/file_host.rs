@@ -1,8 +1,8 @@
 use std::path::Path;
 
+use agon_modules::workspaces::list_workspaces;
 use agon_shared::encryption::ENDPOINT_PUBLIC_KEY_LENGTH;
 use agon_shared::policies::ProtectedFiles;
-use agon_workspaces::list_workspaces;
 use orchestration_core::workspace::Project;
 
 use super::file_readers::check_file_reader;

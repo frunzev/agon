@@ -1,5 +1,5 @@
+use agon_modules::workspaces::is_workspace_member;
 use agon_shared::ids::DeviceId;
-use agon_workspaces::is_workspace_member;
 use orchestration_core::device::Runner;
 
 use crate::forgotten_work::list_addresses;

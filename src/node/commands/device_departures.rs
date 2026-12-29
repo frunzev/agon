@@ -1,5 +1,5 @@
+use agon_modules::workspaces::replace_every_key_without;
 use agon_shared::ids::DeviceId;
-use agon_workspaces::replace_every_key_without;
 
 use crate::device_trust::approve_revocation;
 use crate::node::{DeviceSession, Node};

@@ -18,7 +18,9 @@ use super::{
     AddWorkspaceDeviceRequest, ChangeWorkspaceKeyRequest, WORKSPACE_DEVICE,
     WORKSPACE_DEVICES, WORKSPACE_KEY,
 };
-use crate::shared::{WorkspaceAnswers, WorkspaceServer, WorkspaceState};
+use crate::workspaces::shared::{
+    WorkspaceAnswers, WorkspaceServer, WorkspaceState,
+};
 
 pub fn answer_requests<Server: WorkspaceServer>() -> Router<Arc<Server>> {
     Router::new()

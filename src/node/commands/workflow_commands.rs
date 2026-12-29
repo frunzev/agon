@@ -1,8 +1,8 @@
+use agon_modules::workspaces::{UnreadableSealedText, list_current_keys};
 use agon_shared::encryption::WorkspaceKeyChain;
 use agon_shared::ids::{WorkflowId, WorkspaceId, generate_uuid};
 use agon_shared::names::validate_name;
 use agon_shared::scope::{WorkspaceScope, workspace_scope_includes};
-use agon_workspaces::{UnreadableSealedText, list_current_keys};
 use orchestration_api::catalog::{SaveWorkflowRequest, SignWorkflowRequest};
 use orchestration_core::workflow::{AgentConnection, Workflow, WorkflowAgent};
 use orchestration_core::workflow_document::render_workflow_document;

@@ -1,10 +1,10 @@
 use std::sync::Arc;
 
-use agon_shared::encryption::DeviceIdentity;
-use agon_workspaces::{
+use agon_modules::workspaces::{
     WorkspaceKeyProblem, WorkspaceKeyring, has_outdated_key,
     keep_proven_workspaces,
 };
+use agon_shared::encryption::DeviceIdentity;
 use orchestration_api::accounts::AccountView;
 use orchestration_core::device::{Device, Runner};
 use orchestration_core::workspace::Project;

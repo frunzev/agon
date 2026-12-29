@@ -1,5 +1,5 @@
+use agon_modules::workspaces::{SealedWorkspaceKey, Workspace};
 use agon_shared::ids::{DeviceId, WorkspaceId};
-use agon_workspaces::{SealedWorkspaceKey, Workspace};
 use chrono::{DateTime, Utc};
 use orchestration_core::device::{
     Device, DeviceKind, DeviceRole, HardwareKeyKind,

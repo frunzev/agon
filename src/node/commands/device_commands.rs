@@ -1,6 +1,6 @@
+use agon_modules::workspaces::{Workspace, list_workspaces};
 use agon_shared::ids::{DeviceId, WorkspaceId};
 use agon_shared::policies::ApprovalPolicy;
-use agon_workspaces::{Workspace, list_workspaces};
 use orchestration_api::catalog::ChangeWorkspaceApprovalPolicyRequest;
 use orchestration_core::device::{Device, DeviceRole};
 use serde::{Deserialize, Serialize};

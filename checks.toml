@@ -6,6 +6,7 @@ source_directories = [
     "src/ffi",
     "src/gherkin",
     "src/hub",
+    "src/modules",
     "src/node",
     "src/p2p",
     "src/runner",

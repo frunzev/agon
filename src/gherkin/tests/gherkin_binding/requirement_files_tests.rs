@@ -13,6 +13,15 @@ use proptest::prelude::*;
 const REPOSITORY: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
 const FEATURE_SUFFIX: &str = ".feature";
 const NAME: &str = "[a-z]{1,8}_[a-z]{1,8}";
+const RUNNER_TAGS: [&str; 7] = [
+    "@server",
+    "@runner",
+    "@cli",
+    "@link",
+    "@doorkeeper",
+    "@guard",
+    "@ui",
+];
 
 fn write_empty_file(path: &Path) -> std::io::Result<()> {
     fs::create_dir_all(path.parent().unwrap_or(path))?;
@@ -55,6 +64,24 @@ fn test_requirements_folder_property_points_at_the_repository_requirements()
     for path in find_requirement_files(repository)? {
         let text = fs::read_to_string(repository.join(&path))?;
         assert!(text.starts_with("Feature:"), "{}", path.display());
+    }
+    Ok(())
+}
+
+#[test]
+fn test_requirement_files_property_every_scenario_names_its_runner()
+-> Result<(), RequirementLoadError> {
+    for file_name in read_requirement_file_names()? {
+        for rule in load_requirement_feature(&file_name)?.rules {
+            for scenario in rule.scenarios {
+                let tags = &scenario.tags;
+                assert!(
+                    tags.iter().any(|tag| RUNNER_TAGS.contains(&tag.as_str())),
+                    "{file_name}: {}",
+                    scenario.name
+                );
+            }
+        }
     }
     Ok(())
 }

@@ -1,7 +1,6 @@
 use std::fs;
 
 use orchestration_requirements::feature_model::DataTable;
-use orchestration_requirements::requirement_files::load_requirement_feature;
 use orchestration_requirements::scenario_running::{
     StepDefinition, run_tagged_scenarios,
 };
@@ -9,7 +8,9 @@ use orchestration_requirements::step_pattern::StepCaptures;
 use serde_json::{Value, json};
 
 use crate::app_opening_steps::APP_OPENING_STEPS;
-use crate::bound_features::{CLI_TAG, RUNNER_TAG, SERVER_TAG};
+use crate::bound_features::{
+    CLI_TAG, RUNNER_TAG, SERVER_TAG, load_moved_and_kept_rules,
+};
 use crate::device_registration_steps::REGISTRATION_STEPS;
 use crate::fleet_text::describe;
 use crate::last_client_steps::LAST_CLIENT_STEPS;
@@ -223,8 +224,7 @@ pub fn list_machine_role_steps() -> Vec<StepDefinition<MachineRolesWorld>> {
 }
 
 fn run_machine_role_scenarios(tag: &str) -> Result<(), String> {
-    let feature =
-        load_requirement_feature(MACHINE_ROLES_FEATURE).map_err(describe)?;
+    let feature = load_moved_and_kept_rules(MACHINE_ROLES_FEATURE)?;
     let steps = list_machine_role_steps();
     run_tagged_scenarios(&feature, tag, &steps, MachineRolesWorld::default)
         .map_err(describe)

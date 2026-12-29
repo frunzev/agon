@@ -1,11 +1,12 @@
 use orchestration_requirements::feature_model::Feature;
-use orchestration_requirements::requirement_files::load_requirement_feature;
 use orchestration_requirements::scenario_running::{
     StepDefinition, run_tagged_scenarios,
 };
 
 use crate::agent_trust_steps::AGENT_TRUST_STEPS;
-use crate::bound_features::{RUNNER_TAG, SERVER_TAG};
+use crate::bound_features::{
+    RUNNER_TAG, SERVER_TAG, load_moved_and_kept_rules,
+};
 use crate::checked_link_steps::CHECKED_LINK_STEPS;
 use crate::communication_world::CommunicationWorld;
 use crate::false_server_steps::FALSE_SERVER_STEPS;
@@ -74,7 +75,7 @@ pub fn list_runner_steps() -> Vec<StepDefinition<LinkWorld>> {
 }
 
 pub fn load_bound_feature() -> Result<Feature, String> {
-    load_requirement_feature(MACHINE_COMMUNICATION_FEATURE).map_err(describe)
+    load_moved_and_kept_rules(MACHINE_COMMUNICATION_FEATURE)
 }
 
 #[test]

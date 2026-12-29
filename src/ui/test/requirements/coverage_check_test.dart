@@ -3,18 +3,24 @@ import 'package:flutter_test/flutter_test.dart';
 import 'bound_features.dart';
 import 'gherkin/feature_model.dart';
 import 'gherkin/requirement_files.dart';
-import 'gherkin/tag_selection.dart';
+
+bool _isRunByABinding(String fileName, Rule rule) {
+  return boundFeatureTags.contains((fileName, uiTag)) ||
+      movedRules.any(
+        (MovedRule moved) =>
+            moved.file == fileName &&
+            moved.rule == rule.name &&
+            boundFeatureTags.contains((moved.runnerFile, uiTag)),
+      );
+}
 
 List<String> _listUnboundScenarios(String fileName) {
-  final List<String> unboundScenarios = <String>[];
-  if (boundFeatureTags.contains((fileName, uiTag))) {
-    return unboundScenarios;
-  }
-  final Feature feature = loadRequirementFeature(fileName);
-  for (final Scenario scenario in selectTaggedScenarios(feature, uiTag)) {
-    unboundScenarios.add('$fileName: ${scenario.name}');
-  }
-  return unboundScenarios;
+  return <String>[
+    for (final Rule rule in loadRequirementFeature(fileName).rules)
+      if (!_isRunByABinding(fileName, rule))
+        for (final Scenario scenario in rule.scenarios)
+          if (scenario.tags.contains(uiTag)) '$fileName: ${scenario.name}',
+  ];
 }
 
 void main() {

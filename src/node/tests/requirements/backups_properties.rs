@@ -1,9 +1,9 @@
-use orchestration_requirements::requirement_files::load_requirement_feature;
 use orchestration_requirements::scenario_running::run_scenario;
 use proptest::prelude::*;
 
 use crate::backups_steps::{BACKUPS_FEATURE, list_backup_steps};
 use crate::backups_world::BackupsWorld;
+use crate::bound_features::load_moved_and_kept_rules;
 use crate::communication_properties::MACHINE_PATTERN;
 use crate::fleet_text::describe;
 use crate::scenario_variation::{distinct_values, vary_named_scenario};
@@ -29,8 +29,7 @@ fn run_varied_scenario(
     literals: &[&str],
     replacements: &[String],
 ) -> Result<(), String> {
-    let feature =
-        load_requirement_feature(BACKUPS_FEATURE).map_err(describe)?;
+    let feature = load_moved_and_kept_rules(BACKUPS_FEATURE)?;
     let varied =
         vary_named_scenario(feature, scenario_name, literals, replacements)?;
     let mut world = BackupsWorld::default();

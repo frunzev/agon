@@ -4,6 +4,7 @@ pub mod feature_parsing;
 mod gherkin_lines;
 mod literal_replacement;
 pub mod literal_variation;
+pub mod moved_rules;
 mod open_scenario;
 mod outline_expansion;
 pub mod requirement_files;

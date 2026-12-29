@@ -119,7 +119,7 @@ final class SimulatedCatalogDeletions {
       identifier: command['project_id'],
     );
     final Set<Object?> projectIds = <Object?>{project['id']};
-    _refuseRunningWork(projectIds, place: 'project ${project['name']}');
+    _refuseRunningWork(projectIds, place: 'this project');
 
     _removeProjects(projectIds);
     return null;

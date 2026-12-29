@@ -18,6 +18,7 @@ Feature: Terminal
     @runner
     Scenario: Terminals on two runners stay separate
       Given the runners "office-pc" and "home-pc" are paired
+      And "office-pc" and "home-pc" let other devices open their terminals
       When the user opens a terminal on "office-pc" and on "home-pc"
       And the user types "hostname" in both terminals
       Then the terminal of "office-pc" shows "office-pc"
@@ -26,6 +27,7 @@ Feature: Terminal
     @server
     Scenario: A runner cannot open a terminal on another runner
       Given the runners "office-pc" and "home-pc" are paired
+      And "home-pc" lets other devices open its terminal
       When "office-pc" asks to open a terminal on "home-pc"
       Then the request is refused
 
@@ -48,14 +50,40 @@ Feature: Terminal
       Then the app asks to choose "office-pc" or "home-pc"
       And choosing "home-pc" opens a terminal on "home-pc"
 
+  Rule: Other devices open the terminal of a computer only after the user allows it there
+
+    @runner
+    Scenario: A computer opens no terminal for other devices at first
+      Given the runner "office-pc" is paired
+      When the user asks for a terminal on "office-pc"
+      Then the user is told "that computer's settings let no other device open a terminal"
+
+    @runner
+    Scenario: The terminals of other devices close when the user no longer allows them
+      Given the runner "office-pc" is paired
+      And "office-pc" lets other devices open its terminal
+      When the user opens a terminal on "office-pc"
+      And "office-pc" no longer lets other devices open its terminal
+      Then the terminal of "office-pc" closes
+
   Rule: A terminal stays open only while the app server confirms the client
 
     @runner
     Scenario: A terminal closes when the app server stays out of reach
       Given the runner "office-pc" is paired
+      And "office-pc" lets other devices open its terminal
       When the user opens a terminal on "office-pc"
       And the app server stays out of reach for longer than a minute
       Then the terminal of "office-pc" closes
+
+    @runner
+    Scenario: A terminal stays open when another device is revoked
+      Given the runners "office-pc" and "build-box" are paired
+      And "office-pc" lets other devices open its terminal
+      When the user opens a terminal on "office-pc"
+      And the user revokes "build-box" and waits a moment
+      And the user types "echo still here"
+      Then the terminal shows "still here"
 
   Rule: A user can open a task's terminal beside the task in the same window
 
@@ -114,6 +142,7 @@ Feature: Terminal
     @runner
     Scenario: The terminal of the computer itself reads its home folder
       Given the runner "office-pc" is paired
+      And "office-pc" lets other devices open its terminal
       And the home folder of "office-pc" holds the file "diary.txt" with "secret plans"
       When the user opens a terminal on "office-pc"
       And the user types "cat ~/diary.txt"

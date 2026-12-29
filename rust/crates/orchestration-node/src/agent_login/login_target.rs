@@ -28,6 +28,8 @@ impl LoginTarget {
     pub(super) fn keep_folder(&self) -> Result<(), NodeError> {
         if let Some(subscription) = self.extra_subscription() {
             self.folders.keep_finished_login(subscription)?;
+        } else {
+            self.folders.use_again(self.agent)?;
         }
         Ok(())
     }

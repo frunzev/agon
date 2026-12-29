@@ -1,14 +1,18 @@
 use orchestration_api::work::{RepositoryPatch, RunAssignment, RunEvent};
 use orchestration_core::library::Skill;
 use orchestration_core::run::{
-    AgentQuestion, ChatMessage, EarlierStepRound, LogLine, Run, RunStep,
+    AgentQuestion, ChatMessage, EarlierStepRound, LogLine, Run, RunFailure,
+    RunStep,
 };
-use orchestration_security::sealing::{WorkspaceKey, seal_text};
+use orchestration_security::sealing::{
+    WorkspaceKey, seal_address, seal_name, seal_text,
+};
 
 use super::sealed_catalog::{open_rule, open_skill, open_task, open_workflow};
 use super::sealed_log_lines::{
     TextConversion, convert_log_line_texts, convert_texts,
 };
+use super::sealed_projects::open_project;
 use super::workspace_keyring::{UnreadableSealedText, WorkspaceKeyring};
 use crate::node_error::NodeError;
 
@@ -64,7 +68,17 @@ pub fn open_run(
     for step in &run.steps {
         opened_steps.push(open_step(keyring, step)?);
     }
+    let worktree_branch = match &run.worktree_branch {
+        Some(branch) => Some(keyring.open_name(branch)?),
+        None => None,
+    };
+    let failure = run.failure.as_ref().map(|failure| RunFailure {
+        reason: keyring.open_names_within(&failure.reason),
+        ..failure.clone()
+    });
     Ok(Run {
+        worktree_branch,
+        failure,
         steps: opened_steps,
         log: opened_log,
         chat: opened_chat,
@@ -159,6 +173,15 @@ pub fn seal_run_event(
             step_name: step_name.clone(),
             question: convert_question_texts(question, &seal)?,
         },
+        RunEvent::WorktreeCreated { branch } => RunEvent::WorktreeCreated {
+            branch: seal_name(&[workspace_key], branch)?,
+        },
+        RunEvent::Failed { failure } => RunEvent::Failed {
+            failure: RunFailure {
+                reason: seal_name(&[workspace_key], &failure.reason)?,
+                ..failure.clone()
+            },
+        },
         other_event => other_event.clone(),
     };
     Ok(sealed_event)
@@ -171,6 +194,7 @@ fn seal_patches(
     let mut sealed_changes = Vec::new();
     for change in changes {
         sealed_changes.push(RepositoryPatch {
+            address: seal_address(&[workspace_key], &change.address)?,
             patch: seal_text(workspace_key, &change.patch)?,
             ..change.clone()
         });
@@ -185,6 +209,7 @@ fn open_patches(
     let mut opened_changes = Vec::new();
     for change in changes {
         opened_changes.push(RepositoryPatch {
+            address: keyring.open_address(&change.address)?,
             patch: keyring.open_text(&change.patch)?,
             ..change.clone()
         });
@@ -227,13 +252,17 @@ pub fn open_run_assignment(
         let opening = open_rule(keyring, rule);
         opened_rules.push(name_unreadable("rule", &rule.title, opening)?);
     }
+    let opened_project = match &assignment.project {
+        Some(project) => Some(open_project(keyring, project)?),
+        None => None,
+    };
     Ok(RunAssignment {
         step_name: assignment.step_name.clone(),
         run: open_run(keyring, &assignment.run)?,
         task: open_task(keyring, &assignment.task)?,
         workspace_id: assignment.workspace_id,
         workspace_approval_policy: assignment.workspace_approval_policy,
-        project: assignment.project.clone(),
+        project: opened_project,
         workflow: opened_workflow,
         skills: opened_skills,
         rules: opened_rules,

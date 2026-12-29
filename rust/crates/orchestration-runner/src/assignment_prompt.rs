@@ -3,7 +3,7 @@ use orchestration_core::library::Skill;
 use orchestration_core::run::{ChatAuthor, ChatMessage, Run, RunStep};
 
 use crate::earlier_rounds_prompt::describe_earlier_rounds;
-use crate::file_opening::compose_open_file_request;
+use crate::file_opening::compose_open_request;
 use crate::lost_conversation::retell_conversation;
 use crate::step_opening::count_answered_messages;
 use crate::step_plan::StepPlan;
@@ -34,7 +34,7 @@ pub fn compose_assignment_prompt(
         sections.push(earlier_rounds);
     }
     if !repository_folders.is_empty() {
-        sections.push(compose_open_file_request());
+        sections.push(compose_open_request());
     }
     if let Some(conversation) = retell_to_new_agent(step, assignment) {
         sections.push(conversation);

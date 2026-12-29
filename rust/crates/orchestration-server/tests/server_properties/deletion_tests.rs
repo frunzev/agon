@@ -176,7 +176,7 @@ fn deleting_a_project_with_a_running_task_is_refused() {
     assert_eq!(refused.status, StatusCode::CONFLICT);
     assert_eq!(
         refused.error_message(),
-        "a task in project acme-app is running; cancel its run first"
+        "a task in this project is running; cancel its run first"
     );
     assert_eq!(after_cancel, StatusCode::NO_CONTENT);
     assert_eq!(event, "Deleted project acme-app");

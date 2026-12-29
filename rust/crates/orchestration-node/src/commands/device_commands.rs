@@ -15,14 +15,14 @@ use orchestration_security::sealing::WorkspaceKey;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use super::device_departures::{revoke_device, take_out_of_workspace};
 use super::device_role_change::change_device_role;
 use crate::command_reply::encode_reply;
 use crate::content_sealing::{
     KeyRecipient, WorkspaceKeyring, hand_over_key, hand_over_new_key,
-    open_skill, share_skill,
+    open_audit, open_skill, share_skill,
 };
 use crate::device_roles::can_run_tasks;
-use crate::device_trust::approve_revocation;
 use crate::node::{DeviceSession, Node};
 use crate::node_error::NodeError;
 use crate::peer_trust::trusted_peer_address;
@@ -102,9 +102,7 @@ pub(super) async fn handle_device_command(
             encode_reply(&build_device_views(&session, &devices, &workspaces))
         }
         DeviceCommand::RevokeDevice { device_id } => {
-            let request = approve_revocation(&session.identity, &device_id);
-            client.revoke_device(&device_id, &request).await?;
-            session.trusted_devices.remove(&device_id)?;
+            revoke_device(node, &session, &device_id).await?;
             Ok(Value::Null)
         }
         DeviceCommand::ChangeDeviceRole { device_id, role } => {
@@ -150,9 +148,9 @@ pub(super) async fn handle_device_command(
             let device = find_device(&devices, &device_id)?;
             let sender = &session.identity;
             let recipient = KeyRecipient::from(device);
-            let workspace_key = session.keyring.key_for(workspace_id)?;
+            let chain = session.keyring.chain_for(workspace_id)?;
             let sealed_workspace_key =
-                hand_over_key(sender, recipient, workspace_id, workspace_key)?;
+                hand_over_key(sender, recipient, workspace_id, chain)?;
             let request = AddWorkspaceDeviceRequest {
                 device_id,
                 sealed_workspace_key,
@@ -164,13 +162,13 @@ pub(super) async fn handle_device_command(
             workspace_id,
             device_id,
         } => {
-            client
-                .remove_workspace_device(workspace_id, &device_id)
+            take_out_of_workspace(node, &session, workspace_id, &device_id)
                 .await?;
             Ok(Value::Null)
         }
         DeviceCommand::ListAudit {} => {
-            encode_reply(&client.read_audit().await?)
+            let audit = client.read_audit().await?;
+            encode_reply(&open_audit(&session.keyring, audit))
         }
     }
 }

@@ -82,6 +82,32 @@ Feature: Task window
       When the user presses Stop and at once Retry during the push
       Then a new agent of "Fix login" starts once the stopped one has ended
 
+  Rule: The user can give a task to another agent in its chat
+
+    @ui
+    Scenario: The message box of a task hands it to another agent
+      Given the computer of "Fix login" also has "Codex"
+      When the user chooses "Codex" in the message box of "Fix login"
+      Then the message box says that "Codex" takes over
+      And the next message "use OAuth" goes to "Codex"
+
+    @runner
+    Scenario: The chosen agent goes on where the first one was
+      Given the agent of "Fix login" is working
+      When the user chooses "Codex" in its chat and writes "use OAuth"
+      Then a new agent of "Fix login" starts once the stopped one has ended
+      And the new agent is "Codex" and works in the same folder
+      And it knows the message "use OAuth"
+
+    @runner
+    Scenario: The chosen agent goes on with a finished task
+      Given the agent of "Fix login" is working
+      And it has finished its work
+      When the user chooses "Codex" in its chat and writes "use OAuth"
+      Then a second agent of "Fix login" starts
+      And the new agent is "Codex" and works in the same folder
+      And it knows the message "use OAuth"
+
   Rule: The task window shows the agent working right now
 
     @ui

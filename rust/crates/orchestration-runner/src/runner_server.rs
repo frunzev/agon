@@ -1,3 +1,5 @@
+use std::path::Path;
+
 use orchestration_api::catalog::ImproveSkillRequest;
 use orchestration_api::work::{
     ClaimRequest, ClaimResponse, CreateApprovalRequest, ForgottenWork,
@@ -67,6 +69,11 @@ pub trait RunnerServer: Send + Sync + 'static {
         run_id: RunId,
         contents: &[u8],
     ) -> impl Future<Output = Result<AttachedFileId, ServerError>> + Send;
+
+    fn open_page(
+        &self,
+        page: &Path,
+    ) -> impl Future<Output = Result<(), ServerError>> + Send;
 
     fn is_step_taken_back(
         &self,

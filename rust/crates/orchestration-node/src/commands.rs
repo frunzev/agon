@@ -14,8 +14,10 @@ mod attached_file_commands;
 mod backup_request_commands;
 mod code_joining;
 mod command_areas;
+mod computer_permission_commands;
 mod deletion_commands;
 mod device_commands;
+mod device_departures;
 mod device_forgetting;
 mod device_registration;
 mod device_role_change;
@@ -36,6 +38,7 @@ mod pairing_approval;
 mod pairing_commands;
 mod person_answers;
 mod project_commands;
+mod project_saving;
 mod protected_files_commands;
 mod repository_sources;
 mod requirement_review_commands;
@@ -58,15 +61,18 @@ use serde::de::DeserializeOwned;
 use serde_json::Value;
 
 use crate::command_reply::render_reply;
+use crate::commands::agent_catalog_commands::handle_agent_catalog_command;
+use crate::commands::agent_place_commands::handle_agent_place_command;
 use crate::commands::attached_file_commands::handle_attached_file_command;
 use crate::commands::backup_request_commands::handle_backup_request_command;
 use crate::commands::command_areas::{
     CapabilityArea, CommandArea, find_command_area,
 };
+use crate::commands::computer_permission_commands::handle_permission_command;
 use crate::commands::network_reach_commands::handle_network_reach_command;
 use crate::commands::protected_files_commands::handle_protected_files_command;
 use crate::commands::requirement_review_commands::handle_requirement_review_command;
-use crate::node::Node;
+use crate::node::{Node, needs_current_keys};
 use crate::node_error::NodeError;
 
 pub use crate::commands::command_areas::command_names;
@@ -86,7 +92,14 @@ async fn run_command(
         .map_err(|error| NodeError::InvalidCommand(error.to_string()))?;
     let name = read_command_name(&command)?;
     let area = find_command_area(&name)?;
-    run_area_command(node, area, &name, command).await
+    let run = || run_area_command(node, area, &name, command.clone());
+    match run().await {
+        Err(problem) if needs_current_keys(&problem) => {
+            node.renew_account().await?;
+            run().await
+        }
+        outcome => outcome,
+    }
 }
 
 async fn run_area_command(
@@ -104,8 +117,10 @@ async fn run_area_command(
             run_capability_command(node, capability, name, command).await
         }
         CommandArea::NetworkReach => {
-            let parsed = parse_command(name, command)?;
-            handle_network_reach_command(node, &parsed)
+            handle_network_reach_command(node, &parse_command(name, command)?)
+        }
+        CommandArea::ComputerPermission => {
+            handle_permission_command(node, &parse_command(name, command)?)
         }
         CommandArea::Pairing => {
             let parsed = parse_command(name, command)?;
@@ -136,8 +151,7 @@ async fn run_area_command(
             agon_chat_commands::handle_agon_chat_command(node, parsed).await
         }
         CommandArea::AgentCatalog => {
-            let parsed = parse_command(name, command)?;
-            agent_catalog_commands::handle_agent_catalog_command(&parsed)
+            handle_agent_catalog_command(&parse_command(name, command)?)
         }
         CommandArea::Task => {
             let parsed = parse_command(name, command)?;
@@ -169,8 +183,7 @@ async fn run_area_command(
         }
         CommandArea::AgentPlace => {
             let parsed = parse_command(name, command)?;
-            agent_place_commands::handle_agent_place_command(node, &parsed)
-                .await
+            handle_agent_place_command(node, &parsed).await
         }
         CommandArea::Deletion => {
             let parsed = parse_command(name, command)?;

@@ -1,6 +1,8 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/data/models/agent_kind.dart';
+import 'package:agent_orchestration/data/models/agent_login.dart'
+    show RemovedLogin;
 import 'package:agent_orchestration/data/models/agent_subscription.dart';
 import 'package:agent_orchestration/bridge/commands/agent_login_commands.dart';
 import 'package:agent_orchestration/bridge/commands/node_command.dart';
@@ -75,8 +77,8 @@ const List<CommandShape> agentLoginCommandShapes = <CommandShape>[
     commandName: 'remove_agent_subscription',
     argumentFields: <String>{'agent', 'subscription'},
     buildCommand: _buildRemoval,
-    buildReplyJson: buildNoReply,
-    encodeReply: encodeNoReply,
+    buildReplyJson: _buildRemovedLogin,
+    encodeReply: _encodeRemovedLogin,
   ),
   CommandShape(
     commandName: 'forget_agent_credential',
@@ -134,6 +136,14 @@ NodeCommand<Object?> _buildStart(Random random) {
     agent: pickOne(random, AgentKind.values),
     place: pickOne(random, AgentPlace.values),
   );
+}
+
+Object? _buildRemovedLogin(Random random) {
+  return pickOne(random, RemovedLogin.values).wireName;
+}
+
+Object? _encodeRemovedLogin(Object? decodedReply) {
+  return (decodedReply! as RemovedLogin).wireName;
 }
 
 NodeCommand<Object?> _buildRemoval(Random random) {

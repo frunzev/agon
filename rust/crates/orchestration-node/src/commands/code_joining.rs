@@ -22,7 +22,7 @@ use crate::server_address::ServerAddress;
 use crate::server_client::ServerClient;
 use crate::visitor_key::find_visitor_secret;
 
-const LOCAL_NETWORK_QUIET_LIMIT: Duration = Duration::from_secs(5);
+const LOCAL_NETWORK_QUIET_LIMIT: Duration = Duration::from_secs(10);
 const LOCAL_SERVER_ANSWER_LIMIT: Duration = Duration::from_secs(5);
 const LOCAL_NETWORK_SEARCH_LIMIT: Duration = Duration::from_secs(30);
 const MOST_SERVERS_ASKED_AT_ONCE: usize = 16;

@@ -30,6 +30,7 @@ final class HostedWindows {
       startAppSettingDataAside: _startWithSharedDependencies,
       startAppOnRunningNode: _startWithSharedDependencies,
       findOldCopy: findNoOldCopy,
+      openNetworkReach: openGalleryNetworkReach,
     );
   }
 

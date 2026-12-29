@@ -27,7 +27,6 @@ import 'package:agent_orchestration/widgets/lists/responsive_list.dart';
 import 'package:agent_orchestration/widgets/lists/row_actions.dart';
 import 'package:agent_orchestration/widgets/lists/row_lead.dart';
 import 'package:agent_orchestration/widgets/mixed_text.dart';
-import 'package:agent_orchestration/widgets/status_label.dart';
 
 const String addedAgentsLabel = 'Added';
 const String notAddedAgentsLabel = 'Not added';
@@ -35,6 +34,10 @@ const String addAgentLabel = 'Add';
 const String _logInOnceText = 'Log in once to use it';
 const String _oneMoreText = 'Log in with one more subscription';
 const String _unknownStandingText = "No computer said if it's logged in";
+
+bool _mayBeLoggedIn(AgentLoginState state) {
+  return state == AgentLoginState.loggedIn || state == AgentLoginState.unknown;
+}
 
 String describeAnotherAgent(AgentKind agent) => 'Another ${agent.label}';
 
@@ -90,25 +93,41 @@ class AgentsSection extends StatelessWidget {
     BuildContext context,
     AgentSubscription subscription,
   ) {
-    final DeviceNames deviceNames = _readDeviceNames();
-    final List<String> computerNames = <String>[
-      for (final Runner runner in dependencies.runnerRepository.listRunners())
-        if (runner.canRun(subscription))
-          deviceNames.describeDevice(runner.deviceId),
-    ];
-
     return _buildRow(
       context,
       subscription: subscription,
-      subtitle: 'On ${joinNames(computerNames)}',
-      end: _canRemoveHere(subscription)
-          ? _buildRemoveButton(context, subscription)
-          : const StatusLabel(
-              text: addedAgentsLabel,
-              tone: StatusTone.normal,
-              icon: AppIconKind.check,
-            ),
+      subtitle: 'On ${_nameLoggedInComputers(subscription)}',
+      end: _buildRemoveButton(context, subscription),
     );
+  }
+
+  String _nameComputersOf(AgentSubscription subscription) {
+    final DeviceNames deviceNames = _readDeviceNames();
+    return joinNames(<String>[
+      for (final Runner runner in _listHolders(subscription))
+        deviceNames.describeDevice(runner.deviceId),
+    ]);
+  }
+
+  String _nameLoggedInComputers(AgentSubscription subscription) {
+    final DeviceNames deviceNames = _readDeviceNames();
+    return joinNames(<String>[
+      for (final Runner runner in dependencies.runnerRepository.listRunners())
+        if (runner.canRun(subscription))
+          deviceNames.describeDevice(runner.deviceId),
+    ]);
+  }
+
+  List<Runner> _listHolders(AgentSubscription subscription) {
+    return <Runner>[
+      for (final Runner runner in dependencies.runnerRepository.listRunners())
+        if (runner.agents.any(
+          (RunnerAgent reported) =>
+              reported.subscription == subscription &&
+              (!subscription.isFirst || _mayBeLoggedIn(reported.state)),
+        ))
+          runner,
+    ];
   }
 
   ListRowData _buildOtherRow(
@@ -124,7 +143,7 @@ class AgentsSection extends StatelessWidget {
           : _logInOnceText,
       end: RowActions(
         actions: <Widget>[
-          if (_canRemoveHere(subscription))
+          if (_listHolders(subscription).isNotEmpty)
             _buildRemoveButton(context, subscription),
           _buildAddButton(context, subscription),
         ],
@@ -195,15 +214,11 @@ class AgentsSection extends StatelessWidget {
   }
 
   bool _canRemoveHere(AgentSubscription subscription) {
-    final Runner? thisRunner = findDeviceRunner(
-      runners: dependencies.runnerRepository.listRunners(),
+    final Runner? thisHolder = findDeviceRunner(
+      runners: _listHolders(subscription),
       deviceId: dependencies.deviceRepository.currentDevice().id,
     );
-    return thisRunner != null &&
-        !subscription.isFirst &&
-        thisRunner.agents.any(
-          (RunnerAgent reported) => reported.subscription == subscription,
-        );
+    return thisHolder != null;
   }
 
   Widget _buildLead(BuildContext context, AgentKind agent) {
@@ -252,19 +267,32 @@ class AgentsSection extends StatelessWidget {
     ).context;
     final RemovalChoice? choice = await showAppDialog<RemovalChoice>(
       context: context,
-      builder: (BuildContext _) =>
-          RemoveSubscriptionDialog(subscription: subscription),
+      builder: (BuildContext _) => RemoveSubscriptionDialog(
+        subscription: subscription,
+        otherComputers: _canRemoveHere(subscription)
+            ? null
+            : _nameComputersOf(subscription),
+      ),
     );
     if (choice != RemovalChoice.remove || !rootContext.mounted) {
       return;
     }
 
+    RemovedLogin removedLogin = RemovedLogin.ended;
     await runShowingRefusal(
       context: rootContext,
       title: describeRemovalTitle(subscription),
       actionLabel: removeSubscriptionLabel,
-      action: () =>
-          dependencies.agentLoginRepository.removeSubscription(subscription),
+      action: () async => removedLogin = await dependencies
+          .agentLoginRepository
+          .removeSubscription(subscription),
     );
+    if (removedLogin == RemovedLogin.mayStayValid && rootContext.mounted) {
+      await showAppDialog<void>(
+        context: rootContext,
+        builder: (BuildContext _) =>
+            LeftLoginDialog(subscription: subscription),
+      );
+    }
   }
 }

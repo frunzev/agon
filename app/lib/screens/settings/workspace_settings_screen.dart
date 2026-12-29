@@ -2,7 +2,6 @@ import 'package:flutter/widgets.dart';
 
 import 'package:agent_orchestration/background/runner_presence.dart';
 import 'package:agent_orchestration/data/app_dependencies.dart';
-import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/workspace.dart';
 import 'package:agent_orchestration/data/rules/device_roles.dart';
@@ -55,7 +54,12 @@ class _WorkspaceSettingsScreenState extends State<WorkspaceSettingsScreen> {
     final String workspaceName = workspace.name;
     final String? peerAddressProblem = widget.dependencies.deviceRepository
         .findPeerAddressProblem();
-    final RunnerPresence? startAtLoginPresence = _findStartAtLoginPresence();
+    final bool runsTasks = roleRunsTasks(
+      widget.dependencies.deviceRepository.currentDevice().role,
+    );
+    final RunnerPresence? startAtLoginPresence = runsTasks
+        ? widget.dependencies.runnerPresence
+        : null;
     final DesktopGate? desktopGate = widget.dependencies.desktopGate;
 
     return AppPage(
@@ -76,6 +80,11 @@ class _WorkspaceSettingsScreenState extends State<WorkspaceSettingsScreen> {
           onSelected: _selectTab,
         ),
         _buildTab(workspace),
+        if (_selectedTab == SettingsTab.agents && runsTasks)
+          ComputerPermissionsSection(
+            computerPermissionRepository:
+                widget.dependencies.computerPermissionRepository,
+          ),
         if (_selectedTab == SettingsTab.agents && desktopGate != null)
           ComputerControlSection(control: desktopGate.control),
         if (_selectedTab == SettingsTab.server)
@@ -89,16 +98,6 @@ class _WorkspaceSettingsScreenState extends State<WorkspaceSettingsScreen> {
           AppearanceSection(setting: widget.dependencies.appearanceSetting),
       ],
     );
-  }
-
-  RunnerPresence? _findStartAtLoginPresence() {
-    final DeviceRole role = widget.dependencies.deviceRepository
-        .currentDevice()
-        .role;
-    if (!roleRunsTasks(role)) {
-      return null;
-    }
-    return widget.dependencies.runnerPresence;
   }
 
   void _selectTab(int index) {

@@ -32,6 +32,7 @@ final class SimulatedAgentLoginNode {
   String codexLogin = 'not_logged_in';
   String geminiLogin = 'not_logged_in';
   String? containerCredential;
+  String removedLogin = 'ended';
   final List<JsonObject> extraLogins = <JsonObject>[];
   JsonObject? login;
   final List<String> receivedCommands = <String>[];
@@ -56,7 +57,7 @@ final class SimulatedAgentLoginNode {
       ),
       'remove_agent_subscription' => _removeSubscription(
         decodeText(command['agent']),
-        decodeCount(command['subscription']),
+        command['subscription'] as int?,
       ),
       'read_agent_login' => encodeSuccessReply(login),
       'type_agent_login' => _typeKeys(decodeText(command['keys'])),
@@ -85,22 +86,30 @@ final class SimulatedAgentLoginNode {
       containerCredential = 'long_lived_token';
       return;
     }
-    switch (running['agent']) {
+    _setLogin(running['agent'], 'logged_in');
+  }
+
+  void _setLogin(Object? agent, String state) {
+    switch (agent) {
       case 'codex':
-        codexLogin = 'logged_in';
+        codexLogin = state;
       case 'gemini_cli':
-        geminiLogin = 'logged_in';
+        geminiLogin = state;
       default:
-        claudeLogin = 'logged_in';
+        claudeLogin = state;
     }
   }
 
-  String _removeSubscription(String agent, int subscription) {
+  String _removeSubscription(String agent, int? subscription) {
+    if (subscription == null) {
+      _setLogin(agent, 'not_logged_in');
+      return encodeSuccessReply('ended');
+    }
     extraLogins.removeWhere(
       (JsonObject extra) =>
           extra['agent'] == agent && extra['subscription'] == subscription,
     );
-    return encodeSuccessReply(null);
+    return encodeSuccessReply(removedLogin);
   }
 
   String _startLogin(String agent, String place, Object? subscription) {

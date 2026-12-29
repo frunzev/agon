@@ -12,9 +12,7 @@ use crate::hosting_properties::hosting_desk::{
     heavy_cases, read_group_over_peer_link, read_hosted_peer_address,
     read_loopback_health, read_own_group, shared_hosting,
 };
-use crate::hosting_properties::local_announcements::{
-    describe_announced_address, watch_for_announcement,
-};
+use crate::hosting_properties::local_announcements::watch_for_announcement;
 use crate::support::hosting_steps::{read_status, start_hosting_device};
 use crate::support::server_access::{borrow_key_of, use_peer_server};
 use crate::support::server_backups::{create_project, read_hosted_state};
@@ -64,10 +62,9 @@ proptest! {
         let hosting = shared_hosting().map_err(fail)?;
         let peer_address =
             read_hosted_peer_address(&hosting.device).map_err(fail)?;
-        let wanted = describe_announced_address(&peer_address);
 
         let (_watch, announced) =
-            watch_for_announcement(&wanted).map_err(fail)?;
+            watch_for_announcement(&peer_address).map_err(fail)?;
         let view =
             read_own_group(&hosting.device, hosting.port).map_err(fail)?;
 
@@ -79,7 +76,7 @@ proptest! {
         prop_assert!(peer_ports.contains(&announced.port), "{announced:?}");
         let server_id = the_only_member_id(&view.group)?;
         let full_name = &announced.full_name;
-        prop_assert!(full_name.contains(&server_id), "{announced:?}");
+        prop_assert!(!full_name.contains(&server_id), "{announced:?}");
     }
 
     #[test]
@@ -109,9 +106,10 @@ proptest! {
         let workspace_id =
             read_text(&hosting.account, "/workspaces/0/id").map_err(fail)?;
 
+        let mut project_ids = Vec::new();
         for name in &project_names {
-            create_project(&hosting.device, &workspace_id, name)
-                .map_err(fail)?;
+            let created = create_project(&hosting.device, &workspace_id, name);
+            project_ids.push(created.map_err(fail)?);
         }
         let saved = read_hosted_state(&hosting.device).map_err(fail)?;
         let listed = hosting
@@ -124,8 +122,8 @@ proptest! {
 
         let saved_text = saved["projects"].to_string();
         let listed_text = listed.to_string();
-        for name in &project_names {
-            prop_assert!(saved_text.contains(name.as_str()), "{saved_text}");
+        for (name, project_id) in project_names.iter().zip(&project_ids) {
+            prop_assert!(saved_text.contains(project_id), "{saved_text}");
             prop_assert!(listed_text.contains(name.as_str()), "{listed_text}");
         }
     }

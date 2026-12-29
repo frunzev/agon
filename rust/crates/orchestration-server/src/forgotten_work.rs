@@ -2,6 +2,7 @@ use std::collections::BTreeSet;
 
 use orchestration_api::work::{ForgottenWork, HeartbeatRequest};
 use orchestration_core::workspace::Project;
+use orchestration_security::sealing::is_sealed_address;
 
 use crate::stored_state::StoredState;
 
@@ -19,9 +20,10 @@ pub fn find_forgotten_work(
 
     let used_addresses = list_addresses(state.projects.values());
     let mut unused_repositories = Vec::new();
-    for address in &heartbeat.cached_repositories {
-        let is_deleted = state.deleted_repositories.contains(address);
-        if is_deleted && !used_addresses.contains(address.as_str()) {
+    for address in &state.deleted_repositories {
+        let may_be_cached = is_sealed_address(address)
+            || heartbeat.cached_repositories.contains(address);
+        if may_be_cached && !used_addresses.contains(address.as_str()) {
             unused_repositories.push(address.clone());
         }
     }

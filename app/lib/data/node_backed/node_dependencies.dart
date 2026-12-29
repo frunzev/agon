@@ -137,6 +137,9 @@ NodeDependencies buildNodeDependencies({
       pollInterval: _loginTerminalPollInterval,
     ),
     networkReachRepository: NodeBackedNetworkReachRepository(channel: channel),
+    computerPermissionRepository: NodeBackedComputerPermissionRepository(
+      channel: channel,
+    ),
     deviceRepository: deviceRepository,
     pairingRepository: NodeBackedPairingRepository(
       channel: channel,

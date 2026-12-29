@@ -118,16 +118,18 @@ fn workspace_strategy() -> impl Strategy<Value = Workspace> {
 
 fn sealed_key_strategy() -> impl Strategy<Value = SealedWorkspaceKey> {
     (
-        any::<u128>(),
+        (any::<u128>(), any::<u64>()),
         bytes_strategy(),
         bytes_strategy(),
         bytes_strategy(),
         bytes_strategy(),
     )
         .prop_map(
-            |(number, sealed_key, sender, signature, membership_proof)| {
+            |(numbers, sealed_key, sender, signature, membership_proof)| {
+                let (number, generation) = numbers;
                 SealedWorkspaceKey {
                     workspace_id: WorkspaceId(Uuid::from_u128(number)),
+                    generation,
                     sealed_key,
                     sender_signing_public_key: sender,
                     signature,
@@ -135,6 +137,10 @@ fn sealed_key_strategy() -> impl Strategy<Value = SealedWorkspaceKey> {
                 }
             },
         )
+}
+
+fn list_ids(workspaces: &[Workspace]) -> Vec<WorkspaceId> {
+    workspaces.iter().map(|workspace| workspace.id).collect()
 }
 
 pub fn account_strategy() -> impl Strategy<Value = AccountView> {
@@ -150,6 +156,7 @@ pub fn account_strategy() -> impl Strategy<Value = AccountView> {
                 let device = build_device(shape, seed).ok()?;
                 Some(AccountView {
                     device,
+                    workspaces_needing_new_key: list_ids(&workspaces),
                     workspaces,
                     sealed_workspace_keys,
                 })

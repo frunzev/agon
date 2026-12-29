@@ -86,6 +86,7 @@ AppDependencies _shareClock(AppDependencies base, Clock clock) {
     agentCatalogRepository: base.agentCatalogRepository,
     agentLoginRepository: base.agentLoginRepository,
     networkReachRepository: base.networkReachRepository,
+    computerPermissionRepository: base.computerPermissionRepository,
     deviceRepository: base.deviceRepository,
     pairingRepository: base.pairingRepository,
     fileRepository: base.fileRepository,

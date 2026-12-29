@@ -58,7 +58,7 @@ fn swap_door_key(server: &PeerAddress, stranger: &PeerAddress) -> PeerAddress {
     }
 }
 
-fn start_server_knowing(
+pub fn start_server_knowing(
     caller_secret: &EndpointSecret,
 ) -> Result<CountingPeerServer, TestCaseError> {
     let server = CountingPeerServer::start().map_err(fail)?;
@@ -66,7 +66,7 @@ fn start_server_knowing(
     Ok(server)
 }
 
-fn locate_server_at(
+pub fn locate_server_at(
     server: &CountingPeerServer,
     place: SocketAddr,
 ) -> PeerAddress {
@@ -76,7 +76,7 @@ fn locate_server_at(
     }
 }
 
-fn is_reached(answer: &Result<(), NodeError>) -> bool {
+pub fn is_reached(answer: &Result<(), NodeError>) -> bool {
     matches!(answer, Err(NodeError::ServerRejected { .. }))
 }
 

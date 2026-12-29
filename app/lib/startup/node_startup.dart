@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:agent_orchestration/data/appearance_setting.dart';
 import 'package:agent_orchestration/data/appearance_store.dart';
 import 'package:agent_orchestration/data/models/old_copy.dart';
+import 'package:agent_orchestration/data/repository/network_reach_repository.dart';
 import 'package:agent_orchestration/startup/node_app_start.dart';
 import 'package:agent_orchestration/startup/node_stop_logging.dart';
 import 'package:agent_orchestration/startup/running_node.dart';
@@ -13,6 +14,7 @@ import 'package:agent_orchestration/startup/startup_stage.dart';
 
 typedef AppStart = Future<StartedApp> Function();
 typedef OldCopySearch = Future<OldCopyFinding> Function();
+typedef NetworkReachOpening = NetworkReachRepository Function();
 
 final class NodeStartup extends ChangeNotifier {
   NodeStartup({
@@ -22,6 +24,7 @@ final class NodeStartup extends ChangeNotifier {
     required AppStart startAppSettingDataAside,
     required AppStart startAppOnRunningNode,
     required OldCopySearch findOldCopy,
+    required this.openNetworkReach,
   }) : _startApp = startApp,
        _startAppAsNewDevice = startAppAsNewDevice,
        _startAppOnOldCopy = startAppOnOldCopy,
@@ -29,6 +32,7 @@ final class NodeStartup extends ChangeNotifier {
        _startAppOnRunningNode = startAppOnRunningNode,
        _findOldCopy = findOldCopy;
 
+  final NetworkReachOpening openNetworkReach;
   final AppStart _startApp;
   final AppStart _startAppAsNewDevice;
   final AppStart _startAppOnOldCopy;

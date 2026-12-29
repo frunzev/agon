@@ -3,7 +3,6 @@ import 'dart:math';
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/models/agent_kind.dart';
 import 'package:agent_orchestration/data/models/agent_subscription.dart';
-import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/rules/agent_standing.dart';
 import 'package:agent_orchestration/data/rules/known_subscriptions.dart';
@@ -58,9 +57,6 @@ void main() {
 
       int addButtonCount = 0;
       int removeButtonCount = 0;
-      final DeviceId thisDeviceId = dependencies.deviceRepository
-          .currentDevice()
-          .id;
       for (final AgentKind agent in offeredAgents) {
         for (final AgentSubscription subscription in listKnownSubscriptions(
           agent,
@@ -73,15 +69,17 @@ void main() {
               ) ==
               AgentStanding.added;
           final bool offersAnother = isAdded && subscription.isFirst;
-          final bool isHere = runners.any(
-            (Runner runner) =>
-                runner.deviceId == thisDeviceId &&
-                runner.agents.any(
-                  (RunnerAgent listed) => listed.subscription == subscription,
-                ),
+          final bool isHeld = runners.any(
+            (Runner runner) => runner.agents.any(
+              (RunnerAgent listed) =>
+                  listed.subscription == subscription &&
+                  (!subscription.isFirst ||
+                      listed.state == AgentLoginState.loggedIn ||
+                      listed.state == AgentLoginState.unknown),
+            ),
           );
           addButtonCount += offersAnother || !isAdded ? 1 : 0;
-          removeButtonCount += isHere && !subscription.isFirst ? 1 : 0;
+          removeButtonCount += isHeld ? 1 : 0;
           expect(
             findInSettingsScreen(find.text(subscription.label)),
             findsOneWidget,

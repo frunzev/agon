@@ -11,7 +11,7 @@ use crate::hosting_properties::hosting_desk::{
     read_hosted_peer_address, wait_until_server_standing,
 };
 use crate::hosting_properties::local_announcements::{
-    ResolvedAnnouncement, describe_announced_address, watch_for_announcement,
+    ResolvedAnnouncement, watch_for_announcement,
 };
 use crate::support::hosting_steps::HostingDevice;
 use crate::support::server_backups::{create_project, wait_until_copied};
@@ -126,8 +126,7 @@ pub fn restart_the_active(
 pub fn wait_for_the_new_announcement(
     restarted: &RestartedServer,
 ) -> Result<ResolvedAnnouncement, String> {
-    let announced_address = describe_announced_address(&restarted.old_address);
-    let (_watch, announced) = watch_for_announcement(&announced_address)?;
+    let (_watch, announced) = watch_for_announcement(&restarted.old_address)?;
     Ok(announced)
 }
 
@@ -141,8 +140,7 @@ impl RestartedGroup {
     pub fn write_a_project(&self) -> Result<String, String> {
         let number = WRITTEN_PROJECTS.fetch_add(1, Ordering::SeqCst);
         let name = format!("{PROJECT_PREFIX}-{number}");
-        create_project(&self.active.device, &self.workspace_id, &name)?;
-        Ok(name)
+        create_project(&self.active.device, &self.workspace_id, &name)
     }
 
     pub fn wait_until_the_backup_caught_up(&self) -> Result<Value, String> {

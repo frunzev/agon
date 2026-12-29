@@ -122,3 +122,12 @@ Feature: Pairing
       And "desktop" becomes the active app server
       Then the pairing link of "desktop" holds the address of "desktop"
       And "mini" can join with that link
+
+  Rule: The app server tells the network its keys only while it pairs
+
+    @server
+    Scenario: A listener on the network cannot recognise the app server
+      Given "laptop" hosts the app server
+      When a listener hears "laptop" before and after a restart
+      Then the listener finds no key of the app server
+      And the listener hears nothing twice

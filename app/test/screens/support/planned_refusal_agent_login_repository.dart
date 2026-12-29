@@ -45,7 +45,7 @@ abstract class PlannedRefusalAgentLoginRepository
   }
 
   @override
-  Future<void> removeSubscription(AgentSubscription subscription) {
+  Future<RemovedLogin> removeSubscription(AgentSubscription subscription) {
     return refusal.refuseOr(() => stored.removeSubscription(subscription));
   }
 

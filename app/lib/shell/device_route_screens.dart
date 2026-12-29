@@ -3,8 +3,10 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+import 'package:agent_orchestration/background/runner_presence.dart';
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/models/device.dart';
+import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/repository/pairing_repository.dart';
 import 'package:agent_orchestration/data/rules/setup_input_rules.dart';
 import 'package:agent_orchestration/presentation/device_text.dart';
@@ -25,6 +27,8 @@ Widget buildRunnerDetailScreen({
   required AppDependencies dependencies,
   required AppNavigation navigation,
 }) {
+  final RunnerPresence? runnerPresence = dependencies.runnerPresence;
+
   return RunnerDetailScreen(
     deviceId: route.deviceId,
     runnerRepository: dependencies.runnerRepository,
@@ -36,7 +40,18 @@ Widget buildRunnerDetailScreen({
     workflowRepository: dependencies.workflowRepository,
     clock: dependencies.clock,
     navigation: navigation,
-    runnerPresence: dependencies.runnerPresence,
+    ownSettings: <Widget>[
+      ComputerPermissionsSection(
+        computerPermissionRepository:
+            dependencies.computerPermissionRepository,
+      ),
+      ConnectionsSection(
+        runners: const <Runner>[],
+        networkReachRepository: dependencies.networkReachRepository,
+      ),
+      if (runnerPresence != null)
+        StartAtLoginSection(runnerPresence: runnerPresence),
+    ],
   );
 }
 
@@ -107,6 +122,7 @@ Widget buildSetupScreen({
           role: route.role,
         ),
         pairingRepository: dependencies.pairingRepository,
+        networkReachRepository: dependencies.networkReachRepository,
         navigation: navigation,
       );
     case PairingDoneRoute():

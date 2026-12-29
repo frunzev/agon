@@ -5,6 +5,7 @@ use proptest::prelude::*;
 use serde_json::{Value, json};
 
 use crate::support::command_builders::{PreparedWorkspace, prepare_workspace};
+use crate::support::kept_keys::read_state_file;
 use crate::support::test_device::{describe, fail};
 
 const APPROVAL_CASES: u32 = 2;
@@ -48,6 +49,19 @@ fn read_sent_decision(
         .map(|request| request.body)
         .unwrap_or_default();
     serde_json::from_slice(&sent_decision).map_err(describe)
+}
+
+fn read_stored_approval(
+    prepared: &PreparedWorkspace,
+    approval: &ApprovalRequest,
+) -> Result<ApprovalRequest, String> {
+    let state = read_state_file(prepared.server.data_folder())?;
+    let stored = &state["approvals"][approval.id.0.to_string()];
+    let stored = serde_json::from_value(stored.clone()).map_err(describe)?;
+    Ok(ApprovalRequest {
+        decision: None,
+        ..stored
+    })
 }
 
 fn choose_decision(is_approved: bool) -> ApprovalDecision {
@@ -95,9 +109,10 @@ proptest! {
             read_sent_decision(&prepared, &approval).map_err(fail)?;
         let key = read_signing_key(&prepared).map_err(fail)?;
         prop_assert_eq!(decision_request.decision.decision, decision);
+        let stored = read_stored_approval(&prepared, &approval);
+        let stored = stored.map_err(fail)?;
         prop_assert!(
-            verify_decision(&approval, &decision_request.decision, &key)
-                .is_ok()
+            verify_decision(&stored, &decision_request.decision, &key).is_ok()
         );
     }
 }

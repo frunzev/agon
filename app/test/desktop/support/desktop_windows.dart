@@ -85,6 +85,7 @@ final class DesktopWindows {
     startAppSettingDataAside: _start,
     startAppOnRunningNode: _start,
     findOldCopy: findNoOldCopy,
+    openNetworkReach: openGalleryNetworkReach,
   );
 
   Finder get popup => find.byType(AgonPopupScreen);

@@ -59,6 +59,7 @@ void main() {
       );
       expect(screen.hostAppServer != null, probe.offersHosting);
       expect(screen.pairingRepository, same(probe.repository));
+      expect(screen.networkReachRepository, same(probe.networkReach));
       expect(screen.navigation, same(probe.navigation));
     }
   });
@@ -78,6 +79,7 @@ void main() {
         scanner: null,
         hostAppServer: null,
         pairingRepository: probe.repository,
+        networkReachRepository: probe.networkReach,
         navigation: probe.navigation,
         key: key,
       );

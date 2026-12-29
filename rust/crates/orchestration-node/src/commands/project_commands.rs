@@ -1,6 +1,3 @@
-use orchestration_api::catalog::{
-    AddRepositoryRequest, RemoveRepositoryRequest, SaveProjectRequest,
-};
 use orchestration_core::approval::ApprovalPolicy;
 use orchestration_core::identifiers::{
     DeviceId, ProjectId, WorkspaceId, generate_uuid,
@@ -16,10 +13,13 @@ use super::local_folder_checks::{
     check_local_folder, require_folder_on_this_device,
 };
 use super::local_folder_creation::create_local_folder;
+use super::project_saving::{
+    add_repository, change_project, change_repository, remove_repository,
+    save_new_project,
+};
 use crate::command_reply::encode_reply;
 use crate::node::Node;
 use crate::node_error::NodeError;
-use crate::server_client::SignedServerClient;
 
 pub(super) const PROJECT_COMMAND_NAMES: [&str; 9] = [
     "list_projects",
@@ -95,13 +95,12 @@ pub(super) async fn handle_project_command(
     command: ProjectCommand,
 ) -> Result<Value, NodeError> {
     let session = node.open_session()?;
-    let client = session.client();
     let device_id = session.identity.device_id();
     match command {
         ProjectCommand::ListProjects { workspace_id } => {
             session.keyring.key_for(workspace_id)?;
-            let projects = client.list_projects().await?;
-            let tasks = client.list_tasks().await?;
+            let projects = session.list_projects().await?;
+            let tasks = session.client().list_tasks().await?;
             encode_reply(&build_project_views(&projects, &tasks, workspace_id))
         }
         ProjectCommand::CreateProject {
@@ -123,7 +122,7 @@ pub(super) async fn handle_project_command(
                 repositories: checked_repositories,
                 approval_policy,
             };
-            save_project(&client, project).await
+            encode_reply(&save_new_project(&session, &project).await?)
         }
         ProjectCommand::UpdateProject {
             project_id,
@@ -131,17 +130,12 @@ pub(super) async fn handle_project_command(
             approval_policy,
         } => {
             validate_name(&name)?;
-            let projects = client.list_projects().await?;
-            let known_project = find_project(&projects, project_id)?;
-            let project = Project {
-                name,
-                approval_policy,
-                ..known_project.clone()
-            };
-            save_project(&client, project).await
+            let changing =
+                change_project(&session, project_id, &name, approval_policy);
+            encode_reply(&changing.await?)
         }
         ProjectCommand::ListRepositories { project_id } => {
-            let projects = client.list_projects().await?;
+            let projects = session.list_projects().await?;
             let project = find_project(&projects, project_id)?;
             encode_reply(&project.repositories)
         }
@@ -151,10 +145,7 @@ pub(super) async fn handle_project_command(
         } => {
             let checked_repository =
                 check_repository(&repository, &device_id)?;
-            let request = AddRepositoryRequest {
-                repository: checked_repository.clone(),
-            };
-            client.add_repository(project_id, &request).await?;
+            add_repository(&session, project_id, &checked_repository).await?;
             encode_reply(&checked_repository)
         }
         ProjectCommand::UpdateRepository {
@@ -163,21 +154,17 @@ pub(super) async fn handle_project_command(
         } => {
             let checked_repository =
                 check_repository(&repository, &device_id)?;
-            let projects = client.list_projects().await?;
-            let known_project = find_project(&projects, project_id)?;
-            let project =
-                replace_repository(known_project, checked_repository)?;
-            save_project(&client, project).await
+            let changing =
+                change_repository(&session, project_id, checked_repository);
+            encode_reply(&changing.await?)
         }
         ProjectCommand::RemoveRepository {
             project_id,
             address,
         } => {
-            let request = RemoveRepositoryRequest {
-                address: parse_repository_address(&address)?,
-            };
+            let address = parse_repository_address(&address)?;
             let project =
-                client.remove_repository(project_id, &request).await?;
+                remove_repository(&session, project_id, &address).await?;
             encode_reply(&project.repositories)
         }
         ProjectCommand::CheckLocalFolder { path } => {
@@ -200,32 +187,6 @@ pub(super) fn find_project(
             kind: "project",
             identifier: project_id.0.to_string(),
         })
-}
-
-fn replace_repository(
-    project: &Project,
-    changed_repository: Repository,
-) -> Result<Project, NodeError> {
-    let mut changed_project = project.clone();
-    let listed_repository = changed_project
-        .repositories
-        .iter_mut()
-        .find(|listed| listed.address == changed_repository.address)
-        .ok_or_else(|| {
-            let address = changed_repository.address.clone();
-            NodeError::RepositoryOutsideProject(address)
-        })?;
-    *listed_repository = changed_repository;
-    Ok(changed_project)
-}
-
-async fn save_project(
-    client: &SignedServerClient<'_>,
-    project: Project,
-) -> Result<Value, NodeError> {
-    let request = SaveProjectRequest { project };
-    client.save_project(&request).await?;
-    encode_reply(&request.project)
 }
 
 fn check_repository(

@@ -271,6 +271,17 @@ Feature: Agon, the main agent
       Then a task for "Codex 2" is saved
 
     @server @runner
+    Scenario Outline: Agon gives a task to its own agent when none is named
+      Given the user chose "<agent>" as the agent of Agon
+      When the user tells Agon "fix the login bug in api"
+      Then Agon knows that "<agent>" gets the tasks without a named agent
+
+      Examples:
+        | agent       |
+        | Claude Code |
+        | Codex       |
+
+    @server @runner
     Scenario Outline: Agon edits any kind of item
       Given the <kind> "<name>" exists
       When the user tells Agon "<request>"

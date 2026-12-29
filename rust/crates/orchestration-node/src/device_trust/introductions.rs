@@ -5,7 +5,7 @@ use orchestration_security::trust_record::TrustRecord;
 use crate::node_error::NodeError;
 
 pub fn write_introduction(record: &TrustRecord) -> Result<Vec<u8>, NodeError> {
-    Ok(serde_json::to_vec(record)?)
+    Ok(serde_json::to_vec(&record.without_own_keys())?)
 }
 
 pub fn read_introduction(

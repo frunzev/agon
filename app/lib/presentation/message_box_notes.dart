@@ -13,6 +13,10 @@ String describeMessageReader(String agentName) {
   return '$agentName reads your message';
 }
 
+String describeTakeover(String agentName) {
+  return '$agentName takes over this task with your message';
+}
+
 String describeUnsentMessage(String explanation) {
   final String sentence = explanation.endsWith(_sentenceEnd)
       ? explanation

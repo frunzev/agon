@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../data/node_backed/support/join_words_node.dart';
 import '../data/node_backed/support/network_reach_node.dart';
 import '../startup/support/pending_app_starts.dart';
+import '../support/fakes.dart';
 import 'terminal_ui_world.dart';
 
 const List<String> exampleTranscriptWords = <String>[
@@ -32,6 +33,7 @@ final class MachineCommunicationUiWorld {
   late String clientNetwork;
   late JoinWordsNode joinWordsNode;
   late NetworkReachNode networkReachNode;
+  late FakeNetworkReachRepository reachBeforeStart;
   late AppNavigation joinNavigation;
   String? _clientName;
   String? _joiningMachineName;

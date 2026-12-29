@@ -1,7 +1,12 @@
+import 'package:agent_orchestration/data/models/agent_catalog.dart';
 import 'package:agent_orchestration/data/models/agent_choice.dart';
+import 'package:agent_orchestration/data/models/agent_subscription.dart';
+import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
+import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
+import 'package:agent_orchestration/data/rules/known_subscriptions.dart';
 import 'package:agent_orchestration/data/rules/run_step_agents.dart';
 import 'package:agent_orchestration/icons/app_icon.dart';
 import 'package:agent_orchestration/icons/app_icon_kind.dart';
@@ -16,6 +21,7 @@ import 'package:agent_orchestration/widgets/mixed_text.dart';
 const String agonRecipient = '@agon';
 const String _separator = ' · ';
 const String _agonDetail = 'Runs everything in the app';
+const String _takeoverDetail = 'Takes over this task';
 
 String describeStepChoice({
   required RunStep step,
@@ -54,10 +60,51 @@ AgentChoice? findStepChoice({
   };
 }
 
+List<AgentSubscription> listOtherAgents({
+  required Task task,
+  required RunStep step,
+  required AgentCatalog catalog,
+  required List<Runner> runners,
+}) {
+  final TaskDoer doer = task.doer;
+  if (doer is! OneAgentDoer) {
+    return const <AgentSubscription>[];
+  }
+
+  final List<Runner> possibleRunners = _listPossibleRunners(
+    task: task,
+    step: step,
+    runners: runners,
+  );
+  return <AgentSubscription>[
+    for (final AgentOffer offer in catalog.offers)
+      for (final AgentSubscription subscription in listAddedSubscriptions(
+        offer.agent,
+        possibleRunners,
+      ))
+        if (subscription != doer.choice.subscription) subscription,
+  ];
+}
+
+List<Runner> _listPossibleRunners({
+  required Task task,
+  required RunStep step,
+  required List<Runner> runners,
+}) {
+  final RunnerTarget target = task.runsOn;
+  final DeviceId? holder =
+      step.runner ?? (target is SpecificRunner ? target.deviceId : null);
+  return <Runner>[
+    for (final Runner runner in runners)
+      if (holder == null || runner.deviceId == holder) runner,
+  ];
+}
+
 List<SelectEntry<String>> listStepEntries({
   required Run run,
   required Task task,
   required Workflow? workflow,
+  required List<AgentSubscription> otherAgents,
   required DeviceNames deviceNames,
   required DateTime now,
 }) {
@@ -80,6 +127,16 @@ List<SelectEntry<String>> listStepEntries({
           now: now,
         ),
         leading: choice == null ? null : buildAgentMonogram(choice.agent),
+      ),
+    );
+  }
+  for (final AgentSubscription agent in otherAgents) {
+    entries.add(
+      SelectOption<String>(
+        value: agent.label,
+        label: agent.label,
+        detail: _takeoverDetail,
+        leading: buildAgentMonogram(agent.agent),
       ),
     );
   }

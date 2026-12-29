@@ -117,19 +117,21 @@ proptest! {
             start_backup_group(STEADY_TAKEOVER_SECONDS).map_err(fail)?;
         let stopped = group.backup.stop();
 
+        let mut missed_ids = Vec::new();
         for index in 0..missed_count {
             let name = format!("{MISSED_PROJECT_PREFIX}-{index}");
-            create_project(&group.hosting.device, &group.workspace_id, &name)
-                .map_err(fail)?;
+            let missed = create_project(
+                &group.hosting.device, &group.workspace_id, &name,
+            );
+            missed_ids.push(missed.map_err(fail)?);
         }
         let backup = stopped.start_again().map_err(fail)?;
         let copied = wait_until_copied(&group.hosting.device, &backup);
 
         let copied = copied.map_err(fail)?;
         let copied_text = copied["projects"].to_string();
-        for index in 0..missed_count {
-            let name = format!("{MISSED_PROJECT_PREFIX}-{index}");
-            prop_assert!(copied_text.contains(&name), "{copied_text}");
+        for missed_id in missed_ids {
+            prop_assert!(copied_text.contains(&missed_id), "{copied_text}");
         }
     }
 }

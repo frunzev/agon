@@ -84,6 +84,12 @@ void main() {
           : findsNothing;
       expect(findStartAtLoginToggle(), expected, reason: device.name);
       expect(find.text(thisComputerTitle), expected, reason: device.name);
+      await selectSettingsTab(tester, SettingsTab.agents);
+      expect(
+        find.byType(ComputerPermissionsSection),
+        expected,
+        reason: device.name,
+      );
     }
   });
 

@@ -41,6 +41,12 @@ Feature: Secure by default
       When the user opens the task "Fix login"
       Then the log shows the token as hidden
 
+    @server
+    Scenario: The setup code of an app server stays out of its log
+      When an app server starts for the first time without a terminal
+      Then its log names the file of the setup code
+      And its log does not hold the setup code
+
   Rule: An agent in a container reaches only the allowed hosts
 
     @runner
@@ -57,3 +63,43 @@ Feature: Secure by default
       When the task "Fix login" starts on it
       Then the agent never starts
       And the task says that the reachable sites cannot be limited
+
+  Rule: A device that goes reads nothing that is written afterwards
+
+    @server
+    Scenario: A revoked device cannot read what is written after
+      Given "laptop" and "tablet" can read the task "Old plan"
+      When the user revokes "tablet"
+      And the user writes the task "New plan"
+      Then with all it kept "tablet" can read "Old plan" but not "New plan"
+
+    @server
+    Scenario: The devices that stay read old and new work
+      Given "laptop" and "tablet" can read the task "Old plan"
+      When the user revokes "tablet"
+      And the user writes the task "New plan"
+      Then "laptop" can read "Old plan" and "New plan"
+
+    @server
+    Scenario: A device that was off gets the new key when it is back
+      Given "laptop" and "tablet" can read the task "Old plan"
+      And "laptop" is switched off
+      When the user revokes "tablet"
+      And the user writes the task "New plan"
+      And "laptop" is switched on again
+      Then "laptop" can read "Old plan" and "New plan"
+
+    @server
+    Scenario: Taking a device out of one workspace changes only its key
+      Given "laptop" and "tablet" can read the task "Old plan"
+      And "tablet" also uses the workspace "personal"
+      When the user takes "tablet" out of the workspace "personal"
+      Then only the workspace "personal" has a new key
+
+    @server
+    Scenario: A device that leaves by itself leads to a new key
+      Given "laptop" and "tablet" can read the task "Old plan"
+      When "tablet" leaves its workspace by itself
+      And the workspace has a new key a moment later
+      And the user writes the task "New plan"
+      Then with all it kept "tablet" can read "Old plan" but not "New plan"

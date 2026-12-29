@@ -4,11 +4,14 @@ use crate::canonical_message::encode_canonical_message;
 use crate::error::SecurityError;
 use crate::identity::{DeviceIdentity, verify_signature};
 
-const HANDOVER_DOMAIN: &str = "agents-orchestration/workspace-key-handover/1";
+const FIRST_KEY_DOMAIN: &str = "agents-orchestration/workspace-key-handover/1";
+const LATER_KEY_DOMAIN: &str = "agents-orchestration/workspace-key-handover/2";
+const FIRST_GENERATION: u64 = 0;
 
 #[derive(Clone, Copy, Debug)]
 pub struct KeyHandover<'handover> {
     pub workspace_id: WorkspaceId,
+    pub generation: u64,
     pub recipient_sealing_key: &'handover [u8],
     pub sealed_key: &'handover [u8],
 }
@@ -30,11 +33,20 @@ pub fn verify_key_handover(
 }
 
 fn encode_handover(handover: &KeyHandover<'_>) -> Vec<u8> {
+    let workspace_id = handover.workspace_id.0.as_bytes();
+    let recipient_key = handover.recipient_sealing_key;
+    if handover.generation == FIRST_GENERATION {
+        return encode_canonical_message(
+            FIRST_KEY_DOMAIN,
+            &[workspace_id, recipient_key, handover.sealed_key],
+        );
+    }
     encode_canonical_message(
-        HANDOVER_DOMAIN,
+        LATER_KEY_DOMAIN,
         &[
-            handover.workspace_id.0.as_bytes(),
-            handover.recipient_sealing_key,
+            workspace_id,
+            &handover.generation.to_be_bytes(),
+            recipient_key,
             handover.sealed_key,
         ],
     )

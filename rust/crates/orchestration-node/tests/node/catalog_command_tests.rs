@@ -210,7 +210,7 @@ fn audit_entries_carry_a_detail_line_for_runs() {
         .as_array()
         .map(|entries| entries.iter().map(|entry| &entry["detail"]).collect())
         .unwrap_or_default();
-    let expected = json!("Ship release 2.4 #1 · acme/app");
+    let expected = json!("Ship release 2.4 #1 · github.com/acme/app");
     assert!(details.contains(&&expected), "{details:?}");
 }
 

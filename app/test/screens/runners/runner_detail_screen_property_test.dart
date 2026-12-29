@@ -13,6 +13,7 @@ import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
 import 'package:agent_orchestration/widgets/page_header.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/app_harness.dart';
@@ -62,7 +63,7 @@ RunnerDetailScreen _buildScreen(
     workflowRepository: dependencies.workflowRepository,
     clock: dependencies.clock,
     navigation: navigation,
-    runnerPresence: null,
+    ownSettings: const <Widget>[],
   );
 }
 

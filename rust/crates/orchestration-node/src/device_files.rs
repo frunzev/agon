@@ -1,3 +1,4 @@
+mod computer_permissions;
 mod highest_term;
 mod runner_directories;
 
@@ -18,6 +19,8 @@ use crate::file_replacement::{new_file_options, replace_file_atomically};
 use crate::node_error::NodeError;
 use crate::place_offers::StoredOffers;
 use highest_term::HIGHEST_TERM_FILE_NAME;
+
+pub use computer_permissions::ComputerPermission;
 
 pub(crate) const ACCOUNT_FILE_NAME: &str = "account.json";
 const PENDING_JOIN_FILE_NAME: &str = "pending-join.json";

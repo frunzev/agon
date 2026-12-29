@@ -21,8 +21,9 @@ use orchestration_core::task::{Task, TaskDoer, TaskPlace, TaskStatus};
 use orchestration_core::workflow::{
     AgentKind, CanvasPosition, StepKind, Workflow, WorkflowAgent,
 };
-use orchestration_node::content_sealing::WorkspaceKeyring;
-use orchestration_security::sealing::WorkspaceKey;
+use orchestration_node::content_sealing::{WorkspaceKeyring, reseal_workflow};
+use orchestration_node::node_error::NodeError;
+use orchestration_security::sealing::{WorkspaceKey, WorkspaceKeyChain};
 use proptest::prelude::*;
 use uuid::Uuid;
 
@@ -54,6 +55,20 @@ pub fn sample_keyring(
         key_copy,
     )]));
     Ok((workspace_key, keyring))
+}
+
+pub fn reseal_with_keys(
+    workspace_keys: &[&WorkspaceKey],
+    workflow: &Workflow,
+    stored_workflow: &Workflow,
+) -> Result<Workflow, NodeError> {
+    let mut chains = Vec::new();
+    for key in workspace_keys {
+        let key_bytes = key.to_bytes();
+        chains.push(WorkspaceKeyChain::from_bytes(key_bytes.as_ref())?);
+    }
+    let chains: Vec<&WorkspaceKeyChain> = chains.iter().collect();
+    reseal_workflow(&chains, workflow, stored_workflow)
 }
 
 pub fn sample_task(details: &str) -> Task {

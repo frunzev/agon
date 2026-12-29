@@ -14,7 +14,8 @@ use tokio::time::sleep;
 
 use crate::device_files::{read_json_file, write_json_file};
 use crate::link_logging::{
-    NETWORKS_NOT_WATCHED, PORT_NOT_READ, REACH_NOT_READ, log_link_failure,
+    NETWORKS_NOT_WATCHED, PORT_NOT_READ, REACH_NOT_READ, REACH_NOT_SAVED,
+    log_link_failure,
 };
 use crate::node_configuration::LinkNetworkChoice;
 use crate::node_error::NodeError;
@@ -75,14 +76,30 @@ pub fn choose_waiting_ip(choice: LinkNetworkChoice) -> IpAddr {
 }
 
 #[must_use]
-pub fn read_network_reach(record_path: &Path) -> NetworkReach {
+pub fn settle_network_reach(
+    record_path: &Path,
+    has_account: bool,
+) -> NetworkReach {
     match read_json_file(record_path) {
-        Ok(chosen_reach) => chosen_reach.unwrap_or(NetworkReach::AnyNetwork),
+        Ok(Some(chosen_reach)) => chosen_reach,
+        Ok(None) => record_first_reach(record_path, has_account),
         Err(problem) => {
             log_link_failure(REACH_NOT_READ, &problem);
             NetworkReach::SameNetworkOnly
         }
     }
+}
+
+fn record_first_reach(record_path: &Path, has_account: bool) -> NetworkReach {
+    let first_reach = if has_account {
+        NetworkReach::AnyNetwork
+    } else {
+        NetworkReach::SameNetworkOnly
+    };
+    if let Err(problem) = write_json_file(record_path, &first_reach) {
+        log_link_failure(REACH_NOT_SAVED, &problem);
+    }
+    first_reach
 }
 
 pub async fn keep_watching_networks(

@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
 import 'package:agent_orchestration/data/models/old_copy.dart';
+import 'package:agent_orchestration/data/repository/network_reach_repository.dart';
 import 'package:agent_orchestration/presentation/runner_text.dart';
 import 'package:agent_orchestration/presentation/time_phrases.dart';
+import 'package:agent_orchestration/screens/settings/network_reach_switch.dart';
 import 'package:agent_orchestration/startup/startup_pages.dart';
 import 'package:agent_orchestration/startup/use_old_copy_dialog.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
@@ -13,12 +15,14 @@ class OldCopyPage extends StatelessWidget {
     required this.copy,
     required this.onRetry,
     required this.onUseCopy,
+    required this.networkReachRepository,
     super.key,
   });
 
   final OldCopy copy;
   final VoidCallback onRetry;
   final VoidCallback onUseCopy;
+  final NetworkReachRepository networkReachRepository;
 
   @override
   Widget build(BuildContext context) {
@@ -33,6 +37,9 @@ class OldCopyPage extends StatelessWidget {
         AppButton.primary(label: retryStartupLabel, onPressed: onRetry),
         _UseOldCopyButton(onConfirmed: onUseCopy),
       ],
+      setting: NetworkReachSwitch(
+        networkReachRepository: networkReachRepository,
+      ),
     );
   }
 }

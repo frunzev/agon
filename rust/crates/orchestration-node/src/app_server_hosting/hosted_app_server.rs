@@ -29,7 +29,6 @@ const LOOPBACK_ADDRESS_PREFIX: &str = "http://127.0.0.1:";
 
 #[derive(Debug)]
 pub(crate) struct HostedAppServer {
-    _announcement: ServerAnnouncement,
     server: SharedServer,
     endpoint: Arc<HostedEndpoint>,
     takeover_asking: Arc<TakeoverAsking>,
@@ -61,13 +60,11 @@ impl HostedAppServer {
             .port();
         let listener = TcpListener::from_std(listener)
             .map_err(NodeError::HostedListenerFailed)?;
-        let server_id = server.device_id().0;
-        let announcing = ServerAnnouncement::start(
-            &server_id,
-            &public_address,
+        let announcement = ServerAnnouncement::start(
+            &endpoint.address(),
+            false,
             endpoint.front_door(),
-        );
-        let announcement = announcing?;
+        )?;
 
         let endpoint = Arc::new(endpoint);
         let own_key = endpoint.address().endpoint_public_key;
@@ -83,9 +80,9 @@ impl HostedAppServer {
         tasks.spawn(keep_callers_known(
             Arc::clone(&server),
             Arc::clone(&endpoint),
+            announcement,
         ));
         Ok(Self {
-            _announcement: announcement,
             server,
             endpoint,
             takeover_asking: Arc::default(),

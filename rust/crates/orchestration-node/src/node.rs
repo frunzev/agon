@@ -1,11 +1,14 @@
 mod account_updates;
 mod agent_login_access;
 mod app_server_access;
+mod current_keys;
 mod device_session;
 mod earlier_account;
+mod earlier_names;
 mod hosting_problem_access;
 mod identity_access;
 mod terminal_access;
+mod workspace_key_changes;
 
 use std::sync::{Arc, Mutex, OnceLock, RwLock};
 #[cfg(feature = "app-server")]
@@ -45,6 +48,7 @@ use crate::server_address::ServerAddress;
 use crate::server_client::{PeerDialer, ServerClient};
 use crate::terminals::NodeTerminals;
 use app_server_access::connect_recorded_server;
+pub(crate) use current_keys::needs_current_keys;
 pub use device_session::DeviceSession;
 
 type CachedIdentity = Option<Arc<DeviceIdentity>>;

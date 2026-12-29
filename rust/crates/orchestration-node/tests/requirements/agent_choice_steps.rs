@@ -9,6 +9,7 @@ use crate::agent_choice_refusal_steps::REFUSAL_STEPS;
 use crate::agent_choice_run_steps::CHOSEN_RUN_STEPS;
 use crate::agent_choice_world::AgentChoiceWorld;
 use crate::agent_login_state_steps::LOGIN_STATE_STEPS;
+use crate::agent_removal_steps::REMOVAL_STEPS;
 use crate::agent_subscription_steps::SUBSCRIPTION_STEPS;
 use crate::bound_features::{RUNNER_TAG, SERVER_TAG};
 use crate::fleet_text::describe;
@@ -23,6 +24,7 @@ pub fn list_agent_choice_steps() -> Vec<StepDefinition<AgentChoiceWorld>> {
         LOGIN_STATE_STEPS,
         SUBSCRIPTION_STEPS,
         CANCELLED_LOGIN_STEPS,
+        REMOVAL_STEPS,
     ])
 }
 

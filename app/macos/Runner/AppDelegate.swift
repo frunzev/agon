@@ -2,6 +2,7 @@ import Cocoa
 import FlutterMacOS
 
 private let engineName = "agon"
+private let appIconName = "AppIcon"
 
 @main
 class AppDelegate: FlutterAppDelegate {
@@ -14,6 +15,7 @@ class AppDelegate: FlutterAppDelegate {
   private var voiceChannel: VoiceChannel?
 
   override func applicationDidFinishLaunching(_ notification: Notification) {
+    NSApp.applicationIconImage = NSImage(named: appIconName)
     let windows = WindowChannel(messenger: engine.binaryMessenger)
     windowChannel = windows
     runnerPresence = RunnerPresenceChannel(

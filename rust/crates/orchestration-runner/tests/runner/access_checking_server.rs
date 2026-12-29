@@ -1,4 +1,5 @@
 use std::future::{Future, ready};
+use std::path::Path;
 use std::sync::Mutex;
 
 use orchestration_api::catalog::ImproveSkillRequest;
@@ -115,6 +116,10 @@ impl RunnerServer for AccessCheckingServer {
         contents: &[u8],
     ) -> Result<AttachedFileId, ServerError> {
         self.recording.save_attached_file(run_id, contents).await
+    }
+
+    async fn open_page(&self, page: &Path) -> Result<(), ServerError> {
+        self.recording.open_page(page).await
     }
 
     async fn is_step_taken_back(

@@ -6,6 +6,7 @@ use orchestration_requirements::scenario_running::{
 use orchestration_requirements::step_pattern::StepCaptures;
 
 use crate::bound_features::{RUNNER_TAG, SERVER_TAG};
+use crate::browser_page_steps::BROWSER_PAGE_STEPS;
 use crate::fleet_text::{contains_text, describe, read_text};
 use crate::machine_communication_steps::join_step_tables;
 use crate::project_files_world::{
@@ -14,6 +15,7 @@ use crate::project_files_world::{
 use crate::project_folder_steps::{
     FOLDER_FILE_NAMES, PROJECT_FOLDER_STEPS, THIS_COMPUTER_NAME,
 };
+use crate::project_hiding_steps::PROJECT_HIDING_STEPS;
 use crate::runners_steps::captured;
 use crate::task_file_steps::TASK_FILE_STEPS;
 
@@ -242,6 +244,8 @@ pub fn list_project_files_steps() -> Vec<StepDefinition<ProjectFilesWorld>> {
         OPENING_STEPS,
         SHOWN_FILE_STEPS,
         TASK_FILE_STEPS,
+        BROWSER_PAGE_STEPS,
+        PROJECT_HIDING_STEPS,
     ])
 }
 

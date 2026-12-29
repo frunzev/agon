@@ -198,7 +198,8 @@ fn remove_subscription(
 ) -> Result<(), String> {
     let mut removal = read_name(&captured(captures, 0)?)?.describe();
     removal["command"] = json!("remove_agent_subscription");
-    world.fleet()?.run_on_machine(OWN_RUNNER_NAME, &removal)?;
+    let fleet = world.fleet()?;
+    world.left_login = fleet.run_on_machine(OWN_RUNNER_NAME, &removal)?;
     Ok(())
 }
 
@@ -219,11 +220,11 @@ fn check_no_longer_listed(
     _table: &DataTable,
 ) -> Result<(), String> {
     let removed = read_name(&captured(captures, 0)?)?;
-    let listed = list_logged_in(world.fleet()?, removed.program.kind)?;
-    if listed.contains(&removed.number) {
-        return Err(format!("still listed: {listed:?}"));
-    }
-    Ok(())
+    let fleet = world.fleet()?;
+    wait_for(CLAIM_LIMIT, "the removed agent to leave the list", || {
+        let listed = list_logged_in(fleet, removed.program.kind)?;
+        Ok((!listed.contains(&removed.number)).then_some(()))
+    })
 }
 
 pub const SUBSCRIPTION_STEPS: &[StepDefinition<AgentChoiceWorld>] = &[

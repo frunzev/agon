@@ -2,10 +2,11 @@ use std::io::ErrorKind;
 use std::net::{Ipv4Addr, SocketAddr, TcpListener};
 
 use orchestration_node::server_address::ServerAddress;
+use orchestration_security::server_tag::generate_server_tag;
 use proptest::prelude::*;
 
 use crate::local_network_properties::announcing::{
-    AnnouncedProperty, Announcer, take_silent_port,
+    AnnouncedProperty, Announcer, SERVER_TAG_PROPERTY, take_silent_port,
 };
 use crate::local_network_properties::counting_peer_server::CountingPeerServer;
 use crate::local_network_properties::search_joining::{
@@ -70,8 +71,12 @@ proptest! {
         let companion = CountingPeerServer::start().map_err(fail)?;
         let skipped_port = skipped.port();
         let skipped_address = skipped.announced_address();
-        let properties: [AnnouncedProperty<'_>; 1] =
-            [(OTHER_PROPERTY, skipped_address.as_str())];
+        let tag =
+            generate_server_tag(&skipped.peer_address()).map_err(fail)?;
+        let properties: [AnnouncedProperty<'_>; 2] = [
+            (OTHER_PROPERTY, skipped_address.as_str()),
+            (SERVER_TAG_PROPERTY, tag.as_str()),
+        ];
         let mut announcer = Announcer::start().map_err(fail)?;
         announcer.announce(&properties, skipped_port).map_err(fail)?;
         announce_companion(&mut announcer, &companion)?;

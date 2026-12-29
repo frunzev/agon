@@ -12,6 +12,7 @@ import 'package:agent_orchestration/bridge/node/node_lifecycle.dart';
 import 'package:agent_orchestration/bridge/node/node_start_configuration.dart';
 import 'package:agent_orchestration/bridge/node/runner_settings.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
+import 'package:agent_orchestration/data/repository/network_reach_repository.dart';
 import 'package:agent_orchestration/startup/app_build_mode.dart';
 import 'package:agent_orchestration/startup/identity_store_choice.dart';
 import 'package:agent_orchestration/storage.dart';
@@ -24,6 +25,10 @@ NodeCommandChannel openLocalNodeChannel() {
       source: chooseBundledLibrarySource(Platform.operatingSystem),
     ),
   );
+}
+
+NetworkReachRepository openNodeNetworkReach() {
+  return NodeBackedNetworkReachRepository(channel: openLocalNodeChannel());
 }
 
 Future<NodeCommandChannel> startLocalNode({

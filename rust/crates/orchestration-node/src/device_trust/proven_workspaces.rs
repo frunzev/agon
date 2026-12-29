@@ -25,7 +25,8 @@ pub fn keep_proven_workspaces(
     checked_devices
 }
 
-fn is_proven_member(
+#[must_use]
+pub fn is_proven_member(
     keyring: &WorkspaceKeyring,
     device: &Device,
     workspace_id: WorkspaceId,

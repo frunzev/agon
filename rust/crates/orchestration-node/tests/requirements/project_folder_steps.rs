@@ -9,7 +9,9 @@ use crate::fleet_text::describe;
 use crate::fleet_work::{release_agent, wait_for_step_status};
 use crate::git_origin::run_git;
 use crate::link_steps::require_name;
-use crate::project_files_world::{MAIN_BRANCH, ProjectFilesWorld};
+use crate::project_files_world::{
+    FolderProject, MAIN_BRANCH, ProjectFilesWorld,
+};
 use crate::runners_steps::captured;
 use crate::watched_runs::{plan_watched_step, start_run_on};
 
@@ -139,19 +141,28 @@ fn check_no_task_has_run(
     Ok(())
 }
 
+pub fn finish_task_on(
+    world: &mut ProjectFilesWorld,
+    project: &FolderProject,
+    runner_name: &str,
+) -> Result<(), String> {
+    let fleet = world.fleet()?;
+    fleet.project_id.clone_from(&project.project_id);
+    let step = plan_watched_step();
+    let started = start_run_on(fleet, runner_name, TASK_TITLE, step)?;
+    release_agent(fleet, &started.step.agent_key)?;
+    let step_name = &started.step.name;
+    wait_for_step_status(fleet, &started.run_id, step_name, "done")?;
+    Ok(())
+}
+
 fn commit_after_the_last_task(
     world: &mut ProjectFilesWorld,
     captures: &StepCaptures,
     _table: &DataTable,
 ) -> Result<(), String> {
     let project = world.project(&world.last_project_name()?)?;
-    let fleet = world.fleet()?;
-    fleet.project_id.clone_from(&project.project_id);
-    let step = plan_watched_step();
-    let started = start_run_on(fleet, &project.owner, TASK_TITLE, step)?;
-    release_agent(fleet, &started.step.agent_key)?;
-    let step_name = &started.step.name;
-    wait_for_step_status(fleet, &started.run_id, step_name, "done")?;
+    finish_task_on(world, &project, &project.owner)?;
     let added_file = captured(captures, 0)?;
     commit_files(&project.root, &[(&added_file, PLACED_FILE_TEXT)])
 }

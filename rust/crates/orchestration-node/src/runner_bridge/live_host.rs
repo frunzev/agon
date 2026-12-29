@@ -1,10 +1,9 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
 use orchestration_api::work::RunEvent;
 use orchestration_core::identifiers::RunId;
-use orchestration_core::peer_address::ENDPOINT_PUBLIC_KEY_LENGTH;
 use orchestration_p2p::peer_endpoint::PeerEndpoint;
 use orchestration_p2p::peer_link::{
     PeerLink, PeerLinkReceiver, PeerLinkSender,
@@ -12,14 +11,16 @@ use orchestration_p2p::peer_link::{
 use tokio::runtime::Handle;
 use tokio::sync::mpsc::Receiver;
 use tokio::task::JoinHandle;
-use tokio::time::{sleep, timeout};
+use tokio::time::{Instant, timeout};
 
-use super::file_host::answer_file_request;
+use super::file_host::{authorize_file_reader, read_repository_copy};
 use super::node_runner_server::NodeRunnerServer;
 use super::run_watchers::{RunWatchers, tell_link_changes};
 use super::terminal_host::serve_terminal;
+use super::trust_rechecking::wait_for_lost_trust;
 use crate::live_link_messages::{
-    ClientMessage, RunnerMessage, decode_link_message, encode_link_message,
+    ClientMessage, FileRequest, RunnerMessage, decode_link_message,
+    encode_link_message,
 };
 use crate::node_error::NodeError;
 
@@ -63,7 +64,7 @@ async fn serve_peer(
     } = link;
     let first_message = match read_first_message(&mut receiver).await {
         Ok(first_message) => first_message,
-        Err(problem) => return refuse(sender, &problem).await,
+        Err(problem) => return refuse_unchecked(sender, &problem).await,
     };
     match first_message {
         ClientMessage::Watch { run_id } => {
@@ -78,20 +79,7 @@ async fn serve_peer(
             .await;
         }
         ClientMessage::Browse { request } => {
-            let reader_key = sender.remote_public_key();
-            let answering = answer_file_request(
-                &server,
-                &cache_root,
-                &reader_key,
-                request,
-            );
-            match answering.await {
-                Ok(answer) => {
-                    let answered = RunnerMessage::Answered { answer };
-                    finish_with(sender, &answered).await;
-                }
-                Err(problem) => refuse(sender, &problem).await,
-            }
+            serve_file_reader(&server, &cache_root, sender, request).await;
         }
         ClientMessage::OpenTerminal { place, size } => {
             serve_terminal(
@@ -106,7 +94,8 @@ async fn serve_peer(
         }
         ClientMessage::Terminal { .. } => {
             let reason = EXPECTED_FIRST_REQUEST.to_owned();
-            refuse(sender, &NodeError::MalformedLinkMessage(reason)).await;
+            let problem = NodeError::MalformedLinkMessage(reason);
+            refuse_unchecked(sender, &problem).await;
         }
     }
 }
@@ -124,6 +113,29 @@ async fn read_first_message(
     decode_link_message(&first_frame)
 }
 
+async fn serve_file_reader(
+    server: &NodeRunnerServer,
+    cache_root: &Path,
+    sender: PeerLinkSender,
+    request: FileRequest,
+) {
+    let reader_key = sender.remote_public_key();
+    let repository = request.repository();
+    let checked = authorize_file_reader(server, &reader_key, repository).await;
+    let (session, projects) = match checked {
+        Ok(checked) => checked,
+        Err(problem) => return refuse_unchecked(sender, &problem).await,
+    };
+    let reading =
+        read_repository_copy(&session, &projects, cache_root, request);
+    match reading.await {
+        Ok(answer) => {
+            finish_with(sender, &RunnerMessage::Answered { answer }).await;
+        }
+        Err(problem) => refuse(sender, &problem).await,
+    }
+}
+
 async fn serve_watcher(
     server: &NodeRunnerServer,
     watchers: &RunWatchers,
@@ -133,9 +145,10 @@ async fn serve_watcher(
     trust_recheck_interval: Duration,
 ) {
     let watcher_key = sender.remote_public_key();
-    if let Err(problem) = server.authorize_watcher(run_id, &watcher_key).await
-    {
-        return refuse(sender, &problem).await;
+    let check_watcher = || server.authorize_watcher(run_id, &watcher_key);
+    let asked_at = Instant::now();
+    if let Err(problem) = check_watcher().await {
+        return refuse_unchecked(sender, &problem).await;
     }
     let updates = server.subscribe_to_live_updates(run_id);
     if send_message(&mut sender, &RunnerMessage::Accepted)
@@ -148,16 +161,13 @@ async fn serve_watcher(
     let connection = sender.connection().clone();
     let first_link = connection.link_kind();
     watchers.welcome(server, run_id, first_link).await;
-    let losing_trust = wait_for_lost_trust(
-        server,
-        run_id,
-        &watcher_key,
-        trust_recheck_interval,
-    );
+    let losing_trust =
+        wait_for_lost_trust(check_watcher, asked_at, trust_recheck_interval);
     let lost_trust = tokio::select! {
+        biased;
+        problem = losing_trust => Some(problem),
         () = forward_live_updates(updates, &mut sender) => None,
         _last_word = receiver.receive_frame() => None,
-        problem = losing_trust => Some(problem),
         never = tell_link_changes(server, run_id, first_link, &connection) =>
             match never {},
     };
@@ -167,19 +177,29 @@ async fn serve_watcher(
     watchers.see_off(server, run_id).await;
 }
 
-async fn wait_for_lost_trust(
-    server: &NodeRunnerServer,
-    run_id: RunId,
-    watcher_key: &[u8; ENDPOINT_PUBLIC_KEY_LENGTH],
-    trust_recheck_interval: Duration,
-) -> NodeError {
-    loop {
-        sleep(trust_recheck_interval).await;
-        let checked = server.authorize_watcher(run_id, watcher_key).await;
-        if let Err(problem @ NodeError::UntrustedPeer) = checked {
-            return problem;
-        }
+pub(super) async fn refuse_unchecked(
+    sender: PeerLinkSender,
+    problem: &NodeError,
+) {
+    if tells_no_inner_detail(problem) {
+        return refuse(sender, problem).await;
     }
+    refuse(sender, &NodeError::PeerNotChecked).await;
+}
+
+fn tells_no_inner_detail(problem: &NodeError) -> bool {
+    matches!(
+        problem,
+        NodeError::UntrustedPeer
+            | NodeError::UntrustedFileReader
+            | NodeError::UntrustedTerminalClient
+            | NodeError::TerminalNotAllowed
+            | NodeError::RepositoryOutsideProject(_)
+            | NodeError::NotFound { .. }
+            | NodeError::LinkClosedBeforeRequest
+            | NodeError::LinkRequestTimedOut
+            | NodeError::MalformedLinkMessage(_)
+    )
 }
 
 pub(super) async fn refuse(sender: PeerLinkSender, problem: &NodeError) {

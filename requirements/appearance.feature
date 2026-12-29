@@ -124,3 +124,11 @@ Feature: Appearance
       Given "Tasks" is selected in the side menu
       When the user moves the pointer over "Tasks"
       Then "Tasks" keeps its selected color
+
+  Rule: The app shows its logo wherever the system lists open apps
+
+    @ui
+    Scenario: The Dock of a Mac shows the logo of Agon
+      Given the app is built for a Mac
+      When the app opens
+      Then it gives the Dock the logo of Agon

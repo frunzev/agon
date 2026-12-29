@@ -5,10 +5,12 @@ import 'package:flutter/material.dart';
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/models/pairing.dart';
 import 'package:agent_orchestration/data/qr_code_scanner.dart';
+import 'package:agent_orchestration/data/repository/network_reach_repository.dart';
 import 'package:agent_orchestration/data/repository/pairing_repository.dart';
 import 'package:agent_orchestration/data/rules/pairing_invitation.dart';
 import 'package:agent_orchestration/data/rules/setup_input_rules.dart';
 import 'package:agent_orchestration/presentation/problem_text.dart';
+import 'package:agent_orchestration/screens/settings/network_reach_switch.dart';
 import 'package:agent_orchestration/screens/setup/join_words_panel.dart';
 import 'package:agent_orchestration/screens/setup/pairing_code_controller.dart';
 import 'package:agent_orchestration/screens/setup/server_hosting.dart';
@@ -26,8 +28,8 @@ const String noOtherDevicesText =
     'other devices with it.';
 const String makeThisComputerTheServerLabel = 'Make this computer the server';
 const String _codeHint =
-    'Dashes and spaces are optional. On another network, paste the pairing '
-    'link.';
+    'Dashes and spaces are optional. On another network, turn on '
+    '"$connectAcrossNetworksLabel", then paste the pairing link.';
 const double _codeLineHeight = 1.3;
 
 class PairingCodeEntryScreen extends StatefulWidget {
@@ -38,6 +40,7 @@ class PairingCodeEntryScreen extends StatefulWidget {
     required this.scanner,
     required this.hostAppServer,
     required this.pairingRepository,
+    required this.networkReachRepository,
     required this.navigation,
     super.key,
   });
@@ -48,6 +51,7 @@ class PairingCodeEntryScreen extends StatefulWidget {
   final QrCodeScanner? scanner;
   final HostAppServer? hostAppServer;
   final PairingRepository pairingRepository;
+  final NetworkReachRepository networkReachRepository;
   final AppNavigation navigation;
 
   @override
@@ -119,6 +123,9 @@ class _PairingCodeEntryScreenState extends State<PairingCodeEntryScreen> {
           onChanged: _readEnteredText,
           style: codeInputStyle,
           textAlign: TextAlign.center,
+        ),
+        NetworkReachSwitch(
+          networkReachRepository: widget.networkReachRepository,
         ),
         SetupActions(
           children: <Widget>[

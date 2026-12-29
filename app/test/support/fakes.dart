@@ -10,6 +10,7 @@ export 'fakes/fake_chat_repository.dart';
 export 'fakes/fake_device_repository.dart';
 export 'fakes/fake_file_repository.dart';
 export 'fakes/fake_job_repository.dart';
+export 'fakes/fake_computer_permission_repository.dart';
 export 'fakes/fake_network_reach_repository.dart';
 export 'fakes/fake_pairing_repository.dart';
 export 'fakes/fake_person_step_repository.dart';

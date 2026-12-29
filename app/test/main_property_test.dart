@@ -73,6 +73,7 @@ void main() {
       startAppSettingDataAside: startGallery,
       startAppOnRunningNode: startGallery,
       findOldCopy: findNoOldCopy,
+      openNetworkReach: openGalleryNetworkReach,
     );
     final ErrorCallback platformProblemHandler = problemMessenger.showProblem;
     startup.start();

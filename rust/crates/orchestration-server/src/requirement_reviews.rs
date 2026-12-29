@@ -15,6 +15,7 @@ use crate::change::Change;
 use crate::error::ServerError;
 use crate::extractors::{PathValue, parse_json_body};
 use crate::memberships::require_workspace_member;
+use crate::sealed_names::{takes_sealed_address, takes_sealed_name};
 use crate::server::SharedServer;
 use crate::stored_state::StoredState;
 
@@ -41,7 +42,7 @@ pub async fn set_requirement_review(
     request.caller.require_client()?;
     let set_request: SetRequirementReviewRequest =
         parse_json_body(&request.body)?;
-    validate_requirement_review_choice(&set_request.choice)?;
+    check_choice(&set_request.choice)?;
     let project_id = ProjectId(project_uuid);
     let caller_id = &request.caller.device_id;
     let reviews = server.apply(caller_id, |state, now| {
@@ -54,6 +55,16 @@ pub async fn set_requirement_review(
         )
     })?;
     Ok(Json(reviews))
+}
+
+fn check_choice(choice: &RequirementReviewChoice) -> Result<(), ServerError> {
+    let is_sealed = takes_sealed_address(&choice.repository_address)
+        && takes_sealed_name(&choice.feature)
+        && takes_sealed_name(&choice.scenario);
+    if is_sealed {
+        return Ok(());
+    }
+    Ok(validate_requirement_review_choice(choice)?)
 }
 
 fn require_project_member(

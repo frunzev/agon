@@ -1,20 +1,20 @@
 use orchestration_core::agent_catalog::check_agent_choice;
 use orchestration_core::agent_choice::{AgentChoice, read_step_choice};
-use orchestration_core::agent_subscription::describe_subscription;
-use orchestration_core::run::ChatMessage;
+use orchestration_core::run::{ChatAuthor, ChatMessage};
 use orchestration_core::task::{Task, TaskDoer};
 
+use crate::agent_handovers::{check_handover, refuse_other_agent};
 use crate::error::ServerError;
 use crate::run_starts::find_run_workflow;
 use crate::stored_state::{RunRecord, StoredState};
 
-pub fn check_message_choice(
+pub fn find_new_agent<'message>(
     state: &StoredState,
     record: &RunRecord,
-    message: &ChatMessage,
-) -> Result<(), ServerError> {
+    message: &'message ChatMessage,
+) -> Result<Option<&'message AgentChoice>, ServerError> {
     let Some(choice) = &message.choice else {
-        return Ok(());
+        return Ok(None);
     };
     check_agent_choice(choice)?;
 
@@ -22,14 +22,14 @@ pub fn check_message_choice(
         .tasks
         .get(&record.run.task_id)
         .ok_or(ServerError::NotFound("the task"))?;
-    if !works_on_run(state, record, task, choice) {
-        let agent_name =
-            describe_subscription(choice.agent, choice.subscription);
-        return Err(ServerError::Invalid(format!(
-            "{agent_name} does not work on this run"
-        )));
+    if works_on_run(state, record, task, choice) {
+        return Ok(None);
     }
-    Ok(())
+    if message.author != ChatAuthor::You {
+        return Err(refuse_other_agent(choice));
+    }
+    check_handover(state, record, task, choice)?;
+    Ok(Some(choice))
 }
 
 fn works_on_run(

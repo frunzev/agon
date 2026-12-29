@@ -5,11 +5,14 @@ use orchestration_core::task::Task;
 use orchestration_core::workflow::{Workflow, WorkflowAgent};
 use orchestration_core::yaml_text::render_yaml_scalar;
 use orchestration_security::sealing::{
-    WorkspaceKey, open_text, seal_shared_text, seal_text, share_sealed_text,
+    WorkspaceKey, WorkspaceKeyChain, seal_name, seal_shared_text, seal_text,
+    share_sealed_text,
 };
 
 use super::sealed_document::read_step_sealed_texts;
-use super::workspace_keyring::{UnreadableSealedText, WorkspaceKeyring};
+use super::workspace_keyring::{
+    UnreadableSealedText, WorkspaceKeyring, list_current_keys,
+};
 use crate::node_error::NodeError;
 
 pub fn seal_task(
@@ -17,6 +20,7 @@ pub fn seal_task(
     task: &Task,
 ) -> Result<Task, NodeError> {
     Ok(Task {
+        title: seal_name(&[workspace_key], &task.title)?,
         details: seal_text(workspace_key, &task.details)?,
         ..task.clone()
     })
@@ -27,6 +31,7 @@ pub fn open_task(
     task: &Task,
 ) -> Result<Task, UnreadableSealedText> {
     Ok(Task {
+        title: keyring.open_name(&task.title)?,
         details: keyring.open_text(&task.details)?,
         ..task.clone()
     })
@@ -135,7 +140,7 @@ pub fn seal_workflow(
 }
 
 pub fn reseal_workflow(
-    workspace_keys: &[&WorkspaceKey],
+    chains: &[&WorkspaceKeyChain],
     workflow: &Workflow,
     stored_workflow: &Workflow,
 ) -> Result<Workflow, NodeError> {
@@ -146,7 +151,7 @@ pub fn reseal_workflow(
             signed: signed_tasks.get(&render_yaml_scalar(&agent.name)),
             stored: find_stored_task(stored_workflow, agent),
         };
-        let task = reseal_step_task(workspace_keys, agent, &kept_tasks)?;
+        let task = reseal_step_task(chains, agent, &kept_tasks)?;
         sealed_agents.push(WorkflowAgent {
             task,
             ..agent.clone()
@@ -184,28 +189,29 @@ fn find_stored_task<'stored>(
 }
 
 fn reseal_step_task(
-    workspace_keys: &[&WorkspaceKey],
+    chains: &[&WorkspaceKeyChain],
     agent: &WorkflowAgent,
     kept_tasks: &KeptStepTasks<'_>,
 ) -> Result<String, NodeError> {
     for kept_task in [kept_tasks.signed, kept_tasks.stored] {
         if let Some(kept_task) = kept_task
-            && seals_same_text(workspace_keys, kept_task, &agent.task)
+            && seals_same_text(chains, kept_task, &agent.task)
         {
             return Ok(kept_task.clone());
         }
     }
-    Ok(seal_shared_text(workspace_keys, &agent.task)?)
+    Ok(seal_shared_text(&list_current_keys(chains), &agent.task)?)
 }
 
 #[must_use]
 pub fn seals_same_text(
-    workspace_keys: &[&WorkspaceKey],
+    chains: &[&WorkspaceKeyChain],
     sealed_text: &str,
     plain_text: &str,
 ) -> bool {
-    workspace_keys.iter().all(|workspace_key| {
-        open_text(workspace_key, sealed_text)
+    chains.iter().all(|chain| {
+        chain
+            .open_text(sealed_text)
             .is_ok_and(|opened_text| opened_text == plain_text)
     })
 }

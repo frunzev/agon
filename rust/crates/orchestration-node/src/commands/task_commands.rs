@@ -166,7 +166,7 @@ async fn list_workspace_tasks(
     workspace_id: WorkspaceId,
 ) -> Result<Vec<WorkspaceTask>, NodeError> {
     session.keyring.key_for(workspace_id)?;
-    let projects = client.list_projects().await?;
+    let projects = session.list_projects().await?;
     let mut workspace_tasks = Vec::new();
     for task in client.list_tasks().await? {
         let TaskPlace::InProject { project_id } = task.place else {

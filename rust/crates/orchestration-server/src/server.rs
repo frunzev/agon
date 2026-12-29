@@ -1,5 +1,6 @@
 mod server_standing;
 
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
 
@@ -90,6 +91,11 @@ impl Server {
         self.newly_issued_setup_code.as_deref()
     }
 
+    #[must_use]
+    pub fn setup_code_path(&self) -> PathBuf {
+        self.storage.setup_code_path()
+    }
+
     pub(crate) fn request_bodies(&self) -> &RequestBodies {
         &self.request_bodies
     }
@@ -121,6 +127,10 @@ impl Server {
     #[must_use]
     pub fn public_identity(&self) -> PublicIdentity {
         self.identity.public_identity()
+    }
+
+    pub(crate) const fn identity(&self) -> &DeviceIdentity {
+        &self.identity
     }
 
     #[must_use]

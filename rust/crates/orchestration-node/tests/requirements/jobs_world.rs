@@ -9,6 +9,7 @@ use crate::agon_talk::AgonTalk;
 use crate::fleet::Fleet;
 use crate::fleet_text::read_text;
 use crate::fleet_work::{CLAIM_LIMIT, PlannedStep};
+use crate::support::kept_keys::copy_kept_keys;
 use crate::task_agents::TaskAgents;
 use crate::waiting::wait_for;
 
@@ -120,10 +121,12 @@ impl JobsWorld {
     }
 
     pub fn list_audit_events(&mut self) -> Result<Vec<String>, String> {
-        let stored_state = self.fleet()?.server.read_stored_state()?;
+        let fleet = self.fleet()?;
+        let keyring = copy_kept_keys(fleet.client_data_folder())?;
+        let stored_state = fleet.server.read_stored_state()?;
         let mut events = Vec::new();
         for entry in &stored_state.audit_log {
-            events.push(entry.event.clone());
+            events.push(keyring.open_names_within(&entry.event));
         }
         Ok(events)
     }

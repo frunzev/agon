@@ -13,6 +13,7 @@ pub mod request_signing;
 pub mod run_tokens;
 pub mod sealing;
 pub mod server_group;
+pub mod server_tag;
 pub mod shared_workspace_keys;
 pub mod trust_record;
 pub mod workspace_memberships;

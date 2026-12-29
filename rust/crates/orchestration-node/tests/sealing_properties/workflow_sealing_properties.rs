@@ -1,6 +1,6 @@
 use orchestration_core::workflow::Workflow;
 use orchestration_node::content_sealing::{
-    WorkspaceKeyring, open_workflow, reseal_workflow, seal_workflow,
+    WorkspaceKeyring, open_workflow, seal_workflow,
 };
 use orchestration_security::sealing::WorkspaceKey;
 use proptest::prelude::*;
@@ -11,7 +11,9 @@ use crate::sealing_properties::sealing_samples::{
     is_hex_only_sealed_text, is_unreadable, tamper_sealed_text,
     workspace_number,
 };
-use crate::support::entity_strategies::{sample_keyring, sample_workflow};
+use crate::support::entity_strategies::{
+    reseal_with_keys, sample_keyring, sample_workflow,
+};
 use crate::support::test_device::fail;
 
 struct SealedSampleWorkflow {
@@ -119,7 +121,7 @@ proptest! {
         let changed_workflow = sample_workflow(&changed_tasks);
 
         let resealed =
-            reseal_workflow(
+            reseal_with_keys(
                 &[&stored.workspace_key],
                 &changed_workflow,
                 &stored.sealed,
@@ -138,7 +140,7 @@ proptest! {
         let mut reordered_workflow = sample.workflow.clone();
         reordered_workflow.agents.reverse();
 
-        let resealed = reseal_workflow(
+        let resealed = reseal_with_keys(
             &[&sample.workspace_key],
             &reordered_workflow,
             stored_workflow,
@@ -162,7 +164,7 @@ proptest! {
         let mut sample = seal_sample_workflow(&agent_tasks)?;
         sample.sealed.agents.clear();
 
-        let resealed = reseal_workflow(
+        let resealed = reseal_with_keys(
             &[&sample.workspace_key],
             &sample.workflow,
             &sample.sealed,
@@ -185,7 +187,7 @@ proptest! {
 
         let workspace_keys = [&workspace_key];
         let resealed =
-            reseal_workflow(&workspace_keys, &stored.workflow, &stored.sealed)
+            reseal_with_keys(&workspace_keys, &stored.workflow, &stored.sealed)
                 .map_err(fail)?;
 
         check_opens_to(&keyring, &resealed, &stored.workflow)?;
@@ -199,7 +201,7 @@ proptest! {
         let workflow = &sample.workflow;
 
         let resealed =
-            reseal_workflow(&[&sample.workspace_key], workflow, workflow)
+            reseal_with_keys(&[&sample.workspace_key], workflow, workflow)
                 .map_err(fail)?;
 
         let agent_pairs = resealed.agents.iter().zip(&workflow.agents);
@@ -220,7 +222,7 @@ proptest! {
         let tampered_task = tamper_sealed_text(first_task, position, shift);
         sample.sealed.agents[0].task.clone_from(&tampered_task);
 
-        let resealed = reseal_workflow(
+        let resealed = reseal_with_keys(
             &[&sample.workspace_key],
             &sample.workflow,
             &sample.sealed,
@@ -241,7 +243,7 @@ proptest! {
         let mut changed_workflow = sample.workflow.clone();
         changed_workflow.agents[0].task.push_str(&suffix);
 
-        let resealed = reseal_workflow(
+        let resealed = reseal_with_keys(
             &[&sample.workspace_key],
             &changed_workflow,
             stored_workflow,

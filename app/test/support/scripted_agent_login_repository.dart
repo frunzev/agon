@@ -19,6 +19,7 @@ final class ScriptedAgentLoginRepository extends ChangeNotifier
       FakeAgentLoginRepository(status: null);
   AgentLoginStatus? _status;
   LoginTerminal? _failedTerminal;
+  RemovedLogin removedLogin = RemovedLogin.ended;
 
   @override
   AgentLoginStatus? findStatus() => _status;
@@ -48,9 +49,12 @@ final class ScriptedAgentLoginRepository extends ChangeNotifier
   }
 
   @override
-  Future<void> removeSubscription(AgentSubscription subscription) async {
+  Future<RemovedLogin> removeSubscription(
+    AgentSubscription subscription,
+  ) async {
     _status = withoutSubscription(_status, subscription);
     notifyListeners();
+    return removedLogin;
   }
 
   @override

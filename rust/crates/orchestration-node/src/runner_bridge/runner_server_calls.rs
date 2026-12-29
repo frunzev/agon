@@ -1,9 +1,12 @@
+use std::path::Path;
+
 use orchestration_api::catalog::ImproveSkillRequest;
 use orchestration_api::work::{
     ClaimRequest, ClaimResponse, CreateApprovalRequest, ForgottenWork,
     HeartbeatRequest, RepositoryAccessRequest, RunEventsRequest, StepInWork,
 };
 use orchestration_core::identifiers::{AttachedFileId, RunId, SkillId};
+use orchestration_hub::browser_pages::open_in_browser;
 use orchestration_runner::runner_server::{
     GivenDecision, HeldStepMessages, RunnerServer, ServerError,
 };
@@ -12,7 +15,12 @@ use super::approval_waiting::wait_for_decision;
 use super::held_run_reading::{read_held_messages, read_held_run};
 use super::node_runner_server::NodeRunnerServer;
 use super::transient_retry::{retry_in_new_sessions, retry_transient};
+use crate::device_files::ComputerPermission;
 use crate::node_error::NodeError;
+
+const PAGES_NOT_ALLOWED: &str = "opening pages is off on this computer. To \
+    allow it, turn on \"Let agents open pages in your browser\" in the \
+    settings of this computer";
 
 impl RunnerServer for NodeRunnerServer {
     async fn send_heartbeat(
@@ -34,6 +42,8 @@ impl RunnerServer for NodeRunnerServer {
         run_id: RunId,
         request: &RepositoryAccessRequest,
     ) -> Result<(), ServerError> {
+        let request =
+            &self.find_claimed_run(run_id)?.name_as_stored(request)?;
         retry_in_new_sessions(self.node(), |session| async move {
             let client = session.client();
             client.check_repository_access(run_id, request).await
@@ -102,13 +112,25 @@ impl RunnerServer for NodeRunnerServer {
             .map_err(ServerError::from)
     }
 
+    async fn open_page(&self, page: &Path) -> Result<(), ServerError> {
+        let device_files = self.node().device_files();
+        if !device_files.allows(ComputerPermission::OpenPages)? {
+            let reason = PAGES_NOT_ALLOWED.to_owned();
+            return Err(ServerError { reason });
+        }
+        open_in_browser(page).await.map_err(|problem| ServerError {
+            reason: format!("the browser did not start: {problem}"),
+        })
+    }
+
     async fn is_step_taken_back(
         &self,
         step: &StepInWork,
     ) -> Result<bool, ServerError> {
-        let session = self.node().open_session()?;
-        let held_run = read_held_run(&session, step).await?;
-        Ok(held_run.is_none())
+        let read = self.node().ask_with_current_keys(|session| async move {
+            read_held_run(&session, step).await
+        });
+        Ok(read.await?.is_none())
     }
 }
 

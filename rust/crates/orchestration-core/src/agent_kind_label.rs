@@ -1,6 +1,7 @@
 use crate::workflow::AgentKind;
 
-pub(crate) fn label_agent_kind(kind: AgentKind) -> &'static str {
+#[must_use]
+pub const fn label_agent_kind(kind: AgentKind) -> &'static str {
     match kind {
         AgentKind::ClaudeCode => "claude-code",
         AgentKind::Codex => "codex",

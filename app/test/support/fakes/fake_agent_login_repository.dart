@@ -110,9 +110,12 @@ final class FakeAgentLoginRepository extends ChangeNotifier
   }
 
   @override
-  Future<void> removeSubscription(AgentSubscription subscription) async {
+  Future<RemovedLogin> removeSubscription(
+    AgentSubscription subscription,
+  ) async {
     _status = withoutSubscription(_status, subscription);
     notifyListeners();
+    return RemovedLogin.ended;
   }
 
   void _keepContainerCredential(AgentCredentialKind? credential) {
@@ -137,6 +140,17 @@ AgentLoginStatus? withContainerCredential(
   );
 }
 
+AgentLoginState _loginAfterRemoval(
+  AgentLoginStatus status,
+  AgentSubscription removed,
+  AgentKind agent,
+) {
+  if (removed == AgentSubscription(agent)) {
+    return AgentLoginState.notLoggedIn;
+  }
+  return status.findLocalLogin(agent);
+}
+
 AgentLoginStatus? withoutSubscription(
   AgentLoginStatus? status,
   AgentSubscription removed,
@@ -145,9 +159,9 @@ AgentLoginStatus? withoutSubscription(
     return null;
   }
   return AgentLoginStatus(
-    claudeLogin: status.claudeLogin,
-    codexLogin: status.codexLogin,
-    geminiLogin: status.geminiLogin,
+    claudeLogin: _loginAfterRemoval(status, removed, AgentKind.claudeCode),
+    codexLogin: _loginAfterRemoval(status, removed, AgentKind.codex),
+    geminiLogin: _loginAfterRemoval(status, removed, AgentKind.geminiCli),
     containerCredential: status.containerCredential,
     extraLogins: <RunnerAgent>[
       for (final RunnerAgent extra in status.extraLogins)

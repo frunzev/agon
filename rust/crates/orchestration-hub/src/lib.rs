@@ -6,6 +6,7 @@ mod agent_options;
 pub mod agent_output;
 mod app_end_watch;
 pub mod branch_names;
+pub mod browser_pages;
 #[cfg(target_os = "linux")]
 mod bubblewrap_guard;
 #[cfg(target_os = "linux")]

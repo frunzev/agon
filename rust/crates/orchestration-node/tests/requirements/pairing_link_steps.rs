@@ -9,6 +9,7 @@ use orchestration_requirements::scenario_running::{
 use orchestration_requirements::step_pattern::StepCaptures;
 use serde_json::json;
 
+use crate::announcement_steps::ANNOUNCEMENT_STEPS;
 use crate::backup_machines::BackupMachine;
 use crate::backups_steps::BACKUP_COPY_STEPS;
 use crate::backups_world::BackupsWorld;
@@ -87,7 +88,11 @@ const PAIRING_LINK_STEPS: &[StepDefinition<BackupsWorld>] = &[
 ];
 
 pub fn list_pairing_steps() -> Vec<StepDefinition<BackupsWorld>> {
-    join_step_tables(&[BACKUP_COPY_STEPS, PAIRING_LINK_STEPS])
+    join_step_tables(&[
+        ANNOUNCEMENT_STEPS,
+        BACKUP_COPY_STEPS,
+        PAIRING_LINK_STEPS,
+    ])
 }
 
 #[test]

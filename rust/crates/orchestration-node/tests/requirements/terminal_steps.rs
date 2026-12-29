@@ -8,6 +8,10 @@ use orchestration_requirements::step_pattern::StepCaptures;
 use crate::bound_features::{RUNNER_TAG, SERVER_TAG};
 use crate::fleet_text::describe;
 use crate::runners_steps::captured;
+use crate::terminal_access_steps::{
+    allow_other_devices, ask_for_named_terminal, revoke_and_wait,
+    stop_allowing_other_devices,
+};
 use crate::terminal_place_steps::{
     ask_for_task_terminal, check_user_told, lay_file_in_home_folder,
     offer_only_place_now, silence_docker, start_task_in_place,
@@ -157,6 +161,23 @@ pub const TERMINAL_STEPS: &[StepDefinition<TerminalWorld>] = &[
         handler: pair_named_runners,
     },
     StepDefinition {
+        pattern: "{string} lets other devices open its terminal",
+        handler: allow_other_devices,
+    },
+    StepDefinition {
+        pattern: "{string} and {string} let other devices open their \
+                  terminals",
+        handler: allow_other_devices,
+    },
+    StepDefinition {
+        pattern: "{string} no longer lets other devices open its terminal",
+        handler: stop_allowing_other_devices,
+    },
+    StepDefinition {
+        pattern: "the user asks for a terminal on {string}",
+        handler: ask_for_named_terminal,
+    },
+    StepDefinition {
         pattern: "the user opens a terminal on {string}",
         handler: open_named_terminals,
     },
@@ -191,6 +212,10 @@ pub const TERMINAL_STEPS: &[StepDefinition<TerminalWorld>] = &[
     StepDefinition {
         pattern: "the app server stays out of reach for longer than a minute",
         handler: lose_app_server,
+    },
+    StepDefinition {
+        pattern: "the user revokes {string} and waits a moment",
+        handler: revoke_and_wait,
     },
     StepDefinition {
         pattern: "the terminal of {string} closes",

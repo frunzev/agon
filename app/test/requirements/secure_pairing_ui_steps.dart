@@ -14,6 +14,7 @@ import '../support/fakes.dart';
 import '../support/form_finders.dart';
 import '../support/gallery/gallery_devices.dart';
 import '../support/gallery/gallery_pairing.dart';
+import '../support/gallery_startup.dart';
 import '../support/renamed_devices.dart';
 import '../support/widget_harness.dart';
 import 'gherkin/feature_model.dart';
@@ -125,6 +126,7 @@ Future<void> _enterCodeOnRunner(
     scanner: null,
     hostAppServer: null,
     pairingRepository: world.linkedPairing.joining,
+    networkReachRepository: openGalleryNetworkReach(),
     navigation: AppNavigation(
       initialRoute: const PairingCodeEntryRoute(_joiningRole),
     ),

@@ -51,7 +51,7 @@ async fn serve() -> Result<(), StartupError> {
     };
     let server = Arc::new(Server::open(settings, Arc::new(SystemClock))?);
     if let Some(setup_code) = server.newly_issued_setup_code() {
-        log_setup_code(setup_code);
+        log_setup_code(setup_code, &server.setup_code_path());
     }
     let listener = TcpListener::bind(&command_line.listen_address).await?;
 

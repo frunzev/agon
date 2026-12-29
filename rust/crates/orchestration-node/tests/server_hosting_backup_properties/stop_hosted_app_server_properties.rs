@@ -56,12 +56,14 @@ proptest! {
         let account = host_on(&runtime).map_err(fail)?;
         let workspace_id =
             read_text(&account, "/workspaces/0/id").map_err(fail)?;
-        run_on_runtime(&runtime, &json!({
+        let created = run_on_runtime(&runtime, &json!({
             "command": "create_project",
             "workspace_id": workspace_id,
             "name": project_name,
             "repositories": [],
-        })).map_err(fail)?;
+        }));
+        let project_id =
+            read_text(&created.map_err(fail)?, "/id").map_err(fail)?;
 
         drop(runtime);
         let data_path = folder.data_directory.path();
@@ -75,7 +77,7 @@ proptest! {
         }));
 
         prop_assert!(hosted_record_in(data_path).exists());
-        prop_assert!(state_text.contains(&project_name));
+        prop_assert!(state_text.contains(&project_id));
         let projects_text = projects.map_err(fail)?.to_string();
         prop_assert!(projects_text.contains(&project_name));
     }

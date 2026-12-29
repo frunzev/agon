@@ -6,7 +6,9 @@ use orchestration_node::content_sealing::{
     UnreadableSealedText, WorkspaceKeyring,
 };
 use orchestration_node::node_error::NodeError;
-use orchestration_security::sealing::{SEALED_TEXT_PREFIX, WorkspaceKey};
+use orchestration_security::sealing::{
+    SEALED_TEXT_PREFIX, WorkspaceKey, WorkspaceKeyChain,
+};
 use proptest::prelude::*;
 use proptest::sample::Index;
 use uuid::Uuid;
@@ -53,6 +55,26 @@ pub fn copy_workspace_key(
 ) -> Result<WorkspaceKey, String> {
     let key_bytes = workspace_key.to_bytes();
     WorkspaceKey::from_bytes(key_bytes.as_ref()).map_err(describe)
+}
+
+pub fn chain_of(
+    workspace_key: &WorkspaceKey,
+) -> Result<WorkspaceKeyChain, String> {
+    copy_workspace_key(workspace_key).map(WorkspaceKeyChain::from)
+}
+
+pub fn change_key_often(
+    change_count: usize,
+) -> Result<Vec<WorkspaceKeyChain>, String> {
+    let mut chain = WorkspaceKeyChain::begin().map_err(describe)?;
+    let mut chains = Vec::new();
+    for _change in 0..change_count {
+        let next_chain = chain.renew().map_err(describe)?;
+        chains.push(chain);
+        chain = next_chain;
+    }
+    chains.push(chain);
+    Ok(chains)
 }
 
 pub fn generate_sample_keys(key_count: usize) -> Result<SampleKeys, String> {

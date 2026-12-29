@@ -185,6 +185,15 @@ Feature: Project files
       When the client "laptop" opens the files of "api"
       Then the app says the files are on "office-pc" and when it was seen
 
+  Rule: Files hidden from agents are not shown in a project
+
+    @runner
+    Scenario: A hidden file of a repository is not shown
+      Given the repository of "api" holds ".env"
+      And a task of "api" has run on the runner "office-pc"
+      When the user opens the file ".env" of "api"
+      Then the app says ".env" is a hidden file
+
   Rule: From a task a user can open its project's files in one step
 
     @ui
@@ -211,6 +220,35 @@ Feature: Project files
       When the user taps "Open files" in that window
       Then the window shows the files of "api"
       And going back shows the task "Fix login" again
+
+  Rule: An agent opens a page in the browser only after the user allows it on that computer
+
+    @runner
+    Scenario: A page of the project opens in the browser
+      Given the user chats with the agent of the task "Landing page"
+      And "office-pc" lets agents open pages in the browser
+      When the user asks the agent to open its page "index.html" in the browser
+      Then the browser of "office-pc" opens "index.html"
+
+    @runner
+    Scenario: No page opens until the user allows it
+      Given the user chats with the agent of the task "Landing page"
+      When the user asks the agent to open its page "index.html" in the browser
+      Then the user is told to turn on "Let agents open pages in your browser"
+      And the browser of "office-pc" opens nothing
+
+    @runner
+    Scenario Outline: Only a web page of the project opens in the browser
+      Given the user chats with the agent of the task "Landing page"
+      And "office-pc" lets agents open pages in the browser
+      When the user asks the agent to open <file> in the browser
+      Then the user is told that <reason>
+      And the browser of "office-pc" opens nothing
+
+      Examples:
+        | file                    | reason                            |
+        | its page "run.sh"       | "it is not a web page"            |
+        | the page "~/notes.html" | "the file is outside the project" |
 
   Rule: A user can ask an agent to open a file beside the chat
 

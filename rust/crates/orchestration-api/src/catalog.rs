@@ -35,6 +35,13 @@ pub struct AddWorkspaceDeviceRequest {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ChangeWorkspaceKeyRequest {
+    pub expected_generation: u64,
+    pub new_keys: Vec<AddWorkspaceDeviceRequest>,
+    pub left_out: Vec<DeviceId>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SetProtectedFilesRequest {
     pub protected_files: ProtectedFiles,
 }

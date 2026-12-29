@@ -93,6 +93,53 @@ Feature: Agent choice
       And "Codex 2" is no longer listed
 
     @ui @runner
+    Scenario: An agent that cannot log out is removed all the same
+      Given "Codex" and "Codex 2" are added on this computer
+      And "Codex 2" cannot log out any more
+      When the user removes "Codex 2"
+      Then the user is told that the login of "Codex 2" may stay valid
+      And "Codex 2" is no longer listed
+      And "Codex" is still logged in
+
+    @ui @runner
+    Scenario Outline: The first login of an agent can be removed too
+      Given "<agent>" is added on this computer
+      When the user removes "<agent>"
+      Then "<agent>" is not added on this computer any more
+
+      Examples:
+        | agent       |
+        | Claude Code |
+        | Codex       |
+
+    @ui
+    Scenario: The app says where an agent of another computer is removed
+      Given "Codex" is logged in on "mac-studio"
+      And the user opens the agents in Settings
+      When the user asks to remove "Codex"
+      Then the app says that "Codex" is removed on "mac-studio"
+
+    @runner
+    Scenario: A removed agent does no more work on this computer
+      Given "Codex" is added on this computer
+      And the user removes "Codex"
+      When a runner starts a task for "Codex"
+      Then the task fails because "Codex" is not logged in there
+
+    @runner
+    Scenario: A removed agent comes back with a new login
+      Given "Codex" is added on this computer
+      And the user removes "Codex"
+      When the user adds "Codex" on this computer and logs in
+      Then "Codex" is listed as added on this computer
+
+    @runner
+    Scenario: The login of the user outside Agon stays
+      Given "Codex" is added on this computer
+      When the user removes "Codex"
+      Then the user is still logged in to "Codex" outside Agon
+
+    @ui @runner
     Scenario: A cancelled login leaves no subscription behind
       Given "Codex" is added on this computer
       When the user starts to add "Codex 2" and cancels the login

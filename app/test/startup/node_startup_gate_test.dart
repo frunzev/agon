@@ -140,6 +140,7 @@ Widget _buildGate({
     startAppSettingDataAside: startApp,
     startAppOnRunningNode: startApp,
     findOldCopy: findNoOldCopy,
+    openNetworkReach: openGalleryNetworkReach,
   );
   startup.start();
   return NodeStartupGate(

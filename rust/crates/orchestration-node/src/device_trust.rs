@@ -14,6 +14,6 @@ pub use earlier_accounts::renew_founder_grant;
 pub use introductions::{read_introduction, write_introduction};
 pub use newer_grants::sign_newer_grant;
 pub use proven_groups::keep_proven_group;
-pub use proven_workspaces::keep_proven_workspaces;
+pub use proven_workspaces::{is_proven_member, keep_proven_workspaces};
 pub use revocation_approval::approve_revocation;
 pub use trusted_devices::TrustedDevices;

@@ -7,16 +7,18 @@ use orchestration_api::work::{
     RunEventsRequest,
 };
 use orchestration_core::identifiers::{
-    AttachedFileId, DeviceId, RunId, SkillId, WorkspaceId,
+    AttachedFileId, RunId, SkillId, WorkspaceId,
 };
 use orchestration_core::peer_address::ENDPOINT_PUBLIC_KEY_LENGTH;
 use orchestration_security::attached_file_ids::derive_attached_file_id;
-use orchestration_security::sealing::seal_text;
+use orchestration_security::sealing::{seal_name, seal_text};
 use tokio::sync::mpsc::{Receiver, Sender, channel};
 
-use super::chat_watching::{find_chat_starter, may_watch_chat};
+use super::chat_watching::may_watch_chat;
+use super::claimed_runs::ClaimedRun;
 use super::file_readers::is_trusted_client;
 use super::login_logging::log_unread_logins;
+use super::sealed_heartbeat::send_sealed_heartbeat;
 use super::transient_retry::retry_in_new_sessions;
 use super::unreadable_steps::describe_unreadable_step;
 use crate::content_sealing::{open_run_assignment, seal_run_event};
@@ -29,12 +31,6 @@ type ClaimedRuns = BTreeMap<RunId, ClaimedRun>;
 type LiveWatchers = Option<Vec<LiveWatcher>>;
 
 const WAITING_UPDATE_LIMIT: usize = 64;
-
-#[derive(Clone, Debug)]
-struct ClaimedRun {
-    workspace_id: WorkspaceId,
-    chat_starter: Option<DeviceId>,
-}
 
 #[derive(Debug)]
 struct LiveWatcher {
@@ -89,8 +85,11 @@ impl NodeRunnerServer {
         watcher_key: &[u8; ENDPOINT_PUBLIC_KEY_LENGTH],
     ) -> Result<(), NodeError> {
         let claimed_run = self.find_claimed_run(run_id)?;
-        let session = self.node.open_session()?;
-        let devices = session.list_devices().await?;
+        let asked = self.node.ask_with_current_keys(|session| async move {
+            let devices = session.list_devices().await?;
+            Ok((session, devices))
+        });
+        let (session, devices) = asked.await?;
         let mut watchers = find_devices_with_peer_key(&devices, watcher_key);
         watchers.retain(|watcher| {
             is_trusted_client(watcher, claimed_run.workspace_id)
@@ -117,15 +116,17 @@ impl NodeRunnerServer {
         &self,
         heartbeat: &HeartbeatRequest,
     ) -> Result<ForgottenWork, NodeError> {
-        let session = self.node.open_session()?;
         let agents = self.node.list_agents(&heartbeat.offers);
         tokio::spawn(refresh_known_logins(Arc::clone(&self.node)));
-        let heartbeat = HeartbeatRequest {
+        let heartbeat = &HeartbeatRequest {
             agents,
             ..heartbeat.clone()
         };
-        let forgotten_work =
-            session.client().send_heartbeat(&heartbeat).await?;
+        let asked = self.node.ask_with_current_keys(|session| async move {
+            let work = send_sealed_heartbeat(&session, heartbeat).await?;
+            Ok((session, work))
+        });
+        let (session, forgotten_work) = asked.await?;
         self.node.refresh_server_group(&session).await?;
         let highest_term = self.node.device_files().load_highest_term()?;
         if forgotten_work.term_number < highest_term {
@@ -138,12 +139,14 @@ impl NodeRunnerServer {
         &self,
         request: &ClaimRequest,
     ) -> Result<ClaimResponse, NodeError> {
-        let session = self.node.open_session()?;
-        let response = session.client().claim_run(request).await?;
-        let Some(sealed_assignment) = response.assignment else {
+        let asked = self.node.ask_with_current_keys(|session| async move {
+            session.client().claim_run(request).await
+        });
+        let Some(sealed_assignment) = asked.await?.assignment else {
             return Ok(ClaimResponse { assignment: None });
         };
 
+        let session = self.node.open_session()?;
         let opening =
             open_run_assignment(&session.keyring, &sealed_assignment);
         if let Err(problem) = &opening {
@@ -153,12 +156,10 @@ impl NodeRunnerServer {
         }
         let assignment = opening?;
 
-        let claimed_run = ClaimedRun {
-            workspace_id: assignment.workspace_id,
-            chat_starter: find_chat_starter(&assignment),
-        };
         self.lock_claimed_runs()
-            .insert(assignment.run.id, claimed_run);
+            .entry(assignment.run.id)
+            .or_insert_with(|| ClaimedRun::new(&assignment))
+            .note_stored_addresses(&sealed_assignment, &assignment);
         Ok(ClaimResponse {
             assignment: Some(assignment),
         })
@@ -170,18 +171,19 @@ impl NodeRunnerServer {
         events: &RunEventsRequest,
     ) -> Result<(), NodeError> {
         let workspace_id = self.find_claimed_workspace(run_id)?;
-        let session = self.node.open_session()?;
-        let workspace_key = session.keyring.key_for(workspace_id)?;
-
-        let mut sealed_events = Vec::new();
-        for event in &events.events {
-            sealed_events.push(seal_run_event(workspace_key, event)?);
-        }
-        let request = RunEventsRequest {
-            batch_id: events.batch_id,
-            events: sealed_events,
-        };
-        session.client().send_run_events(run_id, &request).await?;
+        let sending = self.node.ask_with_current_keys(|session| async move {
+            let workspace_key = session.keyring.key_for(workspace_id)?;
+            let mut sealed_events = Vec::new();
+            for event in &events.events {
+                sealed_events.push(seal_run_event(workspace_key, event)?);
+            }
+            let request = RunEventsRequest {
+                batch_id: events.batch_id,
+                events: sealed_events,
+            };
+            session.client().send_run_events(run_id, &request).await
+        });
+        sending.await?;
         let watched_events = keep_watched_events(&events.events);
         if watched_events.is_empty() {
             return Ok(());
@@ -199,14 +201,18 @@ impl NodeRunnerServer {
         proposal: &ImproveSkillRequest,
     ) -> Result<(), NodeError> {
         let workspace_id = self.find_claimed_workspace(proposal.run_id)?;
-        let session = self.node.open_session()?;
-        let workspace_key = session.keyring.key_for(workspace_id)?;
-        let sealed_proposal = ImproveSkillRequest {
-            instructions: seal_text(workspace_key, &proposal.instructions)?,
-            ..proposal.clone()
-        };
-        let client = session.client();
-        client.improve_skill(skill_id, &sealed_proposal).await
+        let sending = self.node.ask_with_current_keys(|session| async move {
+            let workspace_key = session.keyring.key_for(workspace_id)?;
+            let instructions = &proposal.instructions;
+            let sealed_proposal = ImproveSkillRequest {
+                instructions: seal_text(workspace_key, instructions)?,
+                summary: seal_name(&[workspace_key], &proposal.summary)?,
+                ..proposal.clone()
+            };
+            let client = session.client();
+            client.improve_skill(skill_id, &sealed_proposal).await
+        });
+        sending.await
     }
 
     pub(super) async fn read_opened_file(
@@ -219,8 +225,8 @@ impl NodeRunnerServer {
             let client = session.client();
             let sealed_contents =
                 client.read_attached_file(workspace_id, file_id).await?;
-            let workspace_key = session.keyring.key_for(workspace_id)?;
-            Ok(workspace_key.decrypt(&sealed_contents)?)
+            let chain = session.keyring.chain_for(workspace_id)?;
+            Ok(chain.decrypt(&sealed_contents)?)
         })
         .await
     }
@@ -231,30 +237,33 @@ impl NodeRunnerServer {
         contents: &[u8],
     ) -> Result<AttachedFileId, NodeError> {
         let workspace_id = self.find_claimed_workspace(run_id)?;
-        let sealing_session = self.node.open_session()?;
-        let workspace_key = sealing_session.keyring.key_for(workspace_id)?;
-        let sealed_contents = &workspace_key.encrypt(contents)?;
-        let file_id = derive_attached_file_id(sealed_contents);
+        let first_session = self.node.open_session()?;
+        let first_key = first_session.keyring.key_for(workspace_id)?;
+        let sealed_first = &first_key.encrypt(contents)?;
         retry_in_new_sessions(&self.node, |session| async move {
-            let sent_contents = sealed_contents.clone();
-            session
-                .client()
-                .save_attached_file(workspace_id, file_id, sent_contents)
-                .await
+            let workspace_key = session.keyring.key_for(workspace_id)?;
+            let sealed_contents = match workspace_key.decrypt(sealed_first) {
+                Ok(_) => sealed_first.clone(),
+                Err(_changed_key) => workspace_key.encrypt(contents)?,
+            };
+            let file_id = derive_attached_file_id(&sealed_contents);
+            let client = session.client();
+            client
+                .save_attached_file(workspace_id, file_id, sealed_contents)
+                .await?;
+            Ok(file_id)
         })
-        .await?;
-        Ok(file_id)
+        .await
     }
 
     pub(super) fn find_claimed_workspace(
         &self,
         run_id: RunId,
     ) -> Result<WorkspaceId, NodeError> {
-        let claimed_run = self.find_claimed_run(run_id)?;
-        Ok(claimed_run.workspace_id)
+        self.find_claimed_run(run_id).map(|run| run.workspace_id)
     }
 
-    fn find_claimed_run(
+    pub(super) fn find_claimed_run(
         &self,
         run_id: RunId,
     ) -> Result<ClaimedRun, NodeError> {

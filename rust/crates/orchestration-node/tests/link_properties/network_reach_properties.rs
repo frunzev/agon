@@ -1,6 +1,6 @@
 use std::fs;
 
-use orchestration_node::link_network::read_network_reach;
+use orchestration_node::link_network::settle_network_reach;
 use orchestration_p2p::surroundings::NetworkReach;
 use proptest::prelude::*;
 use serde_json::{Value, json};
@@ -42,7 +42,7 @@ proptest! {
 
         let restarted_node = node.restart().map_err(fail)?;
 
-        let expected = choices.last().copied().unwrap_or("any_network");
+        let expected = choices.last().copied().unwrap_or("same_network_only");
         prop_assert_eq!(read_reach(&restarted_node)?, json!(expected));
     }
 
@@ -79,13 +79,50 @@ proptest! {
     #[test]
     fn test_read_network_reach_property_a_damaged_choice_never_opens_up(
         damaged_choice in prop::collection::vec(any::<u8>(), 0..64),
+        has_account in any::<bool>(),
     ) {
         let directory = TempDir::new()?;
         let reach_path = directory.path().join(REACH_FILE_NAME);
         fs::write(&reach_path, &damaged_choice)?;
 
-        let reach = read_network_reach(&reach_path);
+        let reach = settle_network_reach(&reach_path, has_account);
 
         prop_assert_eq!(reach, NetworkReach::SameNetworkOnly);
+    }
+
+    #[test]
+    fn test_settle_network_reach_property_only_an_earlier_device_starts_open(
+        had_account in any::<bool>(),
+        account_states in prop::collection::vec(any::<bool>(), 0..4),
+    ) {
+        let directory = TempDir::new()?;
+        let reach_path = directory.path().join(REACH_FILE_NAME);
+        let expected = if had_account {
+            NetworkReach::AnyNetwork
+        } else {
+            NetworkReach::SameNetworkOnly
+        };
+
+        let first_reach = settle_network_reach(&reach_path, had_account);
+
+        prop_assert_eq!(first_reach, expected);
+        for has_account in account_states {
+            let later_reach = settle_network_reach(&reach_path, has_account);
+            prop_assert_eq!(later_reach, expected);
+        }
+    }
+
+    #[test]
+    fn test_settle_network_reach_property_a_choice_stays(
+        chosen_reach in any_reach_name(),
+        has_account in any::<bool>(),
+    ) {
+        let directory = TempDir::new()?;
+        let reach_path = directory.path().join(REACH_FILE_NAME);
+        fs::write(&reach_path, json!(chosen_reach).to_string())?;
+
+        let reach = settle_network_reach(&reach_path, has_account);
+
+        prop_assert_eq!(serde_json::to_value(reach)?, json!(chosen_reach));
     }
 }

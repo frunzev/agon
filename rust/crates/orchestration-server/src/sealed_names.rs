@@ -1,0 +1,11 @@
+use orchestration_security::sealing::{is_sealed_address, is_sealed_name};
+
+const LONGEST_SEALED_NAME: usize = 32 * 1024;
+
+pub fn takes_sealed_name(name: &str) -> bool {
+    name.len() <= LONGEST_SEALED_NAME && is_sealed_name(name)
+}
+
+pub fn takes_sealed_address(address: &str) -> bool {
+    address.len() <= LONGEST_SEALED_NAME && is_sealed_address(address)
+}

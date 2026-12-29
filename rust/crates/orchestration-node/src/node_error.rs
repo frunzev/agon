@@ -1,4 +1,3 @@
-use hyper::StatusCode;
 use orchestration_core::local_folders::LocalFolderProblem;
 use orchestration_core::naming::NameProblem;
 use orchestration_core::protected_files::ProtectedPatternProblem;
@@ -13,7 +12,7 @@ use orchestration_security::error::SecurityError;
 use thiserror::Error;
 use uuid::Uuid;
 
-use crate::content_sealing::UnreadableSealedText;
+use crate::content_sealing::{UnreadableSealedText, WorkspaceKeyProblem};
 use crate::identity_store::IdentityStoreError;
 
 #[derive(Debug, Error)]
@@ -135,6 +134,8 @@ pub enum NodeError {
     MissingWorkspaceKey(Uuid),
     #[error(transparent)]
     UnreadableSealedText(#[from] UnreadableSealedText),
+    #[error(transparent)]
+    WorkspaceKey(#[from] WorkspaceKeyProblem),
     #[error(
         "the {kind} \"{name}\" cannot be read in this workspace, so open it \
          in the app and save it again"
@@ -193,6 +194,8 @@ pub enum NodeError {
     UntrustedPeerAddress(String),
     #[error("the peer is not a trusted client of this run's workspace")]
     UntrustedPeer,
+    #[error("this runner could not check who asks, so try again in a moment")]
+    PeerNotChecked,
     #[error("the peer closed the live link before asking for anything")]
     LinkClosedBeforeRequest,
     #[error("the peer asked for nothing on the live link in time")]
@@ -209,6 +212,8 @@ pub enum NodeError {
     UntrustedFileReader,
     #[error("the repository {0} is not part of the project")]
     RepositoryOutsideProject(String),
+    #[error("the project already has {0}")]
+    RepositoryListed(String),
     #[error("the runner could not read the repository: {0}")]
     RepositoryRead(String),
     #[error("{0} is a hidden file, so it is not shown")]
@@ -221,6 +226,8 @@ pub enum NodeError {
         "the device is not a trusted client of every workspace of this runner"
     )]
     UntrustedTerminalClient,
+    #[error("that computer's settings let no other device open a terminal")]
+    TerminalNotAllowed,
     #[error("the runner opened no terminal: {0}")]
     TerminalRefused(String),
     #[error("this runner already has {0} open terminals, so close one first")]
@@ -281,14 +288,4 @@ pub enum NodeError {
     RemovedFromServerGroup,
     #[error("the app server sent a malformed server group: {0}")]
     MalformedServerGroup(&'static str),
-}
-
-impl NodeError {
-    pub(crate) fn is_rejected_with(&self, expected: StatusCode) -> bool {
-        matches!(
-            self,
-            Self::ServerRejected { status, .. }
-                if *status == expected.as_u16()
-        )
-    }
 }

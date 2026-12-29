@@ -214,7 +214,7 @@ final class FakeProjectRepository extends ChangeNotifier
     final Set<ProjectId> projectIds = <ProjectId>{projectId};
     if (_taskWork.hasActiveRunInProjects(projectIds)) {
       throw PeopleFacingRefusal(
-        'a task in project ${project.name} is running; cancel its run first',
+        'a task in this project is running; cancel its run first',
       );
     }
 

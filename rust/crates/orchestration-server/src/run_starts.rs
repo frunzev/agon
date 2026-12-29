@@ -10,6 +10,7 @@ use orchestration_core::run_routing::settle_waiting_steps;
 use orchestration_core::task::{Task, TaskDoer, TaskStatus};
 use orchestration_core::workflow::Workflow;
 use orchestration_core::workspace::Project;
+use orchestration_security::sealing::split_hidden_part;
 
 use crate::error::ServerError;
 use crate::stored_state::{RunRecord, StoredState};
@@ -180,10 +181,10 @@ fn describe_project_place(project: &Project) -> String {
     let Some(repository) = project.repositories.first() else {
         return project.name.clone();
     };
-    let address = repository.address.as_str();
-    let owner_and_name = address
+    let (_folder_owner, place) = split_hidden_part(&repository.address);
+    let owner_and_name = place
         .split_once(ADDRESS_PART_SEPARATOR)
-        .map_or(address, |(_host, rest)| rest);
+        .map_or(place, |(_host, rest)| rest);
     owner_and_name.to_owned()
 }
 

@@ -20,6 +20,7 @@ import 'task_window_encryption_steps.dart';
 import 'task_window_end_ui_steps.dart';
 import 'task_window_log_steps.dart';
 import 'task_window_file_steps.dart';
+import 'task_window_handover_steps.dart';
 import 'task_window_message_steps.dart';
 import 'task_window_page_steps.dart';
 import 'task_window_picture_steps.dart';
@@ -45,6 +46,7 @@ void main() {
           ...taskWindowChangeSteps,
           ...taskWindowCopySteps,
           ...taskWindowFileSteps,
+          ...taskWindowHandoverSteps,
           ...taskWindowPictureSteps,
           ...taskWindowMessageSteps,
           ...taskWindowDecisionSteps,

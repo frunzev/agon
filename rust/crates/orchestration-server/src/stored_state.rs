@@ -65,6 +65,16 @@ pub struct StoredState {
     pub deleted_tasks: BTreeSet<TaskId>,
     #[serde(default)]
     pub deleted_repositories: BTreeSet<String>,
+    #[serde(default)]
+    pub workspaces_needing_new_key: BTreeSet<WorkspaceId>,
+    #[serde(default)]
+    pub unread_new_keys: BTreeSet<DeviceId>,
+    #[serde(default = "count_every_entry")]
+    pub plain_log_entries: usize,
+}
+
+const fn count_every_entry() -> usize {
+    usize::MAX
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

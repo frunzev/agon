@@ -49,7 +49,7 @@ pub struct ChatWatchDesk {
     runtime: Runtime,
     _runner_runtime: Runtime,
     _cache_root: TempDir,
-    _runner_device: StoppedDevice,
+    pub runner_device: StoppedDevice,
 }
 
 fn pair_tablet(computer: &PreparedWorkspace) -> Result<TestDevice, String> {
@@ -135,7 +135,7 @@ pub fn open_chat_watch_desk(
         runtime,
         _runner_runtime: listening.runtime,
         _cache_root: cache_root,
-        _runner_device: separate_runner.device,
+        runner_device: separate_runner.device,
     })
 }
 
@@ -144,8 +144,14 @@ impl ChatWatchDesk {
         &self,
         run_id: RunId,
     ) -> Result<RunnerMessage, String> {
-        let request = ClientMessage::Watch { run_id };
-        let (_link, answer) = self.runtime.block_on(self.ask(&request))?;
+        self.ask_for_answer(&ClientMessage::Watch { run_id })
+    }
+
+    pub fn ask_for_answer(
+        &self,
+        request: &ClientMessage,
+    ) -> Result<RunnerMessage, String> {
+        let (_link, answer) = self.runtime.block_on(self.ask(request))?;
         Ok(answer)
     }
 

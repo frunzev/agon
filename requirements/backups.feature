@@ -208,3 +208,24 @@ Feature: Backups
       When the user turns off backups for "desktop"
       And the user takes "desktop" out of its workspace
       Then "desktop" is no longer in its workspace
+
+  Rule: The app server and its backups cannot read any name
+
+    @server
+    Scenario: No copy of the data holds a readable name
+      Given "laptop" hosts the app server holding the task "Fix login"
+      And "desktop" keeps a backup of it
+      When the user adds the folder "cat-photos" to the project "acme-app"
+      Then no copy on "laptop" or "desktop" can be searched for them
+      And the user still sees all of them
+
+    @server
+    Scenario: Names from an earlier version are encrypted at the next start
+      Given "laptop" hosts the app server holding the task "Fix login"
+      And "desktop" keeps a backup of it
+      And the user adds the folder "cat-photos" to the project "acme-app"
+      But both were saved by an earlier version that left names readable
+      When "laptop" and "desktop" start with this version
+      Then no copy on "laptop" or "desktop" can be searched for them
+      And the user still sees all of them
+      And the log says that its earlier names were encrypted

@@ -39,3 +39,23 @@ Feature: Settings
       Given this computer runs no tasks
       When the user opens the settings of this computer
       Then the page does not offer start at login
+
+  Rule: The user decides what others may do on this computer
+
+    @ui
+    Scenario Outline: A permission of this computer is off until the user turns it on
+      Given the user opened the permissions of this computer
+      And "<permission>" is off there
+      When the user turns "<permission>" on
+      Then "<permission>" is on the next time the user opens the permissions
+
+      Examples:
+        | permission                             |
+        | Let agents open pages in your browser  |
+        | Let other devices open a terminal here |
+
+    @ui
+    Scenario: A computer that runs no tasks has no such permissions
+      Given this computer runs no tasks
+      When the user opens the settings of this computer
+      Then the page shows no permissions of this computer

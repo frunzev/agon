@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/models/agent_catalog.dart';
 import 'package:agent_orchestration/data/models/agent_choice.dart';
+import 'package:agent_orchestration/data/models/agent_subscription.dart';
 import 'package:agent_orchestration/data/models/attached_file.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/models/task.dart';
@@ -76,14 +77,21 @@ class _RunMessageBoxState extends State<RunMessageBox> {
         .findConversation(widget.run.id)
         .linkLostAt;
 
+    final AgentSubscription? newAgent = _findNewAgent();
+
     return ChatComposer(
-      agentName: recipient.name,
+      agentName: newAgent?.label ?? recipient.name,
       hint: _describeHint(recipient),
       notes: <Widget>[
         if (widget.onAnswer == null && widget.shownStep.name != recipient.name)
           MessageBoxNote(
             icon: AppIconKind.send,
             text: describeMessageReader(recipient.name),
+          ),
+        if (newAgent != null)
+          MessageBoxNote(
+            icon: AppIconKind.send,
+            text: describeTakeover(newAgent.label),
           ),
         if (linkLostAt != null)
           MessageBoxNote(
@@ -99,6 +107,24 @@ class _RunMessageBoxState extends State<RunMessageBox> {
           : const <String>[],
       onStop: isRunActive(widget.run) ? () => unawaited(_stop()) : null,
     );
+  }
+
+  List<AgentSubscription> _listOtherAgents() {
+    if (widget.onAnswer != null) {
+      return const <AgentSubscription>[];
+    }
+    final AppDependencies dependencies = widget.dependencies;
+    return listOtherAgents(
+      task: widget.task,
+      step: widget.shownStep,
+      catalog: dependencies.agentCatalogRepository.catalog,
+      runners: dependencies.runnerRepository.listRunners(),
+    );
+  }
+
+  AgentSubscription? _findNewAgent() {
+    final AgentSubscription? picked = _pickedChoice?.subscription;
+    return _listOtherAgents().contains(picked) ? picked : null;
   }
 
   RunStep _findRecipient() {
@@ -133,20 +159,24 @@ class _RunMessageBoxState extends State<RunMessageBox> {
 
   Widget _buildStepSelect(MessageBoxRoom room) {
     final AppDependencies dependencies = widget.dependencies;
-    final AgentChoice? choice = findStepChoice(
-      step: widget.shownStep,
-      doer: widget.task.doer,
-      workflow: widget.workflow,
-    );
+    final AgentSubscription? newAgent = _findNewAgent();
+    final AgentChoice? choice = newAgent == null
+        ? findStepChoice(
+            step: widget.shownStep,
+            doer: widget.task.doer,
+            workflow: widget.workflow,
+          )
+        : _pickedChoice;
     return SelectField<String>.quiet(
       menuLabel: stepMenuLabel,
       leading: choice == null ? null : buildAgentMonogram(choice.agent),
       parts: choice == null ? SelectParts.whole : room.nameParts,
-      value: widget.shownStep.name,
+      value: newAgent?.label ?? widget.shownStep.name,
       entries: listStepEntries(
         run: widget.run,
         task: widget.task,
         workflow: widget.workflow,
+        otherAgents: _listOtherAgents(),
         deviceNames: DeviceNames(dependencies.deviceRepository.listDevices()),
         now: dependencies.clock.now(),
       ),
@@ -159,7 +189,26 @@ class _RunMessageBoxState extends State<RunMessageBox> {
       widget.onAgonChosen();
       return;
     }
+    for (final AgentSubscription agent in _listOtherAgents()) {
+      if (agent.label == recipient) {
+        _pickNewAgent(agent);
+        return;
+      }
+    }
+    if (_findNewAgent() != null) {
+      setState(() => _pickedChoice = null);
+    }
     widget.onStepChosen(recipient);
+  }
+
+  void _pickNewAgent(AgentSubscription agent) {
+    _pickChoice(
+      switchAgent(
+        choice: AgentChoice(agent: agent.agent),
+        subscription: agent,
+        catalog: widget.dependencies.agentCatalogRepository.catalog,
+      ),
+    );
   }
 
   List<Widget> _buildChoiceSelects(MessageBoxRoom room, RunStep recipient) {
@@ -168,12 +217,16 @@ class _RunMessageBoxState extends State<RunMessageBox> {
       doer: widget.task.doer,
       workflow: widget.workflow,
     );
+    if (stepChoice == null) {
+      return const <Widget>[];
+    }
+    final AgentChoice? pickedChoice = _pickedChoice;
     final AgentCatalog catalog =
         widget.dependencies.agentCatalogRepository.catalog;
-    final AgentOffer? offer = stepChoice == null
-        ? null
-        : catalog.findOffer(stepChoice.agent);
-    if (stepChoice == null || offer == null) {
+    final AgentOffer? offer = catalog.findOffer(
+      (pickedChoice ?? stepChoice).agent,
+    );
+    if (offer == null) {
       return const <Widget>[];
     }
 
@@ -184,7 +237,7 @@ class _RunMessageBoxState extends State<RunMessageBox> {
           .messages,
     );
     return buildModelAndEffortSelects(
-      choice: fitChoiceToOffer(_pickedChoice ?? turnChoice, offer),
+      choice: fitChoiceToOffer(pickedChoice ?? turnChoice, offer),
       offer: offer,
       room: room,
       onChosen: _pickChoice,

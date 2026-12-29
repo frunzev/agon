@@ -12,6 +12,7 @@ import 'package:agent_orchestration/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/presentation/device_text.dart';
 import 'package:agent_orchestration/presentation/pairing_text.dart';
 import 'package:agent_orchestration/screens/pairing.dart';
+import 'package:agent_orchestration/screens/settings/network_reach_switch.dart';
 import 'package:agent_orchestration/screens/shared/action_refusal.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
@@ -33,8 +34,9 @@ const String _cancelLabel = 'Cancel';
 const String _showNewCodeLabel = 'Show a new code';
 
 const String _enterCodeStep =
-    'Enter this code or scan the QR code. On another network, paste the '
-    'pairing link.';
+    'Enter this code or scan the QR code. On another network, turn on '
+    '"$connectAcrossNetworksLabel" on both devices, then paste the pairing '
+    'link.';
 const List<String> _newDeviceSteps = <String>[
   'Open the app and choose how the device will be used.',
   _enterCodeStep,

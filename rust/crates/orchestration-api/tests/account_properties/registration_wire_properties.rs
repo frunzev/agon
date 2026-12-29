@@ -13,8 +13,13 @@ use crate::wire_checks::{
 const KIND_FIELD: &str = "kind";
 const MACHINE_FINGERPRINT_FIELD: &str = "machine_fingerprint";
 const PEER_ADDRESS_FIELD: &str = "peer_address";
-const NEWER_KEY_FIELDS: [&str; 3] =
-    ["sender_signing_public_key", "signature", "membership_proof"];
+const NEWER_KEY_FIELDS: [&str; 4] = [
+    "generation",
+    "sender_signing_public_key",
+    "signature",
+    "membership_proof",
+];
+const NEEDED_KEY_CHANGES_FIELD: &str = "workspaces_needing_new_key";
 
 fn create_account_request() -> impl Strategy<Value = CreateAccountRequest> {
     (
@@ -144,10 +149,10 @@ proptest! {
     }
 
     #[test]
-    fn test_account_view_serde_property_needs_every_field(
+    fn test_account_view_serde_property_only_key_changes_may_miss(
         account in account_view(),
     ) {
-        check_required_fields(&account, &[])?;
+        check_required_fields(&account, &[NEEDED_KEY_CHANGES_FIELD])?;
     }
 
     #[test]

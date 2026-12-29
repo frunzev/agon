@@ -3,6 +3,8 @@ import 'package:agent_orchestration/bridge/codecs/agent_subscription_values.dart
 import 'package:agent_orchestration/bridge/codecs/json_values.dart';
 import 'package:agent_orchestration/bridge/commands/node_command.dart';
 import 'package:agent_orchestration/bridge/node/runner_settings.dart';
+import 'package:agent_orchestration/data/models/agent_login.dart'
+    show RemovedLogin;
 
 final class AgentLoginStatusCommand
     implements NodeCommand<AgentLoginStatusView> {
@@ -90,7 +92,8 @@ final class StopAgentLoginCommand implements NodeCommand<void> {
   void decodeReply(Object? okValue) => decodeNothing(okValue);
 }
 
-final class RemoveAgentSubscriptionCommand implements NodeCommand<void> {
+final class RemoveAgentSubscriptionCommand
+    implements NodeCommand<RemovedLogin> {
   const RemoveAgentSubscriptionCommand({required this.subscription});
 
   final AgentSubscription subscription;
@@ -107,7 +110,7 @@ final class RemoveAgentSubscriptionCommand implements NodeCommand<void> {
   }
 
   @override
-  void decodeReply(Object? okValue) => decodeNothing(okValue);
+  RemovedLogin decodeReply(Object? okValue) => RemovedLogin.decode(okValue);
 }
 
 final class SaveAgentApiKeyCommand implements NodeCommand<void> {

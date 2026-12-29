@@ -50,10 +50,31 @@ void main() {
           'state': 'logged_in',
         });
       }
-      final AgentSubscription removed = pickOne(random, added.toList());
+      rig.node
+        ..claudeLogin = 'logged_in'
+        ..codexLogin = 'logged_in'
+        ..geminiLogin = 'logged_in';
+      final AgentSubscription removed = pickOne(random, <AgentSubscription>[
+        ...added,
+        for (final AgentKind agent in AgentKind.values)
+          AgentSubscription(agent),
+      ]);
 
-      await rig.repository.removeSubscription(removed);
+      final RemovedLogin extraOutcome = pickOne(random, RemovedLogin.values);
+      rig.node.removedLogin = extraOutcome.wireName;
 
+      final RemovedLogin outcome = await rig.repository.removeSubscription(
+        removed,
+      );
+
+      expect(outcome, removed.isFirst ? RemovedLogin.ended : extraOutcome);
+      for (final AgentKind agent in AgentKind.values) {
+        final bool isRemoved = removed == AgentSubscription(agent);
+        expect(
+          rig.repository.findStatus()!.findLocalLogin(agent),
+          isRemoved ? AgentLoginState.notLoggedIn : AgentLoginState.loggedIn,
+        );
+      }
       expect(<AgentSubscription>{
         for (final RunnerAgent extra
             in rig.repository.findStatus()!.extraLogins)

@@ -16,13 +16,16 @@ use crate::support::{
 };
 
 const KEY_BYTES: usize = 32;
-const HANDOVER_FACT_COUNT: u8 = 4;
+const HANDOVER_FACT_COUNT: u8 = 5;
+const FIRST_GENERATION: u64 = 0;
+const FIRST_KEY_DOMAIN: &str = "agents-orchestration/workspace-key-handover/1";
 
 #[derive(Debug)]
 struct SampleHandover {
     sender: DeviceIdentity,
     recipient: DeviceIdentity,
     workspace_id: WorkspaceId,
+    generation: u64,
     sealed_key: Vec<u8>,
 }
 
@@ -40,10 +43,21 @@ fn any_key() -> impl Strategy<Value = WorkspaceKey> {
     })
 }
 
+fn any_generation() -> impl Strategy<Value = u64> {
+    prop_oneof![Just(FIRST_GENERATION), any::<u64>()]
+}
+
 fn any_handover() -> impl Strategy<Value = SampleHandover> {
-    (distinct_secrets_strategy(), any_workspace(), any_key()).prop_filter_map(
+    let facts = (
+        distinct_secrets_strategy(),
+        any_workspace(),
+        any_generation(),
+        any_key(),
+    );
+    facts.prop_filter_map(
         "every secret makes an identity",
-        |((sender_secret, recipient_secret), workspace_id, key)| {
+        |(secrets, workspace_id, generation, key)| {
+            let (sender_secret, recipient_secret) = secrets;
             let recipient =
                 DeviceIdentity::from_secret_bytes(&recipient_secret).ok()?;
             let sealing_key = recipient.public_identity().sealing_public_key;
@@ -54,9 +68,19 @@ fn any_handover() -> impl Strategy<Value = SampleHandover> {
                     .ok()?,
                 recipient,
                 workspace_id,
+                generation,
             })
         },
     )
+}
+
+fn encode_like_earlier_versions(parts: &[&[u8]]) -> Vec<u8> {
+    let mut message = Vec::new();
+    for part in [&[FIRST_KEY_DOMAIN.as_bytes()], parts].concat() {
+        message.extend_from_slice(&(part.len() as u64).to_be_bytes());
+        message.extend_from_slice(part);
+    }
+    message
 }
 
 fn sealing_key_of(identity: &DeviceIdentity) -> Vec<u8> {
@@ -71,6 +95,7 @@ proptest! {
         let recipient_key = sealing_key_of(&sample.recipient);
         let handover = KeyHandover {
             workspace_id: sample.workspace_id,
+            generation: sample.generation,
             recipient_sealing_key: &recipient_key,
             sealed_key: &sample.sealed_key,
         };
@@ -85,17 +110,21 @@ proptest! {
     #[test]
     fn test_verify_key_handover_property_any_changed_fact_is_refused(
         sample in any_handover(),
-        other_workspace in any_workspace(),
+        (other_workspace, other_generation) in
+            (any_workspace(), any_generation()),
         changed_fact in 0..HANDOVER_FACT_COUNT,
         position in any::<usize>(),
         bit in any::<u8>(),
     ) {
         prop_assume!(other_workspace != sample.workspace_id);
+        prop_assume!(other_generation != sample.generation);
+        let mut generation = sample.generation;
         let mut recipient_key = sealing_key_of(&sample.recipient);
         let mut sealed_key = sample.sealed_key.clone();
         let mut workspace_id = sample.workspace_id;
         let mut signature = sign_key_handover(&sample.sender, &KeyHandover {
             workspace_id,
+            generation,
             recipient_sealing_key: &recipient_key,
             sealed_key: &sealed_key,
         });
@@ -103,10 +132,12 @@ proptest! {
             0 => workspace_id = other_workspace,
             1 => recipient_key = flip_bit(&recipient_key, position, bit),
             2 => sealed_key = flip_bit(&sealed_key, position, bit),
+            3 => generation = other_generation,
             _ => signature = flip_bit(&signature, position, bit),
         }
         let changed = KeyHandover {
             workspace_id,
+            generation,
             recipient_sealing_key: &recipient_key,
             sealed_key: &sealed_key,
         };
@@ -118,12 +149,38 @@ proptest! {
     }
 
     #[test]
+    fn test_verify_key_handover_property_an_old_signature_fits_only_a_first_key(
+        sample in any_handover(),
+    ) {
+        let recipient_key = sealing_key_of(&sample.recipient);
+        let old_signature = sample.sender.sign(&encode_like_earlier_versions(&[
+            sample.workspace_id.0.as_bytes(),
+            &recipient_key,
+            &sample.sealed_key,
+        ]));
+        let handover = KeyHandover {
+            workspace_id: sample.workspace_id,
+            generation: sample.generation,
+            recipient_sealing_key: &recipient_key,
+            sealed_key: &sample.sealed_key,
+        };
+        let sender_key = sample.sender.public_identity().signing_public_key;
+
+        let verified =
+            verify_key_handover(&sender_key, &handover, &old_signature);
+
+        let is_first_key = sample.generation == FIRST_GENERATION;
+        prop_assert_eq!(verified.is_ok(), is_first_key);
+    }
+
+    #[test]
     fn test_verify_key_handover_property_only_the_named_sender_counts(
         sample in any_handover(),
     ) {
         let recipient_key = sealing_key_of(&sample.recipient);
         let handover = KeyHandover {
             workspace_id: sample.workspace_id,
+            generation: sample.generation,
             recipient_sealing_key: &recipient_key,
             sealed_key: &sample.sealed_key,
         };

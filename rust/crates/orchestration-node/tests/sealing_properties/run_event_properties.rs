@@ -29,19 +29,8 @@ fn content_free_events(text: &str) -> Vec<RunEvent> {
             session: text.to_owned(),
             step_name: Some(text.to_owned()),
         },
-        RunEvent::WorktreeCreated {
-            branch: text.to_owned(),
-        },
         RunEvent::LinkChanged {
             link: RunnerLink::LocalNetwork,
-        },
-        RunEvent::Failed {
-            failure: RunFailure {
-                step_name: text.to_owned(),
-                runner: Some(DeviceId(text.to_owned())),
-                reason: text.to_owned(),
-                retry_runs_on_same_runner: true,
-            },
         },
         RunEvent::Finished,
     ]
@@ -59,6 +48,17 @@ fn content_events(text: &str) -> Vec<RunEvent> {
             step_name: "build".to_owned(),
             result: text.to_owned(),
             outcome: Some("approved".to_owned()),
+        },
+        RunEvent::WorktreeCreated {
+            branch: text.to_owned(),
+        },
+        RunEvent::Failed {
+            failure: RunFailure {
+                step_name: "build".to_owned(),
+                runner: None,
+                reason: text.to_owned(),
+                retry_runs_on_same_runner: true,
+            },
         },
     ]
 }
@@ -174,7 +174,10 @@ proptest! {
         };
         prop_assert_eq!(step_name, SAVED_STEP_NAME);
         prop_assert_eq!(changes.len(), 1);
-        prop_assert_eq!(&changes[0].address, SAVED_REPOSITORY);
+        prop_assert!(is_hex_only_sealed_text(&changes[0].address));
+        let address =
+            keyring.open_address(&changes[0].address).map_err(fail)?;
+        prop_assert_eq!(address, SAVED_REPOSITORY);
         prop_assert_eq!(&changes[0].saved_by, &saved_by);
         prop_assert!(is_hex_only_sealed_text(&changes[0].patch));
         let opened = keyring.open_text(&changes[0].patch).map_err(fail)?;

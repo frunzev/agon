@@ -97,12 +97,17 @@ final class NodeBackedAgentLoginRepository extends ChangeNotifier
   }
 
   @override
-  Future<void> removeSubscription(AgentSubscription subscription) async {
-    await executeNodeCommand(
-      _channel,
-      RemoveAgentSubscriptionCommand(subscription: subscription),
-    );
-    await checkStatus();
+  Future<RemovedLogin> removeSubscription(
+    AgentSubscription subscription,
+  ) async {
+    try {
+      return await executeNodeCommand(
+        _channel,
+        RemoveAgentSubscriptionCommand(subscription: subscription),
+      );
+    } finally {
+      await checkStatus();
+    }
   }
 
   Future<void> _followTerminal(int openedTerminal) async {

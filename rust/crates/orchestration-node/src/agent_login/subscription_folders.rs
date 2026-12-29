@@ -12,8 +12,9 @@ use orchestration_core::workflow::AgentKind;
 use orchestration_hub::agent_command::{CLAUDE_PROGRAM, CODEX_PROGRAM};
 use orchestration_hub::subscription_folders::{
     SUBSCRIPTIONS_FOLDER_NAME, build_subscription_environment,
-    locate_subscription_folder,
+    is_agent_removed, locate_removal_mark, locate_subscription_folder,
 };
+use serde::Serialize;
 
 use super::agent_programs::{AgentEnvironment, has_program_succeeded};
 use super::login_states::read_login_state;
@@ -24,6 +25,13 @@ const OWNER_ONLY: u32 = 0o700;
 const UNFINISHED_LOGIN_ENDING: &str = ".login-unfinished";
 const CLAUDE_LOGOUT_ARGUMENTS: &[&str] = &["auth", "logout"];
 const CODEX_LOGOUT_ARGUMENTS: &[&str] = &["logout"];
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RemovedLogin {
+    Ended,
+    MayStayValid,
+}
 
 #[derive(Clone, Debug)]
 pub struct SubscriptionFolders {
@@ -64,13 +72,30 @@ impl SubscriptionFolders {
             return Ok(());
         }
 
-        let mut builder = DirBuilder::new();
-        builder.recursive(true);
-        #[cfg(unix)]
-        builder.mode(OWNER_ONLY);
+        let builder = build_private_folders();
         builder.create(self.locate_parent())?;
         fs::write(self.locate_unfinished_mark(subscription), "")?;
         builder.create(folder)
+    }
+
+    pub fn stop_using(&self, agent: AgentKind) -> io::Result<()> {
+        build_private_folders().create(self.locate_parent())?;
+        fs::write(locate_removal_mark(&self.data_directory, agent), "")
+    }
+
+    pub fn use_again(&self, agent: AgentKind) -> io::Result<()> {
+        let mark = locate_removal_mark(&self.data_directory, agent);
+        match fs::remove_file(mark) {
+            Err(problem) if problem.kind() != ErrorKind::NotFound => {
+                Err(problem)
+            }
+            _ => Ok(()),
+        }
+    }
+
+    #[must_use]
+    pub fn is_removed(&self, agent: AgentKind) -> bool {
+        is_agent_removed(&self.data_directory, agent)
     }
 
     pub fn keep_finished_login(
@@ -125,7 +150,7 @@ impl SubscriptionFolders {
     pub fn remove(
         &self,
         subscription: ExtraSubscription,
-    ) -> Result<(), NodeError> {
+    ) -> Result<RemovedLogin, NodeError> {
         let folder = self.locate(subscription);
         if !folder.is_dir() {
             return Err(NodeError::NotFound {
@@ -133,8 +158,12 @@ impl SubscriptionFolders {
                 identifier: subscription.label(),
             });
         }
-        self.log_out(subscription)?;
-        Ok(fs::remove_dir_all(folder)?)
+        let logged_out = self.log_out(subscription);
+        fs::remove_dir_all(folder)?;
+        Ok(match logged_out {
+            Ok(()) => RemovedLogin::Ended,
+            Err(_not_logged_out) => RemovedLogin::MayStayValid,
+        })
     }
 
     fn log_out(
@@ -143,14 +172,10 @@ impl SubscriptionFolders {
     ) -> Result<(), NodeError> {
         let environment = self.build_environment(subscription);
         let state = read_login_state(subscription.agent, &environment);
-        let may_be_logged_in = matches!(
-            state,
-            AgentLoginState::LoggedIn | AgentLoginState::Unknown
-        );
-        if may_be_logged_in {
-            run_logout_program(subscription, &environment)?;
+        if state == AgentLoginState::NotLoggedIn {
+            return Ok(());
         }
-        Ok(())
+        run_logout_program(subscription, &environment)
     }
 
     fn remove_unfinished(
@@ -203,6 +228,14 @@ impl SubscriptionFolders {
     }
 }
 
+fn build_private_folders() -> DirBuilder {
+    let mut builder = DirBuilder::new();
+    builder.recursive(true);
+    #[cfg(unix)]
+    builder.mode(OWNER_ONLY);
+    builder
+}
+
 fn run_logout_program(
     subscription: ExtraSubscription,
     environment: &AgentEnvironment,
@@ -213,7 +246,10 @@ fn run_logout_program(
         AgentKind::Codex => (CODEX_PROGRAM, CODEX_LOGOUT_ARGUMENTS),
         AgentKind::GeminiCli => return Ok(()),
     };
-    if !has_program_succeeded(program, arguments, environment)? {
+    let has_logged_out =
+        has_program_succeeded(program, arguments, environment)
+            .unwrap_or_default();
+    if !has_logged_out {
         let name = describe_subscription(agent, Some(subscription.number));
         return Err(NodeError::SubscriptionNotLoggedOut(name));
     }

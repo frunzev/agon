@@ -37,6 +37,8 @@ pub enum ServerError {
     Security(#[from] SecurityError),
     #[error("this app server is a backup")]
     NotActive,
+    #[error("a workspace has a new key, so read the account again")]
+    UnreadWorkspaceKey,
     #[error("the answer names none of the choices: {}", .0.join(", "))]
     UnmatchedAnswer(Vec<String>),
 }
@@ -50,6 +52,7 @@ impl ServerError {
             Self::Conflict(_) => StatusCode::CONFLICT,
             Self::Invalid(_) => StatusCode::UNPROCESSABLE_ENTITY,
             Self::NotActive => StatusCode::MISDIRECTED_REQUEST,
+            Self::UnreadWorkspaceKey => StatusCode::PRECONDITION_REQUIRED,
             Self::UnmatchedAnswer(_) => StatusCode::BAD_REQUEST,
             Self::Storage(_)
             | Self::DamagedSavedData(_)

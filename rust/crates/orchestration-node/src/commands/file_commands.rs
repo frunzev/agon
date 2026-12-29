@@ -138,8 +138,7 @@ async fn list_repository_branches(
     repository: &RepositoryReference,
     preferred_runner_id: Option<&DeviceId>,
 ) -> Result<Value, NodeError> {
-    let client = session.client();
-    let runners = client.list_runners().await?;
+    let runners = session.list_runners().await?;
     let devices = session.list_devices().await?;
     let search = SourceSearch {
         node,

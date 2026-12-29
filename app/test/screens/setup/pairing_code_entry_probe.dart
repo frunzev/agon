@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:agent_orchestration/data/models/device.dart';
+import 'package:agent_orchestration/data/models/network_reach.dart';
 import 'package:agent_orchestration/data/models/pairing.dart';
 import 'package:agent_orchestration/data/repository/pairing_repository.dart';
 import 'package:agent_orchestration/screens/setup/pairing_code_entry_screen.dart';
@@ -11,6 +12,7 @@ import 'package:agent_orchestration/widgets/app_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/fakes.dart';
 import '../../support/fixed_qr_code_scanner.dart';
 import '../../support/joining_only_pairing.dart';
 import '../../support/random_inputs.dart';
@@ -111,6 +113,9 @@ final class PairingCodeEntryProbe {
   final bool offersScanning;
   final bool offersHosting;
   final ScriptedPairingRepository repository = ScriptedPairingRepository();
+  final FakeNetworkReachRepository networkReach = FakeNetworkReachRepository(
+    savedReach: NetworkReach.sameNetworkOnly,
+  );
   final FixedQrCodeScanner scanner = FixedQrCodeScanner(null);
   final PlannedRefusal hostingRefusal = PlannedRefusal();
   late final AppNavigation navigation = AppNavigation(
@@ -135,6 +140,7 @@ final class PairingCodeEntryProbe {
       scanner: offersScanning ? scanner : null,
       hostAppServer: offersHosting ? _host : null,
       pairingRepository: repository,
+      networkReachRepository: networkReach,
       navigation: navigation,
     );
   }

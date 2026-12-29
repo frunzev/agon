@@ -42,11 +42,23 @@ pub fn install_program(
     fs::set_permissions(installed_program, executable).map_err(describe)
 }
 
+pub fn break_logout(home: &Path, program: &str) -> Result<(), String> {
+    let script = format!(
+        "#!/bin/sh\ncase \"$*\" in *logout*) exit 1 ;; esac\n\
+         exec \"{FAKE_AGENT_FOLDER}/{program}\" \"$@\"\n"
+    );
+    install_program(home, program, &script)
+}
+
 pub fn log_agent_in(home: &Path, program: &str) -> Result<(), String> {
     let mark = locate_login_mark(home, program);
     let folder = mark.parent().ok_or("the login mark has no folder")?;
     fs::create_dir_all(folder).map_err(describe)?;
     fs::write(mark, "").map_err(describe)
+}
+
+pub fn is_agent_logged_in(home: &Path, program: &str) -> bool {
+    locate_login_mark(home, program).is_file()
 }
 
 fn locate_login_mark(home: &Path, program: &str) -> PathBuf {

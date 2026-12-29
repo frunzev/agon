@@ -7,7 +7,7 @@ use orchestration_core::workspace::Workspace;
 use orchestration_node::content_sealing::{KeyRecipient, hand_over_key};
 use orchestration_node::device_trust::TrustedDevices;
 use orchestration_security::identity::DeviceIdentity;
-use orchestration_security::sealing::WorkspaceKey;
+use orchestration_security::sealing::WorkspaceKeyChain;
 use proptest::prelude::*;
 use tempfile::TempDir;
 
@@ -76,6 +76,7 @@ impl JoinedDevice {
             device,
             workspaces,
             sealed_workspace_keys: keys.to_vec(),
+            workspaces_needing_new_key: Vec::new(),
         }
     }
 }
@@ -85,10 +86,19 @@ pub fn hand_new_key(
     recipient: &DeviceIdentity,
     workspace_id: WorkspaceId,
 ) -> Result<SealedWorkspaceKey, TestCaseError> {
-    let key = WorkspaceKey::generate().map_err(fail)?;
+    let first_key = WorkspaceKeyChain::begin().map_err(fail)?;
+    hand_chain(sender, recipient, workspace_id, &first_key)
+}
+
+pub fn hand_chain(
+    sender: &DeviceIdentity,
+    recipient: &DeviceIdentity,
+    workspace_id: WorkspaceId,
+    chain: &WorkspaceKeyChain,
+) -> Result<SealedWorkspaceKey, TestCaseError> {
     let public = recipient.public_identity();
     let recipient = KeyRecipient::from(&public);
-    hand_over_key(sender, recipient, workspace_id, &key).map_err(fail)
+    hand_over_key(sender, recipient, workspace_id, chain).map_err(fail)
 }
 
 fn describe_workspace(id: WorkspaceId) -> Workspace {

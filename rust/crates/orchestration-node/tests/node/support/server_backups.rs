@@ -5,7 +5,7 @@ use serde_json::{Value, json};
 
 use super::client_pairing::{JoiningClient, pair_joining_client};
 use super::hosting_steps::{pick_free_port, read_status};
-use super::test_device::{TestDevice, describe};
+use super::test_device::{TestDevice, describe, read_text};
 use super::waiting::wait_for;
 
 pub const TAKEOVER_SECONDS: u64 = 3;
@@ -39,8 +39,9 @@ pub fn create_project(
     device: &TestDevice,
     workspace_id: &str,
     name: &str,
-) -> Result<Value, String> {
-    device.run(&build_project_command(workspace_id, name))
+) -> Result<String, String> {
+    let created = device.run(&build_project_command(workspace_id, name))?;
+    read_text(&created, "/id")
 }
 
 pub fn pair_client_at(

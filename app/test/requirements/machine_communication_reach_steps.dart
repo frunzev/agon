@@ -1,21 +1,30 @@
 import 'package:agent_orchestration/data/models/network_reach.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
+import 'package:agent_orchestration/data/repository/app_server_unreachable.dart';
 import 'package:agent_orchestration/screens/settings.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
+import 'package:agent_orchestration/startup/startup_pages.dart';
 import 'package:agent_orchestration/widgets/tab_strip.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../data/node_backed/support/network_reach_node.dart';
 import '../screens/settings/support/network_reach_harness.dart';
+import '../screens/settings/support/saved_switch_harness.dart';
+import '../screens/setup/pairing_code_entry_probe.dart';
+import '../startup/support/failing_startup_gate.dart';
 import '../support/app_harness.dart';
 import '../support/fakes.dart';
 import '../support/form_finders.dart';
+import '../support/random_inputs.dart';
+import '../support/widget_harness.dart';
 import 'gherkin/feature_model.dart';
 import 'gherkin/scenario_running.dart';
 import 'gherkin/step_pattern.dart';
 import 'machine_communication_ui_world.dart';
+
+const int _entrySeed = 1811801;
 
 const List<StepDefinition<MachineCommunicationUiWorld>>
 machineCommunicationReachSteps = <StepDefinition<MachineCommunicationUiWorld>>[
@@ -34,6 +43,22 @@ machineCommunicationReachSteps = <StepDefinition<MachineCommunicationUiWorld>>[
   StepDefinition<MachineCommunicationUiWorld>(
     pattern: 'it is still off after {string} restarts',
     handler: _checkReachOffAfterRestart,
+  ),
+  StepDefinition<MachineCommunicationUiWorld>(
+    pattern: 'the new machine {string} asks for a pairing code',
+    handler: _showPairingCodeEntry,
+  ),
+  StepDefinition<MachineCommunicationUiWorld>(
+    pattern: 'the app server does not answer {string}',
+    handler: _showSilentServer,
+  ),
+  StepDefinition<MachineCommunicationUiWorld>(
+    pattern: 'the user turns on {string} there',
+    handler: _turnReachOnThere,
+  ),
+  StepDefinition<MachineCommunicationUiWorld>(
+    pattern: '{string} connects across networks',
+    handler: _checkReachOnThere,
   ),
 ];
 
@@ -99,4 +124,55 @@ Future<void> _checkReachOffAfterRestart(
 ) async {
   await _openServerSettings(world);
   await _checkReachOff(world, captures, table);
+}
+
+Future<void> _showPairingCodeEntry(
+  MachineCommunicationUiWorld world,
+  StepCaptures captures,
+  DataTable table,
+) async {
+  final PairingCodeEntryProbe probe = randomPairingCodeEntryProbe(
+    seededRandom(_entrySeed),
+  );
+  world.reachBeforeStart = probe.networkReach;
+  await pumpScrollableAtWidth(
+    world.tester,
+    width: desktopWidth,
+    child: probe.build(),
+  );
+  await pumpFrames(world.tester);
+}
+
+Future<void> _showSilentServer(
+  MachineCommunicationUiWorld world,
+  StepCaptures captures,
+  DataTable table,
+) async {
+  world.reachBeforeStart = world.appStarts.networkReach;
+  await pumpGateFailingWith(
+    world.tester,
+    size: desktopSize,
+    starts: world.appStarts,
+    problem: AppServerUnreachable(silentServerTitle),
+  );
+  await pumpFrames(world.tester);
+}
+
+Future<void> _turnReachOnThere(
+  MachineCommunicationUiWorld world,
+  StepCaptures captures,
+  DataTable table,
+) async {
+  final String label = captures.texts.single;
+  expect(readSwitch(world.tester, label).value, isFalse);
+  await tapSwitch(world.tester, label);
+}
+
+Future<void> _checkReachOnThere(
+  MachineCommunicationUiWorld world,
+  StepCaptures captures,
+  DataTable table,
+) async {
+  expect(readNetworkReachToggle(world.tester).value, isTrue);
+  expect(world.reachBeforeStart.savedReach, NetworkReach.anyNetwork);
 }

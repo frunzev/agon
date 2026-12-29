@@ -1,3 +1,5 @@
+use std::path::PathBuf;
+
 use orchestration_core::repository_paths::normalize_file_path;
 use orchestration_hub::clone_worktrees::CloneWorktree;
 use orchestration_hub::task_folder_paths::relate_to_task_folder;
@@ -8,6 +10,8 @@ use orchestration_hub::workspace_mounts::{
 use crate::agent_sandbox::AgentSandbox;
 use crate::file_versions::FileVersions;
 use crate::run_workspace::RunWorkspace;
+
+const WEB_PAGE_ENDINGS: [&str; 2] = ["html", "htm"];
 
 #[derive(Debug)]
 pub struct TaskFiles {
@@ -63,13 +67,24 @@ impl TaskFiles {
 
 impl TaskFile {
     pub(crate) fn is_stored_in_worktree(&self) -> bool {
+        self.locate_stored_file().is_some()
+    }
+
+    pub(crate) fn locate_web_page(&self) -> Option<PathBuf> {
+        self.locate_stored_file().filter(|stored_file| {
+            let ending = stored_file.extension().unwrap_or_default();
+            WEB_PAGE_ENDINGS
+                .iter()
+                .any(|page_ending| ending.eq_ignore_ascii_case(page_ending))
+        })
+    }
+
+    fn locate_stored_file(&self) -> Option<PathBuf> {
         let folder = &self.worktree.folder;
-        let worktree = folder.canonicalize();
-        let stored_file = folder.join(&self.path).canonicalize();
-        let (Ok(worktree), Ok(stored_file)) = (worktree, stored_file) else {
-            return false;
-        };
-        stored_file.starts_with(worktree) && stored_file.is_file()
+        let worktree = folder.canonicalize().ok()?;
+        let stored_file = folder.join(&self.path).canonicalize().ok()?;
+        let is_inside = stored_file.starts_with(worktree);
+        (is_inside && stored_file.is_file()).then_some(stored_file)
     }
 
     pub(crate) fn is_missing(&self) -> bool {

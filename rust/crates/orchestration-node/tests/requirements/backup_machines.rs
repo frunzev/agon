@@ -5,6 +5,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use orchestration_core::identifiers::{AttachedFileId, WorkspaceId};
+use orchestration_node::content_sealing::WorkspaceKeyring;
 use orchestration_node::node::Node;
 use orchestration_node::node_configuration::NodeConfiguration;
 use orchestration_node::node_runtime::NodeRuntime;
@@ -22,6 +23,7 @@ use crate::fleet_text::{describe, read_success, read_text};
 use crate::machine_identities::read_device_identity;
 use crate::saved_peer_secret::load_saved_peer_secret;
 use crate::support::free_port::pick_free_port;
+use crate::support::kept_keys::copy_kept_keys;
 use crate::waiting::wait_for;
 
 pub const TAKEOVER_SECONDS: u64 = 3;
@@ -147,6 +149,10 @@ impl BackupMachine {
 
     pub fn read_identity(&self) -> Result<DeviceIdentity, String> {
         read_device_identity(self.data_folder.path())
+    }
+
+    pub fn copy_keys(&self) -> Result<WorkspaceKeyring, String> {
+        copy_kept_keys(self.data_folder.path())
     }
 
     pub fn read_peer_secret(&self) -> Result<EndpointSecret, String> {

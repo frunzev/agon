@@ -151,6 +151,14 @@ fn everywhere_scope() -> Value {
     })
 }
 
+pub fn choose_terminals_command(allowed: bool) -> Value {
+    json!({
+        "command": "choose_computer_permission",
+        "permission": "open_terminals",
+        "allowed": allowed,
+    })
+}
+
 #[derive(Debug)]
 pub struct PreparedWorkspace {
     pub server: TestServer,

@@ -37,6 +37,7 @@ Future<NodeStartup> _pumpGate(
     startAppSettingDataAside: scriptedStarts.startOnce,
     startAppOnRunningNode: scriptedStarts.startOnce,
     findOldCopy: findNoOldCopy,
+    openNetworkReach: openGalleryNetworkReach,
   );
   final Size windowSize = Size(
     randomWidth(random, least: narrowestWidth, most: widestWidth),

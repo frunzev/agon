@@ -15,6 +15,7 @@ use crate::backup_workspace_steps::BACKUP_WORKSPACE_STEPS;
 use crate::backups_world::{ACTIVE_STANDING, BackupsWorld};
 use crate::bound_features::SERVER_TAG;
 use crate::fleet_text::describe;
+use crate::hidden_name_steps::HIDDEN_NAME_STEPS;
 use crate::machine_communication_steps::join_step_tables;
 use crate::old_copy_steps::OLD_COPY_STEPS;
 use crate::removed_server_steps::REMOVED_SERVER_STEPS;
@@ -179,6 +180,7 @@ pub fn list_backup_steps() -> Vec<StepDefinition<BackupsWorld>> {
         BACKUP_FILE_STEPS,
         BACKUP_RUNNER_STEPS,
         BACKUP_WORKSPACE_STEPS,
+        HIDDEN_NAME_STEPS,
         OLD_COPY_STEPS,
         REMOVED_SERVER_STEPS,
     ])

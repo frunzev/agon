@@ -7,21 +7,25 @@ use orchestration_requirements::scenario_running::{
 use crate::bound_features::{RUNNER_TAG, SERVER_TAG};
 use crate::container_network_steps::CONTAINER_NETWORK_STEPS;
 use crate::fleet_text::describe;
+use crate::key_change_steps::KEY_CHANGE_STEPS;
 use crate::key_keeping_steps::KEY_KEEPING_STEPS;
 use crate::protection_steps::PROTECTION_STEPS;
 use crate::run_token_steps::RUN_TOKEN_STEPS;
 use crate::secret_log_steps::SECRET_LOG_STEPS;
 use crate::secure_world::SecureWorld;
+use crate::setup_code_steps::SETUP_CODE_STEPS;
 
 pub const SECURE_BY_DEFAULT_FEATURE: &str = "secure-by-default.feature";
 
 pub fn list_secure_steps() -> Vec<StepDefinition<SecureWorld>> {
     let step_tables = [
         CONTAINER_NETWORK_STEPS,
+        KEY_CHANGE_STEPS,
         KEY_KEEPING_STEPS,
         PROTECTION_STEPS,
         RUN_TOKEN_STEPS,
         SECRET_LOG_STEPS,
+        SETUP_CODE_STEPS,
     ];
     let mut steps = Vec::new();
     for step_table in step_tables {

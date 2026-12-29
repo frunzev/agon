@@ -20,6 +20,7 @@ use crate::support::test_device::fail;
 
 const COPY_CASES: u32 = 2;
 const ADDRESS: &str = "local:office:/projects/app";
+const CLONED_ADDRESS: &str = "github.com/acme/app";
 const MAIN_BRANCH: &str = "main";
 const INNER_FOLDER: &str = "inner";
 const OUTSIDE_TEXT: &str = "outside text";
@@ -33,6 +34,18 @@ struct FolderCase {
 impl FolderCase {
     fn cache_root(&self) -> PathBuf {
         self.places.path().join("cache")
+    }
+
+    fn clone_as(&self, address: &str) -> Result<PathBuf, TestCaseError> {
+        let clone = cached_clone_folder(&self.cache_root(), address);
+        let folder_text = self.folder.display().to_string();
+        let clone_text = clone.display().to_string();
+        run_git(
+            self.places.path(),
+            &["clone", "--quiet", &folder_text, &clone_text],
+        )
+        .map_err(fail)?;
+        Ok(clone)
     }
 
     fn copies(
@@ -207,14 +220,7 @@ proptest! {
         (old_name, new_name) in two_names(),
     ) {
         let case = start_folder(std::slice::from_ref(&old_name))?;
-        let clone = cached_clone_folder(&case.cache_root(), ADDRESS);
-        let folder_text = case.folder.display().to_string();
-        let clone_text = clone.display().to_string();
-        run_git(
-            case.places.path(),
-            &["clone", "--quiet", &folder_text, &clone_text],
-        )
-        .map_err(fail)?;
+        let clone = case.clone_as(ADDRESS)?;
         let task_branch = format!("task/{old_name}");
         run_git(&clone, &["branch", &task_branch]).map_err(fail)?;
         commit_file(&case.folder, &new_name, "new")?;
@@ -233,6 +239,28 @@ proptest! {
         };
         prop_assert_eq!(branches.task_branches, vec![task_branch]);
         prop_assert_eq!(branches.branches, vec![MAIN_BRANCH.to_owned()]);
+    }
+
+    #[test]
+    fn test_answer_property_a_clone_hides_by_repository_not_by_storage(
+        (hidden, shown) in two_names(),
+    ) {
+        let case = start_folder(&[hidden.clone(), shown.clone()])?;
+        case.clone_as(CLONED_ADDRESS)?;
+        let patterns = [format!("app/{hidden}"), "github*".to_owned()];
+        let copies = RepositoryCopies::cached_only(
+            &case.cache_root(),
+            CLONED_ADDRESS,
+            ProtectedFiles { patterns: patterns.to_vec() },
+        );
+
+        let listed = list_names(&copies, MAIN_BRANCH, "").map_err(fail)?;
+        let read = read_on_main(&copies, &hidden);
+        let inner_path = format!("{INNER_FOLDER}/{hidden}");
+
+        prop_assert_eq!(listed, vec![INNER_FOLDER.to_owned(), shown]);
+        prop_assert!(matches!(read, Err(NodeError::HiddenFile(_))));
+        prop_assert!(read_on_main(&copies, &inner_path).is_ok());
     }
 
     #[test]

@@ -4,6 +4,7 @@ import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/models/device.dart';
 import 'package:agent_orchestration/data/rules/device_roles.dart';
 import 'package:agent_orchestration/screens/runners/runner_detail_screen.dart';
+import 'package:agent_orchestration/screens/settings.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
 import 'package:flutter/widgets.dart';
@@ -62,6 +63,8 @@ void main() {
       expect(shown.deviceId, device.id, reason: section.label);
       expect(findStartAtLoginToggle(), findsOneWidget);
       expect(find.text(thisComputerTitle), findsOneWidget);
+      expect(find.byType(ComputerPermissionsSection), findsOneWidget);
+      expect(find.byType(ConnectionsSection), findsOneWidget);
       expect(find.text(_devicesBackLabel), findsNothing);
     }
   });

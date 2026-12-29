@@ -8,6 +8,7 @@ use crate::scenario_variation::{
     distinct_values, run_varied_steps, vary_named_scenario,
 };
 
+const ONE_MACHINE: &[&str] = &[MACHINE_PATTERN];
 const TWO_MACHINES: &[&str] = &[MACHINE_PATTERN, MACHINE_PATTERN];
 const THREE_MACHINES: &[&str] =
     &[MACHINE_PATTERN, MACHINE_PATTERN, MACHINE_PATTERN];
@@ -26,6 +27,18 @@ fn run_with_machines(
 
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(PROPERTY_CASES))]
+
+    #[test]
+    fn test_server_announcement_property_a_listener_recognises_no_server(
+        machine_names in distinct_values(ONE_MACHINE),
+    ) {
+        let outcome = run_with_machines(
+            "A listener on the network cannot recognise the app server",
+            &["laptop"],
+            &machine_names,
+        );
+        prop_assert_eq!(outcome, Ok(()));
+    }
 
     #[test]
     fn test_start_pairing_property_the_link_follows_a_moved_server(

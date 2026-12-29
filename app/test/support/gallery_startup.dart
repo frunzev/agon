@@ -1,4 +1,6 @@
+import 'package:agent_orchestration/data/models/network_reach.dart';
 import 'package:agent_orchestration/data/models/old_copy.dart';
+import 'package:agent_orchestration/data/repository/network_reach_repository.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
@@ -15,7 +17,12 @@ NodeStartup buildGalleryStartup() {
     startAppSettingDataAside: startGallery,
     startAppOnRunningNode: startGallery,
     findOldCopy: findNoOldCopy,
+    openNetworkReach: openGalleryNetworkReach,
   );
+}
+
+NetworkReachRepository openGalleryNetworkReach() {
+  return FakeNetworkReachRepository(savedReach: NetworkReach.sameNetworkOnly);
 }
 
 Future<OldCopyFinding> findNoOldCopy() async {

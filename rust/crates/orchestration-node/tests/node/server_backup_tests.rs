@@ -17,10 +17,10 @@ fn test_start_server_backup_property_the_backup_keeps_a_verified_copy() {
     } = pair_backup_or_panic(start_steady_backup_device);
 
     let started = start_server_backup(&backup);
-    for name in PROJECT_NAMES {
+    let project_ids = PROJECT_NAMES.map(|name| {
         let created = create_project(&hosting.device, &workspace_id, name);
-        assert!(created.is_ok(), "{created:?}");
-    }
+        created.unwrap_or_else(|problem| panic!("{problem}"))
+    });
     let copied = wait_until_copied(&hosting.device, &backup);
     let hosting_view = read_app_servers(&hosting.device);
     let active_stops = stop_server_backup(&hosting.device);
@@ -37,8 +37,8 @@ fn test_start_server_backup_property_the_backup_keeps_a_verified_copy() {
         panic!("the backup catches up: {copied:?}");
     };
     let copied_text = copied["projects"].to_string();
-    for name in PROJECT_NAMES {
-        assert!(copied_text.contains(name), "{copied_text}");
+    for project_id in &project_ids {
+        assert!(copied_text.contains(project_id), "{copied_text}");
     }
     let Ok(hosting_view) = hosting_view else {
         panic!("the hosting device shows the servers");

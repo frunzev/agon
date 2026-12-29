@@ -30,7 +30,9 @@ pub fn decode_stored_state(
         decoded_state.approvals,
         &decoded_state.runs,
     );
+    let log_length = decoded_state.audit_log.len();
     Ok(StoredState {
+        plain_log_entries: decoded_state.plain_log_entries.min(log_length),
         approvals,
         projects: canonical_projects,
         server_group: drop_backups_without_door(decoded_state.server_group),

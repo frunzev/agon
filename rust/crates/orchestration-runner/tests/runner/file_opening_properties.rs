@@ -1,7 +1,7 @@
 use orchestration_api::work::RunEvent;
 use orchestration_core::workspace::AgentAccess;
 use orchestration_runner::file_opening::{
-    OPEN_FILE_TOOL, compose_open_file_request, split_open_requests,
+    OPEN_FILE_TOOL, OpenRequest, compose_open_request, split_open_requests,
 };
 use orchestration_runner::run_executor::RunOutcome;
 use proptest::collection::vec;
@@ -13,13 +13,13 @@ use crate::support::{TestResult, to_case_error};
 
 const OPENING_CASES: u32 = 6;
 const REPOSITORIES: [&str; 3] = ["app", "site", "tools"];
-const DOCUMENTED_LINE: &str = "OPEN FILE: <path>";
+const DOCUMENTED_LINES: [&str; 2] = ["OPEN FILE: <path>", "OPEN PAGE: <path>"];
 const PATH_PLACEHOLDER: &str = "<path>";
 
 #[derive(Clone, Debug)]
 enum SpokenLine {
     Speech(String),
-    Request { line: String, path: String },
+    Request { line: String, request: OpenRequest },
 }
 
 #[derive(Clone, Debug)]
@@ -36,15 +36,35 @@ fn any_decoration() -> impl Strategy<Value = &'static str> {
     prop::sample::select(vec!["", "`", "\"", "'", "**"])
 }
 
+fn describe_request(kind: &str, path: String) -> OpenRequest {
+    match kind {
+        "page" => OpenRequest::Page(path),
+        _ => OpenRequest::File(path),
+    }
+}
+
 fn any_request_line() -> impl Strategy<Value = SpokenLine> {
-    let label = "(OPEN FILE|open file|Open File):";
-    (label, any_path(), any_decoration(), any_decoration()).prop_map(
-        |(label, path, around_line, around_path)| {
+    let kind = prop::sample::select(vec!["file", "page"]);
+    let is_loud = any::<bool>();
+    (
+        kind,
+        is_loud,
+        any_path(),
+        any_decoration(),
+        any_decoration(),
+    )
+        .prop_map(|(kind, is_loud, path, around_line, around_path)| {
+            let quiet_label = format!("open {kind}:");
+            let label = if is_loud {
+                quiet_label.to_uppercase()
+            } else {
+                quiet_label
+            };
             let named = format!("{around_path}{path}{around_path}");
             let line = format!("{around_line}{label} {named}{around_line}");
-            SpokenLine::Request { line, path }
-        },
-    )
+            let request = describe_request(kind, path);
+            SpokenLine::Request { line, request }
+        })
 }
 
 fn any_spoken_line() -> impl Strategy<Value = SpokenLine> {
@@ -116,54 +136,61 @@ proptest! {
     ) {
         let mut text_lines = Vec::new();
         let mut speech_lines = Vec::new();
-        let mut expected_paths = Vec::new();
+        let mut expected_requests = Vec::new();
         for spoken_line in spoken_lines {
             match spoken_line {
                 SpokenLine::Speech(line) => {
                     speech_lines.push(line.clone());
                     text_lines.push(line);
                 }
-                SpokenLine::Request { line, path } => {
-                    expected_paths.push(path);
+                SpokenLine::Request { line, request } => {
+                    expected_requests.push(request);
                     text_lines.push(line);
                 }
             }
         }
 
-        let (speech, paths) = split_open_requests(&text_lines.join("\n"));
+        let text = text_lines.join("\n");
+        let (speech, requests) = split_open_requests(&text);
 
         prop_assert_eq!(speech, speech_lines.join("\n"));
-        prop_assert_eq!(paths, expected_paths);
+        prop_assert_eq!(requests, expected_requests);
     }
 
     #[test]
     fn test_split_open_requests_property_nothing_said_is_invented(
-        text in "([oO]pen file: ?[a-z`]{0,3}|\\PC{0,16}|\n){0,6}",
+        text in "([oO]pen (file|page): ?[a-z`]{0,3}|\\PC{0,16}|\n){0,6}",
     ) {
-        let (speech, paths) = split_open_requests(&text);
+        let (speech, requests) = split_open_requests(&text);
 
         prop_assert!(speech.len() <= text.len());
         for line in speech.lines() {
             prop_assert!(text.contains(line));
         }
-        for path in paths {
+        for request in requests {
+            let (OpenRequest::File(path) | OpenRequest::Page(path)) = request;
             prop_assert!(!path.trim().is_empty());
             prop_assert!(text.contains(&path));
         }
     }
 
     #[test]
-    fn test_compose_open_file_request_property_the_taught_line_is_understood(
+    fn test_compose_open_request_property_the_taught_lines_are_understood(
         path in any_path(),
     ) {
-        let request = compose_open_file_request();
-        prop_assert!(request.contains(DOCUMENTED_LINE));
+        let taught = compose_open_request();
+        let mut understood = Vec::new();
+        for documented_line in DOCUMENTED_LINES {
+            prop_assert!(taught.contains(documented_line));
+            let line = documented_line.replace(PATH_PLACEHOLDER, &path);
+            let (speech, requests) = split_open_requests(&line);
+            prop_assert_eq!(speech, "");
+            understood.extend(requests);
+        }
 
-        let line = DOCUMENTED_LINE.replace(PATH_PLACEHOLDER, &path);
-        let (speech, paths) = split_open_requests(&line);
-
-        prop_assert_eq!(speech, "");
-        prop_assert_eq!(paths, vec![path]);
+        let expected =
+            [OpenRequest::File(path.clone()), OpenRequest::Page(path)];
+        prop_assert_eq!(understood, expected);
     }
 }
 

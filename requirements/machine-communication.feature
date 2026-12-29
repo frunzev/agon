@@ -286,6 +286,23 @@ Feature: Machine communication
 
   Rule: A machine connects across networks only while the user allows it
 
+    @runner
+    Scenario: A new machine starts with it off
+      Given the runner "office-pc" was set up for the first time
+      Then "office-pc" connects only on its own network
+
+    @ui
+    Scenario: The user turns it on before pairing a new machine
+      Given the new machine "laptop" asks for a pairing code
+      When the user turns on "Connect across networks" there
+      Then "laptop" connects across networks
+
+    @ui
+    Scenario: The user turns it on while the app server does not answer
+      Given the app server does not answer "laptop"
+      When the user turns on "Connect across networks" there
+      Then "laptop" connects across networks
+
     @ui
     Scenario: The user turns connecting across networks off
       Given "Connect across networks" is on in the settings of "laptop"
@@ -485,6 +502,12 @@ Feature: Machine communication
       Given the client "laptop" is linked to the runner "office-pc"
       When the user revokes "laptop" from another machine
       Then "office-pc" closes its link to "laptop"
+
+    @runner
+    Scenario: A live view ends when the app server stays out of reach
+      Given the client "laptop" is linked to the runner "office-pc"
+      When the app server stays out of reach for longer than a minute
+      Then "laptop" no longer sees the live view of "office-pc"
 
     @runner
     Scenario: A machine with secure hardware but a plain file key is refused

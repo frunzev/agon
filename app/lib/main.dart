@@ -7,6 +7,7 @@ import 'package:agent_orchestration/data/appearance_store.dart';
 import 'package:agent_orchestration/desktop/desktop_surface.dart';
 import 'package:agent_orchestration/desktop/platform_computer.dart';
 import 'package:agent_orchestration/shell/problem_messenger.dart';
+import 'package:agent_orchestration/startup/local_node_start.dart';
 import 'package:agent_orchestration/startup/node_app_start.dart';
 import 'package:agent_orchestration/startup/node_startup.dart';
 import 'package:agent_orchestration/startup/single_window_app.dart';
@@ -38,6 +39,7 @@ void runAgon(AppearanceStore appearanceStore) {
     startAppSettingDataAside: startNodeAppSettingDataAside,
     startAppOnRunningNode: startNodeAppOnRunningNode,
     findOldCopy: findNodeOldCopy,
+    openNetworkReach: openNodeNetworkReach,
   );
   AppLifecycleListener(onExitRequested: startup.stopBeforeExit);
   WidgetsBinding.instance.deferFirstFrame();

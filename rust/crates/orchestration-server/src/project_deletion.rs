@@ -18,6 +18,9 @@ use crate::work_removal::{
     remove_projects_with_work,
 };
 
+const RUNNING_TASK: &str =
+    "a task in this project is running; cancel its run first";
+
 pub async fn delete_project(
     State(server): State<SharedServer>,
     PathValue(project_uuid): PathValue<Uuid>,
@@ -46,10 +49,7 @@ fn drop_project(
     let project_ids = BTreeSet::from([project_id]);
     let task_ids = list_project_tasks(state, &project_ids);
     if has_unfinished_run(state, &task_ids) {
-        return Err(ServerError::Conflict(format!(
-            "a task in project {} is running; cancel its run first",
-            project.name
-        )));
+        return Err(ServerError::Conflict(RUNNING_TASK.to_owned()));
     }
 
     remove_projects_with_work(state, &project_ids);

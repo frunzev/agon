@@ -1,4 +1,5 @@
 mod address_text_properties;
+mod computer_permission_properties;
 mod direct_answers_properties;
 mod flowing_copy_properties;
 mod forgetting_properties;

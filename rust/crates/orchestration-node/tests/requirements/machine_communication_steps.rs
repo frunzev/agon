@@ -19,6 +19,7 @@ use crate::machine_key_steps::MACHINE_KEY_STEPS;
 use crate::made_up_device_steps::MADE_UP_DEVICE_STEPS;
 use crate::made_up_membership_steps::MADE_UP_MEMBERSHIP_STEPS;
 use crate::moved_data_steps::MOVED_DATA_STEPS;
+use crate::network_reach_steps::NETWORK_REACH_STEPS;
 use crate::network_task_steps::NETWORK_TASK_STEPS;
 use crate::pairing_code_steps::PAIRING_CODE_STEPS;
 use crate::run_reading_steps::RUN_READING_STEPS;
@@ -68,6 +69,7 @@ pub fn list_runner_steps() -> Vec<StepDefinition<LinkWorld>> {
         MADE_UP_DEVICE_STEPS,
         MADE_UP_MEMBERSHIP_STEPS,
         MOVED_DATA_STEPS,
+        NETWORK_REACH_STEPS,
     ])
 }
 

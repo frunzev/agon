@@ -73,11 +73,11 @@ async fn read_picture(
     file_id: AttachedFileId,
 ) -> Result<FilePreview, NodeError> {
     let session = node.open_session()?;
-    let workspace_key = session.keyring.key_for(workspace_id)?;
+    let chain = session.keyring.chain_for(workspace_id)?;
     let client = session.client();
     let sealed_contents =
         client.read_attached_file(workspace_id, file_id).await?;
-    let contents = workspace_key.decrypt(&sealed_contents)?;
+    let contents = chain.decrypt(&sealed_contents)?;
     Ok(describe_picture(&contents))
 }
 

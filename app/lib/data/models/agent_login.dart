@@ -35,6 +35,18 @@ enum LoginTerminalState implements WireNamed {
       decodeWireName(values, json);
 }
 
+enum RemovedLogin implements WireNamed {
+  ended('ended'),
+  mayStayValid('may_stay_valid');
+
+  RemovedLogin(this.wireName);
+
+  @override
+  final String wireName;
+
+  static RemovedLogin decode(Object? json) => decodeWireName(values, json);
+}
+
 final class AgentLoginStatus {
   const AgentLoginStatus({
     required this.claudeLogin,

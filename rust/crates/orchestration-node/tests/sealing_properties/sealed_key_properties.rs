@@ -10,8 +10,8 @@ use proptest::prelude::*;
 use proptest::sample::Index;
 
 use crate::sealing_properties::sealing_samples::{
-    SEALING_CASES, SampleKeys, generate_sample_keys, hostile_text_strategy,
-    workspace_number,
+    SEALING_CASES, SampleKeys, chain_of, generate_sample_keys,
+    hostile_text_strategy, workspace_number,
 };
 use crate::sealing_properties::workspace_keyring_properties::check_keyring_holds_every_key;
 use crate::support::test_device::{describe, fail};
@@ -29,8 +29,8 @@ fn seal_every_key(
     for (workspace_id, key) in
         sample_keys.workspace_ids.iter().zip(&sample_keys.keys)
     {
-        let sealed_key =
-            seal_workspace_key(&sealing_key, key).map_err(describe)?;
+        let sealed_key = seal_workspace_key(&sealing_key, &chain_of(key)?)
+            .map_err(describe)?;
         sealed_keys.push(unsigned_key(*workspace_id, sealed_key));
     }
     Ok(sealed_keys)
@@ -126,7 +126,9 @@ proptest! {
         let sealing_key = recipient.public_identity().sealing_public_key;
 
         for key in &sample_keys.keys {
-            let sealed = seal_workspace_key(&sealing_key, key).map_err(fail)?;
+            let chain = chain_of(key).map_err(fail)?;
+            let sealed =
+                seal_workspace_key(&sealing_key, &chain).map_err(fail)?;
             let opened = open_sealed(&recipient, &sealed).map_err(fail)?;
             let key_bytes = key.to_bytes();
             prop_assert_eq!(opened.as_slice(), key_bytes.as_slice());
@@ -143,8 +145,11 @@ proptest! {
         let sealing_key = recipient.public_identity().sealing_public_key;
 
         for key in &sample_keys.keys {
-            let first = seal_workspace_key(&sealing_key, key).map_err(fail)?;
-            let second = seal_workspace_key(&sealing_key, key).map_err(fail)?;
+            let chain = chain_of(key).map_err(fail)?;
+            let first =
+                seal_workspace_key(&sealing_key, &chain).map_err(fail)?;
+            let second =
+                seal_workspace_key(&sealing_key, &chain).map_err(fail)?;
             prop_assert_ne!(&first, &second);
             let key_bytes = key.to_bytes();
             let reveals_key = first
@@ -161,9 +166,9 @@ proptest! {
         prop_assume!(recipient_length != SEALING_KEY_LENGTH);
         let sample_keys = generate_sample_keys(1).map_err(fail)?;
         let malformed_recipient = vec![9_u8; recipient_length];
+        let chain = chain_of(&sample_keys.keys[0]).map_err(fail)?;
 
-        let outcome =
-            seal_workspace_key(&malformed_recipient, &sample_keys.keys[0]);
+        let outcome = seal_workspace_key(&malformed_recipient, &chain);
 
         let is_invalid_key = matches!(
             outcome,

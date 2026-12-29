@@ -1,4 +1,3 @@
-use std::collections::VecDeque;
 use std::future::ready;
 use std::path::Path;
 use std::sync::Mutex;
@@ -18,19 +17,12 @@ use orchestration_runner::runner_server::{
 
 use crate::assignments::take_next_assignment;
 use crate::held_files::HeldFiles;
+use crate::page_desk::PageDesk;
 use crate::person_messages::PersonMessages;
+use crate::recorded_state::RecordedState;
 use crate::server_refusals::{ServerCall, ServerRefusals};
 use crate::server_rules::{ApprovalAnswer, CancellationRule};
 use crate::support::hold;
-
-#[derive(Debug, Default)]
-struct RecordedState {
-    queued_assignments: VecDeque<RunAssignment>,
-    heartbeats: Vec<HeartbeatRequest>,
-    events: Vec<(RunId, RunEvent)>,
-    approval_requests: Vec<CreateApprovalRequest>,
-    skill_proposals: Vec<(SkillId, ImproveSkillRequest)>,
-}
 
 #[derive(Debug)]
 pub struct FakeServer {
@@ -39,6 +31,7 @@ pub struct FakeServer {
     person_messages: PersonMessages,
     forgotten_work: ForgottenWork,
     held_files: HeldFiles,
+    pub pages: PageDesk,
     is_refusing_skill_proposals: bool,
     refusals: ServerRefusals,
     state: Mutex<RecordedState>,
@@ -58,6 +51,7 @@ impl FakeServer {
             person_messages: PersonMessages::saying(&[]),
             forgotten_work: ForgottenWork::default(),
             held_files: HeldFiles::default(),
+            pages: PageDesk::default(),
             is_refusing_skill_proposals: false,
             refusals: ServerRefusals::none(),
             state: Mutex::new(state),
@@ -86,8 +80,9 @@ impl FakeServer {
     }
 
     pub fn with_message_choice(self, choice: &AgentChoice) -> Self {
+        let person_messages = self.person_messages.choosing(choice);
         Self {
-            person_messages: self.person_messages.choosing(choice),
+            person_messages,
             ..self
         }
     }
@@ -97,9 +92,10 @@ impl FakeServer {
         log_text: &str,
         texts: &[&str],
     ) -> Self {
-        let person_messages = PersonMessages::saying(texts);
+        let person_messages =
+            PersonMessages::saying(texts).once_logged(log_text);
         Self {
-            person_messages: person_messages.once_logged(log_text),
+            person_messages,
             ..self
         }
     }
@@ -161,13 +157,9 @@ impl FakeServer {
     }
 
     pub fn events_of(&self, run_id: RunId) -> Vec<RunEvent> {
-        let mut run_events = Vec::new();
-        for (event_run_id, event) in &hold(&self.state).events {
-            if *event_run_id == run_id {
-                run_events.push(event.clone());
-            }
-        }
-        run_events
+        let state = hold(&self.state);
+        let own = state.events.iter().filter(|(id, _event)| *id == run_id);
+        own.map(|(_id, event)| event.clone()).collect()
     }
 
     pub fn approval_requests(&self) -> Vec<CreateApprovalRequest> {
@@ -227,14 +219,13 @@ impl RunnerServer for FakeServer {
         run_id: RunId,
         events: &RunEventsRequest,
     ) -> impl Future<Output = Result<(), ServerError>> + Send {
-        if let Err(refusal) = self.refusals.check_events(&events.events) {
-            return ready(Err(refusal));
+        let accepted = self.refusals.check_events(&events.events);
+        if accepted.is_ok() {
+            let posted =
+                events.events.iter().map(|event| (run_id, event.clone()));
+            hold(&self.state).events.extend(posted);
         }
-        let mut state = hold(&self.state);
-        for event in &events.events {
-            state.events.push((run_id, event.clone()));
-        }
-        ready(Ok(()))
+        ready(accepted)
     }
 
     async fn request_approval_decision(
@@ -286,6 +277,13 @@ impl RunnerServer for FakeServer {
     ) -> impl Future<Output = Result<AttachedFileId, ServerError>> + Send {
         let accepted = self.refusals.check_call(ServerCall::FileSaving);
         ready(accepted.map(|()| self.held_files.save_new(contents)))
+    }
+
+    fn open_page(
+        &self,
+        page: &Path,
+    ) -> impl Future<Output = Result<(), ServerError>> + Send {
+        ready(self.pages.open(page))
     }
 
     fn is_step_taken_back(

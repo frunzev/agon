@@ -1,8 +1,10 @@
 import 'dart:math';
 
+import 'package:agent_orchestration/bridge/commands/computer_permission_commands.dart';
 import 'package:agent_orchestration/bridge/commands/network_reach_commands.dart';
 import 'package:agent_orchestration/bridge/commands/node_command.dart';
 import 'package:agent_orchestration/bridge/commands/runner_commands.dart';
+import 'package:agent_orchestration/data/models/computer_permission.dart';
 import 'package:agent_orchestration/data/models/network_reach.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 
@@ -33,7 +35,38 @@ const List<CommandShape> linkCommandShapes = <CommandShape>[
     buildReplyJson: buildNoReply,
     encodeReply: encodeNoReply,
   ),
+  CommandShape(
+    commandName: 'computer_permission',
+    argumentFields: <String>{'permission'},
+    buildCommand: _buildComputerPermission,
+    buildReplyJson: _randomPermissionJson,
+    encodeReply: _encodePermission,
+  ),
+  CommandShape(
+    commandName: 'choose_computer_permission',
+    argumentFields: <String>{'permission', 'allowed'},
+    buildCommand: _buildChooseComputerPermission,
+    buildReplyJson: buildNoReply,
+    encodeReply: encodeNoReply,
+  ),
 ];
+
+NodeCommand<Object?> _buildComputerPermission(Random random) {
+  return ComputerPermissionCommand(
+    permission: pickOne(random, ComputerPermission.values),
+  );
+}
+
+NodeCommand<Object?> _buildChooseComputerPermission(Random random) {
+  return ChooseComputerPermissionCommand(
+    permission: pickOne(random, ComputerPermission.values),
+    isAllowed: random.nextBool(),
+  );
+}
+
+Object? _randomPermissionJson(Random random) => random.nextBool();
+
+Object? _encodePermission(Object? decodedReply) => decodedReply;
 
 NodeCommand<Object?> _buildRunnerLink(Random random) {
   return RunnerLinkCommand(deviceId: randomDeviceId(random));

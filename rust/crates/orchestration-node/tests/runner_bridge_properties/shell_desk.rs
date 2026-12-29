@@ -24,6 +24,7 @@ use uuid::Uuid;
 use crate::runner_launch_properties::engine_desk::{
     container_sandbox, local_sandbox, runner_settings,
 };
+use crate::support::command_builders::choose_terminals_command;
 use crate::support::hosted_runner::WORKTREES_FOLDER_NAME;
 use crate::support::link_points::open_point;
 use crate::support::live_link_exchange::exchange_message;
@@ -94,6 +95,7 @@ impl ShellDesk {
             nodes,
         };
         desk.note_places(&[])?;
+        desk.choose_terminals(true)?;
         Ok(desk)
     }
 
@@ -104,6 +106,11 @@ impl ShellDesk {
         for place in places {
             note_task_place(&run_folder, *place).map_err(describe)?;
         }
+        Ok(())
+    }
+
+    pub fn choose_terminals(&self, allowed: bool) -> Result<(), String> {
+        self.nodes.runner.run(&choose_terminals_command(allowed))?;
         Ok(())
     }
 

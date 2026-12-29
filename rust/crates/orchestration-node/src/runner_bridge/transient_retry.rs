@@ -55,9 +55,5 @@ pub(super) async fn retry_in_new_sessions<Answer, Asking>(
 where
     Asking: Future<Output = Result<Answer, NodeError>>,
 {
-    retry_transient(|| async {
-        let session = node.open_session()?;
-        ask(session).await
-    })
-    .await
+    retry_transient(|| node.ask_with_current_keys(&ask)).await
 }

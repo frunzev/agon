@@ -8,10 +8,9 @@ use orchestration_node::server_address::ServerAddress;
 use proptest::collection::btree_set;
 use proptest::prelude::*;
 
-use crate::local_network_properties::announcing::{
-    APP_SERVER_SERVICE_TYPE, SERVER_ADDRESS_PROPERTY,
-};
+use crate::local_network_properties::announcing::SERVER_ADDRESS_PROPERTY;
 use crate::support::peer_samples::any_peer_address;
+use crate::support::service_browser::APP_SERVER_SERVICE_TYPE;
 use crate::support::test_device::fail;
 
 const INSTANCE_NAME: &str = "app-server";

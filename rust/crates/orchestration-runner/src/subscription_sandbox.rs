@@ -5,7 +5,8 @@ use orchestration_core::agent_place::AgentPlace;
 use orchestration_core::agent_subscription::describe_subscription;
 use orchestration_core::device::SandboxKind;
 use orchestration_hub::subscription_folders::{
-    build_subscription_environment, locate_subscription_folder,
+    build_subscription_environment, is_agent_removed,
+    locate_subscription_folder,
 };
 use thiserror::Error;
 
@@ -35,10 +36,13 @@ pub fn enter_subscription(
     choice: &AgentChoice,
     runner_data: &Path,
 ) -> Result<AgentSandbox, SubscriptionProblem> {
+    let name = describe_subscription(choice.agent, choice.subscription);
     let Some(subscription) = choice.extra_subscription() else {
+        if is_agent_removed(runner_data, choice.agent) {
+            return Err(SubscriptionProblem::NotLoggedIn(name));
+        }
         return Ok(sandbox);
     };
-    let name = describe_subscription(choice.agent, choice.subscription);
     if sandbox.kind != SandboxKind::LocalProcess {
         return Err(SubscriptionProblem::OutsideLocalProcess(name));
     }

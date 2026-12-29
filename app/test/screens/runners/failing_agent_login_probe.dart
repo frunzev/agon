@@ -65,7 +65,7 @@ final class FailingAgentLoginRepository extends ChangeNotifier
   );
 
   @override
-  Future<void> removeSubscription(AgentSubscription subscription) =>
+  Future<RemovedLogin> removeSubscription(AgentSubscription subscription) =>
       stored.removeSubscription(subscription);
 
   @override

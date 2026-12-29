@@ -42,6 +42,7 @@ proptest! {
         let (_, sealed_task) = seal_sample_task(&details)?;
 
         prop_assert!(is_hex_only_sealed_text(&sealed_task.details));
+        prop_assert!(is_hex_only_sealed_text(&sealed_task.title));
         prop_assert_ne!(&sealed_task.details, &details);
     }
 
@@ -52,6 +53,7 @@ proptest! {
         let (task, sealed_task) = seal_sample_task(&details)?;
 
         let mut expected_task = task.clone();
+        expected_task.title.clone_from(&sealed_task.title);
         expected_task.details.clone_from(&sealed_task.details);
         prop_assert_eq!(sealed_task, expected_task);
     }

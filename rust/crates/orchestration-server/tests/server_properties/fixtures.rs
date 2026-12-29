@@ -107,6 +107,7 @@ pub fn link_address_of(identity: &DeviceIdentity) -> PeerAddress {
 pub fn sealed_key_for(workspace_id: WorkspaceId) -> SealedWorkspaceKey {
     SealedWorkspaceKey {
         workspace_id,
+        generation: 0,
         sealed_key: SEALED_KEY_BYTES.to_vec(),
         sender_signing_public_key: Vec::new(),
         signature: Vec::new(),

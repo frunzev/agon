@@ -77,6 +77,7 @@ fn drop_workspace(
         sealed_keys.retain(|sealed| sealed.workspace_id != workspace_id);
     }
     state.workspaces.remove(&workspace_id);
+    state.workspaces_needing_new_key.remove(&workspace_id);
     remove_library_seen_in_no_workspace(state);
     remove_workflows_seen_in_no_workspace(state);
 

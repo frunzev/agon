@@ -50,7 +50,7 @@ pub(super) async fn require_project_repository(
     typed_address: &str,
 ) -> Result<RepositoryReference, NodeError> {
     let address = parse_repository_address(typed_address)?;
-    let projects = session.client().list_projects().await?;
+    let projects = session.list_projects().await?;
     let project = projects
         .iter()
         .find(|project| project.id == project_id)

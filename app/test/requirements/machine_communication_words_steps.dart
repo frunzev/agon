@@ -14,6 +14,7 @@ import '../data/node_backed/support/join_words_node.dart';
 import '../data/node_backed/support/simulated_pairing_node.dart';
 import '../support/app_harness.dart';
 import '../support/form_finders.dart';
+import '../support/gallery_startup.dart';
 import '../support/widget_harness.dart';
 import 'gherkin/feature_model.dart';
 import 'gherkin/scenario_running.dart';
@@ -98,6 +99,7 @@ Future<void> _showWords(
       scanner: null,
       hostAppServer: null,
       pairingRepository: pairing,
+      networkReachRepository: openGalleryNetworkReach(),
       navigation: world.joinNavigation,
     ),
   );

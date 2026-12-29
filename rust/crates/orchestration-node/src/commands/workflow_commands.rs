@@ -10,7 +10,7 @@ use orchestration_core::workflow_document::render_workflow_document;
 use orchestration_core::workflow_graph::validate_workflow;
 use orchestration_core::workflow_layout::lay_out_workflow;
 use orchestration_security::documents::sign_document;
-use orchestration_security::sealing::WorkspaceKey;
+use orchestration_security::sealing::WorkspaceKeyChain;
 use serde::Deserialize;
 use serde_json::Value;
 
@@ -20,7 +20,8 @@ use super::workflow_view::{
 };
 use crate::command_reply::encode_reply;
 use crate::content_sealing::{
-    UnreadableSealedText, open_workflow, reseal_workflow, seal_workflow,
+    UnreadableSealedText, list_current_keys, open_workflow, reseal_workflow,
+    seal_workflow,
 };
 use crate::node::{DeviceSession, Node};
 use crate::node_error::NodeError;
@@ -150,10 +151,10 @@ pub(super) fn prepare_workflow_upload(
     workspace_id: WorkspaceId,
     workflow: &Workflow,
 ) -> Result<SaveWorkflowRequest, NodeError> {
-    let (workspace_keys, arranged) =
+    let (chains, arranged) =
         prepare_workflow_sealing(session, workspace_id, workflow)?;
     Ok(SaveWorkflowRequest {
-        workflow: seal_workflow(&workspace_keys, &arranged)?,
+        workflow: seal_workflow(&list_current_keys(&chains), &arranged)?,
     })
 }
 
@@ -163,10 +164,9 @@ pub(super) fn prepare_workflow_resave(
     workflow: &Workflow,
     stored_workflow: &Workflow,
 ) -> Result<SaveWorkflowRequest, NodeError> {
-    let (workspace_keys, arranged) =
+    let (chains, arranged) =
         prepare_workflow_sealing(session, workspace_id, workflow)?;
-    let resealed =
-        reseal_workflow(&workspace_keys, &arranged, stored_workflow)?;
+    let resealed = reseal_workflow(&chains, &arranged, stored_workflow)?;
     Ok(SaveWorkflowRequest { workflow: resealed })
 }
 
@@ -174,13 +174,14 @@ fn prepare_workflow_sealing<'session>(
     session: &'session DeviceSession,
     workspace_id: WorkspaceId,
     workflow: &Workflow,
-) -> Result<(Vec<&'session WorkspaceKey>, Workflow), NodeError> {
+) -> Result<(Vec<&'session WorkspaceKeyChain>, Workflow), NodeError> {
     validate_name(&workflow.name)?;
     validate_workflow(workflow)?;
     let availability = &workflow.availability;
-    let workspace_keys =
-        session.keyring.keys_for_scope(workspace_id, availability)?;
-    Ok((workspace_keys, lay_out_workflow(workflow)))
+    let chains = session
+        .keyring
+        .chains_for_scope(workspace_id, availability)?;
+    Ok((chains, lay_out_workflow(workflow)))
 }
 
 pub(super) async fn sign_workflow(

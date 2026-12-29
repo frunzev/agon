@@ -33,9 +33,8 @@ pub(crate) async fn read_own_copy(
     cache_root: &Path,
     request: FileRequest,
 ) -> Result<FileAnswer, NodeError> {
-    let client = session.client();
     let devices = session.list_devices().await?;
-    let projects = client.list_projects().await?;
+    let projects = session.list_projects().await?;
     let this_device_id = &session.account.device.id;
     let this_device = devices
         .iter()

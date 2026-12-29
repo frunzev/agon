@@ -12,6 +12,7 @@ import 'package:agent_orchestration/bridge/node/runner_settings.dart';
 import 'package:agent_orchestration/data/clock.dart';
 import 'package:agent_orchestration/data/models/old_copy.dart';
 import 'package:agent_orchestration/data/node_backed.dart';
+import 'package:agent_orchestration/data/repository/network_reach_repository.dart';
 import 'package:agent_orchestration/startup/node_app_start.dart';
 
 import '../../bridge/support/own_computer_node.dart';
@@ -111,6 +112,10 @@ final class HostingDevice {
   }
 
   Future<OldCopyFinding> findOldCopy() => findOldCopyOnNode(channel);
+
+  NetworkReachRepository openNetworkReach() {
+    return NodeBackedNetworkReachRepository(channel: channel);
+  }
 
   Future<node.StatusView> readStatus() {
     return executeNodeCommand(channel, const node.StatusCommand());

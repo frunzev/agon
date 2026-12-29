@@ -217,23 +217,21 @@ proptest! {
     }
 
     #[test]
-    fn test_check_message_choice_property_takes_only_the_working_agent(
+    fn test_find_new_agent_property_takes_every_offered_choice(
         choice in select(known_choices()),
     ) {
-        let fits = choice.agent == AgentKind::ClaudeCode;
         let (status, run) = block_on(try_sending_message(choice.clone()));
 
-        prop_assert_eq!(status.is_success(), fits);
+        prop_assert_eq!(status, StatusCode::OK);
         let mut stored_choices = Vec::new();
         for message in run.chat {
             stored_choices.extend(message.choice);
         }
-        let expected = if fits { vec![choice] } else { Vec::new() };
-        prop_assert_eq!(stored_choices, expected);
+        prop_assert_eq!(stored_choices, vec![choice]);
     }
 
     #[test]
-    fn test_check_message_choice_property_refuses_foreign_choices(
+    fn test_find_new_agent_property_refuses_foreign_choices(
         choice in select(foreign_choices()),
     ) {
         let (status, run) = block_on(try_sending_message(choice));

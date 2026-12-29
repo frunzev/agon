@@ -4,6 +4,10 @@ use std::path::Path;
 use orchestration_core::protected_files::ProtectedFiles;
 use orchestration_core::protected_paths::is_protected_path;
 use orchestration_core::repository_files::RepositoryEntry;
+use orchestration_core::repository_paths::PATH_SEPARATOR;
+use orchestration_hub::protected_file_covers::container_home_directory;
+use orchestration_hub::slugs::slugify;
+use orchestration_hub::workspace_mounts::CONTAINER_WORKSPACE_DIRECTORY;
 
 use crate::node_error::NodeError;
 
@@ -25,6 +29,19 @@ impl HiddenFiles {
             folder_spellings: list_spellings(folder)?,
             home_spellings: list_spellings(&home)?,
         })
+    }
+
+    #[must_use]
+    pub fn of_clone(address: &str, protected: ProtectedFiles) -> Self {
+        let name = address.rsplit(PATH_SEPARATOR).next().unwrap_or(address);
+        let folder_spellings = [name, &slugify(name)]
+            .map(|name| format!("{CONTAINER_WORKSPACE_DIRECTORY}/{name}"))
+            .to_vec();
+        Self {
+            protected,
+            folder_spellings,
+            home_spellings: vec![container_home_directory()],
+        }
     }
 
     #[must_use]

@@ -12,11 +12,11 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use super::approval_logging::log_left_out_approval;
-use super::skill_change_view::{
-    SkillChangeView, describe_skill_change, open_improvement_proposal,
-};
+use super::skill_change_view::{SkillChangeView, describe_skill_change};
 use crate::command_reply::encode_reply;
-use crate::content_sealing::{UnreadableSealedText, WorkspaceKeyring};
+use crate::content_sealing::{
+    UnreadableSealedText, WorkspaceKeyring, open_approval, seal_action,
+};
 use crate::node::Node;
 use crate::node_error::NodeError;
 use crate::views::describe_approval_action;
@@ -79,12 +79,14 @@ pub(super) async fn handle_approval_command(
             if matches!(action, ApprovalAction::ImproveSkill { .. }) {
                 return Err(NodeError::SkillProposalAsApproval);
             }
+            let keyring = &session.keyring;
             let request = CreateApprovalRequest {
                 id: None,
                 run_id,
-                action,
+                action: seal_action(&keyring.list_keys(), &action)?,
             };
-            encode_reply(&client.create_approval(&request).await?)
+            let created = client.create_approval(&request).await?;
+            encode_reply(&open_approval(keyring, &created)?)
         }
         ApprovalCommand::DecideApproval {
             approval_id,
@@ -148,9 +150,9 @@ fn build_approval_view(
     workflow_names: &BTreeMap<WorkflowId, String>,
     sealed_skills: &[Skill],
 ) -> Result<ApprovalView, UnreadableSealedText> {
+    let opened_approval = open_approval(keyring, approval)?;
     let description =
-        describe_approval_action(&approval.action, workflow_names);
-    let opened_approval = open_improvement_proposal(keyring, approval)?;
+        describe_approval_action(&opened_approval.action, workflow_names);
     let skill_change = describe_skill_change(
         keyring,
         &opened_approval.action,

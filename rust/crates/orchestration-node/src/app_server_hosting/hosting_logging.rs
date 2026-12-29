@@ -10,6 +10,8 @@ pub(super) const CALLERS_NOT_KNOWN_FAILURE: &str =
     "the app server could not learn which devices may call it";
 pub(super) const FILES_NOT_COPIED_FAILURE: &str =
     "the app server backup could not copy the files sent in chats";
+pub(super) const NOT_ANNOUNCED_FAILURE: &str =
+    "the app server could not be announced on the local network";
 pub(super) const WRITE_STOPPING_FAILURE: &str =
     "the stopped app server could not refuse writes";
 

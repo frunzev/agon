@@ -157,7 +157,7 @@ fn sign_approval(
             &session.identity,
             recipient,
             *workspace_id,
-            session.keyring.key_for(*workspace_id)?,
+            session.keyring.chain_for(*workspace_id)?,
         )?);
     }
 

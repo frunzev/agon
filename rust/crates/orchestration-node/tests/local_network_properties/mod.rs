@@ -1,8 +1,10 @@
 mod announced_address_properties;
 mod announced_ip_properties;
 mod announced_place_properties;
+mod announced_tag_properties;
+mod announcement_privacy_properties;
+mod announcement_renewal_properties;
 mod announcement_stop_properties;
-mod announcement_watching;
 pub(crate) mod announcing;
 pub(crate) mod counting_peer_server;
 mod crowded_link_properties;
@@ -20,4 +22,4 @@ mod search_lifecycle_properties;
 #[cfg(unix)]
 mod search_without_files_properties;
 mod server_announcement_properties;
-pub(crate) mod service_browser;
+mod server_desk;

@@ -1,5 +1,7 @@
+use orchestration_core::agent_choice::AgentChoice;
 use orchestration_core::identifiers::DeviceId;
 use orchestration_core::naming::MAXIMUM_NAME_LENGTH;
+use serde_json::json;
 
 const FIRST_MESSAGE_MARKER: &str = "\n\nThe first message of the user:\n";
 
@@ -142,8 +144,8 @@ TASK: {\"workspace_id\": ID, \"project_id\": ID, \"title\": a few words, \
 \"workflow_id\": ID}, \"runs_on\": RUNNER, \"agent_place\": \
 \"local_process\" or \"container\", \"skills\": [ID], \
 \"uses_automatic_skills\": true, \"approval_policy\": APPROVAL}
-AGENT: \"claude_code\" or \"codex\"; claude_code unless the user names \
-another.
+AGENT: \"claude_code\" or \"codex\". Take only agents that list_runners \
+gives as logged_in. What to take when the user names none stands at the end.
 CHOICE FIELDS: \"agent\": AGENT, \"subscription\": SUBSCRIPTION, \
 \"model\": MODEL, \"effort\": EFFORT
 SUBSCRIPTION: the number in the name of an agent that the user added more \
@@ -153,9 +155,10 @@ MODEL: an identifier that agent_catalog gives for the agent. Leave the \
 field out unless the user names a model.
 EFFORT: an effort value that agent_catalog gives for the agent. Leave the \
 field out unless the user names an effort.
-CHOICE: null to go on as before, or {CHOICE FIELDS} with the agent and \
-subscription that already work there, to change the model or effort from \
-now on.
+CHOICE: null to go on as before, or {CHOICE FIELDS} to change the agent, \
+the model or the effort from now on. Another agent takes over the whole \
+task and reads its chat so far. In the run of a workflow, name only an \
+agent that already works there.
 RUNNER: {\"kind\": \"any_free_runner\"}, {\"kind\": \"specific_runner\", \
 \"device_id\": ID} or {\"kind\": \"runner_with_labels\", \"labels\": \
 [TEXT]}; any_free_runner unless the user names one.
@@ -197,16 +200,31 @@ connection is taken only when the step ends with it. To loop back to an \
 earlier step give a condition and a round_limit of 1 to 10. Nothing else \
 may close a cycle.";
 
+fn describe_own_agent(own_choice: &AgentChoice) -> String {
+    let own_agent = AgentChoice {
+        subscription: own_choice.subscription,
+        ..AgentChoice::plain(own_choice.agent)
+    };
+    let choice_fields = json!(own_agent);
+    format!(
+        "The user chose {choice_fields} for you. When the user names no \
+         agent, give new tasks and steps the same one."
+    )
+}
+
 pub(super) fn render_agon_prompt(
     this_device_id: &DeviceId,
+    own_choice: &AgentChoice,
     first_message: &str,
 ) -> String {
     let command_lines = COMMANDS.map(|command| format!("- {command}"));
     let commands = command_lines.join("\n");
+    let own_agent = describe_own_agent(own_choice);
     format!(
         "{ROLE}\n\n{WAY_OF_WORKING}\n\nThe commands:\n{commands}\n\n\
          {OPENING_AN_ITEM}\n{DRAFTING_A_WORKFLOW}\n{FORMS}\n\
-         A name has at most {MAXIMUM_NAME_LENGTH} characters.\n\n\
+         A name has at most {MAXIMUM_NAME_LENGTH} characters.\n\
+         {own_agent}\n\n\
          The device of the user has the id {}.\
          {FIRST_MESSAGE_MARKER}{first_message}",
         this_device_id.0

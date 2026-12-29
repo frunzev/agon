@@ -1,10 +1,12 @@
 import 'dart:math';
 
+import 'package:agent_orchestration/data/models/agent_subscription.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/product_name.dart';
 import 'package:agent_orchestration/screens/chat/conversation_view.dart';
 import 'package:agent_orchestration/screens/task_run/run_message_box.dart';
 import 'package:agent_orchestration/screens/task_run/shown_step.dart';
+import 'package:agent_orchestration/screens/task_run/step_choices.dart';
 import 'package:agent_orchestration/screens/task_run/task_run_screen.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
@@ -54,6 +56,13 @@ void main() {
       );
       expect(listMenuOptions(tester), <String>[
         for (final RunStep shown in scene.run.steps) shown.name,
+        for (final AgentSubscription other in listOtherAgents(
+          task: scene.task,
+          step: chooseDefaultShownStep(scene.run),
+          catalog: scene.dependencies.agentCatalogRepository.catalog,
+          runners: scene.dependencies.runnerRepository.listRunners(),
+        ))
+          other.label,
         productName,
       ]);
       await tester.tap(findMenuOption(step.name));

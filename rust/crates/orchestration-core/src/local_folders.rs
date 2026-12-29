@@ -91,9 +91,9 @@ pub fn render_local_address(
     ))
 }
 
-pub fn parse_local_address(
+pub fn split_local_address(
     address: &str,
-) -> Result<LocalFolder, LocalFolderProblem> {
+) -> Result<(DeviceId, &str), LocalFolderProblem> {
     let malformed = || LocalFolderProblem::MalformedAddress(address.into());
     let device_and_path = address
         .strip_prefix(LOCAL_ADDRESS_PREFIX)
@@ -104,6 +104,13 @@ pub fn parse_local_address(
 
     let device_id = DeviceId(device_text.to_owned());
     validate_device_id(&device_id)?;
+    Ok((device_id, path))
+}
+
+pub fn parse_local_address(
+    address: &str,
+) -> Result<LocalFolder, LocalFolderProblem> {
+    let (device_id, path) = split_local_address(address)?;
     let path = normalize_folder_path(path)?;
     Ok(LocalFolder { device_id, path })
 }
@@ -116,14 +123,14 @@ pub fn find_folder_device(
         if !is_local_address(&repository.address) {
             continue;
         }
-        let folder = parse_local_address(&repository.address)?;
+        let (owner, _path) = split_local_address(&repository.address)?;
         let is_other_device = folder_device
             .as_ref()
-            .is_some_and(|device_id| *device_id != folder.device_id);
+            .is_some_and(|device_id| *device_id != owner);
         if is_other_device {
             return Err(LocalFolderProblem::SeveralDevices);
         }
-        folder_device = Some(folder.device_id);
+        folder_device = Some(owner);
     }
     Ok(folder_device)
 }

@@ -27,6 +27,7 @@ fn watch_while_places_change(change_count: usize) -> Result<(), String> {
 
     let engine = install_simulated_engine(fleet, RUNNER_NAME)?;
     world.container_engine = Some(engine);
+    world.choose_terminal_access(RUNNER_NAME, true)?;
     world.open_terminal(RUNNER_NAME)?;
 
     for places in &PLACE_CHOICES[..change_count] {

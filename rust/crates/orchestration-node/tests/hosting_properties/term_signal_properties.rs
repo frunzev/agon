@@ -69,15 +69,16 @@ proptest! {
         revoke_the_backup(&backup).map_err(fail)?;
         wait_for_logged_line(&backup.host, REMOVAL_LINE).map_err(fail)?;
         let hosting_device = &backup.hosting.device;
-        create_project(hosting_device, &backup.workspace_id, LATE_PROJECT)
-            .map_err(fail)?;
+        let late_id =
+            create_project(hosting_device, &backup.workspace_id, LATE_PROJECT)
+                .map_err(fail)?;
         thread::sleep(QUIET_PERIOD);
         let copied =
             read_state_in(backup.data_directory.path()).map_err(fail)?;
         let source = read_hosted_state(hosting_device).map_err(fail)?;
 
-        prop_assert!(source["projects"].to_string().contains(LATE_PROJECT));
-        prop_assert!(!copied["projects"].to_string().contains(LATE_PROJECT));
+        prop_assert!(source["projects"].to_string().contains(&late_id));
+        prop_assert!(!copied["projects"].to_string().contains(&late_id));
     }
 
     #[test]

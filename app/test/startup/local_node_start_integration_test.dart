@@ -8,6 +8,7 @@ import 'package:agent_orchestration/data/repository/data_of_another_device.dart'
 import 'package:agent_orchestration/data/models/old_copy.dart';
 import 'package:agent_orchestration/presentation/problem_text.dart';
 import 'package:agent_orchestration/startup/first_setup_route.dart';
+import 'package:agent_orchestration/startup/local_node_start.dart';
 import 'package:agent_orchestration/startup/node_app_start.dart';
 import 'package:agent_orchestration/startup/node_startup.dart';
 import 'package:agent_orchestration/startup/startup_stage.dart';
@@ -74,6 +75,7 @@ NodeStartup _buildNodeStartup() {
     startAppSettingDataAside: startNodeAppSettingDataAside,
     startAppOnRunningNode: startNodeAppOnRunningNode,
     findOldCopy: findNodeOldCopy,
+    openNetworkReach: openNodeNetworkReach,
   );
 }
 

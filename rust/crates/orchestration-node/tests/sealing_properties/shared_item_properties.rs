@@ -84,12 +84,12 @@ proptest! {
         let early_keys = early_keyring
             .keys_for_scope(first_workspace, availability)
             .map_err(fail)?;
-        let all_keys = maker
-            .keys_for_scope(first_workspace, availability)
+        let every_chain = maker
+            .chains_for_scope(first_workspace, availability)
             .map_err(fail)?;
         let stored = seal_workflow(&early_keys, &workflow).map_err(fail)?;
 
-        let saved_again = reseal_workflow(&all_keys, &workflow, &stored)
+        let saved_again = reseal_workflow(&every_chain, &workflow, &stored)
             .map_err(fail)?;
 
         prop_assert!(open_workflow(&late_keyring, &stored).is_err());

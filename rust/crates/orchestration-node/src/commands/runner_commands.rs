@@ -60,7 +60,7 @@ pub(super) async fn handle_runner_command(
     match command {
         RunnerCommand::ListRunners { workspace_id } => {
             session.keyring.key_for(workspace_id)?;
-            let runners = client.list_runners().await?;
+            let runners = session.list_runners().await?;
             let devices = session.list_devices().await?;
             let mut view =
                 build_runners_view(&runners, &devices, workspace_id);

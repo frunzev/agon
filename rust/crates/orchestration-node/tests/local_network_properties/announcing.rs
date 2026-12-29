@@ -2,16 +2,19 @@ use std::fmt;
 use std::net::{IpAddr, Ipv4Addr, UdpSocket};
 use std::time::Duration;
 
-use mdns_sd::{IfKind, ServiceDaemon, ServiceInfo};
+use mdns_sd::{ServiceDaemon, ServiceInfo};
 use uuid::Uuid;
 
+use crate::support::service_browser::{
+    APP_SERVER_SERVICE_TYPE, start_loopback_daemon,
+};
 use crate::support::test_device::describe;
 
-pub const APP_SERVER_SERVICE_TYPE: &str = "_agentorch._tcp.local.";
 pub const SERVER_ADDRESS_PROPERTY: &str = "server_address";
+pub const SERVER_TAG_PROPERTY: &str = "server_tag";
 const INSTANCE_NAME_PREFIX: &str = "local-network-property-";
 const HOST_NAME_SUFFIX: &str = ".local.";
-const LOOPBACK: IpAddr = IpAddr::V4(Ipv4Addr::LOCALHOST);
+pub const LOOPBACK: IpAddr = IpAddr::V4(Ipv4Addr::LOCALHOST);
 const GOODBYE_LIMIT: Duration = Duration::from_secs(1);
 const ANY_FREE_PORT: u16 = 0;
 
@@ -20,15 +23,6 @@ pub type AnnouncedProperty<'text> = (&'text str, &'text str);
 pub struct Announcer {
     daemon: ServiceDaemon,
     service_names: Vec<String>,
-}
-
-pub fn start_loopback_daemon() -> Result<ServiceDaemon, String> {
-    let daemon = ServiceDaemon::new().map_err(describe)?;
-    daemon.disable_interface(IfKind::All).map_err(describe)?;
-    daemon
-        .enable_interface(IfKind::LoopbackV4)
-        .map_err(describe)?;
-    Ok(daemon)
 }
 
 pub fn take_silent_port() -> Result<UdpSocket, String> {

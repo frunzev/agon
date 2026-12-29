@@ -12,6 +12,7 @@ use orchestration_security::decisions::verify_decision;
 use super::file_readers::is_trusted_client;
 use super::node_runner_server::NodeRunnerServer;
 use super::transient_retry::retry_in_new_sessions;
+use crate::content_sealing::seal_action;
 use crate::node::DeviceSession;
 use crate::node_error::NodeError;
 
@@ -22,17 +23,19 @@ pub(super) async fn wait_for_decision(
     request: &CreateApprovalRequest,
 ) -> Result<GivenDecision, NodeError> {
     let node = server.node();
+    let session = node.open_session()?;
+    let workspace_id = find_asking_workspace(server, request)?;
+    let workspace_key = session.keyring.key_for(workspace_id)?;
     let request = &CreateApprovalRequest {
         id: Some(ApprovalId(generate_uuid())),
+        action: seal_action(&[workspace_key], &request.action)?,
         ..request.clone()
     };
-    let (workspace_id, mut approval_id) =
-        retry_in_new_sessions(node, |session| async move {
-            let workspace_id = find_asking_workspace(server, request)?;
-            let created = session.client().create_approval(request).await?;
-            Ok((workspace_id, created.id))
-        })
-        .await?;
+    let mut approval_id = retry_in_new_sessions(node, |session| async move {
+        let created = session.client().create_approval(request).await?;
+        Ok(created.id)
+    })
+    .await?;
 
     loop {
         tokio::time::sleep(DECISION_CHECK_INTERVAL).await;

@@ -2,6 +2,7 @@ use std::fmt;
 
 use chacha20poly1305::aead::Aead;
 use chacha20poly1305::{Key, KeyInit, XChaCha20Poly1305, XNonce};
+use sha2::{Digest, Sha256};
 use zeroize::Zeroizing;
 
 use crate::error::SecurityError;
@@ -9,6 +10,7 @@ use crate::identity::KEY_LENGTH;
 use crate::random_source::random_bytes;
 
 const NONCE_LENGTH: usize = 24;
+const NAME_KEY_DOMAIN: &str = "agents-orchestration/name-key/1";
 
 pub struct WorkspaceKey {
     key_bytes: Zeroizing<[u8; KEY_LENGTH]>,
@@ -33,6 +35,16 @@ impl WorkspaceKey {
     #[must_use]
     pub fn to_bytes(&self) -> Zeroizing<[u8; KEY_LENGTH]> {
         self.key_bytes.clone()
+    }
+
+    #[must_use]
+    pub fn name_key(&self) -> Self {
+        let mut digest = Sha256::new();
+        digest.update(NAME_KEY_DOMAIN);
+        digest.update(self.key_bytes.as_slice());
+        Self {
+            key_bytes: Zeroizing::new(digest.finalize().into()),
+        }
     }
 
     pub fn encrypt(&self, plaintext: &[u8]) -> Result<Vec<u8>, SecurityError> {

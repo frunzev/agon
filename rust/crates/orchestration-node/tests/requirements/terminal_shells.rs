@@ -21,12 +21,27 @@ pub struct OpenedShell {
     pub terminal_id: String,
 }
 
+pub fn choose_terminals(
+    fleet: &mut Fleet,
+    runner_name: &str,
+    allowed: bool,
+) -> Result<(), String> {
+    let choosing = json!({
+        "command": "choose_computer_permission",
+        "permission": "open_terminals",
+        "allowed": allowed,
+    });
+    fleet.run_on_machine(runner_name, &choosing)?;
+    Ok(())
+}
+
 impl OpenedShell {
     pub fn open(
         fleet: &mut Fleet,
         reader: &str,
         runner_name: &str,
     ) -> Result<Self, String> {
+        choose_terminals(fleet, runner_name, true)?;
         let runner_id = fleet.runner(runner_name)?.device_id.clone();
         Self::open_with(fleet, reader, &describe_opening(&runner_id))
     }

@@ -7,6 +7,7 @@ pub fn unsigned_key(
 ) -> SealedWorkspaceKey {
     SealedWorkspaceKey {
         workspace_id,
+        generation: 0,
         sealed_key,
         sender_signing_public_key: Vec::new(),
         signature: Vec::new(),

@@ -10,6 +10,8 @@ use crate::backup_runner_steps::HeldWork;
 use crate::fleet::Fleet;
 use crate::fleet_text::read_text;
 use crate::git_origin::LOCAL_REPOSITORY_ADDRESS;
+use crate::hidden_name_steps::NamedFolder;
+use crate::support::announcement_watching::WatchedAnnouncement;
 use crate::waiting::wait_for;
 
 const COPY_LIMIT: Duration = Duration::from_secs(90);
@@ -40,6 +42,8 @@ pub struct BackupsWorld {
     pub held_work: BTreeMap<String, HeldWork>,
     pub waiting_agent: Option<WaitingAgent>,
     pub shown_pairing: Option<Value>,
+    pub heard_announcements: Vec<WatchedAnnouncement>,
+    pub named_folder: NamedFolder,
 }
 
 impl BackupsWorld {
@@ -68,6 +72,10 @@ impl BackupsWorld {
         self.machines
             .get_mut(name)
             .ok_or_else(|| format!("{name} is not paired"))
+    }
+
+    pub fn machine_names(&self) -> Vec<String> {
+        self.machines.keys().cloned().collect()
     }
 
     pub fn workspace_id(&self) -> Result<&str, String> {
@@ -238,16 +246,24 @@ impl BackupsWorld {
     ) -> Result<(), String> {
         let machine = self.machine(machine_name)?;
         let description = format!("{machine_name} to hold the task {title}");
+        let list_tasks = json!({
+            "command": "list_tasks",
+            "workspace_id": self.workspace_id()?,
+        });
         wait_for(COPY_LIMIT, &description, || {
-            let is_held = holds_task(&machine.read_server_data()?, title);
-            Ok(is_held.then_some(()))
+            let Ok(listing) = machine.run(&list_tasks) else {
+                return Ok(None);
+            };
+            let held_tasks = &machine.read_server_data()?["tasks"];
+            Ok(holds_task(held_tasks, &listing, title).then_some(()))
         })
     }
 }
 
-pub fn holds_task(server_data: &Value, title: &str) -> bool {
-    let Some(tasks) = server_data["tasks"].as_object() else {
-        return false;
-    };
-    tasks.values().any(|task| task["title"] == title)
+fn holds_task(held_tasks: &Value, listing: &Value, title: &str) -> bool {
+    let mut listed = listing["tasks"].as_array().into_iter().flatten();
+    listed.any(|entry| {
+        let task_id = entry["task"]["id"].as_str().unwrap_or_default();
+        entry["task"]["title"] == title && !held_tasks[task_id].is_null()
+    })
 }

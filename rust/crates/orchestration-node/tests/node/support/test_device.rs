@@ -1,6 +1,7 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
+use orchestration_node::device_files::DeviceFiles;
 use orchestration_node::identity_store::{FileIdentityStore, IdentityStore};
 use orchestration_node::node::Node;
 use orchestration_node::node_configuration::NodeConfiguration;
@@ -199,6 +200,10 @@ pub struct StoppedDevice {
 }
 
 impl StoppedDevice {
+    pub fn open_files(&self) -> Result<DeviceFiles, String> {
+        DeviceFiles::open(self.data_directory.path()).map_err(describe)
+    }
+
     pub fn start_again(self) -> Result<TestDevice, String> {
         TestDevice::start_with(self.data_directory, self.configuration)
     }

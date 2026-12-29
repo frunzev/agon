@@ -139,7 +139,7 @@ impl TestServer {
 
     pub fn rewrite_stored_state(
         &self,
-        change: fn(&mut Value),
+        change: impl FnOnce(&mut Value),
     ) -> Result<(), String> {
         self.stop()?;
         let state_path = self.data_directory.path().join(STATE_FILE_NAME);

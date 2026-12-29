@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+import 'package:agent_orchestration/data/repository/network_reach_repository.dart';
 import 'package:agent_orchestration/presentation/runner_text.dart';
+import 'package:agent_orchestration/screens/settings/network_reach_switch.dart';
 import 'package:agent_orchestration/startup/set_up_again_button.dart';
 import 'package:agent_orchestration/startup/startup_choices.dart';
 import 'package:agent_orchestration/widgets/app_button.dart';
@@ -28,12 +30,14 @@ class StartupChoicePage extends StatelessWidget {
     required this.title,
     required this.message,
     required this.choices,
+    this.setting,
     super.key,
   });
 
   final String title;
   final String message;
   final List<Widget> choices;
+  final Widget? setting;
 
   @override
   Widget build(BuildContext context) {
@@ -45,6 +49,7 @@ class StartupChoicePage extends StatelessWidget {
             message: message,
             action: StartupChoices(choices: choices),
           ),
+          ?setting,
         ],
       ),
     );
@@ -52,9 +57,14 @@ class StartupChoicePage extends StatelessWidget {
 }
 
 class SilentServerPage extends StatelessWidget {
-  const SilentServerPage({required this.onRetry, super.key});
+  const SilentServerPage({
+    required this.onRetry,
+    required this.networkReachRepository,
+    super.key,
+  });
 
   final VoidCallback onRetry;
+  final NetworkReachRepository networkReachRepository;
 
   @override
   Widget build(BuildContext context) {
@@ -64,6 +74,9 @@ class SilentServerPage extends StatelessWidget {
       choices: <Widget>[
         AppButton.primary(label: retryStartupLabel, onPressed: onRetry),
       ],
+      setting: NetworkReachSwitch(
+        networkReachRepository: networkReachRepository,
+      ),
     );
   }
 }

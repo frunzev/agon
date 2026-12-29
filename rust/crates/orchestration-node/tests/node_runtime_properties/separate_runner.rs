@@ -3,7 +3,9 @@ use std::sync::Arc;
 use orchestration_node::runner_bridge::NodeRunnerServer;
 use orchestration_security::identity::DeviceIdentity;
 
-use crate::support::command_builders::PreparedWorkspace;
+use crate::support::command_builders::{
+    PreparedWorkspace, choose_terminals_command,
+};
 use crate::support::test_device::{StoppedDevice, TestDevice};
 use crate::support::two_nodes::{RunnerJoin, pair_runner};
 
@@ -39,6 +41,7 @@ pub fn join_separate_runner(
         workspace_id,
         device_name: RUNNER_NAME,
     })?;
+    joining.run(&choose_terminals_command(true))?;
     Ok(SeparateRunner {
         server: Arc::new(joining.open_runner_server()?),
         identity: joining.load_identity()?,

@@ -2,6 +2,7 @@ mod approval_properties;
 mod claim_lookup_properties;
 mod claim_properties;
 mod claimed_desk;
+mod clone_hiding_properties;
 pub(crate) mod engine_desk;
 mod engine_launch_properties;
 mod held_engine_properties;

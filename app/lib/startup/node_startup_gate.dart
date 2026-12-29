@@ -88,12 +88,16 @@ class NodeStartupGate extends StatelessWidget {
   Widget _buildUnreachablePage(StartupFailed failure) {
     final OldCopy? oldCopy = failure.oldCopy;
     if (oldCopy == null) {
-      return SilentServerPage(onRetry: startup.goOnWithRunningNode);
+      return SilentServerPage(
+        onRetry: startup.goOnWithRunningNode,
+        networkReachRepository: startup.openNetworkReach(),
+      );
     }
     return OldCopyPage(
       copy: oldCopy,
       onRetry: startup.goOnWithRunningNode,
       onUseCopy: startup.useOldCopy,
+      networkReachRepository: startup.openNetworkReach(),
     );
   }
 

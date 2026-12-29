@@ -23,7 +23,7 @@ use tokio::runtime::Runtime;
 use tokio::time::sleep;
 
 use crate::revocation_and_repository_properties::fake_peer_answers::{
-    CONFUSED_ADDRESS, HONEST_ADDRESS, answer_file_request,
+    CONFUSED_ADDRESS, answer_file_request,
 };
 use crate::runner_launch_properties::launch_desk::wait_for_own_address;
 use crate::support::command_builders::{PreparedWorkspace, prepare_workspace};
@@ -172,14 +172,21 @@ fn pair_a_runner(
     })
 }
 
-fn build_heartbeat() -> HeartbeatRequest {
-    HeartbeatRequest {
-        cached_repositories: vec![
-            HONEST_ADDRESS.to_owned(),
-            CONFUSED_ADDRESS.to_owned(),
-        ],
+async fn report_every_copy(
+    server: &ServerClient,
+    identity: &Arc<DeviceIdentity>,
+) -> Result<(), NodeError> {
+    let client = server.signed(identity);
+    let projects = client.list_projects().await?;
+    let repositories = projects.iter().flat_map(|held| &held.repositories);
+    let heartbeat = HeartbeatRequest {
+        cached_repositories: repositories
+            .map(|repository| repository.address.clone())
+            .collect(),
         ..sample_heartbeat()
-    }
+    };
+    client.send_heartbeat(&heartbeat).await?;
+    Ok(())
 }
 
 async fn announce_runner(
@@ -195,22 +202,16 @@ async fn announce_runner(
         .signed(identity)
         .publish_peer_address(&request)
         .await?;
-    server
-        .signed(identity)
-        .send_heartbeat(&build_heartbeat())
-        .await?;
-    Ok(())
+    report_every_copy(server, identity).await
 }
 
 async fn keep_heartbeating(
     server: ServerClient,
     identity: Arc<DeviceIdentity>,
 ) {
-    let heartbeat = build_heartbeat();
     loop {
         sleep(HEARTBEAT_PAUSE).await;
-        let sent = server.signed(&identity).send_heartbeat(&heartbeat).await;
-        if let Err(problem) = sent {
+        if let Err(problem) = report_every_copy(&server, &identity).await {
             eprintln!("{FAILED_HEARTBEAT_START}{problem}");
         }
     }

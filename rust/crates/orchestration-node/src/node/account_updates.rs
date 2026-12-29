@@ -5,6 +5,7 @@ use tokio::sync::MutexGuard;
 
 use super::{DeviceSession, Node};
 use crate::device_trust::accept_account;
+use crate::link_logging::{KEY_NOT_CHANGED, log_link_failure};
 use crate::node_error::NodeError;
 
 impl Node {
@@ -17,13 +18,20 @@ impl Node {
         session: &DeviceSession,
     ) -> Result<AccountView, NodeError> {
         let _account_update = self.lock_account_updates().await;
+        let fresh_account = self.take_over_account(session).await?;
+        self.answer_key_requests(&fresh_account).await;
+        self.load_saved_account()
+    }
+
+    pub(super) async fn take_over_account(
+        &self,
+        session: &DeviceSession,
+    ) -> Result<AccountView, NodeError> {
         self.require_current_identity(session)?;
         self.prove_earlier_account(session).await?;
-        session.list_devices().await?;
-        let saved_account = self
-            .device_files
-            .load_account()?
-            .ok_or(NodeError::NoAccount)?;
+        let listed_devices = session.client().list_unproven_devices().await?;
+        self.trusted_devices.learn(listed_devices)?;
+        let saved_account = self.load_saved_account()?;
         let fresh_account = accept_account(
             &session.identity,
             &self.trusted_devices,
@@ -31,7 +39,16 @@ impl Node {
             session.client().read_account().await?,
         )?;
         self.device_files.save_account(&fresh_account)?;
+        if let Err(problem) = self.catch_up_server(&fresh_account).await {
+            log_link_failure(KEY_NOT_CHANGED, &problem);
+        }
         Ok(fresh_account)
+    }
+
+    pub(super) fn load_saved_account(&self) -> Result<AccountView, NodeError> {
+        self.device_files
+            .load_account()?
+            .ok_or(NodeError::NoAccount)
     }
 
     pub(crate) async fn begin_account(

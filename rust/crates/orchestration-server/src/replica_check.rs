@@ -4,6 +4,7 @@ use orchestration_security::audit::verify_chain_suffix;
 use orchestration_security::trust_record::TrustRecord;
 
 use crate::copy_trust::learn_from_copy;
+use crate::earlier_log::has_only_sealed_since;
 use crate::error::ServerError;
 use crate::server_group_trust::check_group;
 use crate::stored_state::StoredState;
@@ -41,10 +42,16 @@ pub fn verify_replica(
             if offered.revision <= current.revision {
                 return Err(refuse("the copy is not newer"));
             }
-            if !offered.audit_log.starts_with(&current.audit_log) {
+            if offered.plain_log_entries > current.plain_log_entries {
+                return Err(refuse("the copy reopens the audit log"));
+            }
+            if offered.audit_log.starts_with(&current.audit_log) {
+                current.audit_log.len()
+            } else if has_only_sealed_since(current, offered) {
+                0
+            } else {
                 return Err(refuse("the copy rewrites the audit log"));
             }
-            current.audit_log.len()
         }
     };
     verify_chain_suffix(&offered.audit_log, verified_length, signers)

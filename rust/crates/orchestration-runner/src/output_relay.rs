@@ -142,7 +142,8 @@ pub(crate) async fn relay_line<S: RunnerServer>(
     let mut files_of_calls = relayed.files_of_calls;
     let agent_events = match &relayed.task_files {
         Some(task_files) => {
-            let events = open_requested_files(task_files, read_events);
+            let events =
+                open_requested_files(server, task_files, read_events).await;
             attach_file_diffs(task_files, &mut files_of_calls, events).await
         }
         None => read_events,
@@ -183,7 +184,9 @@ async fn relay_end_of_output<S: RunnerServer>(
 ) -> Result<AgentTranscript, ServerError> {
     let read_events = relayed.reader.read_end_of_output();
     let agent_events = match &relayed.task_files {
-        Some(task_files) => open_requested_files(task_files, read_events),
+        Some(task_files) => {
+            open_requested_files(server, task_files, read_events).await
+        }
         None => read_events,
     };
     if agent_events.is_empty() {

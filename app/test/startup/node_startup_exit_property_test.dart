@@ -40,6 +40,7 @@ Future<NodeStartup> _startWith(AppStart startApp) async {
     startAppSettingDataAside: startApp,
     startAppOnRunningNode: startApp,
     findOldCopy: findNoOldCopy,
+    openNetworkReach: openGalleryNetworkReach,
   );
   startup.start();
   await pumpEventQueue();

@@ -29,4 +29,4 @@ pub use login_states::read_login_state;
 pub use login_status::interpret_login_answer;
 pub(crate) use login_target::LoginTarget;
 pub use long_lived_tokens::{find_long_lived_token, hide_long_lived_tokens};
-pub use subscription_folders::SubscriptionFolders;
+pub use subscription_folders::{RemovedLogin, SubscriptionFolders};

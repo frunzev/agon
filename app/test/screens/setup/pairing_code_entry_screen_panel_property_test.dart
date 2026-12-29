@@ -18,8 +18,8 @@ const String _designedLead =
     'On a device you already use, open Devices, then Pair a device. It '
     'shows a code that works for 5 minutes.';
 const String _designedCodeHint =
-    'Dashes and spaces are optional. On another network, paste the pairing '
-    'link.';
+    'Dashes and spaces are optional. On another network, turn on "Connect '
+    'across networks", then paste the pairing link.';
 const String _designedServerLabel = 'Make this computer the server';
 const String _designedServerNote =
     'No other devices yet? Make this computer the server, then pair your '

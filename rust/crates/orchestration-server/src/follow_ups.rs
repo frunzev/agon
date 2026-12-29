@@ -7,8 +7,9 @@ use orchestration_core::run::{
 };
 use orchestration_core::run_lifecycle::{is_run_finished, is_run_stopped};
 
+use crate::agent_handovers::hand_run_over;
 use crate::error::ServerError;
-use crate::message_choices::check_message_choice;
+use crate::message_choices::find_new_agent;
 use crate::run_changes::{reopen_run, requeue_step, retry_run_record};
 use crate::run_starts::{
     has_other_active_run, is_latest_run, settle_run_record,
@@ -24,19 +25,19 @@ pub fn append_chat_message(
     message: &ChatMessage,
     now: DateTime<Utc>,
 ) -> Result<RunRecord, ServerError> {
-    check_message_choice(state, record, message)?;
+    let new_agent = find_new_agent(state, record, message)?;
     let wakes_the_run = message.author == ChatAuthor::You
         && is_run_finished(record.run.status);
-    let mut changed = if wakes_the_run {
-        wake_run(state, record, now)?
-    } else {
-        record.clone()
+    let mut changed = match new_agent {
+        Some(choice) => hand_run_over(state, record, choice, now)?,
+        None if wakes_the_run => wake_run(state, record, now)?,
+        None => record.clone(),
     };
     changed.run.chat.push(message.clone());
     Ok(changed)
 }
 
-fn wake_run(
+pub fn wake_run(
     state: &StoredState,
     record: &RunRecord,
     now: DateTime<Utc>,

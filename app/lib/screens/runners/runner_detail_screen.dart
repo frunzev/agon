@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 
-import 'package:agent_orchestration/background/runner_presence.dart';
 import 'package:agent_orchestration/data/clock.dart';
 import 'package:agent_orchestration/data/models/agent_subscription.dart';
 import 'package:agent_orchestration/data/models/device.dart';
@@ -23,7 +22,6 @@ import 'package:agent_orchestration/presentation/device_text.dart';
 import 'package:agent_orchestration/presentation/host_text.dart';
 import 'package:agent_orchestration/presentation/runner_text.dart';
 import 'package:agent_orchestration/screens/runners.dart';
-import 'package:agent_orchestration/screens/settings/start_at_login_section.dart';
 import 'package:agent_orchestration/screens/shared/action_refusal.dart';
 import 'package:agent_orchestration/screens/terminals/terminal_offer.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
@@ -51,7 +49,7 @@ class RunnerDetailScreen extends StatelessWidget {
     required this.workflowRepository,
     required this.clock,
     required this.navigation,
-    required this.runnerPresence,
+    required this.ownSettings,
     super.key,
   });
 
@@ -65,7 +63,7 @@ class RunnerDetailScreen extends StatelessWidget {
   final WorkflowRepository workflowRepository;
   final Clock clock;
   final AppNavigation navigation;
-  final RunnerPresence? runnerPresence;
+  final List<Widget> ownSettings;
 
   @override
   Widget build(BuildContext context) {
@@ -113,9 +111,6 @@ class RunnerDetailScreen extends StatelessWidget {
       runner: runner,
       thisDevice: thisDevice,
     );
-    final RunnerPresence? startAtLoginPresence = isRunnerOnlyHome
-        ? runnerPresence
-        : null;
 
     return AppPage(
       children: <Widget>[
@@ -163,8 +158,7 @@ class RunnerDetailScreen extends StatelessWidget {
           ),
           ..._buildLoginSections(thisDeviceOffers),
         ],
-        if (startAtLoginPresence != null)
-          StartAtLoginSection(runnerPresence: startAtLoginPresence),
+        if (isRunnerOnlyHome) ...ownSettings,
       ],
     );
   }

@@ -5,7 +5,7 @@ use proptest::prelude::*;
 use tempfile::TempDir;
 
 use crate::started_program::{
-    SETUP_CODE_FILE_NAME, SETUP_CODE_LINE_START, server_program,
+    SAVED_CODE_LINE_START, SETUP_CODE_FILE_NAME, server_program,
     server_program_on,
 };
 
@@ -42,13 +42,15 @@ proptest! {
 
         let first =
             server_program_on(&taken_address, directory.path()).output()?;
-        let saved_code =
-            fs::read_to_string(directory.path().join(SETUP_CODE_FILE_NAME))?;
+        let code_path = directory.path().join(SETUP_CODE_FILE_NAME);
+        let saved_code = fs::read_to_string(&code_path)?;
 
         let first_text = String::from_utf8(first.stderr)?;
-        let code_line = format!("{SETUP_CODE_LINE_START}{saved_code}\n");
+        let saved_line =
+            format!("{SAVED_CODE_LINE_START}{}\n", code_path.display());
         prop_assert!(!first.status.success());
-        prop_assert!(first_text.starts_with(&code_line), "{first_text}");
+        prop_assert!(first_text.starts_with(&saved_line), "{first_text}");
+        prop_assert!(!first_text.contains(&saved_code), "{first_text}");
         prop_assert!(first_text.contains(FAILURE_LINE_START), "{first_text}");
         for _restart in 0..restart_count {
             let again = server_program_on(&taken_address, directory.path())

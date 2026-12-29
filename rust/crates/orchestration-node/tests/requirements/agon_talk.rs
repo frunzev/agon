@@ -19,6 +19,7 @@ const NOTE_OPENING: &str = "[Agon app]\n";
 pub struct AgonTalk {
     run_id: Option<String>,
     pub shares_the_runner: bool,
+    pub agent_kind: Option<&'static str>,
 }
 
 pub fn read_last_message(run: &Value) -> &str {
@@ -134,10 +135,12 @@ impl AgonTalk {
             return Ok(());
         }
 
+        let choice = self.agent_kind.map(|kind| json!({ "agent": kind }));
         let chat = fleet.run(&json!({
             "command": "start_agon_chat",
             "workspace_id": fleet.workspace_id,
             "message": message,
+            "choice": choice,
         }))?;
         self.run_id = Some(read_text(&chat, "/run_id")?);
         Ok(())

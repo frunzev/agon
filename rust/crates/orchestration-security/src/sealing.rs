@@ -1,5 +1,7 @@
+mod sealed_name;
 mod sealed_text;
 mod workspace_key;
+mod workspace_key_chain;
 
 use crypto_box::PublicKey as SealingPublicKey;
 use rand_core::OsRng;
@@ -7,11 +9,16 @@ use rand_core::OsRng;
 use crate::error::SecurityError;
 use crate::identity::DeviceIdentity;
 
+pub use sealed_name::{
+    is_sealed_address, is_sealed_name, open_name, seal_address, seal_name,
+    split_at_sealed_name, split_hidden_part,
+};
 pub use sealed_text::{
     SEALED_TEXT_PREFIX, only_adds_copies, open_text, seal_shared_text,
     seal_text, share_sealed_text,
 };
 pub use workspace_key::WorkspaceKey;
+pub use workspace_key_chain::{LONGEST_KEY_CHAIN, WorkspaceKeyChain};
 
 pub fn seal_for(
     recipient_sealing_key: &[u8],

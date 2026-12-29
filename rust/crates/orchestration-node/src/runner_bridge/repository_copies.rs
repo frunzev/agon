@@ -16,23 +16,23 @@ use crate::live_link_messages::{FileAnswer, FileRequest};
 use crate::node_error::NodeError;
 
 #[derive(Debug)]
-struct OwnFolder {
-    path: PathBuf,
-    hidden_files: HiddenFiles,
-}
-
-#[derive(Debug)]
 pub struct RepositoryCopies {
     cached_clone: PathBuf,
-    own_folder: Option<OwnFolder>,
+    own_folder: Option<PathBuf>,
+    hidden_files: HiddenFiles,
 }
 
 impl RepositoryCopies {
     #[must_use]
-    pub fn cached_only(cache_root: &Path, address: &str) -> Self {
+    pub fn cached_only(
+        cache_root: &Path,
+        address: &str,
+        protected: ProtectedFiles,
+    ) -> Self {
         Self {
             cached_clone: cached_clone_folder(cache_root, address),
             own_folder: None,
+            hidden_files: HiddenFiles::of_clone(address, protected),
         }
     }
 
@@ -42,13 +42,10 @@ impl RepositoryCopies {
         folder: PathBuf,
         protected: ProtectedFiles,
     ) -> Result<Self, NodeError> {
-        let own_folder = OwnFolder {
-            hidden_files: HiddenFiles::of_folder(&folder, protected)?,
-            path: folder,
-        };
         Ok(Self {
             cached_clone: cached_clone_folder(cache_root, address),
-            own_folder: Some(own_folder),
+            hidden_files: HiddenFiles::of_folder(&folder, protected)?,
+            own_folder: Some(folder),
         })
     }
 
@@ -61,33 +58,22 @@ impl RepositoryCopies {
                 branches: self.list_branches()?,
             },
             FileRequest::ListFolder { branch, folder, .. } => {
-                self.require_shown(&folder)?;
                 let reader = self.open_branch_copy(&branch)?;
+                self.hidden_files.require_shown(&folder)?;
                 let entries = reader.list_folder(&branch, &folder)?;
-                let entries = match &self.own_folder {
-                    Some(own_folder) => {
-                        own_folder.hidden_files.keep_shown(&folder, entries)
-                    }
-                    None => entries,
-                };
-                FileAnswer::Folder { entries }
+                FileAnswer::Folder {
+                    entries: self.hidden_files.keep_shown(&folder, entries),
+                }
             }
             FileRequest::ReadFile { branch, path, .. } => {
-                self.require_shown(&path)?;
                 let reader = self.open_branch_copy(&branch)?;
+                self.hidden_files.require_shown(&path)?;
                 FileAnswer::File {
                     file: reader.read_file(&branch, &path)?,
                 }
             }
         };
         Ok(answer)
-    }
-
-    fn require_shown(&self, path: &str) -> Result<(), NodeError> {
-        match &self.own_folder {
-            Some(own_folder) => own_folder.hidden_files.require_shown(path),
-            None => Ok(()),
-        }
     }
 
     fn list_branches(&self) -> Result<RepositoryBranches, NodeError> {
@@ -123,7 +109,7 @@ impl RepositoryCopies {
         let Some(own_folder) = &self.own_folder else {
             return Ok(None);
         };
-        find_reader(RepositoryReader::open_own_folder(&own_folder.path))
+        find_reader(RepositoryReader::open_own_folder(own_folder))
     }
 
     fn list_cached_task_branches(&self) -> Result<Vec<String>, NodeError> {

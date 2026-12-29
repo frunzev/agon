@@ -1,3 +1,4 @@
+mod agent_removal_properties;
 #[cfg(unix)]
 mod codex_status_properties;
 mod credential_folders;

@@ -2,11 +2,11 @@ use std::time::{Duration, Instant};
 
 use mdns_sd::{ResolvedService, ServiceEvent};
 use orchestration_core::peer_address::PeerAddress;
-use orchestration_node::server_address::ServerAddress;
+use orchestration_node::local_network::read_known_server;
 
 use crate::hosting_properties::hosting_desk::read_hosted_peer_address;
-use crate::local_network_properties::service_browser::ServiceBrowser;
 use crate::support::hosting_steps::{HostingDevice, start_hosting_device};
+use crate::support::service_browser::ServiceBrowser;
 use crate::support::waiting::wait_for;
 
 const SEARCH_LIMIT: Duration = Duration::from_secs(30);
@@ -34,16 +34,16 @@ pub struct AnnouncedHosting {
     pub announced: ResolvedAnnouncement,
 }
 
-pub fn describe_announced_address(peer_address: &PeerAddress) -> String {
-    let address = ServerAddress::Peer(peer_address.clone());
-    address.without_places().to_string()
+pub fn is_announced_by(
+    server: &PeerAddress,
+) -> impl Fn(&ResolvedService) -> bool {
+    |service| read_known_server(service, server).is_some()
 }
 
 pub fn host_and_watch() -> Result<AnnouncedHosting, String> {
     let hosting = start_hosting_device()?;
     let peer_address = read_hosted_peer_address(&hosting.device)?;
-    let wanted = describe_announced_address(&peer_address);
-    let (watch, announced) = watch_for_announcement(&wanted)?;
+    let (watch, announced) = watch_for_announcement(&peer_address)?;
     Ok(AnnouncedHosting {
         hosting,
         watch,
@@ -52,14 +52,14 @@ pub fn host_and_watch() -> Result<AnnouncedHosting, String> {
 }
 
 pub fn watch_for_announcement(
-    wanted_address: &str,
+    server: &PeerAddress,
 ) -> Result<(AnnouncementWatch, ResolvedAnnouncement), String> {
     wait_for(ANNOUNCEMENT_LIMIT, ANNOUNCEMENT_DESCRIPTION, || {
         let watch = AnnouncementWatch {
             browser: ServiceBrowser::start()?,
         };
         let announced = watch.browser.wait_for_resolved(
-            wanted_address,
+            is_announced_by(server),
             ATTEMPT_LIMIT,
             NOT_ANNOUNCED,
             read_resolved_announcement,

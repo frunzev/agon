@@ -27,6 +27,8 @@ const CLIENT_ROLE: &str = "client";
 pub const LOCAL_NETWORK_LINK: &str = "local_network";
 const UNREACHABLE_LINK: &str = "unreachable";
 const LINK_CUT_LIMIT: Duration = Duration::from_secs(30);
+const OUTAGE_LIMIT: Duration = Duration::from_secs(90);
+const ENDED_AT_ONCE: &str = "the live view ended with the app server";
 
 fn link_client_to_runner(
     world: &mut LinkWorld,
@@ -160,6 +162,39 @@ fn check_link_closed(
     })
 }
 
+fn sees_live_view(fleet: &Fleet, watched: &WatchedRun) -> bool {
+    let view = read_watch_view(fleet.run(&watched.watch_command()));
+    matches!(view, WatchOutcome::Linked)
+}
+
+fn lose_app_server(
+    world: &mut LinkWorld,
+    _captures: &StepCaptures,
+    _table: &DataTable,
+) -> Result<(), String> {
+    let watched = world.trust.watched_run.clone();
+    let watched = watched.ok_or("no client was linked")?;
+    let fleet = world.fleet()?;
+    fleet.server.stop();
+    let sees_view = sees_live_view(fleet, &watched);
+    sees_view.then_some(()).ok_or_else(|| ENDED_AT_ONCE.into())
+}
+
+fn check_live_view_ended(
+    world: &mut LinkWorld,
+    captures: &StepCaptures,
+    _table: &DataTable,
+) -> Result<(), String> {
+    require_scenario_client(world, captures)?;
+    let watched = world.trust.watched_run.clone();
+    let watched = watched.ok_or("no client was linked")?;
+    require_name(&captured(captures, 1)?, &watched.runner_name)?;
+    let fleet = world.fleet()?;
+    wait_for(OUTAGE_LIMIT, "the live view to end", || {
+        Ok((!sees_live_view(fleet, &watched)).then_some(()))
+    })
+}
+
 pub const WATCH_TRUST_STEPS: &[StepDefinition<LinkWorld>] = &[
     StepDefinition {
         pattern: "{string} connected to {string} yesterday",
@@ -184,5 +219,13 @@ pub const WATCH_TRUST_STEPS: &[StepDefinition<LinkWorld>] = &[
     StepDefinition {
         pattern: "{string} closes its link to {string}",
         handler: check_link_closed,
+    },
+    StepDefinition {
+        pattern: "the app server stays out of reach for longer than a minute",
+        handler: lose_app_server,
+    },
+    StepDefinition {
+        pattern: "{string} no longer sees the live view of {string}",
+        handler: check_live_view_ended,
     },
 ];

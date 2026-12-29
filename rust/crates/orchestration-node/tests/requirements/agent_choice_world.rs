@@ -16,6 +16,8 @@ pub struct AgentChoiceWorld {
     pub refusal: Option<String>,
     pub expected_state: Option<&'static str>,
     pub last_listed: Option<u64>,
+    pub run_id: Option<String>,
+    pub left_login: Value,
 }
 
 impl AgentChoiceWorld {
@@ -63,7 +65,8 @@ impl AgentChoiceWorld {
     pub fn start_task_on_paired_runner(&mut self) -> Result<(), String> {
         let doer = self.planned_doer()?;
         let task_id = self.create_task(&doer)?;
-        start_created_task(self.fleet()?, &task_id)?;
+        let run_id = start_created_task(self.fleet()?, &task_id)?;
+        self.run_id = Some(run_id);
         Ok(())
     }
 

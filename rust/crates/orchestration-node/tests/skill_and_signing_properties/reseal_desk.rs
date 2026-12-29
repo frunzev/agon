@@ -1,8 +1,6 @@
 use orchestration_core::workflow::Workflow;
 use orchestration_core::workflow_document::render_workflow_document;
-use orchestration_node::content_sealing::{
-    WorkspaceKeyring, reseal_workflow, seal_workflow,
-};
+use orchestration_node::content_sealing::{WorkspaceKeyring, seal_workflow};
 use orchestration_security::documents::sign_document;
 use orchestration_security::identity::DeviceIdentity;
 use orchestration_security::sealing::WorkspaceKey;
@@ -10,7 +8,9 @@ use proptest::sample::Index;
 use proptest::test_runner::TestCaseError;
 
 use crate::sealing_properties::sealing_samples::workspace_number;
-use crate::support::entity_strategies::{sample_keyring, sample_workflow};
+use crate::support::entity_strategies::{
+    reseal_with_keys, sample_keyring, sample_workflow,
+};
 use crate::support::test_device::fail;
 
 const CHANGED_SUFFIX: &str = " (changed)";
@@ -82,7 +82,7 @@ pub fn save_as_the_server_does(
     stored_workflow: &Workflow,
 ) -> Result<Workflow, TestCaseError> {
     let resealed =
-        reseal_workflow(&[workspace_key], plain_workflow, stored_workflow)
+        reseal_with_keys(&[workspace_key], plain_workflow, stored_workflow)
             .map_err(fail)?;
     Ok(Workflow {
         signature: stored_workflow.signature.clone(),

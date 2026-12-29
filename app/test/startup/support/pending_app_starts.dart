@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:agent_orchestration/data/models/network_reach.dart';
 import 'package:agent_orchestration/data/models/old_copy.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
@@ -22,6 +23,10 @@ final class PendingAppStarts {
   final List<Completer<OldCopyFinding>> oldCopySearches =
       <Completer<OldCopyFinding>>[];
 
+  final FakeNetworkReachRepository networkReach = FakeNetworkReachRepository(
+    savedReach: NetworkReach.sameNetworkOnly,
+  );
+
   NodeStartup buildStartup() {
     return NodeStartup(
       startApp: _startApp,
@@ -30,6 +35,7 @@ final class PendingAppStarts {
       startAppSettingDataAside: _startAppSettingDataAside,
       startAppOnRunningNode: _startAppOnRunningNode,
       findOldCopy: _findOldCopy,
+      openNetworkReach: () => networkReach,
     );
   }
 

@@ -4,7 +4,7 @@ use orchestration_node::content_sealing::{KeyRecipient, hand_over_key};
 use orchestration_node::node_error::NodeError;
 use orchestration_security::error::SecurityError;
 use orchestration_security::identity::DeviceIdentity;
-use orchestration_security::sealing::{WorkspaceKey, open_sealed};
+use orchestration_security::sealing::{WorkspaceKeyChain, open_sealed};
 use orchestration_security::shared_workspace_keys::{
     KeyHandover, verify_key_handover,
 };
@@ -20,7 +20,7 @@ const SEALING_KEY_LENGTH: usize = 32;
 struct Handover {
     sender: DeviceIdentity,
     recipient: DeviceIdentity,
-    key: WorkspaceKey,
+    key: WorkspaceKeyChain,
     workspace_id: WorkspaceId,
     handed: SealedWorkspaceKey,
 }
@@ -28,7 +28,7 @@ struct Handover {
 fn hand_over_to_recipient(number: u128) -> Result<Handover, TestCaseError> {
     let sender = DeviceIdentity::generate().map_err(fail)?;
     let recipient = DeviceIdentity::generate().map_err(fail)?;
-    let key = WorkspaceKey::generate().map_err(fail)?;
+    let key = WorkspaceKeyChain::begin().map_err(fail)?;
     let public = recipient.public_identity();
     let workspace_id = workspace_number(number);
     let handed = hand_over_key(
@@ -81,6 +81,7 @@ proptest! {
         let stranger_key = stranger.public_identity().sealing_public_key;
         let for_recipient = KeyHandover {
             workspace_id: handed.workspace_id,
+            generation: handed.generation,
             recipient_sealing_key: &public.sealing_public_key,
             sealed_key: &handed.sealed_key,
         };
@@ -105,7 +106,7 @@ proptest! {
 
         let is_member = |device: &DeviceIdentity| {
             verify_membership(
-                &handover.key,
+                handover.key.current(),
                 handover.workspace_id,
                 &device.device_id(),
                 &handover.handed.membership_proof,
@@ -122,7 +123,7 @@ proptest! {
     ) {
         prop_assume!(key_length != SEALING_KEY_LENGTH);
         let sender = DeviceIdentity::generate().map_err(fail)?;
-        let key = WorkspaceKey::generate().map_err(fail)?;
+        let key = WorkspaceKeyChain::begin().map_err(fail)?;
         let mut public = sender.public_identity();
         public.sealing_public_key = vec![9; key_length];
 

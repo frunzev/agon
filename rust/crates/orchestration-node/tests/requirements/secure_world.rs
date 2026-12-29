@@ -6,7 +6,9 @@ use crate::chip_machines::ChipMachine;
 use crate::fleet::Fleet;
 use crate::fleet_on_demand::FleetOnDemand;
 use crate::fleet_work::{PlannedStep, STEP_ALLOWED_HOST};
+use crate::key_change_steps::KeyChange;
 use crate::runners_steps::captured;
+use crate::setup_code_steps::FirstServerStart;
 use crate::simulated_engine::SimulatedEngine;
 use crate::watched_runs::WatchedRun;
 
@@ -57,6 +59,8 @@ pub struct SecureWorld {
     pub printed_secret: Option<PrintedSecret>,
     pub shown_log: Option<Vec<String>>,
     pub token_run: Option<WatchedRun>,
+    pub key_change: Option<KeyChange>,
+    pub first_server_start: Option<FirstServerStart>,
     next_agent_number: u32,
 }
 

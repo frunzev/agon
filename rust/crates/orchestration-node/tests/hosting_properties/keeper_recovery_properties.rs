@@ -23,7 +23,7 @@ use crate::support::saved_peer_secret::load_saved_peer_secret;
 use crate::support::server_backups::{
     SYNC_LIMIT, build_project_command, create_project,
 };
-use crate::support::test_device::{describe, fail};
+use crate::support::test_device::{describe, fail, read_text};
 use crate::support::waiting::wait_for;
 
 const KEEPER_LINE_START: &str = "the app server group keeper hit a problem: ";
@@ -33,14 +33,14 @@ const STATE_FILE_NAME: &str = "state.json";
 const LATE_PROJECT: &str = "written-after-the-refusals";
 const LAST_COPIED_PROJECT: &str = "written-before-the-freeze";
 
-fn wait_until_copy_names(
+fn wait_until_copy_holds(
     server_directory: &Path,
-    project_name: &str,
+    project_id: &str,
 ) -> Result<(), String> {
     let state_path = server_directory.join(STATE_FILE_NAME);
-    wait_for(SYNC_LIMIT, "the copy to name the project", || {
+    wait_for(SYNC_LIMIT, "the copy to hold the project", || {
         let state = fs::read_to_string(&state_path).map_err(describe)?;
-        Ok(state.contains(project_name).then_some(()))
+        Ok(state.contains(project_id).then_some(()))
     })
 }
 
@@ -83,9 +83,9 @@ proptest! {
         let leader = stopped.start_again().map_err(fail)?;
         wait_until_server_standing(&leader, port, ServerStanding::Active)
             .map_err(fail)?;
-        create_project(&leader, &workspace_id, LATE_PROJECT)
+        let late_id = create_project(&leader, &workspace_id, LATE_PROJECT)
             .map_err(fail)?;
-        let copied = wait_until_copy_names(&copy_directory, LATE_PROJECT);
+        let copied = wait_until_copy_holds(&copy_directory, &late_id);
 
         prop_assert!(logged.contains(REFUSAL_TEXT), "{logged}");
         prop_assert!(copied.is_ok(), "{copied:?}");
@@ -129,9 +129,10 @@ proptest! {
             LoggedHost::start(&backup_configuration).map_err(fail)?;
         let last_change =
             build_project_command(&workspace_id, LAST_COPIED_PROJECT);
-        active.run(&last_change).map_err(fail)?;
+        let created = active.run(&last_change).map_err(fail)?;
+        let last_id = read_text(&created, "/id").map_err(fail)?;
         let copy_directory = backup_data.path().join(HOSTED_SERVER_DIRECTORY);
-        wait_until_copy_names(&copy_directory, LAST_COPIED_PROJECT)
+        wait_until_copy_holds(&copy_directory, &last_id)
             .map_err(fail)?;
 
         active.freeze().map_err(fail)?;

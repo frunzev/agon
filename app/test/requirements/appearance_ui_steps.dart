@@ -11,6 +11,7 @@ import '../support/icon_only_buttons.dart';
 import '../support/shown_text_colors.dart';
 import 'appearance_choice_steps.dart';
 import 'appearance_fact_steps.dart';
+import 'appearance_icon_steps.dart';
 import 'appearance_pointer_steps.dart';
 import 'appearance_ui_checks.dart';
 import 'appearance_ui_world.dart';
@@ -81,6 +82,7 @@ List<AppearanceUiStep> listAppearanceUiSteps() {
     ..._readingSteps,
     ...appearanceChoiceSteps,
     ...appearanceFactSteps,
+    ...appearanceIconSteps,
     ...appearancePointerSteps,
   ];
 }

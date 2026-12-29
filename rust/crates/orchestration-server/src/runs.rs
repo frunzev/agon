@@ -6,6 +6,7 @@ use orchestration_api::updates::ChangeTopic;
 use orchestration_api::work::SendChatMessageRequest;
 use orchestration_core::identifiers::{DeviceId, RunId, TaskId};
 use orchestration_core::run::{ChatAuthor, Run};
+use orchestration_core::task::TaskDoer;
 use uuid::Uuid;
 
 use crate::authentication::{AuthenticatedDevice, SignedRequest};
@@ -13,6 +14,7 @@ use crate::change::Change;
 use crate::error::ServerError;
 use crate::extractors::{PathValue, parse_json_body};
 use crate::follow_ups::append_chat_message;
+use crate::message_choices::find_new_agent;
 use crate::run_changes::{cancel_run_record, retry_run_record};
 use crate::run_starts::{
     describe_run, describe_run_detail, refuse_retrying_older_run,
@@ -276,15 +278,12 @@ fn send_person_message(
         ));
     }
     let record = find_run(state, run_id)?;
-    let changed = append_chat_message(state, record, &request.message, now)?;
-    let run = changed.run.clone();
-    state.runs.insert(run_id, changed);
-    sync_task_status(state, run.task_id);
-    let event_text =
-        format!("Sent a message to {}", describe_run(state, &run));
-    Ok(Change::recorded(
-        run,
-        ChangeTopic::Run { run_id },
-        event_text,
-    ))
+    let message = &request.message;
+    let new_agent = find_new_agent(state, record, message)?.cloned();
+    let changed = append_chat_message(state, record, message, now)?;
+    let task = state.tasks.get_mut(&changed.run.task_id);
+    if let (Some(choice), Some(task)) = (new_agent, task) {
+        task.doer = TaskDoer::OneAgent(choice);
+    }
+    Ok(store_changed_run(state, changed, "Sent a message to"))
 }

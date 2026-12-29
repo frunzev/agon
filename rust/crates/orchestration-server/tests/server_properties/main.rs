@@ -1,6 +1,7 @@
 #![cfg(test)]
 
 mod agent_choice_tests;
+mod agent_handover_properties;
 mod agent_question_properties;
 mod approval_decisions;
 mod approval_tests;
@@ -32,6 +33,8 @@ mod device_role_fixtures;
 mod device_tests;
 mod earlier_data_properties;
 mod earlier_device_properties;
+mod earlier_name_fixtures;
+mod earlier_name_properties;
 mod early_refusal_properties;
 mod empty_workspace_properties;
 mod event_tests;
@@ -119,6 +122,7 @@ mod saved_copy_age_properties;
 mod saved_state;
 mod scheduler_failure_properties;
 mod scheduler_tests;
+mod sealed_copy_properties;
 mod server_group_fixtures;
 mod server_group_tests;
 mod setup_code_tests;
@@ -164,6 +168,9 @@ mod workflow_tests;
 mod working_runner_properties;
 mod workspace_approval_tests;
 mod workspace_deletion_tests;
+mod workspace_key_change_properties;
+mod workspace_key_fixtures;
+mod workspace_key_request_properties;
 mod workspace_name_properties;
 mod workspace_reach_properties;
 mod workspace_task_tests;

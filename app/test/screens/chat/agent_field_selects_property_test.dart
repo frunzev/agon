@@ -14,7 +14,7 @@ import '../../support/gallery/gallery_runners.dart';
 import '../../support/random_inputs.dart';
 
 void main() {
-  test('test_build_agent_fields_property_only_offered_agents_have_fields', () {
+  test('test_build_agent_fields_property_an_agent_can_always_be_chosen', () {
     final Random random = seededRandom(1700801);
 
     for (int i = 0; i < propertyIterations; i += 1) {
@@ -41,7 +41,8 @@ void main() {
             field.label,
         ],
         <String>[
-          if (offer != null) ...<String>[agentMenuLabel, modelMenuLabel],
+          agentMenuLabel,
+          if (offer != null) modelMenuLabel,
           if (offer != null && offer.efforts.isNotEmpty) effortMenuLabel,
         ],
       );

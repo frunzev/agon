@@ -6,7 +6,8 @@ use serde_json::{Value, json};
 use crate::fleet::{CLIENT_DEVICE_NAME, Fleet};
 use crate::fleet_text::read_text;
 use crate::fleet_work::CLAIM_LIMIT;
-use crate::task_agents::TaskAgents;
+use crate::git_origin::LOCAL_REPOSITORY_ADDRESS;
+use crate::task_agents::{TaskAgents, describe_project};
 use crate::waiting::wait_for;
 use crate::watched_runs::find_listed_device;
 
@@ -98,9 +99,32 @@ impl ProjectFilesWorld {
             project_id: read_text(&project, "/id")?,
             address: read_text(&checked, "/address")?,
         };
-        self.projects.insert(name.to_owned(), folder_project);
-        self.last_project = Some(name.to_owned());
+        self.remember_project(name, folder_project);
         Ok(())
+    }
+
+    pub fn add_repository_project(
+        &mut self,
+        name: &str,
+        root: &Path,
+    ) -> Result<(), String> {
+        let fleet = self.fleet()?;
+        let mut create = describe_project(fleet, LOCAL_REPOSITORY_ADDRESS);
+        create["name"] = json!(name);
+        let project = fleet.run(&create)?;
+        let repository_project = FolderProject {
+            owner: CLIENT_DEVICE_NAME.to_owned(),
+            root: root.to_path_buf(),
+            project_id: read_text(&project, "/id")?,
+            address: LOCAL_REPOSITORY_ADDRESS.to_owned(),
+        };
+        self.remember_project(name, repository_project);
+        Ok(())
+    }
+
+    fn remember_project(&mut self, name: &str, project: FolderProject) {
+        self.projects.insert(name.to_owned(), project);
+        self.last_project = Some(name.to_owned());
     }
 
     pub fn has_project(&self, name: &str) -> bool {

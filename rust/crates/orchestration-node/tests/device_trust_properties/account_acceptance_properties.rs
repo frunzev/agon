@@ -94,6 +94,7 @@ fn build_flawed_key(
             let foreign = hand_new_key(founder, &stranger, workspace_id)?;
             let handover = KeyHandover {
                 workspace_id,
+                generation: foreign.generation,
                 recipient_sealing_key: &own
                     .public_identity()
                     .sealing_public_key,
@@ -162,7 +163,7 @@ proptest! {
     }
 
     #[test]
-    fn test_accept_account_property_a_known_key_is_never_replaced(
+    fn test_accept_account_property_another_first_key_replaces_no_known_one(
         is_honest_offer in any::<bool>(),
         flaw in any_key_flaw(),
     ) {

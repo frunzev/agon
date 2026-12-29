@@ -117,7 +117,7 @@ fn check_receives_no_more_copies(
     _table: &DataTable,
 ) -> Result<(), String> {
     let machine_name = captured(captures, 0)?;
-    world.save_task(LATER_TASK_TITLE)?;
+    let later_id = world.save_task(LATER_TASK_TITLE)?;
     thread::sleep(COPY_PAUSE);
 
     let machine = world.machine(&machine_name)?;
@@ -125,7 +125,7 @@ fn check_receives_no_more_copies(
         return Ok(());
     }
     let copy_text = machine.read_server_data()?.to_string();
-    if copy_text.contains(LATER_TASK_TITLE) {
+    if copy_text.contains(&later_id) {
         return Err(format!("{machine_name} received another copy"));
     }
     Ok(())

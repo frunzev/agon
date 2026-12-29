@@ -123,15 +123,17 @@ pub fn joining_device() -> impl Strategy<Value = JoiningDevice> {
 }
 
 pub fn sealed_workspace_key() -> impl Strategy<Value = SealedWorkspaceKey> {
-    (workspace_identifier(), bytes(), bytes(), bytes(), bytes()).prop_map(
+    let place = (workspace_identifier(), any::<u64>());
+    (place, bytes(), bytes(), bytes(), bytes()).prop_map(
         |(
-            workspace_id,
+            (workspace_id, generation),
             sealed_key,
             sender_signing_public_key,
             signature,
             membership_proof,
         )| SealedWorkspaceKey {
             workspace_id,
+            generation,
             sealed_key,
             sender_signing_public_key,
             signature,
@@ -256,12 +258,16 @@ pub fn account_view() -> impl Strategy<Value = AccountView> {
         device(),
         vec(workspace(), 0..MAXIMUM_ITEMS),
         vec(sealed_workspace_key(), 0..MAXIMUM_ITEMS),
+        vec(workspace_identifier(), 0..MAXIMUM_ITEMS),
     )
-        .prop_map(|(device, workspaces, sealed_workspace_keys)| {
-            AccountView {
-                device,
-                workspaces,
-                sealed_workspace_keys,
-            }
-        })
+        .prop_map(
+            |(device, workspaces, sealed_workspace_keys, needing_new_key)| {
+                AccountView {
+                    device,
+                    workspaces,
+                    sealed_workspace_keys,
+                    workspaces_needing_new_key: needing_new_key,
+                }
+            },
+        )
 }

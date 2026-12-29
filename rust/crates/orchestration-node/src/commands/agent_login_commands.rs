@@ -10,7 +10,9 @@ use tokio::task::spawn_blocking;
 
 use super::agent_login_status::read_agent_login_status;
 use crate::agent_credentials::{AgentCredential, AgentCredentialKind};
-use crate::agent_login::{AgentEnvironment, LoginState, LoginTarget};
+use crate::agent_login::{
+    AgentEnvironment, LoginState, LoginTarget, RemovedLogin,
+};
 use crate::command_reply::encode_reply;
 use crate::node::Node;
 use crate::node_error::NodeError;
@@ -32,7 +34,8 @@ pub(super) enum AgentLoginCommand {
     StopAgentLogin {},
     RemoveAgentSubscription {
         agent: AgentKind,
-        subscription: ExtraSubscriptionNumber,
+        #[serde(default)]
+        subscription: Option<ExtraSubscriptionNumber>,
     },
     SaveAgentApiKey {
         api_key: String,
@@ -74,21 +77,15 @@ pub(super) async fn handle_agent_login_command(
         AgentLoginCommand::RemoveAgentSubscription {
             agent,
             subscription,
-        } => {
-            remove_subscription(
-                node,
-                ExtraSubscription {
-                    agent,
-                    number: subscription,
-                },
-            )
-            .await?;
-            Ok(Value::Null)
-        }
+        } => encode_reply(
+            &remove_subscription(node, agent, subscription).await?,
+        ),
         AgentLoginCommand::SaveAgentApiKey { api_key } => {
             let kind = AgentCredentialKind::ApiKey;
             let credential = AgentCredential::new(kind, &api_key)?;
             node.agent_credentials().keep(credential)?;
+            let folders = node.known_logins().subscription_folders();
+            folders.use_again(AgentKind::ClaudeCode)?;
             Ok(Value::Null)
         }
         AgentLoginCommand::ForgetAgentCredential {} => {
@@ -135,8 +132,9 @@ fn prepare_subscription(
 
 async fn remove_subscription(
     node: &Node,
-    subscription: ExtraSubscription,
-) -> Result<(), NodeError> {
+    agent: AgentKind,
+    subscription: Option<ExtraSubscriptionNumber>,
+) -> Result<RemovedLogin, NodeError> {
     let is_login_open = node
         .agent_login_desk()
         .read()
@@ -146,7 +144,26 @@ async fn remove_subscription(
     }
 
     let folders = node.known_logins().subscription_folders().clone();
-    spawn_blocking(move || folders.remove(subscription)).await??;
+    let removal = match subscription {
+        Some(number) => {
+            let removed = ExtraSubscription { agent, number };
+            spawn_blocking(move || folders.remove(removed)).await?
+        }
+        None => stop_using_agent(node, agent),
+    };
     node.known_logins().check_again().await?;
-    Ok(())
+    removal
+}
+
+fn stop_using_agent(
+    node: &Node,
+    agent: AgentKind,
+) -> Result<RemovedLogin, NodeError> {
+    node.known_logins()
+        .subscription_folders()
+        .stop_using(agent)?;
+    if agent == AgentKind::ClaudeCode {
+        node.agent_credentials().forget()?;
+    }
+    Ok(RemovedLogin::Ended)
 }

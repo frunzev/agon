@@ -149,6 +149,7 @@ void main() {
           startAppSettingDataAside: device.startApp,
           startAppOnRunningNode: device.startAppOnRunningNode,
           findOldCopy: device.findOldCopy,
+          openNetworkReach: device.openNetworkReach,
         ),
       );
       await waitUntilShown(tester, find.text(silentServerTitle));

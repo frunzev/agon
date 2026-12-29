@@ -17,11 +17,14 @@ pub fn check_backup_catches_up_after(
     let restarted = restart_the_active(group, restart).map_err(fail)?;
 
     for _ in 0..write_count {
-        let name = restarted.write_a_project().map_err(fail)?;
+        let project_id = restarted.write_a_project().map_err(fail)?;
         let copied =
             restarted.wait_until_the_backup_caught_up().map_err(fail)?;
         let copied_projects = copied["projects"].to_string();
-        prop_assert!(copied_projects.contains(&name), "{copied_projects}");
+        prop_assert!(
+            copied_projects.contains(&project_id),
+            "{copied_projects}"
+        );
     }
     Ok(())
 }

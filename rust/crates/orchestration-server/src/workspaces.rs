@@ -28,6 +28,9 @@ use crate::memberships::{
 use crate::server::SharedServer;
 use crate::shared_skills::share_skills;
 use crate::stored_state::StoredState;
+use crate::workspace_key_changes::{
+    ask_for_new_keys, holds_generation, refuse_older_key, require_current_key,
+};
 
 pub async fn list_workspaces(
     State(server): State<SharedServer>,
@@ -63,11 +66,13 @@ pub async fn add_workspace_device(
     PathValue(workspace_uuid): PathValue<Uuid>,
     request: SignedRequest,
 ) -> Result<Json<Device>, ServerError> {
-    request.caller.require_client()?;
     let add_request: AddWorkspaceDeviceRequest =
         parse_json_body(&request.body)?;
     let workspace_id = WorkspaceId(workspace_uuid);
     let caller_id = &request.caller.device_id;
+    if &add_request.device_id != caller_id {
+        request.caller.require_client()?;
+    }
     let device = server.apply(caller_id, |state, _now| {
         add_member(state, caller_id, workspace_id, &add_request)
     })?;
@@ -132,7 +137,8 @@ fn add_member(
     request: &AddWorkspaceDeviceRequest,
 ) -> Result<Change<Device>, ServerError> {
     require_workspace_member(state, caller_id, workspace_id)?;
-    if request.sealed_workspace_key.workspace_id != workspace_id {
+    let sealed_key = &request.sealed_workspace_key;
+    if sealed_key.workspace_id != workspace_id {
         return Err(ServerError::Invalid(
             "the sealed key belongs to another workspace".to_owned(),
         ));
@@ -147,6 +153,7 @@ fn add_member(
     let is_own_renewal = &request.device_id == caller_id;
     if !is_own_renewal
         && is_workspace_member(state, &request.device_id, workspace_id)
+        && holds_generation(state, &request.device_id, sealed_key)
     {
         return Err(ServerError::Conflict(
             "the device is already in the workspace".to_owned(),
@@ -154,7 +161,11 @@ fn add_member(
     }
     require_device_access(state, caller_id, device)?;
 
-    let sealed_key = &request.sealed_workspace_key;
+    if is_own_renewal {
+        refuse_older_key(state, caller_id, sealed_key)?;
+    } else {
+        require_current_key(state, sealed_key)?;
+    }
     grant_workspace(state, &request.device_id, sealed_key)?;
     let member = state
         .devices
@@ -189,6 +200,7 @@ fn remove_member(
         .ok_or(ServerError::NotFound("the workspace member"))?;
     withdraw_workspace(member, workspace_id);
     forget_workspace_key(state, member_id, workspace_id);
+    ask_for_new_keys(state, &[workspace_id]);
     let event_text = format!(
         "Removed {} from workspace {}",
         name_device(state, member_id),

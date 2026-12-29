@@ -20,7 +20,7 @@
 > [!NOTE]
 > Agon is in beta and still changing.
 
-Tell Agon what you want done. It puts Claude Code, Codex and Gemini CLI to
+Tell Agon what you want done. It puts Claude Code and Codex to
 work on your own computers, and you watch every step.
 
 <p align="center">
@@ -38,7 +38,7 @@ tries to fix that:
   prompt.
 - **Metadata everywhere:** save skills, rules and workflows once, use them on
   every computer.
-- **One place:** Claude Code, Codex and Gemini CLI, from your computer or
+- **One place:** Claude Code and Codex, from your computer or
   phone.
 
 ## Features
@@ -56,7 +56,7 @@ To use it:
 
 - macOS 13+, a Linux desktop, or Android 7+ (64-bit ARM) as a remote
 - An internet connection, for devices on different networks
-- Claude Code, Codex or Gemini CLI on the computers that run agents
+- Claude Code or Codex on the computers that run agents
 - Docker or Podman, only to run agents in containers
 - **Linux:** bubblewrap and socat, to run agents straight on the computer
 

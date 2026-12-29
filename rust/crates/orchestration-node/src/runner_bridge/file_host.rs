@@ -13,20 +13,21 @@ use crate::live_link_messages::{
 use crate::node::DeviceSession;
 use crate::node_error::NodeError;
 
-pub(crate) async fn answer_file_request(
+pub(super) async fn authorize_file_reader(
     server: &NodeRunnerServer,
-    cache_root: &Path,
     reader_key: &[u8; ENDPOINT_PUBLIC_KEY_LENGTH],
-    request: FileRequest,
-) -> Result<FileAnswer, NodeError> {
-    let session = server.node().open_session()?;
-    let client = session.client();
-    let devices = session.list_devices().await?;
-    let projects = client.list_projects().await?;
+    repository: &RepositoryReference,
+) -> Result<(DeviceSession, Vec<Project>), NodeError> {
+    let node = server.node();
+    let asked = node.ask_with_current_keys(|session| async move {
+        let devices = session.list_devices().await?;
+        let projects = session.list_projects().await?;
+        Ok((session, devices, projects))
+    });
+    let (session, devices, projects) = asked.await?;
     let runner_id = &session.account.device.id;
-    let repository = request.repository();
     check_file_reader(&devices, runner_id, &projects, reader_key, repository)?;
-    read_repository_copy(&session, &projects, cache_root, request).await
+    Ok((session, projects))
 }
 
 pub(crate) async fn read_repository_copy(
@@ -38,15 +39,14 @@ pub(crate) async fn read_repository_copy(
     let repository = request.repository();
     let address = &repository.address;
     let device_id = &session.account.device.id;
-    let copies = match find_own_folder(device_id, address)? {
-        Some(folder) => {
-            let protected =
-                read_protected_files(session, projects, repository).await?;
-            RepositoryCopies::with_own_folder(
-                cache_root, address, folder, protected,
-            )?
-        }
-        None => RepositoryCopies::cached_only(cache_root, address),
+    let own_folder = find_own_folder(device_id, address)?;
+    let protected =
+        read_protected_files(session, projects, repository).await?;
+    let copies = match own_folder {
+        Some(folder) => RepositoryCopies::with_own_folder(
+            cache_root, address, folder, protected,
+        )?,
+        None => RepositoryCopies::cached_only(cache_root, address, protected),
     };
     tokio::task::spawn_blocking(move || copies.answer(request)).await?
 }

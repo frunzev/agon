@@ -10,7 +10,10 @@ use tokio::task::JoinError;
 use tokio::time::timeout;
 
 use super::hosted_endpoint::HostedEndpoint;
-use super::hosting_logging::{CALLERS_NOT_KNOWN_FAILURE, log_failure};
+use super::hosting_logging::{
+    CALLERS_NOT_KNOWN_FAILURE, NOT_ANNOUNCED_FAILURE, log_failure,
+};
+use crate::local_network::ServerAnnouncement;
 use crate::node_error::NodeError;
 use crate::visitor_key::find_visitor_secret;
 
@@ -33,12 +36,19 @@ struct CallerBook {
 pub(super) async fn keep_callers_known(
     server: SharedServer,
     endpoint: Arc<HostedEndpoint>,
+    mut announcement: ServerAnnouncement,
 ) {
     let mut revisions = server.subscribe_to_revisions();
     let mut callers = CallerBook::default();
     loop {
         let refreshed = callers.refresh(&server, &endpoint).await;
         log_failure(CALLERS_NOT_KNOWN_FAILURE, refreshed);
+        let renewed = announcement.renew(
+            &endpoint.address(),
+            !callers.visitors.is_empty(),
+            endpoint.front_door(),
+        );
+        log_failure(NOT_ANNOUNCED_FAILURE, renewed);
         let _changed_or_late =
             timeout(RECHECK_INTERVAL, revisions.changed()).await;
     }

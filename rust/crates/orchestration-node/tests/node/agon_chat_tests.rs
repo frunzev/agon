@@ -1,9 +1,12 @@
-use orchestration_core::agent_choice::{AgentEffort, read_step_choice};
+use orchestration_core::agent_choice::{
+    AgentChoice, AgentEffort, read_step_choice,
+};
 use orchestration_core::agent_subscription::ExtraSubscriptionNumber;
-use orchestration_core::workflow::WorkflowAgent;
+use orchestration_core::workflow::{AgentKind, WorkflowAgent};
 use orchestration_node::commands::command_names;
 use proptest::collection::vec;
 use proptest::prelude::*;
+use proptest::sample::select;
 use proptest::test_runner::{Config, TestRunner};
 use serde_json::{Value, json};
 
@@ -26,6 +29,7 @@ const COMMANDS_ONLY_THE_APP_KNOWS: [&str; 5] = [
 const COMMAND_LINE_PREFIX: &str = "- ";
 const CHOICE_FORM_OPENING: &str = "CHOICE FIELDS: ";
 const STEP_FORM_OPENING: &str = "STEP: ";
+const OWN_AGENT_OPENING: &str = "The user chose ";
 const HIGHEST_SUBSCRIPTION: u32 = 1000;
 const FORBIDDEN_COMMANDS: [&str; 7] = [
     "approve_pairing",
@@ -212,6 +216,28 @@ fn test_start_agon_chat_property_agon_is_told_every_field_of_a_choice() {
                 prop_assert!(is_told, "{field} is not in {form}");
             }
         }
+        Ok(())
+    });
+
+    assert!(outcome.is_ok(), "{outcome:?}");
+}
+
+#[test]
+fn test_start_agon_chat_property_agon_gives_its_own_agent_to_tasks() {
+    let mut runner = TestRunner::new(Config::with_cases(FIRST_MESSAGE_CASES));
+    let agents = select(vec![AgentKind::ClaudeCode, AgentKind::Codex]);
+
+    let outcome = runner.run(&agents, |agent| {
+        let desk = open_desk_or_panic();
+        let mut command = start_command(&desk.prepared, FIRST_MESSAGE);
+        command["choice"] = json!(AgentChoice::plain(agent));
+        desk.prepared.device.run(&command).map_err(fail)?;
+
+        let instructions = read_agon_instructions(&desk);
+
+        let told = find_form(&instructions, OWN_AGENT_OPENING);
+        let own_fields = json!({ "agent": agent }).to_string();
+        prop_assert!(told.contains(&own_fields), "{}", told);
         Ok(())
     });
 

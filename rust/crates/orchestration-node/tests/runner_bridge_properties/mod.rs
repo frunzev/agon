@@ -42,6 +42,8 @@ mod terminal_answer_desk;
 mod terminal_connect_properties;
 #[cfg(unix)]
 mod terminal_request_properties;
+#[cfg(unix)]
+mod terminal_switch_properties;
 mod watch_lifecycle_properties;
 mod watch_link_properties;
 mod watch_message_properties;

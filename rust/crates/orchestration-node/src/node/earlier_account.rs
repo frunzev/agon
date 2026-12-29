@@ -3,6 +3,7 @@ use orchestration_api::accounts::ChangeDeviceRoleRequest;
 use orchestration_api::catalog::AddWorkspaceDeviceRequest;
 use orchestration_core::device::Device;
 use orchestration_core::device_grant::DeviceGrant;
+use orchestration_core::identifiers::WorkspaceId;
 use orchestration_security::trust_record::TrustRecord;
 
 use super::{DeviceSession, Node};
@@ -27,7 +28,9 @@ impl Node {
         let grant = founder.grant.clone().ok_or(NodeError::NotLetIn)?;
         let record = TrustRecord::begin_with(&founder)?;
         publish_grant(session, &founder, grant).await?;
-        renew_own_workspace_keys(session, &founder).await?;
+        let answered = session.client().read_account().await?;
+        let workspace_ids = answered.device.workspaces;
+        renew_own_workspace_keys(session, &workspace_ids).await?;
         self.trusted_devices.save(&record)
     }
 }
@@ -47,22 +50,22 @@ async fn publish_grant(
         .await
 }
 
-async fn renew_own_workspace_keys(
+pub(super) async fn renew_own_workspace_keys(
     session: &DeviceSession,
-    founder: &Device,
+    workspace_ids: &[WorkspaceId],
 ) -> Result<(), NodeError> {
     let client = session.client();
     let identity = &session.identity;
-    let answered = client.read_account().await?;
-    for workspace_id in answered.device.workspaces {
-        let Ok(workspace_key) = session.keyring.key_for(workspace_id) else {
+    let own = identity.public_identity();
+    for workspace_id in workspace_ids.iter().copied() {
+        let Ok(chain) = session.keyring.chain_for(workspace_id) else {
             continue;
         };
-        let recipient = KeyRecipient::from(founder);
+        let recipient = KeyRecipient::from(&own);
         let sealed_workspace_key =
-            hand_over_key(identity, recipient, workspace_id, workspace_key)?;
+            hand_over_key(identity, recipient, workspace_id, chain)?;
         let request = AddWorkspaceDeviceRequest {
-            device_id: founder.id.clone(),
+            device_id: own.device_id.clone(),
             sealed_workspace_key,
         };
         client.add_workspace_device(workspace_id, &request).await?;

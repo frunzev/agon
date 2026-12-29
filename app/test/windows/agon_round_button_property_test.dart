@@ -52,6 +52,7 @@ final class _DesktopApp {
     startAppSettingDataAside: _start,
     startAppOnRunningNode: _start,
     findOldCopy: findNoOldCopy,
+    openNetworkReach: openGalleryNetworkReach,
   );
 
   late final AgonRoundButton button = AgonRoundButton(

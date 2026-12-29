@@ -67,6 +67,7 @@ Future<void> openHostingProblemGate(
       startAppSettingDataAside: device.startApp,
       startAppOnRunningNode: device.startAppOnRunningNode,
       findOldCopy: findNoOldCopy,
+      openNetworkReach: openGalleryNetworkReach,
     ),
   );
   await waitUntilShown(tester, find.text(_problemTitle));

@@ -177,8 +177,14 @@ impl ScriptedAgent {
     }
 
     pub fn run_quietly(&self) -> TestResult<(RunOutcome, Vec<RunEvent>)> {
-        let server = Arc::new(FakeServer::with_queue(Vec::new()));
-        let outcome = self.run_on(&server)?;
+        self.run_beside(&Arc::new(FakeServer::with_queue(Vec::new())))
+    }
+
+    pub fn run_beside(
+        &self,
+        server: &Arc<FakeServer>,
+    ) -> TestResult<(RunOutcome, Vec<RunEvent>)> {
+        let outcome = self.run_on(server)?;
         let events = server.events_of(self.scenario.assignment.run.id);
         Ok((outcome, events))
     }

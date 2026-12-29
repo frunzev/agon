@@ -1,54 +1,76 @@
 use std::fmt;
+use std::net::SocketAddr;
 use std::time::Duration;
 
-use mdns_sd::{ServiceDaemon, ServiceInfo};
+use mdns_sd::{IfKind, ServiceDaemon, ServiceInfo};
+use orchestration_core::peer_address::PeerAddress;
 use orchestration_p2p::front_door::FrontDoor;
+use orchestration_security::server_tag::generate_server_tag;
+use uuid::Uuid;
 
 use super::{
-    APP_SERVER_SERVICE_TYPE, SERVER_ADDRESS_PROPERTY, start_service_daemon,
+    APP_SERVER_SERVICE_TYPE, SERVER_ADDRESS_PROPERTY, SERVER_TAG_PROPERTY,
+    start_service_daemon,
 };
 use crate::node_error::NodeError;
 use crate::server_address::ServerAddress;
 
-const INSTANCE_NAME_PREFIX: &str = "agents-orchestration-";
 const HOST_NAME_SUFFIX: &str = ".local.";
 const GOODBYE_LIMIT: Duration = Duration::from_secs(1);
 
-pub(crate) struct ServerAnnouncement {
+pub struct ServerAnnouncement {
     daemon: ServiceDaemon,
     service_name: String,
+    server: PeerAddress,
+    has_open_code: bool,
 }
 
 impl ServerAnnouncement {
-    pub(crate) fn start(
-        server_identifier: &str,
-        server_address: &ServerAddress,
+    pub fn start(
+        server: &PeerAddress,
+        has_open_code: bool,
         front_door: &FrontDoor,
     ) -> Result<Self, NodeError> {
-        let instance_name =
-            format!("{INSTANCE_NAME_PREFIX}{server_identifier}");
-        let host_name = format!("{instance_name}{HOST_NAME_SUFFIX}");
-        let announced_address = server_address.without_places().to_string();
-        let properties =
-            [(SERVER_ADDRESS_PROPERTY, announced_address.as_str())];
+        let property = if has_open_code {
+            let address = ServerAddress::Peer(server.clone());
+            let shown_address = address.without_places().to_string();
+            (SERVER_ADDRESS_PROPERTY, shown_address)
+        } else {
+            (SERVER_TAG_PROPERTY, generate_server_tag(server)?)
+        };
+        let fresh_name = Uuid::new_v4().simple().to_string();
         let service = ServiceInfo::new(
             APP_SERVER_SERVICE_TYPE,
-            &instance_name,
-            &host_name,
+            &fresh_name,
+            &format!("{fresh_name}{HOST_NAME_SUFFIX}"),
             (),
             front_door.place().port(),
-            &properties[..],
+            &[property][..],
         );
-        let service = service?.enable_addr_auto();
+        let mut service = service?.enable_addr_auto();
+        let own_ips = server.direct_addresses.iter().map(SocketAddr::ip);
+        service.set_interfaces(own_ips.map(IfKind::Addr).collect());
 
-        let service_name = service.get_fullname().to_owned();
-        let daemon = start_service_daemon(front_door)?;
         let announcement = Self {
-            daemon,
-            service_name,
+            daemon: start_service_daemon(front_door)?,
+            service_name: service.get_fullname().to_owned(),
+            server: server.clone(),
+            has_open_code,
         };
         announcement.daemon.register(service)?;
         Ok(announcement)
+    }
+
+    pub fn renew(
+        &mut self,
+        server: &PeerAddress,
+        has_open_code: bool,
+        front_door: &FrontDoor,
+    ) -> Result<(), NodeError> {
+        if self.server != *server || self.has_open_code != has_open_code {
+            *self = Self::start(server, has_open_code, front_door)?;
+        }
+        Ok(())
     }
 }
 

@@ -1,6 +1,4 @@
-use orchestration_node::content_sealing::{
-    open_workflow, reseal_workflow, seal_workflow,
-};
+use orchestration_node::content_sealing::{open_workflow, seal_workflow};
 use proptest::prelude::*;
 use proptest::sample::Index;
 
@@ -8,7 +6,7 @@ use crate::content_sealing_properties::{
     hides_every_secret, sample_workspace,
 };
 use crate::support::entity_strategies::{
-    sample_keyring, sample_workflow, secret_text_strategy,
+    reseal_with_keys, sample_keyring, sample_workflow, secret_text_strategy,
     secret_texts_strategy,
 };
 use crate::support::test_device::fail;
@@ -25,7 +23,7 @@ proptest! {
             seal_workflow(&[&workspace_key], &workflow).map_err(fail)?;
 
         let resealed_workflow =
-            reseal_workflow(&[&workspace_key], &workflow, &stored_workflow)
+            reseal_with_keys(&[&workspace_key], &workflow, &stored_workflow)
                 .map_err(fail)?;
 
         prop_assert_eq!(resealed_workflow, stored_workflow);
@@ -48,7 +46,7 @@ proptest! {
         changed_tasks[changed_position] = changed_task.clone();
         let changed_workflow = sample_workflow(&changed_tasks);
 
-        let resealed_workflow = reseal_workflow(
+        let resealed_workflow = reseal_with_keys(
             &[&workspace_key],
             &changed_workflow,
             &stored_workflow,
@@ -84,7 +82,7 @@ proptest! {
             seal_workflow(&[&other_workspace_key], &workflow).map_err(fail)?;
 
         let resealed_workflow =
-            reseal_workflow(&[&workspace_key], &workflow, &stored_workflow)
+            reseal_with_keys(&[&workspace_key], &workflow, &stored_workflow)
                 .map_err(fail)?;
 
         let step_pairs =

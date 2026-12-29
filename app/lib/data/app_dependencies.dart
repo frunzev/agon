@@ -12,6 +12,7 @@ import 'package:agent_orchestration/data/repository/agent_login_repository.dart'
 import 'package:agent_orchestration/data/repository/agon_repository.dart';
 import 'package:agent_orchestration/data/repository/approval_repository.dart';
 import 'package:agent_orchestration/data/repository/chat_repository.dart';
+import 'package:agent_orchestration/data/repository/computer_permission_repository.dart';
 import 'package:agent_orchestration/data/repository/device_repository.dart';
 import 'package:agent_orchestration/data/repository/file_repository.dart';
 import 'package:agent_orchestration/data/repository/job_repository.dart';
@@ -47,6 +48,7 @@ final class AppDependencies {
     required this.agentCatalogRepository,
     required this.agentLoginRepository,
     required this.networkReachRepository,
+    required this.computerPermissionRepository,
     required this.deviceRepository,
     required this.pairingRepository,
     required this.fileRepository,
@@ -80,6 +82,7 @@ final class AppDependencies {
   final AgentCatalogRepository agentCatalogRepository;
   final AgentLoginRepository agentLoginRepository;
   final NetworkReachRepository networkReachRepository;
+  final ComputerPermissionRepository computerPermissionRepository;
   final DeviceRepository deviceRepository;
   final PairingRepository pairingRepository;
   final FileRepository fileRepository;

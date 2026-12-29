@@ -1,4 +1,5 @@
 use std::error::Error;
+use std::fs;
 use std::io::{BufRead, BufReader};
 use std::path::Path;
 use std::process::{Child, Command};
@@ -7,7 +8,9 @@ use std::time::{Duration, Instant};
 use proptest::prelude::*;
 use tempfile::TempDir;
 
-use crate::started_program::{SETUP_CODE_LINE_START, server_program_on};
+use crate::started_program::{
+    SAVED_CODE_LINE_START, SETUP_CODE_FILE_NAME, server_program_on,
+};
 
 const PROGRAM_CASES: u32 = 2;
 const LISTENING_LINE_START: &str = "orchestration server listening on ";
@@ -57,10 +60,29 @@ proptest! {
         program.kill()?;
         program.wait()?;
 
-        prop_assert!(shown_lines[0].starts_with(SETUP_CODE_LINE_START));
+        prop_assert!(shown_lines[0].starts_with(SAVED_CODE_LINE_START));
         let expected_line = format!("{LISTENING_LINE_START}{listen_address}");
         prop_assert_eq!(&shown_lines[1], &expected_line);
         prop_assert!(ended.is_none());
+    }
+
+    #[test]
+    fn test_serve_property_a_captured_log_names_only_the_setup_code_file(
+        listen_address in LISTEN_ADDRESS_PATTERN,
+    ) {
+        let directory = TempDir::new()?;
+        let StartedProgram { mut program, shown_lines } =
+            start_program(&listen_address, directory.path())
+                .map_err(|problem| TestCaseError::fail(problem.to_string()))?;
+        program.kill()?;
+        program.wait()?;
+
+        let code_path = directory.path().join(SETUP_CODE_FILE_NAME);
+        let saved_code = fs::read_to_string(&code_path)?;
+        let shown_path = code_path.display().to_string();
+        let captured_log = shown_lines.join("\n");
+        prop_assert!(!captured_log.contains(&saved_code), "{captured_log}");
+        prop_assert!(captured_log.contains(&shown_path), "{captured_log}");
     }
 
     #[test]

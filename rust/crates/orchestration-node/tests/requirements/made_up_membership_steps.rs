@@ -8,7 +8,7 @@ use orchestration_requirements::feature_model::DataTable;
 use orchestration_requirements::scenario_running::StepDefinition;
 use orchestration_requirements::step_pattern::StepCaptures;
 use orchestration_security::identity::DeviceIdentity;
-use orchestration_security::sealing::WorkspaceKey;
+use orchestration_security::sealing::WorkspaceKeyChain;
 use orchestration_server::StoredState;
 use serde_json::json;
 use uuid::Uuid;
@@ -22,6 +22,7 @@ use crate::link_world::{ConnectionOutcome, LinkWorld};
 use crate::live_link_exchange::exchange_message;
 use crate::lying_server_steps::{CLIENT_ROLE, rewrite_device};
 use crate::runners_steps::captured;
+use crate::terminal_shells::choose_terminals;
 use crate::terminal_world::describe_opening;
 use crate::watched_runs::{find_runner_address, read_runner_reply};
 
@@ -38,7 +39,7 @@ fn seal_made_up_key(
     workspace_id: WorkspaceId,
 ) -> Result<SealedWorkspaceKey, String> {
     let server_identity = DeviceIdentity::generate().map_err(describe)?;
-    let server_key = WorkspaceKey::generate().map_err(describe)?;
+    let server_key = WorkspaceKeyChain::begin().map_err(describe)?;
     let recipient = KeyRecipient::from(device);
     hand_over_key(&server_identity, recipient, workspace_id, &server_key)
         .map_err(describe)
@@ -178,6 +179,7 @@ fn ask_for_terminal(
     let guest = world.trust.guest.as_ref().ok_or("no guest is paired")?;
     let guest_secret = guest.read_peer_secret()?;
     let fleet = world.fleet()?;
+    choose_terminals(fleet, WORK_RUNNER_NAME, true)?;
     let runner_id = fleet.runner(WORK_RUNNER_NAME)?.device_id.clone();
     let runner_address = find_runner_address(fleet, &runner_id)?;
     let opening = ClientMessage::OpenTerminal {

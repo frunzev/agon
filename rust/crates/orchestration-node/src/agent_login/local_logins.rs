@@ -98,7 +98,7 @@ impl KnownLogins {
     pub(crate) async fn check_again(&self) -> Result<LocalLogins, NodeError> {
         let extra_logins =
             check_extra_logins(&self.subscription_folders).await?;
-        let logins = check_logins().await;
+        let logins = check_logins(&self.subscription_folders).await;
         *self.lock_latest() = Some(CheckedLogins {
             checked_at: Instant::now(),
             logins,
@@ -112,17 +112,27 @@ impl KnownLogins {
     }
 }
 
-async fn check_logins() -> LocalLogins {
+async fn check_logins(folders: &SubscriptionFolders) -> LocalLogins {
     let (claude_code, codex, gemini_cli) = tokio::join!(
-        ask_in_time(AgentKind::ClaudeCode, AgentEnvironment::new()),
-        ask_in_time(AgentKind::Codex, AgentEnvironment::new()),
-        ask_in_time(AgentKind::GeminiCli, AgentEnvironment::new()),
+        ask_unless_removed(AgentKind::ClaudeCode, folders),
+        ask_unless_removed(AgentKind::Codex, folders),
+        ask_unless_removed(AgentKind::GeminiCli, folders),
     );
     LocalLogins {
         claude_code,
         codex,
         gemini_cli,
     }
+}
+
+async fn ask_unless_removed(
+    agent: AgentKind,
+    folders: &SubscriptionFolders,
+) -> AgentLoginState {
+    if folders.is_removed(agent) {
+        return AgentLoginState::NotLoggedIn;
+    }
+    ask_in_time(agent, AgentEnvironment::new()).await
 }
 
 pub(super) async fn ask_in_time(

@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:agent_orchestration/data/models/agent_subscription.dart';
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/conversation.dart';
 import 'package:agent_orchestration/data/models/device.dart';
@@ -179,6 +180,7 @@ void main() {
         run: run,
         task: task,
         workflow: findWorkflowForDoer(task.doer, galleryWorkflows),
+        otherAgents: const <AgentSubscription>[],
         deviceNames: DeviceNames(galleryDevices),
         now: galleryNow,
       );

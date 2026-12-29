@@ -51,10 +51,7 @@ pub const AGENT_LOGIN_SHAPES: [CommandShape; 8] = [
     },
     CommandShape {
         name: "remove_agent_subscription",
-        fields: &[
-            ("agent", FieldValue::Agent),
-            ("subscription", FieldValue::Count),
-        ],
+        fields: &[("agent", FieldValue::Agent)],
     },
     CommandShape {
         name: "save_agent_api_key",

@@ -21,6 +21,7 @@ use crate::extractors::{PathValue, parse_json_body};
 use crate::memberships::{
     is_workspace_member, require_device_access, require_workspace_member,
 };
+use crate::sealed_names::{takes_sealed_address, takes_sealed_name};
 use crate::server::SharedServer;
 use crate::stored_state::StoredState;
 
@@ -93,7 +94,7 @@ fn drop_repository(
         .get(&project_id)
         .ok_or(ServerError::NotFound("the project"))?;
     require_workspace_member(state, caller_id, project.workspace_id)?;
-    let canonical_address = parse_repository_address(address)?;
+    let canonical_address = normalise_address(address)?;
     let mut repositories = project.repositories.clone();
     let listed_count = repositories.len();
     repositories.retain(|listed| listed.address != canonical_address);
@@ -122,7 +123,9 @@ fn store_project(
     caller_id: &DeviceId,
     project: &Project,
 ) -> Result<Change<Project>, ServerError> {
-    validate_name(&project.name)?;
+    if !takes_sealed_name(&project.name) {
+        validate_name(&project.name)?;
+    }
     if !state.workspaces.contains_key(&project.workspace_id) {
         return Err(ServerError::NotFound("the workspace"));
     }
@@ -241,9 +244,15 @@ fn normalise_repositories(
 fn normalise_repository(
     repository: &Repository,
 ) -> Result<Repository, ServerError> {
-    let address = parse_repository_address(&repository.address)?;
     Ok(Repository {
-        address,
+        address: normalise_address(&repository.address)?,
         ..repository.clone()
     })
+}
+
+fn normalise_address(address: &str) -> Result<String, ServerError> {
+    if takes_sealed_address(address) {
+        return Ok(address.to_owned());
+    }
+    Ok(parse_repository_address(address)?)
 }

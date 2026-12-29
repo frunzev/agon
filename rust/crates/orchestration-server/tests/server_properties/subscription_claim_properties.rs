@@ -22,7 +22,8 @@ use crate::fixtures::{
     identity_from_seed, one_agent_task, pair_device, save_task,
     send_heartbeat, workspace_task,
 };
-use crate::run_fixtures::{run_path, start_claimed_run};
+use crate::follow_up_fixtures::start_claimed_workspace_run;
+use crate::run_fixtures::run_path;
 use crate::test_client::{TestServer, block_on};
 use crate::workflow_fixtures::{
     create_signed_workflow, release_workflow, workflow_agent, workflow_task,
@@ -154,7 +155,7 @@ async fn save_placed_task(
 
 async fn send_message_choosing(choice: AgentChoice) -> StatusCode {
     let test = TestServer::start();
-    let claimed = start_claimed_run(&test).await;
+    let claimed = start_claimed_workspace_run(&test).await;
     let request = SendChatMessageRequest {
         message: choosing_message(&test, choice),
     };
@@ -222,7 +223,7 @@ proptest! {
     }
 
     #[test]
-    fn test_check_message_choice_property_takes_only_the_own_subscription(
+    fn test_find_new_agent_property_a_workspace_chat_keeps_its_subscription(
         choice in any_choice(),
     ) {
         let working = AgentChoice::plain(AgentKind::ClaudeCode);

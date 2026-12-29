@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../screens/settings/support/settings_screen_harness.dart';
 import '../support/random_inputs.dart';
 import 'bound_features.dart';
+import 'computer_permission_ui_steps.dart';
 import 'gherkin/feature_model.dart';
 import 'gherkin/scenario_running.dart';
 import 'settings_ui_steps.dart';
@@ -20,7 +21,7 @@ void main() {
     testWidgets(scenario.name, (WidgetTester tester) async {
       await runScenario<SettingsUiWorld>(
         scenario: scenario,
-        steps: settingsSteps,
+        steps: <SettingsUiStep>[...settingsSteps, ...computerPermissionSteps],
         world: SettingsUiWorld(tester: tester),
       );
     });

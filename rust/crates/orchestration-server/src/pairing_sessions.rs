@@ -33,6 +33,7 @@ use crate::pairing_transcripts::{
 };
 use crate::server::SharedServer;
 use crate::stored_state::{JoinOutcome, PairingRecord, StoredState};
+use crate::workspace_key_changes::require_current_key;
 
 const UNKNOWN_SESSION: &str = "the pairing session";
 
@@ -189,6 +190,7 @@ fn approve_join(
         admit_joined_device(state, join_id, approver, approval, now)?;
     for sealed in &approval.sealed_workspace_keys {
         require_workspace_member(state, approver, sealed.workspace_id)?;
+        require_current_key(state, sealed)?;
         grant_workspace(state, &device_id, sealed)?;
     }
     state.pairing_sessions.remove(&code_key);

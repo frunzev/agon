@@ -58,6 +58,13 @@ pub fn append_audit_event(
     state.audit_log.push(entry);
 }
 
+pub fn split_event(event: &str) -> (Option<&str>, &str) {
+    match event.split_once(ACTING_DEVICE_SEPARATOR) {
+        Some((acting_device, text)) => (Some(acting_device), text),
+        None => (None, event),
+    }
+}
+
 fn build_audit_view(
     chain: &[AuditEntry],
     signer_keys: &SignerKeys,
@@ -76,10 +83,8 @@ fn build_audit_view(
 }
 
 fn view_entry(entry: &AuditEntry) -> AuditEntryView {
-    let (acting_device, event_text) = entry
-        .event
-        .split_once(ACTING_DEVICE_SEPARATOR)
-        .unwrap_or((entry.device_id.0.as_str(), entry.event.as_str()));
+    let (acting_device, event_text) = split_event(&entry.event);
+    let acting_device = acting_device.unwrap_or(&entry.device_id.0);
     AuditEntryView {
         index: entry.index as u64,
         at: entry.at,

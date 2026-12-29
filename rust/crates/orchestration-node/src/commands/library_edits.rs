@@ -13,7 +13,8 @@ use serde_json::Value;
 use super::workflow_skill_removal::remove_skill_from_workflows;
 use crate::command_reply::encode_reply;
 use crate::content_sealing::{
-    open_rule, open_skill, seal_rule, seal_skill, seals_same_text,
+    list_current_keys, open_rule, open_skill, seal_rule, seal_skill,
+    seals_same_text,
 };
 use crate::node::{DeviceSession, Node};
 use crate::node_error::NodeError;
@@ -133,14 +134,13 @@ async fn replace_skill(
 ) -> Result<Skill, NodeError> {
     validate_name(&skill.name)?;
     let workspaces = &skill.scope.workspaces;
-    let workspace_keys =
-        session.keyring.keys_for_scope(workspace_id, workspaces)?;
+    let chains = session.keyring.chains_for_scope(workspace_id, workspaces)?;
     let stored_skill = find_stored_skill(client, skill.id).await?;
     session.keyring.open_text(&stored_skill.instructions)?;
-    let sealed_skill = seal_skill(&workspace_keys, skill)?;
+    let sealed_skill = seal_skill(&list_current_keys(&chains), skill)?;
 
     let is_unchanged = seals_same_text(
-        &workspace_keys,
+        &chains,
         &stored_skill.instructions,
         &skill.instructions,
     );

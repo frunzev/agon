@@ -139,6 +139,8 @@ const List<String> nodeCommandNames = <String>[
   'runner_link',
   'network_reach',
   'choose_network_reach',
+  'computer_permission',
+  'choose_computer_permission',
   'agent_login_status',
   'start_agent_login',
   'read_agent_login',

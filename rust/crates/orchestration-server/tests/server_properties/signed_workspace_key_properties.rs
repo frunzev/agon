@@ -44,6 +44,7 @@ fn any_sealed_key() -> impl Strategy<Value = SealedWorkspaceKey> {
                 membership_proof,
             )| SealedWorkspaceKey {
                 workspace_id: WorkspaceId(Uuid::from_u128(workspace_number)),
+                generation: 0,
                 sealed_key,
                 sender_signing_public_key,
                 signature,

@@ -52,7 +52,7 @@ proptest! {
             hosting.device.stop_and_start_again().map_err(fail)?;
 
         let after = watch_hosted_announcement(&hosting).map_err(fail)?;
-        prop_assert_eq!(after.full_name, before.full_name);
-        prop_assert_eq!(after.properties, before.properties);
+        prop_assert_ne!(after.full_name, before.full_name);
+        prop_assert_ne!(after.properties, before.properties);
     }
 }

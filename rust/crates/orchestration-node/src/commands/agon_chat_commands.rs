@@ -92,7 +92,8 @@ async fn start_chat(
     }
 
     let this_device_id = session.identity.device_id();
-    let details = render_agon_prompt(&this_device_id, &start.message);
+    let details =
+        render_agon_prompt(&this_device_id, &start.choice, &start.message);
     let task = build_agon_task(workspace_id, details, start);
     let saved =
         queue_task(session, client, workspace_id, &task, TaskStart::Now)
@@ -159,9 +160,8 @@ async fn find_latest_task(
     client: &SignedServerClient<'_>,
 ) -> Result<Option<Task>, NodeError> {
     let tasks = client.list_tasks().await?;
-    let agon_tasks = tasks.into_iter().filter(|task| {
-        task.title == AGON_TITLE
-            && matches!(task.place, TaskPlace::InWorkspace { .. })
-    });
+    let agon_tasks = tasks
+        .into_iter()
+        .filter(|task| matches!(task.place, TaskPlace::InWorkspace { .. }));
     Ok(agon_tasks.max_by_key(|task| task.created_at))
 }

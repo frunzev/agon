@@ -10,7 +10,7 @@ use crate::runner_bridge::list_runner_agents;
 #[cfg(feature = "runner")]
 use orchestration_core::agent_place::AgentPlace;
 #[cfg(feature = "runner")]
-use orchestration_core::runner_agents::RunnerAgent;
+use orchestration_core::runner_agents::{AgentLoginState, RunnerAgent};
 
 impl Node {
     #[must_use]
@@ -49,6 +49,12 @@ impl Node {
         let local_logins = self.known_logins.read_latest();
         let mut agents =
             list_runner_agents(offers, local_logins, &container_variables);
+        let folders = self.known_logins.subscription_folders();
+        for listed in &mut agents {
+            if folders.is_removed(listed.agent) {
+                listed.state = AgentLoginState::NotLoggedIn;
+            }
+        }
         if offers.contains(&AgentPlace::LocalProcess) {
             agents.extend(self.known_logins.list_extra_logins());
         }

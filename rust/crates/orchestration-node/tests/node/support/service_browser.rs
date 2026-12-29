@@ -1,12 +1,22 @@
 use std::fmt;
 use std::time::{Duration, Instant};
 
-use mdns_sd::{Receiver, ResolvedService, ServiceDaemon, ServiceEvent};
-
-use crate::local_network_properties::announcing::{
-    APP_SERVER_SERVICE_TYPE, SERVER_ADDRESS_PROPERTY, start_loopback_daemon,
+use mdns_sd::{
+    IfKind, Receiver, ResolvedService, ServiceDaemon, ServiceEvent,
 };
-use crate::support::test_device::describe;
+
+use super::error_description::describe;
+
+pub const APP_SERVER_SERVICE_TYPE: &str = "_agentorch._tcp.local.";
+
+pub fn start_loopback_daemon() -> Result<ServiceDaemon, String> {
+    let daemon = ServiceDaemon::new().map_err(describe)?;
+    daemon.disable_interface(IfKind::All).map_err(describe)?;
+    daemon
+        .enable_interface(IfKind::LoopbackV4)
+        .map_err(describe)?;
+    Ok(daemon)
+}
 
 pub struct ServiceBrowser {
     daemon: ServiceDaemon,
@@ -34,7 +44,7 @@ impl ServiceBrowser {
 
     pub fn wait_for_resolved<Found>(
         &self,
-        wanted_address: &str,
+        is_wanted: impl Fn(&ResolvedService) -> bool,
         limit: Duration,
         timeout_problem: &str,
         read_found: fn(&ResolvedService) -> Found,
@@ -42,12 +52,9 @@ impl ServiceBrowser {
         let deadline = Instant::now() + limit;
         loop {
             let event = self.next_event(deadline, timeout_problem)?;
-            let ServiceEvent::ServiceResolved(service) = event else {
-                continue;
-            };
-            let announced =
-                service.get_property_val_str(SERVER_ADDRESS_PROPERTY);
-            if announced == Some(wanted_address) {
+            if let ServiceEvent::ServiceResolved(service) = event
+                && is_wanted(&service)
+            {
                 return Ok(read_found(&service));
             }
         }

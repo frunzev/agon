@@ -171,6 +171,7 @@ AppDependencies buildGalleryDependencies() {
     networkReachRepository: FakeNetworkReachRepository(
       savedReach: NetworkReach.anyNetwork,
     ),
+    computerPermissionRepository: FakeComputerPermissionRepository(),
     agentLoginRepository: FakeAgentLoginRepository(
       status: const AgentLoginStatus(
         claudeLogin: AgentLoginState.loggedIn,

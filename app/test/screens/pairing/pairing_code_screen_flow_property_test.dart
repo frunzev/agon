@@ -19,8 +19,8 @@ const String _pageSummary =
     'Pair it once, then use it in any of your workspaces.';
 const String _stepsTitle = 'On the new device';
 const String _enterCodeStep =
-    'Enter this code or scan the QR code. On another network, paste the '
-    'pairing link.';
+    'Enter this code or scan the QR code. On another network, turn on '
+    '"Connect across networks" on both devices, then paste the pairing link.';
 const List<String> _newDeviceSteps = <String>[
   'Open the app and choose how the device will be used.',
   _enterCodeStep,

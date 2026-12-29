@@ -67,8 +67,13 @@ impl StateStorage {
         Ok(identity)
     }
 
+    #[must_use]
+    pub fn setup_code_path(&self) -> PathBuf {
+        self.data_directory.join(SETUP_CODE_FILE_NAME)
+    }
+
     pub fn load_setup_code(&self) -> Result<Option<SetupCode>, ServerError> {
-        let setup_code_path = self.data_directory.join(SETUP_CODE_FILE_NAME);
+        let setup_code_path = self.setup_code_path();
         if !setup_code_path.exists() {
             return Ok(None);
         }
@@ -94,7 +99,7 @@ impl StateStorage {
     }
 
     pub fn remove_setup_code(&self) -> Result<(), ServerError> {
-        let setup_code_path = self.data_directory.join(SETUP_CODE_FILE_NAME);
+        let setup_code_path = self.setup_code_path();
         match fs::remove_file(&setup_code_path) {
             Err(problem) if problem.kind() == io::ErrorKind::NotFound => {
                 Ok(())

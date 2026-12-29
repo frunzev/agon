@@ -1,4 +1,4 @@
-use orchestration_core::approval::{ApprovalAction, ApprovalRequest};
+use orchestration_core::approval::ApprovalAction;
 use orchestration_core::document_diff::{DiffLine, diff_lines};
 use orchestration_core::library::Skill;
 use serde::Serialize;
@@ -9,30 +9,6 @@ use crate::content_sealing::{UnreadableSealedText, WorkspaceKeyring};
 pub(super) struct SkillChangeView {
     skill_name: String,
     changes: Vec<DiffLine>,
-}
-
-pub(super) fn open_improvement_proposal(
-    keyring: &WorkspaceKeyring,
-    approval: &ApprovalRequest,
-) -> Result<ApprovalRequest, UnreadableSealedText> {
-    let ApprovalAction::ImproveSkill {
-        skill_id,
-        summary,
-        proposed_instructions,
-    } = &approval.action
-    else {
-        return Ok(approval.clone());
-    };
-
-    let opened_action = ApprovalAction::ImproveSkill {
-        skill_id: *skill_id,
-        summary: summary.clone(),
-        proposed_instructions: keyring.open_text(proposed_instructions)?,
-    };
-    Ok(ApprovalRequest {
-        action: opened_action,
-        ..approval.clone()
-    })
 }
 
 pub(super) fn describe_skill_change(

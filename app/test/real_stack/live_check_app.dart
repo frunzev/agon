@@ -43,6 +43,7 @@ void main() {
     startAppSettingDataAside: device.startAppSettingDataAside,
     startAppOnRunningNode: device.startAppOnRunningNode,
     findOldCopy: device.findOldCopy,
+    openNetworkReach: device.openNetworkReach,
   );
   AppLifecycleListener(onExitRequested: startup.stopBeforeExit);
   unawaited(startup.loadAppearanceSetting(FakeAppearanceStore()));

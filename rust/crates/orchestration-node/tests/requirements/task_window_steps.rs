@@ -6,6 +6,7 @@ use orchestration_requirements::scenario_running::{
 use orchestration_requirements::step_pattern::StepCaptures;
 use serde_json::{Value, json};
 
+use crate::agent_handover_steps::AGENT_HANDOVER_STEPS;
 use crate::agent_message_steps::AGENT_MESSAGE_STEPS;
 use crate::bound_features::{RUNNER_TAG, SERVER_TAG};
 use crate::fleet_text::describe;
@@ -222,6 +223,7 @@ pub fn list_task_window_steps() -> Vec<StepDefinition<TaskWindowWorld>> {
         AGENT_MESSAGE_STEPS,
         LATE_MESSAGE_STEPS,
         STOPPED_AGENT_STEPS,
+        AGENT_HANDOVER_STEPS,
         UNANSWERED_PUSH_STEPS,
         SLASH_COMMAND_STEPS,
         TASK_WINDOW_FILE_STEPS,

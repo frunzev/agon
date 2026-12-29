@@ -45,8 +45,17 @@ pub async fn show_account(
     request: SignedRequest,
 ) -> Result<Json<AccountView>, ServerError> {
     let device_id = &request.caller.device_id;
-    let account_view =
-        server.read(|state| build_account_view(state, device_id))?;
+    let has_unread_key =
+        server.read(|state| Ok(state.unread_new_keys.contains(device_id)))?;
+    let account_view = if has_unread_key {
+        server.apply(device_id, |state, _now| {
+            state.unread_new_keys.remove(device_id);
+            let account_view = build_account_view(state, device_id)?;
+            Ok(Change::saved_without_record(account_view))
+        })?
+    } else {
+        server.read(|state| build_account_view(state, device_id))?
+    };
     Ok(Json(account_view))
 }
 
@@ -70,10 +79,17 @@ pub fn build_account_view(
         .get(device_id)
         .cloned()
         .unwrap_or_default();
+    let workspaces_needing_new_key = state
+        .workspaces_needing_new_key
+        .iter()
+        .filter(|workspace_id| device.workspaces.contains(workspace_id))
+        .copied()
+        .collect();
     Ok(AccountView {
         device,
         workspaces,
         sealed_workspace_keys,
+        workspaces_needing_new_key,
     })
 }
 

@@ -2,7 +2,7 @@ use orchestration_api::accounts::SealedWorkspaceKey;
 use orchestration_core::device::Device;
 use orchestration_core::identifiers::{DeviceId, WorkspaceId};
 use orchestration_security::identity::{DeviceIdentity, PublicIdentity};
-use orchestration_security::sealing::WorkspaceKey;
+use orchestration_security::sealing::WorkspaceKeyChain;
 use orchestration_security::shared_workspace_keys::{
     KeyHandover, sign_key_handover,
 };
@@ -41,30 +41,32 @@ pub fn hand_over_new_key(
     owner: &DeviceIdentity,
     workspace_id: WorkspaceId,
 ) -> Result<SealedWorkspaceKey, NodeError> {
-    let workspace_key = WorkspaceKey::generate()?;
+    let first_key = WorkspaceKeyChain::begin()?;
     let public_identity = owner.public_identity();
     let recipient = KeyRecipient::from(&public_identity);
-    hand_over_key(owner, recipient, workspace_id, &workspace_key)
+    hand_over_key(owner, recipient, workspace_id, &first_key)
 }
 
 pub fn hand_over_key(
     sender: &DeviceIdentity,
     recipient: KeyRecipient<'_>,
     workspace_id: WorkspaceId,
-    workspace_key: &WorkspaceKey,
+    chain: &WorkspaceKeyChain,
 ) -> Result<SealedWorkspaceKey, NodeError> {
-    let sealed_key =
-        seal_workspace_key(recipient.sealing_public_key, workspace_key)?;
+    let sealed_key = seal_workspace_key(recipient.sealing_public_key, chain)?;
+    let generation = chain.generation();
     let handover = KeyHandover {
         workspace_id,
+        generation,
         recipient_sealing_key: recipient.sealing_public_key,
         sealed_key: &sealed_key,
     };
     let signature = sign_key_handover(sender, &handover);
     let membership_proof =
-        prove_membership(workspace_key, workspace_id, recipient.device_id)?;
+        prove_membership(chain.current(), workspace_id, recipient.device_id)?;
     Ok(SealedWorkspaceKey {
         workspace_id,
+        generation,
         sealed_key,
         sender_signing_public_key: sender.public_identity().signing_public_key,
         signature,

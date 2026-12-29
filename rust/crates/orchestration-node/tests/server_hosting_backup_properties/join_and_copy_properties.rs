@@ -32,9 +32,12 @@ proptest! {
         project_names in project_names_strategy(),
     ) {
         let group = pair_backup_device().map_err(fail)?;
+        let mut project_ids = Vec::new();
         for name in &project_names {
-            create_project(&group.hosting.device, &group.workspace_id, name)
-                .map_err(fail)?;
+            let created = create_project(
+                &group.hosting.device, &group.workspace_id, name,
+            );
+            project_ids.push(created.map_err(fail)?);
         }
 
         let started = start_server_backup(&group.backup);
@@ -43,8 +46,8 @@ proptest! {
         prop_assert!(started.is_ok(), "{:?}", started);
         let copied_projects = copied_state.map_err(fail)?["projects"]
             .to_string();
-        for name in &project_names {
-            prop_assert!(copied_projects.contains(name), "{}", name);
+        for project_id in &project_ids {
+            prop_assert!(copied_projects.contains(project_id));
         }
     }
 

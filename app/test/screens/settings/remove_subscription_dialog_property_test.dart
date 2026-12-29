@@ -5,9 +5,9 @@ import 'package:agent_orchestration/data/models/agent_login.dart';
 import 'package:agent_orchestration/data/models/agent_subscription.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/screens/settings.dart';
-import 'package:agent_orchestration/widgets/app_button.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../requirements/agent_settings_steps.dart';
 import '../../support/app_harness.dart';
 import '../../support/fakes.dart';
 import '../../support/form_finders.dart';
@@ -19,7 +19,7 @@ import 'support/settings_screen_harness.dart';
 const int _mostExtras = 4;
 
 List<AgentSubscription> _randomExtras(Random random) {
-  final AgentKind agent = pickOne(random, AgentKind.values);
+  final AgentKind agent = pickOne(random, offeredAgents);
   return <AgentSubscription>[
     for (int count = 0; count <= random.nextInt(_mostExtras); count += 1)
       AgentSubscription(agent, 2 + count),
@@ -53,7 +53,8 @@ void main() {
     final Random random = seededRandom(1820401);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final List<AgentSubscription> extras = _randomExtras(random);
-      final ScriptedAgentLoginRepository logins = _reportLoggedIn(extras);
+      final ScriptedAgentLoginRepository logins = _reportLoggedIn(extras)
+        ..removedLogin = pickOne(random, RemovedLogin.values);
       final AppDependencies gallery = buildGalleryDependencies();
       await pumpSettingsScreen(
         tester,
@@ -67,13 +68,14 @@ void main() {
           ),
         ),
       );
-      final int position = random.nextInt(extras.length);
-      final AgentSubscription reviewed = extras[position];
+      final AgentSubscription reviewed = pickOne(random, extras);
       final bool isConfirmed = random.nextBool();
 
       await tapVisible(
         tester,
-        find.widgetWithText(AppButton, removeSubscriptionLabel).at(position),
+        findInAgentGroup(addedAgentsLabel, removeSubscriptionLabel).at(
+          listAgentTitles(tester, addedAgentsLabel).indexOf(reviewed.label),
+        ),
       );
       await pumpFrames(tester);
       expect(find.text(describeRemovalTitle(reviewed)), findsOneWidget);
@@ -101,6 +103,12 @@ void main() {
       expect(
         findInSettingsScreen(find.text(reviewed.label)),
         isConfirmed ? findsNothing : findsOneWidget,
+      );
+      final bool isToldMore =
+          isConfirmed && logins.removedLogin == RemovedLogin.mayStayValid;
+      expect(
+        find.text(describeLeftLogin(reviewed)),
+        isToldMore ? findsOneWidget : findsNothing,
       );
       expect(tester.takeException(), isNull);
     }

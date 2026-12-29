@@ -6,12 +6,14 @@ use orchestration_core::terminal_screen::TerminalSize;
 use orchestration_hub::worktree_roots::WorktreeRoots;
 use orchestration_p2p::peer_link::{PeerLinkReceiver, PeerLinkSender};
 use tokio::sync::mpsc;
-use tokio::time::{Instant, sleep, timeout_at};
+use tokio::time::Instant;
 
 use super::agent_placing::find_offered_engine;
-use super::live_host::{refuse, send_message};
+use super::live_host::{refuse, refuse_unchecked, send_message};
 use super::task_shell_guard::guard_task_shell;
 use super::terminal_access::{check_terminal_client, check_terminal_peer};
+use super::trust_rechecking::wait_for_lost_trust;
+use crate::device_files::ComputerPermission;
 use crate::live_link_messages::{
     ClientMessage, RunnerMessage, TerminalPlace, TerminalRequest,
     decode_link_message,
@@ -21,10 +23,6 @@ use crate::node_error::NodeError;
 use crate::terminals::{
     ShellSurroundings, TerminalChannels, check_terminal_request,
 };
-
-const PAUSES_WITHOUT_CONFIRMATION: u32 = 12;
-const NO_CONFIRMATION: &str =
-    "a terminal closes when it stays out of reach for too long";
 
 pub(crate) async fn open_own_shell(
     node: &Node,
@@ -51,11 +49,11 @@ pub(super) async fn serve_terminal(
 ) {
     let peer_key = sender.remote_public_key();
     let asked_at = Instant::now();
-    let opened = match check_peer(node, &peer_key).await {
-        Ok(()) => open_shell(node, place, size).await,
-        Err(problem) => Err(problem),
-    };
-    let channels = match opened {
+    let check_asker = || check_peer(node, &peer_key, place);
+    if let Err(problem) = check_asker().await {
+        return refuse_unchecked(sender, &problem).await;
+    }
+    let channels = match open_shell(node, place, size).await {
         Ok(channels) => channels,
         Err(problem) => return refuse(sender, &problem).await,
     };
@@ -73,7 +71,7 @@ pub(super) async fn serve_terminal(
     }
 
     let losing_trust =
-        wait_for_lost_trust(node, &peer_key, asked_at, trust_recheck_interval);
+        wait_for_lost_trust(check_asker, asked_at, trust_recheck_interval);
     let ending_problem = tokio::select! {
         () = send_texts(&mut sender, texts) => None,
         problem = receive_requests(&mut receiver, &requests) => problem,
@@ -117,36 +115,21 @@ async fn open_shell(
 async fn check_peer(
     node: &Node,
     peer_key: &[u8; ENDPOINT_PUBLIC_KEY_LENGTH],
+    place: TerminalPlace,
 ) -> Result<(), NodeError> {
-    let session = node.open_session()?;
-    let devices = session.list_devices().await?;
-    check_terminal_peer(&devices, &session.account.device.id, peer_key)
-}
-
-async fn wait_for_lost_trust(
-    node: &Node,
-    peer_key: &[u8; ENDPOINT_PUBLIC_KEY_LENGTH],
-    mut trusted_since: Instant,
-    trust_recheck_interval: Duration,
-) -> NodeError {
-    loop {
-        let trusted_until = trusted_since
-            + trust_recheck_interval * PAUSES_WITHOUT_CONFIRMATION;
-        let rechecking = async {
-            sleep(trust_recheck_interval).await;
-            let asked_at = Instant::now();
-            check_peer(node, peer_key).await.map(|()| asked_at)
-        };
-        match timeout_at(trusted_until, rechecking).await {
-            Ok(Ok(asked_at)) => trusted_since = asked_at,
-            Ok(Err(NodeError::ServerUnreachable(_))) => {}
-            Ok(Err(problem)) => return problem,
-            Err(_too_late) => {
-                let reason = NO_CONFIRMATION.to_owned();
-                return NodeError::ServerUnreachable(reason);
-            }
-        }
+    let is_allowed = place != TerminalPlace::HomeFolder
+        || node
+            .device_files()
+            .allows(ComputerPermission::OpenTerminals)?;
+    if !is_allowed {
+        return Err(NodeError::TerminalNotAllowed);
     }
+    let asked = node.ask_with_current_keys(|session| async move {
+        let devices = session.list_devices().await?;
+        Ok((session.identity.device_id(), devices))
+    });
+    let (own_id, devices) = asked.await?;
+    check_terminal_peer(&devices, &own_id, peer_key)
 }
 
 async fn send_texts(

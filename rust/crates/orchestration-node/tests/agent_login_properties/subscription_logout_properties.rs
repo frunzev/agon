@@ -7,6 +7,7 @@ use orchestration_core::workflow::AgentKind;
 use orchestration_hub::agent_command::{
     CLAUDE_PROGRAM, CODEX_PROGRAM, GEMINI_PROGRAM,
 };
+use orchestration_node::agent_login::RemovedLogin;
 use proptest::prelude::*;
 use tempfile::TempDir;
 
@@ -22,16 +23,27 @@ const TEST_NAME: &str = concat!(
     "agent_login_properties::subscription_logout_properties::",
     "test_remove_property_every_login_ends_before_its_folder_goes",
 );
+const REFUSED_TEST_NAME: &str = concat!(
+    "agent_login_properties::subscription_logout_properties::",
+    "test_remove_property_a_failed_logout_still_removes_the_agent",
+);
 const PROGRAMS: [&str; 3] = [CLAUDE_PROGRAM, CODEX_PROGRAM, GEMINI_PROGRAM];
 const EXECUTABLE_MODE: u32 = 0o755;
 const STAND_IN_SCRIPT: &str =
     "#!/bin/sh\necho \"${0##*/} $*\" >> \"$HOME/asked\"\n";
+const REFUSING_SCRIPT: &str =
+    "#!/bin/sh\ncase \"$*\" in *logout*) exit 1 ;; esac\n";
+const PROGRAMS_THAT_LOG_OUT: [AgentKind; 2] =
+    [AgentKind::ClaudeCode, AgentKind::Codex];
 const ASKED_FILE_NAME: &str = "asked";
 const LOGOUTS: [&str; 2] = ["claude auth logout", "codex logout"];
 const NUMBERS: Range<u32> = 2..4;
 
-fn install_stand_in(program_path: &Path) -> Result<(), TestCaseError> {
-    fs::write(program_path, STAND_IN_SCRIPT).map_err(fail)?;
+fn install_stand_in(
+    program_path: &Path,
+    script: &str,
+) -> Result<(), TestCaseError> {
+    fs::write(program_path, script).map_err(fail)?;
     let executable = Permissions::from_mode(EXECUTABLE_MODE);
     fs::set_permissions(program_path, executable).map_err(fail)
 }
@@ -45,9 +57,47 @@ fn remove_logged_in(
     let folder = made_up.locate(subscription);
     write_gemini_login(&folder)?;
 
-    made_up.folders.remove(subscription).map_err(fail)?;
+    let left_login = made_up.folders.remove(subscription).map_err(fail)?;
 
+    prop_assert_eq!(left_login, RemovedLogin::Ended);
     prop_assert!(!folder.exists());
+    Ok(())
+}
+
+fn remove_without_logout(
+    agent: AgentKind,
+    number: u32,
+) -> Result<(), TestCaseError> {
+    let made_up = MadeUpFolders::new()?;
+    let removed = made_up.finish_login(agent, number)?;
+    let kept = made_up.finish_login(agent, number + 1)?;
+
+    let left_login = made_up.folders.remove(removed).map_err(fail)?;
+
+    prop_assert_eq!(left_login, RemovedLogin::MayStayValid);
+    prop_assert!(!made_up.locate(removed).exists());
+    prop_assert_eq!(made_up.list()?, vec![kept]);
+    Ok(())
+}
+
+#[test]
+fn test_remove_property_a_failed_logout_still_removes_the_agent()
+-> Result<(), TestCaseError> {
+    if is_rerun() {
+        for agent in PROGRAMS_THAT_LOG_OUT {
+            for number in NUMBERS {
+                remove_without_logout(agent, number)?;
+            }
+        }
+        return Ok(());
+    }
+
+    let home = TempDir::new().map_err(fail)?;
+    rerun_with_programs(home.path(), REFUSED_TEST_NAME).map_err(fail)?;
+    for program in PROGRAMS {
+        install_stand_in(&home.path().join(program), REFUSING_SCRIPT)?;
+    }
+    rerun_with_programs(home.path(), REFUSED_TEST_NAME).map_err(fail)?;
     Ok(())
 }
 
@@ -65,7 +115,7 @@ fn test_remove_property_every_login_ends_before_its_folder_goes()
 
     let home = TempDir::new().map_err(fail)?;
     for program in PROGRAMS {
-        install_stand_in(&home.path().join(program))?;
+        install_stand_in(&home.path().join(program), STAND_IN_SCRIPT)?;
     }
     rerun_with_programs(home.path(), TEST_NAME).map_err(fail)?;
 

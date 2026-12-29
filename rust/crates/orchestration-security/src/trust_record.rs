@@ -2,7 +2,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use orchestration_core::device::{Device, DeviceRole};
 use orchestration_core::device_grant::{DeviceGrant, GrantedDevice};
-use orchestration_core::identifiers::DeviceId;
+use orchestration_core::identifiers::{DeviceId, WorkspaceId};
 use serde::{Deserialize, Serialize};
 
 use crate::device_grants::verify_device_grant;
@@ -30,6 +30,8 @@ impl ProvenDevice {
 pub struct TrustRecord {
     proven: BTreeMap<DeviceId, ProvenDevice>,
     removed: BTreeSet<DeviceId>,
+    #[serde(default)]
+    newest_key_generations: BTreeMap<WorkspaceId, u64>,
 }
 
 impl TrustRecord {
@@ -47,6 +49,7 @@ impl TrustRecord {
         Ok(Self {
             proven: BTreeMap::from([(first.id.clone(), first_device)]),
             removed: BTreeSet::new(),
+            newest_key_generations: BTreeMap::new(),
         })
     }
 
@@ -70,6 +73,31 @@ impl TrustRecord {
 
     pub fn remove(&mut self, device_id: &DeviceId) {
         self.removed.insert(device_id.clone());
+    }
+
+    pub fn remember_key(&mut self, workspace_id: WorkspaceId, seen: u64) {
+        let newest = self.newest_key_generations.entry(workspace_id);
+        let newest = newest.or_insert(seen);
+        *newest = seen.max(*newest);
+    }
+
+    #[must_use]
+    pub fn is_outdated_key(
+        &self,
+        workspace_id: WorkspaceId,
+        generation: u64,
+    ) -> bool {
+        self.newest_key_generations
+            .get(&workspace_id)
+            .is_some_and(|newest| generation < *newest)
+    }
+
+    #[must_use]
+    pub fn without_own_keys(&self) -> Self {
+        Self {
+            newest_key_generations: BTreeMap::new(),
+            ..self.clone()
+        }
     }
 
     pub fn keep_proven(&mut self, listed: Vec<Device>) -> Vec<Device> {

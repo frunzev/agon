@@ -11,6 +11,7 @@ export 'node_backed/node_backed_chat_repository.dart';
 export 'node_backed/node_backed_device_repository.dart';
 export 'node_backed/node_backed_file_repository.dart';
 export 'node_backed/node_backed_job_repository.dart';
+export 'node_backed/node_backed_computer_permission_repository.dart';
 export 'node_backed/node_backed_network_reach_repository.dart';
 export 'node_backed/node_backed_pairing_repository.dart';
 export 'node_backed/node_backed_person_step_repository.dart';

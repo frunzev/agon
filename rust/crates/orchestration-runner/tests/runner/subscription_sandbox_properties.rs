@@ -8,7 +8,8 @@ use orchestration_core::device::SandboxKind;
 use orchestration_core::workflow::AgentKind;
 use orchestration_hub::container_network::ContainerNetwork;
 use orchestration_hub::subscription_folders::{
-    build_subscription_environment, locate_subscription_folder,
+    build_subscription_environment, locate_removal_mark,
+    locate_subscription_folder,
 };
 use orchestration_runner::agent_sandbox::AgentSandbox;
 use orchestration_runner::subscription_sandbox::{
@@ -82,6 +83,7 @@ proptest! {
         choice in any_choice(),
         kind in any_kind(),
         has_folder in any::<bool>(),
+        is_removed in any::<bool>(),
         key in "[a-z]{4,12}",
     ) {
         let runner_data = tempfile::tempdir().map_err(to_case_error)?;
@@ -92,13 +94,22 @@ proptest! {
         if let Some(folder) = folder.as_ref().filter(|_folder| has_folder) {
             fs::create_dir_all(folder).map_err(to_case_error)?;
         }
+        if is_removed {
+            let mark = locate_removal_mark(runner_data.path(), choice.agent);
+            let marks = mark.parent().unwrap_or(runner_data.path());
+            fs::create_dir_all(marks).map_err(to_case_error)?;
+            fs::write(mark, "").map_err(to_case_error)?;
+        }
         let sandbox = sandbox_with_keys(kind, &key);
 
         let entered =
             enter_subscription(sandbox.clone(), &choice, runner_data.path());
 
+        let is_logged_out =
+            matches!(entered, Err(SubscriptionProblem::NotLoggedIn(_)));
         let Some(folder) = folder else {
-            prop_assert_eq!(entered, Ok(sandbox));
+            prop_assert_eq!(is_logged_out, is_removed);
+            prop_assert!(is_removed || entered == Ok(sandbox));
             return Ok(());
         };
         if kind != SandboxKind::LocalProcess {
@@ -110,9 +121,7 @@ proptest! {
             return Ok(());
         }
         if !has_folder {
-            let is_refused =
-                matches!(entered, Err(SubscriptionProblem::NotLoggedIn(_)));
-            prop_assert!(is_refused);
+            prop_assert!(is_logged_out);
             return Ok(());
         }
         let environment = entered.map_err(to_case_error)?.environment;

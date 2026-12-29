@@ -3,11 +3,13 @@ use orchestration_requirements::scenario_running::StepDefinition;
 use orchestration_requirements::step_pattern::StepCaptures;
 use orchestration_server::StoredRunToken;
 
+use crate::fleet_text::describe;
 use crate::fleet_work::{release_agent, wait_for_step_status};
 use crate::git_origin::LOCAL_REPOSITORY_ADDRESS;
 use crate::runners_steps::captured;
 use crate::secure_world::SecureWorld;
 use crate::stored_runs::read_stored_run;
+use crate::support::kept_keys::copy_kept_keys;
 use crate::watched_runs::{WatchedRun, start_run_on};
 
 const DONE_STATUS: &str = "done";
@@ -47,8 +49,13 @@ fn check_token_scope(
     let watched = token_run(world)?;
     let token = read_run_token(world, &watched)?;
     let token = token.ok_or("the app server gave the run no token")?;
-    if token.repositories != [LOCAL_REPOSITORY_ADDRESS] {
-        return Err(format!("the token opens {:?}", token.repositories));
+    let keyring = copy_kept_keys(world.fleet()?.client_data_folder())?;
+    let mut opened = Vec::new();
+    for address in &token.repositories {
+        opened.push(keyring.open_address(address).map_err(describe)?);
+    }
+    if opened != [LOCAL_REPOSITORY_ADDRESS] {
+        return Err(format!("the token opens {opened:?}"));
     }
     Ok(())
 }

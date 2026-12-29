@@ -13,6 +13,7 @@ import '../support/app_harness.dart';
 import '../support/fakes.dart';
 import '../support/gallery/gallery_pairing.dart';
 import '../support/gallery/gallery_workspaces.dart';
+import '../support/gallery_startup.dart';
 import '../support/widget_harness.dart';
 import 'bound_features.dart';
 import 'gherkin/feature_model.dart';
@@ -171,6 +172,7 @@ Future<List<String>> _readJoinerWords(
     scanner: null,
     hostAppServer: null,
     pairingRepository: pairing,
+    networkReachRepository: openGalleryNetworkReach(),
     navigation: AppNavigation(
       initialRoute: const PairingCodeEntryRoute(_joiningRole),
     ),

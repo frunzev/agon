@@ -1,4 +1,4 @@
-use orchestration_core::protected_files::ProtectedFiles;
+use agon_shared::policies::ProtectedFiles;
 use proptest::collection::vec;
 use proptest::prelude::*;
 

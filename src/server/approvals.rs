@@ -1,9 +1,13 @@
+use agon_shared::answering::{
+    AuthenticatedDevice, PathValue, ServerError, SignedRequest,
+    parse_json_body,
+};
+use agon_shared::changes::{Change, ChangeTopic};
 use agon_shared::ids::{ApprovalId, DeviceId, RunId, generate_uuid};
 use axum::Json;
 use axum::extract::State;
 use axum::http::StatusCode;
 use chrono::{DateTime, Utc};
-use orchestration_api::updates::ChangeTopic;
 use orchestration_api::work::{CreateApprovalRequest, DecideApprovalRequest};
 use orchestration_core::approval::{
     ApprovalAction, ApprovalDecision, ApprovalRequest, SignedDecision,
@@ -13,11 +17,7 @@ use uuid::Uuid;
 
 use crate::approval_access::require_approval_access;
 use crate::approval_text::{describe_decision, describe_request};
-use crate::authentication::{AuthenticatedDevice, SignedRequest};
-use crate::change::Change;
 use crate::device_registration::signing_key_of;
-use crate::error::ServerError;
-use crate::extractors::{PathValue, parse_json_body};
 use crate::run_workspaces::works_on_run;
 use crate::runs::find_run;
 use crate::server::SharedServer;
@@ -94,7 +94,7 @@ fn visible_approvals(
     for approval in state.approvals.values() {
         let is_asked_by_caller = approval.requested_by == caller.device_id;
         let caller_id = &caller.device_id;
-        let is_open_to_person = caller.is_client()
+        let is_open_to_person = caller.is_client
             && require_approval_access(state, caller_id, approval).is_ok();
         if is_open_to_person || is_asked_by_caller {
             approvals.push(approval.clone());

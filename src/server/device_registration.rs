@@ -1,5 +1,6 @@
 use std::collections::BTreeMap;
 
+use agon_shared::answering::ServerError;
 use agon_shared::encryption::{KEY_LENGTH, device_id_for};
 use agon_shared::ids::DeviceId;
 use agon_shared::names::validate_name;
@@ -7,7 +8,6 @@ use chrono::{DateTime, Utc};
 use orchestration_api::accounts::DeviceRegistration;
 use orchestration_core::device::{Device, DeviceRole};
 
-use crate::error::ServerError;
 use crate::machine_registrations::require_valid_fingerprint;
 use crate::peer_addresses::require_signed_address;
 use crate::stored_state::StoredState;

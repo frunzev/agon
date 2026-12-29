@@ -1,4 +1,5 @@
 use agon_shared::ids::{ProjectId, RuleId, SkillId, WorkflowId, WorkspaceId};
+use agon_shared::scope::{ProjectScope, Scope, WorkspaceScope};
 use axum::http::StatusCode;
 use orchestration_api::catalog::{
     SaveRuleRequest, SaveSkillRequest, SaveWorkflowRequest,
@@ -7,7 +8,6 @@ use orchestration_api::catalog::{
 use orchestration_api::routes::{RULES, SKILLS, WORKFLOWS};
 use orchestration_core::device::RunnerTarget;
 use orchestration_core::library::{Rule, Skill};
-use orchestration_core::scope::{ProjectScope, Scope, WorkspaceScope};
 use orchestration_core::workflow::Workflow;
 use orchestration_core::workflow_document::render_workflow_document;
 use orchestration_security::documents::sign_document;

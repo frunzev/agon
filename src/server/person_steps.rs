@@ -1,3 +1,7 @@
+use agon_shared::answering::{
+    PathValue, ServerError, SignedRequest, parse_json_body,
+};
+use agon_shared::changes::Change;
 use agon_shared::ids::{DeviceId, RunId, WorkspaceId};
 use axum::Json;
 use axum::extract::State;
@@ -12,10 +16,6 @@ use orchestration_core::workflow::Workflow;
 use orchestration_core::workflow_graph::find_agent_by_id;
 use uuid::Uuid;
 
-use crate::authentication::SignedRequest;
-use crate::change::Change;
-use crate::error::ServerError;
-use crate::extractors::{PathValue, parse_json_body};
 use crate::follow_ups::forget_conversations_of_earlier_rounds;
 use crate::run_starts::find_run_workflow;
 use crate::runs::{find_run, store_changed_run};
@@ -32,7 +32,7 @@ pub async fn list_person_steps(
     State(server): State<SharedServer>,
     request: SignedRequest,
 ) -> Result<Json<Vec<OpenPersonStep>>, ServerError> {
-    if !request.caller.is_client() {
+    if !request.caller.is_client {
         return Ok(Json(Vec::new()));
     }
     let caller_id = &request.caller.device_id;

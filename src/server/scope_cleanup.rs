@@ -1,7 +1,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use agon_shared::ids::{ProjectId, SkillId, WorkspaceId};
-use orchestration_core::scope::{ProjectScope, Scope, WorkspaceScope};
+use agon_shared::scope::{ProjectScope, Scope, WorkspaceScope};
 use orchestration_core::workspace::Project;
 
 use crate::project_places::list_project_places;

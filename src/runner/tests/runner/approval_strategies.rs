@@ -1,4 +1,5 @@
-use orchestration_core::approval::{ApprovalDecision, ApprovalPolicy};
+use agon_shared::policies::ApprovalPolicy;
+use orchestration_core::approval::ApprovalDecision;
 use proptest::prelude::*;
 
 pub fn any_policy() -> impl Strategy<Value = ApprovalPolicy> {

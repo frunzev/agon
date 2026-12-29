@@ -1,6 +1,6 @@
+use agon_shared::answering::ServerError;
 use axum::http::StatusCode;
 use orchestration_core::server_group::ServerStanding;
-use orchestration_server::ServerError;
 use proptest::prelude::*;
 
 use crate::fixtures::create_account;

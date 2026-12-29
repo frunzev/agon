@@ -1,11 +1,10 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::time::{Duration, Instant};
 
+use agon_shared::answering::ServerError;
 use agon_shared::encryption::{REQUEST_TIMESTAMP_WINDOW, RequestSignature};
 use agon_shared::ids::DeviceId;
 use chrono::{DateTime, Utc};
-
-use crate::error::ServerError;
 
 const LONGEST_VALIDITY: Duration = Duration::from_secs(600);
 

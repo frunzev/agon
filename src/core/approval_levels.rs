@@ -1,4 +1,4 @@
-use crate::approval::ApprovalPolicy;
+use agon_shared::policies::ApprovalPolicy;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ApprovalLevels {

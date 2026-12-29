@@ -1,12 +1,11 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
+use agon_shared::policies::ApprovalPolicy;
 use orchestration_api::work::{
     CreateApprovalRequest, RunAssignment, RunEvent,
 };
-use orchestration_core::approval::{
-    ApprovalAction, ApprovalDecision, ApprovalPolicy,
-};
+use orchestration_core::approval::{ApprovalAction, ApprovalDecision};
 use orchestration_core::run::StepStatus;
 use orchestration_core::task::Task;
 use orchestration_core::workspace::AgentAccess;

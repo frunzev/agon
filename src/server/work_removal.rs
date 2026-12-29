@@ -1,7 +1,7 @@
 use std::collections::BTreeSet;
 
+use agon_shared::changes::ChangeTopic;
 use agon_shared::ids::{ProjectId, RunId, TaskId};
-use orchestration_api::updates::ChangeTopic;
 use orchestration_core::approval::ApprovalRequest;
 use orchestration_core::run_lifecycle::is_run_finished;
 use orchestration_core::task::TaskPlace;

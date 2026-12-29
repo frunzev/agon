@@ -1,10 +1,10 @@
 use agon_shared::ids::{ProjectId, SkillId, TaskId, WorkflowId, WorkspaceId};
+use agon_shared::policies::ApprovalPolicy;
 use chrono::{DateTime, Utc, Weekday};
 use serde::{Deserialize, Serialize};
 
 use crate::agent_choice::AgentChoice;
 use crate::agent_place::AgentPlace;
-use crate::approval::ApprovalPolicy;
 use crate::device::RunnerTarget;
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

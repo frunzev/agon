@@ -1,9 +1,10 @@
-use thiserror::Error;
-
-use crate::workspace::Repository;
 use agon_shared::ids::{
     DeviceId, LOCAL_ADDRESS_PREFIX, is_device_id_text, split_device_part,
 };
+use agon_shared::refusals::InputProblem;
+use thiserror::Error;
+
+use crate::workspace::Repository;
 
 const DEVICE_SEPARATOR: char = ':';
 const UNIX_ROOT: &str = "/";
@@ -49,6 +50,8 @@ pub enum LocalFolderProblem {
     )]
     UnsafeFolderName(String),
 }
+
+impl InputProblem for LocalFolderProblem {}
 
 #[must_use]
 pub fn is_local_address(address: &str) -> bool {

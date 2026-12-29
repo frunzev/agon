@@ -1,8 +1,8 @@
 use std::io;
 use std::path::PathBuf;
 
+use agon_shared::policies::ProtectedFiles;
 use orchestration_core::device::SandboxKind;
-use orchestration_core::protected_files::ProtectedFiles;
 use orchestration_hub::agent_command::ClaudeControlCommand;
 use orchestration_hub::command_specification::CommandSpecification;
 use orchestration_hub::egress_proxy::EgressProxy;

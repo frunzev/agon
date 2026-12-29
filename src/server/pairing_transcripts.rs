@@ -1,8 +1,8 @@
+use agon_shared::answering::ServerError;
 use agon_shared::ids::DeviceId;
 use orchestration_api::accounts::ApprovePairingRequest;
 use orchestration_security::pairing::{PairingPublicKeys, PairingTranscript};
 
-use crate::error::ServerError;
 use crate::stored_state::{JoinRecord, PairingRecord, StoredState};
 
 const NONCES_NOT_EXCHANGED: &str =

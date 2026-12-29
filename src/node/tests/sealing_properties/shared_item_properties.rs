@@ -1,5 +1,4 @@
-use orchestration_core::scope::WorkspaceScope;
-use orchestration_core::scope_rules::workspace_scope_includes;
+use agon_shared::scope::{WorkspaceScope, workspace_scope_includes};
 use orchestration_node::content_sealing::{
     open_rule, open_workflow, reseal_workflow, seal_rule, seal_workflow,
 };

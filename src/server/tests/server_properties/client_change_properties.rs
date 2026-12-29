@@ -1,4 +1,5 @@
 use agon_shared::encryption::DeviceIdentity;
+use agon_shared::policies::{ApprovalPolicy, ProtectedFiles};
 use axum::http::StatusCode;
 use chrono::TimeDelta;
 use orchestration_api::catalog::{
@@ -6,9 +7,7 @@ use orchestration_api::catalog::{
     SetProtectedFilesRequest,
 };
 use orchestration_api::routes::RULES;
-use orchestration_core::approval::ApprovalPolicy;
 use orchestration_core::device::DeviceRole;
-use orchestration_core::protected_files::ProtectedFiles;
 use orchestration_core::workflow::Workflow;
 use proptest::prelude::*;
 use uuid::Uuid;

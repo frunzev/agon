@@ -23,6 +23,7 @@ workspace = true
 default = ["runner", "app-server"]
 runner = ["dep:orchestration-hub", "dep:orchestration-runner"]
 app-server = [
+  "agon-shared/server",
   "dep:orchestration-server",
   "dep:axum",
   "tokio/net",

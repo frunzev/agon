@@ -1,7 +1,7 @@
+use agon_shared::answering::ServerError;
 use agon_shared::ids::DeviceId;
 use orchestration_security::trust_record::TrustRecord;
 
-use crate::error::ServerError;
 use crate::replica_check::refuse;
 use crate::stored_state::StoredState;
 

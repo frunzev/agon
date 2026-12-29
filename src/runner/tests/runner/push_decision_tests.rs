@@ -1,4 +1,5 @@
-use orchestration_core::approval::{ApprovalAction, ApprovalPolicy};
+use agon_shared::policies::ApprovalPolicy;
+use orchestration_core::approval::ApprovalAction;
 use orchestration_core::workspace::{AgentAccess, Repository};
 use orchestration_runner::push_decision::{PushDecision, decide_push};
 use proptest::collection::vec;

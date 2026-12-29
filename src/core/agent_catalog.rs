@@ -1,3 +1,4 @@
+use agon_shared::refusals::InputProblem;
 use serde::Serialize;
 use thiserror::Error;
 
@@ -41,6 +42,8 @@ pub enum AgentChoiceProblem {
         effort: AgentEffort,
     },
 }
+
+impl InputProblem for AgentChoiceProblem {}
 
 const EFFORT_LEVELS: &[EffortLevel] = &[
     EffortLevel {

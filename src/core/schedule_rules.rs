@@ -1,3 +1,4 @@
+use agon_shared::refusals::InputProblem;
 use chrono::{
     DateTime, Datelike, Days, NaiveDate, NaiveTime, TimeDelta, Timelike, Utc,
     Weekday,
@@ -18,6 +19,8 @@ pub enum ScheduleProblem {
     #[error("the next run falls after the latest supported time")]
     OutOfRange,
 }
+
+impl InputProblem for ScheduleProblem {}
 
 pub fn next_run_after(
     schedule: &Schedule,

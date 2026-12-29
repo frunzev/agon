@@ -1,8 +1,8 @@
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
+use agon_shared::policies::ProtectedFiles;
 use orchestration_core::device::SandboxKind;
-use orchestration_core::protected_files::ProtectedFiles;
 use orchestration_hub::container_network::ContainerNetwork;
 use orchestration_hub::workspace_mounts::WorkspaceMounts;
 use orchestration_runner::agent_sandbox::AgentSandbox;

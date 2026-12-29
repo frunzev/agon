@@ -1,21 +1,20 @@
 use std::collections::BTreeSet;
 
+use agon_shared::answering::{
+    PathValue, ServerError, SignedRequest, parse_json_body,
+};
+use agon_shared::changes::{Change, ChangeTopic};
 use agon_shared::ids::{DeviceId, WorkspaceId};
+use agon_shared::wire::DEVICE_HEADER;
 use axum::extract::{Request, State};
 use axum::http::StatusCode;
 use axum::middleware::Next;
 use axum::response::{IntoResponse, Response};
 use orchestration_api::accounts::SealedWorkspaceKey;
 use orchestration_api::catalog::ChangeWorkspaceKeyRequest;
-use orchestration_api::routes::DEVICE_HEADER;
-use orchestration_api::updates::ChangeTopic;
 use orchestration_core::device::{Device, DeviceRole};
 use uuid::Uuid;
 
-use crate::authentication::SignedRequest;
-use crate::change::Change;
-use crate::error::ServerError;
-use crate::extractors::{PathValue, parse_json_body};
 use crate::memberships::{grant_workspace, require_workspace_member};
 use crate::server::SharedServer;
 use crate::stored_state::StoredState;

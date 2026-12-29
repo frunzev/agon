@@ -1,4 +1,4 @@
-use orchestration_core::protected_files::ProtectedFiles;
+use agon_shared::policies::ProtectedFiles;
 use orchestration_core::protected_paths::{
     ANY_FOLDERS_SEGMENT, HOME_MARKER, PatternPlace, ProtectedPattern,
     read_protected_pattern,

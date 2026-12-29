@@ -1,8 +1,7 @@
 use agon_shared::ids::{DeviceId, RunId};
+use agon_shared::policies::{ApprovalPolicy, ProtectedFiles};
 use chrono::{DateTime, Utc};
-use orchestration_core::approval::ApprovalPolicy;
 use orchestration_core::library::{Rule, Skill};
-use orchestration_core::protected_files::ProtectedFiles;
 use orchestration_core::requirement_reviews::RequirementReviewChoice;
 use orchestration_core::workflow::{Workflow, WorkflowSignature};
 use orchestration_core::workspace::{Project, Repository};

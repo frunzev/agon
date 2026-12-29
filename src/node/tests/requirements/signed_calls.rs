@@ -4,11 +4,11 @@ use std::net::TcpStream;
 use agon_shared::encryption::{
     DeviceIdentity, RequestHeaderValues, RequestReceiver, sign_request,
 };
-use chrono::{DateTime, Utc};
-use orchestration_api::routes::{
+use agon_shared::wire::{
     BODY_HASH_HEADER, DEVICE_HEADER, NONCE_HEADER, SIGNATURE_HEADER,
     TIMESTAMP_HEADER,
 };
+use chrono::{DateTime, Utc};
 use serde_json::Value;
 
 use crate::fleet_text::describe;

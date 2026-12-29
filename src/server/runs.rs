@@ -1,18 +1,18 @@
+use agon_shared::answering::{
+    AuthenticatedDevice, PathValue, ServerError, SignedRequest,
+    parse_json_body,
+};
+use agon_shared::changes::{Change, ChangeTopic};
 use agon_shared::ids::{DeviceId, RunId, TaskId};
 use axum::Json;
 use axum::extract::State;
 use axum::http::StatusCode;
 use chrono::{DateTime, Utc};
-use orchestration_api::updates::ChangeTopic;
 use orchestration_api::work::SendChatMessageRequest;
 use orchestration_core::run::{ChatAuthor, Run};
 use orchestration_core::task::TaskDoer;
 use uuid::Uuid;
 
-use crate::authentication::{AuthenticatedDevice, SignedRequest};
-use crate::change::Change;
-use crate::error::ServerError;
-use crate::extractors::{PathValue, parse_json_body};
 use crate::follow_ups::append_chat_message;
 use crate::message_choices::find_new_agent;
 use crate::run_changes::{cancel_run_record, retry_run_record};
@@ -173,7 +173,7 @@ fn can_see_run(
 ) -> bool {
     let caller_id = &caller.device_id;
     let is_own_work = works_on_run(state, record, caller_id);
-    let is_client_with_access = caller.is_client()
+    let is_client_with_access = caller.is_client
         && require_run_access(state, caller_id, record).is_ok();
     is_own_work || is_client_with_access
 }

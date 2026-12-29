@@ -2,8 +2,8 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use agon_shared::ids::RunId;
+use agon_shared::policies::ProtectedFiles;
 use orchestration_api::work::{RepositoryPatch, StepInWork};
-use orchestration_core::protected_files::ProtectedFiles;
 
 use crate::agent_sandbox::AgentSandbox;
 use crate::container_gate::ContainerGate;

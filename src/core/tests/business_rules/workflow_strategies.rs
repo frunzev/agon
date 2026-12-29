@@ -2,11 +2,11 @@ use std::collections::BTreeSet;
 use std::ops::RangeInclusive;
 
 use agon_shared::ids::{WorkflowAgentId, WorkflowId};
-use orchestration_core::approval::ApprovalPolicy;
+use agon_shared::policies::ApprovalPolicy;
+use agon_shared::scope::WorkspaceScope;
 use orchestration_core::device::RunnerTarget;
 use orchestration_core::run::{RunStep, StepStatus};
 use orchestration_core::run_lifecycle::waiting_step;
-use orchestration_core::scope::WorkspaceScope;
 use orchestration_core::step_limits::StepLimits;
 use orchestration_core::workflow::{
     AgentConnection, CanvasPosition, StepKind, Workflow, WorkflowAgent,

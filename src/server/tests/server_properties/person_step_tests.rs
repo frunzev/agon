@@ -1,5 +1,5 @@
+use agon_shared::wire::ApiErrorBody;
 use axum::http::StatusCode;
-use orchestration_api::updates::ApiErrorBody;
 use orchestration_api::work::OpenPersonStep;
 use orchestration_core::run::{RunStatus, StepStatus};
 use orchestration_core::workflow::{StepKind, Workflow};

@@ -1,10 +1,10 @@
 use std::path::{Path, PathBuf};
 
 use agon_shared::ids::DeviceId;
+use agon_shared::policies::ProtectedFiles;
 use orchestration_core::local_folders::{
     is_local_address, parse_local_address,
 };
-use orchestration_core::protected_files::ProtectedFiles;
 use orchestration_core::repository_files::RepositoryBranches;
 use orchestration_hub::cached_clones::cached_clone_folder;
 use orchestration_hub::repository_reading::{

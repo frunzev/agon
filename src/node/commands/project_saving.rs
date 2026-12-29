@@ -1,9 +1,9 @@
 use agon_shared::encryption::seal_name;
 use agon_shared::ids::ProjectId;
+use agon_shared::policies::ApprovalPolicy;
 use orchestration_api::catalog::{
     AddRepositoryRequest, RemoveRepositoryRequest, SaveProjectRequest,
 };
-use orchestration_core::approval::ApprovalPolicy;
 use orchestration_core::workspace::{Project, Repository};
 
 use super::project_commands::find_project;

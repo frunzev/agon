@@ -1,107 +1,72 @@
-use agon_shared::encryption::{
-    RequestHeaderValues, RequestReceiver, RequestSignature, verify_request,
+use agon_shared::answering::{
+    AuthenticatedDevice, RequestBodies, ServerDesk, ServerError, TrustedSender,
 };
+use agon_shared::changes::Change;
+use agon_shared::encryption::RequestSignature;
 use agon_shared::ids::DeviceId;
-use axum::body::Bytes;
-use axum::extract::{FromRequest, Request};
-use axum::http::request::Parts;
-use axum::http::uri::PathAndQuery;
-use axum::http::{HeaderMap, Uri};
 use chrono::{DateTime, Utc};
 use orchestration_api::accounts::PAIR_AGAIN_REFUSAL;
-use orchestration_api::routes::{
-    BODY_HASH_HEADER, DEVICE_HEADER, NONCE_HEADER, SIGNATURE_HEADER,
-    TIMESTAMP_HEADER,
-};
 use orchestration_core::device::{Device, DeviceRole};
 
-use crate::error::ServerError;
-use crate::server::{Server, SharedServer};
+use crate::server::Server;
+use crate::stored_state::StoredState;
 
-const NOT_SIGNED: &str = "the request is not signed";
-const WRONG_SIGNATURE: &str = "the request signature does not verify";
-const FOREIGN_BODY: &str = "the request body is not the signed one";
+impl ServerDesk for Server {
+    type State = StoredState;
 
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct AuthenticatedDevice {
-    pub device_id: DeviceId,
-    pub role: DeviceRole,
-}
-
-impl AuthenticatedDevice {
-    pub fn is_client(&self) -> bool {
-        matches!(self.role, DeviceRole::Client | DeviceRole::ClientAndRunner)
+    fn now(&self) -> DateTime<Utc> {
+        Self::now(self)
     }
 
-    pub fn is_runner(&self) -> bool {
-        matches!(self.role, DeviceRole::Runner | DeviceRole::ClientAndRunner)
+    fn request_bodies(&self) -> &RequestBodies {
+        Self::request_bodies(self)
     }
 
-    pub fn require_client(&self) -> Result<(), ServerError> {
-        if self.is_client() {
-            return Ok(());
-        }
-        Err(ServerError::Forbidden("only a client device can do this"))
-    }
-
-    pub fn require_runner(&self) -> Result<(), ServerError> {
-        if self.is_runner() {
-            return Ok(());
-        }
-        Err(ServerError::Forbidden("only a runner device can do this"))
-    }
-}
-
-#[derive(Debug)]
-pub struct SignedRequest {
-    pub caller: AuthenticatedDevice,
-    pub signed_at: DateTime<Utc>,
-    pub body: Bytes,
-}
-
-impl FromRequest<SharedServer> for SignedRequest {
-    type Rejection = ServerError;
-
-    async fn from_request(
-        request: Request,
-        server: &SharedServer,
-    ) -> Result<Self, ServerError> {
-        let (parts, body) = request.into_parts();
-        let request_signature = read_request_signature(&parts.headers)?;
-        let sender = &request_signature.device_id;
-        let device = find_trusted_device(server, sender)?;
-        verify_request(
-            &request_signature,
-            &device.signing_public_key,
-            read_receiver(&parts)?,
-            parts.method.as_str(),
-            read_signed_path(&parts.uri),
-            server.now(),
-        )
-        .map_err(|_| ServerError::Unauthenticated(WRONG_SIGNATURE))?;
-
-        let lifetime = request_signature.lifetime_left(server.now());
-        let bodies = server.request_bodies();
-        let body = bodies.read_signed(sender, body, lifetime).await?;
-        if !request_signature.covers_body(&body) {
-            return Err(ServerError::Unauthenticated(FOREIGN_BODY));
-        }
-
-        let device = find_trusted_device(server, sender)?;
-        server.admit_request(&request_signature, server.now())?;
-        let caller = AuthenticatedDevice {
-            device_id: device.id,
-            role: device.role,
-        };
-        Ok(Self {
-            caller,
-            signed_at: request_signature.timestamp,
-            body,
+    fn find_trusted_sender(
+        &self,
+        sender: &DeviceId,
+    ) -> Result<TrustedSender, ServerError> {
+        let device = find_trusted_device(self, sender)?;
+        let is_client = device.role != DeviceRole::Runner;
+        let is_runner = device.role != DeviceRole::Client;
+        Ok(TrustedSender {
+            device: AuthenticatedDevice {
+                device_id: device.id,
+                is_client,
+                is_runner,
+            },
+            signing_public_key: device.signing_public_key,
         })
     }
+
+    fn admit_request(
+        &self,
+        signature: &RequestSignature,
+        now: DateTime<Utc>,
+    ) -> Result<(), ServerError> {
+        Self::admit_request(self, signature, now)
+    }
+
+    fn read<Output>(
+        &self,
+        reader: impl FnOnce(&StoredState) -> Result<Output, ServerError>,
+    ) -> Result<Output, ServerError> {
+        Self::read(self, reader)
+    }
+
+    fn apply<Outcome>(
+        &self,
+        acting_device: &DeviceId,
+        change: impl FnOnce(
+            &mut StoredState,
+            DateTime<Utc>,
+        ) -> Result<Change<Outcome>, ServerError>,
+    ) -> Result<Outcome, ServerError> {
+        Self::apply(self, acting_device, change)
+    }
 }
 
-fn find_trusted_device(
+pub(crate) fn find_trusted_device(
     server: &Server,
     device_id: &DeviceId,
 ) -> Result<Device, ServerError> {
@@ -116,42 +81,4 @@ fn find_trusted_device(
         return Err(ServerError::Forbidden(PAIR_AGAIN_REFUSAL));
     }
     Ok(device)
-}
-
-fn read_request_signature(
-    headers: &HeaderMap,
-) -> Result<RequestSignature, ServerError> {
-    let header_values = RequestHeaderValues {
-        device_id: read_header(headers, DEVICE_HEADER)?,
-        timestamp: read_header(headers, TIMESTAMP_HEADER)?,
-        nonce: read_header(headers, NONCE_HEADER)?,
-        body_hash: read_header(headers, BODY_HASH_HEADER)?,
-        signature: read_header(headers, SIGNATURE_HEADER)?,
-    };
-    RequestSignature::from_header_values(&header_values).map_err(|_| {
-        ServerError::Unauthenticated("a signing header is malformed")
-    })
-}
-
-fn read_header(
-    headers: &HeaderMap,
-    header_name: &str,
-) -> Result<String, ServerError> {
-    let header_value = headers
-        .get(header_name)
-        .ok_or(ServerError::Unauthenticated(NOT_SIGNED))?;
-    let header_text = header_value
-        .to_str()
-        .map_err(|_| ServerError::Unauthenticated(NOT_SIGNED))?;
-    Ok(header_text.to_owned())
-}
-
-fn read_receiver(parts: &Parts) -> Result<&RequestReceiver, ServerError> {
-    let receiver = parts.extensions.get();
-    receiver.ok_or(ServerError::Unauthenticated(WRONG_SIGNATURE))
-}
-
-fn read_signed_path(uri: &Uri) -> &str {
-    uri.path_and_query()
-        .map_or(uri.path(), PathAndQuery::as_str)
 }

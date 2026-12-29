@@ -25,7 +25,6 @@ mod run_link_tests;
 mod run_routing_tests;
 mod runner_matching_tests;
 mod schedule_rules_tests;
-mod scope_rules_tests;
 mod server_group_tests;
 mod server_keeping_tests;
 mod skill_history_tests;

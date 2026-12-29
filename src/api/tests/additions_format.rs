@@ -1,7 +1,8 @@
+use agon_shared::changes::ChangeTopic;
 use agon_shared::ids::DeviceId;
 use orchestration_api::accounts::revocation_statement;
 use orchestration_api::server_group::ReplicaQuery;
-use orchestration_api::updates::{ChangeTopic, EventsQuery};
+use orchestration_api::updates::EventsQuery;
 use orchestration_api::work::RunEvent;
 use orchestration_core::server_group::ServerStanding;
 use proptest::prelude::*;

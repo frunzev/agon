@@ -1,5 +1,5 @@
+use agon_shared::policies::ApprovalPolicy;
 use axum::http::StatusCode;
-use orchestration_core::approval::ApprovalPolicy;
 use orchestration_core::workspace::{AgentAccess, Project, Repository};
 use proptest::prelude::*;
 

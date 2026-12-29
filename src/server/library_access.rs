@@ -1,11 +1,12 @@
 use std::collections::BTreeSet;
 
+use agon_shared::answering::ServerError;
 use agon_shared::ids::{DeviceId, RuleId, SkillId, WorkflowId, WorkspaceId};
+use agon_shared::scope::{
+    ProjectScope, Scope, WorkspaceScope, workspace_scope_includes,
+};
 use orchestration_core::library::Skill;
-use orchestration_core::scope::{ProjectScope, Scope, WorkspaceScope};
-use orchestration_core::scope_rules::workspace_scope_includes;
 
-use crate::error::ServerError;
 use crate::memberships::{
     is_workspace_member, list_used_workspaces, require_every_workspace,
 };

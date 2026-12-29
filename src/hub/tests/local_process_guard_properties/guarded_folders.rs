@@ -4,7 +4,7 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
-use orchestration_core::protected_files::ProtectedFiles;
+use agon_shared::policies::ProtectedFiles;
 use orchestration_hub::command_specification::CommandSpecification;
 use orchestration_hub::local_process_guard::{
     LocalProcessGuard, guard_with_seatbelt,

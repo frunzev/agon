@@ -1,5 +1,5 @@
+use agon_shared::policies::ApprovalPolicy;
 use orchestration_core::agent_choice::AgentChoice;
-use orchestration_core::approval::ApprovalPolicy;
 use orchestration_core::device::SandboxKind;
 use orchestration_core::workflow::AgentKind;
 use orchestration_hub::agent_command::{

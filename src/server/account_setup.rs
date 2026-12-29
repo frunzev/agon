@@ -1,6 +1,7 @@
 use std::sync::MutexGuard;
 
-use crate::error::ServerError;
+use agon_shared::answering::ServerError;
+
 use crate::persistence::StateStorage;
 use crate::setup_code::SetupCode;
 use crate::stored_state::StoredState;

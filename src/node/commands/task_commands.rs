@@ -1,12 +1,12 @@
 use agon_shared::ids::{
     ProjectId, SkillId, TaskId, WorkspaceId, generate_uuid,
 };
+use agon_shared::policies::ApprovalPolicy;
 use chrono::Utc;
 use orchestration_api::work::{
     SaveTaskRequest, TaskSaved, TaskStart, UpdateTaskRequest,
 };
 use orchestration_core::agent_place::AgentPlace;
-use orchestration_core::approval::ApprovalPolicy;
 use orchestration_core::device::RunnerTarget;
 use orchestration_core::schedule_rules::next_run_after;
 use orchestration_core::task::{

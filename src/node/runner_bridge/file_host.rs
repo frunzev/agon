@@ -1,7 +1,7 @@
 use std::path::Path;
 
 use agon_shared::encryption::ENDPOINT_PUBLIC_KEY_LENGTH;
-use orchestration_core::protected_files::ProtectedFiles;
+use agon_shared::policies::ProtectedFiles;
 use orchestration_core::workspace::Project;
 
 use super::file_readers::check_file_reader;

@@ -39,16 +39,6 @@ fn name_unlabelled_command() -> String {
     UNLABELLED_COMMAND_SUMMARY.to_owned()
 }
 
-#[derive(
-    Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize,
-)]
-#[serde(rename_all = "snake_case")]
-pub enum ApprovalPolicy {
-    AskBeforeRiskyActions,
-    #[default]
-    NeverAsk,
-}
-
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ApprovalDecision {

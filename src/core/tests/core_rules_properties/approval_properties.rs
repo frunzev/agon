@@ -1,7 +1,8 @@
 use agon_shared::ids::{ApprovalId, DeviceId, RunId, SkillId, WorkflowId};
+use agon_shared::policies::ApprovalPolicy;
 use orchestration_core::approval::{
-    ApprovalAction, ApprovalDecision, ApprovalPolicy, ApprovalRequest,
-    SignedDecision, UNLABELLED_COMMAND_SUMMARY,
+    ApprovalAction, ApprovalDecision, ApprovalRequest, SignedDecision,
+    UNLABELLED_COMMAND_SUMMARY,
 };
 use proptest::collection::vec;
 use proptest::option;

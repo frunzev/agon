@@ -1,5 +1,6 @@
 use std::collections::{BTreeMap, BTreeSet};
 
+use agon_shared::answering::ServerError;
 use agon_shared::encryption::split_hidden_part;
 use agon_shared::ids::{DeviceId, RunId, TaskId, generate_uuid};
 use chrono::{DateTime, Utc};
@@ -10,7 +11,6 @@ use orchestration_core::task::{Task, TaskDoer, TaskStatus};
 use orchestration_core::workflow::Workflow;
 use orchestration_core::workspace::Project;
 
-use crate::error::ServerError;
 use crate::stored_state::{RunRecord, StoredState};
 use crate::task_places::{
     find_task_project, require_workflow_in_task_workspace,

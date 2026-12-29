@@ -7,11 +7,11 @@ use agon_shared::clock::Clock;
 use agon_shared::encryption::{
     DeviceIdentity, RequestHeaderValues, RequestReceiver, sign_request,
 };
+use agon_shared::wire::ApiErrorBody;
 use axum::Router;
 use axum::body::{Body, to_bytes};
 use axum::http::{Method, Request, StatusCode};
 use chrono::{DateTime, TimeDelta, Utc};
-use orchestration_api::updates::ApiErrorBody;
 use orchestration_server::{
     STANDARD_SERVER_TIMINGS, Server, ServerSettings, SharedServer,
     build_router,

@@ -1,7 +1,7 @@
 use std::fs;
 use std::path::PathBuf;
 
-use orchestration_core::protected_files::ProtectedFiles;
+use agon_shared::policies::ProtectedFiles;
 use proptest::prelude::*;
 use proptest::test_runner::{Config, TestRunner};
 

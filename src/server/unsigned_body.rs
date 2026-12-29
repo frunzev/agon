@@ -1,7 +1,7 @@
+use agon_shared::answering::ServerError;
 use axum::body::Bytes;
 use axum::extract::{FromRequest, Request};
 
-use crate::error::ServerError;
 use crate::server::SharedServer;
 
 #[derive(Debug)]

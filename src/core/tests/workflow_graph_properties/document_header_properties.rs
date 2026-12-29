@@ -1,6 +1,6 @@
 use agon_shared::ids::{DeviceId, WorkspaceId};
+use agon_shared::scope::WorkspaceScope;
 use orchestration_core::device::RunnerTarget;
-use orchestration_core::scope::WorkspaceScope;
 use orchestration_core::workflow::{StepKind, Workflow, WorkflowAgent};
 use orchestration_core::workflow_document::render_workflow_document;
 use proptest::collection::vec;

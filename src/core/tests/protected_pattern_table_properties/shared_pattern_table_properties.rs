@@ -1,6 +1,5 @@
-use orchestration_core::protected_files::{
-    ProtectedFiles, validate_protected_files,
-};
+use agon_shared::policies::ProtectedFiles;
+use orchestration_core::protected_files::validate_protected_files;
 use proptest::prelude::*;
 use proptest::sample::Index;
 use serde::Deserialize;

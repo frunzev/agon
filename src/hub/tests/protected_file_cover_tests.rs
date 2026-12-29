@@ -4,8 +4,8 @@ use std::error::Error;
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use agon_shared::policies::ProtectedFiles;
 use orchestration_core::device::SandboxKind;
-use orchestration_core::protected_files::ProtectedFiles;
 use orchestration_core::protected_paths::is_protected_path;
 use orchestration_hub::command_specification::CommandSpecification;
 use orchestration_hub::container_network::ContainerNetwork;

@@ -1,5 +1,5 @@
+use agon_shared::policies::ApprovalPolicy;
 use orchestration_core::agent_choice::AgentChoice;
-use orchestration_core::approval::ApprovalPolicy;
 use orchestration_core::workflow::AgentKind;
 use orchestration_hub::project_folder_options::PROJECT_FOLDER_OPTION;
 use orchestration_hub::workspace_mounts::WorkspaceMounts;

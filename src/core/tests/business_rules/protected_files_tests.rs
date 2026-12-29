@@ -1,6 +1,7 @@
+use agon_shared::policies::ProtectedFiles;
 use orchestration_core::protected_files::{
-    MAXIMUM_PATTERN_COUNT, MAXIMUM_PATTERN_LENGTH, ProtectedFiles,
-    ProtectedPatternProblem, validate_protected_files,
+    MAXIMUM_PATTERN_COUNT, MAXIMUM_PATTERN_LENGTH, ProtectedPatternProblem,
+    validate_protected_files,
 };
 use orchestration_core::workspace::Workspace;
 use proptest::collection::vec;

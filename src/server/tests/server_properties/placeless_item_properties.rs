@@ -1,8 +1,8 @@
 use agon_shared::ids::ProjectId;
+use agon_shared::scope::{ProjectScope, Scope, WorkspaceScope};
 use axum::http::StatusCode;
 use orchestration_api::catalog::{SaveRuleRequest, SaveSkillRequest};
 use orchestration_core::library::{Rule, Skill};
-use orchestration_core::scope::{ProjectScope, Scope, WorkspaceScope};
 use orchestration_server::StoredState;
 use proptest::prelude::*;
 use uuid::Uuid;

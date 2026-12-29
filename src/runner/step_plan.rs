@@ -1,7 +1,7 @@
 use agon_shared::ids::{SkillId, WorkflowAgentId, WorkflowId};
+use agon_shared::policies::ApprovalPolicy;
 use orchestration_api::work::RunAssignment;
 use orchestration_core::agent_choice::{AgentChoice, read_step_choice};
-use orchestration_core::approval::ApprovalPolicy;
 use orchestration_core::approval_levels::{
     ApprovalLevels, resolve_approval_policy,
 };

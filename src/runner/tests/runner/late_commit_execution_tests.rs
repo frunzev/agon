@@ -1,8 +1,9 @@
 use std::path::Path;
 use std::sync::Arc;
 
+use agon_shared::policies::ApprovalPolicy;
 use orchestration_api::work::RunEvent;
-use orchestration_core::approval::{ApprovalAction, ApprovalPolicy};
+use orchestration_core::approval::ApprovalAction;
 use orchestration_core::run::StepStatus;
 use orchestration_hub::clone_worktrees::CloneWorktree;
 use orchestration_runner::approval_notes::describe_left_commits;

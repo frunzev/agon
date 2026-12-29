@@ -1,12 +1,12 @@
 use agon_shared::ids::{RuleId, SkillId, WorkspaceId};
 use agon_shared::names::validate_name;
+use agon_shared::scope::Scope;
 use chrono::Utc;
 use orchestration_api::catalog::{SaveRuleRequest, SaveSkillRequest};
 use orchestration_core::library::{
     Rule, Skill, SkillImprovement, SkillSource, SkillUsage,
 };
 use orchestration_core::rule_titles::validate_rule_title;
-use orchestration_core::scope::Scope;
 use serde::Deserialize;
 use serde_json::Value;
 

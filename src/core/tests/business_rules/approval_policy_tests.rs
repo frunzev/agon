@@ -1,5 +1,6 @@
 use agon_shared::ids::WorkflowId;
-use orchestration_core::approval::{ApprovalAction, ApprovalPolicy};
+use agon_shared::policies::ApprovalPolicy;
+use orchestration_core::approval::ApprovalAction;
 use orchestration_core::approval_policy::needs_approval;
 use proptest::collection::vec;
 use proptest::prelude::*;

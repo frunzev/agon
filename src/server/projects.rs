@@ -1,6 +1,10 @@
 use std::collections::BTreeSet;
 use std::slice;
 
+use agon_shared::answering::{
+    PathValue, ServerError, SignedRequest, parse_json_body,
+};
+use agon_shared::changes::{Change, ChangeTopic};
 use agon_shared::ids::{DeviceId, ProjectId};
 use agon_shared::names::validate_name;
 use axum::Json;
@@ -8,16 +12,11 @@ use axum::extract::State;
 use orchestration_api::catalog::{
     AddRepositoryRequest, RemoveRepositoryRequest, SaveProjectRequest,
 };
-use orchestration_api::updates::ChangeTopic;
 use orchestration_core::local_folders::find_folder_device;
 use orchestration_core::repository_address::parse_repository_address;
 use orchestration_core::workspace::{Project, Repository};
 use uuid::Uuid;
 
-use crate::authentication::SignedRequest;
-use crate::change::Change;
-use crate::error::ServerError;
-use crate::extractors::{PathValue, parse_json_body};
 use crate::memberships::{
     is_workspace_member, require_device_access, require_workspace_member,
 };

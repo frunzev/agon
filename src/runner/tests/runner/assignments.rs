@@ -3,17 +3,16 @@ use std::collections::VecDeque;
 use agon_shared::ids::{
     DeviceId, ProjectId, RuleId, RunId, TaskId, WorkspaceId,
 };
+use agon_shared::policies::{ApprovalPolicy, ProtectedFiles};
+use agon_shared::scope::Scope;
 use chrono::DateTime;
 use orchestration_api::work::{FollowUp, RunAssignment, StepInWork};
 use orchestration_core::agent_choice::AgentChoice;
 use orchestration_core::agent_place::AgentPlace;
-use orchestration_core::approval::ApprovalPolicy;
 use orchestration_core::device::RunnerTarget;
 use orchestration_core::library::Rule;
-use orchestration_core::protected_files::ProtectedFiles;
 use orchestration_core::run::LogLine;
 use orchestration_core::run_lifecycle::create_run;
-use orchestration_core::scope::Scope;
 use orchestration_core::task::{Task, TaskDoer, TaskPlace, TaskStatus};
 use orchestration_core::workflow::{AgentKind, Workflow};
 use orchestration_core::workspace::{Project, Repository};

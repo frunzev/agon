@@ -1,12 +1,12 @@
 use agon_shared::encryption::DeviceIdentity;
 use agon_shared::ids::RunId;
+use agon_shared::scope::{ProjectScope, Scope, WorkspaceScope};
 use axum::http::StatusCode;
 use orchestration_api::catalog::ImproveSkillRequest;
 use orchestration_api::work::TaskStart;
 use orchestration_core::approval::{ApprovalDecision, ApprovalRequest};
 use orchestration_core::device::{DeviceRole, RunnerTarget};
 use orchestration_core::library::{Skill, SkillImprovement};
-use orchestration_core::scope::{ProjectScope, Scope, WorkspaceScope};
 use proptest::prelude::*;
 
 use crate::approval_and_retry_properties::skill_proposal_desk::{

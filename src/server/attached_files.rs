@@ -1,5 +1,8 @@
 use std::time::SystemTime;
 
+use agon_shared::answering::{
+    AuthenticatedDevice, PathValue, ServerError, SignedRequest,
+};
 use agon_shared::ids::{AttachedFileId, WorkspaceId};
 use axum::extract::State;
 use axum::http::StatusCode;
@@ -10,9 +13,6 @@ use uuid::Uuid;
 use crate::attached_file_storage::{
     ATTACHED_FILE_LIFETIME, AttachedFileStorage,
 };
-use crate::authentication::{AuthenticatedDevice, SignedRequest};
-use crate::error::ServerError;
-use crate::extractors::PathValue;
 use crate::memberships::require_workspace_member;
 use crate::persistence::storage_error;
 use crate::run_workspaces::find_run_workspace;
@@ -89,7 +89,7 @@ fn require_file_sender(
         holds_step(&record.run, caller_id)
             && find_run_workspace(state, record) == Some(workspace_id)
     });
-    if caller.is_client() || works_there {
+    if caller.is_client || works_there {
         return Ok(());
     }
     Err(ServerError::Forbidden(NO_WORK_THERE))

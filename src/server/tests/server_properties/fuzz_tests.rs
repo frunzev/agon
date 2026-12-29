@@ -1,5 +1,5 @@
+use agon_shared::wire::ApiErrorBody;
 use axum::http::{Method, StatusCode};
-use orchestration_api::updates::ApiErrorBody;
 use proptest::prelude::*;
 use serde_json::{Map, Value};
 

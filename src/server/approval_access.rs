@@ -1,7 +1,7 @@
+use agon_shared::answering::ServerError;
 use agon_shared::ids::DeviceId;
 use orchestration_core::approval::{ApprovalAction, ApprovalRequest};
 
-use crate::error::ServerError;
 use crate::library_access::{require_skill_change, require_workflow_change};
 use crate::memberships::is_workspace_member;
 use crate::runs::{find_run, require_run_access};

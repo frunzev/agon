@@ -1,11 +1,11 @@
 use agon_shared::encryption::DeviceIdentity;
 use agon_shared::ids::WorkspaceId;
+use agon_shared::scope::{ProjectScope, Scope, WorkspaceScope};
 use axum::http::{Method, StatusCode};
 use orchestration_api::catalog::{
     SaveRuleRequest, SaveSkillRequest, SaveWorkflowRequest,
 };
 use orchestration_api::routes::{RULES, SKILLS, WORKFLOWS};
-use orchestration_core::scope::{ProjectScope, Scope, WorkspaceScope};
 
 use crate::library_access_fixtures::{
     Library, ScopePick, is_only_for_own, without_projects,

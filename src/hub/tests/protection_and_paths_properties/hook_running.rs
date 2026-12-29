@@ -2,9 +2,8 @@ use std::fmt::Display;
 use std::io::{self, Write};
 use std::process::{Command, Output, Stdio};
 
-use orchestration_core::protected_files::{
-    ProtectedFiles, validate_protected_pattern,
-};
+use agon_shared::policies::ProtectedFiles;
+use orchestration_core::protected_files::validate_protected_pattern;
 use orchestration_hub::protected_files_hook::{
     REFUSAL_REASON, write_protected_files_hook,
 };

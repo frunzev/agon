@@ -3,6 +3,7 @@ use std::collections::BTreeSet;
 
 use agon_shared::ids::WorkflowAgentId;
 use agon_shared::names::{NameProblem, validate_name};
+use agon_shared::refusals::InputProblem;
 use thiserror::Error;
 
 use crate::agent_catalog::AgentChoiceProblem;
@@ -65,6 +66,8 @@ pub enum WorkflowProblem {
     #[error("the loop from {from} to {to} must point back to an earlier step")]
     LoopPointsForward { from: String, to: String },
 }
+
+impl InputProblem for WorkflowProblem {}
 
 pub fn validate_workflow(workflow: &Workflow) -> Result<(), WorkflowProblem> {
     if workflow.agents.is_empty() {

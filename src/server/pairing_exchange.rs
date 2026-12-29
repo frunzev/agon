@@ -1,19 +1,18 @@
+use agon_shared::answering::{
+    PathValue, ServerError, SignedRequest, parse_json_body,
+};
+use agon_shared::changes::{Change, ChangeTopic};
 use agon_shared::ids::DeviceId;
 use axum::extract::State;
 use axum::http::StatusCode;
 use chrono::{DateTime, Utc};
 use orchestration_api::accounts::{PairingCommitment, PairingNonce};
-use orchestration_api::updates::ChangeTopic;
 use orchestration_security::pairing::{
     PAIRING_COMMITMENT_LENGTH, PAIRING_NONCE_LENGTH,
     verify_approver_commitment,
 };
 use uuid::Uuid;
 
-use crate::authentication::SignedRequest;
-use crate::change::Change;
-use crate::error::ServerError;
-use crate::extractors::{PathValue, parse_json_body};
 use crate::pairing_sessions::{
     find_pairing, find_pairing_mut, pairing_key, require_session_owner,
     require_unexpired,

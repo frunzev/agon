@@ -1,7 +1,7 @@
 use std::time::{Duration, Instant};
 
+use agon_shared::policies::ApprovalPolicy;
 use orchestration_api::work::RunEvent;
-use orchestration_core::approval::ApprovalPolicy;
 use orchestration_runner::run_executor::RunOutcome;
 use proptest::prelude::*;
 

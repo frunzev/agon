@@ -5,12 +5,13 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 use agon_shared::encryption::{DeviceIdentity, RequestReceiver, sign_request};
+use agon_shared::wire::{
+    BODY_HASH_HEADER, DEVICE_HEADER, NONCE_HEADER, SIGNATURE_HEADER,
+    TIMESTAMP_HEADER,
+};
 use chrono::Utc;
 use orchestration_api::accounts::PublishPeerAddressRequest;
-use orchestration_api::routes::{
-    BODY_HASH_HEADER, DEVICE_HEADER, DEVICE_PEER_ADDRESS, NONCE_HEADER,
-    SIGNATURE_HEADER, TIMESTAMP_HEADER,
-};
+use orchestration_api::routes::DEVICE_PEER_ADDRESS;
 use orchestration_node::server_address::ServerAddress;
 use orchestration_security::peer_addresses::sign_peer_address;
 use serde_json::{Value, json};

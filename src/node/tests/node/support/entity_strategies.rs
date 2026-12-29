@@ -5,10 +5,11 @@ use agon_shared::ids::{
     DeviceId, ProjectId, RuleId, RunId, SkillId, TaskId, WorkflowAgentId,
     WorkflowId, WorkspaceId,
 };
+use agon_shared::policies::ApprovalPolicy;
+use agon_shared::scope::{Scope, WorkspaceScope};
 use chrono::{DateTime, Utc};
 use orchestration_core::agent_choice::AgentChoice;
 use orchestration_core::agent_place::AgentPlace;
-use orchestration_core::approval::ApprovalPolicy;
 use orchestration_core::device::{RunnerLink, RunnerTarget};
 use orchestration_core::library::{
     Rule, Skill, SkillImprovement, SkillSource, SkillUsage,
@@ -16,7 +17,6 @@ use orchestration_core::library::{
 use orchestration_core::run::{
     ChatAuthor, ChatMessage, LogLine, Run, RunStatus, RunStep, StepStatus,
 };
-use orchestration_core::scope::{Scope, WorkspaceScope};
 use orchestration_core::step_limits::StepLimits;
 use orchestration_core::task::{Task, TaskDoer, TaskPlace, TaskStatus};
 use orchestration_core::workflow::{

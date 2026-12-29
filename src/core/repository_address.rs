@@ -1,3 +1,4 @@
+use agon_shared::refusals::InputProblem;
 use thiserror::Error;
 
 use crate::local_folders::{
@@ -39,6 +40,8 @@ pub enum AddressProblem {
     #[error(transparent)]
     LocalFolder(#[from] LocalFolderProblem),
 }
+
+impl InputProblem for AddressProblem {}
 
 pub fn parse_repository_address(
     address: &str,

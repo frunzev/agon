@@ -1,19 +1,16 @@
+use agon_shared::answering::{ServerError, SignedRequest, parse_json_body};
+use agon_shared::changes::{Change, ChangeTopic};
 use agon_shared::ids::DeviceId;
 use axum::Json;
 use axum::extract::State;
 use chrono::{DateTime, Utc};
 use orchestration_api::accounts::PublishPeerAddressRequest;
-use orchestration_api::updates::ChangeTopic;
 use orchestration_core::device::Device;
 use orchestration_core::peer_address::{PeerAddress, SignedPeerAddress};
 use orchestration_security::peer_address_check::check_peer_address;
 use orchestration_security::peer_addresses::verify_peer_address;
 
-use crate::authentication::SignedRequest;
-use crate::change::Change;
 use crate::device_registration::signing_key_of;
-use crate::error::ServerError;
-use crate::extractors::parse_json_body;
 use crate::machine_registrations::{
     refuse_foreign_fingerprint, require_valid_fingerprint,
 };

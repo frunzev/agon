@@ -1,9 +1,10 @@
+use agon_shared::answering::ServerError;
 use agon_shared::ids::DeviceId;
 use orchestration_core::device::{Device, DeviceRole};
 use orchestration_core::device_grant::GrantedDevice;
 use orchestration_security::device_grants::sign_device_grant;
 use orchestration_security::trust_record::TrustRecord;
-use orchestration_server::{Server, ServerError, StoredState};
+use orchestration_server::{Server, StoredState};
 use proptest::collection::vec;
 use proptest::prelude::*;
 use tempfile::TempDir;

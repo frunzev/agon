@@ -1,8 +1,8 @@
 use agon_shared::ids::SkillId;
+use agon_shared::scope::Scope;
 use orchestration_core::library::{
     Skill, SkillImprovement, SkillSource, SkillUsage,
 };
-use orchestration_core::scope::Scope;
 use orchestration_runner::step_prompt::{UpstreamResult, compose_step_prompt};
 use proptest::collection::vec;
 use proptest::prelude::*;

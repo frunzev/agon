@@ -1,8 +1,8 @@
 use agon_shared::ids::{ProjectId, WorkspaceId};
+use agon_shared::scope::applies_to;
 
 use crate::library::Rule;
 use crate::rule_titles::validate_rule_title;
-use crate::scope_rules::applies_to;
 
 const RULES_HEADER: &str = "# Rules\n\n";
 const SENTENCE_ENDINGS: [char; 3] = ['.', '!', '?'];

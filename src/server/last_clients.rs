@@ -1,8 +1,8 @@
+use agon_shared::answering::ServerError;
 use agon_shared::ids::{DeviceId, WorkspaceId};
 use orchestration_core::device::{Device, DeviceRole};
 
 use crate::device_registration::name_device;
-use crate::error::ServerError;
 use crate::stored_state::StoredState;
 use crate::workspaces::name_workspace;
 

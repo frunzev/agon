@@ -2,8 +2,8 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 use std::time::Duration;
 
+use agon_shared::changes::ChangeTopic;
 use agon_shared::ids::DeviceId;
-use orchestration_api::updates::ChangeTopic;
 use orchestration_core::device::Device;
 use orchestration_core::peer_address::PeerAddress;
 use reqwest::StatusCode;

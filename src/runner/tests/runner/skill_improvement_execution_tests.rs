@@ -1,11 +1,11 @@
 use std::sync::Arc;
 
 use agon_shared::ids::{RunId, SkillId};
+use agon_shared::scope::Scope;
 use orchestration_api::catalog::ImproveSkillRequest;
 use orchestration_core::library::{
     Skill, SkillImprovement, SkillSource, SkillUsage,
 };
-use orchestration_core::scope::Scope;
 use orchestration_runner::run_executor::RunOutcome;
 use proptest::prelude::*;
 use tokio::runtime::Runtime;

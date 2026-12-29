@@ -1,3 +1,4 @@
+use agon_shared::answering::ServerError;
 use agon_shared::ids::DeviceId;
 use orchestration_core::server_group::ServerTerm;
 use orchestration_security::audit::verify_chain_suffix;
@@ -5,7 +6,6 @@ use orchestration_security::trust_record::TrustRecord;
 
 use crate::copy_trust::learn_from_copy;
 use crate::earlier_log::has_only_sealed_since;
-use crate::error::ServerError;
 use crate::server_group_trust::check_group;
 use crate::stored_state::StoredState;
 

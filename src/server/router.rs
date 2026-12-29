@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use agon_shared::answering::ServerError;
 use agon_shared::encryption::RequestReceiver;
 use axum::http::StatusCode;
 use axum::middleware::from_fn_with_state;
@@ -25,7 +26,6 @@ use orchestration_api::routes::{
 };
 
 use crate::backup_guard::refuse_on_backup;
-use crate::error::ServerError;
 use crate::server::SharedServer;
 use crate::workspace_key_changes::refuse_unread_keys;
 use crate::{

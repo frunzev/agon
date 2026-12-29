@@ -1,9 +1,9 @@
 use agon_shared::names::validate_name;
+use agon_shared::policies::ApprovalPolicy;
+use agon_shared::scope::WorkspaceScope;
 
 use crate::agent_kind_label::label_agent_kind;
-use crate::approval::ApprovalPolicy;
 use crate::device::RunnerTarget;
-use crate::scope::WorkspaceScope;
 use crate::step_limits::{StepLimits, describe_time_limit};
 use crate::workflow::{AgentConnection, StepKind, Workflow, WorkflowAgent};
 use crate::workflow_graph::{

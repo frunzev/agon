@@ -1,4 +1,4 @@
-use orchestration_core::protected_files::DEFAULT_PROTECTED_PATTERNS;
+use agon_shared::policies::DEFAULT_PROTECTED_PATTERNS;
 use orchestration_requirements::feature_model::DataTable;
 use orchestration_requirements::scenario_running::StepDefinition;
 use orchestration_requirements::step_pattern::StepCaptures;

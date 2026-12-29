@@ -2,7 +2,7 @@ use std::fmt::Display;
 use std::io::{self, IsTerminal};
 use std::path::Path;
 
-use crate::error::ServerError;
+use agon_shared::answering::ServerError;
 
 pub fn log_scheduler_failure(problem: &ServerError) {
     eprintln!("scheduler could not start jobs: {problem}");

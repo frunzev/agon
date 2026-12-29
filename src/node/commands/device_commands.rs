@@ -3,14 +3,14 @@ use std::slice;
 use agon_shared::encryption::WorkspaceKey;
 use agon_shared::ids::{DeviceId, WorkspaceId, generate_uuid};
 use agon_shared::names::validate_name;
+use agon_shared::policies::ApprovalPolicy;
+use agon_shared::scope::Scope;
 use orchestration_api::catalog::{
     AddWorkspaceDeviceRequest, ChangeWorkspaceApprovalPolicyRequest,
     CreateWorkspaceRequest, RenameWorkspaceRequest,
 };
-use orchestration_core::approval::ApprovalPolicy;
 use orchestration_core::device::{Device, DeviceRole};
 use orchestration_core::library::Skill;
-use orchestration_core::scope::Scope;
 use orchestration_core::workspace::{Project, Workspace};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;

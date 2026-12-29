@@ -36,7 +36,7 @@ pub fn open_workspace(
 ) -> Result<Change<Workspace>, Refusal> {
     validate_name(name)?;
     let workspace_id = sealed_key.workspace_id;
-    if state.workspace_book().find(workspace_id).is_some() {
+    if state.workspace_book().contains(workspace_id) {
         return Err(Refusal::Conflict(
             "the workspace already exists".to_owned(),
         ));

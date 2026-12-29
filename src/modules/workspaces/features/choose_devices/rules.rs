@@ -156,7 +156,7 @@ pub fn grant_workspace(
     sealed_key: &SealedWorkspaceKey,
 ) -> Result<(), Refusal> {
     let workspace_id = sealed_key.workspace_id;
-    if state.workspace_book().find(workspace_id).is_none() {
+    if !state.workspace_book().contains(workspace_id) {
         return Err(Refusal::NotFound("the workspace"));
     }
     state.let_in(device_id, workspace_id, &sealed_key.membership_proof)?;

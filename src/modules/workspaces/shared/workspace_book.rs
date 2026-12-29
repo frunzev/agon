@@ -22,6 +22,11 @@ impl WorkspaceBook {
     }
 
     #[must_use]
+    pub fn contains(&self, workspace_id: WorkspaceId) -> bool {
+        self.workspaces.contains_key(&workspace_id)
+    }
+
+    #[must_use]
     pub fn find(&self, workspace_id: WorkspaceId) -> Option<&Workspace> {
         self.workspaces.get(&workspace_id)
     }
@@ -97,7 +102,7 @@ impl WorkspaceBook {
     }
 
     pub fn ask_for_new_key(&mut self, workspace_id: WorkspaceId) {
-        if self.workspaces.contains_key(&workspace_id) {
+        if self.contains(workspace_id) {
             self.workspaces_needing_new_key.insert(workspace_id);
         }
     }

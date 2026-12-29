@@ -1,6 +1,7 @@
 mod answering_properties;
 #[path = "../any_secret/mod.rs"]
 mod any_secret;
+mod courier_crowd_properties;
 mod courier_properties;
 mod courier_restart_properties;
 mod courier_secrecy_properties;

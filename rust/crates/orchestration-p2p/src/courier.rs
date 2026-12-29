@@ -57,9 +57,19 @@ impl Customer {
         }
     }
 
+    fn has_room(&mut self) -> bool {
+        self.clear_ended_rides();
+        self.rides.len() < RIDES_PER_CUSTOMER
+    }
+
     fn start_ride(&mut self, ride: impl Future<Output = ()> + Send + 'static) {
-        while self.rides.try_join_next().is_some() {}
+        self.clear_ended_rides();
         self.rides.spawn(ride);
+    }
+
+    // A set counts its ended tasks until they are joined.
+    fn clear_ended_rides(&mut self) {
+        while self.rides.try_join_next().is_some() {}
     }
 }
 
@@ -216,13 +226,14 @@ impl CourierDesk {
         };
         let place = courier_place_of(endpoint_id.as_bytes());
         let mut customers = self.lock_customers();
-        match customers.get_mut(&place) {
-            Some(customer) if customer.rides.len() < RIDES_PER_CUSTOMER => {
-                let desk = Arc::clone(self);
-                let key = customer.key;
-                customer.start_ride(desk.answer(incoming, key, place));
-            }
-            _ => incoming.ignore(),
+        if let Some(customer) = customers.get_mut(&place)
+            && customer.has_room()
+        {
+            let desk = Arc::clone(self);
+            let key = customer.key;
+            customer.start_ride(desk.answer(incoming, key, place));
+        } else {
+            incoming.ignore();
         }
     }
 

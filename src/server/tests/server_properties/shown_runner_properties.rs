@@ -1,9 +1,9 @@
 use std::ops::Range;
 
+use agon_shared::changes::ChangeTopic;
 use agon_shared::encryption::DeviceIdentity;
 use chrono::{DateTime, TimeDelta, Utc};
 use orchestration_api::routes::RUNNERS;
-use orchestration_api::updates::ChangeTopic;
 use orchestration_core::device::Runner;
 use orchestration_server::{RUNNER_PRESENCE_TIMEOUT, report_machine_outages};
 use proptest::collection::vec;

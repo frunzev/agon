@@ -1,7 +1,8 @@
 use std::time::Duration;
 
+use agon_shared::changes::ChangeTopic;
 use axum::http::StatusCode;
-use orchestration_api::updates::{ChangeTopic, EventsResponse};
+use orchestration_api::updates::EventsResponse;
 use proptest::prelude::*;
 
 use crate::fixtures::{create_account, create_project};

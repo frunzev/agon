@@ -1,10 +1,10 @@
 use std::time::{Duration, Instant};
 
+use agon_shared::answering::ServerError;
 use axum::http::StatusCode;
 use orchestration_api::server_group::ServerGroupView;
 use orchestration_api::updates::{AuditView, EventsResponse};
 use orchestration_core::server_group::ServerStanding;
-use orchestration_server::ServerError;
 use proptest::prelude::*;
 
 use crate::fixtures::{

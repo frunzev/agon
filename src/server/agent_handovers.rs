@@ -1,5 +1,6 @@
 use std::collections::BTreeMap;
 
+use agon_shared::answering::ServerError;
 use chrono::{DateTime, Utc};
 use orchestration_core::agent_choice::AgentChoice;
 use orchestration_core::agent_kind_label::label_agent_kind;
@@ -8,7 +9,6 @@ use orchestration_core::run::{LogLine, Run, RunStep};
 use orchestration_core::run_lifecycle::is_run_finished;
 use orchestration_core::task::{Task, TaskDoer, TaskPlace};
 
-use crate::error::ServerError;
 use crate::follow_ups::{find_last_agent_step, wake_run};
 use crate::run_changes::cancel_run_record;
 use crate::stored_state::{RunRecord, StoredState};

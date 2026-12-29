@@ -1,10 +1,10 @@
+use agon_shared::answering::ServerError;
 use agon_shared::ids::{ProjectId, WorkspaceId};
-use orchestration_core::scope_rules::workspace_scope_includes;
+use agon_shared::scope::workspace_scope_includes;
 use orchestration_core::task::{Task, TaskPlace};
 use orchestration_core::workflow::Workflow;
 use orchestration_core::workspace::Project;
 
-use crate::error::ServerError;
 use crate::stored_state::StoredState;
 
 const WORKFLOW_OF_OTHER_WORKSPACES: &str =

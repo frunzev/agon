@@ -23,13 +23,13 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use agon_shared::encryption::DeviceIdentity;
+use agon_shared::wire::ApiErrorBody;
 use orchestration_api::accounts::{
     JoinAccepted, JoinRequest, JoinStatus, PairingNonce,
 };
 use orchestration_api::routes::{
     HEALTH, PAIRING_JOIN, PAIRING_JOIN_STATUS, PAIRING_JOINER_NONCE,
 };
-use orchestration_api::updates::ApiErrorBody;
 use reqwest::{Method, StatusCode};
 use serde::Serialize;
 use serde::de::DeserializeOwned;

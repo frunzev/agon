@@ -1,10 +1,10 @@
+use agon_shared::answering::ServerError;
 use agon_shared::ids::DeviceId;
 use orchestration_core::server_group::{ServerMember, ServerTerm};
 use orchestration_security::server_group::{
     verify_server_membership, verify_server_term,
 };
 
-use crate::error::ServerError;
 use crate::peer_addresses::require_usable_address;
 use crate::stored_state::StoredState;
 

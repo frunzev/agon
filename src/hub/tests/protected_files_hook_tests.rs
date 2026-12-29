@@ -4,7 +4,7 @@ use std::error::Error;
 use std::io::Write;
 use std::process::{Command, Stdio};
 
-use orchestration_core::protected_files::ProtectedFiles;
+use agon_shared::policies::ProtectedFiles;
 use orchestration_hub::protected_files_hook::write_protected_files_hook;
 use proptest::prelude::*;
 use serde_json::{Value, json};

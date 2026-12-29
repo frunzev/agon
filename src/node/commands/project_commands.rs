@@ -1,6 +1,6 @@
 use agon_shared::ids::{DeviceId, ProjectId, WorkspaceId, generate_uuid};
 use agon_shared::names::validate_name;
-use orchestration_core::approval::ApprovalPolicy;
+use agon_shared::policies::ApprovalPolicy;
 use orchestration_core::repository_address::parse_repository_address;
 use orchestration_core::task::{Task, TaskPlace, TaskStatus};
 use orchestration_core::workspace::{AgentAccess, Project, Repository};

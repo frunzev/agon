@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use orchestration_core::protected_files::ProtectedFiles;
+use agon_shared::policies::ProtectedFiles;
 use orchestration_hub::command_specification::CommandSpecification;
 use orchestration_hub::protected_files_settings::{
     SETTINGS_OPTION, add_protected_files_settings,

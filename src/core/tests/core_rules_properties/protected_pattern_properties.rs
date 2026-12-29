@@ -1,5 +1,6 @@
+use agon_shared::policies::ProtectedFiles;
 use orchestration_core::protected_files::{
-    FORBIDDEN_PATTERN_CHARACTERS, MAXIMUM_PATTERN_LENGTH, ProtectedFiles,
+    FORBIDDEN_PATTERN_CHARACTERS, MAXIMUM_PATTERN_LENGTH,
     validate_protected_files, validate_protected_pattern,
 };
 use orchestration_core::protected_paths::{

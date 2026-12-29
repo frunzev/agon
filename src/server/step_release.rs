@@ -1,7 +1,6 @@
-use orchestration_api::updates::ChangeTopic;
+use agon_shared::changes::{Change, ChangeTopic};
 use orchestration_core::run_lifecycle::derive_run_status;
 
-use crate::change::Change;
 use crate::run_changes::requeue_step;
 use crate::run_starts::{describe_run, sync_task_status};
 use crate::run_tokens::withdraw_ended_tokens;

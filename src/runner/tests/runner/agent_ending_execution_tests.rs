@@ -1,7 +1,7 @@
 use std::fs::{self, Permissions};
 use std::os::unix::fs::PermissionsExt;
 
-use orchestration_core::approval::ApprovalPolicy;
+use agon_shared::policies::ApprovalPolicy;
 use orchestration_runner::run_executor::RunOutcome;
 use proptest::prelude::*;
 use tracing::subscriber::with_default;

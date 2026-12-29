@@ -1,17 +1,16 @@
 use std::net::SocketAddr;
 
 use agon_shared::ids::{DeviceId, WorkspaceId};
+use agon_shared::policies::{ApprovalPolicy, ProtectedFiles};
 use chrono::{DateTime, Utc};
 use orchestration_api::accounts::{
     AccountView, DeviceRegistration, JoiningDevice, SealedWorkspaceKey,
 };
-use orchestration_core::approval::ApprovalPolicy;
 use orchestration_core::device::{
     Device, DeviceKind, DeviceRole, HardwareKeyKind,
 };
 use orchestration_core::device_grant::DeviceGrant;
 use orchestration_core::peer_address::{PeerAddress, SignedPeerAddress};
-use orchestration_core::protected_files::ProtectedFiles;
 use orchestration_core::workspace::Workspace;
 use proptest::collection::{btree_map, vec};
 use proptest::option;

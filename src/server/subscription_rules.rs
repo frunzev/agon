@@ -1,3 +1,4 @@
+use agon_shared::answering::ServerError;
 use orchestration_core::agent_choice::{AgentChoice, read_step_choice};
 use orchestration_core::agent_place::AgentPlace;
 use orchestration_core::agent_subscription::{
@@ -9,7 +10,6 @@ use orchestration_core::runner_agents::AgentLoginState;
 use orchestration_core::task::{Task, TaskDoer};
 use orchestration_core::workflow::Workflow;
 
-use crate::error::ServerError;
 use crate::step_targets::find_agent;
 
 pub fn check_subscription_place(

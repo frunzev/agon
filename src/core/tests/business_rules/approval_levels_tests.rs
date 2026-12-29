@@ -1,4 +1,4 @@
-use orchestration_core::approval::ApprovalPolicy;
+use agon_shared::policies::ApprovalPolicy;
 use orchestration_core::approval_levels::{
     ApprovalLevels, resolve_approval_policy,
 };

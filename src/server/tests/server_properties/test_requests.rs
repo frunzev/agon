@@ -1,10 +1,10 @@
 use agon_shared::encryption::RequestHeaderValues;
-use axum::body::Body;
-use axum::http::{HeaderValue, Method, Request};
-use orchestration_api::routes::{
+use agon_shared::wire::{
     BODY_HASH_HEADER, DEVICE_HEADER, NONCE_HEADER, SIGNATURE_HEADER,
     TIMESTAMP_HEADER,
 };
+use axum::body::Body;
+use axum::http::{HeaderValue, Method, Request};
 
 pub fn build_request(
     method: Method,

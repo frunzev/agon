@@ -1,8 +1,7 @@
+use agon_shared::answering::ServerError;
 use orchestration_core::device::Device;
 use orchestration_core::device_grant::{DeviceGrant, GrantedDevice};
 use orchestration_security::device_grants::verify_device_grant;
-
-use crate::error::ServerError;
 
 pub fn let_in_by(
     approver_key: &[u8],

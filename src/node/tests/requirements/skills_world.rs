@@ -1,6 +1,5 @@
 use agon_shared::ids::{ProjectId, WorkspaceId};
-use orchestration_core::scope::Scope;
-use orchestration_core::scope_rules::applies_to;
+use agon_shared::scope::{Scope, applies_to};
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 

@@ -1,8 +1,8 @@
+use agon_shared::changes::ChangeTopic;
 use agon_shared::ids::{WorkspaceId, generate_uuid};
 use agon_shared::names::validate_name;
 use chrono::Utc;
 use orchestration_api::accounts::{AccountView, CreateAccountRequest};
-use orchestration_api::updates::ChangeTopic;
 use orchestration_core::device::{Device, DeviceRole};
 use orchestration_core::device_grant::GrantedDevice;
 use orchestration_core::workspace::Workspace;

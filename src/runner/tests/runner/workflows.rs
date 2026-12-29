@@ -1,7 +1,7 @@
 use agon_shared::ids::{WorkflowAgentId, WorkflowId};
-use orchestration_core::approval::ApprovalPolicy;
+use agon_shared::policies::ApprovalPolicy;
+use agon_shared::scope::WorkspaceScope;
 use orchestration_core::device::RunnerTarget;
-use orchestration_core::scope::WorkspaceScope;
 use orchestration_core::step_limits::StepLimits;
 use orchestration_core::workflow::{
     AgentConnection, AgentKind, CanvasPosition, StepKind, Workflow,

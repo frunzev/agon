@@ -1,8 +1,6 @@
 use agon_shared::ids::{ProjectId, WorkspaceId};
+use agon_shared::policies::{ApprovalPolicy, ProtectedFiles};
 use serde::{Deserialize, Serialize};
-
-use crate::approval::ApprovalPolicy;
-use crate::protected_files::ProtectedFiles;
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Workspace {

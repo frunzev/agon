@@ -1,5 +1,5 @@
+use agon_shared::answering::ServerError;
 use orchestration_node::describe_failure;
-use orchestration_server::ServerError;
 use proptest::prelude::*;
 
 const FAILURE_PATTERN: &str = "[a-z ]{1,40}";

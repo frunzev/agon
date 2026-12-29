@@ -1,11 +1,11 @@
 use agon_shared::ids::WorkflowId;
+use agon_shared::scope::WorkspaceScope;
 use axum::http::StatusCode;
 use orchestration_api::routes::APPROVALS;
 use orchestration_api::work::{CreateApprovalRequest, DecideApprovalRequest};
 use orchestration_core::approval::{
     ApprovalAction, ApprovalDecision, ApprovalRequest,
 };
-use orchestration_core::scope::WorkspaceScope;
 use orchestration_security::decisions::sign_decision;
 use proptest::prelude::*;
 use uuid::Uuid;

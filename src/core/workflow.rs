@@ -1,11 +1,11 @@
 use agon_shared::ids::{DeviceId, SkillId, WorkflowAgentId, WorkflowId};
+use agon_shared::policies::ApprovalPolicy;
+use agon_shared::scope::WorkspaceScope;
 use serde::{Deserialize, Serialize};
 
 use crate::agent_choice::AgentEffort;
 use crate::agent_subscription::ExtraSubscriptionNumber;
-use crate::approval::ApprovalPolicy;
 use crate::device::RunnerTarget;
-use crate::scope::WorkspaceScope;
 use crate::step_limits::StepLimits;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]

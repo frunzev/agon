@@ -2,10 +2,10 @@ use std::fs;
 use std::path::PathBuf;
 
 use agon_shared::ids::SkillId;
+use agon_shared::scope::Scope;
 use orchestration_core::library::{
     Skill, SkillImprovement, SkillSource, SkillUsage,
 };
-use orchestration_core::scope::Scope;
 use orchestration_core::task::Task;
 use orchestration_runner::run_executor::RunOutcome;
 use proptest::prelude::*;

@@ -1,5 +1,6 @@
 use agon_shared::encryption::{DeviceIdentity, IDENTITY_SECRET_LENGTH};
 use agon_shared::ids::{ProjectId, TaskId, WorkspaceId};
+use agon_shared::policies::ApprovalPolicy;
 use axum::http::StatusCode;
 use chrono::{DateTime, Utc};
 use orchestration_api::accounts::{
@@ -12,7 +13,6 @@ use orchestration_api::work::{
 };
 use orchestration_core::agent_choice::AgentChoice;
 use orchestration_core::agent_place::AgentPlace;
-use orchestration_core::approval::ApprovalPolicy;
 use orchestration_core::device::{
     Device, DeviceKind, DeviceRole, HardwareKeyKind, Runner, RunnerLink,
     RunnerTarget,

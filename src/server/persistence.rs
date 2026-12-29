@@ -3,10 +3,10 @@ use std::fs::{self, OpenOptions};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 
+use agon_shared::answering::ServerError;
 use agon_shared::encryption::DeviceIdentity;
 use chrono::{DateTime, Utc};
 
-use crate::error::ServerError;
 use crate::setup_code::SetupCode;
 use crate::stored_state::StoredState;
 use crate::stored_state_decoding::decode_stored_state;

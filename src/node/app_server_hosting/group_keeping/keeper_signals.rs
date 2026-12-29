@@ -1,5 +1,5 @@
+use agon_shared::answering::ServerError;
 use orchestration_core::server_group::ServerTerm;
-use orchestration_server::ServerError;
 use reqwest::StatusCode;
 
 use crate::node_error::NodeError;

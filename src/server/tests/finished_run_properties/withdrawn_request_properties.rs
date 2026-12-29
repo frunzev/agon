@@ -1,4 +1,4 @@
-use orchestration_api::updates::ChangeTopic;
+use agon_shared::changes::ChangeTopic;
 use orchestration_core::device::DeviceRole;
 use proptest::prelude::*;
 

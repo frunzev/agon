@@ -1,12 +1,13 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 
+use agon_shared::answering::ServerError;
 use agon_shared::ids::{AttachedFileId, WorkspaceId};
 use axum::http::{Method, StatusCode};
 use orchestration_api::routes::SERVER_GROUP_FILES;
 use orchestration_api::server_group::StoredFile;
 use orchestration_core::device::DeviceRole;
-use orchestration_server::{AttachedFileStorage, ServerError};
+use orchestration_server::AttachedFileStorage;
 use proptest::collection::{btree_map, vec};
 use proptest::prelude::*;
 use tempfile::TempDir;

@@ -1,3 +1,4 @@
+use agon_shared::answering::ServerError;
 use agon_shared::ids::DeviceId;
 use chrono::{DateTime, Utc};
 use orchestration_core::peer_address::{
@@ -5,7 +6,6 @@ use orchestration_core::peer_address::{
 };
 use orchestration_core::server_group::ServerMember;
 
-use crate::error::ServerError;
 use crate::known_callers::list_joining_addresses;
 use crate::stored_state::StoredState;
 

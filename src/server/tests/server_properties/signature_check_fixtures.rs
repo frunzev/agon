@@ -2,13 +2,13 @@ use std::fs;
 
 use agon_shared::encryption::DeviceIdentity;
 use agon_shared::ids::WorkflowId;
+use agon_shared::scope::WorkspaceScope;
 use axum::http::StatusCode;
 use orchestration_api::catalog::{SignWorkflowRequest, WorkflowListing};
 use orchestration_api::routes::{APPROVALS, TASKS, WORKFLOWS};
 use orchestration_api::work::TaskStart;
 use orchestration_core::approval::{ApprovalAction, ApprovalRequest};
 use orchestration_core::device::{DeviceRole, RunnerTarget};
-use orchestration_core::scope::WorkspaceScope;
 use orchestration_core::workflow::{Workflow, WorkflowAgent};
 use orchestration_core::workflow_document::render_workflow_document;
 use orchestration_security::documents::sign_document;

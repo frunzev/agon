@@ -1,5 +1,9 @@
 use std::iter;
 
+use agon_shared::answering::{
+    PathValue, ServerError, SignedRequest, parse_json_body,
+};
+use agon_shared::changes::{Change, ChangeTopic};
 use agon_shared::encryption::SecurityError;
 use agon_shared::ids::DeviceId;
 use axum::Json;
@@ -10,19 +14,14 @@ use orchestration_api::accounts::{
     ApprovePairingRequest, JoiningDevice, PairingRequestView,
     PairingSessionCreated,
 };
-use orchestration_api::updates::ChangeTopic;
 use orchestration_core::device::Device;
 use orchestration_security::pairing::{
     PAIRING_SESSION_LIFETIME, PairingCode, PairingSession,
 };
 use uuid::Uuid;
 
-use crate::authentication::SignedRequest;
-use crate::change::Change;
 use crate::device_approvals::let_in_by;
 use crate::device_registration::{describe_pairing, register_device};
-use crate::error::ServerError;
-use crate::extractors::{PathValue, parse_json_body};
 use crate::machine_registrations::{
     name_earlier_registration, replace_earlier_registrations,
 };

@@ -1,7 +1,7 @@
+use agon_shared::scope::Scope;
 use axum::http::StatusCode;
 use orchestration_api::routes::AUDIT;
 use orchestration_api::work::TaskStart;
-use orchestration_core::scope::Scope;
 use proptest::prelude::*;
 
 use crate::deletion_fixtures::list_task_ids;

@@ -1,8 +1,11 @@
+use agon_shared::answering::{
+    PathValue, ServerError, SignedRequest, parse_json_body,
+};
+use agon_shared::changes::{Change, ChangeTopic};
 use agon_shared::ids::{DeviceId, RunId};
 use axum::Json;
 use axum::extract::State;
 use chrono::{DateTime, Utc};
-use orchestration_api::updates::ChangeTopic;
 use orchestration_api::work::{RepositoryPatch, RunEvent, RunEventsRequest};
 use orchestration_core::agent_conversation::{
     ask_question, list_slash_commands, mark_messages_read,
@@ -16,10 +19,6 @@ use orchestration_core::run_routing::advance_newly_done_steps;
 use orchestration_core::step_results::record_step_result;
 use uuid::Uuid;
 
-use crate::authentication::SignedRequest;
-use crate::change::Change;
-use crate::error::ServerError;
-use crate::extractors::{PathValue, parse_json_body};
 use crate::follow_ups::{
     append_chat_message, forget_conversations_of_earlier_rounds,
 };

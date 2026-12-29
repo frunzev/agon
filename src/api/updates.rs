@@ -1,4 +1,5 @@
-use agon_shared::ids::{DeviceId, RunId};
+use agon_shared::changes::ChangeTopic;
+use agon_shared::ids::DeviceId;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
@@ -22,25 +23,6 @@ pub struct AuditView {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(tag = "topic", rename_all = "snake_case")]
-pub enum ChangeTopic {
-    Account,
-    Pairing,
-    Devices,
-    Workspaces,
-    Projects,
-    Workflows,
-    Skills,
-    Rules,
-    Tasks,
-    Run { run_id: RunId },
-    Runners,
-    Approvals,
-    Audit,
-    ServerGroup,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ChangeNotification {
     pub sequence: u64,
     pub topic: ChangeTopic,
@@ -50,13 +32,6 @@ pub struct ChangeNotification {
 pub struct EventsResponse {
     pub notifications: Vec<ChangeNotification>,
     pub latest_sequence: u64,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct ApiErrorBody {
-    pub message: String,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub choices: Vec<String>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]

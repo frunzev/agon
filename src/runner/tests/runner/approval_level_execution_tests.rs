@@ -1,5 +1,6 @@
+use agon_shared::policies::ApprovalPolicy;
 use orchestration_api::work::RunAssignment;
-use orchestration_core::approval::{ApprovalDecision, ApprovalPolicy};
+use orchestration_core::approval::ApprovalDecision;
 use orchestration_core::approval_levels::{
     ApprovalLevels, resolve_approval_policy,
 };

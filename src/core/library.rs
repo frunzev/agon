@@ -1,8 +1,7 @@
 use agon_shared::ids::{RuleId, RunId, SkillId};
+use agon_shared::scope::Scope;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
-
-use crate::scope::Scope;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]

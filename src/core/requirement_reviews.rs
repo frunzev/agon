@@ -1,4 +1,5 @@
 use agon_shared::ids::DeviceId;
+use agon_shared::refusals::InputProblem;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
@@ -56,6 +57,8 @@ pub enum RequirementReviewProblem {
     #[error("the feature {feature:?} is not a .feature file")]
     NotFeatureFile { feature: String },
 }
+
+impl InputProblem for RequirementReviewProblem {}
 
 pub fn validate_requirement_review_choice(
     choice: &RequirementReviewChoice,

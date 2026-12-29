@@ -1,8 +1,8 @@
 use agon_shared::ids::{ProjectId, RuleId, WorkspaceId};
+use agon_shared::scope::Scope;
 use chrono::DateTime;
 use orchestration_core::agents_markdown::render_agents_markdown;
 use orchestration_core::library::Rule;
-use orchestration_core::scope::Scope;
 use uuid::Uuid;
 
 pub fn rule_everywhere(title: String, details: String) -> Rule {

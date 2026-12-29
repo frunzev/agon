@@ -1,4 +1,6 @@
-use crate::approval::{ApprovalAction, ApprovalPolicy};
+use agon_shared::policies::ApprovalPolicy;
+
+use crate::approval::ApprovalAction;
 
 #[must_use]
 pub fn needs_approval(

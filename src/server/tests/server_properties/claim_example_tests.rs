@@ -1,12 +1,12 @@
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
+use agon_shared::scope::{ProjectScope, Scope, WorkspaceScope};
 use axum::http::StatusCode;
 use orchestration_api::catalog::SaveRuleRequest;
 use orchestration_api::work::{SetAcceptingRunsRequest, TaskStart};
 use orchestration_core::device::RunnerTarget;
 use orchestration_core::library::{Rule, Skill};
-use orchestration_core::scope::{ProjectScope, Scope, WorkspaceScope};
 
 use crate::claim_fixtures::{claim, pair_runners, queue_runs};
 use crate::deletion_fixtures::save_project_in;

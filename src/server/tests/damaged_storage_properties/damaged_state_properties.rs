@@ -1,4 +1,5 @@
-use orchestration_server::{ServerError, StoredState};
+use agon_shared::answering::ServerError;
+use orchestration_server::StoredState;
 use proptest::prelude::*;
 
 use crate::storage_desk::{damaged_bytes_strategy, fail, open_storage_desk};

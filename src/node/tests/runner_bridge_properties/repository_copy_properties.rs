@@ -3,7 +3,7 @@ use std::os::unix::fs::symlink;
 use std::path::{Path, PathBuf};
 
 use agon_shared::ids::ProjectId;
-use orchestration_core::protected_files::ProtectedFiles;
+use agon_shared::policies::ProtectedFiles;
 use orchestration_core::repository_files::{FilePreview, RepositoryEntry};
 use orchestration_hub::cached_clones::cached_clone_folder;
 use orchestration_node::live_link_messages::{

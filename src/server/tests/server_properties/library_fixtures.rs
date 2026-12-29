@@ -1,4 +1,5 @@
 use agon_shared::ids::{RuleId, SkillId};
+use agon_shared::scope::Scope;
 use axum::http::StatusCode;
 use orchestration_api::catalog::{
     SaveRuleRequest, SaveSkillRequest, SetRuleEnabledRequest,
@@ -6,7 +7,6 @@ use orchestration_api::catalog::{
 use orchestration_core::library::{
     Rule, Skill, SkillImprovement, SkillSource, SkillUsage,
 };
-use orchestration_core::scope::Scope;
 use uuid::Uuid;
 
 use crate::fixtures::{Account, SEALED_DETAILS, create_account};

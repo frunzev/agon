@@ -1,14 +1,14 @@
+use agon_shared::answering::ServerError;
+use agon_shared::changes::{Change, ChangeTopic};
 use agon_shared::ids::DeviceId;
+use agon_shared::refusals::Refusal;
 use chrono::{DateTime, Utc};
-use orchestration_api::updates::ChangeTopic;
 use orchestration_core::device::{Device, DeviceRole};
 use orchestration_core::server_group::{
     ServerGroup, ServerMember, ServerTerm,
 };
 
-use crate::change::Change;
 use crate::device_registration::name_device;
-use crate::error::ServerError;
 use crate::memberships::require_whole_account;
 use crate::server_group_trust::{check_member, check_term_claim};
 use crate::stored_state::StoredState;
@@ -182,9 +182,9 @@ pub fn hosts_active_server(state: &StoredState, device_id: &DeviceId) -> bool {
 pub fn refuse_active_host(
     state: &StoredState,
     device_id: &DeviceId,
-) -> Result<(), ServerError> {
+) -> Result<(), Refusal> {
     if hosts_active_server(state, device_id) {
-        return Err(ServerError::Conflict(
+        return Err(Refusal::Conflict(
             "this device runs the app server; move the app server first"
                 .to_owned(),
         ));

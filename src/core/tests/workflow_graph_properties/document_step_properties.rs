@@ -1,4 +1,4 @@
-use orchestration_core::approval::ApprovalPolicy;
+use agon_shared::policies::ApprovalPolicy;
 use orchestration_core::workflow::{StepKind, Workflow, WorkflowAgent};
 use orchestration_core::workflow_document::render_workflow_document;
 use orchestration_core::workflow_graph::{agents_in_order, upstream_agents};

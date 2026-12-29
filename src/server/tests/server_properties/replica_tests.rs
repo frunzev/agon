@@ -1,4 +1,5 @@
-use orchestration_server::{Server, ServerError, StoredState};
+use agon_shared::answering::ServerError;
+use orchestration_server::{Server, StoredState};
 use proptest::collection::vec;
 use proptest::prelude::*;
 use tempfile::TempDir;

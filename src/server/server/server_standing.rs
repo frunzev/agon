@@ -2,6 +2,7 @@ use std::path::Path;
 use std::sync::MutexGuard;
 use std::sync::atomic::Ordering;
 
+use agon_shared::answering::ServerError;
 use agon_shared::ids::DeviceId;
 use orchestration_api::server_group::{ReplicaCopy, ServerGroupView};
 use orchestration_core::server_group::{
@@ -11,7 +12,6 @@ use orchestration_security::trust_record::TrustRecord;
 
 use super::Server;
 use crate::copy_trust::{list_returning_devices, remember_revocations};
-use crate::error::ServerError;
 use crate::persistence::StateStorage;
 use crate::replica_check::verify_replica;
 use crate::replica_copies::ReplicaCopyLedger;

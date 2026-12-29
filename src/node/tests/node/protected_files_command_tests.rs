@@ -1,4 +1,4 @@
-use orchestration_core::protected_files::DEFAULT_PROTECTED_PATTERNS;
+use agon_shared::policies::DEFAULT_PROTECTED_PATTERNS;
 use proptest::collection::btree_set;
 use proptest::prelude::*;
 use proptest::test_runner::{Config, TestRunner};

@@ -4,11 +4,11 @@ use std::io::{self, ErrorKind};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
+use agon_shared::answering::ServerError;
 use agon_shared::ids::{AttachedFileId, WorkspaceId};
 use orchestration_api::server_group::StoredFile;
 use uuid::Uuid;
 
-use crate::error::ServerError;
 use crate::persistence::{replace_private_file, storage_error};
 
 const FILES_FOLDER_NAME: &str = "attached-files";

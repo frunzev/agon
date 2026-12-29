@@ -1,8 +1,7 @@
+use agon_shared::changes::ChangeTopic;
 use agon_shared::ids::RunId;
 use orchestration_api::accounts::{JoinRequest, PublishPeerAddressRequest};
-use orchestration_api::updates::{
-    ChangeNotification, ChangeTopic, EventsResponse,
-};
+use orchestration_api::updates::{ChangeNotification, EventsResponse};
 use orchestration_api::work::RunEvent;
 use orchestration_core::device::{DeviceKind, DeviceRole, HardwareKeyKind};
 use orchestration_core::peer_address::{PeerAddress, SignedPeerAddress};

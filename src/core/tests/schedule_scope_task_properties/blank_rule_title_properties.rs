@@ -1,7 +1,7 @@
 use agon_shared::ids::{ProjectId, WorkspaceId};
+use agon_shared::scope::applies_to;
 use orchestration_core::agents_markdown::render_agents_markdown;
 use orchestration_core::library::Rule;
-use orchestration_core::scope_rules::applies_to;
 use proptest::collection::vec;
 use proptest::prelude::*;
 use uuid::Uuid;

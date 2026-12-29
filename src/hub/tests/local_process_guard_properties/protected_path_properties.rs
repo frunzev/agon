@@ -2,9 +2,8 @@ use std::io::Write;
 use std::path::Path;
 use std::process::{Command, Stdio};
 
-use orchestration_core::protected_files::{
-    ProtectedFiles, validate_protected_pattern,
-};
+use agon_shared::policies::ProtectedFiles;
+use orchestration_core::protected_files::validate_protected_pattern;
 use orchestration_core::protected_paths::is_protected_path;
 use orchestration_hub::local_process_guard::{
     LocalProcessGuard, guard_with_seatbelt, seatbelt_hides_all,

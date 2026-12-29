@@ -1,7 +1,7 @@
+use agon_shared::policies::ProtectedFiles;
 use orchestration_api::work::RunAssignment;
 use orchestration_core::agent_catalog::find_agent_offer;
 use orchestration_core::agent_choice::AgentChoice;
-use orchestration_core::protected_files::ProtectedFiles;
 use orchestration_core::task::TaskDoer;
 use orchestration_core::workflow::AgentKind;
 use orchestration_runner::run_executor::RunOutcome;

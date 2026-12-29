@@ -1,6 +1,6 @@
 use std::collections::{BTreeMap, BTreeSet};
 
-use orchestration_core::protected_files::ProtectedFiles;
+use agon_shared::policies::ProtectedFiles;
 use orchestration_runner::run_guard::{RunGuard, start_run_guard};
 
 use super::configuration_building::{describe_sandbox, hide_from_agents};

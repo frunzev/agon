@@ -1,8 +1,7 @@
+use agon_shared::answering::ServerError;
 use chrono::{DateTime, TimeDelta, Utc};
 use orchestration_core::device::{Device, DeviceRole};
-use orchestration_server::{
-    RUNNER_PRESENCE_TIMEOUT, ServerError, report_machine_outages,
-};
+use orchestration_server::{RUNNER_PRESENCE_TIMEOUT, report_machine_outages};
 use proptest::prelude::*;
 
 use crate::claim_fixtures::{

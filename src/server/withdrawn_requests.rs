@@ -1,7 +1,7 @@
 use std::collections::BTreeMap;
 
+use agon_shared::changes::ChangeTopic;
 use agon_shared::ids::{ApprovalId, RunId};
-use orchestration_api::updates::ChangeTopic;
 use orchestration_core::approval::{ApprovalAction, ApprovalRequest};
 
 use crate::events::append_notification;

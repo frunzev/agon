@@ -1,6 +1,6 @@
 use agon_shared::ids::{ProjectId, WorkspaceId};
+use agon_shared::scope::applies_to;
 use orchestration_core::library::{Skill, SkillUsage};
-use orchestration_core::scope_rules::applies_to;
 
 use crate::step_plan::StepPlan;
 

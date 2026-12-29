@@ -1,7 +1,7 @@
 use agon_shared::ids::{SkillId, WorkflowId};
+use agon_shared::policies::ApprovalPolicy;
 use orchestration_api::work::RunAssignment;
 use orchestration_core::agent_choice::AgentChoice;
-use orchestration_core::approval::ApprovalPolicy;
 use orchestration_core::run::ChatAuthor;
 use orchestration_core::task::{Task, TaskDoer};
 use orchestration_core::workflow::{AgentConnection, Workflow};

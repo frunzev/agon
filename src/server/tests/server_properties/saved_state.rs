@@ -1,7 +1,7 @@
 use std::fs;
 use std::path::PathBuf;
 
-use orchestration_api::updates::ChangeTopic;
+use agon_shared::changes::ChangeTopic;
 use orchestration_server::{StateStorage, StoredState};
 
 use crate::test_client::TestServer;

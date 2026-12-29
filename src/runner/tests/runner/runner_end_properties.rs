@@ -1,7 +1,7 @@
 use std::fs;
 use std::time::Duration;
 
-use orchestration_core::approval::ApprovalPolicy;
+use agon_shared::policies::ApprovalPolicy;
 use proptest::prelude::*;
 
 use crate::claude_runs::ClaudeScenario;

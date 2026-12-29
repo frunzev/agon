@@ -1,8 +1,7 @@
+use agon_shared::policies::{ApprovalPolicy, ProtectedFiles};
 use orchestration_core::agent_choice::AgentChoice;
 use orchestration_core::agent_kind_label::describe_agent_kind;
-use orchestration_core::approval::ApprovalPolicy;
 use orchestration_core::device::SandboxKind;
-use orchestration_core::protected_files::ProtectedFiles;
 use orchestration_core::workflow::AgentKind;
 use orchestration_hub::agent_command::{
     AgentCommandError, ClaudeControlCommand, PermissionAnswerer,

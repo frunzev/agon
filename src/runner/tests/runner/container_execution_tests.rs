@@ -1,8 +1,8 @@
 use std::fs;
 
+use agon_shared::policies::ProtectedFiles;
 use orchestration_core::agent_place::AgentPlace;
 use orchestration_core::device::SandboxKind;
-use orchestration_core::protected_files::ProtectedFiles;
 use orchestration_hub::protected_file_covers::PLACEHOLDER_FOLDER_NAME;
 use proptest::prelude::*;
 

@@ -1,9 +1,8 @@
 use std::fs;
 
+use agon_shared::policies::ApprovalPolicy;
 use orchestration_api::work::{CreateApprovalRequest, RunAssignment};
-use orchestration_core::approval::{
-    ApprovalAction, ApprovalDecision, ApprovalPolicy,
-};
+use orchestration_core::approval::{ApprovalAction, ApprovalDecision};
 use orchestration_core::run::StepStatus;
 use orchestration_core::task::Task;
 use orchestration_runner::run_executor::RunOutcome;

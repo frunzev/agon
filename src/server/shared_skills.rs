@@ -1,9 +1,9 @@
+use agon_shared::answering::ServerError;
 use agon_shared::encryption::only_adds_copies;
 use agon_shared::ids::DeviceId;
+use agon_shared::scope::Scope;
 use orchestration_core::library::{Skill, SkillChange};
-use orchestration_core::scope::Scope;
 
-use crate::error::ServerError;
 use crate::library_access::require_skill_access;
 use crate::stored_state::StoredState;
 

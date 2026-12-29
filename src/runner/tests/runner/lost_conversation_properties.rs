@@ -1,5 +1,5 @@
+use agon_shared::policies::ApprovalPolicy;
 use chrono::DateTime;
-use orchestration_core::approval::ApprovalPolicy;
 use orchestration_core::run::{ChatAuthor, ChatMessage};
 use orchestration_runner::lost_conversation::retell_conversation;
 use orchestration_runner::run_executor::RunOutcome;

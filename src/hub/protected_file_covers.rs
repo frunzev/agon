@@ -2,7 +2,7 @@ use std::fs::{self, File};
 use std::io;
 use std::path::{Path, PathBuf};
 
-use orchestration_core::protected_files::ProtectedFiles;
+use agon_shared::policies::ProtectedFiles;
 use orchestration_core::protected_paths::is_protected_path;
 #[cfg(target_os = "linux")]
 use orchestration_core::protected_paths::{ANY_FOLDERS_SEGMENT, PatternPlace};

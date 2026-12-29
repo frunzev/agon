@@ -1,7 +1,7 @@
 use std::fs;
 
+use agon_shared::policies::ApprovalPolicy;
 use orchestration_api::work::{RunAssignment, RunEvent};
-use orchestration_core::approval::ApprovalPolicy;
 use orchestration_core::step_outcomes::list_step_choices;
 use orchestration_core::workflow::{AgentKind, Workflow};
 use orchestration_runner::run_executor::RunOutcome;

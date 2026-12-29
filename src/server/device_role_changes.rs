@@ -1,17 +1,16 @@
+use agon_shared::answering::{
+    PathValue, ServerError, SignedRequest, parse_json_body,
+};
+use agon_shared::changes::{Change, ChangeTopic};
 use agon_shared::ids::DeviceId;
 use axum::Json;
 use axum::extract::State;
 use orchestration_api::accounts::ChangeDeviceRoleRequest;
-use orchestration_api::updates::ChangeTopic;
 use orchestration_core::device::{Device, DeviceKind, DeviceRole};
 use orchestration_core::device_grant::DeviceGrant;
 
-use crate::authentication::SignedRequest;
-use crate::change::Change;
 use crate::device_approvals::let_in_by;
 use crate::device_registration::{describe_role, signing_key_of};
-use crate::error::ServerError;
-use crate::extractors::{PathValue, parse_json_body};
 use crate::last_clients::{list_other_clients, refuse_last_client};
 use crate::lost_steps::find_steps_held_by;
 use crate::memberships::require_device_access;

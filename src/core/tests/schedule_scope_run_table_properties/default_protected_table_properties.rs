@@ -1,6 +1,6 @@
+use agon_shared::policies::{DEFAULT_PROTECTED_PATTERNS, ProtectedFiles};
 use orchestration_core::protected_files::{
-    DEFAULT_PROTECTED_PATTERNS, ProtectedFiles, validate_protected_files,
-    validate_protected_pattern,
+    validate_protected_files, validate_protected_pattern,
 };
 use proptest::prelude::*;
 use proptest::sample::Index;

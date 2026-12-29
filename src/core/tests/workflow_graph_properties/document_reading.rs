@@ -1,5 +1,5 @@
 use agon_shared::ids::SkillId;
-use orchestration_core::approval::ApprovalPolicy;
+use agon_shared::policies::ApprovalPolicy;
 use orchestration_core::device::RunnerTarget;
 use orchestration_core::workflow::{AgentKind, Workflow, WorkflowAgent};
 use proptest::collection::vec;

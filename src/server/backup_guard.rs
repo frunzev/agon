@@ -1,10 +1,10 @@
+use agon_shared::answering::ServerError;
 use axum::extract::{Request, State};
 use axum::middleware::Next;
 use axum::response::{IntoResponse, Response};
 use orchestration_api::routes::SERVER_GROUP;
 use orchestration_core::server_group::ServerStanding;
 
-use crate::error::ServerError;
 use crate::server::SharedServer;
 
 pub async fn refuse_on_backup(

@@ -1,4 +1,5 @@
-use crate::protected_files::ProtectedFiles;
+use agon_shared::policies::ProtectedFiles;
+
 use crate::wildcard_matching::{WildcardRules, matches_wildcards};
 
 pub const HOME_MARKER: &str = "~";

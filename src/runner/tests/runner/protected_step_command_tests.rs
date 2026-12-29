@@ -1,11 +1,10 @@
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
+use agon_shared::policies::{ApprovalPolicy, ProtectedFiles};
 use orchestration_core::agent_choice::AgentChoice;
 use orchestration_core::agent_kind_label::describe_agent_kind;
-use orchestration_core::approval::ApprovalPolicy;
 use orchestration_core::device::SandboxKind;
-use orchestration_core::protected_files::ProtectedFiles;
 use orchestration_core::workflow::AgentKind;
 use orchestration_hub::container_network::ContainerNetwork;
 use orchestration_hub::local_process_guard::hides_from_local_processes;

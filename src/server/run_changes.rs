@@ -1,10 +1,10 @@
+use agon_shared::answering::ServerError;
 use chrono::{DateTime, Utc};
 use orchestration_core::run::{Run, RunStatus, RunStep, StepStatus};
 use orchestration_core::run_lifecycle::{
     derive_run_status, is_run_finished, skip_unfinished_steps,
 };
 
-use crate::error::ServerError;
 use crate::stored_state::RunRecord;
 
 pub fn cancel_run_record(

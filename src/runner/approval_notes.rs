@@ -1,8 +1,8 @@
 use std::fmt::Display;
 
+use agon_shared::policies::ApprovalPolicy;
 use chrono::{DateTime, Utc};
 use orchestration_api::work::RunEvent;
-use orchestration_core::approval::ApprovalPolicy;
 use orchestration_core::local_folders::parse_local_address;
 use orchestration_core::run::{LogLine, StepStatus};
 

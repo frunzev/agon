@@ -2,8 +2,8 @@ use std::env;
 use std::fs;
 use std::path::PathBuf;
 
+use agon_shared::policies::ApprovalPolicy;
 use orchestration_api::work::RunEvent;
-use orchestration_core::approval::ApprovalPolicy;
 use orchestration_runner::run_executor::RunOutcome;
 use proptest::test_runner::{Config, TestRunner};
 

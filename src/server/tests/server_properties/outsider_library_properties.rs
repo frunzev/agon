@@ -1,5 +1,5 @@
+use agon_shared::scope::{ProjectScope, Scope, WorkspaceScope};
 use axum::http::StatusCode;
-use orchestration_core::scope::{ProjectScope, Scope, WorkspaceScope};
 use proptest::collection::vec;
 use proptest::prelude::*;
 use proptest::sample::select;

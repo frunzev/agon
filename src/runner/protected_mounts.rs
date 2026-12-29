@@ -1,5 +1,5 @@
+use agon_shared::policies::ProtectedFiles;
 use orchestration_core::device::SandboxKind;
-use orchestration_core::protected_files::ProtectedFiles;
 use orchestration_hub::protected_file_covers::cover_protected_files;
 use orchestration_hub::workspace_mounts::WorkspaceMounts;
 use tokio::task::spawn_blocking;

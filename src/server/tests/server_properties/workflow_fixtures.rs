@@ -1,10 +1,10 @@
 use agon_shared::ids::{ProjectId, WorkflowAgentId, WorkflowId};
+use agon_shared::policies::ApprovalPolicy;
+use agon_shared::scope::WorkspaceScope;
 use axum::http::StatusCode;
 use orchestration_api::catalog::SaveWorkflowRequest;
 use orchestration_api::routes::WORKFLOWS;
-use orchestration_core::approval::ApprovalPolicy;
 use orchestration_core::device::RunnerTarget;
-use orchestration_core::scope::WorkspaceScope;
 use orchestration_core::step_limits::StepLimits;
 use orchestration_core::task::{Task, TaskDoer};
 use orchestration_core::workflow::{

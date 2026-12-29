@@ -1,3 +1,4 @@
+use agon_shared::answering::ServerError;
 use agon_shared::encryption::DeviceIdentity;
 use axum::http::StatusCode;
 use chrono::{DateTime, Utc};
@@ -10,7 +11,6 @@ use orchestration_security::server_group::{
     ServerKeys, sign_server_membership, sign_server_term,
 };
 use orchestration_security::trust_record::TrustRecord;
-use orchestration_server::ServerError;
 
 use crate::device_role_fixtures::read_device;
 use crate::fixtures::{

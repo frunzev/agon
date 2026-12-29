@@ -1,8 +1,8 @@
 use agon_shared::ids::{RunId, TaskId, WorkspaceId, generate_uuid};
+use agon_shared::policies::ApprovalPolicy;
 use chrono::Utc;
 use orchestration_api::work::TaskStart;
 use orchestration_core::agent_choice::AgentChoice;
-use orchestration_core::approval::ApprovalPolicy;
 use orchestration_core::device::RunnerTarget;
 use orchestration_core::run::Run;
 use orchestration_core::task::{Task, TaskDoer, TaskPlace, TaskStatus};

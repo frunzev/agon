@@ -1,5 +1,5 @@
+use agon_shared::changes::ChangeTopic;
 use agon_shared::ids::{ApprovalId, WorkflowId, generate_uuid};
-use orchestration_api::updates::ChangeTopic;
 use orchestration_core::approval::{ApprovalAction, ApprovalRequest};
 use orchestration_core::workflow::SignatureState;
 

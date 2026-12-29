@@ -1,9 +1,9 @@
 use std::collections::BTreeSet;
 
+use agon_shared::answering::ServerError;
 use agon_shared::ids::{DeviceId, TaskId};
 use orchestration_core::chat_workspaces::list_chat_workspaces;
 
-use crate::error::ServerError;
 use crate::memberships::{require_every_workspace, require_whole_account};
 use crate::stored_state::StoredState;
 

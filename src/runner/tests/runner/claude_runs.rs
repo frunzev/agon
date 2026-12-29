@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
+use agon_shared::policies::ApprovalPolicy;
 use orchestration_api::work::{RunAssignment, RunEvent};
-use orchestration_core::approval::ApprovalPolicy;
 use orchestration_core::task::Task;
 use orchestration_core::workspace::AgentAccess;
 use orchestration_runner::run_executor::RunOutcome;

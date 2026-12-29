@@ -2,11 +2,11 @@ use std::fs;
 use std::sync::Arc;
 
 use agon_shared::ids::SkillId;
+use agon_shared::scope::Scope;
 use orchestration_core::library::{
     Skill, SkillImprovement, SkillSource, SkillUsage,
 };
 use orchestration_core::run::StepStatus;
-use orchestration_core::scope::Scope;
 use orchestration_core::task::Task;
 use orchestration_core::workspace::AgentAccess;
 use orchestration_hub::worktree_plan::plan_worktree;

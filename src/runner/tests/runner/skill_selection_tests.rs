@@ -1,10 +1,10 @@
 use agon_shared::ids::{ProjectId, SkillId, WorkspaceId};
+use agon_shared::policies::ApprovalPolicy;
+use agon_shared::scope::{ProjectScope, Scope, WorkspaceScope};
 use orchestration_core::agent_choice::AgentChoice;
-use orchestration_core::approval::ApprovalPolicy;
 use orchestration_core::library::{
     Skill, SkillImprovement, SkillSource, SkillUsage,
 };
-use orchestration_core::scope::{ProjectScope, Scope, WorkspaceScope};
 use orchestration_core::step_limits::StepLimits;
 use orchestration_core::workflow::AgentKind;
 use orchestration_runner::skill_selection::select_step_skills;

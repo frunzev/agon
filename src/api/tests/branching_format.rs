@@ -1,5 +1,5 @@
 use agon_shared::ids::RunId;
-use orchestration_api::updates::ApiErrorBody;
+use agon_shared::wire::ApiErrorBody;
 use orchestration_api::work::{
     AnswerPersonStepRequest, ClaimRequest, RunAssignment, StepInWork,
 };

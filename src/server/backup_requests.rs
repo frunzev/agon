@@ -1,11 +1,11 @@
+use agon_shared::answering::ServerError;
+use agon_shared::changes::{Change, ChangeTopic};
 use agon_shared::ids::DeviceId;
-use orchestration_api::updates::ChangeTopic;
+use agon_shared::refusals::Refusal;
 use orchestration_core::device::DeviceKind;
 use orchestration_core::server_group::ServerGroup;
 
-use crate::change::Change;
 use crate::device_registration::name_device;
-use crate::error::ServerError;
 use crate::memberships::{require_device_access, require_whole_account};
 use crate::server_group_changes::{
     drop_member, refuse_active_host, trusted_client,
@@ -15,12 +15,12 @@ use crate::stored_state::StoredState;
 pub fn refuse_server_keeper(
     state: &StoredState,
     device_id: &DeviceId,
-) -> Result<(), ServerError> {
+) -> Result<(), Refusal> {
     refuse_active_host(state, device_id)?;
     let is_asked = state.requested_backups.contains(device_id);
     let member = state.server_group.find_member_of_device(device_id);
     if is_asked || member.is_some() {
-        return Err(ServerError::Conflict(
+        return Err(Refusal::Conflict(
             "this device keeps a backup of the app server; stop the backup \
              first"
                 .to_owned(),

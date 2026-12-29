@@ -1,4 +1,4 @@
-use orchestration_core::protected_files::ProtectedFiles;
+use agon_shared::policies::ProtectedFiles;
 use orchestration_core::protected_paths::is_protected_path;
 use proptest::prelude::*;
 

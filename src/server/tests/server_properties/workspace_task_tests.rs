@@ -1,11 +1,11 @@
 use std::collections::BTreeSet;
 
 use agon_shared::ids::{DeviceId, WorkspaceId};
+use agon_shared::scope::Scope;
 use axum::http::StatusCode;
 use orchestration_api::routes::TASKS;
 use orchestration_api::work::{SaveTaskRequest, TaskStart};
 use orchestration_core::device::DeviceRole;
-use orchestration_core::scope::Scope;
 use proptest::collection::vec;
 use proptest::prelude::*;
 use uuid::Uuid;

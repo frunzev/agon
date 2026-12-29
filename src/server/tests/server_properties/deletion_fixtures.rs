@@ -1,4 +1,5 @@
 use agon_shared::ids::{ProjectId, RuleId, TaskId, WorkspaceId};
+use agon_shared::scope::Scope;
 use axum::http::StatusCode;
 use orchestration_api::catalog::{
     CreateWorkspaceRequest, SaveProjectRequest, SaveRuleRequest,
@@ -7,7 +8,6 @@ use orchestration_api::work::TaskStart;
 use orchestration_core::device::RunnerTarget;
 use orchestration_core::library::Rule;
 use orchestration_core::run::Run;
-use orchestration_core::scope::Scope;
 use orchestration_core::task::{Schedule, Task, TimeOfDay};
 use orchestration_core::workspace::Project;
 use uuid::Uuid;

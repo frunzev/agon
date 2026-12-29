@@ -1,7 +1,7 @@
+use agon_shared::answering::ServerError;
 use axum::http::StatusCode;
 use orchestration_core::device::DeviceRole;
 use orchestration_core::server_group::ServerMember;
-use orchestration_server::ServerError;
 use proptest::prelude::*;
 
 use crate::fixtures::{create_account, identity_from_seed, pair_device};

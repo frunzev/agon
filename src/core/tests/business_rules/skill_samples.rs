@@ -1,9 +1,9 @@
 use agon_shared::ids::{RunId, SkillId};
+use agon_shared::scope::Scope;
 use chrono::{DateTime, TimeZone, Utc};
 use orchestration_core::library::{
     Skill, SkillChangeOrigin, SkillImprovement, SkillSource, SkillUsage,
 };
-use orchestration_core::scope::Scope;
 use proptest::prelude::*;
 use uuid::Uuid;
 

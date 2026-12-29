@@ -31,29 +31,30 @@ typedef SharedRunStatusCase = ({
   bool canRetry,
 });
 
-const String _fixtureFolder =
-    '../core/tests/fixtures/';
-const String _nextRunCasesFile = 'schedule_next_run_cases.json';
-const String _scopeCasesFile = 'scope_rule_cases.json';
-const String _runLifecycleCasesFile = 'run_lifecycle_cases.json';
-const String _scheduleModelCasesFile = 'schedule_model_cases.json';
+const String _nextRunCasesFile =
+    '../core/tests/fixtures/schedule_next_run_cases.json';
+const String _scopeCasesFile = '../shared/tests/fixtures/scope_rule_cases.json';
+const String _runLifecycleCasesFile =
+    '../core/tests/fixtures/run_lifecycle_cases.json';
+const String _scheduleModelCasesFile =
+    '../core/tests/fixtures/schedule_model_cases.json';
 
-List<Object?> _readSharedList(String fileName, String listName) {
-  final String text = File('$_fixtureFolder$fileName').readAsStringSync();
+List<Object?> _readSharedList(String filePath, String listName) {
+  final String text = File(filePath).readAsStringSync();
   final Object? table = jsonDecode(text);
   if (table is! SharedCase) {
-    throw FormatException('the shared table $fileName is not an object');
+    throw FormatException('the shared table $filePath is not an object');
   }
   final Object? entries = table[listName];
   if (entries is! List<Object?> || entries.isEmpty) {
-    throw FormatException('the shared table $fileName has no $listName');
+    throw FormatException('the shared table $filePath has no $listName');
   }
   return entries;
 }
 
-List<SharedCase> _readSharedCases(String fileName, String listName) {
+List<SharedCase> _readSharedCases(String filePath, String listName) {
   return <SharedCase>[
-    for (final Object? entry in _readSharedList(fileName, listName))
+    for (final Object? entry in _readSharedList(filePath, listName))
       entry! as SharedCase,
   ];
 }

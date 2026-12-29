@@ -49,6 +49,7 @@ pub mod shell_search_path;
 pub mod terminals;
 pub mod views;
 mod visitor_key;
+pub mod workspaces_connection;
 
 #[cfg(feature = "app-server")]
 pub use app_server_hosting::describe_failure;

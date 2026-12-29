@@ -8,7 +8,6 @@ mod earlier_names;
 mod hosting_problem_access;
 mod identity_access;
 mod terminal_access;
-mod workspace_key_changes;
 
 use std::sync::{Arc, Mutex, OnceLock, RwLock};
 #[cfg(feature = "app-server")]
@@ -17,6 +16,7 @@ use std::sync::{MutexGuard, PoisonError};
 use std::time::Duration;
 
 use agon_shared::encryption::DeviceIdentity;
+use agon_workspaces::WorkspaceKeyring;
 #[cfg(feature = "app-server")]
 use chrono::{DateTime, Utc};
 use orchestration_core::agent_place::AgentPlace;
@@ -27,7 +27,6 @@ use crate::agent_login::{AgentLoginDesk, KnownLogins, SubscriptionFolders};
 #[cfg(feature = "app-server")]
 use crate::app_server_hosting::HostedAppServer;
 use crate::approver_pairings::ApproverPairings;
-use crate::content_sealing::WorkspaceKeyring;
 use crate::data_folder_claim::DataFolderClaim;
 use crate::device_files::DeviceFiles;
 use crate::device_trust::TrustedDevices;
@@ -48,7 +47,6 @@ use crate::server_address::ServerAddress;
 use crate::server_client::{PeerDialer, ServerClient};
 use crate::terminals::NodeTerminals;
 use app_server_access::connect_recorded_server;
-pub(crate) use current_keys::needs_current_keys;
 pub use device_session::DeviceSession;
 
 type CachedIdentity = Option<Arc<DeviceIdentity>>;
@@ -188,6 +186,10 @@ impl Node {
     #[cfg(feature = "app-server")]
     pub(crate) fn shared_trusted_devices(&self) -> Arc<TrustedDevices> {
         Arc::clone(&self.trusted_devices)
+    }
+
+    pub(crate) fn trusted_devices(&self) -> &TrustedDevices {
+        &self.trusted_devices
     }
 
     pub(crate) fn machine_fingerprint(&self) -> Option<String> {

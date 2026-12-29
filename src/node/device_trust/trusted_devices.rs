@@ -2,7 +2,6 @@ use std::path::PathBuf;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use agon_shared::ids::DeviceId;
-use agon_workspaces::SealedWorkspaceKey;
 use orchestration_core::device::Device;
 use orchestration_security::trust_record::TrustRecord;
 
@@ -56,18 +55,6 @@ impl TrustedDevices {
     pub fn remove(&self, device_id: &DeviceId) -> Result<(), NodeError> {
         self.change(|record| {
             record.remove(device_id);
-            Ok(())
-        })
-    }
-
-    pub fn remember_keys(
-        &self,
-        held_keys: &[SealedWorkspaceKey],
-    ) -> Result<(), NodeError> {
-        self.change(|record| {
-            for held in held_keys {
-                record.remember_key(held.workspace_id, held.generation);
-            }
             Ok(())
         })
     }

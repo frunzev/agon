@@ -1,3 +1,7 @@
+use agon_workspaces::{
+    CHOOSE_DEVICES_COMMAND_NAMES, CREATE_WORKSPACE_COMMAND_NAMES,
+};
+
 use super::{
     account_commands, agent_catalog_commands, agent_place_commands,
     agon_chat_commands, approval_commands, attached_file_commands,
@@ -31,11 +35,18 @@ pub(super) enum CapabilityArea {
 }
 
 #[derive(Clone, Copy, Debug)]
+pub(super) enum MembershipArea {
+    Device,
+    CreateWorkspace,
+    ChooseDevices,
+}
+
+#[derive(Clone, Copy, Debug)]
 pub(super) enum CommandArea {
     Account,
     Capability(CapabilityArea),
     Pairing,
-    Device,
+    Membership(MembershipArea),
     Project,
     Library,
     LibraryEdit,
@@ -59,7 +70,7 @@ pub(super) enum CommandArea {
     ComputerPermission,
 }
 
-const COMMAND_AREAS: [(CommandArea, &[&str]); 27] = [
+const COMMAND_AREAS: [(CommandArea, &[&str]); 29] = [
     (
         CommandArea::ComputerPermission,
         &computer_permission_commands::COMPUTER_PERMISSION_COMMAND_NAMES,
@@ -80,7 +91,18 @@ const COMMAND_AREAS: [(CommandArea, &[&str]); 27] = [
         CommandArea::Pairing,
         &pairing_commands::PAIRING_COMMAND_NAMES,
     ),
-    (CommandArea::Device, &device_commands::DEVICE_COMMAND_NAMES),
+    (
+        CommandArea::Membership(MembershipArea::Device),
+        &device_commands::DEVICE_COMMAND_NAMES,
+    ),
+    (
+        CommandArea::Membership(MembershipArea::CreateWorkspace),
+        &CREATE_WORKSPACE_COMMAND_NAMES,
+    ),
+    (
+        CommandArea::Membership(MembershipArea::ChooseDevices),
+        &CHOOSE_DEVICES_COMMAND_NAMES,
+    ),
     (
         CommandArea::Project,
         &project_commands::PROJECT_COMMAND_NAMES,

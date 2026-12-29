@@ -1,11 +1,11 @@
 use agon_shared::encryption::{WorkspaceKey, seal_address, seal_name};
+use agon_workspaces::{UnreadableSealedText, WorkspaceKeyring};
 use orchestration_core::device::Runner;
 use orchestration_core::requirement_reviews::{
     RequirementReview, RequirementReviewChoice,
 };
 use orchestration_core::workspace::{Project, Repository};
 
-use super::workspace_keyring::{UnreadableSealedText, WorkspaceKeyring};
 use crate::node_error::NodeError;
 
 pub fn seal_project(

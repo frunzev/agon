@@ -1,4 +1,5 @@
 use agon_shared::ids::{DeviceId, WorkflowId};
+use agon_workspaces::{UnreadableSealedText, WorkspaceKeyring};
 use chrono::{DateTime, Utc};
 use orchestration_api::catalog::WorkflowListing;
 use orchestration_core::device::Device;
@@ -11,10 +12,7 @@ use orchestration_core::workflow_graph::agents_in_order;
 use orchestration_security::documents::signature_state;
 use serde::Serialize;
 
-use crate::content_sealing::{
-    UnreadableSealedText, WorkspaceKeyring, open_sealed_document,
-    open_workflow,
-};
+use crate::content_sealing::{open_sealed_document, open_workflow};
 use crate::node_error::NodeError;
 use crate::server_client::SignedServerClient;
 

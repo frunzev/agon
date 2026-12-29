@@ -1,9 +1,8 @@
+use agon_workspaces::{UnreadableSealedText, WorkspaceKeyring};
 use orchestration_core::approval::ApprovalAction;
 use orchestration_core::document_diff::{DiffLine, diff_lines};
 use orchestration_core::library::Skill;
 use serde::Serialize;
-
-use crate::content_sealing::{UnreadableSealedText, WorkspaceKeyring};
 
 #[derive(Debug, Serialize)]
 pub(super) struct SkillChangeView {

@@ -1,5 +1,6 @@
 use agon_shared::encryption::device_id_for;
 use agon_shared::ids::WorkspaceId;
+use agon_workspaces::{KeyRecipient, hand_over_key};
 use chrono::{DateTime, Utc};
 use orchestration_api::accounts::{
     ApprovePairingRequest, JoiningDevice, PairingCommitment, PairingNonce,
@@ -16,7 +17,6 @@ use serde::Serialize;
 
 use super::shown_words::list_fingerprint_words;
 use crate::approver_pairings::ShownJoin;
-use crate::content_sealing::{KeyRecipient, hand_over_key};
 use crate::device_trust::write_introduction;
 use crate::node::{DeviceSession, Node};
 use crate::node_error::NodeError;

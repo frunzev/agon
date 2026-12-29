@@ -1,20 +1,19 @@
-use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use agon_shared::encryption::DeviceIdentity;
-use agon_shared::ids::WorkspaceId;
+use agon_workspaces::{
+    WorkspaceKeyProblem, WorkspaceKeyring, has_outdated_key,
+    keep_proven_workspaces,
+};
 use orchestration_api::accounts::AccountView;
 use orchestration_core::device::{Device, Runner};
 use orchestration_core::workspace::Project;
 
-use crate::content_sealing::{
-    WorkspaceKeyProblem, WorkspaceKeyring, open_projects, open_runner,
-};
-use crate::device_trust::{
-    TrustedDevices, is_proven_member, keep_proven_workspaces,
-};
+use crate::content_sealing::{open_projects, open_runner};
+use crate::device_trust::TrustedDevices;
 use crate::node_error::NodeError;
 use crate::server_client::{ServerClient, SignedServerClient};
+use crate::workspaces_connection::describe_device;
 
 #[derive(Debug)]
 pub struct DeviceSession {
@@ -49,30 +48,27 @@ impl DeviceSession {
         let own_listing = listed_devices
             .iter()
             .find(|device| device.id == own_device_id)
-            .cloned();
-        if own_listing.is_some_and(|own| self.has_outdated_key(&own)) {
+            .map(describe_device);
+        if own_listing.is_some_and(|own| has_outdated_key(&self.keyring, &own))
+        {
             return Err(WorkspaceKeyProblem::Outdated.into());
         }
         self.prove_devices(listed_devices)
     }
 
-    pub(crate) fn prove_devices(
+    fn prove_devices(
         &self,
         listed_devices: Vec<Device>,
     ) -> Result<Vec<Device>, NodeError> {
-        let proven_devices =
-            self.trusted_devices.keep_proven(listed_devices)?;
-        Ok(keep_proven_workspaces(&self.keyring, proven_devices))
-    }
-
-    fn has_outdated_key(&self, own_listing: &Device) -> bool {
-        let held: BTreeSet<WorkspaceId> =
-            self.keyring.workspace_ids().collect();
-        let listed = own_listing.workspaces.iter();
-        listed
-            .filter(|workspace_id| held.contains(workspace_id))
-            .any(|workspace_id| {
-                !is_proven_member(&self.keyring, own_listing, *workspace_id)
-            })
+        let mut proven_devices = Vec::new();
+        for device in self.trusted_devices.keep_proven(listed_devices)? {
+            let described = describe_device(&device);
+            let proven = keep_proven_workspaces(&self.keyring, described);
+            proven_devices.push(Device {
+                workspaces: proven.workspaces,
+                ..device
+            });
+        }
+        Ok(proven_devices)
     }
 }

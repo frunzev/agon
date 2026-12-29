@@ -1,6 +1,7 @@
 use agon_shared::ids::{RuleId, SkillId, WorkspaceId};
 use agon_shared::names::validate_name;
 use agon_shared::scope::Scope;
+use agon_workspaces::list_current_keys;
 use chrono::Utc;
 use orchestration_api::catalog::{SaveRuleRequest, SaveSkillRequest};
 use orchestration_core::library::{
@@ -13,8 +14,7 @@ use serde_json::Value;
 use super::workflow_skill_removal::remove_skill_from_workflows;
 use crate::command_reply::encode_reply;
 use crate::content_sealing::{
-    list_current_keys, open_rule, open_skill, seal_rule, seal_skill,
-    seals_same_text,
+    open_rule, open_skill, seal_rule, seal_skill, seals_same_text,
 };
 use crate::node::{DeviceSession, Node};
 use crate::node_error::NodeError;

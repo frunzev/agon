@@ -1,9 +1,9 @@
 use std::collections::BTreeSet;
 
+use agon_workspaces::WorkspaceKeyring;
 use orchestration_api::work::{ForgottenWork, HeartbeatRequest};
 use orchestration_core::workspace::Repository;
 
-use crate::content_sealing::WorkspaceKeyring;
 use crate::node::DeviceSession;
 use crate::node_error::NodeError;
 

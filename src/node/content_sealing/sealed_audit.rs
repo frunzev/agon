@@ -1,6 +1,5 @@
+use agon_workspaces::WorkspaceKeyring;
 use orchestration_api::updates::{AuditEntryView, AuditView};
-
-use super::workspace_keyring::WorkspaceKeyring;
 
 #[must_use]
 pub fn open_audit(keyring: &WorkspaceKeyring, audit: AuditView) -> AuditView {

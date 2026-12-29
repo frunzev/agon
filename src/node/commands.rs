@@ -57,6 +57,10 @@ mod workflow_logging;
 mod workflow_skill_removal;
 mod workflow_view;
 
+use agon_workspaces::{
+    DeviceProblem, answer_choose_devices_command,
+    answer_create_workspace_command,
+};
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 
@@ -66,13 +70,13 @@ use crate::commands::agent_place_commands::handle_agent_place_command;
 use crate::commands::attached_file_commands::handle_attached_file_command;
 use crate::commands::backup_request_commands::handle_backup_request_command;
 use crate::commands::command_areas::{
-    CapabilityArea, CommandArea, find_command_area,
+    CapabilityArea, CommandArea, MembershipArea, find_command_area,
 };
 use crate::commands::computer_permission_commands::handle_permission_command;
 use crate::commands::network_reach_commands::handle_network_reach_command;
 use crate::commands::protected_files_commands::handle_protected_files_command;
 use crate::commands::requirement_review_commands::handle_requirement_review_command;
-use crate::node::{Node, needs_current_keys};
+use crate::node::Node;
 use crate::node_error::NodeError;
 
 pub use crate::commands::command_areas::command_names;
@@ -93,12 +97,12 @@ async fn run_command(
     let name = read_command_name(&command)?;
     let area = find_command_area(&name)?;
     let run = || run_area_command(node, area, &name, command.clone());
-    match run().await {
-        Err(problem) if needs_current_keys(&problem) => {
+    match run().await.map_err(DeviceProblem::from) {
+        Err(problem) if problem.needs_current_keys() => {
             node.renew_account().await?;
             run().await
         }
-        outcome => outcome,
+        outcome => Ok(outcome?),
     }
 }
 
@@ -126,9 +130,8 @@ async fn run_area_command(
             let parsed = parse_command(name, command)?;
             pairing_commands::handle_pairing_command(node, parsed).await
         }
-        CommandArea::Device => {
-            let parsed = parse_command(name, command)?;
-            device_commands::handle_device_command(node, parsed).await
+        CommandArea::Membership(membership) => {
+            run_membership_command(node, membership, name, command).await
         }
         CommandArea::Project => {
             let parsed = parse_command(name, command)?;
@@ -204,6 +207,28 @@ async fn run_area_command(
         CommandArea::AttachedFile => {
             let parsed = parse_command(name, command)?;
             handle_attached_file_command(node, parsed).await
+        }
+    }
+}
+
+async fn run_membership_command(
+    node: &Node,
+    membership: MembershipArea,
+    name: &str,
+    command: Value,
+) -> Result<Value, NodeError> {
+    match membership {
+        MembershipArea::Device => {
+            let parsed = parse_command(name, command)?;
+            device_commands::handle_device_command(node, parsed).await
+        }
+        MembershipArea::CreateWorkspace => {
+            let parsed = parse_command(name, command)?;
+            Ok(answer_create_workspace_command(node, parsed).await?)
+        }
+        MembershipArea::ChooseDevices => {
+            let parsed = parse_command(name, command)?;
+            Ok(answer_choose_devices_command(node, parsed).await?)
         }
     }
 }

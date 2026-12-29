@@ -1,6 +1,7 @@
 use std::collections::BTreeMap;
 
 use agon_shared::ids::{ApprovalId, RunId, WorkflowId};
+use agon_workspaces::{UnreadableSealedText, WorkspaceKeyring};
 use chrono::Utc;
 use orchestration_api::work::{CreateApprovalRequest, DecideApprovalRequest};
 use orchestration_core::approval::{
@@ -14,9 +15,7 @@ use serde_json::Value;
 use super::approval_logging::log_left_out_approval;
 use super::skill_change_view::{SkillChangeView, describe_skill_change};
 use crate::command_reply::encode_reply;
-use crate::content_sealing::{
-    UnreadableSealedText, WorkspaceKeyring, open_approval, seal_action,
-};
+use crate::content_sealing::{open_approval, seal_action};
 use crate::node::Node;
 use crate::node_error::NodeError;
 use crate::views::describe_approval_action;

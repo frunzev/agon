@@ -2,6 +2,7 @@ use std::path::Path;
 
 use agon_shared::encryption::ENDPOINT_PUBLIC_KEY_LENGTH;
 use agon_shared::policies::ProtectedFiles;
+use agon_workspaces::list_workspaces;
 use orchestration_core::workspace::Project;
 
 use super::file_readers::check_file_reader;
@@ -60,7 +61,7 @@ async fn read_protected_files(
         .iter()
         .find(|project| project.id == repository.project_id)
         .ok_or(NodeError::UntrustedFileReader)?;
-    let workspaces = session.client().list_workspaces().await?;
+    let workspaces = list_workspaces(session).await?;
     let workspace = workspaces
         .into_iter()
         .find(|workspace| workspace.id == project.workspace_id)

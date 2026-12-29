@@ -1,5 +1,6 @@
 use agon_shared::encryption::SecurityError;
 use agon_shared::names::NameProblem;
+use agon_workspaces::{UnreadableSealedText, WorkspaceKeyProblem};
 use orchestration_core::local_folders::LocalFolderProblem;
 use orchestration_core::protected_files::ProtectedPatternProblem;
 use orchestration_core::repository_address::AddressProblem;
@@ -12,7 +13,6 @@ use orchestration_p2p::peer_error::PeerError;
 use thiserror::Error;
 use uuid::Uuid;
 
-use crate::content_sealing::{UnreadableSealedText, WorkspaceKeyProblem};
 use crate::identity_store::IdentityStoreError;
 
 #[derive(Debug, Error)]
@@ -136,6 +136,8 @@ pub enum NodeError {
     UnreadableSealedText(#[from] UnreadableSealedText),
     #[error(transparent)]
     WorkspaceKey(#[from] WorkspaceKeyProblem),
+    #[error(transparent)]
+    Elsewhere(Box<dyn std::error::Error + Send + Sync>),
     #[error(
         "the {kind} \"{name}\" cannot be read in this workspace, so open it \
          in the app and save it again"

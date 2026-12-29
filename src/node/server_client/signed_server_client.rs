@@ -75,6 +75,17 @@ impl<'client> SignedServerClient<'client> {
         self.server.send_signed(self.identity, request).await
     }
 
+    pub(crate) async fn send_json(
+        &self,
+        method: Method,
+        path: &str,
+        json_body: Vec<u8>,
+    ) -> Result<Vec<u8>, NodeError> {
+        let mut request = OutgoingRequest::without_body(method, path);
+        request.body = json_body;
+        self.send_request(request).await
+    }
+
     pub(super) async fn send_request(
         &self,
         request: OutgoingRequest,

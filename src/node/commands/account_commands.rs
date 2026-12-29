@@ -1,7 +1,7 @@
 use agon_shared::changes::ChangeTopic;
 use agon_shared::ids::{WorkspaceId, generate_uuid};
 use agon_shared::names::validate_name;
-use agon_workspaces::Workspace;
+use agon_workspaces::{Workspace, hand_over_new_key};
 use chrono::Utc;
 use orchestration_api::accounts::{AccountView, CreateAccountRequest};
 use orchestration_core::device::{Device, DeviceRole};
@@ -17,7 +17,6 @@ use super::account_status::{
 use super::device_forgetting::forget_this_device;
 use super::device_registration::register_this_device;
 use crate::command_reply::encode_reply;
-use crate::content_sealing::hand_over_new_key;
 use crate::node::Node;
 use crate::node_error::NodeError;
 use crate::server_address::ServerAddress;

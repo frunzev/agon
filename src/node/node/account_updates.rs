@@ -1,4 +1,5 @@
 use agon_shared::encryption::DeviceIdentity;
+use agon_workspaces::{answer_key_requests, catch_up_server};
 use orchestration_api::accounts::AccountView;
 use orchestration_security::trust_record::TrustRecord;
 use tokio::sync::MutexGuard;
@@ -7,6 +8,7 @@ use super::{DeviceSession, Node};
 use crate::device_trust::accept_account;
 use crate::link_logging::{KEY_NOT_CHANGED, log_link_failure};
 use crate::node_error::NodeError;
+use crate::workspaces_connection::{describe_account, describe_device};
 
 impl Node {
     pub(crate) async fn lock_account_updates(&self) -> MutexGuard<'_, ()> {
@@ -19,11 +21,11 @@ impl Node {
     ) -> Result<AccountView, NodeError> {
         let _account_update = self.lock_account_updates().await;
         let fresh_account = self.take_over_account(session).await?;
-        self.answer_key_requests(&fresh_account).await;
+        answer_key_requests(self, &describe_account(fresh_account)).await;
         self.load_saved_account()
     }
 
-    pub(super) async fn take_over_account(
+    pub(crate) async fn take_over_account(
         &self,
         session: &DeviceSession,
     ) -> Result<AccountView, NodeError> {
@@ -39,13 +41,14 @@ impl Node {
             session.client().read_account().await?,
         )?;
         self.device_files.save_account(&fresh_account)?;
-        if let Err(problem) = self.catch_up_server(&fresh_account).await {
+        let own_device = describe_device(&fresh_account.device);
+        if let Err(problem) = catch_up_server(self, &own_device).await {
             log_link_failure(KEY_NOT_CHANGED, &problem);
         }
         Ok(fresh_account)
     }
 
-    pub(super) fn load_saved_account(&self) -> Result<AccountView, NodeError> {
+    pub(crate) fn load_saved_account(&self) -> Result<AccountView, NodeError> {
         self.device_files
             .load_account()?
             .ok_or(NodeError::NoAccount)

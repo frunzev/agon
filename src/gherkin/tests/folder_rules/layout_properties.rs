@@ -1,3 +1,5 @@
+use std::slice::from_ref;
+
 use proptest::collection::btree_set;
 use proptest::prelude::{Strategy, any, prop_assert_eq, proptest};
 use proptest::sample::select;
@@ -74,7 +76,7 @@ proptest! {
         let loose_file = format!("{loose}.rs");
         let other_requirement = format!("{feature}{loose}.feature");
         for wrong in [loose, loose_file, other_requirement] {
-            let too_many = [&entries[..], &[wrong.clone()]].concat();
+            let too_many = [&entries[..], from_ref(&wrong)].concat();
             prop_assert_eq!(find_wrong(&too_many), vec![wrong]);
         }
 

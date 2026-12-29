@@ -1,6 +1,6 @@
+use agon_shared::ids::DeviceId;
 use chrono::{DateTime, TimeDelta, Utc};
 use orchestration_api::updates::ChangeTopic;
-use orchestration_core::identifiers::DeviceId;
 
 use crate::change::Change;
 use crate::device_registration::name_device;

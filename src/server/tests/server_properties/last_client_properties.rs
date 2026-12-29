@@ -1,8 +1,8 @@
 use std::collections::BTreeSet;
 
+use agon_shared::ids::WorkspaceId;
 use axum::http::StatusCode;
 use orchestration_core::device::{DeviceRole, RunnerTarget};
-use orchestration_core::identifiers::WorkspaceId;
 use orchestration_core::scope::{ProjectScope, Scope, WorkspaceScope};
 use proptest::collection::vec;
 use proptest::prelude::*;

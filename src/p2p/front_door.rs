@@ -5,7 +5,7 @@ use std::net::{IpAddr, SocketAddr};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 
-use orchestration_core::peer_address::ENDPOINT_PUBLIC_KEY_LENGTH;
+use agon_shared::encryption::ENDPOINT_PUBLIC_KEY_LENGTH;
 use quinn::AsyncUdpSocket;
 use tokio::sync::mpsc;
 use tokio::task::{JoinHandle, JoinSet};

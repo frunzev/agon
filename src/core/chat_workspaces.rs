@@ -1,7 +1,8 @@
 use std::collections::BTreeSet;
 
+use agon_shared::ids::{DeviceId, WorkspaceId};
+
 use crate::device::Device;
-use crate::identifiers::{DeviceId, WorkspaceId};
 
 #[must_use]
 pub fn list_chat_workspaces<'devices>(

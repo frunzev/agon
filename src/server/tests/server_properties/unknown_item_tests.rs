@@ -1,3 +1,4 @@
+use agon_shared::ids::RunId;
 use axum::http::StatusCode;
 use orchestration_api::catalog::{
     SetRequirementReviewRequest, SetRuleEnabledRequest,
@@ -6,7 +7,6 @@ use orchestration_api::work::{
     CreateApprovalRequest, SetAcceptingRunsRequest,
 };
 use orchestration_core::device::DeviceRole;
-use orchestration_core::identifiers::RunId;
 use orchestration_core::requirement_reviews::RequirementReviewChoice;
 use proptest::prelude::*;
 use uuid::Uuid;

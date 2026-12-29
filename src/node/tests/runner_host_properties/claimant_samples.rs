@@ -1,10 +1,8 @@
+use agon_shared::encryption::{DeviceIdentity, IDENTITY_SECRET_LENGTH};
 use orchestration_core::device::{Device, DeviceRole};
 use orchestration_core::peer_address::{NO_COURIER, PeerAddress};
 use orchestration_node::node_error::NodeError;
 use orchestration_node::runner_bridge::check_file_reader;
-use orchestration_security::identity::{
-    DeviceIdentity, IDENTITY_SECRET_LENGTH,
-};
 use orchestration_security::peer_addresses::sign_peer_address;
 use proptest::prelude::*;
 

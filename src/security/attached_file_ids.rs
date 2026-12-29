@@ -1,8 +1,7 @@
-use orchestration_core::identifiers::AttachedFileId;
+use agon_shared::encryption::SecurityError;
+use agon_shared::ids::AttachedFileId;
 use sha2::{Digest, Sha256};
 use uuid::{Builder, Version};
-
-use crate::error::SecurityError;
 
 const IDENTIFIER_LENGTH: usize = 16;
 

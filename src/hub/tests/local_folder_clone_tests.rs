@@ -2,8 +2,8 @@
 mod local_address;
 mod worktree_support;
 
+use agon_shared::ids::DeviceId;
 use local_address::local_address;
-use orchestration_core::identifiers::DeviceId;
 use orchestration_hub::clone_source::{CloneSource, CloneSourceProblem};
 use orchestration_hub::worktree_plan::{
     WorktreeProblem, WorktreeRequest, plan_worktree,

@@ -1,12 +1,12 @@
 use std::sync::Arc;
 use std::time::Duration;
 
+use agon_shared::encryption::DeviceIdentity;
 use chrono::Utc;
 use orchestration_api::accounts::PublishPeerAddressRequest;
 use orchestration_core::peer_address::PeerAddress;
 use orchestration_node::server_address::ServerAddress;
 use orchestration_node::server_client::{PeerDialer, ServerClient};
-use orchestration_security::identity::DeviceIdentity;
 use orchestration_security::peer_addresses::sign_peer_address;
 use serde_json::{Value, json};
 

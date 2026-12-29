@@ -2,8 +2,8 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
+use agon_shared::ids::RunId;
 use orchestration_api::work::RunEvent;
-use orchestration_core::identifiers::RunId;
 use orchestration_p2p::peer_endpoint::PeerEndpoint;
 use orchestration_p2p::peer_link::{
     PeerLink, PeerLinkReceiver, PeerLinkSender,

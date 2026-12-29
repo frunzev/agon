@@ -1,14 +1,14 @@
 use std::cmp::Ordering;
 use std::collections::BTreeSet;
 
+use agon_shared::ids::WorkflowAgentId;
+use agon_shared::names::{NameProblem, validate_name};
 use thiserror::Error;
 
 use crate::agent_catalog::AgentChoiceProblem;
 use crate::connection_rules::{
     validate_conditions, validate_distinct_step_pairs, validate_loops,
 };
-use crate::identifiers::WorkflowAgentId;
-use crate::naming::{NameProblem, validate_name};
 use crate::step_agent_choices::validate_step_agent_choices;
 use crate::step_limits::validate_step_limits;
 use crate::workflow::{AgentConnection, Workflow, WorkflowAgent};

@@ -1,6 +1,6 @@
+use agon_shared::ids::{DeviceId, RunId};
 #[cfg(not(feature = "runner"))]
 use orchestration_core::device::Device;
-use orchestration_core::identifiers::{DeviceId, RunId};
 use orchestration_core::terminal_screen::TerminalSize;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;

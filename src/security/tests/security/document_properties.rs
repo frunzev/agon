@@ -1,7 +1,7 @@
-use orchestration_core::identifiers::DeviceId;
+use agon_shared::encryption::DeviceIdentity;
+use agon_shared::ids::DeviceId;
 use orchestration_core::workflow::SignatureState;
 use orchestration_security::documents::{sign_document, signature_state};
-use orchestration_security::identity::DeviceIdentity;
 use proptest::prelude::*;
 
 use crate::signer_support::open_signer;

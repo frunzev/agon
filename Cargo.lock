@@ -48,6 +48,27 @@ dependencies = [
 ]
 
 [[package]]
+name = "agon-shared"
+version = "0.1.0"
+dependencies = [
+ "axum",
+ "chacha20poly1305",
+ "chrono",
+ "crypto_box",
+ "ed25519-dalek",
+ "hex",
+ "proptest",
+ "rand_core 0.6.4",
+ "serde",
+ "serde_json",
+ "sha2",
+ "thiserror 2.0.21",
+ "tokio",
+ "uuid",
+ "zeroize",
+]
+
+[[package]]
 name = "aho-corasick"
 version = "1.1.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2732,6 +2753,7 @@ checksum = "7e036b411754132fd6b74e94b74e9a13c5cf606fa93d1885c35860d3060820b1"
 name = "orchestration-api"
 version = "0.1.0"
 dependencies = [
+ "agon-shared",
  "chrono",
  "orchestration-core",
  "proptest",
@@ -2744,6 +2766,7 @@ dependencies = [
 name = "orchestration-core"
 version = "0.1.0"
 dependencies = [
+ "agon-shared",
  "chrono",
  "proptest",
  "serde",
@@ -2767,6 +2790,7 @@ dependencies = [
 name = "orchestration-hub"
 version = "0.1.0"
 dependencies = [
+ "agon-shared",
  "base64 0.22.1",
  "chrono",
  "nix",
@@ -2788,6 +2812,7 @@ dependencies = [
 name = "orchestration-node"
 version = "0.1.0"
 dependencies = [
+ "agon-shared",
  "apple-native-keyring-store",
  "axum",
  "base64 0.22.1",
@@ -2827,6 +2852,7 @@ dependencies = [
 name = "orchestration-p2p"
 version = "0.1.0"
 dependencies = [
+ "agon-shared",
  "aws-lc-rs",
  "chacha20poly1305",
  "ed25519-dalek",
@@ -2862,6 +2888,7 @@ dependencies = [
 name = "orchestration-runner"
 version = "0.1.0"
 dependencies = [
+ "agon-shared",
  "base64 0.22.1",
  "chrono",
  "orchestration-api",
@@ -2888,18 +2915,15 @@ dependencies = [
 name = "orchestration-security"
 version = "0.1.0"
 dependencies = [
- "chacha20poly1305",
+ "agon-shared",
  "chrono",
- "crypto_box",
  "ed25519-dalek",
  "hex",
  "orchestration-core",
  "proptest",
- "rand_core 0.6.4",
  "serde",
  "serde_json",
  "sha2",
- "thiserror 2.0.21",
  "uuid",
  "x25519-dalek",
  "zeroize",
@@ -2909,6 +2933,7 @@ dependencies = [
 name = "orchestration-server"
 version = "0.1.0"
 dependencies = [
+ "agon-shared",
  "axum",
  "chrono",
  "http-body",

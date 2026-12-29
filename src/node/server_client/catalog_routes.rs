@@ -1,3 +1,4 @@
+use agon_shared::ids::{ProjectId, RuleId, SkillId, WorkflowId};
 use orchestration_api::catalog::{
     AddRepositoryRequest, ImproveSkillRequest, RemoveRepositoryRequest,
     SaveProjectRequest, SaveRuleRequest, SaveSkillRequest,
@@ -8,9 +9,6 @@ use orchestration_api::routes::{
     PROJECT_REPOSITORIES, PROJECTS, RULE, RULE_ENABLED, RULES, SKILL,
     SKILL_IMPROVEMENTS, SKILL_UNDO, SKILLS, WORKFLOW, WORKFLOW_DISCARD,
     WORKFLOW_SIGNATURE, WORKFLOWS,
-};
-use orchestration_core::identifiers::{
-    ProjectId, RuleId, SkillId, WorkflowId,
 };
 use orchestration_core::library::{Rule, Skill};
 use orchestration_core::workspace::Project;

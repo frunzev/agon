@@ -1,5 +1,5 @@
-use orchestration_core::identifiers::DeviceId;
-use orchestration_core::peer_address::ENDPOINT_PUBLIC_KEY_LENGTH;
+use agon_shared::encryption::ENDPOINT_PUBLIC_KEY_LENGTH;
+use agon_shared::ids::DeviceId;
 use orchestration_core::server_group::ServerGroup;
 use orchestration_node::node_error::NodeError;
 use orchestration_node::server_group_check::check_server_group;

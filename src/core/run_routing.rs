@@ -1,6 +1,6 @@
+use agon_shared::ids::WorkflowAgentId;
 use chrono::{DateTime, Utc};
 
-use crate::identifiers::WorkflowAgentId;
 use crate::loop_rounds::{
     count_rounds, find_taken_loop, name_step_of, start_loop_round,
 };

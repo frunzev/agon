@@ -1,7 +1,7 @@
+use agon_shared::ids::DeviceId;
 use chrono::{DateTime, TimeDelta};
 use orchestration_api::work::{RepositoryPatch, RunAssignment, RunEvent};
 use orchestration_core::device::RunnerTarget;
-use orchestration_core::identifiers::DeviceId;
 use orchestration_core::run::StepStatus;
 use orchestration_server::{ABANDONED_STEP_TIMEOUT, requeue_abandoned_steps};
 use proptest::prelude::*;

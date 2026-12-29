@@ -12,6 +12,7 @@ path = "lib.rs"
 workspace = true
 
 [dependencies]
+agon-shared = { version = "0.1.0", path = "../shared" }
 chrono = { version = "0.4.45", features = ["serde"] }
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = { version = "1.0.154", features = ["float_roundtrip"] }

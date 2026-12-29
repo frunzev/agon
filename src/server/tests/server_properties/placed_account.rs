@@ -1,5 +1,5 @@
+use agon_shared::ids::WorkspaceId;
 use axum::http::StatusCode;
-use orchestration_core::identifiers::WorkspaceId;
 use proptest::collection::vec;
 use proptest::prelude::*;
 

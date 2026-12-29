@@ -1,15 +1,14 @@
 use std::collections::BTreeMap;
 
+use agon_shared::encryption::{
+    DeviceIdentity, SecurityError, WorkspaceKey, WorkspaceKeyChain,
+    is_sealed_name, open_sealed, seal_for, split_at_sealed_name,
+    split_hidden_part,
+};
+use agon_shared::ids::WorkspaceId;
 use orchestration_api::accounts::SealedWorkspaceKey;
-use orchestration_core::identifiers::WorkspaceId;
 use orchestration_core::scope::WorkspaceScope;
 use orchestration_core::scope_rules::workspace_scope_includes;
-use orchestration_security::error::SecurityError;
-use orchestration_security::identity::DeviceIdentity;
-use orchestration_security::sealing::{
-    WorkspaceKey, WorkspaceKeyChain, is_sealed_name, open_sealed, seal_for,
-    split_at_sealed_name, split_hidden_part,
-};
 use thiserror::Error;
 use zeroize::Zeroizing;
 

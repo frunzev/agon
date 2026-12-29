@@ -1,9 +1,9 @@
 use std::time::Duration;
 
+use agon_shared::names::validate_name;
 use hyper::StatusCode;
 use orchestration_api::accounts::{JoinAccepted, JoinRequest, PairingNonce};
 use orchestration_core::device::DeviceRole;
-use orchestration_core::naming::validate_name;
 use orchestration_core::peer_address::PeerAddress;
 use orchestration_p2p::front_door::FrontDoor;
 use orchestration_security::pairing::{

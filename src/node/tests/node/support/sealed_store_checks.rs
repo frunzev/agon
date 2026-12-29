@@ -1,5 +1,5 @@
+use agon_shared::encryption::DeviceIdentity;
 use orchestration_node::identity_store::IdentityStore;
-use orchestration_security::identity::DeviceIdentity;
 use proptest::prelude::*;
 
 use crate::support::test_device::fail;

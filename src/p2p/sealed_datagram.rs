@@ -1,9 +1,8 @@
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use agon_shared::encryption::{SecurityError, random_bytes};
 use chacha20poly1305::aead::Aead;
 use chacha20poly1305::{Key, KeyInit, XChaCha20Poly1305, XNonce};
-use orchestration_security::error::SecurityError;
-use orchestration_security::random_source::random_bytes;
 
 use crate::endpoint_keys::{DOOR_KEY_LENGTH, DoorKey};
 use crate::peer_error::PeerError;

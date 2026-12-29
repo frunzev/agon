@@ -1,6 +1,6 @@
+use agon_shared::ids::DeviceId;
 use orchestration_core::device::{Device, DeviceRole};
 use orchestration_core::device_grant::GrantedDevice;
-use orchestration_core::identifiers::DeviceId;
 use orchestration_security::device_grants::sign_device_grant;
 use orchestration_security::trust_record::TrustRecord;
 use orchestration_server::{Server, ServerError, StoredState};

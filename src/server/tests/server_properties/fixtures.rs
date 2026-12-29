@@ -1,3 +1,5 @@
+use agon_shared::encryption::{DeviceIdentity, IDENTITY_SECRET_LENGTH};
+use agon_shared::ids::{ProjectId, TaskId, WorkspaceId};
 use axum::http::StatusCode;
 use chrono::{DateTime, Utc};
 use orchestration_api::accounts::{
@@ -16,7 +18,6 @@ use orchestration_core::device::{
     RunnerTarget,
 };
 use orchestration_core::device_grant::{DeviceGrant, GrantedDevice};
-use orchestration_core::identifiers::{ProjectId, TaskId, WorkspaceId};
 use orchestration_core::peer_address::PeerAddress;
 use orchestration_core::task::{
     Schedule, Task, TaskDoer, TaskPlace, TaskStatus,
@@ -26,9 +27,6 @@ use orchestration_core::workspace::{
     AgentAccess, Project, Repository, Workspace,
 };
 use orchestration_security::device_grants::sign_device_grant;
-use orchestration_security::identity::{
-    DeviceIdentity, IDENTITY_SECRET_LENGTH,
-};
 use orchestration_security::peer_addresses::sign_peer_address;
 use uuid::Uuid;
 

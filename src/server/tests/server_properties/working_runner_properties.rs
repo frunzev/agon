@@ -1,9 +1,9 @@
+use agon_shared::encryption::DeviceIdentity;
 use axum::http::StatusCode;
 use chrono::TimeDelta;
 use orchestration_api::routes::{RUNNER_CLAIM, RUNNERS};
 use orchestration_core::device::{DeviceRole, RunnerTarget};
 use orchestration_core::run::StepStatus;
-use orchestration_security::identity::DeviceIdentity;
 use orchestration_server::{RUNNER_PRESENCE_TIMEOUT, requeue_abandoned_steps};
 use proptest::prelude::*;
 

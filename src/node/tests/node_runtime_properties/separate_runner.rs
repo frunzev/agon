@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
+use agon_shared::encryption::DeviceIdentity;
 use orchestration_node::runner_bridge::NodeRunnerServer;
-use orchestration_security::identity::DeviceIdentity;
 
 use crate::support::command_builders::{
     PreparedWorkspace, choose_terminals_command,

@@ -1,5 +1,5 @@
+use agon_shared::ids::{DeviceId, ProjectId};
 use orchestration_core::device::{Device, Runner};
-use orchestration_core::identifiers::{DeviceId, ProjectId};
 use orchestration_core::repository_address::parse_repository_address;
 use serde::Serialize;
 

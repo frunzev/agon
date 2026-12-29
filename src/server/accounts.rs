@@ -1,3 +1,6 @@
+use agon_shared::encryption::device_id_for;
+use agon_shared::ids::DeviceId;
+use agon_shared::names::validate_name;
 use axum::Json;
 use axum::extract::State;
 use axum::http::StatusCode;
@@ -6,11 +9,8 @@ use orchestration_api::accounts::{AccountView, CreateAccountRequest};
 use orchestration_api::updates::ChangeTopic;
 use orchestration_core::approval::ApprovalPolicy;
 use orchestration_core::device::DeviceRole;
-use orchestration_core::identifiers::DeviceId;
-use orchestration_core::naming::validate_name;
 use orchestration_core::protected_files::ProtectedFiles;
 use orchestration_core::workspace::Workspace;
-use orchestration_security::identity::device_id_for;
 
 use crate::authentication::SignedRequest;
 use crate::change::Change;

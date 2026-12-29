@@ -1,8 +1,8 @@
 use std::thread;
 use std::time::Duration;
 
+use agon_shared::clock::Clock;
 use chrono::{DateTime, TimeDelta, Timelike, Utc};
-use orchestration_server::Clock;
 use serde_json::{Value, json};
 
 use crate::agon_talk::AgonTalk;

@@ -1,8 +1,8 @@
+use agon_shared::encryption::DeviceIdentity;
 use axum::http::StatusCode;
 use chrono::{DateTime, TimeDelta};
 use orchestration_api::work::{RunAssignment, RunEvent};
 use orchestration_core::run::{RunStatus, StepStatus};
-use orchestration_security::identity::DeviceIdentity;
 use orchestration_server::{ABANDONED_STEP_TIMEOUT, requeue_abandoned_steps};
 use proptest::collection::vec;
 use proptest::prelude::*;

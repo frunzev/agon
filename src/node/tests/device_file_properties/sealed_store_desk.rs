@@ -1,10 +1,10 @@
 use std::fs;
 use std::path::Path;
 
+use agon_shared::encryption::DeviceIdentity;
 use orchestration_node::identity_store::{
     EncryptedFileIdentityStore, IdentityStore,
 };
-use orchestration_security::identity::DeviceIdentity;
 use proptest::collection::vec;
 use proptest::prelude::*;
 use proptest::sample::Index;

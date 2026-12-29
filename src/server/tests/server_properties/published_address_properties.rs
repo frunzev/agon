@@ -1,3 +1,4 @@
+use agon_shared::encryption::DeviceIdentity;
 use axum::http::StatusCode;
 use chrono::{DateTime, TimeDelta, Utc};
 use orchestration_api::accounts::{
@@ -6,7 +7,6 @@ use orchestration_api::accounts::{
 use orchestration_api::routes::DEVICE_PEER_ADDRESS;
 use orchestration_core::device::DeviceRole;
 use orchestration_core::peer_address::PeerAddress;
-use orchestration_security::identity::DeviceIdentity;
 use orchestration_security::machine_fingerprints::fingerprint_machine;
 use orchestration_security::peer_addresses::sign_peer_address;
 use proptest::prelude::*;

@@ -1,4 +1,4 @@
-use orchestration_core::identifiers::ApprovalId;
+use agon_shared::ids::ApprovalId;
 
 pub(super) fn log_left_out_approval(approval_id: ApprovalId) {
     eprintln!(

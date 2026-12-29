@@ -1,8 +1,8 @@
 use std::sync::Arc;
 
+use agon_shared::encryption::DeviceIdentity;
 use orchestration_core::run::StepStatus;
 use orchestration_node::runner_bridge::NodeRunnerServer;
-use orchestration_security::identity::DeviceIdentity;
 use serde_json::{Value, json};
 
 use crate::node_runtime_properties::fake_runner::{FakeRunner, RunnerAnswer};

@@ -1,5 +1,5 @@
+use agon_shared::ids::WorkspaceId;
 use orchestration_core::device::{Device, DeviceRole};
-use orchestration_core::identifiers::WorkspaceId;
 use orchestration_requirements::feature_model::DataTable;
 use orchestration_requirements::scenario_running::StepDefinition;
 use orchestration_requirements::step_pattern::StepCaptures;

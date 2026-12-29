@@ -1,8 +1,8 @@
+use agon_shared::ids::DeviceId;
 use axum::extract::State;
 use axum::http::StatusCode;
 use chrono::{DateTime, Utc};
 use orchestration_api::updates::ChangeTopic;
-use orchestration_core::identifiers::DeviceId;
 
 use crate::authentication::SignedRequest;
 use crate::change::Change;

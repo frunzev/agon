@@ -1,8 +1,7 @@
+use agon_shared::encryption::{DeviceIdentity, SecurityError};
 use chrono::TimeDelta;
 use orchestration_core::approval::ApprovalDecision;
 use orchestration_security::decisions::{sign_decision, verify_decision};
-use orchestration_security::error::SecurityError;
-use orchestration_security::identity::DeviceIdentity;
 use proptest::prelude::*;
 
 use crate::decision_cases::{decision_case_strategy, sign_case, verify_case};

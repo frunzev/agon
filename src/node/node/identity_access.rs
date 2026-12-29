@@ -1,7 +1,7 @@
 use std::sync::{Arc, MutexGuard, PoisonError};
 
+use agon_shared::encryption::DeviceIdentity;
 use orchestration_core::device::HardwareKeyKind;
-use orchestration_security::identity::DeviceIdentity;
 use orchestration_security::peer_addresses::{
     PeerSecret, generate_peer_secret,
 };

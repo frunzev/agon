@@ -1,10 +1,10 @@
+use agon_shared::encryption::{
+    DeviceIdentity, SecurityError, encode_canonical_message, encode_timestamp,
+    verify_signature,
+};
 use chrono::{DateTime, Utc};
 use orchestration_core::device::{DeviceKind, DeviceRole, HardwareKeyKind};
 use orchestration_core::device_grant::{DeviceGrant, GrantedDevice};
-
-use crate::canonical_message::{encode_canonical_message, encode_timestamp};
-use crate::error::SecurityError;
-use crate::identity::{DeviceIdentity, verify_signature};
 
 const GRANT_DOMAIN: &str = "agents-orchestration/device-grant/1";
 

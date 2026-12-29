@@ -13,8 +13,13 @@ default = []
 server = ["dep:axum", "agon-shared/server"]
 
 [[test]]
-name = "workspaces"
-path = "tests/main.rs"
+name = "create_workspace"
+path = "features/create_workspace/tests/main.rs"
+required-features = ["server"]
+
+[[test]]
+name = "choose_devices"
+path = "features/choose_devices/tests/main.rs"
 required-features = ["server"]
 
 [lints]

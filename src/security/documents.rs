@@ -1,7 +1,7 @@
+use agon_shared::encryption::{
+    DeviceIdentity, device_id_for, encode_canonical_message, verify_signature,
+};
 use orchestration_core::workflow::{SignatureState, WorkflowSignature};
-
-use crate::canonical_message::encode_canonical_message;
-use crate::identity::{DeviceIdentity, device_id_for, verify_signature};
 
 const DOCUMENT_DOMAIN: &str = "orchestration-workflow-document-v1";
 

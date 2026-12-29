@@ -1,11 +1,11 @@
+use agon_shared::encryption::device_id_for;
+use agon_shared::ids::{DeviceId, generate_uuid};
 use axum::Json;
 use axum::extract::State;
 use axum::http::StatusCode;
 use chrono::{DateTime, Utc};
 use orchestration_api::accounts::{JoinAccepted, JoinRequest, JoinStatus};
 use orchestration_api::updates::ChangeTopic;
-use orchestration_core::identifiers::{DeviceId, generate_uuid};
-use orchestration_security::identity::device_id_for;
 use orchestration_security::pairing::{PairingCode, PairingSession};
 use uuid::Uuid;
 

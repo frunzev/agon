@@ -1,14 +1,34 @@
-mod requests;
+#[cfg(feature = "server")]
+mod rules;
 #[cfg(feature = "server")]
 mod server;
 
-pub use requests::{
-    AddWorkspaceDeviceRequest, ChangeWorkspaceKeyRequest, WORKSPACE_DEVICE,
-    WORKSPACE_DEVICES, WORKSPACE_KEY,
+use agon_shared::ids::DeviceId;
+use serde::{Deserialize, Serialize};
+
+use crate::shared::SealedWorkspaceKey;
+
+#[cfg(feature = "server")]
+pub use rules::{
+    ask_for_new_keys, grant_workspace, refuse_last_client, require_current_key,
 };
 #[cfg(feature = "server")]
-pub use server::{
-    answer_requests, ask_for_new_keys, current_key_generation,
-    grant_workspace, refuse_last_client, refuse_unread_keys,
-    require_current_key,
-};
+pub use server::{answer_requests, refuse_unread_keys};
+
+pub const WORKSPACE_DEVICES: &str = "/workspaces/{workspace_id}/devices";
+pub const WORKSPACE_DEVICE: &str =
+    "/workspaces/{workspace_id}/devices/{device_id}";
+pub const WORKSPACE_KEY: &str = "/workspaces/{workspace_id}/key";
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AddWorkspaceDeviceRequest {
+    pub device_id: DeviceId,
+    pub sealed_workspace_key: SealedWorkspaceKey,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ChangeWorkspaceKeyRequest {
+    pub expected_generation: u64,
+    pub new_keys: Vec<AddWorkspaceDeviceRequest>,
+    pub left_out: Vec<DeviceId>,
+}

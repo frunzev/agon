@@ -1,3 +1,5 @@
+use agon_shared::ids::{DeviceId, WorkspaceId};
+use agon_shared::names::validate_name;
 use axum::Json;
 use axum::extract::State;
 use axum::http::StatusCode;
@@ -7,8 +9,6 @@ use orchestration_api::catalog::{
 use orchestration_api::updates::ChangeTopic;
 use orchestration_core::approval::ApprovalPolicy;
 use orchestration_core::device::Device;
-use orchestration_core::identifiers::{DeviceId, WorkspaceId};
-use orchestration_core::naming::validate_name;
 use orchestration_core::protected_files::ProtectedFiles;
 use orchestration_core::workspace::Workspace;
 use uuid::Uuid;

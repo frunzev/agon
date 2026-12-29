@@ -1,11 +1,11 @@
 use std::mem;
 
+use agon_shared::ids::{DeviceId, WorkspaceId};
+use agon_shared::names::validate_name;
 use axum::Json;
 use axum::extract::State;
 use orchestration_api::catalog::RenameWorkspaceRequest;
 use orchestration_api::updates::ChangeTopic;
-use orchestration_core::identifiers::{DeviceId, WorkspaceId};
-use orchestration_core::naming::validate_name;
 use orchestration_core::workspace::Workspace;
 use uuid::Uuid;
 

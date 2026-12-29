@@ -1,9 +1,9 @@
 use std::time::Duration;
 
+use agon_shared::encryption::RequestHeaderValues;
 use axum::http::StatusCode;
 use chrono::TimeDelta;
 use orchestration_core::device::DeviceRole;
-use orchestration_security::request_signing::RequestHeaderValues;
 use proptest::prelude::*;
 use tokio::time::{sleep, timeout};
 

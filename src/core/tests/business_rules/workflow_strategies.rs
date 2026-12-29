@@ -1,9 +1,9 @@
 use std::collections::BTreeSet;
 use std::ops::RangeInclusive;
 
+use agon_shared::ids::{WorkflowAgentId, WorkflowId};
 use orchestration_core::approval::ApprovalPolicy;
 use orchestration_core::device::RunnerTarget;
-use orchestration_core::identifiers::{WorkflowAgentId, WorkflowId};
 use orchestration_core::run::{RunStep, StepStatus};
 use orchestration_core::run_lifecycle::waiting_step;
 use orchestration_core::scope::WorkspaceScope;

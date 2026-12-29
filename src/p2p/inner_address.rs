@@ -1,8 +1,7 @@
 use std::net::{IpAddr, Ipv6Addr, SocketAddr};
 
-use orchestration_core::peer_address::{
-    COURIER_PUBLIC_KEY_LENGTH, ENDPOINT_PUBLIC_KEY_LENGTH,
-};
+use agon_shared::encryption::ENDPOINT_PUBLIC_KEY_LENGTH;
+use orchestration_core::peer_address::COURIER_PUBLIC_KEY_LENGTH;
 use sha2::{Digest, Sha256};
 
 const INNER_ADDRESS_DOMAIN: &[u8] = b"agents-orchestration/inner-address/1";

@@ -1,6 +1,6 @@
+use agon_shared::ids::DeviceId;
 use axum::http::StatusCode;
 use orchestration_api::work::RunEvent;
-use orchestration_core::identifiers::DeviceId;
 use orchestration_core::run::{RunFailure, RunStatus, StepStatus};
 use proptest::prelude::*;
 

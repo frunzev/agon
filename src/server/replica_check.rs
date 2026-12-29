@@ -1,4 +1,4 @@
-use orchestration_core::identifiers::DeviceId;
+use agon_shared::ids::DeviceId;
 use orchestration_core::server_group::ServerTerm;
 use orchestration_security::audit::verify_chain_suffix;
 use orchestration_security::trust_record::TrustRecord;

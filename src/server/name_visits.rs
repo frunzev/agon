@@ -1,7 +1,7 @@
 use std::collections::BTreeSet;
 
+use agon_shared::ids::{ProjectId, RunId, TaskId, WorkspaceId};
 use orchestration_core::approval::ApprovalAction;
-use orchestration_core::identifiers::{ProjectId, RunId, TaskId, WorkspaceId};
 use orchestration_core::run_lifecycle::is_run_finished;
 
 use crate::stored_state::{RunRecord, StoredState};

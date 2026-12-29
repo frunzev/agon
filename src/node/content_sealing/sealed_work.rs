@@ -1,11 +1,11 @@
+use agon_shared::encryption::{
+    WorkspaceKey, seal_address, seal_name, seal_text,
+};
 use orchestration_api::work::{RepositoryPatch, RunAssignment, RunEvent};
 use orchestration_core::library::Skill;
 use orchestration_core::run::{
     AgentQuestion, ChatMessage, EarlierStepRound, LogLine, Run, RunFailure,
     RunStep,
-};
-use orchestration_security::sealing::{
-    WorkspaceKey, seal_address, seal_name, seal_text,
 };
 
 use super::sealed_catalog::{open_rule, open_skill, open_task, open_workflow};

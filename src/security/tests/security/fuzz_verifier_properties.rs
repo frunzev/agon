@@ -1,14 +1,12 @@
+use agon_shared::encryption::{
+    RequestSignature, SecurityError, verify_request, verify_signature,
+};
+use agon_shared::ids::DeviceId;
 use orchestration_core::approval::SignedDecision;
-use orchestration_core::identifiers::DeviceId;
 use orchestration_core::workflow::{SignatureState, WorkflowSignature};
 use orchestration_security::audit::{AuditEntry, verify_chain};
 use orchestration_security::decisions::verify_decision;
 use orchestration_security::documents::signature_state;
-use orchestration_security::error::SecurityError;
-use orchestration_security::identity::verify_signature;
-use orchestration_security::request_signing::{
-    RequestSignature, verify_request,
-};
 use proptest::collection::vec;
 use proptest::prelude::*;
 

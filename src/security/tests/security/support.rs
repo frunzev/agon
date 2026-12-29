@@ -1,59 +1,24 @@
-use chrono::{DateTime, TimeDelta, Utc};
+#[path = "../../../shared/tests/encryption/secret_strategies.rs"]
+mod secret_strategies;
+
+use agon_shared::ids::{ApprovalId, DeviceId, RunId, WorkflowId};
 use orchestration_core::approval::{
     ApprovalAction, ApprovalDecision, ApprovalRequest,
 };
-use orchestration_core::identifiers::{
-    ApprovalId, DeviceId, RunId, WorkflowId,
-};
-use orchestration_security::identity::{IDENTITY_SECRET_LENGTH, KEY_LENGTH};
 use proptest::collection::vec;
 use proptest::prelude::*;
 use uuid::Uuid;
 
-const LATEST_TEST_SECOND: i64 = 4_102_444_800;
-const NANOSECONDS_PER_SECOND: u32 = 1_000_000_000;
-const MAXIMUM_MESSAGE_LENGTH: usize = 512;
+pub use secret_strategies::{
+    distinct_secrets_strategy, flip_bit, message_strategy, moment_strategy,
+    non_empty_message_strategy, secret_strategy, short_text_strategy,
+};
+
 const LONGEST_FUZZ_INPUT: usize = 256;
 const MAXIMUM_LIST_LENGTH: usize = 4;
-const BITS_PER_BYTE: u8 = 8;
-const SHORT_TEXT_PATTERN: &str = "[a-z0-9/-]{1,16}";
-
-pub fn secret_strategy() -> impl Strategy<Value = Vec<u8>> {
-    vec(any::<u8>(), IDENTITY_SECRET_LENGTH)
-}
-
-pub fn distinct_secrets_strategy() -> impl Strategy<Value = (Vec<u8>, Vec<u8>)>
-{
-    (secret_strategy(), secret_strategy()).prop_filter(
-        "both secret halves must differ",
-        |(first, second)| {
-            let (first_signing, first_sealing) = first.split_at(KEY_LENGTH);
-            let (second_signing, second_sealing) = second.split_at(KEY_LENGTH);
-            first_signing != second_signing && first_sealing != second_sealing
-        },
-    )
-}
-
-pub fn message_strategy() -> impl Strategy<Value = Vec<u8>> {
-    vec(any::<u8>(), 0..MAXIMUM_MESSAGE_LENGTH)
-}
 
 pub fn fuzz_bytes_strategy() -> impl Strategy<Value = Vec<u8>> {
     vec(any::<u8>(), 0..LONGEST_FUZZ_INPUT)
-}
-
-pub fn non_empty_message_strategy() -> impl Strategy<Value = Vec<u8>> {
-    vec(any::<u8>(), 1..MAXIMUM_MESSAGE_LENGTH)
-}
-
-pub fn moment_strategy() -> impl Strategy<Value = DateTime<Utc>> {
-    (0..LATEST_TEST_SECOND, 0..NANOSECONDS_PER_SECOND).prop_map(
-        |(seconds, nanoseconds)| {
-            let whole_seconds = TimeDelta::seconds(seconds);
-            let fraction = TimeDelta::nanoseconds(i64::from(nanoseconds));
-            DateTime::UNIX_EPOCH + whole_seconds + fraction
-        },
-    )
 }
 
 pub fn decision_strategy() -> impl Strategy<Value = ApprovalDecision> {
@@ -61,10 +26,6 @@ pub fn decision_strategy() -> impl Strategy<Value = ApprovalDecision> {
         Just(ApprovalDecision::Approved),
         Just(ApprovalDecision::Denied)
     ]
-}
-
-pub fn short_text_strategy() -> impl Strategy<Value = String> {
-    SHORT_TEXT_PATTERN
 }
 
 fn action_strategy() -> impl Strategy<Value = ApprovalAction> {
@@ -129,11 +90,4 @@ pub fn approval_request_strategy() -> impl Strategy<Value = ApprovalRequest> {
                 }
             },
         )
-}
-
-pub fn flip_bit(bytes: &[u8], position: usize, bit: u8) -> Vec<u8> {
-    let mut flipped = bytes.to_vec();
-    let flipped_position = position % flipped.len();
-    flipped[flipped_position] ^= 1 << (bit % BITS_PER_BYTE);
-    flipped
 }

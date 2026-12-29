@@ -1,12 +1,12 @@
+use agon_shared::encryption::DeviceIdentity;
+use agon_shared::ids::DeviceId;
 use axum::Json;
 use axum::extract::State;
 use chrono::{DateTime, Utc};
 use orchestration_api::updates::{AuditEntryView, AuditView};
-use orchestration_core::identifiers::DeviceId;
 use orchestration_security::audit::{
     AuditEntry, GENESIS_HASH, SignerKeys, append_entry, verify_chain,
 };
-use orchestration_security::identity::DeviceIdentity;
 
 use crate::authentication::SignedRequest;
 use crate::error::ServerError;

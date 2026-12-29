@@ -1,5 +1,5 @@
+use agon_shared::ids::RunId;
 use orchestration_api::work::RunAssignment;
-use orchestration_core::identifiers::RunId;
 use orchestration_node::runner_bridge::NodeRunnerServer;
 
 use crate::runner_launch_properties::server_desk::{ServerDesk, server_desk};

@@ -1,8 +1,8 @@
+use agon_shared::encryption::DeviceIdentity;
 use axum::http::StatusCode;
 use orchestration_api::catalog::ImproveSkillRequest;
 use orchestration_core::approval::{ApprovalDecision, ApprovalRequest};
 use orchestration_core::library::{Skill, SkillImprovement};
-use orchestration_security::identity::DeviceIdentity;
 
 use crate::approval_decisions::decide_approval;
 use crate::library_fixtures::{list_skills, sample_skill, save_skill};

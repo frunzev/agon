@@ -1,8 +1,8 @@
+use agon_shared::ids::AttachedFileId;
 use orchestration_core::attached_files::{
     AttachedFile, clean_file_name, describe_placed_file, read_attached_file,
     shorten_placed_path, write_attached_file,
 };
-use orchestration_core::identifiers::AttachedFileId;
 use proptest::prelude::*;
 use uuid::Uuid;
 

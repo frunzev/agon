@@ -1,11 +1,11 @@
 use std::collections::BTreeSet;
 use std::io::{Error, ErrorKind};
 
+use agon_shared::encryption::IDENTITY_SECRET_LENGTH;
 use orchestration_node::identity_store::{
     FileIdentityStore, IdentityStore, IdentityStoreError,
 };
 use orchestration_node::node_configuration::IdentityStoreChoice;
-use orchestration_security::identity::IDENTITY_SECRET_LENGTH;
 use proptest::prelude::*;
 use tempfile::TempDir;
 

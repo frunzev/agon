@@ -2,6 +2,7 @@ use std::future::IntoFuture;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::thread::JoinHandle;
 
+use agon_shared::encryption::DeviceIdentity;
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
 use axum::routing::{get, post};
@@ -15,7 +16,6 @@ use orchestration_api::routes::{
 use orchestration_node::device_trust::write_introduction;
 use orchestration_node::server_address::ServerAddress;
 use orchestration_node::server_client::{PeerDialer, ServerClient};
-use orchestration_security::identity::DeviceIdentity;
 use orchestration_security::pairing::{
     PairingCode, PairingPublicKeys, PairingTranscript,
     commit_to_approver_nonce, generate_pairing_nonce,

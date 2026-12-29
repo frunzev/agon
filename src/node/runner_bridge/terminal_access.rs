@@ -1,6 +1,6 @@
+use agon_shared::encryption::ENDPOINT_PUBLIC_KEY_LENGTH;
+use agon_shared::ids::DeviceId;
 use orchestration_core::device::Device;
-use orchestration_core::identifiers::DeviceId;
-use orchestration_core::peer_address::ENDPOINT_PUBLIC_KEY_LENGTH;
 
 use crate::device_roles::can_decide_approvals;
 use crate::node_error::NodeError;

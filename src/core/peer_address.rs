@@ -1,11 +1,10 @@
 use std::net::SocketAddr;
 
+use agon_shared::encryption::ENDPOINT_PUBLIC_KEY_LENGTH;
+use agon_shared::ids::DeviceId;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
-use crate::identifiers::DeviceId;
-
-pub const ENDPOINT_PUBLIC_KEY_LENGTH: usize = 32;
 pub const DOOR_PUBLIC_KEY_LENGTH: usize = 32;
 pub const COURIER_PUBLIC_KEY_LENGTH: usize = 32;
 pub const NO_COURIER: [u8; COURIER_PUBLIC_KEY_LENGTH] =

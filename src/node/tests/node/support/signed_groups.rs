@@ -1,8 +1,8 @@
+use agon_shared::encryption::DeviceIdentity;
 use orchestration_core::peer_address::PeerAddress;
 use orchestration_core::server_group::{
     AuditSigners, ServerGroup, ServerMember,
 };
-use orchestration_security::identity::DeviceIdentity;
 use orchestration_security::server_group::{
     ServerKeys, sign_server_membership, sign_server_term,
 };

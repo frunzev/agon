@@ -12,7 +12,7 @@ mod secret_slots;
 mod secure_hardware;
 mod upgraded_store;
 
-use orchestration_security::identity::DeviceIdentity;
+use agon_shared::encryption::DeviceIdentity;
 use orchestration_security::peer_addresses::PeerSecret;
 use thiserror::Error;
 use zeroize::Zeroizing;

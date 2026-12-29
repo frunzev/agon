@@ -1,8 +1,8 @@
+use agon_shared::ids::{DeviceId, WorkflowId};
 use chrono::{DateTime, Utc};
 use orchestration_api::catalog::WorkflowListing;
 use orchestration_core::device::Device;
 use orchestration_core::document_diff::{DiffLine, diff_lines};
-use orchestration_core::identifiers::{DeviceId, WorkflowId};
 use orchestration_core::workflow::{
     SignatureState, Workflow, WorkflowSignature,
 };

@@ -1,6 +1,6 @@
+use agon_shared::ids::{ProjectId, SkillId, WorkspaceId};
 use orchestration_core::agent_choice::AgentChoice;
 use orchestration_core::approval::ApprovalPolicy;
-use orchestration_core::identifiers::{ProjectId, SkillId, WorkspaceId};
 use orchestration_core::library::{
     Skill, SkillImprovement, SkillSource, SkillUsage,
 };

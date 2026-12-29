@@ -10,7 +10,6 @@ mod drawn_step_overlap;
 mod entity_strategies;
 mod fan_out_join_tests;
 mod local_folder_tests;
-mod naming_tests;
 mod new_folder_name_tests;
 mod numbered_skills;
 mod protected_files_strategies;

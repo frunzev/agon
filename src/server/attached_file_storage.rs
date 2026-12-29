@@ -4,8 +4,8 @@ use std::io::{self, ErrorKind};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
+use agon_shared::ids::{AttachedFileId, WorkspaceId};
 use orchestration_api::server_group::StoredFile;
-use orchestration_core::identifiers::{AttachedFileId, WorkspaceId};
 use uuid::Uuid;
 
 use crate::error::ServerError;

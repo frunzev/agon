@@ -1,4 +1,5 @@
-use crate::identifiers::WorkflowAgentId;
+use agon_shared::ids::WorkflowAgentId;
+
 use crate::workflow::Workflow;
 
 const APPROVAL_WORDS: [&str; 2] = ["approve", "approved"];

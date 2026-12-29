@@ -1,6 +1,6 @@
+use agon_shared::encryption::DeviceIdentity;
 use chrono::{DateTime, Utc};
 use orchestration_core::device::{Device, DeviceRole};
-use orchestration_security::identity::DeviceIdentity;
 
 use super::sign_newer_grant;
 use crate::node_error::NodeError;

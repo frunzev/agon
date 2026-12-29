@@ -1,3 +1,4 @@
+use agon_shared::encryption::DeviceIdentity;
 use axum::http::StatusCode;
 use orchestration_api::updates::AuditView;
 use orchestration_api::work::{
@@ -7,7 +8,6 @@ use orchestration_core::approval::{
     ApprovalAction, ApprovalDecision, ApprovalRequest,
 };
 use orchestration_core::device::Runner;
-use orchestration_security::identity::DeviceIdentity;
 use proptest::collection::vec;
 use proptest::prelude::*;
 

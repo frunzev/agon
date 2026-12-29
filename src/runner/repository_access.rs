@@ -1,5 +1,5 @@
+use agon_shared::ids::RunId;
 use orchestration_api::work::{RepositoryAccessRequest, RunAssignment};
-use orchestration_core::identifiers::RunId;
 
 use crate::runner_server::{RunnerServer, ServerError};
 

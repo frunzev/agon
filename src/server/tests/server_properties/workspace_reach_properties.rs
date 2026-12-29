@@ -1,7 +1,7 @@
+use agon_shared::ids::DeviceId;
 use axum::http::StatusCode;
 use orchestration_api::catalog::AddRepositoryRequest;
 use orchestration_api::routes::PROJECTS;
-use orchestration_core::identifiers::DeviceId;
 use orchestration_core::workspace::Project;
 use proptest::option;
 use proptest::prelude::*;

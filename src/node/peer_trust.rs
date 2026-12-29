@@ -1,7 +1,6 @@
+use agon_shared::encryption::ENDPOINT_PUBLIC_KEY_LENGTH;
 use orchestration_core::device::Device;
-use orchestration_core::peer_address::{
-    ENDPOINT_PUBLIC_KEY_LENGTH, PeerAddress,
-};
+use orchestration_core::peer_address::PeerAddress;
 use orchestration_p2p::peer_link::PeerLink;
 use orchestration_security::peer_addresses::verify_peer_address;
 

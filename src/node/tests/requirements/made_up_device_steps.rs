@@ -1,12 +1,12 @@
+use agon_shared::encryption::DeviceIdentity;
+use agon_shared::ids::{DeviceId, WorkspaceId};
 use chrono::Utc;
 use orchestration_core::device::{Device, DeviceRole};
 use orchestration_core::device_grant::GrantedDevice;
-use orchestration_core::identifiers::{DeviceId, WorkspaceId};
 use orchestration_requirements::feature_model::DataTable;
 use orchestration_requirements::scenario_running::StepDefinition;
 use orchestration_requirements::step_pattern::StepCaptures;
 use orchestration_security::device_grants::sign_device_grant;
-use orchestration_security::identity::DeviceIdentity;
 use uuid::Uuid;
 
 use crate::fleet_text::describe;

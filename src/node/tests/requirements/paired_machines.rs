@@ -1,12 +1,12 @@
 use std::collections::BTreeMap;
 
+use agon_shared::encryption::DeviceIdentity;
+use agon_shared::ids::WorkspaceId;
 use chrono::Utc;
 use orchestration_core::device::{
     Device, DeviceKind, DeviceRole, HardwareKeyKind,
 };
-use orchestration_core::identifiers::WorkspaceId;
 use orchestration_node::link_point::LinkPoint;
-use orchestration_security::identity::DeviceIdentity;
 use orchestration_security::peer_addresses::sign_peer_address;
 use tokio::runtime::Handle;
 

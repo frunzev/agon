@@ -12,7 +12,7 @@ use std::path::Path;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
-use orchestration_core::identifiers::DeviceId;
+use agon_shared::ids::DeviceId;
 use orchestration_core::peer_address::PeerAddress;
 use orchestration_p2p::front_door::FrontDoor;
 use orchestration_p2p::peer_link::PeerLinkReceiver;

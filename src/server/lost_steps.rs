@@ -1,6 +1,6 @@
+use agon_shared::ids::DeviceId;
 use chrono::{DateTime, Utc};
 use orchestration_api::work::StepInWork;
-use orchestration_core::identifiers::DeviceId;
 use orchestration_core::run_lifecycle::{is_run_finished, is_step_finished};
 
 use crate::change::Change;

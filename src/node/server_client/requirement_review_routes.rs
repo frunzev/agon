@@ -1,6 +1,6 @@
+use agon_shared::ids::ProjectId;
 use orchestration_api::catalog::SetRequirementReviewRequest;
 use orchestration_api::routes::PROJECT_REQUIREMENT_REVIEWS;
-use orchestration_core::identifiers::ProjectId;
 use orchestration_core::requirement_reviews::RequirementReview;
 use reqwest::Method;
 

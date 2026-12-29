@@ -1,9 +1,9 @@
+use agon_shared::ids::WorkspaceId;
 use chrono::Utc;
 use orchestration_api::accounts::ChangeDeviceRoleRequest;
 use orchestration_api::catalog::AddWorkspaceDeviceRequest;
 use orchestration_core::device::Device;
 use orchestration_core::device_grant::DeviceGrant;
-use orchestration_core::identifiers::WorkspaceId;
 use orchestration_security::trust_record::TrustRecord;
 
 use super::{DeviceSession, Node};

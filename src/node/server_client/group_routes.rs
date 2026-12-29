@@ -1,5 +1,6 @@
 use std::time::Duration;
 
+use agon_shared::ids::DeviceId;
 use orchestration_api::routes::{
     SERVER_GROUP, SERVER_GROUP_BACKUP, SERVER_GROUP_MEMBER,
     SERVER_GROUP_MEMBERS, SERVER_GROUP_REPLICA,
@@ -7,7 +8,6 @@ use orchestration_api::routes::{
 use orchestration_api::server_group::{
     JoinServerGroupRequest, ServerGroupView,
 };
-use orchestration_core::identifiers::DeviceId;
 use reqwest::Method;
 
 use super::outgoing_request::OutgoingRequest;

@@ -1,5 +1,5 @@
+use agon_shared::ids::DeviceId;
 use orchestration_core::approval::{ApprovalAction, ApprovalRequest};
-use orchestration_core::identifiers::DeviceId;
 
 use crate::error::ServerError;
 use crate::library_access::{require_skill_change, require_workflow_change};

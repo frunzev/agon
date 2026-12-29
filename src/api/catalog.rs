@@ -1,6 +1,6 @@
+use agon_shared::ids::{DeviceId, RunId};
 use chrono::{DateTime, Utc};
 use orchestration_core::approval::ApprovalPolicy;
-use orchestration_core::identifiers::{DeviceId, RunId};
 use orchestration_core::library::{Rule, Skill};
 use orchestration_core::protected_files::ProtectedFiles;
 use orchestration_core::requirement_reviews::RequirementReviewChoice;

@@ -1,7 +1,7 @@
+use agon_shared::encryption::DeviceIdentity;
 use chrono::Utc;
 use orchestration_api::accounts::DeviceRegistration;
 use orchestration_core::device::{DeviceKind, DeviceRole};
-use orchestration_security::identity::DeviceIdentity;
 use orchestration_security::peer_addresses::sign_peer_address;
 
 use crate::node::Node;

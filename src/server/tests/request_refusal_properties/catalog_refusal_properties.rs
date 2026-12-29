@@ -1,9 +1,9 @@
+use agon_shared::ids::WorkspaceId;
 use axum::http::StatusCode;
 use orchestration_api::catalog::{AddRepositoryRequest, SaveProjectRequest};
 use orchestration_api::routes::{PROJECTS, TASKS};
 use orchestration_api::work::{SaveTaskRequest, TaskStart};
 use orchestration_core::device::RunnerTarget;
-use orchestration_core::identifiers::WorkspaceId;
 use orchestration_core::task::{Schedule, Task};
 use orchestration_core::workspace::{Project, Repository};
 use proptest::prelude::*;

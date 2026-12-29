@@ -1,4 +1,4 @@
-use orchestration_core::identifiers::DeviceId;
+use agon_shared::ids::DeviceId;
 use orchestration_core::repository_address::parse_repository_address;
 use orchestration_hub::clone_source::{
     ADDRESS_PLACEHOLDER, CloneSource, CloneSourceProblem,

@@ -1,9 +1,8 @@
+use agon_shared::encryption::{DeviceIdentity, WorkspaceKey};
+use agon_shared::ids::{DeviceId, WorkspaceId};
 use orchestration_core::device::{Device, DeviceRole};
-use orchestration_core::identifiers::{DeviceId, WorkspaceId};
 use orchestration_node::content_sealing::WorkspaceKeyring;
 use orchestration_node::device_trust::keep_proven_workspaces;
-use orchestration_security::identity::DeviceIdentity;
-use orchestration_security::sealing::WorkspaceKey;
 use orchestration_security::workspace_memberships::prove_membership;
 use proptest::prelude::*;
 use proptest::sample::Index;

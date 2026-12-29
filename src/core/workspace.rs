@@ -1,7 +1,7 @@
+use agon_shared::ids::{ProjectId, WorkspaceId};
 use serde::{Deserialize, Serialize};
 
 use crate::approval::ApprovalPolicy;
-use crate::identifiers::{ProjectId, WorkspaceId};
 use crate::protected_files::ProtectedFiles;
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

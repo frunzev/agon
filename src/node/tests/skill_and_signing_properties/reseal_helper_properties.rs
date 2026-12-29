@@ -1,9 +1,9 @@
-use orchestration_core::identifiers::WorkflowAgentId;
+use agon_shared::encryption::DeviceIdentity;
+use agon_shared::ids::WorkflowAgentId;
 use orchestration_core::workflow::{StepKind, Workflow};
 use orchestration_core::workflow_document::render_workflow_document;
 use orchestration_node::content_sealing::open_workflow;
 use orchestration_security::documents::sign_document;
-use orchestration_security::identity::DeviceIdentity;
 use proptest::prelude::*;
 use proptest::sample::Index;
 use uuid::Uuid;

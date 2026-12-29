@@ -1,7 +1,7 @@
 use std::collections::BTreeMap;
 
+use agon_shared::ids::DeviceId;
 use orchestration_api::server_group::ReplicaCopy;
-use orchestration_core::identifiers::DeviceId;
 use orchestration_core::server_group::ServerGroup;
 
 #[derive(Debug, Default)]

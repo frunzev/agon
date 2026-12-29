@@ -1,11 +1,11 @@
 use std::collections::BTreeSet;
 
+use agon_shared::ids::WorkspaceId;
 use axum::http::StatusCode;
 use chrono::TimeDelta;
 use orchestration_api::catalog::AddWorkspaceDeviceRequest;
 use orchestration_api::routes::{SKILLS, TASKS};
 use orchestration_core::device::DeviceRole;
-use orchestration_core::identifiers::WorkspaceId;
 use orchestration_security::machine_fingerprints::fingerprint_machine;
 use proptest::prelude::*;
 use proptest::sample::Index;

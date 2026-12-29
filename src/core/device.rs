@@ -1,11 +1,11 @@
 use std::collections::BTreeMap;
 
+use agon_shared::ids::{DeviceId, WorkspaceId};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
 use crate::agent_place::AgentPlace;
 use crate::device_grant::DeviceGrant;
-use crate::identifiers::{DeviceId, WorkspaceId};
 use crate::peer_address::SignedPeerAddress;
 use crate::runner_agents::RunnerAgent;
 

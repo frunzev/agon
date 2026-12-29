@@ -1,10 +1,9 @@
 use std::collections::BTreeSet;
 use std::net::SocketAddr;
 
+use agon_shared::encryption::ENDPOINT_PUBLIC_KEY_LENGTH;
 use mdns_sd::{Receiver, ResolvedService, ServiceDaemon, ServiceEvent};
-use orchestration_core::peer_address::{
-    DOOR_PUBLIC_KEY_LENGTH, ENDPOINT_PUBLIC_KEY_LENGTH, PeerAddress,
-};
+use orchestration_core::peer_address::{DOOR_PUBLIC_KEY_LENGTH, PeerAddress};
 use orchestration_p2p::front_door::FrontDoor;
 use orchestration_security::peer_address_check::DIRECT_ADDRESS_LIMIT;
 use orchestration_security::server_tag::is_server_tag_of;

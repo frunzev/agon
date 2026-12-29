@@ -1,6 +1,6 @@
+use agon_shared::ids::WorkflowId;
 use orchestration_core::approval::{ApprovalAction, ApprovalPolicy};
 use orchestration_core::approval_policy::needs_approval;
-use orchestration_core::identifiers::WorkflowId;
 use proptest::collection::vec;
 use proptest::prelude::*;
 use uuid::Uuid;

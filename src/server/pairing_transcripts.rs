@@ -1,5 +1,5 @@
+use agon_shared::ids::DeviceId;
 use orchestration_api::accounts::ApprovePairingRequest;
-use orchestration_core::identifiers::DeviceId;
 use orchestration_security::pairing::{PairingPublicKeys, PairingTranscript};
 
 use crate::error::ServerError;

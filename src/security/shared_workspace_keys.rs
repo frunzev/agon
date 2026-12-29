@@ -1,8 +1,7 @@
-use orchestration_core::identifiers::WorkspaceId;
-
-use crate::canonical_message::encode_canonical_message;
-use crate::error::SecurityError;
-use crate::identity::{DeviceIdentity, verify_signature};
+use agon_shared::encryption::{
+    DeviceIdentity, SecurityError, encode_canonical_message, verify_signature,
+};
+use agon_shared::ids::WorkspaceId;
 
 const FIRST_KEY_DOMAIN: &str = "agents-orchestration/workspace-key-handover/1";
 const LATER_KEY_DOMAIN: &str = "agents-orchestration/workspace-key-handover/2";

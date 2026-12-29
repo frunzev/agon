@@ -1,15 +1,13 @@
 use std::collections::BTreeMap;
 
+use agon_shared::encryption::{DeviceIdentity, IDENTITY_SECRET_LENGTH};
+use agon_shared::ids::{ProjectId, WorkspaceId};
 use orchestration_core::device::{
     Device, DeviceKind, DeviceRole, HardwareKeyKind,
 };
-use orchestration_core::identifiers::{ProjectId, WorkspaceId};
 use orchestration_core::peer_address::{NO_COURIER, PeerAddress};
 use orchestration_core::workspace::{AgentAccess, Project, Repository};
 use orchestration_node::live_link_messages::RepositoryReference;
-use orchestration_security::identity::{
-    DeviceIdentity, IDENTITY_SECRET_LENGTH,
-};
 use orchestration_security::peer_addresses::sign_peer_address;
 use proptest::prelude::*;
 use uuid::Uuid;

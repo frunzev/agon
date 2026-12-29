@@ -1,7 +1,7 @@
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
-use orchestration_core::identifiers::TaskId;
+use agon_shared::ids::TaskId;
 use orchestration_core::workspace::Repository;
 use thiserror::Error;
 

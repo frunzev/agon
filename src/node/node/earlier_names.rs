@@ -1,8 +1,8 @@
+use agon_shared::encryption::{WorkspaceKey, seal_address, seal_name};
 use orchestration_api::earlier_names::{
     EarlierNames, PlainNames, SealEarlierNamesRequest, SealedNames,
 };
 use orchestration_core::device::DeviceRole;
-use orchestration_security::sealing::{WorkspaceKey, seal_address, seal_name};
 
 use super::{DeviceSession, Node};
 use crate::link_logging::{NAMES_NOT_SEALED, log_link_failure};

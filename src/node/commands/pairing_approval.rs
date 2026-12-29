@@ -1,3 +1,5 @@
+use agon_shared::encryption::device_id_for;
+use agon_shared::ids::WorkspaceId;
 use chrono::{DateTime, Utc};
 use orchestration_api::accounts::{
     ApprovePairingRequest, JoiningDevice, PairingCommitment, PairingNonce,
@@ -5,9 +7,7 @@ use orchestration_api::accounts::{
 };
 use orchestration_core::device::{DeviceKind, DeviceRole, HardwareKeyKind};
 use orchestration_core::device_grant::GrantedDevice;
-use orchestration_core::identifiers::WorkspaceId;
 use orchestration_security::device_grants::sign_device_grant;
-use orchestration_security::identity::device_id_for;
 use orchestration_security::pairing::{
     PairingCode, PairingPublicKeys, PairingTranscript,
     commit_to_approver_nonce, generate_pairing_nonce,

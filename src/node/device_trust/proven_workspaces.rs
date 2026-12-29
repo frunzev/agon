@@ -1,5 +1,5 @@
+use agon_shared::ids::WorkspaceId;
 use orchestration_core::device::Device;
-use orchestration_core::identifiers::WorkspaceId;
 use orchestration_security::workspace_memberships::verify_membership;
 
 use crate::content_sealing::WorkspaceKeyring;

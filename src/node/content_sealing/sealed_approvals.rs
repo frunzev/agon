@@ -1,5 +1,5 @@
+use agon_shared::encryption::{WorkspaceKey, seal_address, seal_name};
 use orchestration_core::approval::{ApprovalAction, ApprovalRequest};
-use orchestration_security::sealing::{WorkspaceKey, seal_address, seal_name};
 
 use super::sealed_log_lines::{TextConversion, convert_texts};
 use super::workspace_keyring::{UnreadableSealedText, WorkspaceKeyring};

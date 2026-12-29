@@ -1,6 +1,6 @@
 use std::collections::{BTreeMap, BTreeSet};
 
-use orchestration_core::identifiers::WorkspaceId;
+use agon_shared::ids::WorkspaceId;
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]

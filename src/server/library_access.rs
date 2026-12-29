@@ -1,8 +1,6 @@
 use std::collections::BTreeSet;
 
-use orchestration_core::identifiers::{
-    DeviceId, RuleId, SkillId, WorkflowId, WorkspaceId,
-};
+use agon_shared::ids::{DeviceId, RuleId, SkillId, WorkflowId, WorkspaceId};
 use orchestration_core::library::Skill;
 use orchestration_core::scope::{ProjectScope, Scope, WorkspaceScope};
 use orchestration_core::scope_rules::workspace_scope_includes;

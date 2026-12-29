@@ -1,12 +1,12 @@
+use agon_shared::encryption::{
+    DeviceIdentity, SecurityError, WorkspaceKeyChain, seal_text,
+};
 use orchestration_api::accounts::SealedWorkspaceKey;
 use orchestration_node::content_sealing::{
     KeyRecipient, WorkspaceKeyring, hand_over_key, reseal_workflow,
     seal_workflow,
 };
 use orchestration_node::node_error::NodeError;
-use orchestration_security::error::SecurityError;
-use orchestration_security::identity::DeviceIdentity;
-use orchestration_security::sealing::{WorkspaceKeyChain, seal_text};
 use orchestration_security::workspace_memberships::verify_membership;
 use proptest::prelude::*;
 use proptest::sample::Index;

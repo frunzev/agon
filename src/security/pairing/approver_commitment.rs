@@ -1,10 +1,10 @@
+use agon_shared::encryption::{
+    SecurityError, encode_canonical_message, random_bytes,
+};
 use sha2::{Digest, Sha256};
 
-use crate::canonical_message::encode_canonical_message;
-use crate::error::SecurityError;
 use crate::pairing::pairing_code::PairingCode;
 use crate::pairing::pairing_transcript::PairingPublicKeys;
-use crate::random_source::random_bytes;
 
 pub const PAIRING_NONCE_LENGTH: usize = 32;
 pub const PAIRING_COMMITMENT_LENGTH: usize = 32;

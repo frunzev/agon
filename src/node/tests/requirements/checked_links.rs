@@ -1,8 +1,8 @@
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
+use agon_shared::ids::DeviceId;
 use orchestration_core::device::{Device, RunnerLink};
-use orchestration_core::identifiers::DeviceId;
 use orchestration_node::link_point::LinkPoint;
 use orchestration_node::peer_trust::{
     find_devices_with_peer_key, open_checked_link,

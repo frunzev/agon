@@ -3,15 +3,15 @@ use std::mem::take;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use agon_shared::encryption::DeviceIdentity;
+use agon_shared::ids::DeviceId;
 use orchestration_api::server_group::{
     JoinServerGroupRequest, ServerGroupView,
 };
 use orchestration_core::copy_rhythm::pause_after_copy;
-use orchestration_core::identifiers::DeviceId;
 use orchestration_core::peer_address::PeerAddress;
 use orchestration_core::server_group::{ServerGroup, ServerMember};
 use orchestration_core::server_keeping::ProbeAnswer;
-use orchestration_security::identity::DeviceIdentity;
 use orchestration_security::trust_record::TrustRecord;
 use orchestration_server::REPLICA_WAIT;
 use tokio::time::{sleep, timeout};

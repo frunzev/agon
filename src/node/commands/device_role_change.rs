@@ -1,7 +1,7 @@
+use agon_shared::ids::DeviceId;
 use chrono::Utc;
 use orchestration_api::accounts::ChangeDeviceRoleRequest;
 use orchestration_core::device::{Device, DeviceRole};
-use orchestration_core::identifiers::DeviceId;
 
 use super::device_commands::find_device;
 use crate::device_trust::sign_newer_grant;

@@ -2,9 +2,9 @@ use std::collections::BTreeMap;
 use std::convert::Infallible;
 use std::time::Duration;
 
+use agon_shared::ids::RunId;
 use orchestration_api::work::{RunEvent, RunEventsRequest};
 use orchestration_core::device::RunnerLink;
-use orchestration_core::identifiers::RunId;
 use orchestration_core::run_links::is_connected;
 use orchestration_p2p::peer_connection::PeerConnection;
 use tokio::sync::Mutex;

@@ -1,8 +1,8 @@
+use agon_shared::encryption::DeviceIdentity;
+use agon_shared::ids::DeviceId;
 use orchestration_api::work::RunEvent;
-use orchestration_core::identifiers::DeviceId;
 use orchestration_core::run::StepStatus;
 use orchestration_core::workflow::{StepKind, Workflow};
-use orchestration_security::identity::DeviceIdentity;
 use orchestration_server::RunRecord;
 use proptest::prelude::*;
 

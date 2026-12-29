@@ -1,4 +1,4 @@
-use orchestration_core::identifiers::WorkflowAgentId;
+use agon_shared::ids::WorkflowAgentId;
 use orchestration_core::workflow::{AgentConnection, StepKind, Workflow};
 use orchestration_core::workflow_layout::lay_out_workflow;
 use proptest::prelude::*;

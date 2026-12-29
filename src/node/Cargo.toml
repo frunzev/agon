@@ -39,6 +39,7 @@ path = "tests/requirements/main.rs"
 test = false
 
 [dependencies]
+agon-shared = { version = "0.1.0", path = "../shared" }
 axum = { version = "0.8.9", optional = true }
 base64 = "0.22.1"
 chrono = { version = "0.4.45", features = ["serde"] }

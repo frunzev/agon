@@ -1,17 +1,16 @@
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
+use agon_shared::encryption::{
+    ENDPOINT_PUBLIC_KEY_LENGTH, seal_name, seal_text,
+};
+use agon_shared::ids::{AttachedFileId, RunId, SkillId, WorkspaceId};
 use orchestration_api::catalog::ImproveSkillRequest;
 use orchestration_api::work::{
     ClaimRequest, ClaimResponse, ForgottenWork, HeartbeatRequest, RunEvent,
     RunEventsRequest,
 };
-use orchestration_core::identifiers::{
-    AttachedFileId, RunId, SkillId, WorkspaceId,
-};
-use orchestration_core::peer_address::ENDPOINT_PUBLIC_KEY_LENGTH;
 use orchestration_security::attached_file_ids::derive_attached_file_id;
-use orchestration_security::sealing::{seal_name, seal_text};
 use tokio::sync::mpsc::{Receiver, Sender, channel};
 
 use super::chat_watching::may_watch_chat;

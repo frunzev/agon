@@ -1,5 +1,5 @@
+use agon_shared::ids::DeviceId;
 use chrono::{DateTime, Duration, Utc};
-use orchestration_core::identifiers::DeviceId;
 use orchestration_core::requirement_reviews::{
     MAXIMUM_REQUIREMENT_NAME_LENGTH, RequirementImportance, RequirementReview,
     RequirementReviewChoice, RequirementReviewProblem,

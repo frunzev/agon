@@ -1,6 +1,6 @@
+use agon_shared::ids::RunId;
 use orchestration_api::work::CreateApprovalRequest;
 use orchestration_core::approval::{ApprovalAction, ApprovalDecision};
-use orchestration_core::identifiers::RunId;
 use orchestration_runner::runner_server::RunnerServer;
 use proptest::prelude::*;
 

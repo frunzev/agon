@@ -1,7 +1,7 @@
-use orchestration_core::identifiers::DeviceId;
+use agon_shared::encryption::only_adds_copies;
+use agon_shared::ids::DeviceId;
 use orchestration_core::library::{Skill, SkillChange};
 use orchestration_core::scope::Scope;
-use orchestration_security::sealing::only_adds_copies;
 
 use crate::error::ServerError;
 use crate::library_access::require_skill_access;

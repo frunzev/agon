@@ -1,8 +1,8 @@
 use std::sync::Arc;
 
+use agon_shared::ids::SkillId;
 use orchestration_api::catalog::ImproveSkillRequest;
 use orchestration_api::work::RunEventsRequest;
-use orchestration_core::identifiers::SkillId;
 use orchestration_core::run::ChatAuthor;
 use orchestration_runner::runner_server::RunnerServer;
 use proptest::prelude::*;

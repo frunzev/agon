@@ -1,8 +1,8 @@
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
+use agon_shared::ids::RunId;
 use orchestration_api::work::RunEventsRequest;
-use orchestration_core::identifiers::RunId;
 use orchestration_core::peer_address::PeerAddress;
 use orchestration_core::run::ChatAuthor;
 use orchestration_node::link_point::LinkPoint;

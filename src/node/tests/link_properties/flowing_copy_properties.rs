@@ -6,6 +6,7 @@ use std::task::{Context, Poll, ready};
 use std::time::Duration;
 use std::vec::IntoIter;
 
+use agon_shared::encryption::DeviceIdentity;
 use axum::Router;
 use axum::body::{Body, HttpBody};
 use hyper::body::{Bytes, Frame, SizeHint};
@@ -13,7 +14,6 @@ use orchestration_node::node_error::NodeError;
 use orchestration_node::server_address::ServerAddress;
 use orchestration_node::server_client::{PeerDialer, ServerClient};
 use orchestration_p2p::endpoint_secret::EndpointSecret;
-use orchestration_security::identity::DeviceIdentity;
 use proptest::prelude::*;
 use tokio::net::TcpListener;
 use tokio::time::{Sleep, sleep, timeout};

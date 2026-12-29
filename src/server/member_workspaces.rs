@@ -1,4 +1,4 @@
-use orchestration_core::identifiers::{DeviceId, WorkspaceId};
+use agon_shared::ids::{DeviceId, WorkspaceId};
 use orchestration_core::workspace::Workspace;
 
 use crate::error::ServerError;

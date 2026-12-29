@@ -1,14 +1,13 @@
+use agon_shared::encryption::{DeviceIdentity, WorkspaceKeyChain};
+use agon_shared::ids::WorkspaceId;
 use orchestration_api::accounts::SealedWorkspaceKey;
 use orchestration_core::device::Device;
-use orchestration_core::identifiers::WorkspaceId;
 use orchestration_core::terminal_screen::TerminalSize;
 use orchestration_node::content_sealing::{KeyRecipient, hand_over_key};
 use orchestration_node::live_link_messages::{ClientMessage, TerminalPlace};
 use orchestration_requirements::feature_model::DataTable;
 use orchestration_requirements::scenario_running::StepDefinition;
 use orchestration_requirements::step_pattern::StepCaptures;
-use orchestration_security::identity::DeviceIdentity;
-use orchestration_security::sealing::WorkspaceKeyChain;
 use orchestration_server::StoredState;
 use serde_json::json;
 use uuid::Uuid;

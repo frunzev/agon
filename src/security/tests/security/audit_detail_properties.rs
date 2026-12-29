@@ -1,8 +1,8 @@
+use agon_shared::encryption::DeviceIdentity;
 use chrono::{DateTime, Utc};
 use orchestration_security::audit::{
     AuditEntry, SignerKeys, append_entry, verify_chain,
 };
-use orchestration_security::identity::DeviceIdentity;
 use proptest::collection::vec;
 use proptest::prelude::*;
 

@@ -1,5 +1,5 @@
+use agon_shared::ids::DeviceId;
 use orchestration_core::device::{Device, RunnerLink};
-use orchestration_core::identifiers::DeviceId;
 
 use super::PeerSide;
 use crate::link_logging::{RUNNER_NOT_REACHED, log_link_failure};

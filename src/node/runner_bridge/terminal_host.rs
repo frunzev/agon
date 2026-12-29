@@ -1,7 +1,7 @@
 use std::time::Duration;
 
+use agon_shared::encryption::ENDPOINT_PUBLIC_KEY_LENGTH;
 use orchestration_core::device::Device;
-use orchestration_core::peer_address::ENDPOINT_PUBLIC_KEY_LENGTH;
 use orchestration_core::terminal_screen::TerminalSize;
 use orchestration_hub::worktree_roots::WorktreeRoots;
 use orchestration_p2p::peer_link::{PeerLinkReceiver, PeerLinkSender};

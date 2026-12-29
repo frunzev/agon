@@ -1,10 +1,10 @@
+use agon_shared::encryption::KEY_LENGTH;
+use agon_shared::ids::WorkspaceId;
 use axum::http::{Method, StatusCode};
 use chrono::DateTime;
 use orchestration_api::accounts::CreateAccountRequest;
 use orchestration_api::routes::ACCOUNTS;
 use orchestration_core::device::DeviceRole;
-use orchestration_core::identifiers::WorkspaceId;
-use orchestration_security::identity::KEY_LENGTH;
 use orchestration_server::StoredState;
 use proptest::prelude::*;
 use uuid::Uuid;

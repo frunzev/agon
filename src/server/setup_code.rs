@@ -1,4 +1,4 @@
-use orchestration_security::error::SecurityError;
+use agon_shared::encryption::SecurityError;
 use orchestration_security::pairing::{
     PAIRING_CODE_GROUP_LENGTH, PAIRING_CODE_LENGTH, PairingCode,
 };

@@ -1,7 +1,7 @@
+use agon_shared::encryption::DeviceIdentity;
 use orchestration_api::accounts::DeviceRegistration;
 use orchestration_core::device::{Device, DeviceKind, HardwareKeyKind};
 use orchestration_node::device_trust::require_asked_device;
-use orchestration_security::identity::DeviceIdentity;
 use proptest::prelude::*;
 
 use crate::support::granted_devices::{any_role, describe_device};

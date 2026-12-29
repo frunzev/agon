@@ -1,7 +1,7 @@
+use agon_shared::encryption::SecurityError;
 use chrono::{DateTime, TimeDelta, Utc};
 use serde::{Deserialize, Serialize};
 
-use crate::error::SecurityError;
 use crate::pairing::pairing_code::PairingCode;
 
 pub const PAIRING_SESSION_LIFETIME: TimeDelta = TimeDelta::minutes(5);

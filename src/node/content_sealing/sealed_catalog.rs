@@ -1,13 +1,13 @@
 use std::collections::BTreeMap;
 
+use agon_shared::encryption::{
+    WorkspaceKey, WorkspaceKeyChain, seal_name, seal_shared_text, seal_text,
+    share_sealed_text,
+};
 use orchestration_core::library::{Rule, Skill, SkillChange};
 use orchestration_core::task::Task;
 use orchestration_core::workflow::{Workflow, WorkflowAgent};
 use orchestration_core::yaml_text::render_yaml_scalar;
-use orchestration_security::sealing::{
-    WorkspaceKey, WorkspaceKeyChain, seal_name, seal_shared_text, seal_text,
-    share_sealed_text,
-};
 
 use super::sealed_document::read_step_sealed_texts;
 use super::workspace_keyring::{

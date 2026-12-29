@@ -1,10 +1,9 @@
 import 'dart:convert';
 import 'dart:io';
 
-const String _fixtureFolder =
-    '../core/tests/fixtures/';
-const String _namingCasesFile = 'naming_cases.json';
-const String _folderCasesFile = 'local_folder_address_cases.json';
+const String _namingCasesFile = '../shared/tests/fixtures/naming_cases.json';
+const String _folderCasesFile =
+    '../core/tests/fixtures/local_folder_address_cases.json';
 
 typedef JsonObject = Map<String, Object?>;
 
@@ -41,8 +40,8 @@ final class SharedFolderRenderingCase {
   final String? address;
 }
 
-Object? _readFixture(String fileName) {
-  final String text = File('$_fixtureFolder$fileName').readAsStringSync();
+Object? _readFixture(String filePath) {
+  final String text = File(filePath).readAsStringSync();
   return jsonDecode(text);
 }
 
@@ -68,8 +67,8 @@ T _readField<T>(JsonObject entry, String field) {
   return fieldValue;
 }
 
-List<JsonObject> _readCaseList(String fileName) {
-  return _readObjects(_readFixture(fileName));
+List<JsonObject> _readCaseList(String filePath) {
+  return _readObjects(_readFixture(filePath));
 }
 
 List<SharedNamingCase> readSharedNamingCases() {

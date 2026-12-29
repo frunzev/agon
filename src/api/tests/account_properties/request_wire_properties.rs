@@ -1,8 +1,8 @@
+use agon_shared::ids::DeviceId;
 use orchestration_api::accounts::{
     ApprovePairingRequest, JoinStatus, PairingRequestView,
     PublishPeerAddressRequest, RevokeDeviceRequest, revocation_statement,
 };
-use orchestration_core::identifiers::DeviceId;
 use proptest::collection::vec;
 use proptest::option;
 use proptest::prelude::*;

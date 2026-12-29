@@ -1,5 +1,5 @@
+use agon_shared::encryption::DeviceIdentity;
 use orchestration_api::accounts::JoinStatus;
-use orchestration_security::identity::DeviceIdentity;
 use orchestration_security::pairing::{
     PairingCode, PairingPublicKeys, PairingTranscript,
     verify_approver_commitment,

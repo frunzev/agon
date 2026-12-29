@@ -1,9 +1,9 @@
+use agon_shared::ids::AttachedFileId;
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
 use orchestration_core::attached_files::{
     AttachedFile, MAXIMUM_ATTACHED_FILE_BYTES, read_attached_file,
 };
-use orchestration_core::identifiers::AttachedFileId;
 use orchestration_core::workflow::AgentKind;
 use orchestration_hub::agent_event::{AgentEvent, ShownPicture};
 use orchestration_hub::agent_log::describe_agent_event_log_lines;

@@ -1,7 +1,7 @@
 use std::sync::Arc;
 use std::thread;
 
-use orchestration_core::identifiers::DeviceId;
+use agon_shared::ids::DeviceId;
 use orchestration_node::node::Node;
 use proptest::collection::vec;
 use proptest::prelude::*;

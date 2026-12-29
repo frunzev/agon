@@ -3,8 +3,8 @@ use std::io::ErrorKind;
 use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 
+use agon_shared::encryption::DeviceIdentity;
 use orchestration_node::identity_store::{IdentityStore, IdentityStoreError};
-use orchestration_security::identity::DeviceIdentity;
 use proptest::prelude::*;
 
 use crate::identity_store_properties::store_desk::{

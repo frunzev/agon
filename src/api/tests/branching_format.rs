@@ -1,8 +1,8 @@
+use agon_shared::ids::RunId;
 use orchestration_api::updates::ApiErrorBody;
 use orchestration_api::work::{
     AnswerPersonStepRequest, ClaimRequest, RunAssignment, StepInWork,
 };
-use orchestration_core::identifiers::RunId;
 use proptest::prelude::*;
 use serde_json::{Value, json};
 use uuid::Uuid;

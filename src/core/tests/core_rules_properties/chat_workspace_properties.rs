@@ -1,12 +1,12 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::ops::{Range, RangeInclusive};
 
+use agon_shared::ids::{DeviceId, WorkspaceId};
 use chrono::DateTime;
 use orchestration_core::chat_workspaces::list_chat_workspaces;
 use orchestration_core::device::{
     Device, DeviceKind, DeviceRole, HardwareKeyKind,
 };
-use orchestration_core::identifiers::{DeviceId, WorkspaceId};
 use proptest::collection::{btree_set, vec};
 use proptest::prelude::*;
 use proptest::sample::Index;

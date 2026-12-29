@@ -1,6 +1,6 @@
+use agon_shared::encryption::DeviceIdentity;
 use orchestration_core::device::Device;
 use orchestration_node::device_trust::sign_newer_grant;
-use orchestration_security::identity::DeviceIdentity;
 use proptest::prelude::*;
 
 use crate::support::granted_devices::{

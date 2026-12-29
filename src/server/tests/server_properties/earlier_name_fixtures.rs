@@ -1,5 +1,6 @@
 use std::collections::{BTreeMap, BTreeSet};
 
+use agon_shared::encryption::{WorkspaceKey, seal_address, seal_name};
 use axum::http::StatusCode;
 use orchestration_api::catalog::SaveProjectRequest;
 use orchestration_api::earlier_names::{
@@ -9,7 +10,6 @@ use orchestration_api::routes::{EARLIER_NAMES, PROJECTS};
 use orchestration_api::work::TaskStart;
 use orchestration_core::device::RunnerTarget;
 use orchestration_core::workspace::{Project, Repository};
-use orchestration_security::sealing::{WorkspaceKey, seal_address, seal_name};
 use orchestration_server::StoredState;
 use proptest::prelude::*;
 

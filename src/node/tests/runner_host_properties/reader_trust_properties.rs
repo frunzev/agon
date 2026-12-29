@@ -1,5 +1,5 @@
+use agon_shared::ids::ProjectId;
 use orchestration_core::device::DeviceRole;
-use orchestration_core::identifiers::ProjectId;
 use orchestration_core::workspace::Project;
 use orchestration_node::live_link_messages::RepositoryReference;
 use orchestration_node::node_error::NodeError;

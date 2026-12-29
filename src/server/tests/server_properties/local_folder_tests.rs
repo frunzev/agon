@@ -1,12 +1,12 @@
+use agon_shared::encryption::DeviceIdentity;
+use agon_shared::ids::{DeviceId, ProjectId};
 use axum::http::StatusCode;
 use orchestration_api::catalog::{AddRepositoryRequest, SaveProjectRequest};
 use orchestration_api::routes::PROJECTS;
 use orchestration_api::work::RunAssignment;
 use orchestration_core::device::RunnerTarget;
-use orchestration_core::identifiers::{DeviceId, ProjectId};
 use orchestration_core::local_folders::{LocalFolder, render_local_address};
 use orchestration_core::workspace::{AgentAccess, Project, Repository};
-use orchestration_security::identity::DeviceIdentity;
 use proptest::collection::vec;
 use proptest::prelude::*;
 

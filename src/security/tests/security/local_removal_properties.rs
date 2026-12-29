@@ -1,5 +1,5 @@
+use agon_shared::ids::DeviceId;
 use orchestration_core::device::Device;
-use orchestration_core::identifiers::DeviceId;
 use orchestration_security::trust_record::TrustRecord;
 use proptest::prelude::*;
 use proptest::sample::Index;

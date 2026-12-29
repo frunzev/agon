@@ -1,7 +1,7 @@
+use agon_shared::ids::{RuleId, RunId, SkillId};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
-use crate::identifiers::{RuleId, RunId, SkillId};
 use crate::scope::Scope;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]

@@ -1,9 +1,9 @@
+use agon_shared::encryption::DeviceIdentity;
 use axum::http::StatusCode;
 use orchestration_core::approval::{
     ApprovalAction, ApprovalDecision, ApprovalRequest,
 };
 use orchestration_core::scope::WorkspaceScope;
-use orchestration_security::identity::DeviceIdentity;
 use proptest::prelude::*;
 
 use crate::approval_decisions::{any_decision, decide_approval};

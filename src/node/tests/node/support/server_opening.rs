@@ -3,9 +3,8 @@ use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
 
-use orchestration_server::{
-    Clock, STANDARD_SERVER_TIMINGS, Server, ServerSettings,
-};
+use agon_shared::clock::Clock;
+use orchestration_server::{STANDARD_SERVER_TIMINGS, Server, ServerSettings};
 
 use super::error_description::describe;
 

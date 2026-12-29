@@ -1,3 +1,4 @@
+use agon_shared::encryption::DeviceIdentity;
 use axum::http::StatusCode;
 use chrono::{DateTime, Utc};
 use orchestration_api::routes::{SERVER_GROUP_MEMBERS, SERVER_GROUP_REPLICA};
@@ -5,7 +6,6 @@ use orchestration_api::server_group::JoinServerGroupRequest;
 use orchestration_core::device::DeviceRole;
 use orchestration_core::peer_address::PeerAddress;
 use orchestration_core::server_group::{ServerMember, ServerTerm};
-use orchestration_security::identity::DeviceIdentity;
 use orchestration_security::server_group::{
     ServerKeys, sign_server_membership, sign_server_term,
 };

@@ -1,12 +1,12 @@
 use std::sync::Arc;
 use std::time::Duration;
 
+use agon_shared::encryption::RequestReceiver;
 use axum::Router;
 use axum::serve::Listener;
 use hyper::server::conn::http1;
 use hyper_util::rt::{TokioIo, TokioTimer};
 use hyper_util::service::TowerToHyperService;
-use orchestration_security::request_signing::RequestReceiver;
 use tokio::io::{AsyncRead, AsyncWrite};
 use tokio::net::TcpListener;
 use tokio::task::JoinSet;

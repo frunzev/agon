@@ -1,8 +1,8 @@
 use std::time::Duration;
 
+use agon_shared::ids::DeviceId;
 use chrono::{DateTime, TimeDelta, Utc};
 
-use crate::identifiers::DeviceId;
 use crate::server_keeping::{
     LeaderContact, ProbeAnswer, is_answering_as_active,
 };

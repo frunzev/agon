@@ -1,10 +1,9 @@
+use agon_shared::encryption::SecurityError;
 use ed25519_dalek::{PUBLIC_KEY_LENGTH, VerifyingKey};
 use orchestration_core::peer_address::{
     DOOR_PUBLIC_KEY_LENGTH, NO_COURIER, PeerAddress,
 };
 use x25519_dalek::{PublicKey, StaticSecret};
-
-use crate::error::SecurityError;
 
 pub const DIRECT_ADDRESS_LIMIT: usize = 16;
 const TRIAL_SECRET: [u8; DOOR_PUBLIC_KEY_LENGTH] = [1; DOOR_PUBLIC_KEY_LENGTH];

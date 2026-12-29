@@ -2,12 +2,10 @@ use std::fs;
 use std::path::PathBuf;
 use std::sync::Arc;
 
+use agon_shared::encryption::{DeviceIdentity, IDENTITY_SECRET_LENGTH};
 use keyring_core::{CredentialStore, Entry, Error as KeychainError, mock};
 use orchestration_node::identity_store::{
     FileIdentityStore, KeychainIdentityStore, PEER_SECRET_LENGTH,
-};
-use orchestration_security::identity::{
-    DeviceIdentity, IDENTITY_SECRET_LENGTH,
 };
 use proptest::collection::vec;
 use proptest::prelude::*;

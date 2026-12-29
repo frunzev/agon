@@ -1,15 +1,15 @@
+use agon_shared::ids::{
+    ProjectId, RuleId, SkillId, WorkspaceId, generate_uuid,
+};
+use agon_shared::names::validate_name;
 use chrono::Utc;
 use orchestration_api::catalog::{
     SaveRuleRequest, SaveSkillRequest, SetRuleEnabledRequest,
 };
 use orchestration_core::agents_markdown::render_agents_markdown;
-use orchestration_core::identifiers::{
-    ProjectId, RuleId, SkillId, WorkspaceId, generate_uuid,
-};
 use orchestration_core::library::{
     Rule, Skill, SkillImprovement, SkillSource, SkillUsage,
 };
-use orchestration_core::naming::validate_name;
 use orchestration_core::rule_titles::validate_rule_title;
 use orchestration_core::scope::Scope;
 use orchestration_core::scope_rules::workspace_scope_includes;

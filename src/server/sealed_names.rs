@@ -1,4 +1,4 @@
-use orchestration_security::sealing::{is_sealed_address, is_sealed_name};
+use agon_shared::encryption::{is_sealed_address, is_sealed_name};
 
 const LONGEST_SEALED_NAME: usize = 32 * 1024;
 

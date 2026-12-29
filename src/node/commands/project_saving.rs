@@ -1,10 +1,10 @@
+use agon_shared::encryption::seal_name;
+use agon_shared::ids::ProjectId;
 use orchestration_api::catalog::{
     AddRepositoryRequest, RemoveRepositoryRequest, SaveProjectRequest,
 };
 use orchestration_core::approval::ApprovalPolicy;
-use orchestration_core::identifiers::ProjectId;
 use orchestration_core::workspace::{Project, Repository};
-use orchestration_security::sealing::seal_name;
 
 use super::project_commands::find_project;
 use crate::content_sealing::{

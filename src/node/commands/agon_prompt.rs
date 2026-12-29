@@ -1,6 +1,6 @@
+use agon_shared::ids::DeviceId;
+use agon_shared::names::MAXIMUM_NAME_LENGTH;
 use orchestration_core::agent_choice::AgentChoice;
-use orchestration_core::identifiers::DeviceId;
-use orchestration_core::naming::MAXIMUM_NAME_LENGTH;
 use serde_json::json;
 
 const FIRST_MESSAGE_MARKER: &str = "\n\nThe first message of the user:\n";

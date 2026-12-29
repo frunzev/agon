@@ -1,8 +1,8 @@
 use std::net::SocketAddr;
 
+use agon_shared::encryption::device_id_for;
 use orchestration_core::server_group::{ServerGroup, ServerStanding};
 use orchestration_node::server_address::ServerAddress;
-use orchestration_security::identity::device_id_for;
 use proptest::collection::vec;
 use proptest::prelude::*;
 use serde_json::{Value, json};

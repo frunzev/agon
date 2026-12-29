@@ -1,5 +1,7 @@
 use std::iter;
 
+use agon_shared::encryption::SecurityError;
+use agon_shared::ids::DeviceId;
 use axum::Json;
 use axum::extract::State;
 use axum::http::StatusCode;
@@ -10,8 +12,6 @@ use orchestration_api::accounts::{
 };
 use orchestration_api::updates::ChangeTopic;
 use orchestration_core::device::Device;
-use orchestration_core::identifiers::DeviceId;
-use orchestration_security::error::SecurityError;
 use orchestration_security::pairing::{
     PAIRING_SESSION_LIFETIME, PairingCode, PairingSession,
 };

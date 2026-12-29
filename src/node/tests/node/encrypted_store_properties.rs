@@ -1,10 +1,8 @@
 use std::fs;
 
+use agon_shared::encryption::{DeviceIdentity, IDENTITY_SECRET_LENGTH};
 use orchestration_node::identity_store::{
     EncryptedFileIdentityStore, IdentityStore,
-};
-use orchestration_security::identity::{
-    DeviceIdentity, IDENTITY_SECRET_LENGTH,
 };
 use proptest::collection::vec;
 use proptest::prelude::*;

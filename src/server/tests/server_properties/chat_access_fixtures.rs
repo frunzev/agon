@@ -1,9 +1,10 @@
+use agon_modules::workspaces::WORKSPACES;
 use agon_shared::ids::{DeviceId, TaskId, WorkspaceId};
 use axum::http::StatusCode;
 use orchestration_api::routes::{
     ACCOUNTS, APPROVALS, AUDIT, DEVICES, EVENTS, PERSON_STEPS, PROJECTS,
     RULES, RUNNERS, RUNS, SERVER_GROUP, SERVER_GROUP_FILES,
-    SERVER_GROUP_REPLICA, SKILLS, TASKS, WORKFLOWS, WORKSPACES,
+    SERVER_GROUP_REPLICA, SKILLS, TASKS, WORKFLOWS,
 };
 use orchestration_api::work::{
     SaveTaskRequest, SendChatMessageRequest, TaskStart, UpdateTaskRequest,

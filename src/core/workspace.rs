@@ -1,17 +1,6 @@
 use agon_shared::ids::{ProjectId, WorkspaceId};
-use agon_shared::policies::{ApprovalPolicy, ProtectedFiles};
+use agon_shared::policies::ApprovalPolicy;
 use serde::{Deserialize, Serialize};
-
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Workspace {
-    pub id: WorkspaceId,
-    pub name: String,
-    pub app_server_address: String,
-    #[serde(default)]
-    pub approval_policy: ApprovalPolicy,
-    #[serde(default)]
-    pub protected_files: ProtectedFiles,
-}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]

@@ -1,5 +1,5 @@
+use agon_modules::workspaces::AddWorkspaceDeviceRequest;
 use axum::http::StatusCode;
-use orchestration_api::catalog::AddWorkspaceDeviceRequest;
 use orchestration_api::updates::AuditView;
 use orchestration_core::device::DeviceRole;
 use proptest::prelude::*;

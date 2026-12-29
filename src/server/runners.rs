@@ -1,3 +1,4 @@
+use agon_modules::workspaces::require_device_access;
 use agon_shared::answering::{
     PathValue, ServerError, SignedRequest, parse_json_body,
 };
@@ -14,7 +15,6 @@ use orchestration_core::device::Runner;
 use crate::device_registration::name_device;
 use crate::forgotten_work::find_forgotten_work;
 use crate::lost_steps::{WorkReport, requeue_steps_missing_in};
-use crate::memberships::require_device_access;
 use crate::request_ledger::Presence;
 use crate::runner_views::{show_runner_to, show_runners_to};
 use crate::server::SharedServer;
@@ -162,11 +162,10 @@ fn switch_accepting(
     runner_id: &DeviceId,
     accepting_new_runs: bool,
 ) -> Result<Change<Runner>, ServerError> {
-    let device = state
-        .devices
-        .get(runner_id)
-        .ok_or(ServerError::NotFound("the runner"))?;
-    require_device_access(state, caller_id, device)?;
+    if !state.devices.contains_key(runner_id) {
+        return Err(ServerError::NotFound("the runner"));
+    }
+    require_device_access(state, caller_id, runner_id)?;
     let runner = state
         .runners
         .get_mut(runner_id)

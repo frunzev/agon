@@ -1,3 +1,4 @@
+use agon_modules::workspaces::{Workspace, find_member_workspace_mut};
 use agon_shared::answering::{
     PathValue, ServerError, SignedRequest, parse_json_body,
 };
@@ -8,10 +9,8 @@ use axum::Json;
 use axum::extract::State;
 use orchestration_api::catalog::SetProtectedFilesRequest;
 use orchestration_core::protected_files::validate_protected_files;
-use orchestration_core::workspace::Workspace;
 use uuid::Uuid;
 
-use crate::member_workspaces::find_member_workspace_mut;
 use crate::server::SharedServer;
 use crate::stored_state::StoredState;
 
@@ -42,8 +41,8 @@ pub fn find_workspace_protected_files(
     workspace_id: WorkspaceId,
 ) -> Result<ProtectedFiles, ServerError> {
     let workspace = state
-        .workspaces
-        .get(&workspace_id)
+        .workspace_book
+        .find(workspace_id)
         .ok_or(ServerError::NotFound("the workspace"))?;
     Ok(workspace.protected_files.clone())
 }

@@ -14,15 +14,8 @@ pub const DEVICES: &str = "/devices";
 pub const DEVICE_REVOKE: &str = "/devices/{device_id}/revoke";
 pub const DEVICE_ROLE: &str = "/devices/{device_id}/role";
 pub const DEVICE_PEER_ADDRESS: &str = "/devices/peer-address";
-pub const WORKSPACES: &str = "/workspaces";
-pub const WORKSPACE: &str = "/workspaces/{workspace_id}";
-pub const WORKSPACE_NAME: &str = "/workspaces/{workspace_id}/name";
-pub const WORKSPACE_KEY: &str = "/workspaces/{workspace_id}/key";
-pub const WORKSPACE_DEVICES: &str = "/workspaces/{workspace_id}/devices";
 pub const WORKSPACE_APPROVAL_POLICY: &str =
     "/workspaces/{workspace_id}/approval-policy";
-pub const WORKSPACE_DEVICE: &str =
-    "/workspaces/{workspace_id}/devices/{device_id}";
 pub const WORKSPACE_ATTACHED_FILE: &str =
     "/workspaces/{workspace_id}/attached-files/{file_id}";
 pub const WORKSPACE_PROTECTED_FILES: &str =

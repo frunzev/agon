@@ -94,7 +94,7 @@ proptest! {
 
         let kept_count = earlier_codes.iter().flatten().count();
         prop_assert_eq!(&loaded.devices, &state.devices);
-        prop_assert_eq!(&loaded.workspace_keys, &state.workspace_keys);
+        prop_assert_eq!(&loaded.workspace_book, &state.workspace_book);
         prop_assert_eq!(&loaded.audit_log, &state.audit_log);
         prop_assert_eq!(
             loaded.joins.len(),

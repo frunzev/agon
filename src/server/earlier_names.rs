@@ -1,6 +1,9 @@
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 
+use agon_modules::workspaces::{
+    is_workspace_member, require_whole_account, require_workspace_member,
+};
 use agon_shared::answering::{ServerError, SignedRequest, parse_json_body};
 use agon_shared::changes::{Change, ChangeTopic};
 use agon_shared::encryption::{
@@ -15,9 +18,6 @@ use orchestration_api::earlier_names::{
 };
 
 use crate::earlier_log::{sign_log_again, visit_log_texts};
-use crate::memberships::{
-    is_workspace_member, require_whole_account, require_workspace_member,
-};
 use crate::name_visits::{NameKind, visit_workspace_names};
 use crate::server::SharedServer;
 use crate::stored_state::StoredState;
@@ -59,7 +59,10 @@ fn find_plain_names(
 ) -> EarlierNames {
     let mut found = EarlierNames::default();
     let mut left = LISTED_BYTES_AT_ONCE;
-    for workspace_id in state.workspaces.keys().copied().collect::<Vec<_>>() {
+    let workspaces = state.workspace_book.list();
+    let workspace_ids: Vec<_> =
+        workspaces.map(|workspace| workspace.id).collect();
+    for workspace_id in workspace_ids {
         if !is_workspace_member(state, caller_id, workspace_id) {
             continue;
         }

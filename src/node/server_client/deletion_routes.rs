@@ -1,5 +1,6 @@
+use agon_modules::workspaces::WORKSPACE;
 use agon_shared::ids::{ProjectId, TaskId, WorkflowId, WorkspaceId};
-use orchestration_api::routes::{PROJECT, TASK, WORKFLOW, WORKSPACE};
+use orchestration_api::routes::{PROJECT, TASK, WORKFLOW};
 use reqwest::Method;
 use uuid::Uuid;
 

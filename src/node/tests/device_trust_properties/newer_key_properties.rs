@@ -1,7 +1,7 @@
 use std::slice::from_ref;
 
+use agon_modules::workspaces::SealedWorkspaceKey;
 use agon_shared::encryption::{DeviceIdentity, WorkspaceKeyChain};
-use orchestration_api::accounts::SealedWorkspaceKey;
 use orchestration_core::device::DeviceRole;
 use orchestration_node::device_trust::accept_account;
 use proptest::prelude::*;

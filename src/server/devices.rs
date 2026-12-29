@@ -1,3 +1,4 @@
+use agon_modules::workspaces::ask_for_new_keys;
 use agon_shared::answering::{
     PathValue, ServerError, SignedRequest, parse_json_body,
 };
@@ -16,7 +17,6 @@ use crate::request_ledger::Presence;
 use crate::server::SharedServer;
 use crate::server_group_changes::{refuse_active_host, remove_revoked_member};
 use crate::stored_state::StoredState;
-use crate::workspace_key_changes::ask_for_new_keys;
 
 pub async fn list_devices(
     State(server): State<SharedServer>,
@@ -135,8 +135,7 @@ pub fn withdraw_trust(
         let left_workspaces = device.workspaces.clone();
         ask_for_new_keys(state, &left_workspaces);
     }
-    state.workspace_keys.remove(device_id);
-    state.unread_new_keys.remove(device_id);
+    state.workspace_book.forget_device(device_id);
     state.runners.remove(device_id);
     state.offline_devices.remove(device_id);
     drop_open_pairings_of(state, device_id);

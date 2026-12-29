@@ -1,5 +1,8 @@
 use std::iter;
 
+use agon_modules::workspaces::{
+    grant_workspace, require_current_key, require_workspace_member,
+};
 use agon_shared::answering::{
     PathValue, ServerError, SignedRequest, parse_json_body,
 };
@@ -25,14 +28,12 @@ use crate::device_registration::{describe_pairing, register_device};
 use crate::machine_registrations::{
     name_earlier_registration, replace_earlier_registrations,
 };
-use crate::memberships::{grant_workspace, require_workspace_member};
 use crate::pairing_endings::{drop_joins, drop_open_pairings_of};
 use crate::pairing_transcripts::{
     approver_keys_of, require_signed_transcript,
 };
 use crate::server::SharedServer;
 use crate::stored_state::{JoinOutcome, PairingRecord, StoredState};
-use crate::workspace_key_changes::require_current_key;
 
 const UNKNOWN_SESSION: &str = "the pairing session";
 

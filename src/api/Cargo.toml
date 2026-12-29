@@ -13,6 +13,7 @@ workspace = true
 
 [dependencies]
 agon-shared = { version = "0.1.0", path = "../shared" }
+agon-modules = { version = "0.1.0", path = "../modules" }
 orchestration-core = { version = "0.1.0", path = "../core" }
 chrono = { version = "0.4.45", features = ["serde"] }
 serde = { version = "1.0.229", features = ["derive"] }

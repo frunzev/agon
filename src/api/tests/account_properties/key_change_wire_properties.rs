@@ -1,7 +1,7 @@
-use orchestration_api::accounts::{AccountView, SealedWorkspaceKey};
-use orchestration_api::catalog::{
-    AddWorkspaceDeviceRequest, ChangeWorkspaceKeyRequest,
+use agon_modules::workspaces::{
+    AddWorkspaceDeviceRequest, ChangeWorkspaceKeyRequest, SealedWorkspaceKey,
 };
+use orchestration_api::accounts::AccountView;
 use proptest::collection::vec;
 use proptest::prelude::*;
 use serde_json::Value;

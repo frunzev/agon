@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use agon_modules::workspaces::refuse_unread_keys;
 use agon_shared::answering::ServerError;
 use agon_shared::encryption::RequestReceiver;
 use axum::http::StatusCode;
@@ -19,15 +20,13 @@ use orchestration_api::routes::{
     SERVER_GROUP, SERVER_GROUP_BACKUP, SERVER_GROUP_FILE, SERVER_GROUP_FILES,
     SERVER_GROUP_MEMBER, SERVER_GROUP_MEMBERS, SERVER_GROUP_REPLICA, SKILL,
     SKILL_IMPROVEMENTS, SKILL_UNDO, SKILLS, TASK, TASK_RUNS, TASKS, WORKFLOW,
-    WORKFLOW_DISCARD, WORKFLOW_SIGNATURE, WORKFLOWS, WORKSPACE,
-    WORKSPACE_APPROVAL_POLICY, WORKSPACE_ATTACHED_FILE, WORKSPACE_DEVICE,
-    WORKSPACE_DEVICES, WORKSPACE_KEY, WORKSPACE_NAME,
-    WORKSPACE_PROTECTED_FILES, WORKSPACES,
+    WORKFLOW_DISCARD, WORKFLOW_SIGNATURE, WORKFLOWS,
+    WORKSPACE_APPROVAL_POLICY, WORKSPACE_ATTACHED_FILE,
+    WORKSPACE_PROTECTED_FILES,
 };
 
 use crate::backup_guard::refuse_on_backup;
 use crate::server::SharedServer;
-use crate::workspace_key_changes::refuse_unread_keys;
 use crate::{
     accounts, approvals, attached_files, audit_log, claims,
     device_role_changes, devices, earlier_names, events, pairing_endings,
@@ -36,8 +35,7 @@ use crate::{
     run_events, run_tokens, runners, runs, server_group_routes,
     skill_deletion, skill_improvements, skills, task_deletion, tasks,
     workflow_deletion, workflow_listings, workflows, workspace_approvals,
-    workspace_deletion, workspace_key_changes, workspace_names,
-    workspace_protected_files, workspaces,
+    workspace_protected_files,
 };
 
 pub fn build_router(
@@ -47,6 +45,7 @@ pub fn build_router(
     Router::new()
         .route(HEALTH, get(report_health))
         .merge(account_routes())
+        .merge(agon_modules::workspaces::answer_requests())
         .merge(content_routes(&server))
         .merge(server_group_routes())
         .fallback(report_unknown_route)
@@ -125,24 +124,8 @@ fn account_routes() -> Router<SharedServer> {
             put(peer_addresses::publish_peer_address),
         )
         .route(
-            WORKSPACES,
-            get(workspaces::list_workspaces)
-                .post(workspaces::create_workspace),
-        )
-        .route(WORKSPACE, delete(workspace_deletion::delete_workspace))
-        .route(WORKSPACE_NAME, put(workspace_names::rename_workspace))
-        .route(WORKSPACE_DEVICES, post(workspaces::add_workspace_device))
-        .route(
             WORKSPACE_APPROVAL_POLICY,
             put(workspace_approvals::change_workspace_approval_policy),
-        )
-        .route(
-            WORKSPACE_DEVICE,
-            delete(workspaces::remove_workspace_device),
-        )
-        .route(
-            WORKSPACE_KEY,
-            put(workspace_key_changes::change_workspace_key),
         )
         .route(
             WORKSPACE_PROTECTED_FILES,

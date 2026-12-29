@@ -1,7 +1,7 @@
+use agon_modules::workspaces::CreateWorkspaceRequest;
 use agon_shared::ids::WorkspaceId;
 use axum::http::StatusCode;
 use chrono::DateTime;
-use orchestration_api::catalog::CreateWorkspaceRequest;
 use orchestration_core::library::{Skill, SkillChange, SkillChangeOrigin};
 use proptest::prelude::*;
 use uuid::Uuid;
@@ -93,8 +93,9 @@ proptest! {
             save_skill(&test, &account, &skill).await;
             let status = create_with_shared(&test, &account, sent).await;
             let state = test.server.snapshot_state();
-            let workspaces = state.expect("the state is readable").workspaces;
-            (status, list_skills(&test, &account).await, workspaces.len())
+            let book = state.expect("the state is readable").workspace_book;
+            let workspace_count = book.list().count();
+            (status, list_skills(&test, &account).await, workspace_count)
         });
 
         prop_assert_eq!(status, StatusCode::CONFLICT);

@@ -1,3 +1,4 @@
+use agon_modules::workspaces::is_workspace_member;
 use agon_shared::answering::ServerError;
 use agon_shared::changes::Change;
 use agon_shared::ids::{DeviceId, RunId};
@@ -7,7 +8,6 @@ use orchestration_core::run::RunStep;
 use orchestration_core::run_lifecycle::{is_run_finished, is_step_finished};
 
 use crate::machine_outages::OutageWatch;
-use crate::memberships::is_workspace_member;
 use crate::run_starts::find_run_workflow;
 use crate::run_workspaces::find_run_workspace;
 use crate::server::Server;

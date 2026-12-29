@@ -1,0 +1,107 @@
+use std::sync::Arc;
+
+use agon_shared::answering::{
+    PathValue, ServerDesk, ServerError, SignedRequest, parse_json_body,
+};
+use agon_shared::changes::Change;
+use agon_shared::ids::{DeviceId, WorkspaceId};
+use agon_shared::wire::DEVICE_HEADER;
+use axum::extract::{Request, State};
+use axum::http::StatusCode;
+use axum::middleware::Next;
+use axum::response::{IntoResponse, Response};
+use axum::routing::{delete, post, put};
+use axum::{Json, Router};
+
+use super::rules;
+use super::{
+    AddWorkspaceDeviceRequest, ChangeWorkspaceKeyRequest, WORKSPACE_DEVICE,
+    WORKSPACE_DEVICES, WORKSPACE_KEY,
+};
+use crate::workspaces::shared::{
+    WorkspaceAnswers, WorkspaceServer, WorkspaceState,
+};
+
+pub fn answer_requests<Server: WorkspaceServer>() -> Router<Arc<Server>> {
+    Router::new()
+        .route(WORKSPACE_DEVICES, post(add_device::<Server>))
+        .route(WORKSPACE_DEVICE, delete(remove_device::<Server>))
+        .route(WORKSPACE_KEY, put(change_key::<Server>))
+}
+
+pub async fn refuse_unread_keys<Server>(
+    State(server): State<Arc<Server>>,
+    request: Request,
+    next: Next,
+) -> Response
+where
+    Server: ServerDesk<State: WorkspaceState>,
+{
+    let header = request.headers().get(DEVICE_HEADER);
+    let caller = header.and_then(|header| header.to_str().ok());
+    let has_unread_key = caller.map_or(Ok(false), |device_text| {
+        let device_id = DeviceId(device_text.to_owned());
+        server.read(|state| {
+            Ok(state.workspace_book().has_unread_key(&device_id))
+        })
+    });
+    match has_unread_key {
+        Ok(false) => next.run(request).await,
+        Ok(true) => ServerError::UnreadWorkspaceKey.into_response(),
+        Err(problem) => problem.into_response(),
+    }
+}
+
+async fn add_device<Server: WorkspaceServer>(
+    State(server): State<Arc<Server>>,
+    PathValue(workspace_id): PathValue<WorkspaceId>,
+    request: SignedRequest,
+) -> Result<Json<<Server::State as WorkspaceAnswers>::DeviceView>, ServerError>
+{
+    let wanted: AddWorkspaceDeviceRequest = parse_json_body(&request.body)?;
+    let caller_id = &request.caller.device_id;
+    if &wanted.device_id != caller_id {
+        request.caller.require_client()?;
+    }
+    let device = server.apply(caller_id, |state, _now| {
+        let added =
+            rules::add_device(state, caller_id, workspace_id, &wanted)?;
+        Ok(Change {
+            outcome: state.show_device(&wanted.device_id)?,
+            effect: added.effect,
+        })
+    })?;
+    Ok(Json(device))
+}
+
+async fn remove_device<Server: WorkspaceServer>(
+    State(server): State<Arc<Server>>,
+    PathValue((workspace_id, member_id)): PathValue<(WorkspaceId, DeviceId)>,
+    request: SignedRequest,
+) -> Result<StatusCode, ServerError> {
+    request.caller.require_client()?;
+    let caller_id = &request.caller.device_id;
+    server.apply(caller_id, |state, _now| {
+        Ok(rules::remove_device(
+            state,
+            caller_id,
+            workspace_id,
+            &member_id,
+        )?)
+    })?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+async fn change_key<Server: WorkspaceServer>(
+    State(server): State<Arc<Server>>,
+    PathValue(workspace_id): PathValue<WorkspaceId>,
+    request: SignedRequest,
+) -> Result<StatusCode, ServerError> {
+    request.caller.require_client()?;
+    let wanted: ChangeWorkspaceKeyRequest = parse_json_body(&request.body)?;
+    let caller_id = &request.caller.device_id;
+    server.apply(caller_id, |state, _now| {
+        Ok(rules::change_key(state, caller_id, workspace_id, &wanted)?)
+    })?;
+    Ok(StatusCode::NO_CONTENT)
+}

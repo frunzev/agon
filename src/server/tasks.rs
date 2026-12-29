@@ -1,3 +1,4 @@
+use agon_modules::workspaces::require_workspace_member;
 use agon_shared::answering::{
     PathValue, ServerError, SignedRequest, parse_json_body,
 };
@@ -16,7 +17,6 @@ use orchestration_core::task::{Task, TaskDoer, TaskPlace, TaskStatus};
 use uuid::Uuid;
 
 use crate::chat_access::require_chat_access;
-use crate::memberships::require_workspace_member;
 use crate::run_starts::{describe_run_detail, start_run};
 use crate::server::SharedServer;
 use crate::stored_state::StoredState;

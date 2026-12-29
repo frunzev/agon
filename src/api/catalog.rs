@@ -7,37 +7,9 @@ use orchestration_core::workflow::{Workflow, WorkflowSignature};
 use orchestration_core::workspace::{Project, Repository};
 use serde::{Deserialize, Serialize};
 
-use crate::accounts::SealedWorkspaceKey;
-
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct CreateWorkspaceRequest {
-    pub name: String,
-    pub sealed_workspace_key: SealedWorkspaceKey,
-    #[serde(default)]
-    pub shared_skills: Vec<Skill>,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct RenameWorkspaceRequest {
-    pub name: String,
-}
-
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ChangeWorkspaceApprovalPolicyRequest {
     pub approval_policy: ApprovalPolicy,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct AddWorkspaceDeviceRequest {
-    pub device_id: DeviceId,
-    pub sealed_workspace_key: SealedWorkspaceKey,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct ChangeWorkspaceKeyRequest {
-    pub expected_generation: u64,
-    pub new_keys: Vec<AddWorkspaceDeviceRequest>,
-    pub left_out: Vec<DeviceId>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

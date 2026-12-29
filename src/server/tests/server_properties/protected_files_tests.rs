@@ -1,8 +1,8 @@
+use agon_modules::workspaces::Workspace;
 use agon_shared::ids::WorkspaceId;
 use agon_shared::policies::ProtectedFiles;
 use axum::http::StatusCode;
 use orchestration_api::catalog::SetProtectedFilesRequest;
-use orchestration_core::workspace::Workspace;
 use proptest::collection::btree_set;
 use proptest::prelude::*;
 

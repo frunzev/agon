@@ -1,8 +1,8 @@
+use agon_modules::workspaces::is_workspace_member;
 use agon_shared::ids::DeviceId;
 use orchestration_core::device::Runner;
 
 use crate::forgotten_work::list_addresses;
-use crate::memberships::is_workspace_member;
 use crate::stored_state::StoredState;
 
 pub fn show_runners_to(

@@ -1,7 +1,7 @@
+use agon_modules::workspaces::AddWorkspaceDeviceRequest;
 use agon_shared::encryption::DeviceIdentity;
 use agon_shared::ids::WorkspaceId;
 use axum::http::StatusCode;
-use orchestration_api::catalog::AddWorkspaceDeviceRequest;
 use orchestration_api::work::ClaimRequest;
 use proptest::prelude::*;
 
@@ -27,7 +27,7 @@ const MISSING_WORKSPACE: &str = "the workspace was not found";
 
 fn lose_workspace(test: &TestServer, workspace_id: WorkspaceId) -> TestServer {
     restart_after_change(test, |state| {
-        state.workspaces.remove(&workspace_id);
+        state.workspace_book.remove(workspace_id);
     })
 }
 
@@ -111,8 +111,8 @@ proptest! {
         let state_after = test.server.snapshot_state()?;
         prop_assert_eq!(state_after.devices, state_before.devices);
         prop_assert_eq!(
-            state_after.workspace_keys,
-            state_before.workspace_keys
+            state_after.workspace_book,
+            state_before.workspace_book
         );
     }
 
@@ -148,7 +148,7 @@ proptest! {
             block_on(start_with_member(&test, &name));
         let runner_id = runner.device_id();
         let restarted = restart_after_change(&test, |state| {
-            state.workspace_keys.remove(&runner_id);
+            state.workspace_book.forget_device(&runner_id);
         });
 
         let path = format!(
@@ -161,7 +161,7 @@ proptest! {
         prop_assert_eq!(removed.status, StatusCode::NO_CONTENT);
         prop_assert!(!is_listed_member(&restarted, &runner, workspace_id));
         let state = restarted.server.snapshot_state()?;
-        prop_assert!(!state.workspace_keys.contains_key(&runner_id));
+        prop_assert!(state.workspace_book.list_keys(&runner_id).is_empty());
     }
 
     #[test]

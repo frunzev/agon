@@ -1,7 +1,7 @@
+use agon_modules::workspaces::ChangeWorkspaceKeyRequest;
 use agon_shared::encryption::DeviceIdentity;
 use agon_shared::ids::WorkspaceId;
 use axum::http::StatusCode;
-use orchestration_api::catalog::ChangeWorkspaceKeyRequest;
 use orchestration_core::device::DeviceRole;
 use proptest::prelude::*;
 use uuid::Uuid;

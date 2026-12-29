@@ -66,7 +66,7 @@ impl ServerDesk for Server {
     }
 }
 
-pub(crate) fn find_trusted_device(
+fn find_trusted_device(
     server: &Server,
     device_id: &DeviceId,
 ) -> Result<Device, ServerError> {

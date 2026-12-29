@@ -1,3 +1,4 @@
+use agon_modules::workspaces::require_workspace_member;
 use agon_shared::answering::{
     PathValue, ServerError, SignedRequest, parse_json_body,
 };
@@ -13,7 +14,6 @@ use orchestration_core::requirement_reviews::{
 };
 use uuid::Uuid;
 
-use crate::memberships::require_workspace_member;
 use crate::sealed_names::{takes_sealed_address, takes_sealed_name};
 use crate::server::SharedServer;
 use crate::stored_state::StoredState;
@@ -75,7 +75,11 @@ fn require_project_member(
         .projects
         .get(&project_id)
         .ok_or(ServerError::NotFound("the project"))?;
-    require_workspace_member(state, caller_id, project.workspace_id)
+    Ok(require_workspace_member(
+        state,
+        caller_id,
+        project.workspace_id,
+    )?)
 }
 
 fn find_requirement_reviews(

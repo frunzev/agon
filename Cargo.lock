@@ -69,6 +69,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "agon-workspaces"
+version = "0.1.0"
+dependencies = [
+ "agon-shared",
+ "axum",
+ "chrono",
+ "proptest",
+ "serde",
+ "serde_json",
+ "sha2",
+ "thiserror 2.0.21",
+ "tokio",
+ "tower",
+ "uuid",
+ "zeroize",
+]
+
+[[package]]
 name = "aho-corasick"
 version = "1.1.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2754,6 +2772,7 @@ name = "orchestration-api"
 version = "0.1.0"
 dependencies = [
  "agon-shared",
+ "agon-workspaces",
  "chrono",
  "orchestration-core",
  "proptest",
@@ -2767,6 +2786,7 @@ name = "orchestration-core"
 version = "0.1.0"
 dependencies = [
  "agon-shared",
+ "agon-workspaces",
  "chrono",
  "proptest",
  "serde",
@@ -2813,6 +2833,7 @@ name = "orchestration-node"
 version = "0.1.0"
 dependencies = [
  "agon-shared",
+ "agon-workspaces",
  "apple-native-keyring-store",
  "axum",
  "base64 0.22.1",
@@ -2934,6 +2955,7 @@ name = "orchestration-server"
 version = "0.1.0"
 dependencies = [
  "agon-shared",
+ "agon-workspaces",
  "axum",
  "chrono",
  "http-body",

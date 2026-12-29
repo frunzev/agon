@@ -1,9 +1,9 @@
 use std::collections::BTreeSet;
 
+use agon_modules::workspaces::AddWorkspaceDeviceRequest;
 use agon_shared::ids::WorkspaceId;
 use axum::http::StatusCode;
 use chrono::TimeDelta;
-use orchestration_api::catalog::AddWorkspaceDeviceRequest;
 use orchestration_api::routes::{SKILLS, TASKS};
 use orchestration_core::device::DeviceRole;
 use orchestration_security::machine_fingerprints::fingerprint_machine;
@@ -21,8 +21,8 @@ use crate::removal_fixtures::revoke;
 use crate::saved_state::{read_state, restart_after_change};
 use crate::test_client::{TestServer, block_on};
 use crate::workspace_key_fixtures::{
-    change_for, change_key, key_of, list_present_members, read_account,
-    read_generation, send_key_change,
+    change_for, change_key, key_of, list_marked, list_present_members,
+    list_unread, read_account, read_generation, send_key_change,
 };
 
 const CASES: u32 = 12;
@@ -126,7 +126,7 @@ proptest! {
         }
         let members: BTreeSet<_> =
             list_present_members(&test, chosen_id).into_iter().collect();
-        prop_assert_eq!(read_state(&test).unread_new_keys, members);
+        prop_assert_eq!(list_unread(&test), members);
     }
 
     #[test]
@@ -137,18 +137,22 @@ proptest! {
         let test = TestServer::start();
         let placed = block_on(open_placed_account(&test, &memberships));
         let test = restart_after_change(&test, |state| {
-            state.workspaces_needing_new_key.clear();
+            let book = &mut state.workspace_book;
+            let marked: Vec<_> = book.list_needing_new_key().collect();
+            for workspace_id in marked {
+                book.stop_asking_for_key(workspace_id);
+            }
         });
         let (marked, shown, marked_after) = block_on(async {
             let_leaver_go(&test, &placed, departure).await;
-            let marked = read_state(&test).workspaces_needing_new_key;
+            let marked = list_marked(&test);
             let mut shown = Vec::new();
             for device in &placed.devices {
                 let account = read_account(&test, &device.owner).await;
                 shown.push(account.workspaces_needing_new_key);
             }
             clear_marks(&test, &placed).await;
-            let marked_after = read_state(&test).workspaces_needing_new_key;
+            let marked_after = list_marked(&test);
             (marked, shown, marked_after)
         });
 
@@ -271,7 +275,7 @@ proptest! {
                     read_generation(&test, &member_id, workspace_id);
                 generations.push((member_id, generation));
             }
-            (left_out, generations, read_state(&test).unread_new_keys)
+            (left_out, generations, list_unread(&test))
         });
 
         for (member_id, generation) in generations {
@@ -284,7 +288,7 @@ proptest! {
 
 async fn clear_marks(test: &TestServer, placed: &PlacedAccount) {
     let founder = &placed.devices[FOUNDER];
-    for workspace_id in read_state(test).workspaces_needing_new_key {
+    for workspace_id in list_marked(test) {
         let founder_id = founder.owner.device_id();
         let generation = read_generation(test, &founder_id, workspace_id)
             .expect("the founder holds every workspace");

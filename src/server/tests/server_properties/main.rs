@@ -120,6 +120,7 @@ mod runless_approval_tests;
 mod runner_death_tests;
 mod saved_copy_age_properties;
 mod saved_state;
+mod saved_workspace_format_properties;
 mod scheduler_failure_properties;
 mod scheduler_tests;
 mod sealed_copy_properties;

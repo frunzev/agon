@@ -1,9 +1,9 @@
+use agon_modules::workspaces::is_workspace_member;
 use agon_shared::answering::ServerError;
 use agon_shared::ids::DeviceId;
 use orchestration_core::approval::{ApprovalAction, ApprovalRequest};
 
 use crate::library_access::{require_skill_change, require_workflow_change};
-use crate::memberships::is_workspace_member;
 use crate::runs::{find_run, require_run_access};
 use crate::stored_state::StoredState;
 

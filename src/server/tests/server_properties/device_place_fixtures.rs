@@ -1,9 +1,8 @@
+use agon_modules::workspaces::AddWorkspaceDeviceRequest;
 use agon_shared::encryption::DeviceIdentity;
 use agon_shared::ids::{DeviceId, WorkspaceId};
 use axum::http::StatusCode;
-use orchestration_api::catalog::{
-    AddWorkspaceDeviceRequest, SaveProjectRequest,
-};
+use orchestration_api::catalog::SaveProjectRequest;
 use orchestration_api::routes::PROJECTS;
 use orchestration_core::device::DeviceRole;
 use orchestration_core::workspace::{AgentAccess, Project, Repository};

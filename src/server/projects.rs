@@ -1,6 +1,9 @@
 use std::collections::BTreeSet;
 use std::slice;
 
+use agon_modules::workspaces::{
+    is_workspace_member, require_device_access, require_workspace_member,
+};
 use agon_shared::answering::{
     PathValue, ServerError, SignedRequest, parse_json_body,
 };
@@ -17,9 +20,6 @@ use orchestration_core::repository_address::parse_repository_address;
 use orchestration_core::workspace::{Project, Repository};
 use uuid::Uuid;
 
-use crate::memberships::{
-    is_workspace_member, require_device_access, require_workspace_member,
-};
 use crate::sealed_names::{takes_sealed_address, takes_sealed_name};
 use crate::server::SharedServer;
 use crate::stored_state::StoredState;
@@ -125,7 +125,7 @@ fn store_project(
     if !takes_sealed_name(&project.name) {
         validate_name(&project.name)?;
     }
-    if !state.workspaces.contains_key(&project.workspace_id) {
+    if !state.workspace_book.contains(project.workspace_id) {
         return Err(ServerError::NotFound("the workspace"));
     }
     require_workspace_member(state, caller_id, project.workspace_id)?;
@@ -214,11 +214,10 @@ fn require_folder_access(
     let Some(computer_id) = find_folder_device(repositories)? else {
         return Ok(());
     };
-    let computer = state
-        .devices
-        .get(&computer_id)
-        .ok_or(ServerError::NotFound("the computer of the folder"))?;
-    require_device_access(state, caller_id, computer)
+    if !state.devices.contains_key(&computer_id) {
+        return Err(ServerError::NotFound("the computer of the folder"));
+    }
+    Ok(require_device_access(state, caller_id, &computer_id)?)
 }
 
 fn normalise_repositories(

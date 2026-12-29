@@ -1,5 +1,8 @@
 use std::collections::BTreeSet;
 
+use agon_modules::workspaces::{
+    is_workspace_member, list_used_workspaces, require_every_workspace,
+};
 use agon_shared::answering::ServerError;
 use agon_shared::ids::{DeviceId, RuleId, SkillId, WorkflowId, WorkspaceId};
 use agon_shared::scope::{
@@ -7,9 +10,6 @@ use agon_shared::scope::{
 };
 use orchestration_core::library::Skill;
 
-use crate::memberships::{
-    is_workspace_member, list_used_workspaces, require_every_workspace,
-};
 use crate::project_places::list_project_places;
 use crate::stored_state::StoredState;
 
@@ -21,9 +21,9 @@ pub fn reaches_workspaces(
     device_id: &DeviceId,
     workspace_scope: &WorkspaceScope,
 ) -> bool {
-    state.workspaces.keys().any(|workspace_id| {
-        workspace_scope_includes(workspace_scope, *workspace_id)
-            && is_workspace_member(state, device_id, *workspace_id)
+    state.workspace_book.list().any(|workspace| {
+        workspace_scope_includes(workspace_scope, workspace.id)
+            && is_workspace_member(state, device_id, workspace.id)
     })
 }
 
@@ -53,7 +53,7 @@ fn require_whole_scope_access(
     if workspace_ids.is_empty() {
         return Err(FOREIGN_ITEM);
     }
-    require_every_workspace(state, device_id, &workspace_ids)
+    Ok(require_every_workspace(state, device_id, &workspace_ids)?)
 }
 
 pub fn require_whole_availability(
@@ -178,9 +178,9 @@ fn list_covered_workspaces(
     let named = &scope.workspaces;
     match &scope.projects {
         ProjectScope::AllProjects => state
-            .workspaces
-            .keys()
-            .copied()
+            .workspace_book
+            .list()
+            .map(|workspace| workspace.id)
             .filter(|workspace_id| {
                 workspace_scope_includes(named, *workspace_id)
             })

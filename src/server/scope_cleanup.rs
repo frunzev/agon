@@ -66,7 +66,7 @@ pub fn is_seen_in_no_workspace(
         WorkspaceScope::AllWorkspaces => false,
         WorkspaceScope::OnlyWorkspaces { workspaces } => {
             let has_known_workspace = workspaces.iter().any(|workspace_id| {
-                state.workspaces.contains_key(workspace_id)
+                state.workspace_book.contains(*workspace_id)
             });
             !has_known_workspace
         }

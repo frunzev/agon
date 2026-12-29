@@ -1,25 +1,25 @@
 use std::time::Duration;
 
+use agon_modules::workspaces::{
+    AddWorkspaceDeviceRequest, ChangeWorkspaceKeyRequest,
+    CreateWorkspaceRequest, RenameWorkspaceRequest, WORKSPACE_DEVICE,
+    WORKSPACE_DEVICES, WORKSPACE_KEY, WORKSPACE_NAME, WORKSPACES, Workspace,
+};
 use agon_shared::ids::{DeviceId, WorkspaceId};
 use orchestration_api::accounts::{
     AccountView, ApprovePairingRequest, ChangeDeviceRoleRequest,
     CreateAccountRequest, PairingCommitment, PairingNonce, PairingRequestView,
     PairingSessionCreated, PublishPeerAddressRequest, RevokeDeviceRequest,
 };
-use orchestration_api::catalog::{
-    AddWorkspaceDeviceRequest, ChangeWorkspaceApprovalPolicyRequest,
-    ChangeWorkspaceKeyRequest, CreateWorkspaceRequest, RenameWorkspaceRequest,
-};
+use orchestration_api::catalog::ChangeWorkspaceApprovalPolicyRequest;
 use orchestration_api::routes::{
     ACCOUNTS, AUDIT, DEVICE_PEER_ADDRESS, DEVICE_REVOKE, DEVICE_ROLE, DEVICES,
     EVENTS, PAIRING_APPROVE, PAIRING_APPROVER_NONCE, PAIRING_CANCEL,
     PAIRING_COMMITMENT, PAIRING_REJECT, PAIRING_SESSION, PAIRING_SESSIONS,
-    WORKSPACE_APPROVAL_POLICY, WORKSPACE_DEVICE, WORKSPACE_DEVICES,
-    WORKSPACE_KEY, WORKSPACE_NAME, WORKSPACES,
+    WORKSPACE_APPROVAL_POLICY,
 };
 use orchestration_api::updates::{AuditView, EventsResponse};
 use orchestration_core::device::Device;
-use orchestration_core::workspace::Workspace;
 use reqwest::Method;
 
 use super::decode_answer;

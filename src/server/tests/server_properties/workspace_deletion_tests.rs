@@ -1,9 +1,10 @@
+use agon_modules::workspaces::Workspace;
 use agon_shared::ids::{ProjectId, WorkspaceId};
 use agon_shared::scope::{ProjectScope, Scope, WorkspaceScope};
 use axum::http::StatusCode;
 use orchestration_api::accounts::AccountView;
 use orchestration_core::library::Rule;
-use orchestration_core::workspace::{Project, Workspace};
+use orchestration_core::workspace::Project;
 use proptest::prelude::*;
 
 use crate::deletion_fixtures::{

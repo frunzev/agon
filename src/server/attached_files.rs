@@ -1,5 +1,6 @@
 use std::time::SystemTime;
 
+use agon_modules::workspaces::require_workspace_member;
 use agon_shared::answering::{
     AuthenticatedDevice, PathValue, ServerError, SignedRequest,
 };
@@ -13,7 +14,6 @@ use uuid::Uuid;
 use crate::attached_file_storage::{
     ATTACHED_FILE_LIFETIME, AttachedFileStorage,
 };
-use crate::memberships::require_workspace_member;
 use crate::persistence::storage_error;
 use crate::run_workspaces::find_run_workspace;
 use crate::runs::holds_step;
@@ -101,6 +101,7 @@ fn require_member(
     workspace_id: WorkspaceId,
 ) -> Result<(), ServerError> {
     let caller_id = &request.caller.device_id;
-    server
-        .read(|state| require_workspace_member(state, caller_id, workspace_id))
+    server.read(|state| {
+        Ok(require_workspace_member(state, caller_id, workspace_id)?)
+    })
 }

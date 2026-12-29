@@ -1,12 +1,13 @@
 use std::collections::{BTreeMap, BTreeSet};
 
+use agon_modules::workspaces::WorkspaceBook;
 use agon_shared::encryption::device_id_for;
 use agon_shared::ids::{
     ApprovalId, DeviceId, ProjectId, RuleId, RunId, SkillId, TaskId,
-    WorkflowId, WorkspaceId,
+    WorkflowId,
 };
 use chrono::{DateTime, Utc};
-use orchestration_api::accounts::{DeviceRegistration, SealedWorkspaceKey};
+use orchestration_api::accounts::DeviceRegistration;
 use orchestration_api::updates::ChangeNotification;
 use orchestration_api::work::{FollowUp, RepositoryPatch};
 use orchestration_core::approval::ApprovalRequest;
@@ -17,7 +18,7 @@ use orchestration_core::run::Run;
 use orchestration_core::server_group::ServerGroup;
 use orchestration_core::task::Task;
 use orchestration_core::workflow::Workflow;
-use orchestration_core::workspace::{Project, Workspace};
+use orchestration_core::workspace::Project;
 use orchestration_security::audit::AuditEntry;
 use orchestration_security::pairing::PairingSession;
 use serde::{Deserialize, Serialize};
@@ -29,8 +30,8 @@ use crate::request_ledger::CountedRequests;
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct StoredState {
     pub devices: BTreeMap<DeviceId, Device>,
-    pub workspace_keys: BTreeMap<DeviceId, Vec<SealedWorkspaceKey>>,
-    pub workspaces: BTreeMap<WorkspaceId, Workspace>,
+    #[serde(flatten)]
+    pub workspace_book: WorkspaceBook,
     #[serde(deserialize_with = "read_records_with_codes")]
     pub pairing_sessions: BTreeMap<String, PairingRecord>,
     #[serde(deserialize_with = "read_records_with_codes")]
@@ -65,10 +66,6 @@ pub struct StoredState {
     pub deleted_tasks: BTreeSet<TaskId>,
     #[serde(default)]
     pub deleted_repositories: BTreeSet<String>,
-    #[serde(default)]
-    pub workspaces_needing_new_key: BTreeSet<WorkspaceId>,
-    #[serde(default)]
-    pub unread_new_keys: BTreeSet<DeviceId>,
     #[serde(default = "count_every_entry")]
     pub plain_log_entries: usize,
 }

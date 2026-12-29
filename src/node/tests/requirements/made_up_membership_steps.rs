@@ -1,6 +1,6 @@
+use agon_modules::workspaces::SealedWorkspaceKey;
 use agon_shared::encryption::{DeviceIdentity, WorkspaceKeyChain};
 use agon_shared::ids::WorkspaceId;
-use orchestration_api::accounts::SealedWorkspaceKey;
 use orchestration_core::device::Device;
 use orchestration_core::terminal_screen::TerminalSize;
 use orchestration_node::content_sealing::{KeyRecipient, hand_over_key};
@@ -50,18 +50,18 @@ fn list_made_up_workspace(
     made_up_key: SealedWorkspaceKey,
 ) {
     let workspace_id = made_up_key.workspace_id;
-    for mut workspace in state.workspaces.clone().into_values().take(1) {
+    let first = state.workspace_book.list().next().cloned();
+    if let Some(mut workspace) = first {
         workspace.id = workspace_id;
         MADE_UP_WORKSPACE_NAME.clone_into(&mut workspace.name);
-        state.workspaces.insert(workspace_id, workspace);
+        state.workspace_book.add(workspace);
     }
     if let Some(listed) = state.devices.get_mut(&device.id) {
         listed.workspaces.push(workspace_id);
         let proof = made_up_key.membership_proof.clone();
         listed.workspace_proofs.insert(workspace_id, proof);
     }
-    let sealed_keys = state.workspace_keys.entry(device.id.clone());
-    sealed_keys.or_default().push(made_up_key);
+    state.workspace_book.store_key(&device.id, &made_up_key);
 }
 
 fn offer_made_up_workspace(

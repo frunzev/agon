@@ -1,11 +1,10 @@
+use agon_modules::workspaces::WorkspaceKeyring;
 use agon_shared::encryption::{SEALED_TEXT_PREFIX, WorkspaceKey, seal_text};
 use orchestration_core::workflow_document::{
     QUESTION_LINE_START, TASK_LINE_START,
 };
 use orchestration_core::yaml_text::render_yaml_scalar;
-use orchestration_node::content_sealing::{
-    WorkspaceKeyring, open_sealed_document,
-};
+use orchestration_node::content_sealing::open_sealed_document;
 use proptest::prelude::*;
 
 use crate::sealing_properties::sealing_samples::{

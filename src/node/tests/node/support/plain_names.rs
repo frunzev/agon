@@ -1,4 +1,4 @@
-use orchestration_node::content_sealing::WorkspaceKeyring;
+use agon_modules::workspaces::WorkspaceKeyring;
 use serde_json::Value;
 
 const UNREADABLE_PART: &str = "(unreadable)";

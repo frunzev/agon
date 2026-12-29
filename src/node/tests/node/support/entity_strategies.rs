@@ -1,5 +1,6 @@
 use std::collections::BTreeMap;
 
+use agon_modules::workspaces::WorkspaceKeyring;
 use agon_shared::encryption::{WorkspaceKey, WorkspaceKeyChain};
 use agon_shared::ids::{
     DeviceId, ProjectId, RuleId, RunId, SkillId, TaskId, WorkflowAgentId,
@@ -22,7 +23,7 @@ use orchestration_core::task::{Task, TaskDoer, TaskPlace, TaskStatus};
 use orchestration_core::workflow::{
     AgentKind, CanvasPosition, StepKind, Workflow, WorkflowAgent,
 };
-use orchestration_node::content_sealing::{WorkspaceKeyring, reseal_workflow};
+use orchestration_node::content_sealing::reseal_workflow;
 use orchestration_node::node_error::NodeError;
 use proptest::prelude::*;
 use uuid::Uuid;

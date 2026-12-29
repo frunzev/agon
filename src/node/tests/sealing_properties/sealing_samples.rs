@@ -1,13 +1,11 @@
 use std::collections::BTreeMap;
 use std::error::Error;
 
+use agon_modules::workspaces::{UnreadableSealedText, WorkspaceKeyring};
 use agon_shared::encryption::{
     SEALED_TEXT_PREFIX, WorkspaceKey, WorkspaceKeyChain,
 };
 use agon_shared::ids::WorkspaceId;
-use orchestration_node::content_sealing::{
-    UnreadableSealedText, WorkspaceKeyring,
-};
 use orchestration_node::node_error::NodeError;
 use proptest::prelude::*;
 use proptest::sample::Index;

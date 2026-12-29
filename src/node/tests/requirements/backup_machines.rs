@@ -4,9 +4,9 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 
+use agon_modules::workspaces::WorkspaceKeyring;
 use agon_shared::encryption::DeviceIdentity;
 use agon_shared::ids::{AttachedFileId, WorkspaceId};
-use orchestration_node::content_sealing::WorkspaceKeyring;
 use orchestration_node::node::Node;
 use orchestration_node::node_configuration::NodeConfiguration;
 use orchestration_node::node_runtime::NodeRuntime;

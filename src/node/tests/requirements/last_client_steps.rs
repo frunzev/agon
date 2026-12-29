@@ -153,8 +153,8 @@ fn check_data_still_stored(
     let workspace_name = captured(captures, 0)?;
     let stored = world.fleet()?.server.read_stored_state()?;
     let workspace = stored
-        .workspaces
-        .values()
+        .workspace_book
+        .list()
         .find(|workspace| workspace.name == workspace_name)
         .ok_or_else(|| format!("the workspace {workspace_name} is gone"))?;
     let mut projects = stored.projects.values();

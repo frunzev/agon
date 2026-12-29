@@ -1,5 +1,6 @@
+use agon_modules::workspaces::WorkspaceKeyring;
 use orchestration_core::run::Run;
-use orchestration_node::content_sealing::{WorkspaceKeyring, open_run};
+use orchestration_node::content_sealing::open_run;
 use proptest::prelude::*;
 use proptest::sample::Index;
 

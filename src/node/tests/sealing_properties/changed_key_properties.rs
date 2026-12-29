@@ -1,12 +1,11 @@
-use agon_modules::workspaces::SealedWorkspaceKey;
+use agon_modules::workspaces::{
+    DeviceProblem, KeyRecipient, SealedWorkspaceKey, WorkspaceKeyring,
+    hand_over_key,
+};
 use agon_shared::encryption::{
     DeviceIdentity, SecurityError, WorkspaceKeyChain, seal_text,
 };
-use orchestration_node::content_sealing::{
-    KeyRecipient, WorkspaceKeyring, hand_over_key, reseal_workflow,
-    seal_workflow,
-};
-use orchestration_node::node_error::NodeError;
+use orchestration_node::content_sealing::{reseal_workflow, seal_workflow};
 use orchestration_security::workspace_memberships::verify_membership;
 use proptest::prelude::*;
 use proptest::sample::Index;
@@ -105,7 +104,7 @@ proptest! {
 
         let is_refused = matches!(
             opened,
-            Err(NodeError::Security(SecurityError::InvalidKey))
+            Err(DeviceProblem::Security(SecurityError::InvalidKey))
         );
         prop_assert_eq!(is_refused, !is_honest);
     }

@@ -2,8 +2,8 @@ use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
+use agon_shared::ids::DeviceId;
 use axum::body::{Body, Bytes, HttpBody, to_bytes};
-use orchestration_core::identifiers::DeviceId;
 use tokio::sync::{Semaphore, SemaphorePermit};
 use tokio::time::timeout;
 

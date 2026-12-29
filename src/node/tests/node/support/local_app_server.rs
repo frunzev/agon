@@ -1,7 +1,8 @@
 use std::path::Path;
 use std::sync::Arc;
 
-use orchestration_server::{Clock, Server};
+use agon_shared::clock::Clock;
+use orchestration_server::Server;
 use serde_json::{Value, json};
 use tempfile::TempDir;
 use tokio::net::TcpListener;

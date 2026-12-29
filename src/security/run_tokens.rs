@@ -1,7 +1,5 @@
+use agon_shared::encryption::{SecurityError, random_bytes};
 use sha2::{Digest, Sha256};
-
-use crate::error::SecurityError;
-use crate::random_source::random_bytes;
 
 const RUN_TOKEN_LENGTH: usize = 32;
 

@@ -1,5 +1,5 @@
+use agon_shared::ids::WorkspaceId;
 use orchestration_core::device::DeviceRole;
-use orchestration_core::identifiers::WorkspaceId;
 use orchestration_security::pairing::PairingCode;
 use serde::Deserialize;
 use serde_json::Value;

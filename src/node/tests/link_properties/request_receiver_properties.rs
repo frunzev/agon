@@ -1,6 +1,11 @@
 use std::slice::from_ref;
 use std::sync::{Arc, Mutex, PoisonError};
 
+use agon_shared::encryption::{
+    DeviceIdentity, RequestHeaderValues, RequestReceiver, RequestSignature,
+    verify_request,
+};
+use agon_shared::ids::{AttachedFileId, WorkspaceId};
 use axum::Router;
 use axum::extract::State;
 use axum::http::{HeaderMap, StatusCode, Uri};
@@ -9,14 +14,9 @@ use orchestration_api::routes::{
     BODY_HASH_HEADER, DEVICE_HEADER, NONCE_HEADER, SIGNATURE_HEADER,
     TIMESTAMP_HEADER,
 };
-use orchestration_core::identifiers::{AttachedFileId, WorkspaceId};
 use orchestration_node::node_error::NodeError;
 use orchestration_p2p::endpoint_keys::EndpointKeys;
 use orchestration_p2p::endpoint_secret::EndpointSecret;
-use orchestration_security::identity::DeviceIdentity;
-use orchestration_security::request_signing::{
-    RequestHeaderValues, RequestReceiver, RequestSignature, verify_request,
-};
 use proptest::prelude::*;
 use uuid::Uuid;
 

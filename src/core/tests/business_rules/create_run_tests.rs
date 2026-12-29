@@ -1,4 +1,4 @@
-use orchestration_core::identifiers::WorkflowId;
+use agon_shared::ids::WorkflowId;
 use orchestration_core::run::{RunStatus, StepStatus};
 use orchestration_core::run_lifecycle::RunProblem;
 use orchestration_core::task::Task;

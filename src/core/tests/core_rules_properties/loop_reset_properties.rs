@@ -1,5 +1,5 @@
+use agon_shared::ids::DeviceId;
 use chrono::DateTime;
-use orchestration_core::identifiers::DeviceId;
 use orchestration_core::run::{LoopRounds, Run, RunStep, StepStatus};
 use orchestration_core::workflow::Workflow;
 use proptest::collection::{btree_set, vec};

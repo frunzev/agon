@@ -1,8 +1,8 @@
+use agon_shared::encryption::DeviceIdentity;
 use chrono::{DateTime, Utc};
 use orchestration_api::accounts::DeviceRegistration;
 use orchestration_core::device::{DeviceKind, DeviceRole, HardwareKeyKind};
 use orchestration_core::device_grant::DeviceGrant;
-use orchestration_security::identity::DeviceIdentity;
 use proptest::prelude::*;
 
 use crate::fixtures::{grant_for, identity_from_seed};

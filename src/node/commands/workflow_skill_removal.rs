@@ -1,5 +1,5 @@
+use agon_shared::ids::SkillId;
 use orchestration_api::catalog::SaveWorkflowRequest;
-use orchestration_core::identifiers::SkillId;
 use orchestration_core::workflow::{SignatureState, Workflow, WorkflowAgent};
 
 use super::workflow_commands::sign_workflow;

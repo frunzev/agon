@@ -1,6 +1,6 @@
 use std::fs;
 
-use orchestration_security::identity::IDENTITY_SECRET_LENGTH;
+use agon_shared::encryption::IDENTITY_SECRET_LENGTH;
 use orchestration_server::ServerError;
 use proptest::prelude::*;
 

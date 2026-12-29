@@ -1,8 +1,8 @@
 use std::net::{IpAddr, SocketAddr};
 
+use agon_shared::encryption::SecurityError;
 use ed25519_dalek::{SigningKey, VerifyingKey};
 use orchestration_core::peer_address::{NO_COURIER, PeerAddress};
-use orchestration_security::error::SecurityError;
 use orchestration_security::peer_address_check::{
     DIRECT_ADDRESS_LIMIT, check_peer_address,
 };

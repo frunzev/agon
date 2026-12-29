@@ -1,9 +1,9 @@
+use agon_shared::ids::RuleId;
 use axum::Json;
 use axum::extract::State;
 use axum::http::StatusCode;
 use orchestration_api::catalog::{SaveRuleRequest, SetRuleEnabledRequest};
 use orchestration_api::updates::ChangeTopic;
-use orchestration_core::identifiers::RuleId;
 use orchestration_core::library::Rule;
 use orchestration_core::rule_titles::validate_rule_title;
 use uuid::Uuid;

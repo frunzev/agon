@@ -1,13 +1,12 @@
 use std::collections::BTreeMap;
 
+use agon_shared::encryption::{DeviceIdentity, SecurityError};
 use chrono::{DateTime, TimeDelta, Utc};
 use orchestration_core::device::{
     Device, DeviceKind, DeviceRole, HardwareKeyKind,
 };
 use orchestration_core::device_grant::GrantedDevice;
 use orchestration_security::device_grants::sign_device_grant;
-use orchestration_security::error::SecurityError;
-use orchestration_security::identity::DeviceIdentity;
 use orchestration_security::trust_record::TrustRecord;
 use proptest::collection::vec;
 use proptest::prelude::*;

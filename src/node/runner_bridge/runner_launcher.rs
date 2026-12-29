@@ -1,8 +1,8 @@
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
+use agon_shared::ids::DeviceId;
 use orchestration_core::device::SandboxKind;
-use orchestration_core::identifiers::DeviceId;
 use orchestration_runner::runner::remove_left_containers;
 use orchestration_runner::runner_configuration::RunnerConfiguration;
 use tokio::runtime::Handle;

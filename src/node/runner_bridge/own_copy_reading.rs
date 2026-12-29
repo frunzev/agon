@@ -1,6 +1,6 @@
 use std::path::Path;
 
-use orchestration_core::identifiers::DeviceId;
+use agon_shared::ids::DeviceId;
 use orchestration_hub::cached_clones::list_cached_repositories;
 use orchestration_hub::repository_reading::is_real_directory;
 use orchestration_hub::workspace_mounts::GIT_DIRECTORY_NAME;

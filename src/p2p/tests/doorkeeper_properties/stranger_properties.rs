@@ -1,9 +1,9 @@
 use std::slice::from_ref;
 
+use agon_shared::encryption::SecurityError;
 use orchestration_p2p::doorkeeper::Arrival;
 use orchestration_p2p::inner_address::inner_address_of;
 use orchestration_p2p::peer_error::PeerError;
-use orchestration_security::error::SecurityError;
 use proptest::prelude::*;
 
 use crate::any_secret::any_secret;

@@ -1,6 +1,6 @@
+use agon_shared::ids::{DeviceId, RunId};
 use chrono::{DateTime, Utc};
 use orchestration_core::device::{DeviceRole, RunnerTarget};
-use orchestration_core::identifiers::{DeviceId, RunId};
 use orchestration_core::run::RunStep;
 use orchestration_core::run_lifecycle::{is_run_finished, is_step_finished};
 

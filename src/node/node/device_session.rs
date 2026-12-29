@@ -1,11 +1,11 @@
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
+use agon_shared::encryption::DeviceIdentity;
+use agon_shared::ids::WorkspaceId;
 use orchestration_api::accounts::AccountView;
 use orchestration_core::device::{Device, Runner};
-use orchestration_core::identifiers::WorkspaceId;
 use orchestration_core::workspace::Project;
-use orchestration_security::identity::DeviceIdentity;
 
 use crate::content_sealing::{
     WorkspaceKeyProblem, WorkspaceKeyring, open_projects, open_runner,

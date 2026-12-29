@@ -1,9 +1,9 @@
+use agon_shared::encryption::{
+    DeviceIdentity, SecurityError, encode_canonical_message, verify_signature,
+};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
-use crate::canonical_message::encode_canonical_message;
-use crate::error::SecurityError;
-use crate::identity::{DeviceIdentity, verify_signature};
 use crate::pairing::pairing_code::PairingCode;
 use crate::pairing::word_list::FINGERPRINT_WORD_LIST;
 

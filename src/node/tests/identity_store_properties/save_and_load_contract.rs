@@ -1,5 +1,5 @@
+use agon_shared::encryption::DeviceIdentity;
 use orchestration_node::identity_store::{IdentityStore, IdentityStoreError};
-use orchestration_security::identity::DeviceIdentity;
 use proptest::prelude::*;
 
 use crate::identity_store_properties::store_contract::{

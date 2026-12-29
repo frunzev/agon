@@ -2,7 +2,7 @@ use std::ffi::OsStr;
 use std::os::unix::ffi::OsStrExt;
 use std::path::PathBuf;
 
-use orchestration_core::identifiers::DeviceId;
+use agon_shared::ids::DeviceId;
 use orchestration_core::local_folders::{LocalFolder, render_local_address};
 use orchestration_hub::clone_source::{ADDRESS_PLACEHOLDER, CloneSource};
 use orchestration_hub::slugs::slugify;

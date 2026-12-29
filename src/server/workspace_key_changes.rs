@@ -1,5 +1,6 @@
 use std::collections::BTreeSet;
 
+use agon_shared::ids::{DeviceId, WorkspaceId};
 use axum::extract::{Request, State};
 use axum::http::StatusCode;
 use axum::middleware::Next;
@@ -9,7 +10,6 @@ use orchestration_api::catalog::ChangeWorkspaceKeyRequest;
 use orchestration_api::routes::DEVICE_HEADER;
 use orchestration_api::updates::ChangeTopic;
 use orchestration_core::device::{Device, DeviceRole};
-use orchestration_core::identifiers::{DeviceId, WorkspaceId};
 use uuid::Uuid;
 
 use crate::authentication::SignedRequest;

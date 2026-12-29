@@ -1,4 +1,4 @@
-use orchestration_security::error::SecurityError;
+use agon_shared::encryption::SecurityError;
 use orchestration_security::pairing::{
     FINGERPRINT_WORD_COUNT, PairingCode, PairingPublicKeys, PairingTranscript,
     commit_to_approver_nonce, verify_approver_commitment,

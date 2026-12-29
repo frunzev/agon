@@ -2,11 +2,11 @@ use std::collections::BTreeSet;
 use std::fs;
 use std::sync::Arc;
 
-use orchestration_core::identifiers::DeviceId;
+use agon_shared::encryption::DeviceIdentity;
+use agon_shared::ids::DeviceId;
 use orchestration_node::content_sealing::WorkspaceKeyring;
 use orchestration_node::node::{DeviceSession, Node};
 use orchestration_node::node_error::NodeError;
-use orchestration_security::identity::DeviceIdentity;
 use proptest::collection::vec;
 use proptest::prelude::*;
 

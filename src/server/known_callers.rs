@@ -1,5 +1,5 @@
+use agon_shared::ids::DeviceId;
 use chrono::{DateTime, TimeDelta, Utc};
-use orchestration_core::identifiers::DeviceId;
 use orchestration_core::peer_address::{PeerAddress, SignedPeerAddress};
 use orchestration_security::pairing::PairingCode;
 

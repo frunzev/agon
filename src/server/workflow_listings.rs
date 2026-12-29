@@ -1,8 +1,8 @@
+use agon_shared::ids::DeviceId;
 use axum::Json;
 use axum::extract::State;
 use chrono::{DateTime, Utc};
 use orchestration_api::catalog::WorkflowListing;
-use orchestration_core::identifiers::DeviceId;
 
 use crate::authentication::SignedRequest;
 use crate::error::ServerError;

@@ -1,4 +1,4 @@
-use orchestration_security::identity::DeviceIdentity;
+use agon_shared::encryption::DeviceIdentity;
 use orchestration_security::peer_addresses::PeerSecret;
 use zeroize::Zeroizing;
 

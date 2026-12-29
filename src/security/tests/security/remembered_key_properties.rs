@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use orchestration_core::identifiers::WorkspaceId;
+use agon_shared::ids::WorkspaceId;
 use orchestration_security::trust_record::TrustRecord;
 use proptest::collection::vec;
 use proptest::prelude::*;

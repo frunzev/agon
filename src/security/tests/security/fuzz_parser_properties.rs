@@ -1,14 +1,9 @@
-use orchestration_security::error::SecurityError;
-use orchestration_security::identity::{
-    DeviceIdentity, IDENTITY_SECRET_LENGTH, KEY_LENGTH,
+use agon_shared::encryption::{
+    DeviceIdentity, IDENTITY_SECRET_LENGTH, KEY_LENGTH, RequestHeaderValues,
+    RequestSignature, SEALED_TEXT_PREFIX, SecurityError, WorkspaceKey,
+    open_sealed, open_text, seal_for,
 };
 use orchestration_security::pairing::PairingCode;
-use orchestration_security::request_signing::{
-    RequestHeaderValues, RequestSignature,
-};
-use orchestration_security::sealing::{
-    SEALED_TEXT_PREFIX, WorkspaceKey, open_sealed, open_text, seal_for,
-};
 use proptest::prelude::*;
 
 use crate::support::{fuzz_bytes_strategy, secret_strategy};

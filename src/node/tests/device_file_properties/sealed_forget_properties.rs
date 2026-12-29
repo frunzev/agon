@@ -1,7 +1,7 @@
+use agon_shared::encryption::DeviceIdentity;
 use orchestration_node::identity_store::{
     EncryptedFileIdentityStore, IdentityStore, IdentityStoreError,
 };
-use orchestration_security::identity::DeviceIdentity;
 use proptest::prelude::*;
 
 use crate::device_file_properties::device_folder::{

@@ -2,14 +2,14 @@ use std::pin::Pin;
 use std::sync::Arc;
 use std::time::Duration;
 
+use agon_shared::encryption::DeviceIdentity;
+use agon_shared::ids::{AttachedFileId, WorkspaceId};
 use axum::Router;
 use axum::body::to_bytes;
 use axum::extract::Request;
-use orchestration_core::identifiers::{AttachedFileId, WorkspaceId};
 use orchestration_node::node_error::NodeError;
 use orchestration_node::server_client::ServerClient;
 use orchestration_p2p::endpoint_secret::EndpointSecret;
-use orchestration_security::identity::DeviceIdentity;
 use proptest::prelude::*;
 use tokio::time::timeout;
 use uuid::Uuid;

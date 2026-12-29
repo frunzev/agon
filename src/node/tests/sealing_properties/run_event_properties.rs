@@ -1,6 +1,6 @@
+use agon_shared::ids::DeviceId;
 use orchestration_api::work::{RepositoryPatch, RunEvent};
 use orchestration_core::device::RunnerLink;
-use orchestration_core::identifiers::DeviceId;
 use orchestration_core::run::{RunFailure, StepStatus};
 use orchestration_node::content_sealing::{
     open_chat_message, open_log_line, seal_run_event,

@@ -1,5 +1,5 @@
+use agon_shared::ids::DeviceId;
 use orchestration_core::device::{Runner, RunnerTarget};
-use orchestration_core::identifiers::DeviceId;
 use orchestration_core::runner_matching::choose_runner;
 use proptest::collection::vec;
 use proptest::prelude::*;

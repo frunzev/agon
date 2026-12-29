@@ -1,14 +1,15 @@
 use std::collections::BTreeMap;
 
+use agon_shared::encryption::{WorkspaceKey, WorkspaceKeyChain};
+use agon_shared::ids::{
+    DeviceId, ProjectId, RuleId, RunId, SkillId, TaskId, WorkflowAgentId,
+    WorkflowId, WorkspaceId,
+};
 use chrono::{DateTime, Utc};
 use orchestration_core::agent_choice::AgentChoice;
 use orchestration_core::agent_place::AgentPlace;
 use orchestration_core::approval::ApprovalPolicy;
 use orchestration_core::device::{RunnerLink, RunnerTarget};
-use orchestration_core::identifiers::{
-    DeviceId, ProjectId, RuleId, RunId, SkillId, TaskId, WorkflowAgentId,
-    WorkflowId, WorkspaceId,
-};
 use orchestration_core::library::{
     Rule, Skill, SkillImprovement, SkillSource, SkillUsage,
 };
@@ -23,7 +24,6 @@ use orchestration_core::workflow::{
 };
 use orchestration_node::content_sealing::{WorkspaceKeyring, reseal_workflow};
 use orchestration_node::node_error::NodeError;
-use orchestration_security::sealing::{WorkspaceKey, WorkspaceKeyChain};
 use proptest::prelude::*;
 use uuid::Uuid;
 

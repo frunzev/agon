@@ -1,8 +1,8 @@
 use std::sync::Arc;
 
+use agon_shared::ids::RunId;
 use chrono::Utc;
 use orchestration_api::work::RunEvent;
-use orchestration_core::identifiers::RunId;
 use orchestration_hub::agent_event::AgentEvent;
 use orchestration_hub::agent_log::{
     describe_agent_event_log_lines, describe_agent_log_lines,

@@ -1,4 +1,4 @@
-use orchestration_security::identity::device_id_for;
+use agon_shared::encryption::device_id_for;
 use orchestration_security::pairing::PairingTranscript;
 use orchestration_security::trust_record::TrustRecord;
 

@@ -5,10 +5,9 @@ use std::io;
 use std::net::SocketAddr;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
+use agon_shared::encryption::ENDPOINT_PUBLIC_KEY_LENGTH;
 use orchestration_core::device::RunnerLink;
-use orchestration_core::peer_address::{
-    ENDPOINT_PUBLIC_KEY_LENGTH, PeerAddress,
-};
+use orchestration_core::peer_address::PeerAddress;
 use tokio::sync::{broadcast, mpsc};
 
 use crate::courier::Courier;

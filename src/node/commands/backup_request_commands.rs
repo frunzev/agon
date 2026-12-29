@@ -1,4 +1,4 @@
-use orchestration_core::identifiers::DeviceId;
+use agon_shared::ids::DeviceId;
 use serde::Deserialize;
 use serde_json::Value;
 

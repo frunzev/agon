@@ -1,10 +1,10 @@
 use std::future::Future;
 use std::sync::{LazyLock, Mutex, MutexGuard, PoisonError};
 
+use agon_shared::ids::{RunId, SkillId};
 use orchestration_api::work::{
     RunAssignment, RunEvent, RunEventsRequest, StepInWork,
 };
-use orchestration_core::identifiers::{RunId, SkillId};
 use orchestration_core::run::{ChatAuthor, ChatMessage};
 use orchestration_node::runner_bridge::NodeRunnerServer;
 use orchestration_runner::runner_server::{RunnerServer, ServerError};

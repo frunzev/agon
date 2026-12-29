@@ -1,10 +1,10 @@
+use agon_shared::ids::DeviceId;
 use axum::Json;
 use axum::extract::State;
 use chrono::{DateTime, Utc};
 use orchestration_api::accounts::PublishPeerAddressRequest;
 use orchestration_api::updates::ChangeTopic;
 use orchestration_core::device::Device;
-use orchestration_core::identifiers::DeviceId;
 use orchestration_core::peer_address::{PeerAddress, SignedPeerAddress};
 use orchestration_security::peer_address_check::check_peer_address;
 use orchestration_security::peer_addresses::verify_peer_address;

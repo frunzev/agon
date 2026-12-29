@@ -1,5 +1,5 @@
+use agon_shared::ids::ProjectId;
 use orchestration_api::catalog::SetRequirementReviewRequest;
-use orchestration_core::identifiers::ProjectId;
 use orchestration_core::requirement_reviews::{
     RequirementReview, RequirementReviewChoice,
     validate_requirement_review_choice,

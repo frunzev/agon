@@ -1,7 +1,7 @@
+use agon_shared::encryption::DeviceIdentity;
 use axum::http::StatusCode;
 use orchestration_api::routes::{RUNNER_HEARTBEAT, RUNNERS};
 use orchestration_core::device::{DeviceRole, Runner, RunnerTarget};
-use orchestration_security::identity::DeviceIdentity;
 
 use crate::claim_fixtures::{FIRST_RUNNER_SEED, claim, queue_runs};
 use crate::fixtures::{

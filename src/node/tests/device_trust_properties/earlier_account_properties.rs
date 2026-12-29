@@ -1,8 +1,8 @@
+use agon_shared::encryption::DeviceIdentity;
+use agon_shared::ids::DeviceId;
 use orchestration_core::device::{Device, DeviceRole};
-use orchestration_core::identifiers::DeviceId;
 use orchestration_node::device_trust::renew_founder_grant;
 use orchestration_node::node_error::NodeError;
-use orchestration_security::identity::DeviceIdentity;
 use orchestration_security::trust_record::TrustRecord;
 use proptest::prelude::*;
 

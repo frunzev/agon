@@ -1,5 +1,4 @@
-use orchestration_security::error::SecurityError;
-use orchestration_security::identity::DeviceIdentity;
+use agon_shared::encryption::{DeviceIdentity, SecurityError};
 use orchestration_security::pairing::{
     FINGERPRINT_WORD_COUNT, FINGERPRINT_WORD_LIST, PAIRING_COMMITMENT_LENGTH,
     PAIRING_NONCE_LENGTH, PairingCode, PairingPublicKeys,

@@ -1,10 +1,10 @@
 use std::collections::BTreeMap;
 
+use agon_shared::encryption::SEALED_TEXT_PREFIX;
 use orchestration_core::workflow_document::{
     QUESTION_LINE_START, STEP_NAME_LINE_START, TASK_LINE_START,
 };
 use orchestration_core::yaml_text::render_yaml_scalar;
-use orchestration_security::sealing::SEALED_TEXT_PREFIX;
 
 use super::workspace_keyring::{UnreadableSealedText, WorkspaceKeyring};
 

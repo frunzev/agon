@@ -1,10 +1,10 @@
+use agon_shared::ids::RunId;
 use orchestration_api::accounts::{JoinRequest, PublishPeerAddressRequest};
 use orchestration_api::updates::{
     ChangeNotification, ChangeTopic, EventsResponse,
 };
 use orchestration_api::work::RunEvent;
 use orchestration_core::device::{DeviceKind, DeviceRole, HardwareKeyKind};
-use orchestration_core::identifiers::RunId;
 use orchestration_core::peer_address::{PeerAddress, SignedPeerAddress};
 use proptest::prelude::*;
 use serde::Serialize;
@@ -114,7 +114,7 @@ proptest! {
         };
         let request = PublishPeerAddressRequest {
             address: SignedPeerAddress {
-                device_id: orchestration_core::identifiers::DeviceId(
+                device_id: agon_shared::ids::DeviceId(
                     "device".to_owned(),
                 ),
                 address,

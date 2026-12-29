@@ -1,6 +1,6 @@
 use std::time::SystemTimeError;
 
-use orchestration_security::error::SecurityError;
+use agon_shared::encryption::SecurityError;
 use quinn::crypto::rustls::NoInitialCipherSuite;
 use quinn::{
     ClosedStream, ConnectError, ConnectionError, StoppedError, WriteError,

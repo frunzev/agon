@@ -1,4 +1,4 @@
-use orchestration_core::identifiers::DeviceId;
+use agon_shared::ids::DeviceId;
 use orchestration_core::local_folders::{LocalFolder, render_local_address};
 use orchestration_hub::branch_names::TASK_BRANCH_PREFIX;
 use orchestration_hub::clone_source::CloneSource;
@@ -37,7 +37,7 @@ fn any_folder_ending() -> impl Strategy<Value = String> {
 }
 
 fn local_request(
-    task_id: orchestration_core::identifiers::TaskId,
+    task_id: agon_shared::ids::TaskId,
     path: &str,
 ) -> Result<WorktreeRequest, TestCaseError> {
     let device_id = DeviceId(DEVICE.to_owned());

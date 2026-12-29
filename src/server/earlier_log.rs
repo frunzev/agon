@@ -1,8 +1,7 @@
 use std::mem;
 
+use agon_shared::encryption::{DeviceIdentity, is_sealed_name};
 use orchestration_security::audit::{AuditEntry, append_entry};
-use orchestration_security::identity::DeviceIdentity;
-use orchestration_security::sealing::is_sealed_name;
 
 use crate::audit_log::split_event;
 use crate::stored_state::StoredState;

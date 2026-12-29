@@ -1,7 +1,7 @@
+use agon_shared::ids::WorkspaceId;
 use axum::http::{Method, StatusCode};
 use chrono::{TimeDelta, Utc};
 use orchestration_core::device::{DeviceKind, DeviceRole};
-use orchestration_core::identifiers::WorkspaceId;
 use orchestration_security::attached_file_ids::derive_attached_file_id;
 use orchestration_server::{ServerError, remove_old_attached_files};
 use proptest::collection::vec;

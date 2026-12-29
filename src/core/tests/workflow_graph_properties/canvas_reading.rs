@@ -1,6 +1,6 @@
 use std::cmp::Ordering;
 
-use orchestration_core::identifiers::WorkflowAgentId;
+use agon_shared::ids::WorkflowAgentId;
 use orchestration_core::workflow::{CanvasPosition, Workflow, WorkflowAgent};
 use orchestration_core::workflow_graph::agents_in_order;
 use proptest::collection::vec;

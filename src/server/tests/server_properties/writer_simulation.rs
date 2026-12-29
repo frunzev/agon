@@ -1,16 +1,16 @@
 use std::time::Duration;
 
+use agon_shared::encryption::DeviceIdentity;
+use agon_shared::ids::DeviceId;
 use axum::http::StatusCode;
 use orchestration_api::catalog::SaveProjectRequest;
 use orchestration_api::routes::PROJECTS;
 use orchestration_core::device::DeviceRole;
-use orchestration_core::identifiers::DeviceId;
 use orchestration_core::server_group::{ServerStanding, ServerTerm};
 use orchestration_core::server_keeping::{
     KeeperAction, KeeperObservation, LeaderContact, ProbeAnswer,
     decide_keeper_action,
 };
-use orchestration_security::identity::DeviceIdentity;
 use orchestration_security::server_group::sign_server_term;
 use orchestration_security::trust_record::TrustRecord;
 

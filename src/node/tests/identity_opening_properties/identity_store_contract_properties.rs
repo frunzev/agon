@@ -1,11 +1,9 @@
+use agon_shared::encryption::{DeviceIdentity, IDENTITY_SECRET_LENGTH};
 use orchestration_node::identity_store::{
     EncryptedFileIdentityStore, FileIdentityStore, IdentityStore,
     IdentityStoreError, PEER_SECRET_LENGTH,
 };
 use orchestration_node::node_configuration::IdentityStoreChoice;
-use orchestration_security::identity::{
-    DeviceIdentity, IDENTITY_SECRET_LENGTH,
-};
 use orchestration_security::peer_addresses::PeerSecret;
 use proptest::collection::vec;
 use proptest::prelude::*;

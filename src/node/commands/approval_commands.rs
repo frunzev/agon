@@ -1,11 +1,11 @@
 use std::collections::BTreeMap;
 
+use agon_shared::ids::{ApprovalId, RunId, WorkflowId};
 use chrono::Utc;
 use orchestration_api::work::{CreateApprovalRequest, DecideApprovalRequest};
 use orchestration_core::approval::{
     ApprovalAction, ApprovalDecision, ApprovalRequest,
 };
-use orchestration_core::identifiers::{ApprovalId, RunId, WorkflowId};
 use orchestration_core::library::Skill;
 use orchestration_security::decisions::sign_decision;
 use serde::{Deserialize, Serialize};

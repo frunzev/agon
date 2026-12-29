@@ -1,4 +1,4 @@
-use orchestration_security::sealing::WorkspaceKey;
+use agon_shared::encryption::WorkspaceKey;
 use orchestration_server::ServerError;
 use proptest::prelude::*;
 

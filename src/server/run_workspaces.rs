@@ -1,4 +1,4 @@
-use orchestration_core::identifiers::{DeviceId, WorkspaceId};
+use agon_shared::ids::{DeviceId, WorkspaceId};
 
 use crate::memberships::is_workspace_member;
 use crate::runs::holds_step;

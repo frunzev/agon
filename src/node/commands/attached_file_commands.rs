@@ -1,11 +1,11 @@
 use std::path::{Path, PathBuf};
 
+use agon_shared::ids::{AttachedFileId, WorkspaceId};
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
 use orchestration_core::attached_files::{
     AttachedFile, MAXIMUM_ATTACHED_FILE_BYTES, clean_file_name,
 };
-use orchestration_core::identifiers::{AttachedFileId, WorkspaceId};
 use orchestration_core::image_dimensions::read_image_dimensions;
 use orchestration_core::repository_files::FilePreview;
 use orchestration_security::attached_file_ids::derive_attached_file_id;

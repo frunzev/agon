@@ -1,4 +1,4 @@
-use orchestration_security::sealing::{WorkspaceKey, seal_name, seal_text};
+use agon_shared::encryption::{WorkspaceKey, seal_name, seal_text};
 use proptest::collection::vec;
 use proptest::prelude::*;
 

@@ -1,8 +1,8 @@
+use agon_shared::encryption::DeviceIdentity;
 use orchestration_api::work::{HeartbeatRequest, TaskStart};
 use orchestration_core::agent_place::{AgentPlace, can_take_place};
 use orchestration_core::device::{DeviceRole, RunnerTarget};
 use orchestration_core::task::Task;
-use orchestration_security::identity::DeviceIdentity;
 use proptest::collection::vec;
 use proptest::prelude::*;
 

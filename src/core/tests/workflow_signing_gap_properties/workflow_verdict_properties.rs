@@ -1,7 +1,7 @@
 use std::collections::BTreeSet;
 use std::mem::discriminant;
 
-use orchestration_core::naming::validate_name;
+use agon_shared::names::validate_name;
 use orchestration_core::workflow::{AgentConnection, Workflow};
 use orchestration_core::workflow_graph::{WorkflowProblem, validate_workflow};
 use proptest::collection::vec;

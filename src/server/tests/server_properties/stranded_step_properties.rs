@@ -1,10 +1,10 @@
+use agon_shared::encryption::DeviceIdentity;
 use axum::http::StatusCode;
 use chrono::TimeDelta;
 use orchestration_api::work::TaskStart;
 use orchestration_core::device::{DeviceRole, RunnerTarget};
 use orchestration_core::run::{Run, RunStatus};
 use orchestration_core::task::Schedule;
-use orchestration_security::identity::DeviceIdentity;
 use orchestration_server::{
     ServerError, fail_stranded_steps, requeue_abandoned_steps, start_due_jobs,
 };

@@ -1,4 +1,4 @@
-use orchestration_core::identifiers::{ProjectId, WorkspaceId};
+use agon_shared::ids::{ProjectId, WorkspaceId};
 use orchestration_core::library::{Skill, SkillUsage};
 use orchestration_core::scope_rules::applies_to;
 

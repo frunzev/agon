@@ -1,6 +1,6 @@
+use agon_shared::encryption::{WorkspaceKey, seal_text};
 use orchestration_core::run::{EarlierStepRound, Run, RunStep, StepStatus};
 use orchestration_node::content_sealing::{seal_chat_message, seal_log_line};
-use orchestration_security::sealing::{WorkspaceKey, seal_text};
 
 use crate::support::entity_strategies::{sample_run, sample_step_with_result};
 use crate::support::test_device::describe;

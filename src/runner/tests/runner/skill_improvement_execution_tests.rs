@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
+use agon_shared::ids::{RunId, SkillId};
 use orchestration_api::catalog::ImproveSkillRequest;
-use orchestration_core::identifiers::{RunId, SkillId};
 use orchestration_core::library::{
     Skill, SkillImprovement, SkillSource, SkillUsage,
 };

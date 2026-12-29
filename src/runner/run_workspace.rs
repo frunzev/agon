@@ -3,9 +3,9 @@ use std::path::PathBuf;
 use std::pin::pin;
 use std::sync::Arc;
 
+use agon_shared::ids::DeviceId;
 use orchestration_api::work::RunAssignment;
 use orchestration_core::agents_markdown::render_agents_markdown;
-use orchestration_core::identifiers::DeviceId;
 use orchestration_core::workspace::Repository;
 use orchestration_hub::clone_locks::CloneLocks;
 use orchestration_hub::clone_source::CloneSource;

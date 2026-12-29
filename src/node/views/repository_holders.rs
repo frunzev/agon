@@ -1,8 +1,8 @@
 use std::cmp::Reverse;
 
+use agon_shared::ids::DeviceId;
 use chrono::{DateTime, Utc};
 use orchestration_core::device::{Device, Runner};
-use orchestration_core::identifiers::DeviceId;
 use orchestration_core::local_folders::parse_local_address;
 use serde::Serialize;
 

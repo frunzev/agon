@@ -1,4 +1,4 @@
-use orchestration_core::identifiers::{DeviceId, ProjectId};
+use agon_shared::ids::{DeviceId, ProjectId};
 use orchestration_core::repository_files::RepositoryEntry;
 use orchestration_core::repository_paths::{
     normalize_file_path, normalize_folder_path,

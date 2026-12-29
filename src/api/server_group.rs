@@ -1,7 +1,7 @@
 use std::collections::BTreeSet;
 
+use agon_shared::ids::{AttachedFileId, DeviceId, WorkspaceId};
 use chrono::{DateTime, Utc};
-use orchestration_core::identifiers::{AttachedFileId, DeviceId, WorkspaceId};
 use orchestration_core::server_group::{
     ServerGroup, ServerMember, ServerStanding,
 };

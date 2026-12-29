@@ -1,7 +1,5 @@
+use agon_shared::encryption::{SecurityError, random_bytes};
 use serde::{Deserialize, Serialize};
-
-use crate::error::SecurityError;
-use crate::random_source::random_bytes;
 
 pub const PAIRING_CODE_LENGTH: usize = 10;
 pub const PAIRING_CODE_GROUP_LENGTH: usize = 5;

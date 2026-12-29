@@ -1,10 +1,10 @@
 use std::collections::BTreeMap;
 
+use agon_shared::ids::ApprovalId;
 use axum::http::StatusCode;
 use orchestration_api::routes::APPROVALS;
 use orchestration_api::work::CreateApprovalRequest;
 use orchestration_core::approval::ApprovalRequest;
-use orchestration_core::identifiers::ApprovalId;
 use orchestration_core::run::Run;
 use proptest::collection::vec;
 use proptest::prelude::*;

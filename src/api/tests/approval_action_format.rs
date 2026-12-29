@@ -1,8 +1,8 @@
+use agon_shared::ids::{ApprovalId, RunId};
 use orchestration_api::work::CreateApprovalRequest;
 use orchestration_core::approval::{
     ApprovalAction, UNLABELLED_COMMAND_SUMMARY,
 };
-use orchestration_core::identifiers::{ApprovalId, RunId};
 use proptest::prelude::*;
 use serde_json::{Value, json};
 use uuid::Uuid;

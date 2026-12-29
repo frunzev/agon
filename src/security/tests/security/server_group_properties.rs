@@ -1,11 +1,10 @@
-use chrono::{DateTime, Utc};
-use orchestration_core::identifiers::DeviceId;
-use orchestration_core::peer_address::{
-    DOOR_PUBLIC_KEY_LENGTH, ENDPOINT_PUBLIC_KEY_LENGTH,
+use agon_shared::encryption::{
+    DeviceIdentity, ENDPOINT_PUBLIC_KEY_LENGTH, SecurityError, device_id_for,
 };
+use agon_shared::ids::DeviceId;
+use chrono::{DateTime, Utc};
+use orchestration_core::peer_address::DOOR_PUBLIC_KEY_LENGTH;
 use orchestration_core::server_group::ServerMembership;
-use orchestration_security::error::SecurityError;
-use orchestration_security::identity::{DeviceIdentity, device_id_for};
 use orchestration_security::server_group::{
     ServerKeys, sign_server_membership, sign_server_term,
     verify_server_membership, verify_server_term,

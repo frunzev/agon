@@ -1,8 +1,8 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use orchestration_security::identity::DeviceIdentity;
-use orchestration_server::Clock;
+use agon_shared::clock::Clock;
+use agon_shared::encryption::DeviceIdentity;
 use serde_json::Value;
 
 use crate::fleet::{Fleet, WORKSPACE_NAME};

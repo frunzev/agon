@@ -1,3 +1,4 @@
+use agon_shared::ids::WorkspaceId;
 use axum::http::StatusCode;
 use orchestration_api::catalog::{
     CreateWorkspaceRequest, SaveRuleRequest, SaveSkillRequest,
@@ -5,7 +6,6 @@ use orchestration_api::catalog::{
 };
 use orchestration_api::work::{SaveTaskRequest, TaskStart};
 use orchestration_core::device::RunnerTarget;
-use orchestration_core::identifiers::WorkspaceId;
 use orchestration_core::library::{Rule, Skill, SkillUsage};
 use orchestration_core::workspace::Project;
 use proptest::prelude::*;

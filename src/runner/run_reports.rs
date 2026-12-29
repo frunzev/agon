@@ -1,5 +1,5 @@
+use agon_shared::ids::RunId;
 use orchestration_api::work::RunEvent;
-use orchestration_core::identifiers::RunId;
 use orchestration_core::run::{RunFailure, StepStatus};
 use orchestration_core::secret_hiding::hide_secrets;
 

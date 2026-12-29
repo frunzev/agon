@@ -3,15 +3,15 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 
+use agon_shared::encryption::DeviceIdentity;
+use agon_shared::ids::DeviceId;
 use chrono::Utc;
 use orchestration_api::server_group::ServerGroupView;
-use orchestration_core::identifiers::DeviceId;
 use orchestration_core::leader_watch::LeaderWatch;
 use orchestration_core::server_group::{
     ServerMember, ServerStanding, ServerTerm,
 };
 use orchestration_core::server_keeping::KeeperObservation;
-use orchestration_security::identity::DeviceIdentity;
 use orchestration_server::SharedServer;
 use tokio::sync::mpsc::{self, Sender};
 use tokio::time::sleep;

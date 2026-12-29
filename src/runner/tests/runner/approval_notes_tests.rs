@@ -1,7 +1,7 @@
+use agon_shared::ids::DeviceId;
 use chrono::DateTime;
 use orchestration_api::work::RunEvent;
 use orchestration_core::approval::ApprovalPolicy;
-use orchestration_core::identifiers::DeviceId;
 use orchestration_core::local_folders::{LocalFolder, render_local_address};
 use orchestration_core::run::StepStatus;
 use orchestration_runner::approval_notes::{

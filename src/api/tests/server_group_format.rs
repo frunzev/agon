@@ -1,8 +1,8 @@
 use std::collections::BTreeSet;
 
+use agon_shared::ids::DeviceId;
 use chrono::{DateTime, TimeDelta, Utc};
 use orchestration_api::server_group::{ReplicaCopy, ServerGroupView};
-use orchestration_core::identifiers::DeviceId;
 use orchestration_core::server_group::{ServerGroup, ServerStanding};
 use proptest::collection::vec;
 use proptest::prelude::*;

@@ -1,8 +1,8 @@
+use agon_shared::encryption::RequestHeaderValues;
 use axum::http::{Method, StatusCode};
 use chrono::TimeDelta;
 use orchestration_api::catalog::SaveProjectRequest;
 use orchestration_api::routes::PROJECTS;
-use orchestration_security::request_signing::RequestHeaderValues;
 use proptest::prelude::*;
 
 use crate::fixtures::{Account, create_account, sample_project};

@@ -1,9 +1,9 @@
+use agon_shared::encryption::SecurityError;
 use chrono::{DateTime, Utc};
 use orchestration_core::approval::{
     ApprovalDecision, ApprovalRequest, SignedDecision,
 };
 use orchestration_security::decisions::{sign_decision, verify_decision};
-use orchestration_security::error::SecurityError;
 use proptest::prelude::*;
 
 use crate::signer_support::{SampleSigner, open_signer};

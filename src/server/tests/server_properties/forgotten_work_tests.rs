@@ -1,11 +1,11 @@
+use agon_shared::encryption::DeviceIdentity;
+use agon_shared::ids::{ProjectId, TaskId, WorkspaceId};
 use axum::http::StatusCode;
 use orchestration_api::catalog::SaveProjectRequest;
 use orchestration_api::routes::{PROJECTS, RUNNER_HEARTBEAT};
 use orchestration_api::work::{ForgottenWork, HeartbeatRequest};
 use orchestration_core::device::Runner;
-use orchestration_core::identifiers::{ProjectId, TaskId, WorkspaceId};
 use orchestration_core::workspace::{AgentAccess, Project, Repository};
-use orchestration_security::identity::DeviceIdentity;
 use proptest::prelude::*;
 use uuid::Uuid;
 

@@ -2,9 +2,9 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use agon_shared::ids::DeviceId;
 use orchestration_api::work::RunAssignment;
 use orchestration_core::approval::{ApprovalDecision, ApprovalPolicy};
-use orchestration_core::identifiers::DeviceId;
 use orchestration_core::local_folders::{LocalFolder, render_local_address};
 use orchestration_core::task::Task;
 use orchestration_core::workspace::{AgentAccess, Repository};

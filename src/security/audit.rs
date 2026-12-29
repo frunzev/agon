@@ -1,13 +1,13 @@
 use std::collections::BTreeMap;
 
+use agon_shared::encryption::{
+    AuditChainProblem, DeviceIdentity, SecurityError,
+    encode_canonical_message, encode_timestamp, verify_signature,
+};
+use agon_shared::ids::DeviceId;
 use chrono::{DateTime, Utc};
-use orchestration_core::identifiers::DeviceId;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
-
-use crate::canonical_message::{encode_canonical_message, encode_timestamp};
-use crate::error::{AuditChainProblem, SecurityError};
-use crate::identity::{DeviceIdentity, verify_signature};
 
 pub const GENESIS_HASH: &str =
     "0000000000000000000000000000000000000000000000000000000000000000";

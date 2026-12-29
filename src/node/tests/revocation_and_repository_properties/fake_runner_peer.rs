@@ -1,6 +1,7 @@
 use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 use std::time::Duration;
 
+use agon_shared::encryption::DeviceIdentity;
 use chrono::Utc;
 use orchestration_api::accounts::PublishPeerAddressRequest;
 use orchestration_api::work::HeartbeatRequest;
@@ -16,7 +17,6 @@ use orchestration_node::server_client::{PeerDialer, ServerClient};
 use orchestration_p2p::endpoint_secret::EndpointSecret;
 use orchestration_p2p::peer_error::PeerError;
 use orchestration_p2p::peer_link::PeerLink;
-use orchestration_security::identity::DeviceIdentity;
 use orchestration_security::peer_addresses::sign_peer_address;
 use serde_json::{Value, json};
 use tokio::runtime::Runtime;

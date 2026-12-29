@@ -1,10 +1,10 @@
 use std::fs;
 
+use agon_shared::encryption::DeviceIdentity;
 use axum::http::StatusCode;
 use orchestration_api::work::{OpenPersonStep, RunEvent, RunEventsRequest};
 use orchestration_core::run::{Run, RunFailure, StepStatus};
 use orchestration_core::workflow::{StepKind, Workflow};
-use orchestration_security::identity::DeviceIdentity;
 use serde_json::Value;
 
 use crate::branching_fixtures::{

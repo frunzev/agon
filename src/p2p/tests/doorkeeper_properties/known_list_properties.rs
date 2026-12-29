@@ -1,7 +1,7 @@
+use agon_shared::encryption::SecurityError;
 use orchestration_p2p::doorkeeper::Arrival;
 use orchestration_p2p::endpoint_keys::EndpointKeys;
 use orchestration_p2p::peer_error::PeerError;
-use orchestration_security::error::SecurityError;
 use proptest::prelude::*;
 use proptest::sample::Index;
 

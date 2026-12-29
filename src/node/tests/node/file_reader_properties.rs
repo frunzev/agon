@@ -1,7 +1,7 @@
+use agon_shared::ids::DeviceId;
 use chrono::{DateTime, Duration, Utc};
 use orchestration_core::agent_place::AgentPlace;
 use orchestration_core::device::{DeviceRole, Runner, RunnerLink};
-use orchestration_core::identifiers::DeviceId;
 use orchestration_node::node_error::NodeError;
 use orchestration_node::runner_bridge::check_file_reader;
 use orchestration_node::views::find_repository_holders;

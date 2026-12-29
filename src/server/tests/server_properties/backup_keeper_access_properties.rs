@@ -1,6 +1,6 @@
+use agon_shared::encryption::DeviceIdentity;
 use axum::http::{Method, StatusCode};
 use orchestration_core::device::DeviceRole;
-use orchestration_security::identity::DeviceIdentity;
 use proptest::prelude::*;
 
 use crate::deletion_fixtures::create_workspace;

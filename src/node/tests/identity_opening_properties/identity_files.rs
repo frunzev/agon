@@ -1,12 +1,12 @@
 use std::fs;
 use std::path::Path;
 
+use agon_shared::encryption::WorkspaceKey;
 use orchestration_node::identity_store::EncryptedFileIdentityStore;
 use orchestration_node::node::Node;
 use orchestration_node::node_configuration::{
     IdentityStoreChoice, NodeConfiguration,
 };
-use orchestration_security::sealing::WorkspaceKey;
 use proptest::collection::vec;
 use proptest::prelude::*;
 use proptest::test_runner::TestCaseError;

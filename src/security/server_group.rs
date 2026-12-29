@@ -1,13 +1,11 @@
-use chrono::{DateTime, Utc};
-use orchestration_core::identifiers::DeviceId;
-use orchestration_core::peer_address::{
-    DOOR_PUBLIC_KEY_LENGTH, ENDPOINT_PUBLIC_KEY_LENGTH,
+use agon_shared::encryption::{
+    DeviceIdentity, ENDPOINT_PUBLIC_KEY_LENGTH, SecurityError, device_id_for,
+    encode_canonical_message, encode_timestamp, verify_signature,
 };
+use agon_shared::ids::DeviceId;
+use chrono::{DateTime, Utc};
+use orchestration_core::peer_address::DOOR_PUBLIC_KEY_LENGTH;
 use orchestration_core::server_group::{ServerMembership, ServerTerm};
-
-use crate::canonical_message::{encode_canonical_message, encode_timestamp};
-use crate::error::SecurityError;
-use crate::identity::{DeviceIdentity, device_id_for, verify_signature};
 
 const MEMBERSHIP_DOMAIN: &str = "orchestration-server-membership-v2";
 const TERM_DOMAIN: &str = "orchestration-server-term-v1";

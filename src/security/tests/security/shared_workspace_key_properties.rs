@@ -1,7 +1,7 @@
-use orchestration_core::identifiers::{DeviceId, WorkspaceId};
-use orchestration_security::error::SecurityError;
-use orchestration_security::identity::DeviceIdentity;
-use orchestration_security::sealing::{WorkspaceKey, seal_for};
+use agon_shared::encryption::{
+    DeviceIdentity, SecurityError, WorkspaceKey, seal_for,
+};
+use agon_shared::ids::{DeviceId, WorkspaceId};
 use orchestration_security::shared_workspace_keys::{
     KeyHandover, sign_key_handover, verify_key_handover,
 };

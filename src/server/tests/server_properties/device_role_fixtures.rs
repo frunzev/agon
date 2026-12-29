@@ -1,3 +1,5 @@
+use agon_shared::encryption::DeviceIdentity;
+use agon_shared::ids::DeviceId;
 use chrono::{DateTime, TimeDelta, Utc};
 use orchestration_api::accounts::{
     ChangeDeviceRoleRequest, DeviceRegistration,
@@ -5,9 +7,7 @@ use orchestration_api::accounts::{
 use orchestration_api::routes::{DEVICE_ROLE, SERVER_GROUP_BACKUP};
 use orchestration_core::device::{Device, DeviceKind, DeviceRole};
 use orchestration_core::device_grant::GrantedDevice;
-use orchestration_core::identifiers::DeviceId;
 use orchestration_security::device_grants::sign_device_grant;
-use orchestration_security::identity::DeviceIdentity;
 use orchestration_server::StoredState;
 use proptest::prelude::*;
 

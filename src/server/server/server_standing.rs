@@ -2,8 +2,8 @@ use std::path::Path;
 use std::sync::MutexGuard;
 use std::sync::atomic::Ordering;
 
+use agon_shared::ids::DeviceId;
 use orchestration_api::server_group::{ReplicaCopy, ServerGroupView};
-use orchestration_core::identifiers::DeviceId;
 use orchestration_core::server_group::{
     ServerGroup, ServerMember, ServerStanding, ServerTerm,
 };

@@ -1,4 +1,5 @@
-use crate::identifiers::{ProjectId, WorkspaceId};
+use agon_shared::ids::{ProjectId, WorkspaceId};
+
 use crate::scope::{ProjectScope, Scope, WorkspaceScope};
 
 #[must_use]

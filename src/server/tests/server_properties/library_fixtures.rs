@@ -1,8 +1,8 @@
+use agon_shared::ids::{RuleId, SkillId};
 use axum::http::StatusCode;
 use orchestration_api::catalog::{
     SaveRuleRequest, SaveSkillRequest, SetRuleEnabledRequest,
 };
-use orchestration_core::identifiers::{RuleId, SkillId};
 use orchestration_core::library::{
     Rule, Skill, SkillImprovement, SkillSource, SkillUsage,
 };

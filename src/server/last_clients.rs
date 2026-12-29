@@ -1,5 +1,5 @@
+use agon_shared::ids::{DeviceId, WorkspaceId};
 use orchestration_core::device::{Device, DeviceRole};
-use orchestration_core::identifiers::{DeviceId, WorkspaceId};
 
 use crate::device_registration::name_device;
 use crate::error::ServerError;

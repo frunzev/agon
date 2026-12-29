@@ -2,8 +2,8 @@ use std::fs;
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::path::Path;
 
+use agon_shared::ids::DeviceId;
 use orchestration_api::work::{RepositoryPatch, RunAssignment};
-use orchestration_core::identifiers::DeviceId;
 use orchestration_hub::worktrees::WorktreeOrigin;
 
 use crate::assignment_prompt::find_run_step;

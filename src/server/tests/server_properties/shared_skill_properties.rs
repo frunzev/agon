@@ -1,7 +1,7 @@
+use agon_shared::ids::WorkspaceId;
 use axum::http::StatusCode;
 use chrono::DateTime;
 use orchestration_api::catalog::CreateWorkspaceRequest;
-use orchestration_core::identifiers::WorkspaceId;
 use orchestration_core::library::{Skill, SkillChange, SkillChangeOrigin};
 use proptest::prelude::*;
 use uuid::Uuid;

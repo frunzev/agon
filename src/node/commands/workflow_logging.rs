@@ -1,4 +1,4 @@
-use orchestration_core::identifiers::WorkflowId;
+use agon_shared::ids::WorkflowId;
 
 pub(super) fn log_left_out_workflow(workflow_id: WorkflowId) {
     eprintln!(

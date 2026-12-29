@@ -1,15 +1,16 @@
 use std::collections::{BTreeMap, BTreeSet};
 
+use agon_shared::encryption::device_id_for;
+use agon_shared::ids::{
+    ApprovalId, DeviceId, ProjectId, RuleId, RunId, SkillId, TaskId,
+    WorkflowId, WorkspaceId,
+};
 use chrono::{DateTime, Utc};
 use orchestration_api::accounts::{DeviceRegistration, SealedWorkspaceKey};
 use orchestration_api::updates::ChangeNotification;
 use orchestration_api::work::{FollowUp, RepositoryPatch};
 use orchestration_core::approval::ApprovalRequest;
 use orchestration_core::device::{Device, Runner};
-use orchestration_core::identifiers::{
-    ApprovalId, DeviceId, ProjectId, RuleId, RunId, SkillId, TaskId,
-    WorkflowId, WorkspaceId,
-};
 use orchestration_core::library::{Rule, Skill};
 use orchestration_core::requirement_reviews::RequirementReview;
 use orchestration_core::run::Run;
@@ -18,7 +19,6 @@ use orchestration_core::task::Task;
 use orchestration_core::workflow::Workflow;
 use orchestration_core::workspace::{Project, Workspace};
 use orchestration_security::audit::AuditEntry;
-use orchestration_security::identity::device_id_for;
 use orchestration_security::pairing::PairingSession;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;

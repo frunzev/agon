@@ -1,16 +1,15 @@
 use std::collections::BTreeMap;
 
+use agon_shared::encryption::{
+    DeviceIdentity, SEALED_TEXT_PREFIX, seal_for, seal_text,
+};
+use agon_shared::ids::WorkspaceId;
 use orchestration_api::work::RunEvent;
-use orchestration_core::identifiers::WorkspaceId;
 use orchestration_core::run::{Run, RunStep};
 use orchestration_node::content_sealing::{
     WorkspaceKeyring, open_chat_message, open_log_line, open_rule, open_run,
     open_skill, open_task, open_workflow, seal_chat_message, seal_log_line,
     seal_rule, seal_run_event, seal_skill, seal_task, seal_workflow,
-};
-use orchestration_security::identity::DeviceIdentity;
-use orchestration_security::sealing::{
-    SEALED_TEXT_PREFIX, seal_for, seal_text,
 };
 use proptest::prelude::*;
 use serde::Serialize;

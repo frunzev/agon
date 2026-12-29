@@ -1,3 +1,4 @@
+use agon_shared::ids::DeviceId;
 use axum::Json;
 use axum::extract::State;
 use chrono::{DateTime, TimeDelta, Utc};
@@ -6,7 +7,6 @@ use orchestration_api::work::{
     HeartbeatAnswer, HeartbeatRequest, SetAcceptingRunsRequest,
 };
 use orchestration_core::device::Runner;
-use orchestration_core::identifiers::DeviceId;
 
 use crate::authentication::SignedRequest;
 use crate::change::Change;

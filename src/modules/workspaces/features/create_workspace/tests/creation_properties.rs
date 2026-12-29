@@ -65,7 +65,8 @@ proptest! {
                 let device_id = identity.device_id();
                 let has_key =
                     after.book.find_key(&device_id, new_id).is_some();
-                prop_assert_eq!(after.is_in(&device_id, new_id), other == sender);
+                let is_in = after.is_in(&device_id, new_id);
+                prop_assert_eq!(is_in, other == sender);
                 prop_assert_eq!(has_key, other == sender);
             }
             prop_assert_eq!(

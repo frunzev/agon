@@ -1,6 +1,6 @@
+use agon_shared::ids::{DeviceId, WorkspaceId};
 use orchestration_api::accounts::SealedWorkspaceKey;
 use orchestration_core::device::Device;
-use orchestration_core::identifiers::{DeviceId, WorkspaceId};
 
 use crate::error::ServerError;
 use crate::stored_state::StoredState;

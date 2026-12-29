@@ -1,12 +1,12 @@
 use std::time::Duration;
 
+use agon_shared::encryption::RequestHeaderValues;
 use axum::http::Method;
 use orchestration_api::routes::{
     BODY_HASH_HEADER, DEVICE_HEADER, EVENTS, NONCE_HEADER, SIGNATURE_HEADER,
     TIMESTAMP_HEADER,
 };
 use orchestration_api::updates::EventsResponse;
-use orchestration_security::request_signing::RequestHeaderValues;
 use proptest::prelude::*;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 

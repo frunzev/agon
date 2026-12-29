@@ -1,6 +1,6 @@
+use agon_shared::ids::WorkflowId;
 use orchestration_api::routes::APPROVALS;
 use orchestration_core::approval::{ApprovalAction, ApprovalRequest};
-use orchestration_core::identifiers::WorkflowId;
 use orchestration_core::workflow::Workflow;
 use proptest::prelude::*;
 use proptest::sample::Index;

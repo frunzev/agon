@@ -1,6 +1,6 @@
+use agon_shared::ids::DeviceId;
 use orchestration_api::updates::ChangeTopic;
 use orchestration_core::device::DeviceKind;
-use orchestration_core::identifiers::DeviceId;
 use orchestration_core::server_group::ServerGroup;
 
 use crate::change::Change;

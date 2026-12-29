@@ -2,13 +2,13 @@ use std::future::{Future, ready};
 use std::path::Path;
 use std::sync::Mutex;
 
+use agon_shared::ids::{AttachedFileId, RunId, SkillId};
 use orchestration_api::catalog::ImproveSkillRequest;
 use orchestration_api::work::{
     ClaimRequest, ClaimResponse, CreateApprovalRequest, ForgottenWork,
     HeartbeatRequest, RepositoryAccessRequest, RunEvent, RunEventsRequest,
     StepInWork,
 };
-use orchestration_core::identifiers::{AttachedFileId, RunId, SkillId};
 use orchestration_runner::runner_server::{
     GivenDecision, HeldStepMessages, RunnerServer, ServerError,
 };

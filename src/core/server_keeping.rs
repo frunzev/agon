@@ -1,6 +1,7 @@
 use std::time::Duration;
 
-use crate::identifiers::DeviceId;
+use agon_shared::ids::DeviceId;
+
 use crate::server_group::{ServerGroup, ServerStanding, ServerTerm};
 
 pub const SHORTEST_TURN: Duration = Duration::from_secs(30);

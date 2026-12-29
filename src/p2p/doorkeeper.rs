@@ -19,10 +19,8 @@ pub use letter::{Arrival, Letter, Route};
 use std::collections::{BTreeMap, BTreeSet};
 use std::net::SocketAddr;
 
-use orchestration_core::peer_address::{
-    ENDPOINT_PUBLIC_KEY_LENGTH, PeerAddress,
-};
-use orchestration_security::random_source::random_bytes;
+use agon_shared::encryption::{ENDPOINT_PUBLIC_KEY_LENGTH, random_bytes};
+use orchestration_core::peer_address::PeerAddress;
 
 use crate::doorkeeper::door_message::{
     CHALLENGE_LENGTH, Challenge, Introduction, LETTER_LENGTH, PacketNote,

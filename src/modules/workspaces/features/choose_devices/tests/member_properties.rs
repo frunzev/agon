@@ -132,7 +132,8 @@ proptest! {
             other_id != leaving_id && account.opens(&other_id, workspace_id)
         });
         let is_member = people[leaving].places[place];
-        let expected = match (is_allowed, keeps_backup, stays_open, is_member) {
+        let facts = (is_allowed, keeps_backup, stays_open, is_member);
+        let expected = match facts {
             (false, ..) => StatusCode::FORBIDDEN,
             (true, true, ..) | (true, false, false, _) => StatusCode::CONFLICT,
             (true, false, true, false) => StatusCode::NOT_FOUND,

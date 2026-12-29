@@ -1,9 +1,10 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
+use agon_shared::ids::{
+    DeviceId, LOCAL_ADDRESS_PREFIX, ProjectId, WorkspaceId,
+};
 use orchestration_api::routes::PROJECTS;
-use orchestration_core::identifiers::{DeviceId, ProjectId, WorkspaceId};
-use orchestration_core::local_folders::LOCAL_ADDRESS_PREFIX;
 use orchestration_core::workspace::{AgentAccess, Project, Repository};
 use orchestration_server::{StateStorage, StoredState};
 use proptest::collection::vec;

@@ -1,7 +1,7 @@
 use std::collections::BTreeSet;
 use std::ptr;
 
-use orchestration_core::identifiers::WorkflowAgentId;
+use agon_shared::ids::WorkflowAgentId;
 use orchestration_core::workflow::{AgentConnection, Workflow};
 use orchestration_core::workflow_graph::{
     find_agent_by_id, forward_connections, forward_reachable_agents,

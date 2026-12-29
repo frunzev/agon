@@ -1,11 +1,11 @@
 use std::collections::BTreeMap;
 
+use agon_shared::encryption::DeviceIdentity;
 use axum::http::StatusCode;
 use chrono::{DateTime, TimeDelta};
 use orchestration_api::work::{RepositoryPatch, RunAssignment, RunEvent};
 use orchestration_core::run::StepStatus;
 use orchestration_core::workflow::{StepKind, Workflow};
-use orchestration_security::identity::DeviceIdentity;
 use orchestration_server::{ABANDONED_STEP_TIMEOUT, requeue_abandoned_steps};
 use proptest::prelude::*;
 

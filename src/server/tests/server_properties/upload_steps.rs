@@ -2,12 +2,11 @@ use std::io;
 use std::sync::Arc;
 use std::time::Duration;
 
+use agon_shared::encryption::{DeviceIdentity, RequestHeaderValues};
 use axum::body::Body;
 use axum::http::Method;
 use orchestration_api::routes::PROJECTS;
 use orchestration_core::device::DeviceRole;
-use orchestration_security::identity::DeviceIdentity;
-use orchestration_security::request_signing::RequestHeaderValues;
 use tokio::runtime::{Builder, Runtime};
 use tokio::task::JoinSet;
 use tokio::time::{Instant, sleep};

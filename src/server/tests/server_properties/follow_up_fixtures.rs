@@ -1,3 +1,4 @@
+use agon_shared::encryption::DeviceIdentity;
 use axum::http::StatusCode;
 use orchestration_api::work::{
     RunAssignment, RunEvent, SendChatMessageRequest, TaskStart,
@@ -6,7 +7,6 @@ use orchestration_core::device::DeviceRole;
 use orchestration_core::run::{
     ChatAuthor, ChatMessage, Run, RunFailure, StepStatus,
 };
-use orchestration_security::identity::DeviceIdentity;
 use proptest::prelude::*;
 
 use crate::claim_fixtures::claim;

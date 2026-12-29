@@ -1,8 +1,8 @@
+use agon_shared::encryption::DeviceIdentity;
 use axum::http::StatusCode;
 use orchestration_api::work::RunEvent;
 use orchestration_core::device::DeviceRole;
 use orchestration_core::run::Run;
-use orchestration_security::identity::DeviceIdentity;
 use proptest::collection::vec;
 use proptest::option;
 use proptest::prelude::*;

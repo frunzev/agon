@@ -1,6 +1,6 @@
+use agon_shared::encryption::DeviceIdentity;
+use agon_shared::ids::DeviceId;
 use orchestration_api::accounts::{RevokeDeviceRequest, revocation_statement};
-use orchestration_core::identifiers::DeviceId;
-use orchestration_security::identity::DeviceIdentity;
 
 #[must_use]
 pub fn approve_revocation(

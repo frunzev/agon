@@ -4,6 +4,7 @@ use std::net::{Ipv4Addr, TcpStream};
 use std::path::PathBuf;
 use std::time::Duration;
 
+use agon_shared::encryption::{DeviceIdentity, RequestReceiver, sign_request};
 use chrono::Utc;
 use orchestration_api::accounts::PublishPeerAddressRequest;
 use orchestration_api::routes::{
@@ -11,9 +12,7 @@ use orchestration_api::routes::{
     SIGNATURE_HEADER, TIMESTAMP_HEADER,
 };
 use orchestration_node::server_address::ServerAddress;
-use orchestration_security::identity::DeviceIdentity;
 use orchestration_security::peer_addresses::sign_peer_address;
-use orchestration_security::request_signing::{RequestReceiver, sign_request};
 use serde_json::{Value, json};
 
 use crate::support::hosting_steps::{

@@ -4,8 +4,8 @@ use std::net::TcpStream;
 use std::sync::Arc;
 use std::time::Duration;
 
+use agon_shared::ids::WorkspaceId;
 use axum::http::{Method, StatusCode};
-use orchestration_core::identifiers::WorkspaceId;
 use orchestration_server::serve_app_server;
 use proptest::prelude::*;
 use tokio::net::TcpListener;

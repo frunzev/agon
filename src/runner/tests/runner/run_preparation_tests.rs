@@ -1,7 +1,7 @@
 use std::fs;
 use std::sync::Arc;
 
-use orchestration_core::identifiers::SkillId;
+use agon_shared::ids::SkillId;
 use orchestration_core::library::{
     Skill, SkillImprovement, SkillSource, SkillUsage,
 };

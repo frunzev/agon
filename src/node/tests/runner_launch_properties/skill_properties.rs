@@ -1,6 +1,6 @@
+use agon_shared::ids::SkillId;
 use orchestration_api::catalog::ImproveSkillRequest;
 use orchestration_api::work::RunAssignment;
-use orchestration_core::identifiers::SkillId;
 use orchestration_node::runner_bridge::NodeRunnerServer;
 use orchestration_runner::runner_server::{RunnerServer, ServerError};
 use proptest::prelude::*;

@@ -1,9 +1,9 @@
+use agon_shared::names::NameProblem;
 use orchestration_core::agent_catalog::AgentChoiceProblem;
 use orchestration_core::agent_kind_label::describe_agent_kind;
 use orchestration_core::connection_rules::{
     MAXIMUM_CONDITION_LENGTH, ROUND_LIMITS,
 };
-use orchestration_core::naming::NameProblem;
 use orchestration_core::workflow::AgentKind;
 use orchestration_core::workflow_graph::WorkflowProblem;
 use proptest::prelude::*;

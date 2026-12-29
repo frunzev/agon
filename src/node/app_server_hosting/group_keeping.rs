@@ -8,9 +8,9 @@ mod takeover_asking;
 
 use std::sync::Arc;
 
+use agon_shared::encryption::DeviceIdentity;
 use chrono::{DateTime, Utc};
 use orchestration_core::server_group::ServerMember;
-use orchestration_security::identity::DeviceIdentity;
 use orchestration_security::server_group::{
     ServerKeys, sign_server_membership, sign_server_term,
 };

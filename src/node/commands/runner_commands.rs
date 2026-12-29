@@ -1,6 +1,6 @@
+use agon_shared::ids::{DeviceId, WorkspaceId};
 use orchestration_api::work::SetAcceptingRunsRequest;
 use orchestration_core::device::{Device, Runner};
-use orchestration_core::identifiers::{DeviceId, WorkspaceId};
 use orchestration_core::peer_address::SignedPeerAddress;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;

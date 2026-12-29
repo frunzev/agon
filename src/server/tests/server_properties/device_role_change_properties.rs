@@ -1,6 +1,6 @@
+use agon_shared::ids::DeviceId;
 use axum::http::StatusCode;
 use orchestration_core::device::{Device, DeviceKind, DeviceRole};
-use orchestration_core::identifiers::DeviceId;
 use proptest::prelude::*;
 
 use crate::branching_fixtures::claim_step;

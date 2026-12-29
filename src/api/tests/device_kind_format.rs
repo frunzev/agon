@@ -1,11 +1,11 @@
 use std::collections::BTreeMap;
 
+use agon_shared::ids::DeviceId;
 use chrono::{DateTime, Utc};
 use orchestration_api::accounts::{DeviceRegistration, JoiningDevice};
 use orchestration_core::device::{
     Device, DeviceKind, DeviceRole, HardwareKeyKind,
 };
-use orchestration_core::identifiers::DeviceId;
 use proptest::prelude::*;
 use serde_json::Value;
 

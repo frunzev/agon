@@ -2,6 +2,7 @@ use std::net::Ipv4Addr;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
+use agon_shared::encryption::DeviceIdentity;
 use axum::Router;
 use axum::http::StatusCode;
 use orchestration_node::link_point::LinkPoint;
@@ -9,7 +10,6 @@ use orchestration_node::node_error::NodeError;
 use orchestration_node::server_address::ServerAddress;
 use orchestration_p2p::endpoint_secret::EndpointSecret;
 use orchestration_p2p::service_endpoint::ServiceEndpoint;
-use orchestration_security::identity::DeviceIdentity;
 use proptest::prelude::*;
 use tokio::io::AsyncRead;
 use tokio::net::TcpListener;

@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use agon_shared::encryption::RequestReceiver;
 use axum::http::StatusCode;
 use axum::middleware::from_fn_with_state;
 use axum::routing::{delete, get, post, put};
@@ -22,7 +23,6 @@ use orchestration_api::routes::{
     WORKSPACE_DEVICES, WORKSPACE_KEY, WORKSPACE_NAME,
     WORKSPACE_PROTECTED_FILES, WORKSPACES,
 };
-use orchestration_security::request_signing::RequestReceiver;
 
 use crate::backup_guard::refuse_on_backup;
 use crate::error::ServerError;

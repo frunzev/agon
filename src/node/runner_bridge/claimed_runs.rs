@@ -1,7 +1,7 @@
 use std::collections::BTreeMap;
 
+use agon_shared::ids::{DeviceId, WorkspaceId};
 use orchestration_api::work::{RepositoryAccessRequest, RunAssignment};
-use orchestration_core::identifiers::{DeviceId, WorkspaceId};
 
 use super::chat_watching::find_chat_starter;
 use crate::node_error::NodeError;

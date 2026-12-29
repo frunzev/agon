@@ -1,9 +1,8 @@
+use agon_shared::encryption::{
+    SecurityError, encode_canonical_message, random_bytes,
+};
 use orchestration_core::peer_address::PeerAddress;
 use sha2::{Digest, Sha256};
-
-use crate::canonical_message::encode_canonical_message;
-use crate::error::SecurityError;
-use crate::random_source::random_bytes;
 
 const SERVER_TAG_DOMAIN: &str = "agents-orchestration/server-tag/1";
 const NONCE_LENGTH: usize = 32;

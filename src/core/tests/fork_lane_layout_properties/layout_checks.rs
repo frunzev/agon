@@ -1,4 +1,4 @@
-use orchestration_core::identifiers::WorkflowAgentId;
+use agon_shared::ids::WorkflowAgentId;
 use orchestration_core::workflow::Workflow;
 use orchestration_core::workflow_graph::forward_reachable_agents;
 

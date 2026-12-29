@@ -1,11 +1,11 @@
+use agon_shared::encryption::verify_signature;
+use agon_shared::ids::DeviceId;
 use axum::Json;
 use axum::extract::State;
 use chrono::{DateTime, Utc};
 use orchestration_api::accounts::{RevokeDeviceRequest, revocation_statement};
 use orchestration_api::updates::ChangeTopic;
 use orchestration_core::device::Device;
-use orchestration_core::identifiers::DeviceId;
-use orchestration_security::identity::verify_signature;
 
 use crate::authentication::SignedRequest;
 use crate::change::Change;

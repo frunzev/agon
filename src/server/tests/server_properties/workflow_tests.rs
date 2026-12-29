@@ -1,3 +1,4 @@
+use agon_shared::encryption::DeviceIdentity;
 use axum::http::StatusCode;
 use orchestration_api::catalog::{SaveWorkflowRequest, SignWorkflowRequest};
 use orchestration_api::work::TaskStart;
@@ -7,7 +8,6 @@ use orchestration_core::workflow::{
 };
 use orchestration_core::workflow_document::render_workflow_document;
 use orchestration_security::documents::{sign_document, signature_state};
-use orchestration_security::identity::DeviceIdentity;
 use proptest::prelude::*;
 
 use crate::fixtures::{Account, create_account, create_project, save_task};

@@ -1,4 +1,4 @@
-use orchestration_core::identifiers::WorkspaceId;
+use agon_shared::ids::WorkspaceId;
 use serde_json::Value;
 
 use crate::backup_machines::BackupMachine;

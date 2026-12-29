@@ -1,8 +1,8 @@
 use std::sync::Arc;
 
+use agon_shared::encryption::{DeviceIdentity, device_id_for};
 use orchestration_api::server_group::ServerGroupView;
 use orchestration_core::server_group::{ServerGroup, ServerMember};
-use orchestration_security::identity::{DeviceIdentity, device_id_for};
 use orchestration_security::server_group::{
     verify_server_membership, verify_server_term,
 };

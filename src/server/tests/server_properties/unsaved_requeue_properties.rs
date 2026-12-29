@@ -1,10 +1,10 @@
 use std::fs;
 
+use agon_shared::encryption::DeviceIdentity;
 use axum::http::StatusCode;
 use chrono::TimeDelta;
 use orchestration_api::routes::RUNNER_HEARTBEAT;
 use orchestration_core::run::StepStatus;
-use orchestration_security::identity::DeviceIdentity;
 use proptest::prelude::*;
 
 use crate::claim_fixtures::hold_runs;

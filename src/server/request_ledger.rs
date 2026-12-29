@@ -1,11 +1,9 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::time::{Duration, Instant};
 
+use agon_shared::encryption::{REQUEST_TIMESTAMP_WINDOW, RequestSignature};
+use agon_shared::ids::DeviceId;
 use chrono::{DateTime, Utc};
-use orchestration_core::identifiers::DeviceId;
-use orchestration_security::request_signing::{
-    REQUEST_TIMESTAMP_WINDOW, RequestSignature,
-};
 
 use crate::error::ServerError;
 

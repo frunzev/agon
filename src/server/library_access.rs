@@ -5,11 +5,11 @@ use agon_shared::ids::{DeviceId, RuleId, SkillId, WorkflowId, WorkspaceId};
 use agon_shared::scope::{
     ProjectScope, Scope, WorkspaceScope, workspace_scope_includes,
 };
-use orchestration_core::library::Skill;
-
-use crate::memberships::{
+use agon_workspaces::{
     is_workspace_member, list_used_workspaces, require_every_workspace,
 };
+use orchestration_core::library::Skill;
+
 use crate::project_places::list_project_places;
 use crate::stored_state::StoredState;
 
@@ -21,9 +21,9 @@ pub fn reaches_workspaces(
     device_id: &DeviceId,
     workspace_scope: &WorkspaceScope,
 ) -> bool {
-    state.workspaces.keys().any(|workspace_id| {
-        workspace_scope_includes(workspace_scope, *workspace_id)
-            && is_workspace_member(state, device_id, *workspace_id)
+    state.workspace_book.list().any(|workspace| {
+        workspace_scope_includes(workspace_scope, workspace.id)
+            && is_workspace_member(state, device_id, workspace.id)
     })
 }
 

@@ -2,10 +2,10 @@ use std::slice::from_ref;
 
 use agon_shared::encryption::LONGEST_KEY_CHAIN;
 use agon_shared::ids::{DeviceId, WorkspaceId};
-use orchestration_api::accounts::{AccountView, SealedWorkspaceKey};
-use orchestration_api::catalog::{
-    AddWorkspaceDeviceRequest, ChangeWorkspaceKeyRequest,
+use agon_workspaces::{
+    AddWorkspaceDeviceRequest, ChangeWorkspaceKeyRequest, SealedWorkspaceKey,
 };
+use orchestration_api::accounts::AccountView;
 use orchestration_core::device::{Device, DeviceRole};
 use reqwest::StatusCode;
 

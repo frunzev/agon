@@ -1,8 +1,8 @@
 use agon_shared::ids::WorkspaceId;
 use agon_shared::policies::ApprovalPolicy;
+use agon_workspaces::Workspace;
 use axum::http::StatusCode;
 use orchestration_api::catalog::ChangeWorkspaceApprovalPolicyRequest;
-use orchestration_core::workspace::Workspace;
 use proptest::prelude::*;
 
 use crate::claim_fixtures::{

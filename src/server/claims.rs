@@ -2,6 +2,7 @@ use agon_shared::answering::{ServerError, SignedRequest, parse_json_body};
 use agon_shared::changes::{Change, ChangeTopic};
 use agon_shared::ids::{DeviceId, RunId, WorkspaceId};
 use agon_shared::scope::applies_to;
+use agon_workspaces::is_workspace_member;
 use axum::Json;
 use axum::extract::State;
 use orchestration_api::work::{ClaimRequest, ClaimResponse, RunAssignment};
@@ -16,7 +17,6 @@ use orchestration_core::workspace::{Project, Repository};
 
 use crate::device_registration::name_device;
 use crate::lost_steps::{WorkReport, requeue_steps_missing_in};
-use crate::memberships::is_workspace_member;
 use crate::run_starts::{
     describe_run, describe_run_detail, find_run_workflow,
 };

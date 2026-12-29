@@ -20,7 +20,7 @@ pub fn find_task_workspace(
             Ok(project.workspace_id)
         }
         TaskPlace::InWorkspace { workspace_id } => {
-            if !state.workspaces.contains_key(&workspace_id) {
+            if !state.workspace_book.contains(workspace_id) {
                 return Err(ServerError::NotFound("the workspace"));
             }
             Ok(workspace_id)

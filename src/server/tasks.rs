@@ -3,6 +3,7 @@ use agon_shared::answering::{
 };
 use agon_shared::changes::{Change, ChangeTopic};
 use agon_shared::ids::{DeviceId, TaskId, WorkflowId};
+use agon_workspaces::require_workspace_member;
 use axum::Json;
 use axum::extract::State;
 use chrono::{DateTime, Utc};
@@ -16,7 +17,6 @@ use orchestration_core::task::{Task, TaskDoer, TaskPlace, TaskStatus};
 use uuid::Uuid;
 
 use crate::chat_access::require_chat_access;
-use crate::memberships::require_workspace_member;
 use crate::run_starts::{describe_run_detail, start_run};
 use crate::server::SharedServer;
 use crate::stored_state::StoredState;

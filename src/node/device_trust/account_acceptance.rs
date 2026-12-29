@@ -5,7 +5,8 @@ use agon_shared::encryption::{
     DeviceIdentity, WorkspaceKeyChain, device_id_for,
 };
 use agon_shared::ids::WorkspaceId;
-use orchestration_api::accounts::{AccountView, SealedWorkspaceKey};
+use agon_workspaces::SealedWorkspaceKey;
+use orchestration_api::accounts::AccountView;
 use orchestration_core::device::Device;
 use orchestration_security::shared_workspace_keys::{
     KeyHandover, verify_key_handover,

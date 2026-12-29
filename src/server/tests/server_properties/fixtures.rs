@@ -1,10 +1,11 @@
 use agon_shared::encryption::{DeviceIdentity, IDENTITY_SECRET_LENGTH};
 use agon_shared::ids::{ProjectId, TaskId, WorkspaceId};
 use agon_shared::policies::ApprovalPolicy;
+use agon_workspaces::{SealedWorkspaceKey, Workspace};
 use axum::http::StatusCode;
 use chrono::{DateTime, Utc};
 use orchestration_api::accounts::{
-    AccountView, CreateAccountRequest, DeviceRegistration, SealedWorkspaceKey,
+    AccountView, CreateAccountRequest, DeviceRegistration,
 };
 use orchestration_api::catalog::SaveProjectRequest;
 use orchestration_api::routes::{ACCOUNTS, PROJECTS, RUNNER_HEARTBEAT, TASKS};
@@ -23,9 +24,7 @@ use orchestration_core::task::{
     Schedule, Task, TaskDoer, TaskPlace, TaskStatus,
 };
 use orchestration_core::workflow::AgentKind;
-use orchestration_core::workspace::{
-    AgentAccess, Project, Repository, Workspace,
-};
+use orchestration_core::workspace::{AgentAccess, Project, Repository};
 use orchestration_security::device_grants::sign_device_grant;
 use orchestration_security::peer_addresses::sign_peer_address;
 use uuid::Uuid;

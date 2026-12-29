@@ -7,6 +7,9 @@ use agon_shared::answering::{
 use agon_shared::changes::{Change, ChangeTopic};
 use agon_shared::ids::{DeviceId, ProjectId};
 use agon_shared::names::validate_name;
+use agon_workspaces::{
+    is_workspace_member, require_device_access, require_workspace_member,
+};
 use axum::Json;
 use axum::extract::State;
 use orchestration_api::catalog::{
@@ -17,9 +20,6 @@ use orchestration_core::repository_address::parse_repository_address;
 use orchestration_core::workspace::{Project, Repository};
 use uuid::Uuid;
 
-use crate::memberships::{
-    is_workspace_member, require_device_access, require_workspace_member,
-};
 use crate::sealed_names::{takes_sealed_address, takes_sealed_name};
 use crate::server::SharedServer;
 use crate::stored_state::StoredState;
@@ -125,7 +125,7 @@ fn store_project(
     if !takes_sealed_name(&project.name) {
         validate_name(&project.name)?;
     }
-    if !state.workspaces.contains_key(&project.workspace_id) {
+    if !state.workspace_book.contains(project.workspace_id) {
         return Err(ServerError::NotFound("the workspace"));
     }
     require_workspace_member(state, caller_id, project.workspace_id)?;

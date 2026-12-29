@@ -3,11 +3,11 @@ use std::collections::BTreeSet;
 use agon_shared::answering::{PathValue, ServerError, SignedRequest};
 use agon_shared::changes::{Change, ChangeTopic};
 use agon_shared::ids::{DeviceId, ProjectId};
+use agon_workspaces::require_workspace_member;
 use axum::extract::State;
 use axum::http::StatusCode;
 use uuid::Uuid;
 
-use crate::memberships::require_workspace_member;
 use crate::server::SharedServer;
 use crate::stored_state::StoredState;
 use crate::work_removal::{

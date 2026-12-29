@@ -229,8 +229,8 @@ proptest! {
         prop_assert_eq!(state.devices[&earlier_id].revoked, is_same_machine);
         prop_assert!(!state.devices[&later_id].revoked);
         prop_assert_eq!(
-            state.workspace_keys.contains_key(&earlier_id),
-            !is_same_machine
+            state.workspace_book.list_keys(&earlier_id).is_empty(),
+            is_same_machine
         );
     }
 

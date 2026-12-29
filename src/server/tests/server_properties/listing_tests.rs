@@ -1,13 +1,12 @@
 use agon_shared::ids::{TaskId, WorkspaceId};
+use agon_workspaces::{CreateWorkspaceRequest, WORKSPACES, Workspace};
 use axum::http::StatusCode;
 use chrono::TimeDelta;
-use orchestration_api::catalog::CreateWorkspaceRequest;
-use orchestration_api::routes::{RUNNERS, RUNS, WORKSPACES};
+use orchestration_api::routes::{RUNNERS, RUNS};
 use orchestration_api::work::{RunEvent, TaskStart};
 use orchestration_core::device::{DeviceRole, Runner, RunnerTarget};
 use orchestration_core::run::{ChatAuthor, ChatMessage, Run};
 use orchestration_core::run_lifecycle::is_run_finished;
-use orchestration_core::workspace::Workspace;
 use orchestration_server::report_machine_outages;
 use proptest::collection::vec;
 use proptest::prelude::*;

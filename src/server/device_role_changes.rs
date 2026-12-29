@@ -3,6 +3,7 @@ use agon_shared::answering::{
 };
 use agon_shared::changes::{Change, ChangeTopic};
 use agon_shared::ids::DeviceId;
+use agon_workspaces::{refuse_last_client, require_device_access};
 use axum::Json;
 use axum::extract::State;
 use orchestration_api::accounts::ChangeDeviceRoleRequest;
@@ -11,9 +12,7 @@ use orchestration_core::device_grant::DeviceGrant;
 
 use crate::device_approvals::let_in_by;
 use crate::device_registration::{describe_role, signing_key_of};
-use crate::last_clients::{list_other_clients, refuse_last_client};
 use crate::lost_steps::find_steps_held_by;
-use crate::memberships::require_device_access;
 use crate::server::SharedServer;
 use crate::stored_state::StoredState;
 
@@ -125,11 +124,19 @@ fn refuse_busy_runner(
     Ok(())
 }
 
+fn has_other_client(state: &StoredState, device_id: &DeviceId) -> bool {
+    state.devices.values().any(|device| {
+        !device.revoked
+            && device.role != DeviceRole::Runner
+            && device.id != *device_id
+    })
+}
+
 fn refuse_needed_client(
     state: &StoredState,
     device: &Device,
 ) -> Result<(), ServerError> {
-    if list_other_clients(state, &device.id).is_empty() {
+    if !has_other_client(state, &device.id) {
         return Err(ServerError::Conflict(format!(
             "{} is the only client, so it stays one",
             device.name

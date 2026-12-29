@@ -1,10 +1,9 @@
 use agon_shared::encryption::DeviceIdentity;
 use agon_shared::ids::WorkspaceId;
+use agon_workspaces::{RenameWorkspaceRequest, Workspace};
 use axum::http::StatusCode;
-use orchestration_api::catalog::RenameWorkspaceRequest;
 use orchestration_api::updates::AuditView;
 use orchestration_core::device::DeviceRole;
-use orchestration_core::workspace::Workspace;
 use proptest::prelude::*;
 use uuid::Uuid;
 

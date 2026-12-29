@@ -7,6 +7,9 @@ use agon_shared::encryption::{
     DeviceIdentity, is_sealed_address, is_sealed_name, split_hidden_part,
 };
 use agon_shared::ids::DeviceId;
+use agon_workspaces::{
+    is_workspace_member, require_whole_account, require_workspace_member,
+};
 use axum::Json;
 use axum::extract::State;
 use axum::http::StatusCode;
@@ -15,9 +18,6 @@ use orchestration_api::earlier_names::{
 };
 
 use crate::earlier_log::{sign_log_again, visit_log_texts};
-use crate::memberships::{
-    is_workspace_member, require_whole_account, require_workspace_member,
-};
 use crate::name_visits::{NameKind, visit_workspace_names};
 use crate::server::SharedServer;
 use crate::stored_state::StoredState;
@@ -59,7 +59,10 @@ fn find_plain_names(
 ) -> EarlierNames {
     let mut found = EarlierNames::default();
     let mut left = LISTED_BYTES_AT_ONCE;
-    for workspace_id in state.workspaces.keys().copied().collect::<Vec<_>>() {
+    let workspaces = state.workspace_book.list();
+    let workspace_ids: Vec<_> =
+        workspaces.map(|workspace| workspace.id).collect();
+    for workspace_id in workspace_ids {
         if !is_workspace_member(state, caller_id, workspace_id) {
             continue;
         }

@@ -4,6 +4,7 @@ use agon_shared::answering::{
     AuthenticatedDevice, PathValue, ServerError, SignedRequest,
 };
 use agon_shared::ids::{AttachedFileId, WorkspaceId};
+use agon_workspaces::require_workspace_member;
 use axum::extract::State;
 use axum::http::StatusCode;
 use orchestration_security::attached_file_ids::check_attached_file;
@@ -13,7 +14,6 @@ use uuid::Uuid;
 use crate::attached_file_storage::{
     ATTACHED_FILE_LIFETIME, AttachedFileStorage,
 };
-use crate::memberships::require_workspace_member;
 use crate::persistence::storage_error;
 use crate::run_workspaces::find_run_workspace;
 use crate::runs::holds_step;

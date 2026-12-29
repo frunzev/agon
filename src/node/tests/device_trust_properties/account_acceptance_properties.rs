@@ -2,7 +2,8 @@ use std::slice::from_ref;
 
 use agon_shared::encryption::DeviceIdentity;
 use agon_shared::ids::WorkspaceId;
-use orchestration_api::accounts::{AccountView, SealedWorkspaceKey};
+use agon_workspaces::SealedWorkspaceKey;
+use orchestration_api::accounts::AccountView;
 use orchestration_core::device::{Device, DeviceRole};
 use orchestration_node::device_trust::accept_account;
 use orchestration_node::node_error::NodeError;

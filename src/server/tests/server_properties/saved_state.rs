@@ -2,6 +2,7 @@ use std::fs;
 use std::path::PathBuf;
 
 use agon_shared::changes::ChangeTopic;
+use agon_workspaces::WorkspaceBook;
 use orchestration_server::{StateStorage, StoredState};
 
 use crate::test_client::TestServer;
@@ -29,7 +30,7 @@ pub fn list_topics_after(
 pub fn read_work(test: &TestServer) -> StoredState {
     let state = read_state(test);
     StoredState {
-        workspaces: state.workspaces,
+        workspace_book: list_only_workspaces(&state.workspace_book),
         projects: state.projects,
         workflows: state.workflows,
         skills: state.skills,
@@ -38,6 +39,14 @@ pub fn read_work(test: &TestServer) -> StoredState {
         runs: state.runs,
         ..StoredState::default()
     }
+}
+
+fn list_only_workspaces(book: &WorkspaceBook) -> WorkspaceBook {
+    let mut workspaces = WorkspaceBook::default();
+    for workspace in book.list() {
+        workspaces.add(workspace.clone());
+    }
+    workspaces
 }
 
 pub fn block_state_file(test: &TestServer) -> PathBuf {

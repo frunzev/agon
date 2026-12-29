@@ -1,9 +1,7 @@
 use agon_shared::ids::WorkspaceId;
 use agon_shared::policies::{ApprovalPolicy, ProtectedFiles};
-use orchestration_api::accounts::{
-    AccountView, DeviceRegistration, SealedWorkspaceKey,
-};
-use orchestration_core::workspace::Workspace;
+use agon_workspaces::{SealedWorkspaceKey, Workspace};
+use orchestration_api::accounts::{AccountView, DeviceRegistration};
 use orchestration_node::device_files::{
     AppServerRecord, HostedServerRecord, PendingJoin,
 };

@@ -1,13 +1,12 @@
 use agon_shared::ids::WorkspaceId;
+use agon_workspaces::{
+    AddWorkspaceDeviceRequest, CreateWorkspaceRequest, Workspace,
+};
 use axum::http::StatusCode;
 use orchestration_api::accounts::{
     AccountView, RevokeDeviceRequest, revocation_statement,
 };
-use orchestration_api::catalog::{
-    AddWorkspaceDeviceRequest, CreateWorkspaceRequest,
-};
 use orchestration_core::device::{Device, DeviceRole};
-use orchestration_core::workspace::Workspace;
 use proptest::prelude::*;
 use uuid::Uuid;
 

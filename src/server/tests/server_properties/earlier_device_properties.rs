@@ -1,11 +1,12 @@
 use agon_shared::encryption::DeviceIdentity;
 use agon_shared::ids::DeviceId;
+use agon_workspaces::WORKSPACES;
 use axum::http::StatusCode;
 use chrono::{DateTime, Utc};
 use orchestration_api::accounts::{
     ChangeDeviceRoleRequest, PAIR_AGAIN_REFUSAL,
 };
-use orchestration_api::routes::{DEVICES, WORKSPACES};
+use orchestration_api::routes::DEVICES;
 use orchestration_core::device::{Device, DeviceRole};
 use orchestration_core::device_grant::GrantedDevice;
 use orchestration_security::device_grants::sign_device_grant;

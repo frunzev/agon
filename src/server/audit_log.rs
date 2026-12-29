@@ -1,6 +1,7 @@
 use agon_shared::answering::{ServerError, SignedRequest};
 use agon_shared::encryption::DeviceIdentity;
 use agon_shared::ids::DeviceId;
+use agon_workspaces::require_whole_account;
 use axum::Json;
 use axum::extract::State;
 use chrono::{DateTime, Utc};
@@ -9,7 +10,6 @@ use orchestration_security::audit::{
     AuditEntry, GENESIS_HASH, SignerKeys, append_entry, verify_chain,
 };
 
-use crate::memberships::require_whole_account;
 use crate::server::SharedServer;
 use crate::stored_state::StoredState;
 

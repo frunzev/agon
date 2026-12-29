@@ -1,10 +1,12 @@
+use std::collections::BTreeSet;
+
 use agon_shared::encryption::DeviceIdentity;
 use agon_shared::ids::{DeviceId, WorkspaceId};
-use axum::http::StatusCode;
-use orchestration_api::accounts::{AccountView, SealedWorkspaceKey};
-use orchestration_api::catalog::{
-    AddWorkspaceDeviceRequest, ChangeWorkspaceKeyRequest,
+use agon_workspaces::{
+    AddWorkspaceDeviceRequest, ChangeWorkspaceKeyRequest, SealedWorkspaceKey,
 };
+use axum::http::StatusCode;
+use orchestration_api::accounts::AccountView;
 use orchestration_api::routes::ACCOUNTS;
 
 use crate::deletion_fixtures::workspace_path;
@@ -70,11 +72,8 @@ pub fn read_generation(
     workspace_id: WorkspaceId,
 ) -> Option<u64> {
     let state = read_state(test);
-    let stored_keys = state.workspace_keys.get(device_id)?;
-    stored_keys
-        .iter()
-        .find(|stored| stored.workspace_id == workspace_id)
-        .map(|stored| stored.generation)
+    let stored = state.workspace_book.find_key(device_id, workspace_id)?;
+    Some(stored.generation)
 }
 
 pub async fn change_key(
@@ -95,4 +94,16 @@ pub async fn read_account(
     device: &DeviceIdentity,
 ) -> AccountView {
     test.get(device, ACCOUNTS).await.json()
+}
+
+pub fn list_marked(test: &TestServer) -> BTreeSet<WorkspaceId> {
+    let book = read_state(test).workspace_book;
+    book.list_needing_new_key().collect()
+}
+
+pub fn list_unread(test: &TestServer) -> BTreeSet<DeviceId> {
+    let state = read_state(test);
+    let mut device_ids: BTreeSet<_> = state.devices.into_keys().collect();
+    device_ids.retain(|id| state.workspace_book.has_unread_key(id));
+    device_ids
 }

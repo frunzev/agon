@@ -7,7 +7,7 @@ use agon_shared::encryption::{
 };
 use agon_shared::ids::WorkspaceId;
 use agon_shared::scope::{WorkspaceScope, workspace_scope_includes};
-use orchestration_api::accounts::SealedWorkspaceKey;
+use agon_workspaces::SealedWorkspaceKey;
 use thiserror::Error;
 use zeroize::Zeroizing;
 

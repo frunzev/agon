@@ -1,8 +1,8 @@
 use agon_shared::ids::WorkspaceId;
+use agon_workspaces::CreateWorkspaceRequest;
 use axum::http::StatusCode;
 use orchestration_api::catalog::{
-    CreateWorkspaceRequest, SaveRuleRequest, SaveSkillRequest,
-    SaveWorkflowRequest,
+    SaveRuleRequest, SaveSkillRequest, SaveWorkflowRequest,
 };
 use orchestration_api::work::{SaveTaskRequest, TaskStart};
 use orchestration_core::device::RunnerTarget;

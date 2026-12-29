@@ -5,13 +5,14 @@ use agon_shared::ids::{DeviceId, WorkspaceId, generate_uuid};
 use agon_shared::names::validate_name;
 use agon_shared::policies::ApprovalPolicy;
 use agon_shared::scope::Scope;
-use orchestration_api::catalog::{
-    AddWorkspaceDeviceRequest, ChangeWorkspaceApprovalPolicyRequest,
-    CreateWorkspaceRequest, RenameWorkspaceRequest,
+use agon_workspaces::{
+    AddWorkspaceDeviceRequest, CreateWorkspaceRequest, RenameWorkspaceRequest,
+    Workspace,
 };
+use orchestration_api::catalog::ChangeWorkspaceApprovalPolicyRequest;
 use orchestration_core::device::{Device, DeviceRole};
 use orchestration_core::library::Skill;
-use orchestration_core::workspace::{Project, Workspace};
+use orchestration_core::workspace::Project;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 

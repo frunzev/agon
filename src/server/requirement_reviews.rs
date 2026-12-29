@@ -3,6 +3,7 @@ use agon_shared::answering::{
 };
 use agon_shared::changes::{Change, ChangeTopic};
 use agon_shared::ids::{DeviceId, ProjectId};
+use agon_workspaces::require_workspace_member;
 use axum::Json;
 use axum::extract::State;
 use chrono::{DateTime, Utc};
@@ -13,7 +14,6 @@ use orchestration_core::requirement_reviews::{
 };
 use uuid::Uuid;
 
-use crate::memberships::require_workspace_member;
 use crate::sealed_names::{takes_sealed_address, takes_sealed_name};
 use crate::server::SharedServer;
 use crate::stored_state::StoredState;

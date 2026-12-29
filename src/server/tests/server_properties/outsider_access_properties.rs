@@ -1,11 +1,12 @@
 use agon_shared::ids::{TaskId, WorkspaceId};
+use agon_workspaces::{WORKSPACES, Workspace};
 use axum::http::StatusCode;
-use orchestration_api::routes::{PROJECTS, RUNS, TASKS, WORKSPACES};
+use orchestration_api::routes::{PROJECTS, RUNS, TASKS};
 use orchestration_api::work::SendChatMessageRequest;
 use orchestration_core::device::RunnerTarget;
 use orchestration_core::run::Run;
 use orchestration_core::task::Task;
-use orchestration_core::workspace::{Project, Workspace};
+use orchestration_core::workspace::Project;
 use proptest::prelude::*;
 
 use crate::deletion_fixtures::{

@@ -1,9 +1,10 @@
-use axum::http::StatusCode;
-use orchestration_api::accounts::{AccountView, SealedWorkspaceKey};
-use orchestration_api::catalog::{
-    AddWorkspaceDeviceRequest, CreateWorkspaceRequest,
+use agon_workspaces::{
+    AddWorkspaceDeviceRequest, CreateWorkspaceRequest, SealedWorkspaceKey,
+    WORKSPACES,
 };
-use orchestration_api::routes::{ACCOUNTS, WORKSPACES};
+use axum::http::StatusCode;
+use orchestration_api::accounts::AccountView;
+use orchestration_api::routes::ACCOUNTS;
 use proptest::collection::vec;
 use proptest::prelude::*;
 
@@ -79,12 +80,7 @@ proptest! {
 
         prop_assert_eq!(response.status, StatusCode::CONFLICT);
         prop_assert_eq!(response.error_message(), "the device is revoked");
-        let runner_keys = state.workspace_keys.get(&runner_id);
-        let has_new_key = runner_keys.is_some_and(|sealed_keys| {
-            sealed_keys
-                .iter()
-                .any(|sealed| sealed.workspace_id == workspace_id)
-        });
-        prop_assert!(!has_new_key);
+        let new_key = state.workspace_book.find_key(&runner_id, workspace_id);
+        prop_assert!(new_key.is_none());
     }
 }

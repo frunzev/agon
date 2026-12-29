@@ -1,11 +1,11 @@
 use agon_shared::ids::{DeviceId, WorkspaceId};
+use agon_workspaces::{SealedWorkspaceKey, Workspace};
 use chrono::{DateTime, Utc};
 use orchestration_core::device::{
     Device, DeviceKind, DeviceRole, HardwareKeyKind,
 };
 use orchestration_core::device_grant::{DeviceGrant, GrantedDevice};
 use orchestration_core::peer_address::SignedPeerAddress;
-use orchestration_core::workspace::Workspace;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
@@ -38,20 +38,6 @@ impl<'device> From<&'device DeviceRegistration> for GrantedDevice<'device> {
             sealing_public_key: &registration.sealing_public_key,
         }
     }
-}
-
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct SealedWorkspaceKey {
-    pub workspace_id: WorkspaceId,
-    #[serde(default)]
-    pub generation: u64,
-    pub sealed_key: Vec<u8>,
-    #[serde(default)]
-    pub sender_signing_public_key: Vec<u8>,
-    #[serde(default)]
-    pub signature: Vec<u8>,
-    #[serde(default)]
-    pub membership_proof: Vec<u8>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

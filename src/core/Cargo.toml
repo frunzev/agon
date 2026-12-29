@@ -21,4 +21,5 @@ unicode-width = "0.2.3"
 uuid = { version = "1.29.0", features = ["v4", "serde"] }
 
 [dev-dependencies]
+agon-workspaces = { path = "../modules/workspaces" }
 proptest = "1.12.0"

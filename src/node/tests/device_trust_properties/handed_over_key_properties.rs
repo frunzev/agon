@@ -2,7 +2,7 @@ use agon_shared::encryption::{
     DeviceIdentity, SecurityError, WorkspaceKeyChain, open_sealed,
 };
 use agon_shared::ids::WorkspaceId;
-use orchestration_api::accounts::SealedWorkspaceKey;
+use agon_workspaces::SealedWorkspaceKey;
 use orchestration_node::content_sealing::{KeyRecipient, hand_over_key};
 use orchestration_node::node_error::NodeError;
 use orchestration_security::shared_workspace_keys::{

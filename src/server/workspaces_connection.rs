@@ -1,18 +1,12 @@
-use agon_shared::answering::{
-    AuthenticatedDevice, RequestBodies, ServerDesk, ServerError, TrustedSender,
-};
-use agon_shared::changes::Change;
-use agon_shared::encryption::RequestSignature;
+use agon_shared::answering::ServerError;
 use agon_shared::ids::{DeviceId, WorkspaceId};
 use agon_shared::refusals::Refusal;
 use agon_workspaces::{
     Member, WorkspaceAnswers, WorkspaceBook, WorkspaceServer, WorkspaceState,
 };
-use chrono::{DateTime, Utc};
 use orchestration_core::device::{Device, DeviceRole};
 use orchestration_core::skill::Skill;
 
-use crate::authentication::find_trusted_device;
 use crate::backup_requests::refuse_server_keeper;
 use crate::server::Server;
 use crate::shared_skills::share_skills;
@@ -112,59 +106,6 @@ impl WorkspaceAnswers for StoredState {
             .get(device_id)
             .cloned()
             .ok_or(ServerError::NotFound(THE_DEVICE))
-    }
-}
-
-impl ServerDesk for Server {
-    type State = StoredState;
-
-    fn now(&self) -> DateTime<Utc> {
-        Self::now(self)
-    }
-
-    fn request_bodies(&self) -> &RequestBodies {
-        Self::request_bodies(self)
-    }
-
-    fn find_trusted_sender(
-        &self,
-        sender: &DeviceId,
-    ) -> Result<TrustedSender, ServerError> {
-        let device = find_trusted_device(self, sender)?;
-        Ok(TrustedSender {
-            device: AuthenticatedDevice {
-                is_client: device.role != DeviceRole::Runner,
-                is_runner: device.role != DeviceRole::Client,
-                device_id: device.id,
-            },
-            signing_public_key: device.signing_public_key,
-        })
-    }
-
-    fn admit_request(
-        &self,
-        signature: &RequestSignature,
-        now: DateTime<Utc>,
-    ) -> Result<(), ServerError> {
-        Self::admit_request(self, signature, now)
-    }
-
-    fn read<Output>(
-        &self,
-        reader: impl FnOnce(&StoredState) -> Result<Output, ServerError>,
-    ) -> Result<Output, ServerError> {
-        Self::read(self, reader)
-    }
-
-    fn apply<Outcome>(
-        &self,
-        acting_device: &DeviceId,
-        change: impl FnOnce(
-            &mut StoredState,
-            DateTime<Utc>,
-        ) -> Result<Change<Outcome>, ServerError>,
-    ) -> Result<Outcome, ServerError> {
-        Self::apply(self, acting_device, change)
     }
 }
 

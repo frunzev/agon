@@ -3,6 +3,7 @@ use agon_shared::answering::{
 };
 use agon_shared::changes::{Change, ChangeTopic};
 use agon_shared::ids::DeviceId;
+use agon_workspaces::require_device_access;
 use axum::Json;
 use axum::extract::State;
 use chrono::{DateTime, TimeDelta, Utc};
@@ -14,7 +15,6 @@ use orchestration_core::device::Runner;
 use crate::device_registration::name_device;
 use crate::forgotten_work::find_forgotten_work;
 use crate::lost_steps::{WorkReport, requeue_steps_missing_in};
-use crate::memberships::require_device_access;
 use crate::request_ledger::Presence;
 use crate::runner_views::{show_runner_to, show_runners_to};
 use crate::server::SharedServer;

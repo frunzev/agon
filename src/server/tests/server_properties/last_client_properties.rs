@@ -55,13 +55,13 @@ fn open_with_founder_everywhere(
 fn list_closed_workspaces(test: &TestServer) -> Vec<WorkspaceId> {
     let state = read_state(test);
     let mut closed_ids = Vec::new();
-    for workspace_id in state.workspaces.keys() {
+    for workspace in state.workspace_book.list() {
         let is_open = state.devices.values().any(|device| {
             device.role != DeviceRole::Runner
-                && device.workspaces.contains(workspace_id)
+                && device.workspaces.contains(&workspace.id)
         });
         if !is_open {
-            closed_ids.push(*workspace_id);
+            closed_ids.push(workspace.id);
         }
     }
     closed_ids

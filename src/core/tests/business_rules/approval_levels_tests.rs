@@ -1,9 +1,10 @@
 use agon_shared::policies::ApprovalPolicy;
+use agon_workspaces::Workspace;
 use orchestration_core::approval_levels::{
     ApprovalLevels, resolve_approval_policy,
 };
 use orchestration_core::task::Task;
-use orchestration_core::workspace::{Project, Workspace};
+use orchestration_core::workspace::Project;
 use proptest::option;
 use proptest::prelude::*;
 use serde_json::Value;

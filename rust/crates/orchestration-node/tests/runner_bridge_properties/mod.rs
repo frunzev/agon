@@ -24,7 +24,7 @@ mod scripted_desk;
 mod scripted_runner;
 #[cfg(unix)]
 pub(crate) mod shell_desk;
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "linux"))]
 mod shell_guard_properties;
 #[cfg(unix)]
 mod shell_leaving_properties;

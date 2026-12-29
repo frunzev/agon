@@ -2,10 +2,9 @@ use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr, SocketAddrV6};
 
 use orchestration_core::device::RunnerLink;
 use orchestration_p2p::network::{Network, write_plainly};
-use orchestration_p2p::surroundings::NetworkReach;
 use proptest::prelude::*;
 
-use crate::address_book::{any_network, any_reach, at_home};
+use crate::address_book::{any_network, at_home};
 
 fn flip_bit(ip: IpAddr, position: u8) -> IpAddr {
     match ip {
@@ -29,13 +28,12 @@ proptest! {
     fn test_shares_network_with_property_the_first_bits_decide(
         network in any_network(),
         position in any::<u8>(),
-        reach in any_reach(),
     ) {
         prop_assume!(network.own_ip == network.own_ip.to_canonical());
         let position = position % width_of(network.own_ip);
         let other_ip = flip_bit(network.own_ip, position);
         prop_assume!(other_ip == other_ip.to_canonical());
-        let surroundings = at_home(&[network], reach);
+        let surroundings = at_home(&[network]);
 
         prop_assert!(surroundings.shares_network_with(network.own_ip));
         prop_assert_eq!(
@@ -48,13 +46,12 @@ proptest! {
     fn test_shares_network_with_property_the_two_families_never_mix(
         older_ip in any::<Ipv4Addr>(),
         newer_ip in any::<Ipv6Addr>(),
-        reach in any_reach(),
     ) {
         prop_assume!(newer_ip.to_canonical().is_ipv6());
         let older = Network { own_ip: older_ip.into(), prefix_length: 0 };
         let newer = Network { own_ip: newer_ip.into(), prefix_length: 0 };
-        let among_older = at_home(&[older], reach);
-        let among_newer = at_home(&[newer], reach);
+        let among_older = at_home(&[older]);
+        let among_newer = at_home(&[newer]);
 
         prop_assert!(!among_older.shares_network_with(newer_ip.into()));
         prop_assert!(!among_newer.shares_network_with(older_ip.into()));
@@ -64,9 +61,8 @@ proptest! {
     fn test_shares_network_with_property_a_disguised_address_counts_as_its_own(
         network in any_network(),
         ip in any::<Ipv4Addr>(),
-        reach in any_reach(),
     ) {
-        let surroundings = at_home(&[network], reach);
+        let surroundings = at_home(&[network]);
         let disguised_ip = IpAddr::from(ip.to_ipv6_mapped());
 
         prop_assert_eq!(
@@ -99,28 +95,15 @@ proptest! {
     }
 
     #[test]
-    fn test_allows_property_the_switch_closes_every_other_network(
+    fn test_describe_link_to_property_only_the_shared_network_links(
         networks in prop::collection::vec(any_network(), 0..4),
         ip in any::<IpAddr>(),
     ) {
-        let open = at_home(&networks, NetworkReach::AnyNetwork);
-        let closed = at_home(&networks, NetworkReach::SameNetworkOnly);
-
-        prop_assert!(open.allows(ip));
-        prop_assert_eq!(closed.allows(ip), closed.shares_network_with(ip));
-    }
-
-    #[test]
-    fn test_describe_link_to_property_names_the_shared_network(
-        networks in prop::collection::vec(any_network(), 0..4),
-        ip in any::<IpAddr>(),
-        reach in any_reach(),
-    ) {
-        let surroundings = at_home(&networks, reach);
+        let surroundings = at_home(&networks);
         let expected_link = if surroundings.shares_network_with(ip) {
             RunnerLink::LocalNetwork
         } else {
-            RunnerLink::Direct
+            RunnerLink::Unreachable
         };
 
         prop_assert_eq!(surroundings.describe_link_to(ip), expected_link);

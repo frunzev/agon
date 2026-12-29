@@ -188,7 +188,8 @@ pub const ROLE_STEPS: &[StepDefinition<MachineRolesWorld>] = &[
         handler: check_claim_refused,
     },
     StepDefinition {
-        pattern: "the user closes the app window and later logs in again",
+        pattern: "the user closes the app window and the app opens at the \
+                  next login",
         handler: close_window_and_log_in_again,
     },
     StepDefinition {

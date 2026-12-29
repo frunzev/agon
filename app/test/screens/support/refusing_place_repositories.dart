@@ -207,6 +207,9 @@ final class RefusingDeviceRepository implements DeviceRepository {
   List<Device> listDevices() => stored.listDevices();
 
   @override
+  Future<void> refreshDevices() => stored.refreshDevices();
+
+  @override
   Device findDevice(DeviceId deviceId) => stored.findDevice(deviceId);
 
   @override

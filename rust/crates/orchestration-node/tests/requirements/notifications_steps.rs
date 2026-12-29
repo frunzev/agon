@@ -164,7 +164,13 @@ fn check_still_online(
 ) -> Result<(), String> {
     let name = captured(captures, 0)?;
     let fleet = world.fleet()?;
-    if !is_runner_online(fleet, &fleet.runner(&name)?.device_id)? {
+    let device_id = &fleet.runner(&name)?.device_id;
+    // The restart may break the app's first request, so its first answer counts.
+    let is_online =
+        wait_for(CLAIM_LIMIT, "the restarted app server to answer", || {
+            Ok(is_runner_online(fleet, device_id).ok())
+        })?;
+    if !is_online {
         return Err(format!("the app shows {name} as offline"));
     }
     Ok(())

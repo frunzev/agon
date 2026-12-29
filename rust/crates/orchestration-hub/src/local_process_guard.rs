@@ -12,14 +12,21 @@ use crate::agent_home_files::{
 };
 use crate::command_specification::CommandSpecification;
 use crate::git_settings::PROTECTED_GIT_SETTINGS;
+use crate::guard_profile::{GuardProfile, resolve_if_present};
 use crate::protected_path_expressions::describe_protected_paths;
 use crate::proxy_variables::describe_proxy_variables;
 use crate::seatbelt_profile::SeatbeltProfile;
 use crate::workspace_mounts::WorkspaceMounts;
 
-pub const GUARDS_LOCAL_PROCESSES: bool = cfg!(target_os = "macos");
-const GUARD_PROGRAM: &str = "/usr/bin/sandbox-exec";
-const SEARCH_PATH_VARIABLE: &str = "PATH";
+#[cfg(not(target_os = "linux"))]
+pub use self::guard_with_seatbelt as guard_local_process;
+#[cfg(target_os = "linux")]
+pub use crate::bubblewrap_guard::guard_with_bubblewrap as guard_local_process;
+
+pub const GUARDS_LOCAL_PROCESSES: bool =
+    cfg!(any(target_os = "macos", target_os = "linux"));
+const SEATBELT_PROGRAM: &str = "/usr/bin/sandbox-exec";
+pub(crate) const SEARCH_PATH_VARIABLE: &str = "PATH";
 const PROGRAMS_FOLDER_NAME: &str = "bin";
 const LIBRARIES_FOLDER_NAME: &str = "lib";
 
@@ -29,6 +36,7 @@ pub struct LocalProcessGuard {
     pub private_folders: Vec<PathBuf>,
     pub protected_files: ProtectedFiles,
     pub proxy_port: u16,
+    pub proxy_socket: Option<PathBuf>,
 }
 
 #[derive(Debug, Error)]
@@ -37,39 +45,18 @@ pub enum GuardProblem {
     ProgramMissing(String),
     #[error("could not protect the folder {folder}: {problem}")]
     FolderUnusable { folder: String, problem: io::Error },
+    #[error("could not protect the settings {}: they are a link", .0.display())]
+    DisguisedSettings(PathBuf),
 }
 
-pub fn guard_local_process(
+pub fn guard_with_seatbelt(
     command: &CommandSpecification,
     mounts: &WorkspaceMounts,
     guard: &LocalProcessGuard,
 ) -> Result<CommandSpecification, GuardProblem> {
-    let search_path = find_search_path(command);
-    let program_path = find_program(&command.program, &search_path)?;
-    let home = resolve_folder(&guard.home)?;
     let mut profile = SeatbeltProfile::reaching_only(guard.proxy_port);
-
-    profile.hide_folder(&home);
-    for private_folder in &guard.private_folders {
-        profile.hide_folder(&resolve_folder(private_folder)?);
-    }
-    let readable_tools =
-        list_readable_tools(&home, &program_path, &search_path);
-    for readable in readable_tools {
-        profile.allow_reading(&readable);
-    }
-    allow_agent_files(&mut profile, &home, command);
+    let program_path = limit_access(&mut profile, command, mounts, guard)?;
     let task_folder = resolve_folder(&mounts.task_folder)?;
-    profile.allow_changing(&task_folder);
-    profile.keep_in_place(&task_folder);
-    for git_directory in &mounts.git_directories {
-        let git_directory = resolve_folder(git_directory)?;
-        profile.allow_changing(&git_directory);
-        for settings_name in PROTECTED_GIT_SETTINGS {
-            let settings = git_directory.join(settings_name);
-            keep_settings(&mut profile, &git_directory, &settings);
-        }
-    }
     let protected_paths =
         describe_protected_paths(&guard.protected_files, &task_folder);
     for hidden_path in protected_paths.hidden_paths {
@@ -81,23 +68,64 @@ pub fn guard_local_process(
 
     let mut arguments = profile.into_arguments();
     arguments.push(program_path.display().to_string());
-    arguments.extend(command.arguments.iter().cloned());
-    let mut environment = command.environment.clone();
-    let proxy = SocketAddr::from((Ipv4Addr::LOCALHOST, guard.proxy_port));
-    environment.extend(describe_proxy_variables(proxy));
-    Ok(CommandSpecification {
-        program: GUARD_PROGRAM.to_owned(),
+    let guarded = CommandSpecification {
+        program: SEATBELT_PROGRAM.to_owned(),
         arguments,
-        environment,
-        working_directory: command.working_directory.clone(),
-    })
+        ..command.clone()
+    };
+    Ok(wrap_command(guarded, command, guard.proxy_port))
+}
+
+pub(crate) fn wrap_command(
+    mut guarded: CommandSpecification,
+    command: &CommandSpecification,
+    proxy_port: u16,
+) -> CommandSpecification {
+    let proxy = SocketAddr::from((Ipv4Addr::LOCALHOST, proxy_port));
+    guarded.arguments.extend(command.arguments.iter().cloned());
+    guarded.environment.extend(describe_proxy_variables(proxy));
+    guarded
+}
+
+pub(crate) fn limit_access(
+    profile: &mut impl GuardProfile,
+    command: &CommandSpecification,
+    mounts: &WorkspaceMounts,
+    guard: &LocalProcessGuard,
+) -> Result<PathBuf, GuardProblem> {
+    let search_path = find_search_path(command);
+    let program_path = find_program(&command.program, &search_path)?;
+    let home = resolve_folder(&guard.home)?;
+
+    profile.hide_folder(&home);
+    for private_folder in &guard.private_folders {
+        profile.hide_folder(&resolve_folder(private_folder)?);
+    }
+    let readable_tools =
+        list_readable_tools(&home, &program_path, &search_path);
+    for readable in readable_tools {
+        profile.allow_reading(&readable);
+    }
+    allow_agent_files(profile, &home, command)?;
+    let task_folder = resolve_folder(&mounts.task_folder)?;
+    profile.allow_changing(&task_folder);
+    profile.keep_in_place(&task_folder);
+    for git_directory in &mounts.git_directories {
+        let git_directory = resolve_folder(git_directory)?;
+        profile.allow_changing(&git_directory);
+        for settings_name in PROTECTED_GIT_SETTINGS {
+            let settings = git_directory.join(settings_name);
+            keep_settings(profile, &git_directory, &settings)?;
+        }
+    }
+    Ok(program_path)
 }
 
 fn allow_agent_files(
-    profile: &mut SeatbeltProfile,
+    profile: &mut impl GuardProfile,
     home: &Path,
     command: &CommandSpecification,
-) {
+) -> Result<(), GuardProblem> {
     let agent_files = find_agent_home_files(&command.program);
     match command.environment.get(agent_files.folder_variable) {
         Some(folder) => {
@@ -107,53 +135,53 @@ fn allow_agent_files(
                 home,
                 &agent_files,
                 &subscription_folder,
-            );
+            )
         }
         None => allow_home_files(profile, home, &agent_files),
     }
 }
 
 fn allow_subscription_files(
-    profile: &mut SeatbeltProfile,
+    profile: &mut impl GuardProfile,
     home: &Path,
     agent_files: &AgentHomeFiles,
     subscription_folder: &Path,
-) {
+) -> Result<(), GuardProblem> {
     for shared_folder in agent_files.shared_by_subscriptions {
-        let shared_folder = resolve_if_present(&home.join(shared_folder));
-        profile.allow_changing(&shared_folder);
+        profile.allow_changing(&home.join(shared_folder));
     }
     profile.allow_changing(subscription_folder);
     for unchangeable in agent_files.unchangeable_in_subscription {
         let settings = subscription_folder.join(unchangeable);
-        keep_settings(profile, subscription_folder, &settings);
+        keep_settings(profile, subscription_folder, &settings)?;
     }
+    Ok(())
 }
 
 fn allow_home_files(
-    profile: &mut SeatbeltProfile,
+    profile: &mut impl GuardProfile,
     home: &Path,
     agent_files: &AgentHomeFiles,
-) {
+) -> Result<(), GuardProblem> {
     for own_folder in agent_files.own_folders {
-        profile.allow_changing(&resolve_if_present(&home.join(own_folder)));
+        profile.allow_changing(&home.join(own_folder));
     }
     for beginning in agent_files.own_file_beginnings {
         profile.allow_changing_files_beginning(&home.join(beginning));
     }
     for unchangeable in agent_files.unchangeable {
-        keep_settings(profile, home, &home.join(unchangeable));
+        keep_settings(profile, home, &home.join(unchangeable))?;
     }
+    Ok(())
 }
 
 fn keep_settings(
-    profile: &mut SeatbeltProfile,
+    profile: &mut impl GuardProfile,
     outermost_folder: &Path,
     settings: &Path,
-) {
+) -> Result<(), GuardProblem> {
     let settings = resolve_folder_on_the_way(settings);
-    profile.deny_changing(&settings);
-    profile.deny_changing(&resolve_if_present(&settings));
+    profile.deny_changing(&settings)?;
     for folder in settings.ancestors().skip(1) {
         if folder == outermost_folder {
             break;
@@ -161,9 +189,10 @@ fn keep_settings(
         profile.keep_in_place(folder);
     }
     profile.keep_in_place(outermost_folder);
+    Ok(())
 }
 
-fn resolve_folder_on_the_way(path: &Path) -> PathBuf {
+pub(crate) fn resolve_folder_on_the_way(path: &Path) -> PathBuf {
     let folder = path.parent().map(resolve_if_present).unwrap_or_default();
     folder.join(path.file_name().unwrap_or_default())
 }
@@ -182,14 +211,18 @@ fn list_readable_tools(
 ) -> Vec<PathBuf> {
     let mut readable = Vec::new();
     for tool_file in READABLE_TOOL_FILES {
-        readable.push(resolve_if_present(&home.join(tool_file)));
+        readable.push(home.join(tool_file));
     }
-    for folder in list_program_folders(search_path) {
-        if folder
+    for folder in env::split_paths(search_path) {
+        if !folder.is_absolute() {
+            continue;
+        }
+        let real_folder = resolve_if_present(&folder);
+        if real_folder
             .file_name()
             .is_some_and(|name| name == PROGRAMS_FOLDER_NAME)
         {
-            readable.push(folder.with_file_name(LIBRARIES_FOLDER_NAME));
+            readable.push(real_folder.with_file_name(LIBRARIES_FOLDER_NAME));
         }
         readable.push(folder);
     }
@@ -197,21 +230,11 @@ fn list_readable_tools(
     if let Some(program_folder) = resolved_program.parent() {
         readable.push(program_folder.to_path_buf());
     }
-    readable.retain(|path| !home.starts_with(path));
+    readable.retain(|path| !home.starts_with(resolve_if_present(path)));
     readable
 }
 
-fn list_program_folders(search_path: &OsStr) -> Vec<PathBuf> {
-    let mut folders = Vec::new();
-    for folder in env::split_paths(search_path) {
-        if folder.is_absolute() {
-            folders.push(resolve_if_present(&folder));
-        }
-    }
-    folders
-}
-
-fn find_program(
+pub(crate) fn find_program(
     program: &str,
     search_path: &OsStr,
 ) -> Result<PathBuf, GuardProblem> {
@@ -228,8 +251,4 @@ fn resolve_folder(folder: &Path) -> Result<PathBuf, GuardProblem> {
             folder: folder.display().to_string(),
             problem,
         })
-}
-
-fn resolve_if_present(path: &Path) -> PathBuf {
-    path.canonicalize().unwrap_or_else(|_| path.to_path_buf())
 }

@@ -42,6 +42,18 @@ impl TrustedDevices {
         self.change(|record| Ok(record.keep_proven(listed)))
     }
 
+    // An app server learns from its own list before it judges another one:
+    // a rightful successor it cannot prove would leave two servers active.
+    pub fn learn(
+        &self,
+        listed: Vec<Device>,
+    ) -> Result<TrustRecord, NodeError> {
+        self.change(|record| {
+            record.keep_proven(listed);
+            Ok(record.clone())
+        })
+    }
+
     pub fn remove(&self, device_id: &DeviceId) -> Result<(), NodeError> {
         self.change(|record| {
             record.remove(device_id);

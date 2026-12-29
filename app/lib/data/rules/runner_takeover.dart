@@ -43,11 +43,14 @@ RunnerTakeover findRunnerTakeover({
     }
 
     final Task task = listed.task;
-    final RunnerTarget target = findStepTarget(
+    final RunnerTarget chosenTarget = findStepTarget(
       step: step,
       task: task,
       workflow: _findWorkflow(task.doer, workflows),
     );
+    final RunnerTarget target = chosenTarget == SpecificRunner(lostRunnerId)
+        ? const AnyFreeRunner()
+        : chosenTarget;
     final Set<DeviceId> folderHolders = _findFolderHolders(task, projects);
     final List<DeviceId> takers = <DeviceId>[
       for (final Runner runner in runners)

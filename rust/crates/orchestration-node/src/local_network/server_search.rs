@@ -100,16 +100,22 @@ impl Drop for LocalNetworkSearch {
     }
 }
 
-fn read_announced_address(service: &ResolvedService) -> Option<PeerAddress> {
+#[must_use]
+pub fn read_announced_address(
+    service: &ResolvedService,
+) -> Option<PeerAddress> {
     let announced_text =
         service.get_property_val_str(SERVER_ADDRESS_PROPERTY)?;
     let announced_address = ServerAddress::parse(announced_text).ok()?;
     let mut direct_addresses = Vec::new();
-    for local_address in service.get_addresses_v4() {
-        let port = service.get_port();
-        direct_addresses.push(SocketAddr::from((local_address, port)));
+    for local_address in service.get_addresses() {
+        let ip = local_address.to_ip_addr();
+        direct_addresses.push(SocketAddr::new(ip, service.get_port()));
     }
-    match announced_address.with_direct_addresses(&direct_addresses) {
+    direct_addresses.sort_unstable();
+    // An announcement speaks for its own network, never for a way beyond it.
+    let near_address = announced_address.without_places();
+    match near_address.with_direct_addresses(&direct_addresses) {
         ServerAddress::Peer(announced_peer) => Some(announced_peer),
         ServerAddress::Web(_) => None,
     }

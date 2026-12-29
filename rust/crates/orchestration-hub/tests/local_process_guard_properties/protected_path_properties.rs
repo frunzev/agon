@@ -7,7 +7,7 @@ use orchestration_core::protected_files::{
 };
 use orchestration_core::protected_paths::is_protected_path;
 use orchestration_hub::local_process_guard::{
-    LocalProcessGuard, guard_local_process,
+    LocalProcessGuard, guard_with_seatbelt,
 };
 use proptest::collection::vec;
 use proptest::prelude::*;
@@ -42,7 +42,7 @@ fn guard_task(patterns: &[String]) -> Result<GuardedTask, TestCaseError> {
     };
     let program = folders.program.display().to_string();
     let command = command_of(&program, &[]);
-    let guarded = guard_local_process(&command, &folders.mounts, &guard)
+    let guarded = guard_with_seatbelt(&command, &folders.mounts, &guard)
         .map_err(to_case_error)?;
     let parsed = GuardedCommand::parse(&guarded)
         .ok_or_else(|| to_case_error("the profile is unreadable"))?;

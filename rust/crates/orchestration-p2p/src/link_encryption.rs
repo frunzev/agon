@@ -114,7 +114,7 @@ pub fn read_remote_key(
     Ok(read_certificate_key(&certificate)?)
 }
 
-fn choose_ciphers() -> Arc<CryptoProvider> {
+pub(crate) fn choose_ciphers() -> Arc<CryptoProvider> {
     Arc::new(CryptoProvider {
         cipher_suites: vec![
             cipher_suite::TLS13_AES_256_GCM_SHA384,

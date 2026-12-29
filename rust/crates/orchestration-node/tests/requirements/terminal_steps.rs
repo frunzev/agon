@@ -13,7 +13,6 @@ use crate::terminal_place_steps::{
     offer_only_place_now, silence_docker, start_task_in_place,
 };
 use crate::terminal_world::{TerminalWorld, describe_opening};
-use crate::watched_runs::{plan_watched_step, start_run_on};
 
 pub const TERMINAL_FEATURE: &str = "terminal.feature";
 const REFUSAL: &str = "not a trusted client";
@@ -26,20 +25,6 @@ fn pair_named_runners(
     for runner_name in &captures.texts {
         world.pair_runner(runner_name)?;
     }
-    Ok(())
-}
-
-fn start_task_on_runner(
-    world: &mut TerminalWorld,
-    captures: &StepCaptures,
-    _table: &DataTable,
-) -> Result<(), String> {
-    let title = captured(captures, 0)?;
-    let runner_name = captured(captures, 1)?;
-    world.pair_runner(&runner_name)?;
-    let step = plan_watched_step();
-    let started = start_run_on(world.fleet()?, &runner_name, &title, step)?;
-    world.watched_run = Some(started);
     Ok(())
 }
 
@@ -145,6 +130,23 @@ fn check_task_folder_shown(
     world.wait_for_line(&runner_name, &folder_text)
 }
 
+fn lose_app_server(
+    world: &mut TerminalWorld,
+    _captures: &StepCaptures,
+    _table: &DataTable,
+) -> Result<(), String> {
+    world.fleet()?.server.stop();
+    Ok(())
+}
+
+fn check_named_terminal_closes(
+    world: &mut TerminalWorld,
+    captures: &StepCaptures,
+    _table: &DataTable,
+) -> Result<(), String> {
+    world.wait_until_closed(&captured(captures, 0)?)
+}
+
 pub const TERMINAL_STEPS: &[StepDefinition<TerminalWorld>] = &[
     StepDefinition {
         pattern: "the runner {string} is paired",
@@ -153,10 +155,6 @@ pub const TERMINAL_STEPS: &[StepDefinition<TerminalWorld>] = &[
     StepDefinition {
         pattern: "the runners {string} and {string} are paired",
         handler: pair_named_runners,
-    },
-    StepDefinition {
-        pattern: "the task {string} runs on the runner {string}",
-        handler: start_task_on_runner,
     },
     StepDefinition {
         pattern: "the user opens a terminal on {string}",
@@ -189,6 +187,14 @@ pub const TERMINAL_STEPS: &[StepDefinition<TerminalWorld>] = &[
     StepDefinition {
         pattern: "the terminal of {string} shows {string}",
         handler: check_named_terminal_shows,
+    },
+    StepDefinition {
+        pattern: "the app server stays out of reach for longer than a minute",
+        handler: lose_app_server,
+    },
+    StepDefinition {
+        pattern: "the terminal of {string} closes",
+        handler: check_named_terminal_closes,
     },
     StepDefinition {
         pattern: "the request is refused",

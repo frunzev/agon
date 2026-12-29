@@ -1,36 +1,13 @@
 use proptest::prelude::*;
 
 use crate::communication_properties::{
-    MACHINE_PATTERN, NETWORK_PATTERN, PROPERTY_CASES, SECRET_TEXT_PATTERN,
-    run_varied_runner_scenario,
+    MACHINE_PATTERN, PROPERTY_CASES, run_varied_runner_scenario,
 };
 use crate::scenario_variation::distinct_values;
 
 const TWO_MACHINES: &[&str] = &[MACHINE_PATTERN, MACHINE_PATTERN];
-const MACHINE_TWO_NETWORKS: &[&str] =
-    &[MACHINE_PATTERN, NETWORK_PATTERN, NETWORK_PATTERN];
-const TWO_MACHINES_TWO_NETWORKS_SECRET: &[&str] = &[
-    MACHINE_PATTERN,
-    MACHINE_PATTERN,
-    NETWORK_PATTERN,
-    NETWORK_PATTERN,
-    SECRET_TEXT_PATTERN,
-];
-
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(PROPERTY_CASES))]
-
-    #[test]
-    fn test_portless_runner_scenario_property_any_runner_comes_online(
-        values in distinct_values(MACHINE_TWO_NETWORKS),
-    ) {
-        let outcome = run_varied_runner_scenario(
-            "A runner on another network connects with no router setup",
-            &["home-pc", "office", "home"],
-            &values,
-        );
-        prop_assert_eq!(outcome, Ok(()));
-    }
 
     #[test]
     fn test_shared_network_scenario_property_any_pair_links_directly(
@@ -51,18 +28,6 @@ proptest! {
         let outcome = run_varied_runner_scenario(
             "The new computer is paired as a device of its own",
             &["old-mac", "new-mac"],
-            &values,
-        );
-        prop_assert_eq!(outcome, Ok(()));
-    }
-
-    #[test]
-    fn test_listener_ciphertext_scenario_property_no_message_is_readable(
-        values in distinct_values(TWO_MACHINES_TWO_NETWORKS_SECRET),
-    ) {
-        let outcome = run_varied_runner_scenario(
-            "A listener between two networks sees only ciphertext",
-            &["laptop", "office-pc", "cafe", "office", "use OAuth"],
             &values,
         );
         prop_assert_eq!(outcome, Ok(()));

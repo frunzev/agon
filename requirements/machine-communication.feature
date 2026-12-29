@@ -10,7 +10,7 @@ Feature: Machine communication
       And the app server data does not contain "use OAuth"
 
     @server
-    Scenario: A request from an unpaired machine is refused
+    Scenario: The app server itself refuses an unpaired machine
       Given the machine "stranger" was never paired
       When "stranger" asks the app server for the task list
       Then the request is refused with "the device is not paired"
@@ -184,14 +184,14 @@ Feature: Machine communication
       Then the app starts again without setting the data aside
       And it deletes nothing
 
-  Rule: The app says plainly when two networks cannot connect
+  Rule: The app says plainly why a machine cannot be reached
 
     @ui
     Scenario: The user reads why a machine cannot be reached
-      Given a direct link between "laptop" and "office-pc" is impossible
+      Given neither the network nor the internet links "laptop" to "office-pc"
       When the user opens "office-pc" on "laptop"
-      Then the app says that these two networks cannot connect
-      And it says that both machines connect on the same network
+      Then the app says that this device cannot reach "office-pc"
+      And it says to check the internet connection of both machines
 
     @ui
     Scenario: The message leaves when the machines can connect again
@@ -201,18 +201,18 @@ Feature: Machine communication
       And "office-pc" shows as online
 
     @ui
-    Scenario: The start page names the same network while the server is silent
+    Scenario: The start page names the connection while the server is silent
       Given "phone" cannot reach the app server
       When the user opens the app on "phone"
-      Then the app asks "phone" to join the network of the app server
+      Then the app asks to check the internet connection of "phone"
 
     @ui
-    Scenario: The devices name the same network while the server is silent
+    Scenario: The devices name the connection while the server is silent
       Given "phone" cannot reach the app server
       When the user opens the section "Devices" on "phone"
-      Then the app asks "phone" to join the network of the app server
+      Then the app asks to check the internet connection of "phone"
 
-  Rule: Machines talk only to each other, with no computer in between
+  Rule: Machines on one network need no computer in between
 
     @runner
     Scenario: Machines on the same network link directly
@@ -226,16 +226,8 @@ Feature: Machine communication
       And "office-pc" also has an address outside that network
       When "laptop" connects to "office-pc"
       Then "laptop" uses only the address on the shared network
+      And the relay carried nothing
       And the link is encrypted
-
-    @link
-    Scenario: A blocked link fails and nothing goes to another computer
-      Given the client "laptop" is on the network "cafe"
-      And the runner "office-pc" is on the network "office"
-      And a direct link between them is blocked
-      When "laptop" connects to "office-pc"
-      Then the connection fails
-      And "laptop" sent nothing to any other computer
 
     @link
     Scenario: The address a machine shares names only that machine
@@ -243,22 +235,39 @@ Feature: Machine communication
       When "office-pc" shares its address
       Then every place in the address belongs to "office-pc"
 
-  Rule: Machines communicate across different networks
+  Rule: Machines on different networks connect through a relay
 
-    @runner
+    @link
     Scenario: A runner on another network connects with no router setup
-      Given the app server is on the network "office"
-      And the runner "home-pc" is on the network "home" with no open ports
-      When "home-pc" starts
-      Then "home-pc" is online on the app server
-
-    @server @runner
-    Scenario: A task started on one network runs on another
       Given the client "laptop" is on the network "cafe"
       And the runner "office-pc" is on the network "office"
-      When the user starts the task "Fix login" on "office-pc"
-      Then "office-pc" runs "Fix login"
-      And "laptop" shows the live log of "Fix login"
+      When "laptop" connects to "office-pc"
+      Then "laptop" and "office-pc" are linked
+      And the connection goes through the relay
+      And "laptop" sent nothing straight to the network "office"
+
+    @link
+    Scenario: A machine answers another network only through the relay
+      Given the client "laptop" is on the network "cafe"
+      And the runner "office-pc" is on the network "office"
+      And a changed app on "laptop" writes to every network
+      When "laptop" connects to "office-pc"
+      Then the connection goes through the relay
+      And "office-pc" sent nothing straight to the network "cafe"
+
+    @link
+    Scenario: A blocked direct link goes through the relay
+      Given the client "laptop" and the runner "office-pc" share a network
+      And a direct link between them is blocked
+      When "laptop" connects to "office-pc"
+      Then the connection goes through the relay
+
+    @link
+    Scenario: A link outlives a move to another network
+      Given "laptop" and "office-pc" are linked on one network
+      When "office-pc" moves to another network
+      Then words still pass between "laptop" and "office-pc"
+      And the connection goes through the relay
 
     @ui
     Scenario: A terminal opens on a runner on another network
@@ -267,69 +276,41 @@ Feature: Machine communication
       When the user opens a terminal on "office-pc"
       Then the terminal of "office-pc" accepts commands
 
-  Rule: A machine connects across networks only while the user allows it
-
-    @ui
-    Scenario: The user turns connecting across networks off
-      Given "Connect across networks" is on in the settings of "laptop"
-      When the user turns it off
-      Then the settings of "laptop" show it off
-      And it is still off after "laptop" restarts
+  Rule: The relay only passes sealed messages on
 
     @link
-    Scenario: While it is off a machine writes to no other network
+    Scenario: A hostile relay reads nothing
       Given the client "laptop" is on the network "cafe"
       And the runner "office-pc" is on the network "office"
-      And "laptop" does not connect across networks
+      And a hostile relay opens everything it carries
       When "laptop" connects to "office-pc"
-      Then the connection fails
-      And "laptop" sent nothing outside the network "cafe"
+      Then "laptop" and "office-pc" are linked
+      And the relay finds no word of the two machines
+      And the relay finds neither machine's key
 
     @link
-    Scenario: While it is off a machine answers no other network
+    Scenario: A hostile relay changes nothing
       Given the client "laptop" is on the network "cafe"
       And the runner "office-pc" is on the network "office"
-      And "office-pc" does not connect across networks
+      And a hostile relay changes every message it carries
       When "laptop" connects to "office-pc"
       Then the connection fails
-      And "office-pc" sent nothing outside the network "office"
 
     @link
-    Scenario: While it is off machines on one network still connect
-      Given the client "laptop" and the runner "office-pc" share a network
-      And "laptop" does not connect across networks
-      When "laptop" connects to "office-pc"
-      Then the connection is direct
-
-    @link
-    Scenario: Turning it off ends the links to other networks at once
+    Scenario: A revoked machine is cut off on every network
       Given "laptop" and "office-pc" are linked across two networks
-      When the user turns connecting across networks off on "office-pc"
+      When the user revokes "laptop"
       Then nothing more passes between "laptop" and "office-pc"
 
-  Rule: A paired machine links again by itself after changing networks
+  Rule: A paired machine links again by itself after its address changed
 
     @link
-    Scenario: A client that moved links to the runner at home
+    Scenario: A client with a new address links to the runner
       Given the client "laptop" and the runner "home-pc" are paired
-      And "laptop" moved from the network "home" to the network "cafe"
+      And the network gave "laptop" a new address
       When "laptop" connects to "home-pc"
       Then "laptop" and "home-pc" are linked
       And the user entered no new code
-
-    @link
-    Scenario: A client on a new network for every message is always heard
-      Given the client "laptop" and the runner "home-pc" are paired
-      When "laptop" sends "one" from the network "cafe"
-      And "laptop" sends "two" from the network "train"
-      Then "home-pc" received "one" and "two"
-
-    @runner
-    Scenario: A machine waits where home routers let its machines in
-      Given the runner "home-pc" has an internet address
-      When "home-pc" starts
-      Then "home-pc" waits for its machines on port 500
-      And "home-pc" asked the router for nothing
 
   Rule: Paired machines stay linked whatever happens on the way
 
@@ -341,9 +322,9 @@ Feature: Machine communication
       And every word of "server" still reaches "laptop"
 
     @doorkeeper
-    Scenario: A machine that moves during such an attack is found again
+    Scenario: A machine with a new address during such an attack is found
       Given a stranger sends copies of every message from many addresses
-      When "laptop" moves to another network
+      When the network gives "laptop" a new address
       Then "server" is linked to "laptop" again within 2 seconds
 
     @doorkeeper
@@ -360,12 +341,18 @@ Feature: Machine communication
       Then "phone" and "home-pc" are linked
       And the user entered no new code
 
-  Rule: A machine never answers a stranger
+  Rule: The link of a machine never answers a stranger
 
     @link
     Scenario: A stranger's message gets no answer
       Given the runner "home-pc" waits for its machines
       When the machine "stranger" sends "hello" to the address of "home-pc"
+      Then "stranger" gets no answer
+
+    @link
+    Scenario: A stranger's call through the relay gets no answer
+      Given the runner "home-pc" waits for its machines
+      When the machine "stranger" calls "home-pc" through the relay
       Then "stranger" gets no answer
 
     @doorkeeper
@@ -397,14 +384,6 @@ Feature: Machine communication
       Then the listener never sees "use OAuth" in readable form
 
     @runner
-    Scenario: A listener between two networks sees only ciphertext
-      Given the client "laptop" is on the network "cafe"
-      And the runner "office-pc" is on the network "office"
-      And a listener between the networks records their link
-      When "laptop" sends the chat message "use OAuth" to "office-pc"
-      Then the listener never sees "use OAuth" in readable form
-
-    @runner
     Scenario: A machine posing with the right address but a wrong key fails
       Given the client "laptop" knows the key of the runner "office-pc"
       And an attacker answers at the address of "office-pc" with another key
@@ -425,7 +404,7 @@ Feature: Machine communication
       Then "office-pc" rejects the message
 
     @server
-    Scenario: An unencrypted address is refused for another network
+    Scenario: An unencrypted server address is refused
       Given the app server is on the network "office"
       When the user sets the server address "http://work.example.com"
       Then the address is refused for not being encrypted

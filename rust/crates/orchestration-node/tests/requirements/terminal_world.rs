@@ -1,5 +1,6 @@
 use std::collections::BTreeMap;
 use std::fs;
+use std::time::Duration;
 
 use serde_json::{Value, json};
 
@@ -14,6 +15,7 @@ use crate::watched_runs::WatchedRun;
 
 pub const TERMINAL_COLUMNS: u16 = 240;
 pub const TERMINAL_ROWS: u16 = 24;
+const CLOSING_LIMIT: Duration = Duration::from_secs(90);
 const SHELL_PROFILE_NAME: &str = ".profile";
 const ENTER_KEY: &str = "\r";
 
@@ -103,6 +105,22 @@ impl TerminalWorld {
                 .iter()
                 .any(|line| line == expected_line);
             Ok(is_shown.then_some(()))
+        })
+    }
+
+    pub fn wait_until_closed(
+        &mut self,
+        runner_name: &str,
+    ) -> Result<(), String> {
+        let read = json!({
+            "command": "read_terminal",
+            "terminal_id": self.terminal_id(runner_name)?,
+            "seen_version": 0,
+        });
+        let fleet = self.fleet()?;
+        wait_for(CLOSING_LIMIT, "the terminal to close", || {
+            let view = fleet.run(&read)?;
+            Ok((view["is_open"] == false).then_some(()))
         })
     }
 

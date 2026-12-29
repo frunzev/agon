@@ -7,6 +7,7 @@ use orchestration_security::server_group::{
 use orchestration_security::trust_record::TrustRecord;
 
 use crate::node_error::NodeError;
+use crate::server_group_check::check_server_group;
 
 const UNPROVEN_TERM: &str = "its term is not signed by a trusted device";
 
@@ -30,6 +31,7 @@ pub fn keep_proven_group(
     {
         return Err(NodeError::MalformedServerGroup(UNPROVEN_TERM));
     }
+    check_server_group(&proven_group)?;
     Ok(proven_group)
 }
 

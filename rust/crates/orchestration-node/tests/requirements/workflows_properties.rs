@@ -95,7 +95,7 @@ proptest! {
         values in distinct_values(TWO_LABELS),
     ) {
         let outcome = run_varied_scenario(
-            "A workflow whose steps loop back is refused",
+            "A workflow whose steps loop back without a limit is refused",
             &["Test", "Build"],
             &values,
         );

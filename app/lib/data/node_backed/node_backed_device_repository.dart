@@ -39,6 +39,9 @@ final class NodeBackedDeviceRepository extends ChangeNotifier
   List<Device> listDevices() => _devices;
 
   @override
+  Future<void> refreshDevices() => load();
+
+  @override
   Device findDevice(DeviceId deviceId) {
     return findDeviceById(_devices, deviceId);
   }

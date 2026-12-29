@@ -103,7 +103,7 @@ pub const SAVED_DATA_STEPS: &[StepDefinition<RunnersWorld>] = &[
         handler: agent_writes_log_line,
     },
     StepDefinition {
-        pattern: "the app server holds the log line {string}",
+        pattern: "the app server holds the encrypted log line {string}",
         handler: check_log_line,
     },
 ];

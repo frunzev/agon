@@ -16,15 +16,11 @@ use crate::command_reply::render_error_reply;
 use crate::command_reply::render_node_error_reply;
 use crate::commands::dispatch_command;
 use crate::identity_store::{SecureHardware, detect_secure_hardware};
-use crate::link_network::{
-    keep_watching_networks, read_network_reach, reopen_front_door,
-};
+use crate::link_network::{keep_watching_networks, reopen_front_door};
 use crate::node::Node;
 use crate::node_configuration::NodeConfiguration;
 use crate::node_error::NodeError;
-use crate::peer_side::{
-    PeerSide, ReachChoice, keep_devices_known, start_announcer,
-};
+use crate::peer_side::{PeerSide, keep_devices_known, start_announcer};
 #[cfg(feature = "runner")]
 use crate::runner_bridge::RunnerLauncher;
 #[cfg(not(feature = "runner"))]
@@ -77,21 +73,11 @@ impl NodeRuntime {
         ));
         let _entered_runtime = runtime.enter();
         let link_network = configuration.link_network;
-        let reach_path = node.device_files().network_reach_path();
-        let chosen_reach = read_network_reach(&reach_path);
         let front_door = reopen_front_door(
             link_network,
             &node.device_files().link_port_path(),
-            chosen_reach,
         )?;
-        let reach_choice = ReachChoice::new(
-            &front_door,
-            link_network,
-            &reach_path,
-            chosen_reach,
-        );
-        let peer_side =
-            PeerSide::open(front_door.clone(), reach_choice, &node)?;
+        let peer_side = PeerSide::open(front_door.clone(), &node)?;
         let peer_side = Arc::new(peer_side);
         node.attach_peer_side(Arc::clone(&peer_side));
         #[cfg(feature = "app-server")]

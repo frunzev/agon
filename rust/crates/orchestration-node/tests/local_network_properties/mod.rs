@@ -1,4 +1,5 @@
 mod announced_address_properties;
+mod announced_ip_properties;
 mod announced_place_properties;
 mod announcement_stop_properties;
 mod announcement_watching;

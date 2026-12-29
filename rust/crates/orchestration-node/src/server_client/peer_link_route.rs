@@ -20,8 +20,15 @@ use super::peer_dialer::{PeerDialer, describe_lost_peer};
 use crate::node_error::NodeError;
 
 const LONGEST_SMALL_BODY: usize = 64 * 1024;
+const LONGEST_WAIT_AFTER_A_LOST_DIAL: Duration = Duration::from_secs(6);
 
 type RequestBody = Full<Bytes>;
+
+#[derive(Clone, Copy, Debug)]
+struct LostDial {
+    started_at: Instant,
+    lost_at: Instant,
+}
 
 #[derive(Debug)]
 pub(super) struct PeerLinkRoute {
@@ -29,7 +36,7 @@ pub(super) struct PeerLinkRoute {
     server: PeerAddress,
     dialer: Arc<PeerDialer>,
     connection: Mutex<Option<PeerConnection>>,
-    latest_dial_lost_at: Mutex<Option<Instant>>,
+    latest_lost_dial: Mutex<Option<LostDial>>,
     large_upload_turn: Mutex<()>,
 }
 
@@ -40,7 +47,7 @@ impl PeerLinkRoute {
             server,
             dialer,
             connection: Mutex::new(None),
-            latest_dial_lost_at: Mutex::new(None),
+            latest_lost_dial: Mutex::new(None),
             large_upload_turn: Mutex::new(()),
         }
     }
@@ -91,22 +98,39 @@ impl PeerLinkRoute {
 
     async fn reuse_or_connect(&self) -> Result<PeerConnection, NodeError> {
         let asked_at = Instant::now();
-        let mut latest_dial_lost_at = self.latest_dial_lost_at.lock().await;
+        let mut latest_lost_dial = self.latest_lost_dial.lock().await;
         if let Some(connection) = self.connection.lock().await.as_ref()
             && !connection.is_closed()
         {
             return Ok(connection.clone());
         }
-        if latest_dial_lost_at.is_some_and(|lost_at| lost_at >= asked_at) {
+        let lost_dial =
+            latest_lost_dial.filter(|dial| dial.lost_at >= asked_at);
+        if lost_dial.is_some_and(|dial| dial.started_at >= asked_at) {
             return Err(describe_late_answer());
         }
 
-        let dialed = self.dialer.dial_wherever_it_is(&self.server).await;
+        let started_at = Instant::now();
+        let dialing = self.dialer.dial_wherever_it_is(&self.server);
+        // The server may have come back since that older dial began.
+        let dialed = if lost_dial.is_some() {
+            let dial_until = asked_at + LONGEST_WAIT_AFTER_A_LOST_DIAL;
+            let dialed = timeout_at(dial_until, dialing).await;
+            dialed.unwrap_or_else(|_| Err(describe_late_answer()))
+        } else {
+            dialing.await
+        };
         match &dialed {
             Ok(connection) => {
                 *self.connection.lock().await = Some(connection.clone());
             }
-            Err(_) => *latest_dial_lost_at = Some(Instant::now()),
+            Err(_) => {
+                let lost_at = Instant::now();
+                *latest_lost_dial = Some(LostDial {
+                    started_at,
+                    lost_at,
+                });
+            }
         }
         dialed
     }

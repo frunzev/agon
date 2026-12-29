@@ -8,7 +8,8 @@ use crate::error::SecurityError;
 use crate::identity::DeviceIdentity;
 
 pub use sealed_text::{
-    SEALED_TEXT_PREFIX, open_text, seal_shared_text, seal_text,
+    SEALED_TEXT_PREFIX, only_adds_copies, open_text, seal_shared_text,
+    seal_text, share_sealed_text,
 };
 pub use workspace_key::WorkspaceKey;
 

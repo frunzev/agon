@@ -49,10 +49,15 @@ fn any_victim() -> impl Strategy<Value = Victim> {
 enum TakenKey {
     Endpoint,
     Door,
+    Courier,
 }
 
 fn any_taken_key() -> impl Strategy<Value = TakenKey> {
-    prop_oneof![Just(TakenKey::Endpoint), Just(TakenKey::Door)]
+    prop_oneof![
+        Just(TakenKey::Endpoint),
+        Just(TakenKey::Door),
+        Just(TakenKey::Courier),
+    ]
 }
 
 async fn pair_and_remove_joiner(test: &TestServer, account: &Account) {
@@ -74,6 +79,10 @@ fn take_one_key(
         },
         TakenKey::Door => PeerAddress {
             door_public_key: victim.door_public_key,
+            ..own
+        },
+        TakenKey::Courier => PeerAddress {
+            courier_public_key: victim.courier_public_key,
             ..own
         },
     }

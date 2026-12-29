@@ -8,7 +8,7 @@ use std::vec::IntoIter;
 
 use axum::Router;
 use axum::body::{Body, HttpBody};
-use hyper::body::{Bytes, Frame};
+use hyper::body::{Bytes, Frame, SizeHint};
 use orchestration_node::node_error::NodeError;
 use orchestration_node::server_address::ServerAddress;
 use orchestration_node::server_client::{PeerDialer, ServerClient};
@@ -25,6 +25,7 @@ use crate::support::property_failure::fail;
 
 const COPY_CASES: u32 = 2;
 const NO_REVISION: u64 = 0;
+const LARGEST_ANSWER_BYTES: u64 = 512 * 1024 * 1024;
 const PIECE: &[u8] = b"a piece of the copy";
 const FLOWING_SILENCE: Duration = Duration::from_secs(3);
 const SHORTEST_PAUSE_MILLISECONDS: u64 = 500;
@@ -42,6 +43,7 @@ type FetchedCopy = Result<Option<Vec<u8>>, NodeError>;
 struct FlowingCopy {
     pauses: IntoIter<Duration>,
     current_pause: Pin<Box<Sleep>>,
+    announced_length: Option<u64>,
 }
 
 impl FlowingCopy {
@@ -49,6 +51,7 @@ impl FlowingCopy {
         Self {
             pauses: pauses.into_iter(),
             current_pause: Box::pin(sleep(Duration::ZERO)),
+            announced_length: None,
         }
     }
 }
@@ -68,6 +71,11 @@ impl HttpBody for FlowingCopy {
         self.current_pause = Box::pin(sleep(pause));
         Poll::Ready(Some(Ok(Frame::data(Bytes::from_static(PIECE)))))
     }
+
+    fn size_hint(&self) -> SizeHint {
+        self.announced_length
+            .map_or_else(SizeHint::default, SizeHint::with_exact)
+    }
 }
 
 fn answer_with_pauses(pauses: &[Duration]) -> Router {
@@ -75,6 +83,15 @@ fn answer_with_pauses(pauses: &[Duration]) -> Router {
     Router::new().fallback(move || {
         let copy = FlowingCopy::begin(pauses.clone());
         async move { Body::new(copy) }
+    })
+}
+
+fn announce_length(announced_length: u64) -> Router {
+    Router::new().fallback(move || async move {
+        Body::new(FlowingCopy {
+            announced_length: Some(announced_length),
+            ..FlowingCopy::begin(vec![ENDLESS_PAUSE])
+        })
     })
 }
 
@@ -89,13 +106,13 @@ async fn call_web_server(router: Router) -> Result<ServerClient, NodeError> {
 async fn fetch_over_each_route(
     client_secret: &EndpointSecret,
     server_secret: EndpointSecret,
-    pauses: &[Duration],
+    answers: Router,
     longest_silence: Duration,
 ) -> Result<[FetchedCopy; 2], NodeError> {
     let identity = DeviceIdentity::generate()?;
-    let servers = vec![(server_secret, answer_with_pauses(pauses))];
+    let servers = vec![(server_secret, answers.clone())];
     let peer_client = call_own_servers(client_secret, servers)?;
-    let web_client = call_web_server(answer_with_pauses(pauses)).await?;
+    let web_client = call_web_server(answers).await?;
     let peer_requests = peer_client.signed(&identity);
     let web_requests = web_client.signed(&identity);
 
@@ -124,7 +141,7 @@ proptest! {
         let fetching = fetch_over_each_route(
             &client_secret,
             server_secret,
-            &pauses,
+            answer_with_pauses(&pauses),
             FLOWING_SILENCE,
         );
 
@@ -147,7 +164,7 @@ proptest! {
         let fetching = fetch_over_each_route(
             &client_secret,
             server_secret,
-            &pauses,
+            answer_with_pauses(&pauses),
             SHORT_SILENCE,
         );
 
@@ -160,6 +177,31 @@ proptest! {
             let is_unreachable =
                 matches!(copy, Err(NodeError::ServerUnreachable(_)));
             prop_assert!(is_unreachable, "{:?}", copy);
+        }
+    }
+
+    #[test]
+    fn test_fetch_replica_property_a_too_large_copy_is_refused_at_once(
+        [client_secret, server_secret] in [any_secret(), any_secret()],
+        announced_length in LARGEST_ANSWER_BYTES + 1..=u64::MAX / 2,
+    ) {
+        prop_assume!(client_secret != server_secret);
+        let fetching = fetch_over_each_route(
+            &client_secret,
+            server_secret,
+            announce_length(announced_length),
+            ENDLESS_PAUSE,
+        );
+
+        let refused = build_runtime()?
+            .block_on(async { timeout(PATIENCE, fetching).await })
+            .map_err(fail)?
+            .map_err(fail)?;
+
+        for copy in refused {
+            let is_refused =
+                matches!(copy, Err(NodeError::UnexpectedAnswer(_)));
+            prop_assert!(is_refused, "{:?}", copy);
         }
     }
 }

@@ -15,7 +15,6 @@ import 'package:agent_orchestration/data/repository/chat_repository.dart';
 import 'package:agent_orchestration/data/repository/device_repository.dart';
 import 'package:agent_orchestration/data/repository/file_repository.dart';
 import 'package:agent_orchestration/data/repository/job_repository.dart';
-import 'package:agent_orchestration/data/repository/network_reach_repository.dart';
 import 'package:agent_orchestration/data/repository/pairing_repository.dart';
 import 'package:agent_orchestration/data/repository/person_step_repository.dart';
 import 'package:agent_orchestration/data/repository/project_repository.dart';
@@ -46,7 +45,6 @@ final class AppDependencies {
     required this.runnerRepository,
     required this.agentCatalogRepository,
     required this.agentLoginRepository,
-    required this.networkReachRepository,
     required this.deviceRepository,
     required this.pairingRepository,
     required this.fileRepository,
@@ -79,7 +77,6 @@ final class AppDependencies {
   final RunnerRepository runnerRepository;
   final AgentCatalogRepository agentCatalogRepository;
   final AgentLoginRepository agentLoginRepository;
-  final NetworkReachRepository networkReachRepository;
   final DeviceRepository deviceRepository;
   final PairingRepository pairingRepository;
   final FileRepository fileRepository;

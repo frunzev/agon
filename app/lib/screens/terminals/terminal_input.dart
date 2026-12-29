@@ -2,16 +2,16 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import 'package:agent_orchestration/screens/terminals/terminal_field.dart';
 import 'package:agent_orchestration/screens/terminals/terminal_keys.dart';
 import 'package:agent_orchestration/theme/app_colors.dart';
 import 'package:agent_orchestration/theme/app_spacing.dart';
 import 'package:agent_orchestration/theme/theme_context.dart';
 
 const String terminalInputLabel = 'Terminal input';
-const String _erasableMark = '\u{200b}';
 const TextEditingValue _emptyInput = TextEditingValue(
-  text: _erasableMark,
-  selection: TextSelection.collapsed(offset: _erasableMark.length),
+  text: erasableMark,
+  selection: TextSelection.collapsed(offset: erasableMark.length),
 );
 final RegExp _lineBreak = RegExp(r'\r\n|\n');
 
@@ -20,7 +20,7 @@ String encodeTypedText(String fieldText) {
     return backspaceSequence;
   }
   return fieldText
-      .replaceFirst(_erasableMark, '')
+      .replaceFirst(erasableMark, '')
       .replaceAll(_lineBreak, enterSequence);
 }
 
@@ -67,18 +67,13 @@ class TerminalInputState extends State<TerminalInput> {
         dimension: AppBorders.thin,
         child: Opacity(
           opacity: 0,
-          child: EditableText(
+          child: TerminalField(
             key: _editable,
             controller: _typed,
             focusNode: _focus,
             style: context.textStyles.code,
             cursorColor: AppColors.transparent,
             backgroundCursorColor: AppColors.transparent,
-            maxLines: null,
-            autocorrect: false,
-            enableSuggestions: false,
-            smartDashesType: SmartDashesType.disabled,
-            smartQuotesType: SmartQuotesType.disabled,
           ),
         ),
       ),
@@ -103,7 +98,7 @@ class TerminalInputState extends State<TerminalInput> {
 
   void _sendTypedText() {
     final TextEditingValue typed = _typed.value;
-    if (typed.isComposingRangeValid || typed.text == _erasableMark) {
+    if (typed.isComposingRangeValid || typed.text == erasableMark) {
       return;
     }
     _typed.value = _emptyInput;

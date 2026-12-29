@@ -36,7 +36,7 @@ pub struct AnnouncedHosting {
 
 pub fn describe_announced_address(peer_address: &PeerAddress) -> String {
     let address = ServerAddress::Peer(peer_address.clone());
-    address.without_direct_addresses().to_string()
+    address.without_places().to_string()
 }
 
 pub fn host_and_watch() -> Result<AnnouncedHosting, String> {

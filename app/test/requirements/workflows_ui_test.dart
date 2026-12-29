@@ -238,7 +238,7 @@ void main() {
       );
 
       expect(findPressable('Review the change'), findsOneWidget);
-      expect(findPressable('Start now'), findsNothing);
+      expect(findPressable('Start now'), findsOneWidget);
       expect(readSignedDocument(world, opened.name), signedDocument);
     }
   });

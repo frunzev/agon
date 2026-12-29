@@ -1,3 +1,4 @@
+use std::fmt::Display;
 use std::sync::Arc;
 
 use orchestration_hub::agent_command::ClaudeControlCommand;
@@ -24,6 +25,9 @@ use crate::step_outcome::ask_for_outcome;
 use crate::step_plan::StepPlan;
 use crate::time_limit::finish_in_time;
 use crate::user_message_watch::wait_for_new_user_messages;
+
+// A sandbox reports a signal the way a shell does.
+const SIGNAL_CODE_START: u32 = 128;
 
 pub(crate) enum AgentEnding {
     Succeeded(AgentTranscript),
@@ -161,14 +165,20 @@ fn describe_agent_ending(
     match exit {
         ProcessExit::Succeeded => AgentEnding::Succeeded(transcript),
         ProcessExit::FailedWithCode(code) => {
-            let fallback = format!("the agent exited with code {code}");
+            let fallback = match code.checked_sub(SIGNAL_CODE_START) {
+                Some(signal) if signal > 0 => describe_signal(signal),
+                _ => format!("the agent exited with code {code}"),
+            };
             fail_with_reason(transcript, fallback)
         }
         ProcessExit::KilledBySignal(signal) => {
-            let fallback = format!("the agent was stopped by signal {signal}");
-            fail_with_reason(transcript, fallback)
+            fail_with_reason(transcript, describe_signal(signal))
         }
     }
+}
+
+fn describe_signal(signal: impl Display) -> String {
+    format!("the agent was stopped by signal {signal}")
 }
 
 fn fail_with_reason(

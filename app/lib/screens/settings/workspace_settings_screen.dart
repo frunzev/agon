@@ -81,7 +81,6 @@ class _WorkspaceSettingsScreenState extends State<WorkspaceSettingsScreen> {
         if (_selectedTab == SettingsTab.server)
           ConnectionsSection(
             runners: widget.dependencies.runnerRepository.listRunners(),
-            networkReachRepository: widget.dependencies.networkReachRepository,
           ),
         if (_selectedTab == SettingsTab.server && startAtLoginPresence != null)
           StartAtLoginSection(runnerPresence: startAtLoginPresence),

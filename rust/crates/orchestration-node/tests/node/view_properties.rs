@@ -42,7 +42,7 @@ fn build_runner(parts: (u32, u32, bool, String)) -> Runner {
         labels: Vec::new(),
         slots_total,
         slots_busy,
-        link: RunnerLink::Direct,
+        link: RunnerLink::LocalNetwork,
         online,
         accepting_new_runs: true,
         offers: vec![AgentPlace::Container],

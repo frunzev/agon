@@ -2,7 +2,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use orchestration_core::device::{Device, DeviceRole};
-use orchestration_core::peer_address::PeerAddress;
+use orchestration_core::peer_address::{NO_COURIER, PeerAddress};
 use orchestration_node::link_point::LinkPoint;
 use orchestration_node::node_error::NodeError;
 use orchestration_node::peer_trust::{
@@ -111,6 +111,7 @@ fn build_claimant(
     let address = PeerAddress {
         endpoint_public_key: OTHER_KEY,
         door_public_key: OTHER_KEY,
+        courier_public_key: NO_COURIER,
         direct_addresses: Vec::new(),
     };
     let signed_device = sign_device_address(seed, &address)?;

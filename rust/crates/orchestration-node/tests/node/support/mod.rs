@@ -19,6 +19,7 @@ pub mod file_reader_samples;
 pub mod folder_checks;
 pub mod folder_contents;
 pub mod folder_laptop;
+pub mod free_port;
 pub mod git_folders;
 pub mod git_origin;
 pub mod granted_devices;

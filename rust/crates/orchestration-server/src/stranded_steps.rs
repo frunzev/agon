@@ -7,14 +7,14 @@ use orchestration_core::run_lifecycle::{apply_step_status, is_step_finished};
 use orchestration_core::run_routing::is_step_claimable;
 use orchestration_core::task::Task;
 
-use crate::abandoned_steps::{has_left_run, runs_no_tasks};
+use crate::abandoned_steps::is_gone_from_run;
 use crate::change::Change;
-use crate::claims::target_for_step;
 use crate::device_registration::name_device;
 use crate::error::ServerError;
 use crate::run_starts::find_run_workflow;
 use crate::runs::{find_run, store_changed_run};
 use crate::server::Server;
+use crate::step_targets::target_for_step;
 use crate::stored_state::{RunRecord, StoredState};
 use crate::task_places::find_task_project;
 
@@ -107,8 +107,7 @@ fn find_gone_computer(
     for computer_id in list_needed_computers(state, task, target) {
         let is_held_elsewhere =
             holder.is_some_and(|holder_id| *holder_id != computer_id);
-        let is_gone = runs_no_tasks(state, &computer_id)
-            || has_left_run(state, record, &computer_id);
+        let is_gone = is_gone_from_run(state, record, &computer_id);
         if is_gone && !is_held_elsewhere {
             return Some(computer_id);
         }

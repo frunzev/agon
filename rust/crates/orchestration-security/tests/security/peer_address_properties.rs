@@ -1,7 +1,8 @@
 use std::net::{Ipv4Addr, SocketAddr};
 
 use orchestration_core::peer_address::{
-    DOOR_PUBLIC_KEY_LENGTH, ENDPOINT_PUBLIC_KEY_LENGTH, PeerAddress,
+    COURIER_PUBLIC_KEY_LENGTH, DOOR_PUBLIC_KEY_LENGTH,
+    ENDPOINT_PUBLIC_KEY_LENGTH, NO_COURIER, PeerAddress,
 };
 use orchestration_security::error::SecurityError;
 use orchestration_security::identity::DeviceIdentity;
@@ -22,18 +23,27 @@ fn peer_address_strategy() -> impl Strategy<Value = PeerAddress> {
         (any::<[u8; 4]>(), any::<u16>()).prop_map(|(octets, port)| {
             SocketAddr::from((Ipv4Addr::from(octets), port))
         });
+    let courier_public_key = prop_oneof![
+        Just(NO_COURIER),
+        any::<[u8; COURIER_PUBLIC_KEY_LENGTH]>()
+    ];
     (
         any::<[u8; ENDPOINT_PUBLIC_KEY_LENGTH]>(),
         any::<[u8; DOOR_PUBLIC_KEY_LENGTH]>(),
+        courier_public_key,
         vec(direct_address, 0..MOST_DIRECT_ADDRESSES),
     )
         .prop_map(
-            |(endpoint_public_key, door_public_key, direct_addresses)| {
-                PeerAddress {
-                    endpoint_public_key,
-                    door_public_key,
-                    direct_addresses,
-                }
+            |(
+                endpoint_public_key,
+                door_public_key,
+                courier_public_key,
+                direct_addresses,
+            )| PeerAddress {
+                endpoint_public_key,
+                door_public_key,
+                courier_public_key,
+                direct_addresses,
             },
         )
 }
@@ -77,20 +87,29 @@ proptest! {
         secret in secret_strategy(),
         address in peer_address_strategy(),
         other_address in peer_address_strategy(),
-        kept_parts in any::<[bool; 3]>(),
+        kept_parts in any::<[bool; 4]>(),
         published_at in moment_strategy(),
     ) {
         let identity = DeviceIdentity::from_secret_bytes(&secret)?;
         let signer_key = identity.public_identity().signing_public_key;
         let mut signed = sign_peer_address(&identity, &address, published_at);
 
-        let [keeps_endpoint_key, keeps_door_key, keeps_places] = kept_parts;
+        let [
+            keeps_endpoint_key,
+            keeps_door_key,
+            keeps_courier_key,
+            keeps_places,
+        ] = kept_parts;
         if !keeps_endpoint_key {
             signed.address.endpoint_public_key =
                 other_address.endpoint_public_key;
         }
         if !keeps_door_key {
             signed.address.door_public_key = other_address.door_public_key;
+        }
+        if !keeps_courier_key {
+            signed.address.courier_public_key =
+                other_address.courier_public_key;
         }
         if !keeps_places {
             signed.address.direct_addresses = other_address.direct_addresses;

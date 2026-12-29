@@ -20,7 +20,7 @@ use crate::signed_calls::{
 };
 use crate::waiting::wait_for;
 
-pub fn pair_client(
+fn pair_client(
     world: &mut CommunicationWorld,
     captures: &StepCaptures,
     _table: &DataTable,
@@ -167,7 +167,7 @@ fn check_refused(
     Ok(())
 }
 
-pub fn pair_runner(
+fn pair_runner(
     world: &mut CommunicationWorld,
     captures: &StepCaptures,
     _table: &DataTable,

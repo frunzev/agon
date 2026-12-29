@@ -46,7 +46,7 @@ void main() {
         logLine['text'] = 'live line $line';
         events.add(<String, Object?>{'kind': 'log_appended', 'line': logLine});
       }
-      fixture.node.liveLinks[run.id.value] = 'direct';
+      fixture.node.liveLinks[run.id.value] = 'local_network';
       fixture.node.liveEvents[run.id.value] = events;
 
       fixture.repository.watchRun(run.id);
@@ -59,7 +59,7 @@ void main() {
       );
 
       final Run watched = fixture.repository.findRun(run.id);
-      expect(watched.link, RunnerLink.direct);
+      expect(watched.link, RunnerLink.localNetwork);
       expect(watched.log.map((LogLine line) => line.text), <String>[
         for (int line = 0; line < lineCount; line += 1) 'live line $line',
       ]);

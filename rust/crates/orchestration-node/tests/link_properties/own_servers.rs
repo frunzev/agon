@@ -13,7 +13,7 @@ use orchestration_server::serve_stream;
 
 use crate::support::link_points::{open_own_door, open_point};
 
-async fn answer_calls(endpoint: ServiceEndpoint, router: Router) {
+pub async fn answer_calls(endpoint: ServiceEndpoint, router: Router) {
     while let Ok(connection) = endpoint.accept().await {
         while let Ok(stream) = connection.accept_stream().await {
             tokio::spawn(serve_stream(stream, router.clone()));

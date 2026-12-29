@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
 use orchestration_hub::local_process_guard::{
-    GuardProblem, guard_local_process,
+    GuardProblem, guard_with_seatbelt,
 };
 use proptest::prelude::*;
 
@@ -94,7 +94,7 @@ proptest! {
         let command = command_of(&folders.program.display().to_string(), &[]);
 
         let guarded =
-            guard_local_process(&command, &folders.mounts, &folders.guard);
+            guard_with_seatbelt(&command, &folders.mounts, &folders.guard);
 
         let Err(GuardProblem::FolderUnusable { folder, .. }) = guarded else {
             return Err(TestCaseError::fail("the folder must be missing"));

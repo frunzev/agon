@@ -28,8 +28,7 @@ impl ServerAnnouncement {
         let instance_name =
             format!("{INSTANCE_NAME_PREFIX}{server_identifier}");
         let host_name = format!("{instance_name}{HOST_NAME_SUFFIX}");
-        let announced_address =
-            server_address.without_direct_addresses().to_string();
+        let announced_address = server_address.without_places().to_string();
         let properties =
             [(SERVER_ADDRESS_PROPERTY, announced_address.as_str())];
         let service = ServiceInfo::new(

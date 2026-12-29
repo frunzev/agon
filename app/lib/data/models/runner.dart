@@ -10,8 +10,8 @@ export 'package:agent_orchestration/data/models/agent_place.dart';
 export 'package:agent_orchestration/data/models/runner_agent.dart';
 
 enum RunnerLink implements WireNamed {
-  direct('direct'),
   localNetwork('local_network'),
+  otherNetwork('other_network'),
   unreachable('unreachable');
 
   RunnerLink(this.wireName);

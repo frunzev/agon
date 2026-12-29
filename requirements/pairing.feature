@@ -16,7 +16,7 @@ Feature: Pairing
       Then "mac-mini" is paired only for the workspace "personal"
 
     @ui
-    Scenario: A device without a workspace is not paired
+    Scenario: A new device without a workspace is not paired
       Given the device "mac-mini" waits for an approval
       When the user chooses no workspace for the device
       And the user presses "Approve"
@@ -84,7 +84,7 @@ Feature: Pairing
       And the user presses "Done"
       Then the page "Devices" opens
 
-  Rule: Devices on different networks are paired with a link
+  Rule: Devices that do not find each other are paired with a link
 
     @ui
     Scenario: The user copies the link of a pairing code

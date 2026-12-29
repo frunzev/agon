@@ -15,10 +15,10 @@ const LISTENER: usize = 1;
 #[derive(Debug, Default)]
 pub struct LinkWorld {
     pub roles: BTreeMap<String, usize>,
-    pub are_neighbours: bool,
     pub plan: MeetingPlan,
     pub meeting: Option<Meeting>,
     pub words_told: Option<[[bool; 2]; 2]>,
+    pub moved_link_kind: Option<RunnerLink>,
     pub shared_address: Option<SharedAddress>,
     pub is_stranger_answered: Option<bool>,
     pub silent_secrets: Vec<EndpointSecret>,

@@ -1,6 +1,7 @@
 #!/bin/sh
+# Cargo builds test programs into one of these two folders.
 case "${1%/*}" in
-  */deps) ;;
+  */deps | */build/*/out) ;;
   *) exec "$@" ;;
 esac
 
@@ -25,4 +26,5 @@ case "${1##*/}" in
 esac
 export RUST_TEST_THREADS="${RUST_TEST_THREADS:-$usual_thread_count}"
 
-PATH="$fixtures/stand_in_bin:$PATH" HOME="$empty_home" "$@"
+PATH="$fixtures/stand_in_bin:$fixtures/sandbox_bin:$PATH" \
+  HOME="$empty_home" "$@"

@@ -31,6 +31,9 @@ final class StoppingDeviceRepository extends ChangeNotifier
   List<Device> listDevices() => _stored.listDevices();
 
   @override
+  Future<void> refreshDevices() => _stored.refreshDevices();
+
+  @override
   Device findDevice(DeviceId deviceId) => _stored.findDevice(deviceId);
 
   @override

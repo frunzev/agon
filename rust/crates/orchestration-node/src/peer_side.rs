@@ -3,7 +3,6 @@ mod file_connect;
 mod known_devices;
 mod live_connect;
 mod live_watches;
-mod reach_choice;
 mod runner_link;
 mod terminal_connect;
 
@@ -21,7 +20,6 @@ pub(crate) use file_connect::ask_runner_for_files;
 pub(crate) use known_devices::keep_devices_known;
 pub(crate) use live_connect::{connect_to_runner, find_active_runner};
 pub(crate) use live_watches::LiveWatches;
-pub(crate) use reach_choice::ReachChoice;
 pub(crate) use runner_link::find_runner_link;
 pub(crate) use terminal_connect::connect_terminal;
 
@@ -41,7 +39,6 @@ pub(crate) struct AnnouncementState {
 #[derive(Debug)]
 pub(crate) struct PeerSide {
     front_door: FrontDoor,
-    reach_choice: ReachChoice,
     link_point: Mutex<Arc<LinkPoint>>,
     pub(crate) direct_answers: DirectAnswers,
     pub(crate) watches: LiveWatches,
@@ -51,14 +48,12 @@ pub(crate) struct PeerSide {
 impl PeerSide {
     pub(crate) fn open(
         front_door: FrontDoor,
-        reach_choice: ReachChoice,
         node: &Node,
     ) -> Result<Self, NodeError> {
         let link_point = open_link_point(&front_door, node)?;
         Ok(Self {
             direct_answers: DirectAnswers::new(front_door.clone()),
             front_door,
-            reach_choice,
             link_point: Mutex::new(link_point),
             watches: LiveWatches::default(),
             announcement: Mutex::new(AnnouncementState::default()),
@@ -67,10 +62,6 @@ impl PeerSide {
 
     pub(crate) fn front_door(&self) -> &FrontDoor {
         &self.front_door
-    }
-
-    pub(crate) fn reach_choice(&self) -> &ReachChoice {
-        &self.reach_choice
     }
 
     pub(crate) fn link_point(&self) -> Arc<LinkPoint> {

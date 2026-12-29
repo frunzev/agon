@@ -1,6 +1,8 @@
 use chrono::{DateTime, Utc};
 use orchestration_core::identifiers::DeviceId;
-use orchestration_core::peer_address::{PeerAddress, SignedPeerAddress};
+use orchestration_core::peer_address::{
+    NO_COURIER, PeerAddress, SignedPeerAddress,
+};
 use orchestration_core::server_group::ServerMember;
 
 use crate::error::ServerError;
@@ -56,9 +58,12 @@ fn refuse_shared_key(
     known: &PeerAddress,
     offered: &PeerAddress,
 ) -> Result<(), ServerError> {
+    let shares_courier = offered.courier_public_key != NO_COURIER
+        && known.courier_public_key == offered.courier_public_key;
     let shares_a_key = known.endpoint_public_key
         == offered.endpoint_public_key
-        || known.door_public_key == offered.door_public_key;
+        || known.door_public_key == offered.door_public_key
+        || shares_courier;
     if shares_a_key {
         return Err(ServerError::Conflict(
             "another device already uses these link keys".to_owned(),

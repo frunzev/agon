@@ -67,7 +67,8 @@ fn write_fake_engine(
     answers: EngineAnswers,
 ) -> Result<(), String> {
     let script = format!(
-        "#!/bin/sh\ncase \"$1\" in\n  info) exit {};;\nesac\nexit {}\n",
+        "#!/bin/sh\ncase \"$1\" in\n  info) exit {};;\n  \
+         build) while read -r line; do :; done;;\nesac\nexit {}\n",
         answers.info_exit_code, answers.image_exit_code
     );
     let engine_path = folder.path().join(ENGINE_FILE_NAME);

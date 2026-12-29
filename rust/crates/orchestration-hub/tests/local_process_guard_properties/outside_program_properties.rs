@@ -82,6 +82,13 @@ fn describe_script(script: &str) -> CommandSpecification {
     command_of(SHELL, &[SCRIPT_OPTION.to_owned(), script.to_owned()])
 }
 
+fn describe_terminal_script(script: &str) -> String {
+    if cfg!(target_os = "macos") {
+        return format!("script -q /dev/null sh -c '{script}'");
+    }
+    format!("script -q -e -c '{script}' /dev/null")
+}
+
 fn succeeds_under_the_guard(script: &str) -> Result<bool, TestCaseError> {
     let folders = prepare_folders("home", 0)?;
     let command = describe_script(script);
@@ -106,7 +113,8 @@ proptest! {
         let asking_script = format!("kill -0 {process_id}");
 
         prop_assert!(!succeeds_under_the_guard(&ending_script)?);
-        prop_assert!(succeeds_under_the_guard(&asking_script)?);
+        let sees_other_programs = succeeds_under_the_guard(&asking_script)?;
+        prop_assert_eq!(sees_other_programs, cfg!(target_os = "macos"));
         outside.check_answer(&typed_line)?;
     }
 
@@ -129,7 +137,7 @@ proptest! {
     ) {
         let ending_script = format!("sleep 60 & kill -{signal} $!");
         let opening_script =
-            format!("script -q /dev/null sh -c ': {opening} $(tty)'");
+            describe_terminal_script(&format!(": {opening} $(tty)"));
 
         prop_assert!(succeeds_under_the_guard(&ending_script)?);
         prop_assert!(succeeds_under_the_guard(&opening_script)?);

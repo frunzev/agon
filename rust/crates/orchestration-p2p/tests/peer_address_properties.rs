@@ -16,11 +16,14 @@ fn arbitrary_places() -> impl Strategy<Value = Vec<SocketAddr>> {
 }
 
 fn arbitrary_peer_address() -> impl Strategy<Value = PeerAddress> {
-    (any::<[u8; 32]>(), any::<[u8; 32]>(), arbitrary_places()).prop_map(
-        |(endpoint_public_key, door_public_key, direct_addresses)| {
+    (any::<[[u8; 32]; 3]>(), arbitrary_places()).prop_map(
+        |(public_keys, direct_addresses)| {
+            let [endpoint_public_key, door_public_key, courier_public_key] =
+                public_keys;
             PeerAddress {
                 endpoint_public_key,
                 door_public_key,
+                courier_public_key,
                 direct_addresses,
             }
         },

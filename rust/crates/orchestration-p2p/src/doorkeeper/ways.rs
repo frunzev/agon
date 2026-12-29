@@ -72,7 +72,7 @@ impl Ways {
         let best_way = ways.max_by_key(|way| {
             let is_promising =
                 way.trial_packets_left > 0 || way.confirmed_at.is_some();
-            way.proof.standing() == Standing::TruePlace && is_promising
+            is_promising.then_some(way.proof.standing())
         });
         best_way.map(|way| way.proof.route)
     }
@@ -89,9 +89,13 @@ impl Ways {
         let best_standing = self.best_confirmed_standing(now);
         let mut chosen_ways = Vec::new();
         for way in &mut self.latest_heard_last {
+            if !way.is_proven(now) {
+                way.trial_packets_left = 0;
+                continue;
+            }
             let is_wanted = way.trial_packets_left > 0
                 || way.is_among_best(best_standing, now);
-            if is_wanted && way.is_proven(now) {
+            if is_wanted {
                 chosen_ways.push((way.number, way.proof.route));
                 way.trial_packets_left =
                     way.trial_packets_left.saturating_sub(1);
@@ -135,7 +139,7 @@ impl Ways {
             }
         }
 
-        for standing in [Standing::TruePlace, Standing::Translated] {
+        for standing in Standing::ALL {
             let mut ways = Vec::new();
             for way in &mut self.latest_heard_last {
                 let is_arriving = arriving_ways[usize::from(way.number)];
@@ -164,6 +168,14 @@ impl Ways {
             self.latest_heard_last.push(way);
         }
         self.date_no_proof_after(proof.answered_at);
+    }
+
+    pub(super) fn keep_only(
+        &mut self,
+        is_usable: impl Fn(SocketAddr) -> bool,
+    ) {
+        self.latest_heard_last
+            .retain(|way| is_usable(way.proof.route.remote));
     }
 
     pub(super) fn forget_left_places(

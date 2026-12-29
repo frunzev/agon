@@ -154,38 +154,26 @@ fn find_abandoned_holders(
     let mut abandoned = Vec::new();
     for (run_id, holder) in held_steps(state) {
         let task_id = state.runs[&run_id].run.task_id;
-        let is_pinned = is_pinned_to(state, task_id, &holder);
-        if !is_pinned && model.is_abandoned_by(&holder, now) {
+        let fails_instead = model.revoked.contains(&holder)
+            && is_pinned_to(state, task_id, &holder);
+        if !fails_instead && model.is_abandoned_by(&holder, now) {
             abandoned.push((run_id, holder));
         }
     }
     abandoned
 }
 
-fn record_pinned_holders(
+fn count_steps_moved_too_early(
     state: &StoredState,
     pinned_runner: &DeviceId,
-    pinned_holders: &mut BTreeMap<RunId, DeviceId>,
-) {
-    for (run_id, holder) in held_steps(state) {
-        let task_id = state.runs[&run_id].run.task_id;
-        if is_pinned_to(state, task_id, pinned_runner) {
-            pinned_holders.insert(run_id, holder);
-        }
-    }
-}
-
-fn count_moved_pinned_steps(
-    state: &StoredState,
-    pinned_runner: &DeviceId,
-    pinned_holders: &BTreeMap<RunId, DeviceId>,
 ) -> usize {
     let mut moved_count = 0;
-    for (run_id, holder) in pinned_holders {
-        let current_holder = state.runs[run_id].run.steps[0].runner.as_ref();
-        let has_moved =
-            current_holder != Some(holder) || holder != pinned_runner;
-        moved_count += usize::from(has_moved);
+    for (run_id, holder) in held_steps(state) {
+        let record = &state.runs[&run_id];
+        let is_pinned = is_pinned_to(state, record.run.task_id, pinned_runner);
+        let has_moved = is_pinned && holder != *pinned_runner;
+        let was_lost = record.lost_runners.contains(pinned_runner);
+        moved_count += usize::from(has_moved && !was_lost);
     }
     moved_count
 }
@@ -237,7 +225,6 @@ proptest! {
         for runner in &setup.runners {
             model.last_seen.insert(runner.device_id(), test.now());
         }
-        let mut pinned_holders = BTreeMap::new();
 
         for action in actions {
             perform_action(&test, &setup, &mut model, action);
@@ -247,13 +234,8 @@ proptest! {
                     find_abandoned_holders(&state, &model, test.now());
                 prop_assert_eq!(abandoned, Vec::new());
             }
-            let pinned_runner = &setup.pinned_runner;
-            record_pinned_holders(&state, pinned_runner, &mut pinned_holders);
-            let moved_count = count_moved_pinned_steps(
-                &state,
-                pinned_runner,
-                &pinned_holders,
-            );
+            let moved_count =
+                count_steps_moved_too_early(&state, &setup.pinned_runner);
             prop_assert_eq!(moved_count, 0);
         }
     }

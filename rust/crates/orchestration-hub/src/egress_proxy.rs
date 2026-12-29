@@ -1,19 +1,30 @@
+use std::future::poll_fn;
 use std::io::{Error, ErrorKind};
 use std::net::Ipv4Addr;
+use std::path::PathBuf;
 use std::sync::Arc;
+use std::task::{Context, Poll};
 use std::time::Duration;
+#[cfg(target_os = "linux")]
+use std::{env, fs};
 
 use tokio::io::{
-    AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader,
-    copy_bidirectional,
+    AsyncBufReadExt, AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt,
+    BufReader, copy_bidirectional,
 };
+#[cfg(target_os = "linux")]
+use tokio::net::UnixListener;
 use tokio::net::{TcpListener, TcpStream};
 use tokio::task::{JoinHandle, JoinSet};
 use tokio::time::{sleep, timeout};
+#[cfg(target_os = "linux")]
+use uuid::Uuid;
 
 const CONNECT_LIMIT: Duration = Duration::from_secs(10);
 const ACCEPT_RETRY_PAUSE: Duration = Duration::from_millis(50);
 const ANY_FREE_PORT: u16 = 0;
+#[cfg(target_os = "linux")]
+const SOCKET_NAME_START: &str = "agon-egress-";
 const ENCRYPTED_WEB_PORT: &str = "443";
 const TUNNEL_METHOD: &str = "CONNECT";
 const PORT_SEPARATOR: char = ':';
@@ -27,7 +38,8 @@ const HOST_UNREACHABLE: &str = "HTTP/1.1 502 Bad Gateway\r\n\
 #[derive(Debug)]
 pub struct EgressProxy {
     port: u16,
-    serving: JoinHandle<()>,
+    socket: Option<PathBuf>,
+    serving: Vec<JoinHandle<()>>,
 }
 
 impl EgressProxy {
@@ -35,9 +47,44 @@ impl EgressProxy {
         let listener =
             TcpListener::bind((Ipv4Addr::LOCALHOST, ANY_FREE_PORT)).await?;
         let port = listener.local_addr()?.port();
-        let serving =
-            tokio::spawn(serve_clients(listener, Arc::from(allowed_hosts)));
-        Ok(Self { port, serving })
+        let allowed_hosts: Arc<[String]> = Arc::from(allowed_hosts);
+        let hosts = Arc::clone(&allowed_hosts);
+        let serving = tokio::spawn(async move {
+            serve_clients(|context| listener.poll_accept(context), hosts)
+                .await;
+        });
+        let mut proxy = Self {
+            port,
+            socket: None,
+            serving: vec![serving],
+        };
+        #[cfg(target_os = "linux")]
+        proxy.open_socket(allowed_hosts)?;
+        Ok(proxy)
+    }
+
+    #[cfg(target_os = "linux")]
+    fn open_socket(
+        &mut self,
+        allowed_hosts: Arc<[String]>,
+    ) -> Result<(), Error> {
+        let name = format!("{SOCKET_NAME_START}{}", Uuid::new_v4());
+        let socket = env::temp_dir().join(name);
+        let listener = UnixListener::bind(&socket)?;
+        self.socket = Some(socket);
+        self.serving.push(tokio::spawn(async move {
+            serve_clients(
+                |context| listener.poll_accept(context),
+                allowed_hosts,
+            )
+            .await;
+        }));
+        Ok(())
+    }
+
+    #[must_use]
+    pub fn socket(&self) -> Option<PathBuf> {
+        self.socket.clone()
     }
 
     #[must_use]
@@ -48,7 +95,13 @@ impl EgressProxy {
 
 impl Drop for EgressProxy {
     fn drop(&mut self) {
-        self.serving.abort();
+        for serving in &self.serving {
+            serving.abort();
+        }
+        #[cfg(target_os = "linux")]
+        if let Some(socket) = &self.socket {
+            let _already_gone = fs::remove_file(socket);
+        }
     }
 }
 
@@ -71,11 +124,18 @@ pub fn find_allowed_host(
     Some(host.to_owned())
 }
 
-async fn serve_clients(listener: TcpListener, allowed_hosts: Arc<[String]>) {
+async fn serve_clients<Client, Address>(
+    mut poll_accept: impl FnMut(
+        &mut Context<'_>,
+    ) -> Poll<Result<(Client, Address), Error>>,
+    allowed_hosts: Arc<[String]>,
+) where
+    Client: AsyncRead + AsyncWrite + Unpin + Send + 'static,
+{
     let mut tunnels = JoinSet::new();
     loop {
         tokio::select! {
-            accepted = listener.accept() => {
+            accepted = poll_fn(&mut poll_accept) => {
                 let Ok((client, _address)) = accepted else {
                     sleep(ACCEPT_RETRY_PAUSE).await;
                     continue;
@@ -89,7 +149,7 @@ async fn serve_clients(listener: TcpListener, allowed_hosts: Arc<[String]>) {
 }
 
 async fn serve_client(
-    client: TcpStream,
+    client: impl AsyncRead + AsyncWrite + Unpin,
     allowed_hosts: Arc<[String]>,
 ) -> Result<(), Error> {
     let mut client = BufReader::new(client);
@@ -109,7 +169,7 @@ async fn serve_client(
 }
 
 async fn read_request_line(
-    client: &mut BufReader<TcpStream>,
+    client: &mut BufReader<impl AsyncRead + Unpin>,
 ) -> Result<String, Error> {
     let mut head = client.take(LONGEST_REQUEST_HEAD);
     let mut request_line = String::new();

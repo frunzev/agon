@@ -35,8 +35,13 @@ const REMOVAL_TEST_NAME: &str = concat!(
     "runner_bridge_properties::shell_leaving_properties::",
     "test_wait_for_lost_trust_property_a_removed_client_loses_its_shell",
 );
+const OUTAGE_TEST_NAME: &str = concat!(
+    "runner_bridge_properties::shell_leaving_properties::",
+    "test_wait_for_lost_trust_property_only_a_long_outage_ends_a_shell",
+);
 const ADDED_WORKSPACE_NAME: &str = "studio";
 const FIRST_MESSAGE: &str = "Fix the login";
+const OUT_OF_REACH: &str = "could not reach the app server";
 const MOST_OPEN_SHELLS: usize = 8;
 const ENDLESS_OUTPUT_KEYS: &str = "yes endless-output\r";
 const ENDLESS_OUTPUT: &str = "endless-output\r\nendless-output";
@@ -123,13 +128,47 @@ fn test_wait_for_lost_trust_property_a_removed_client_loses_its_shell()
     let desk = open_chat_watch_desk(ADDED_WORKSPACE_NAME, FIRST_MESSAGE)?;
     let opening = describe_opening(TerminalPlace::HomeFolder);
     let workspace_id = json!(desk.computer.workspace_id);
-    let last_word =
-        desk.hear_last_word_after_removal(&opening, &workspace_id)?;
+    let last_word = desk.hear_last_word_after(&opening, || {
+        desk.remove_tablet_from(&workspace_id)
+    })?;
 
     let refused = RunnerMessage::Refused {
         reason: NodeError::UntrustedTerminalClient.to_string(),
     };
     assert_eq!(last_word, refused);
+    Ok(())
+}
+
+#[test]
+fn test_wait_for_lost_trust_property_only_a_long_outage_ends_a_shell()
+-> Result<(), String> {
+    if !is_rerun() {
+        let home = TempDir::new().map_err(describe)?;
+        rerun_with_home(home.path(), OUTAGE_TEST_NAME)?;
+        return Ok(());
+    }
+
+    let desk = open_chat_watch_desk(ADDED_WORKSPACE_NAME, FIRST_MESSAGE)?;
+    let opening = describe_opening(TerminalPlace::HomeFolder);
+    let server = &desk.computer.server;
+    let workspace_id = json!(desk.computer.workspace_id);
+    let after_long_outage =
+        desk.hear_last_word_after(&opening, || server.stop())?;
+    server.start_again()?;
+    let after_short_outage = desk.hear_last_word_after(&opening, || {
+        server.stop()?;
+        server.start_again()?;
+        desk.remove_tablet_from(&workspace_id)
+    })?;
+
+    let RunnerMessage::Refused { reason } = after_long_outage else {
+        return Err(format!("the last word was {after_long_outage:?}"));
+    };
+    assert!(reason.starts_with(OUT_OF_REACH), "{reason}");
+    let refused = RunnerMessage::Refused {
+        reason: NodeError::UntrustedTerminalClient.to_string(),
+    };
+    assert_eq!(after_short_outage, refused);
     Ok(())
 }
 

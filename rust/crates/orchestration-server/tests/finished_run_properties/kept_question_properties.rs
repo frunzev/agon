@@ -15,7 +15,7 @@ use crate::test_client::{TestServer, block_on};
 const PARALLEL_STEP_NAMES: [&str; 2] = ["left", "right"];
 const RUNNER_COUNT: u8 = 1;
 const RUNNER_SLOTS: u32 = 2;
-const MOST_EXTRA_SECONDS: i64 = 600;
+const MOST_SPARE_SECONDS: i64 = 60;
 
 fn bind_steps_to_the_runner(bound_step_count: usize) -> Workflow {
     let mut steps = Vec::new();
@@ -35,7 +35,7 @@ fn bind_steps_to_the_runner(bound_step_count: usize) -> Workflow {
 fn is_asked_after_a_silence(
     summary: &str,
     bound_step_count: usize,
-    extra_seconds: i64,
+    silence: TimeDelta,
 ) -> bool {
     let test = TestServer::start();
     let workflow = bind_steps_to_the_runner(bound_step_count);
@@ -52,8 +52,7 @@ fn is_asked_after_a_silence(
         }
         ask_for_approval(&test, runner, &started.run, summary).await;
 
-        let extra_silence = TimeDelta::seconds(extra_seconds);
-        test.clock.advance(ABANDONED_STEP_TIMEOUT + extra_silence);
+        test.clock.advance(silence);
         requeue_abandoned_steps(&test.server, DateTime::UNIX_EPOCH)
             .expect("the requeue pass works");
         let owner = &started.account.owner;
@@ -67,16 +66,27 @@ proptest! {
     #[test]
     fn test_release_steps_property_a_kept_step_keeps_its_question(
         summary in SUMMARY_PATTERN,
-        extra_seconds in 1..MOST_EXTRA_SECONDS,
+        spare_seconds in 1..MOST_SPARE_SECONDS,
     ) {
+        let spare_time = TimeDelta::seconds(spare_seconds);
         for bound_step_count in 0..=PARALLEL_STEP_NAMES.len() {
-            let is_asked = is_asked_after_a_silence(
-                &summary,
-                bound_step_count,
-                extra_seconds,
-            );
-            let keeps_a_step = bound_step_count > 0;
-            prop_assert_eq!(is_asked, keeps_a_step, "{}", bound_step_count);
+            for (silence, keeps_its_steps) in [
+                (ABANDONED_STEP_TIMEOUT - spare_time, true),
+                (ABANDONED_STEP_TIMEOUT + spare_time, false),
+            ] {
+                let is_asked = is_asked_after_a_silence(
+                    &summary,
+                    bound_step_count,
+                    silence,
+                );
+                prop_assert_eq!(
+                    is_asked,
+                    keeps_its_steps,
+                    "{} {}",
+                    bound_step_count,
+                    silence
+                );
+            }
         }
     }
 }

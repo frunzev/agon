@@ -5,6 +5,7 @@ mod server_search;
 #[cfg(feature = "app-server")]
 pub(crate) use server_announcement::ServerAnnouncement;
 pub(crate) use server_search::LocalNetworkSearch;
+pub use server_search::read_announced_address;
 
 use mdns_sd::{IfKind, ServiceDaemon};
 use orchestration_p2p::front_door::FrontDoor;

@@ -92,10 +92,7 @@ pub enum NodeError {
     UnencryptedServerAddress(String),
     #[error("could not reach the app server: {0}")]
     ServerUnreachable(String),
-    #[error(
-        "this app server is on another network, and connecting across \
-         networks is turned off"
-    )]
+    #[error("this app server is on another network")]
     OutsideOwnNetwork,
     #[error("the app server answered {status}: {message}")]
     ServerRejected { status: u16, message: String },

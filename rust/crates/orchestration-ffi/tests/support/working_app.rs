@@ -4,7 +4,7 @@ use serde_json::{Value, json};
 use tempfile::TempDir;
 
 use crate::error_description::describe;
-use crate::free_port::find_free_port;
+use crate::free_port::pick_free_port;
 use crate::git_origin::{LOCAL_REPOSITORY_ADDRESS, create_local_origin};
 use crate::json_text::read_text;
 use crate::reply_success::read_success;
@@ -29,7 +29,7 @@ impl WorkingApp {
         let data = TempDir::new().map_err(describe)?;
         let origins = TempDir::new().map_err(describe)?;
         create_local_origin(origins.path())?;
-        let port = find_free_port()?;
+        let port = pick_free_port()?;
         let clone_template =
             format!("file://{}/{{address}}", origins.path().display());
         let configuration = json!({

@@ -26,7 +26,7 @@ case "$1 $2" in
 esac
 
 announce_session() {
-  printf '{"type":"system","subtype":"init","session_id":"agent-%s"}\n' "$$"
+  printf '{"type":"system","subtype":"init","session_id":"agent-%s"}\n' "$agent_process"
 }
 
 say() {

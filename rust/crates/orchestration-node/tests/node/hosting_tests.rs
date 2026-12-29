@@ -134,7 +134,7 @@ proptest! {
             "role": "client",
         }));
         let status = read_status(&device).map_err(fail)?;
-        let port_is_free = TcpListener::bind((Ipv4Addr::UNSPECIFIED, port));
+        let port_is_free = TcpListener::bind((Ipv4Addr::LOCALHOST, port));
 
         prop_assert!(created.is_err());
         prop_assert_eq!(&status["hosted_server_address"], &Value::Null);

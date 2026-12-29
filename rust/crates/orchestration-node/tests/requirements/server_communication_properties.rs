@@ -34,7 +34,7 @@ proptest! {
         values in distinct_values(ONE_MACHINE),
     ) {
         let outcome = run_varied_server_scenario(
-            "A request from an unpaired machine is refused",
+            "The app server itself refuses an unpaired machine",
             &["stranger"],
             &values,
         );
@@ -97,7 +97,7 @@ proptest! {
         network in NETWORK_PATTERN,
     ) {
         let outcome = run_varied_server_scenario(
-            "An unencrypted address is refused for another network",
+            "An unencrypted server address is refused",
             &["http://work.example.com", "office"],
             &[address, network],
         );

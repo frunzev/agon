@@ -10,7 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../bridge/support/hostile_texts.dart';
 import '../../support/random_inputs.dart';
 
-const List<String> _linkWords = <String>['Direct', 'network'];
+const String _linkWord = 'network';
 
 RunnerLink? _randomOptionalLink(Random random) {
   if (random.nextInt(5) == 0) {
@@ -43,8 +43,8 @@ void main() {
 
   test('test_build_pairing_link_route_property_each_link_reads_its_own', () {
     final Map<RunnerLink, RoutePath> expectedPaths = <RunnerLink, RoutePath>{
-      RunnerLink.direct: RoutePath.direct,
       RunnerLink.localNetwork: RoutePath.direct,
+      RunnerLink.otherNetwork: RoutePath.direct,
       RunnerLink.unreachable: RoutePath.broken,
     };
 
@@ -60,8 +60,7 @@ void main() {
     }
 
     expect(labels, hasLength(RunnerLink.values.length));
-    expect(labels, contains('Direct'));
-    expect(labels, contains('Same network'));
+    expect(labels, containsAll(<String>['Same network', 'Other network']));
   });
 
   test('test_build_pairing_link_route_property_no_link_names_no_path', () {
@@ -77,9 +76,7 @@ void main() {
       expect(route.badgeLabel, unknownLinkBadgeLabel);
       expect(route.badgeIcon, AppIconKind.lock);
       expect(route.path, isNot(RoutePath.broken));
-      for (final String word in _linkWords) {
-        expect(route.badgeLabel, isNot(contains(word)));
-      }
+      expect(route.badgeLabel, isNot(contains(_linkWord)));
     }
   });
 

@@ -49,7 +49,7 @@ Feature: Machine roles
     @runner
     Scenario: A runner keeps working with its window closed
       Given "home-pc" is paired as "Runner"
-      When the user closes the app window and later logs in again
+      When the user closes the app window and the app opens at the next login
       Then the runner on "home-pc" is online and takes runs
 
     @server
@@ -141,7 +141,7 @@ Feature: Machine roles
       When the user chooses "Change role" for "home-pc" and picks "Client and runner"
       Then the list shows "home-pc" as a client and runner
 
-  Rule: A workspace keeps a client that can open it
+  Rule: A workspace keeps a client that can open it, unless that client is revoked
 
     @server
     Scenario: The only client cannot leave its workspace
@@ -214,7 +214,7 @@ Feature: Machine roles
     Scenario: The app starts again once the first one has ended
       Given "home-pc" is paired as "Runner"
       And the app is started a second time on "home-pc"
-      When the user closes the app window and later logs in again
+      When the user closes the app window and the app opens at the next login
       Then the runner on "home-pc" is online and takes runs
 
     @ui

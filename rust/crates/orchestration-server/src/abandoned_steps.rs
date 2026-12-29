@@ -5,7 +5,6 @@ use orchestration_core::run::RunStep;
 use orchestration_core::run_lifecycle::{is_run_finished, is_step_finished};
 
 use crate::change::Change;
-use crate::claims::target_for_step;
 use crate::error::ServerError;
 use crate::machine_outages::OutageWatch;
 use crate::memberships::is_workspace_member;
@@ -13,6 +12,7 @@ use crate::run_starts::find_run_workflow;
 use crate::run_workspaces::find_run_workspace;
 use crate::server::Server;
 use crate::step_release::release_steps;
+use crate::step_targets::target_for_step;
 use crate::stored_state::{RunRecord, StoredState};
 
 pub fn requeue_abandoned_steps(
@@ -93,8 +93,10 @@ fn is_abandoned_step(
         return false;
     }
     if let Some(holder) = &step.runner {
-        let is_pinned = is_pinned_to(state, record, step, holder);
-        let is_abandoned = !is_pinned && has_abandoned(state, holder, watch);
+        let fails_instead = runs_no_tasks(state, holder)
+            && is_pinned_to(state, record, step, holder);
+        let is_abandoned =
+            !fails_instead && has_abandoned(state, holder, watch);
         return is_abandoned || has_left_run(state, record, holder);
     }
     let Some(pinned_runner) = record.pinned_steps.get(&step.name) else {
@@ -112,13 +114,21 @@ fn has_abandoned(
     runs_no_tasks(state, runner_id) || watch.went_out(runner_id)
 }
 
-pub fn runs_no_tasks(state: &StoredState, device_id: &DeviceId) -> bool {
+pub fn is_gone_from_run(
+    state: &StoredState,
+    record: &RunRecord,
+    runner_id: &DeviceId,
+) -> bool {
+    runs_no_tasks(state, runner_id) || has_left_run(state, record, runner_id)
+}
+
+fn runs_no_tasks(state: &StoredState, device_id: &DeviceId) -> bool {
     state.devices.get(device_id).is_none_or(|device| {
         device.revoked || device.role == DeviceRole::Client
     })
 }
 
-pub fn has_left_run(
+fn has_left_run(
     state: &StoredState,
     record: &RunRecord,
     runner_id: &DeviceId,
@@ -126,6 +136,24 @@ pub fn has_left_run(
     find_run_workspace(state, record).is_some_and(|workspace_id| {
         !is_workspace_member(state, runner_id, workspace_id)
     })
+}
+
+fn find_lost_runners(
+    state: &StoredState,
+    record: &RunRecord,
+    step_names: &[String],
+) -> Vec<DeviceId> {
+    let mut lost_runners = Vec::new();
+    for step in &record.run.steps {
+        let pinned_runner = record.pinned_steps.get(&step.name);
+        if step_names.contains(&step.name)
+            && let Some(runner_id) = step.runner.as_ref().or(pinned_runner)
+            && !is_gone_from_run(state, record, runner_id)
+        {
+            lost_runners.push(runner_id.clone());
+        }
+    }
+    lost_runners
 }
 
 fn is_pinned_to(
@@ -160,6 +188,8 @@ fn release_abandoned_steps(
         return Ok(Change::unchanged(0));
     }
 
+    let lost_runners = find_lost_runners(state, &record, &step_names);
+    record.lost_runners.extend(lost_runners);
     for step_name in &step_names {
         record.pinned_steps.remove(step_name);
     }

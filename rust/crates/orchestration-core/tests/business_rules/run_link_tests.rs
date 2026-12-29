@@ -8,8 +8,8 @@ use crate::run_fixtures::run_with_steps;
 
 fn any_link() -> impl Strategy<Value = RunnerLink> {
     prop_oneof![
-        Just(RunnerLink::Direct),
         Just(RunnerLink::LocalNetwork),
+        Just(RunnerLink::OtherNetwork),
         Just(RunnerLink::Unreachable),
     ]
 }
@@ -55,7 +55,7 @@ proptest! {
         second_at in ordinary_timestamp(),
     ) {
         let run = run_with_steps(Vec::new());
-        let connected = record_link_change(&run, RunnerLink::Direct, first_at);
+        let connected = record_link_change(&run, RunnerLink::LocalNetwork, first_at);
         let once = record_link_change(&connected, link, first_at);
 
         let twice = record_link_change(&once, link, second_at);

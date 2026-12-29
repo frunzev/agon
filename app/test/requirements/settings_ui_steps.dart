@@ -28,7 +28,7 @@ const List<SettingsUiStep> settingsSteps = <SettingsUiStep>[
     handler: _checkActing,
   ),
   SettingsUiStep(
-    pattern: 'agents of {string} ask before each command and push',
+    pattern: 'agents of {string} ask before risky actions',
     handler: _checkAsking,
   ),
   SettingsUiStep(

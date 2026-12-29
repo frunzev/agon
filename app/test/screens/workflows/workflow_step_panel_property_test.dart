@@ -77,7 +77,7 @@ void main() {
       expect(stored.findAgent(changed.id), changed);
       expect(page.workflows.findPendingChange(stored.id), isNotNull);
       expect(find.text(reviewChangeLabel), findsOneWidget);
-      expect(find.text(startNowLabel), findsNothing);
+      expect(find.text(startNowLabel), findsOneWidget);
       expect(_readPanel(tester).step, changed);
     }
   });

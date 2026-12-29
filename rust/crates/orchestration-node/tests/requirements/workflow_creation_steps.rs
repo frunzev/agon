@@ -131,7 +131,7 @@ pub const CREATION_STEPS: &[StepDefinition<WorkflowsWorld>] = &[
     },
     StepDefinition {
         pattern: "the user creates a workflow where {string} leads back to \
-                  {string}",
+                  {string} without a limit",
         handler: create_loop,
     },
     StepDefinition {

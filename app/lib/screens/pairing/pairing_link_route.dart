@@ -19,20 +19,20 @@ RouteLine buildPairingLinkRoute({
         badgeLabel: unknownLinkBadgeLabel,
         badgeIcon: AppIconKind.lock,
       );
-    case RunnerLink.direct:
-      return RouteLine(
-        startName: startName,
-        endName: endName,
-        path: RoutePath.direct,
-        badgeLabel: 'Direct',
-        badgeIcon: AppIconKind.lock,
-      );
     case RunnerLink.localNetwork:
       return RouteLine(
         startName: startName,
         endName: endName,
         path: RoutePath.direct,
         badgeLabel: 'Same network',
+        badgeIcon: AppIconKind.lock,
+      );
+    case RunnerLink.otherNetwork:
+      return RouteLine(
+        startName: startName,
+        endName: endName,
+        path: RoutePath.direct,
+        badgeLabel: 'Other network',
         badgeIcon: AppIconKind.lock,
       );
     case RunnerLink.unreachable:

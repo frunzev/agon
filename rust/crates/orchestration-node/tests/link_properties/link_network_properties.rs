@@ -3,14 +3,12 @@ use std::time::Duration;
 use std::{fs, io};
 
 use orchestration_node::link_network::{
-    choose_waiting_ip, keep_watching_networks, list_waiting_ports,
-    reopen_front_door,
+    choose_waiting_ip, keep_watching_networks, reopen_front_door,
 };
 use orchestration_node::link_point::LinkPoint;
 use orchestration_node::node_configuration::{
     LinkNetworkChoice, NodeConfiguration,
 };
-use orchestration_p2p::surroundings::NetworkReach;
 use proptest::prelude::*;
 use serde_json::json;
 use tempfile::TempDir;
@@ -24,7 +22,6 @@ use crate::support::peer_samples::any_secret;
 use crate::support::property_failure::fail;
 
 const PORT_FILE_NAME: &str = "link-port.json";
-const PORT_ROUTERS_LET_IN: u16 = 500;
 const WATCHING_TIME: Duration = Duration::from_secs(60);
 
 proptest! {
@@ -59,7 +56,6 @@ proptest! {
             let front_door = reopen_front_door(
                 LinkNetworkChoice::ThisComputer,
                 &port_path,
-                NetworkReach::AnyNetwork,
             )
             .map_err(fail)?;
             ports.push(front_door.place().port());
@@ -81,7 +77,6 @@ proptest! {
         let front_door = reopen_front_door(
             LinkNetworkChoice::ThisComputer,
             &port_path,
-            NetworkReach::AnyNetwork,
         )
         .map_err(fail)?;
 
@@ -129,21 +124,6 @@ proptest! {
         let is_far = choice == LinkNetworkChoice::EveryNetwork;
         prop_assert_eq!(ip.is_unspecified(), is_far);
         prop_assert_eq!(ip.is_loopback(), !is_far);
-    }
-
-    #[test]
-    fn test_list_waiting_ports_property_only_far_links_need_the_open_port(
-        earlier_port in prop::option::of(1_u16..),
-    ) {
-        let own_ports =
-            list_waiting_ports(LinkNetworkChoice::ThisComputer, earlier_port);
-        let every_ports =
-            list_waiting_ports(LinkNetworkChoice::EveryNetwork, earlier_port);
-
-        let expected_ports = Vec::from_iter(earlier_port);
-        prop_assert_eq!(&every_ports[1..], expected_ports.as_slice());
-        prop_assert_eq!(every_ports[0], PORT_ROUTERS_LET_IN);
-        prop_assert_eq!(own_ports, expected_ports);
     }
 
     #[test]

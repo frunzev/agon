@@ -130,6 +130,8 @@ pub struct WorkflowRecord {
 pub struct RunRecord {
     pub run: Run,
     pub pinned_steps: BTreeMap<String, DeviceId>,
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub lost_runners: BTreeSet<DeviceId>,
     #[serde(default)]
     pub follow_ups: BTreeMap<String, FollowUp>,
     #[serde(default)]

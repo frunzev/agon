@@ -7,13 +7,12 @@ use orchestration_p2p::front_door::FrontDoor;
 use orchestration_p2p::peer_address::PeerAddress;
 use orchestration_p2p::peer_endpoint::PeerEndpoint;
 use orchestration_p2p::peer_error::PeerError;
-use orchestration_p2p::surroundings::{NetworkReach, Surroundings};
 use proptest::prelude::*;
 use tokio::task::spawn_blocking;
 use tokio::time::{sleep, timeout};
 
 use crate::any_secret::any_secret;
-use crate::own_machine::{OWN_IP, open_peer};
+use crate::own_machine::{OWN_IP, inside_own_machine, open_peer};
 use crate::peer_link_properties::link_pair::{
     LinkedPeers, build_runtime, link_two_peers,
 };
@@ -50,11 +49,7 @@ async fn close_forgotten_link(
     home_secret: &EndpointSecret,
 ) -> Result<(), PeerError> {
     let (laptop, laptop_address) = open_peer(laptop_secret)?;
-    let surroundings = Surroundings {
-        networks: Vec::new(),
-        reach: NetworkReach::AnyNetwork,
-    };
-    let home_door = FrontDoor::open(OWN_IP, &[], surroundings)?;
+    let home_door = FrontDoor::open(OWN_IP, &[], inside_own_machine())?;
     let home = PeerEndpoint::open(&home_door, home_secret)?;
     let home_address = EndpointKeys::from_secret(home_secret)
         .address_at(vec![home_door.place()]);
@@ -63,10 +58,10 @@ async fn close_forgotten_link(
     let (to_home, to_laptop) =
         tokio::try_join!(laptop.connect(&home_address), home.accept())?;
 
-    home_door.set_reach(NetworkReach::SameNetworkOnly);
+    let _has_left = home_door.set_networks(Vec::new());
     drop(to_laptop);
     sleep(FORGETTING_TIME).await;
-    home_door.set_reach(NetworkReach::AnyNetwork);
+    let _is_back = home_door.set_networks(inside_own_machine().networks);
     to_home.sender.close().await
 }
 

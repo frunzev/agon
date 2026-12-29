@@ -1,20 +1,23 @@
 use orchestration_requirements::scenario_running::StepDefinition;
 use proptest::prelude::*;
 
-use crate::kept_home_steps::KEPT_HOME_STEPS;
 use crate::link_world::LinkWorld;
 use crate::machine_scenarios::{
     any_machine_names, run_scenarios, written_names,
 };
 use crate::meeting_steps::MEETING_STEPS;
+use crate::own_network_steps::OWN_NETWORK_STEPS;
 use crate::privacy_steps::PRIVACY_STEPS;
+use crate::relay_steps::RELAY_STEPS;
 
 const LINK_TAG: &str = "@link";
 const SCENARIO_CASES: u32 = 3;
 
 fn list_steps() -> Vec<StepDefinition<LinkWorld>> {
     let mut steps = Vec::new();
-    for table in [MEETING_STEPS, KEPT_HOME_STEPS, PRIVACY_STEPS] {
+    let tables =
+        [MEETING_STEPS, OWN_NETWORK_STEPS, PRIVACY_STEPS, RELAY_STEPS];
+    for table in tables {
         for step in table {
             steps.push(StepDefinition {
                 pattern: step.pattern,

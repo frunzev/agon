@@ -15,6 +15,7 @@ use orchestration_p2p::system_socket::SystemBinder;
 use quinn::udp::{RecvMeta, Transmit};
 use quinn::{AsyncUdpSocket, UdpPoller};
 
+use crate::relay_post::RelayPost;
 use crate::town::Machine;
 
 pub const DEAD_AT_ONCE: Fate = Fate::HearsLetters(0);
@@ -124,9 +125,13 @@ pub fn open_mortal_machine(
     place: SocketAddr,
     binder: MortalBinder,
     surroundings: Surroundings,
+    post: Option<&RelayPost>,
 ) -> Result<Machine, PeerError> {
     let socket = LastingSocket::open(Arc::new(binder), place)
         .map_err(PeerError::Socket)?;
     let front_door = FrontDoor::open_on(Arc::new(socket), surroundings)?;
+    if let Some(post) = post {
+        front_door.send_couriers_through(post.relays.clone());
+    }
     Machine::open_behind(front_door, secret)
 }

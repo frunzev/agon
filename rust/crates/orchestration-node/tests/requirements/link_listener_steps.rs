@@ -95,10 +95,6 @@ fn check_listener_saw_no_plain_text(
 
 pub const LISTENER_STEPS: &[StepDefinition<LinkWorld>] = &[
     StepDefinition {
-        pattern: "a listener between the networks records their link",
-        handler: record_link,
-    },
-    StepDefinition {
         pattern: "a listener on the network records their link",
         handler: record_link,
     },

@@ -20,7 +20,7 @@ const ANSWER_HANG_UP: &str =
     "trap 'echo hung up; exit 7' HUP; sleep 30 & echo ready; wait";
 const HANG_UP_ANSWER: &str = "hung up";
 const HANDLED_HANG_UP_CODE: u32 = 7;
-const KILL_SIGNAL_NUMBER_TEXT: &str = "9";
+const KILL_SIGNAL_NAME: &str = "Killed";
 const STOP_TIME_LIMIT: Duration = Duration::from_secs(3);
 const LARGEST_MEMBER_COUNT: usize = 3;
 
@@ -59,7 +59,7 @@ proptest! {
             let status = started.wait()?;
 
             let signal = status.signal().unwrap_or_default().to_owned();
-            prop_assert!(signal.contains(KILL_SIGNAL_NUMBER_TEXT), "{signal}");
+            prop_assert!(signal.contains(KILL_SIGNAL_NAME), "{signal}");
             Ok(())
         })?;
     }

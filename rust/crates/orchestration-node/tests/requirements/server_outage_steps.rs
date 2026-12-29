@@ -201,7 +201,7 @@ pub const OUTAGE_STEPS: &[StepDefinition<RunnersWorld>] = &[
         handler: start_app_server_again,
     },
     StepDefinition {
-        pattern: "the app server holds the log line {string} once",
+        pattern: "the app server holds the encrypted log line {string} once",
         handler: check_line_held_once,
     },
     StepDefinition {

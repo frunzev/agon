@@ -25,7 +25,7 @@ pub fn run_with_steps(steps: Vec<RunStep>) -> Run {
         log: Vec::new(),
         chat: Vec::new(),
         failure: None,
-        link: RunnerLink::Direct,
+        link: RunnerLink::LocalNetwork,
         link_lost_at: None,
         agent_session: None,
         worktree_branch: None,

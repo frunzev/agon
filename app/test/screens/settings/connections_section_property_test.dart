@@ -1,11 +1,9 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/data/models/network_reach.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/screens/settings.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../../support/fakes.dart';
 import '../../support/random_inputs.dart';
 import '../../support/sample_runners.dart';
 import '../../support/widget_harness.dart';
@@ -30,12 +28,7 @@ void main() {
       await pumpScrollableAtWidth(
         tester,
         width: randomSectionWidth(random),
-        child: ConnectionsSection(
-          runners: runners,
-          networkReachRepository: FakeNetworkReachRepository(
-            savedReach: pickOne(random, NetworkReach.values),
-          ),
-        ),
+        child: ConnectionsSection(runners: runners),
       );
 
       expect(find.text(alwaysEncryptedText), findsOneWidget);

@@ -44,7 +44,7 @@ tries to fix that:
 ## Features
 
 - "Ask me" mode: nothing is pushed until you approve it
-- Encrypted links straight between your devices
+- Encrypted links between your devices, on any network
 - Every change as a live line diff
 - Jobs that repeat every hour, night or week
 - A terminal on every computer that runs agents
@@ -55,12 +55,15 @@ tries to fix that:
 To use it:
 
 - macOS 13+, a Linux desktop, or Android 7+ (64-bit ARM) as a remote
+- An internet connection, for devices on different networks
 - Claude Code, Codex or Gemini CLI on the computers that run agents
 - Docker or Podman, only to run agents in containers
+- **Linux:** bubblewrap and socat, to run agents straight on the computer
 
 To build it:
 
-- Rust 1.89+ and Flutter with Dart 3.13.5+
+- Rust 1.91+ and Flutter 3.47 (Flutter 3.48 renamed the window classes that
+  the app uses)
 - **macOS:** Xcode
 - **Linux:** development packages of GTK 3, Ayatana AppIndicator 3, AT-SPI 2,
   X11 and libsecret
@@ -72,7 +75,7 @@ To build it:
 | --- | --- | --- |
 | App | `app` | Flutter and Dart |
 | Core, server and runners | `rust` | Rust with Tokio and Axum |
-| Links between devices | `rust` | QUIC with TLS 1.3 (Quinn, rustls) |
+| Links between devices | `rust` | QUIC with TLS 1.3 (Quinn, rustls); between networks, iroh carries only sealed packets |
 | Keys | `rust` | Secure Enclave, Keychain, Secret Service, Keystore |
 | Containers for agents | `runner-image` | Docker or Podman |
 | Requirements and tests | `requirements` | Gherkin and property tests |

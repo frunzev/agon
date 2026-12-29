@@ -32,9 +32,7 @@ fn write_agent_log(
     let watched = start_run_on(fleet, LOG_RUNNER_NAME, &title, step)?;
     ask_agent_to_log(fleet, &watched.step.agent_key, &log_text)?;
     world.started_task = Some(StartedTask {
-        title,
         run_id: watched.run_id,
-        step: watched.step,
     });
     world.written_log = Some(log_text);
     Ok(())

@@ -7,6 +7,8 @@ import 'package:agent_orchestration/data/models/project.dart';
 abstract interface class DeviceRepository implements Listenable {
   List<Device> listDevices();
 
+  Future<void> refreshDevices();
+
   Device findDevice(DeviceId deviceId);
 
   Device currentDevice();

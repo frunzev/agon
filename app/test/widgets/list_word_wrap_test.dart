@@ -108,6 +108,8 @@ void main() {
         most: LayoutSize.mediumMinimumWidth,
       );
       final String name = _randomLongName(random);
+      final bool isNameFirst = random.nextBool();
+      final String nextText = isNameFirst ? 'Runner' : '2';
       await pumpScrollableAtWidth(
         tester,
         width: width,
@@ -121,8 +123,13 @@ void main() {
           ]),
           rows: <ListRowData>[
             ListRowData(
-              main: ListRowMain.monospace(title: name),
-              meta: const <Widget>[Text('Runner'), Text('2')],
+              main: ListRowMain.monospace(
+                title: isNameFirst ? name : 'laptop',
+              ),
+              meta: <Widget>[
+                Text(isNameFirst ? nextText : name),
+                const Text('2'),
+              ],
               end: const SizedBox(width: 148, height: 40),
             ),
           ],
@@ -130,11 +137,11 @@ void main() {
       );
 
       final Rect shownName = tester.getRect(find.text(name));
-      final Rect nextCell = tester.getRect(find.text('Runner'));
+      final Rect nextCell = tester.getRect(find.text(nextText));
       expect(
         shownName.right,
         lessThan(nextCell.left),
-        reason: 'width $width, "$name"',
+        reason: 'width $width, "$name" first: $isNameFirst',
       );
     }
   });

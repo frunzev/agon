@@ -3,9 +3,9 @@ use super::{
     agon_chat_commands, approval_commands, attached_file_commands,
     backup_request_commands, deletion_commands, device_commands,
     file_commands, library_commands, library_edits, live_commands,
-    network_reach_commands, pairing_commands, project_commands,
-    protected_files_commands, requirement_review_commands, run_commands,
-    runner_commands, server_backup_commands, task_commands, terminal_commands,
+    pairing_commands, project_commands, protected_files_commands,
+    requirement_review_commands, run_commands, runner_commands,
+    server_backup_commands, task_commands, terminal_commands,
     workflow_commands,
 };
 use crate::node_error::NodeError;
@@ -55,10 +55,9 @@ pub(super) enum CommandArea {
     RequirementReview,
     BackupRequest,
     AttachedFile,
-    NetworkReach,
 }
 
-const COMMAND_AREAS: [(CommandArea, &[&str]); 26] = [
+const COMMAND_AREAS: [(CommandArea, &[&str]); 25] = [
     (
         CommandArea::Account,
         &account_commands::ACCOUNT_COMMAND_NAMES,
@@ -140,10 +139,6 @@ const COMMAND_AREAS: [(CommandArea, &[&str]); 26] = [
     (
         CommandArea::AttachedFile,
         &attached_file_commands::ATTACHED_FILE_COMMAND_NAMES,
-    ),
-    (
-        CommandArea::NetworkReach,
-        &network_reach_commands::NETWORK_REACH_COMMAND_NAMES,
     ),
 ];
 

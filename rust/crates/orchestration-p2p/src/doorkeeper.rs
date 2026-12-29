@@ -13,6 +13,7 @@ mod way_arrivals;
 mod way_proof;
 mod ways;
 
+pub(crate) use arrivals::LARGEST_DATAGRAM;
 pub use letter::{Arrival, Letter, Route};
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -72,6 +73,13 @@ impl Doorkeeper {
 
     pub fn stand_at(&mut self, own_places: Vec<SocketAddr>) {
         self.own_places = own_places;
+    }
+
+    /// Gives up every way that leads out of the networks this device is on.
+    pub fn keep_ways_to(&mut self, is_usable: impl Fn(SocketAddr) -> bool) {
+        for peer in self.peers.values_mut() {
+            peer.ways.keep_only(&is_usable);
+        }
     }
 
     #[must_use]

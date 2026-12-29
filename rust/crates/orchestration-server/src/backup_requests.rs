@@ -54,7 +54,12 @@ pub fn request_backup(
     if is_member || state.requested_backups.contains(device_id) {
         return Ok(Change::unchanged(group));
     }
-    require_whole_account(state, device_id)?;
+    if require_whole_account(state, device_id).is_err() {
+        return Err(ServerError::Forbidden(
+            "a backup holds every workspace; add this device to all of them \
+             first",
+        ));
+    }
     state.requested_backups.insert(device_id.clone());
     Ok(Change::recorded(
         group,

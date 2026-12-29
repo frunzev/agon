@@ -11,6 +11,7 @@ import 'package:agent_orchestration/data/repository/project_repository.dart';
 import 'package:agent_orchestration/data/repository/runner_repository.dart';
 import 'package:agent_orchestration/data/repository/workspace_repository.dart';
 import 'package:agent_orchestration/screens/devices/all_devices_section.dart';
+import 'package:agent_orchestration/screens/devices/device_presence_watch.dart';
 import 'package:agent_orchestration/screens/devices/runner_notices.dart';
 import 'package:agent_orchestration/screens/devices/workspace_devices_section.dart';
 import 'package:agent_orchestration/screens/shared/scope_catalog_lookup.dart';
@@ -45,13 +46,16 @@ class DevicesScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: Listenable.merge(<Listenable>[
-        deviceRepository,
-        runnerRepository,
-        workspaceRepository,
-      ]),
-      builder: _buildPage,
+    return DevicePresenceWatch(
+      refreshDevices: deviceRepository.refreshDevices,
+      child: ListenableBuilder(
+        listenable: Listenable.merge(<Listenable>[
+          deviceRepository,
+          runnerRepository,
+          workspaceRepository,
+        ]),
+        builder: _buildPage,
+      ),
     );
   }
 

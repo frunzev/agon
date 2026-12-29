@@ -13,7 +13,6 @@ use orchestration_p2p::peer_error::PeerError;
 use orchestration_p2p::service_endpoint::{
     APP_SERVER_PROTOCOL_NAME, ServiceEndpoint,
 };
-use orchestration_p2p::surroundings::NetworkReach;
 use orchestration_p2p::visitor_secret::derive_visitor_secret;
 use orchestration_security::pairing::PairingCode;
 use orchestration_security::peer_addresses::generate_peer_secret;
@@ -79,12 +78,8 @@ impl CountingPeerServer {
         let runtime = test_runtime()?;
         let front_door = {
             let _entered = runtime.enter();
-            reopen_front_door(
-                LinkNetworkChoice::ThisComputer,
-                &port_path,
-                NetworkReach::AnyNetwork,
-            )
-            .map_err(describe)?
+            reopen_front_door(LinkNetworkChoice::ThisComputer, &port_path)
+                .map_err(describe)?
         };
         Self::serve(runtime, front_door, &secret, answers)
     }
@@ -135,7 +130,7 @@ impl CountingPeerServer {
 
     pub fn announced_address(&self) -> String {
         let address = ServerAddress::Peer(self.peer_address());
-        address.without_direct_addresses().to_string()
+        address.without_places().to_string()
     }
 
     pub fn port(&self) -> u16 {

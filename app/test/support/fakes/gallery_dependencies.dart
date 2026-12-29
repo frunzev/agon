@@ -7,7 +7,6 @@ import 'package:agent_orchestration/data/models/agent_login.dart';
 import 'package:agent_orchestration/data/models/agon_action.dart';
 import 'package:agent_orchestration/data/models/approval.dart';
 import 'package:agent_orchestration/data/models/conversation.dart';
-import 'package:agent_orchestration/data/models/network_reach.dart';
 import 'package:agent_orchestration/data/models/person_step.dart';
 import 'package:agent_orchestration/data/models/task.dart';
 import 'package:agent_orchestration/scanning/camera_qr_code_scanner.dart';
@@ -167,9 +166,6 @@ AppDependencies buildGalleryDependencies() {
     ),
     agentCatalogRepository: FakeAgentCatalogRepository(
       catalog: galleryAgentCatalog,
-    ),
-    networkReachRepository: FakeNetworkReachRepository(
-      savedReach: NetworkReach.anyNetwork,
     ),
     agentLoginRepository: FakeAgentLoginRepository(
       status: const AgentLoginStatus(

@@ -165,7 +165,7 @@ Run createRun({
     ],
     chat: const <ChatMessage>[],
     failure: null,
-    link: RunnerLink.direct,
+    link: RunnerLink.localNetwork,
     linkLostAt: null,
     agentSession: null,
     worktreeBranch: branch,

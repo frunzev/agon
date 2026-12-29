@@ -1,3 +1,5 @@
+use std::slice;
+
 use orchestration_api::catalog::{
     AddWorkspaceDeviceRequest, ChangeWorkspaceApprovalPolicyRequest,
     CreateWorkspaceRequest, RenameWorkspaceRequest,
@@ -5,14 +7,20 @@ use orchestration_api::catalog::{
 use orchestration_core::approval::ApprovalPolicy;
 use orchestration_core::device::{Device, DeviceRole};
 use orchestration_core::identifiers::{DeviceId, WorkspaceId, generate_uuid};
+use orchestration_core::library::Skill;
 use orchestration_core::naming::validate_name;
+use orchestration_core::scope::Scope;
 use orchestration_core::workspace::{Project, Workspace};
+use orchestration_security::sealing::WorkspaceKey;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use super::device_role_change::change_device_role;
 use crate::command_reply::encode_reply;
-use crate::content_sealing::{KeyRecipient, hand_over_key, hand_over_new_key};
+use crate::content_sealing::{
+    KeyRecipient, WorkspaceKeyring, hand_over_key, hand_over_new_key,
+    open_skill, share_skill,
+};
 use crate::device_roles::can_run_tasks;
 use crate::device_trust::approve_revocation;
 use crate::node::{DeviceSession, Node};
@@ -229,6 +237,21 @@ fn build_workspace_views(
     workspace_views
 }
 
+async fn share_skills_everywhere(
+    session: &DeviceSession,
+    workspace_key: &WorkspaceKey,
+) -> Result<Vec<Skill>, NodeError> {
+    let mut shared_skills = Vec::new();
+    for skill in session.client().list_skills().await? {
+        if skill.scope == Scope::everywhere()
+            && let Ok(opened) = open_skill(&session.keyring, &skill)
+        {
+            shared_skills.push(share_skill(workspace_key, &skill, &opened)?);
+        }
+    }
+    Ok(shared_skills)
+}
+
 async fn create_workspace(
     node: &Node,
     session: &DeviceSession,
@@ -238,8 +261,14 @@ async fn create_workspace(
     let workspace_id = WorkspaceId(generate_uuid());
     let sealed_workspace_key =
         hand_over_new_key(&session.identity, workspace_id)?;
+    let new_keyring = WorkspaceKeyring::open_sealed_keys(
+        &session.identity,
+        slice::from_ref(&sealed_workspace_key),
+    )?;
+    let workspace_key = new_keyring.key_for(workspace_id)?;
     let request = CreateWorkspaceRequest {
         name,
+        shared_skills: share_skills_everywhere(session, workspace_key).await?,
         sealed_workspace_key,
     };
 

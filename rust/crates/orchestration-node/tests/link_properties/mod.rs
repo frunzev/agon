@@ -7,7 +7,6 @@ mod large_upload_properties;
 mod link_network_properties;
 mod link_point_properties;
 mod link_runtime;
-mod network_reach_properties;
 mod own_computer_node;
 mod own_servers;
 mod pairing_steps;

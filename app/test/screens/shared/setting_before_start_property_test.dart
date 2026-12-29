@@ -214,9 +214,7 @@ void main() {
         await pumpFrames(tester);
       }
 
-      final WorkflowChange? change = stored.workflowRepository
-          .findPendingChange(workflowId);
-      expect(_canStartNow(tester), change == null);
+      expect(_canStartNow(tester), isTrue);
     }
   });
 }

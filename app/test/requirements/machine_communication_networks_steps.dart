@@ -24,20 +24,21 @@ const List<StepDefinition<MachineCommunicationUiWorld>>
 machineCommunicationNetworksSteps =
     <StepDefinition<MachineCommunicationUiWorld>>[
       StepDefinition<MachineCommunicationUiWorld>(
-        pattern: 'a direct link between {string} and {string} is impossible',
-        handler: _blockLink,
+        pattern:
+            'neither the network nor the internet links {string} to {string}',
+        handler: _separateNetworks,
       ),
       StepDefinition<MachineCommunicationUiWorld>(
         pattern: 'the user opens {string} on {string}',
         handler: _openRunner,
       ),
       StepDefinition<MachineCommunicationUiWorld>(
-        pattern: 'the app says that these two networks cannot connect',
-        handler: _checkBlockedNetworks,
+        pattern: 'the app says that this device cannot reach {string}',
+        handler: _checkLostLink,
       ),
       StepDefinition<MachineCommunicationUiWorld>(
-        pattern: 'it says that both machines connect on the same network',
-        handler: _checkSameNetworkNeed,
+        pattern: 'it says to check the internet connection of both machines',
+        handler: _checkLinkNeed,
       ),
       StepDefinition<MachineCommunicationUiWorld>(
         pattern: 'the app says that {string} cannot be reached',
@@ -64,7 +65,7 @@ machineCommunicationNetworksSteps =
         handler: _openSection,
       ),
       StepDefinition<MachineCommunicationUiWorld>(
-        pattern: 'the app asks {string} to join the network of the app server',
+        pattern: 'the app asks to check the internet connection of {string}',
         handler: _checkNetworkHint,
       ),
     ];
@@ -95,7 +96,7 @@ Future<void> _openRunnerPage(
   await pumpFrames(world.tester);
 }
 
-Future<void> _blockLink(
+Future<void> _separateNetworks(
   MachineCommunicationUiWorld world,
   StepCaptures captures,
   DataTable table,
@@ -112,23 +113,23 @@ Future<void> _openRunner(
   await _openRunnerPage(world, world.runnerName);
 }
 
-Future<void> _checkBlockedNetworks(
+Future<void> _checkLostLink(
   MachineCommunicationUiWorld world,
   StepCaptures captures,
   DataTable table,
 ) async {
   expect(
-    find.widgetWithText(NoticeBanner, networksCannotConnectTitle),
+    find.widgetWithText(NoticeBanner, describeLostLink(captures.texts.single)),
     findsOneWidget,
   );
 }
 
-Future<void> _checkSameNetworkNeed(
+Future<void> _checkLinkNeed(
   MachineCommunicationUiWorld world,
   StepCaptures captures,
   DataTable table,
 ) async {
-  expect(find.text(describeSameNetworkNeed(world.runnerName)), findsOneWidget);
+  expect(find.text(describeLinkNeed(world.runnerName)), findsOneWidget);
 }
 
 Future<void> _openBlockedRunner(
@@ -138,7 +139,7 @@ Future<void> _openBlockedRunner(
 ) async {
   _pairBlockedRunner(world, captures.texts.single);
   await _openRunner(world, captures, table);
-  await _checkBlockedNetworks(world, captures, table);
+  await _checkLostLink(world, captures, table);
 }
 
 Future<void> _joinNetwork(
@@ -159,7 +160,7 @@ Future<void> _checkMessageGone(
   StepCaptures captures,
   DataTable table,
 ) async {
-  expect(find.text(networksCannotConnectTitle), findsNothing);
+  expect(find.text(describeLostLink(world.runnerName)), findsNothing);
 }
 
 Future<void> _checkOnline(

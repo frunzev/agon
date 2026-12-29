@@ -4,7 +4,7 @@ use std::collections::BTreeSet;
 use std::net::SocketAddr;
 
 use any_secret::any_secret;
-use ed25519_dalek::VerifyingKey;
+use ed25519_dalek::{SigningKey, VerifyingKey};
 use orchestration_p2p::endpoint_keys::EndpointKeys;
 use orchestration_p2p::endpoint_secret::EndpointSecret;
 use orchestration_p2p::peer_address::PeerAddress;
@@ -80,6 +80,10 @@ proptest! {
             address.door_public_key,
             other_address.door_public_key,
         );
+        prop_assert_ne!(
+            address.courier_public_key,
+            other_address.courier_public_key,
+        );
     }
 
     #[test]
@@ -108,6 +112,28 @@ proptest! {
             address.door_public_key,
             signing_key.to_montgomery().to_bytes(),
         );
+    }
+
+    #[test]
+    fn test_from_secret_property_the_courier_key_tells_nothing_of_the_others(
+        secret in any_secret(),
+    ) {
+        let address = address_of(&secret);
+        let written_seed = Sha256::new()
+            .chain_update(b"agents-orchestration/courier-secret/1")
+            .chain_update(secret.as_slice())
+            .finalize()
+            .into();
+        let written_key = SigningKey::from_bytes(&written_seed);
+
+        prop_assert_eq!(
+            address.courier_public_key,
+            written_key.verifying_key().to_bytes(),
+        );
+        for other_key in [address.endpoint_public_key, address.door_public_key]
+        {
+            prop_assert_ne!(address.courier_public_key, other_key);
+        }
     }
 
     #[test]

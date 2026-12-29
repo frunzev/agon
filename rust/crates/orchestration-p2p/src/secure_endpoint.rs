@@ -78,7 +78,7 @@ impl SecureEndpoint {
         check_peer_address(peer)?;
         let peer_key = peer.endpoint_public_key;
         let dialing = configure_dialing(&self.keys, peer_key, protocol)?;
-        self.door.reach(peer).await?;
+        self.door.reach(peer, true).await?;
 
         let place = inner_address_of(&peer_key);
         let connecting =
@@ -91,7 +91,7 @@ impl SecureEndpoint {
         self.endpoint
             .close(ENDPOINT_CLOSED_CODE, ENDPOINT_CLOSED_REASON);
         self.endpoint.wait_idle().await;
-        self.door.leave_front_door();
+        self.door.leave_front_door().await;
     }
 }
 

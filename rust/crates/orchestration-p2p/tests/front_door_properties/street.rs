@@ -1,13 +1,13 @@
 use std::io;
 use std::net::{IpAddr, Ipv6Addr, SocketAddr, UdpSocket};
 
-use orchestration_p2p::endpoint_keys::EndpointKeys;
 use orchestration_p2p::endpoint_secret::EndpointSecret;
 use orchestration_p2p::peer_address::PeerAddress;
 use orchestration_p2p::peer_error::PeerError;
 use orchestration_p2p::surroundings::Surroundings;
 
-use crate::distant_pair::has_mail;
+use crate::false_courier::FalseCourier;
+use crate::linked_pair::has_mail;
 use crate::own_machine::OWN_IP;
 use crate::recorded_road::RecordedRoad;
 use crate::town::Machine;
@@ -19,16 +19,14 @@ pub enum Way {
     #[default]
     Open,
     Blocked,
-    Forbidden,
 }
 
 pub struct Street {
     pub listener: Machine,
     pub road: RecordedRoad,
     pub road_back: RecordedRoad,
-    pub known_to_caller: [PeerAddress; 2],
+    pub known_listener: PeerAddress,
     outside_place: UdpSocket,
-    other_computer: UdpSocket,
     _silent_place: UdpSocket,
 }
 
@@ -37,39 +35,39 @@ impl Street {
         way: Way,
         caller: &Machine,
         listener: Machine,
-        other_secret: &EndpointSecret,
+        relay: &FalseCourier,
     ) -> Result<Self, PeerError> {
         let silent_place = open_trap(OWN_IP)?;
         let [road_end, road_back_end] = match way {
-            Way::Open | Way::Forbidden => [listener.place(), caller.place()],
+            Way::Open => [listener.place(), caller.place()],
             Way::Blocked => [place_of(&silent_place)?; 2],
         };
         let road = build_road(road_end).await?;
         let road_back = build_road(road_back_end).await?;
 
         let outside_place = open_trap(OTHER_OWN_IP)?;
-        let other_computer = open_trap(OWN_IP)?;
         let known_listener = PeerAddress {
             direct_addresses: vec![place_of(&outside_place)?, road.entrance],
-            ..listener.address.clone()
+            ..relay.pose_as_courier_of(&listener.address)
         };
-        let other_address = EndpointKeys::from_secret(other_secret)
-            .address_at(vec![place_of(&other_computer)?]);
         Ok(Self {
             listener,
             road,
             road_back,
-            known_to_caller: [known_listener, other_address],
+            known_listener,
             outside_place,
-            other_computer,
             _silent_place: silent_place,
         })
     }
 
-    pub fn start_listening(&self, caller: &Machine) -> Result<(), PeerError> {
+    pub fn start_listening(
+        &self,
+        caller: &Machine,
+        relay: &FalseCourier,
+    ) -> Result<(), PeerError> {
         let known_caller = PeerAddress {
             direct_addresses: vec![self.road_back.entrance],
-            ..caller.address.clone()
+            ..relay.pose_as_courier_of(&caller.address)
         };
         self.listener.endpoint.know_only(&[known_caller])?;
         self.listener.start_echoing();
@@ -80,10 +78,6 @@ impl Street {
 
     pub fn is_outside_place_called(&self) -> Result<bool, PeerError> {
         has_mail(&self.outside_place).map_err(PeerError::Socket)
-    }
-
-    pub fn is_another_computer_called(&self) -> Result<bool, PeerError> {
-        has_mail(&self.other_computer).map_err(PeerError::Socket)
     }
 }
 

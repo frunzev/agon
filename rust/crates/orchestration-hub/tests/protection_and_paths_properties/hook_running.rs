@@ -1,5 +1,5 @@
 use std::fmt::Display;
-use std::io::Write;
+use std::io::{self, Write};
 use std::process::{Command, Output, Stdio};
 
 use orchestration_core::protected_files::{
@@ -51,10 +51,13 @@ pub fn feed_hook(
         .stdin
         .take()
         .ok_or_else(|| to_case_error("the hook takes no input"))?;
-    input
-        .write_all(hook_input.as_bytes())
-        .map_err(to_case_error)?;
-    drop(input);
+    // A hook that decides nothing may end before it has read its input.
+    match input.write_all(hook_input.as_bytes()) {
+        Err(problem) if problem.kind() != io::ErrorKind::BrokenPipe => {
+            return Err(to_case_error(problem));
+        }
+        _ => drop(input),
+    }
 
     child.wait_with_output().map_err(to_case_error)
 }

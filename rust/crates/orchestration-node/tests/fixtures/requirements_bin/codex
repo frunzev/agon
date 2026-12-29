@@ -22,7 +22,7 @@ case "$1 $2" in
 esac
 
 announce_session() {
-  printf '{"type":"thread.started","thread_id":"thread-%s"}\n' "$$"
+  printf '{"type":"thread.started","thread_id":"thread-%s"}\n' "$agent_process"
 }
 
 say() {

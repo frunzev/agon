@@ -18,7 +18,7 @@ Runner _buildMachineRunner(DeviceId deviceId) {
     labels: const <String>[],
     slotsTotal: _machineSlots,
     slotsBusy: 0,
-    link: RunnerLink.direct,
+    link: RunnerLink.localNetwork,
     online: true,
     acceptingNewRuns: true,
     offers: const <AgentPlace>[defaultAgentPlace],

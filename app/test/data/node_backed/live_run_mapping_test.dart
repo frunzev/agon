@@ -108,7 +108,7 @@ void main() {
       final RunStep step = pickOne(random, run.steps);
       final node.StepStatus status = pickOne(random, node.StepStatus.values);
       final node.WatchView view = node.WatchView(
-        link: node.RunnerLink.direct,
+        link: node.RunnerLink.localNetwork,
         linkLostAt: null,
         problem: null,
         events: <node.RunEvent>[

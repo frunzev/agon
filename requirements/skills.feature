@@ -21,11 +21,11 @@ Feature: Skills
       Then the agent is offered the skill "release-ios-app"
 
     @runner
-    Scenario: A task says which skill its workspace cannot read
+    Scenario: A created skill reaches a workspace made after it
       Given the user created the automatic skill "release-ios-app"
       And the user has the workspaces "acme" and "personal"
-      When a task starts on a runner that works only in "personal"
-      Then the task says to save the skill "release-ios-app" again
+      When an agent starts on a runner that works only in "personal"
+      Then the agent is offered the skill "release-ios-app"
 
     @server
     Scenario: A skill limited to one project applies only there

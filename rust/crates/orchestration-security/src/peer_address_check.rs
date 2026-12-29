@@ -1,5 +1,7 @@
-use ed25519_dalek::VerifyingKey;
-use orchestration_core::peer_address::{DOOR_PUBLIC_KEY_LENGTH, PeerAddress};
+use ed25519_dalek::{PUBLIC_KEY_LENGTH, VerifyingKey};
+use orchestration_core::peer_address::{
+    DOOR_PUBLIC_KEY_LENGTH, NO_COURIER, PeerAddress,
+};
 use x25519_dalek::{PublicKey, StaticSecret};
 
 use crate::error::SecurityError;
@@ -14,11 +16,9 @@ pub fn check_peer_address(
         return Err(SecurityError::TooManyAddresses);
     }
 
-    let endpoint_key =
-        VerifyingKey::from_bytes(&peer_address.endpoint_public_key)
-            .map_err(|_| SecurityError::InvalidLinkKey)?;
-    if endpoint_key.is_weak() {
-        return Err(SecurityError::InvalidLinkKey);
+    refuse_weak_key(&peer_address.endpoint_public_key)?;
+    if peer_address.courier_public_key != NO_COURIER {
+        refuse_weak_key(&peer_address.courier_public_key)?;
     }
 
     let door_key = PublicKey::from(peer_address.door_public_key);
@@ -27,4 +27,16 @@ pub fn check_peer_address(
         return Err(SecurityError::InvalidLinkKey);
     }
     Ok(())
+}
+
+fn refuse_weak_key(
+    public_key: &[u8; PUBLIC_KEY_LENGTH],
+) -> Result<(), SecurityError> {
+    let is_strong = VerifyingKey::from_bytes(public_key)
+        .is_ok_and(|public_key| !public_key.is_weak());
+    if is_strong {
+        Ok(())
+    } else {
+        Err(SecurityError::InvalidLinkKey)
+    }
 }

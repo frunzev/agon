@@ -6,7 +6,7 @@ use orchestration_core::terminal_screen::TerminalSize;
 use orchestration_hub::worktree_roots::WorktreeRoots;
 use orchestration_p2p::peer_link::{PeerLinkReceiver, PeerLinkSender};
 use tokio::sync::mpsc;
-use tokio::time::sleep;
+use tokio::time::{Instant, sleep, timeout_at};
 
 use super::agent_placing::find_offered_engine;
 use super::live_host::{refuse, send_message};
@@ -21,6 +21,12 @@ use crate::node_error::NodeError;
 use crate::terminals::{
     ShellSurroundings, TerminalChannels, check_terminal_request,
 };
+
+// A minute with the usual pause, so an app server may restart or hand over to
+// a backup in the meantime.
+const PAUSES_WITHOUT_CONFIRMATION: u32 = 12;
+const NO_CONFIRMATION: &str =
+    "a terminal closes when it stays out of reach for too long";
 
 pub(crate) async fn open_own_shell(
     node: &Node,
@@ -46,6 +52,7 @@ pub(super) async fn serve_terminal(
     trust_recheck_interval: Duration,
 ) {
     let peer_key = sender.remote_public_key();
+    let asked_at = Instant::now();
     let opened = match check_peer(node, &peer_key).await {
         Ok(()) => open_shell(node, place, size).await,
         Err(problem) => Err(problem),
@@ -68,7 +75,7 @@ pub(super) async fn serve_terminal(
     }
 
     let losing_trust =
-        wait_for_lost_trust(node, &peer_key, trust_recheck_interval);
+        wait_for_lost_trust(node, &peer_key, asked_at, trust_recheck_interval);
     let ending_problem = tokio::select! {
         () = send_texts(&mut sender, texts) => None,
         problem = receive_requests(&mut receiver, &requests) => problem,
@@ -121,13 +128,25 @@ async fn check_peer(
 async fn wait_for_lost_trust(
     node: &Node,
     peer_key: &[u8; ENDPOINT_PUBLIC_KEY_LENGTH],
+    mut trusted_since: Instant,
     trust_recheck_interval: Duration,
 ) -> NodeError {
     loop {
-        sleep(trust_recheck_interval).await;
-        match check_peer(node, peer_key).await {
-            Ok(()) | Err(NodeError::ServerUnreachable(_)) => {}
-            Err(problem) => return problem,
+        let trusted_until = trusted_since
+            + trust_recheck_interval * PAUSES_WITHOUT_CONFIRMATION;
+        let rechecking = async {
+            sleep(trust_recheck_interval).await;
+            let asked_at = Instant::now();
+            check_peer(node, peer_key).await.map(|()| asked_at)
+        };
+        match timeout_at(trusted_until, rechecking).await {
+            Ok(Ok(asked_at)) => trusted_since = asked_at,
+            Ok(Err(NodeError::ServerUnreachable(_))) => {}
+            Ok(Err(problem)) => return problem,
+            Err(_too_late) => {
+                let reason = NO_CONFIRMATION.to_owned();
+                return NodeError::ServerUnreachable(reason);
+            }
         }
     }
 }

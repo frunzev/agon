@@ -42,9 +42,10 @@ const OWN_PLACE_VARIABLES: [&str; 6] = [
     "ZDOTDIR",
 ];
 const OWN_PROGRAM_FOLDER: &str = "bin";
-const TEST_PROGRAM_FOLDER: &str = "deps";
+const TEST_PROGRAM_FOLDERS: [&str; 2] = ["deps", "build/node/0a1b2c/out"];
 const OTHER_FOLDER_PATTERN: &str = "[a-z]{5,8}";
-const ANY_FOLDER_PATTERN: &str = "deps|[a-z]{5,8}";
+const ANY_FOLDER_PATTERN: &str =
+    "deps|build/[a-z]{1,8}/[0-9a-f]{16}/out|[a-z]{5,8}";
 const TEST_PROGRAM_PATTERN: &str =
     "(node|requirements|runner|[a-z_]{1,12})-[0-9a-f]{16}";
 const STARTED_PROGRAM: &str = "started-program";
@@ -178,6 +179,10 @@ fn find_program(program: &str) -> Option<PathBuf> {
         .find(|path| path.is_file())
 }
 
+fn any_test_program_folder() -> impl Strategy<Value = &'static str> {
+    select(TEST_PROGRAM_FOLDERS.to_vec())
+}
+
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(STAND_IN_CASES))]
 
@@ -195,6 +200,7 @@ proptest! {
     #[test]
     fn test_run_test_program_property_only_a_test_misses_the_own_agents(
         question in "[a-z-]{1,8}",
+        test_folder in any_test_program_folder(),
         other_folder in OTHER_FOLDER_PATTERN,
     ) {
         let computer = OwnComputer::new()?;
@@ -202,7 +208,7 @@ proptest! {
             computer.install(OWN_PROGRAM_FOLDER, agent, OWN_PROGRAM_SCRIPT)?;
         }
 
-        computer.ask_every_agent_from(TEST_PROGRAM_FOLDER, &question)?;
+        computer.ask_every_agent_from(test_folder, &question)?;
         let asked_by_a_test = computer.list_asked_agents();
         computer.ask_every_agent_from(&other_folder, &question)?;
         let asked_by_another = computer.list_asked_agents();
@@ -214,11 +220,11 @@ proptest! {
     #[test]
     fn test_run_test_program_property_a_test_sees_nothing_of_the_owner(
         own_text in OWN_TEXT_PATTERN,
+        test_folder in any_test_program_folder(),
     ) {
         let computer = OwnComputer::new()?;
 
-        let shown_text =
-            computer.show_own_text_to(TEST_PROGRAM_FOLDER, &own_text)?;
+        let shown_text = computer.show_own_text_to(test_folder, &own_text)?;
 
         prop_assert!(shown_text.contains(STAND_IN_FOLDER), "{}", shown_text);
         prop_assert!(!shown_text.contains(&own_text), "{}", shown_text);
@@ -274,14 +280,12 @@ proptest! {
     #[test]
     fn test_run_test_program_property_a_given_thread_count_is_kept(
         program in TEST_PROGRAM_PATTERN,
+        test_folder in any_test_program_folder(),
         given_count in 1..=MOST_THREADS,
     ) {
         let computer = OwnComputer::new()?;
-        let test_program = computer.install(
-            TEST_PROGRAM_FOLDER,
-            &program,
-            SHOWING_THREADS_SCRIPT,
-        )?;
+        let test_program =
+            computer.install(test_folder, &program, SHOWING_THREADS_SCRIPT)?;
         let mut starting = computer.start(&test_program);
 
         let usual_count = read_thread_count(&mut starting)?;

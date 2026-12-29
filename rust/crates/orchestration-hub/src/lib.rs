@@ -6,6 +6,10 @@ mod agent_options;
 pub mod agent_output;
 mod app_end_watch;
 pub mod branch_names;
+#[cfg(target_os = "linux")]
+mod bubblewrap_guard;
+#[cfg(target_os = "linux")]
+mod bubblewrap_profile;
 pub mod cached_clones;
 pub mod claude_control;
 pub mod claude_questions;
@@ -29,6 +33,7 @@ mod folder_removal;
 mod gemini_stream;
 pub mod git_folder_escapes;
 mod git_settings;
+mod guard_profile;
 pub mod guarded_git;
 pub mod held_work;
 pub mod interactive_terminal;

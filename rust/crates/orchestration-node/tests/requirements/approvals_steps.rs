@@ -11,6 +11,7 @@ use crate::approvals_world::{
     APPROVED, ApprovalsWorld, DENIED, describe_decision,
 };
 use crate::approved_commit_steps::APPROVED_COMMIT_STEPS;
+use crate::asking_agent_steps::ASKING_AGENT_STEPS;
 use crate::bound_features::{RUNNER_TAG, SERVER_TAG};
 use crate::client_decision_steps::CLIENT_DECISION_STEPS;
 use crate::ended_request_steps::ENDED_REQUEST_STEPS;
@@ -140,6 +141,7 @@ pub fn list_approval_steps() -> Vec<StepDefinition<ApprovalsWorld>> {
         ENDED_REQUEST_STEPS,
         OUTSIDE_CLIENT_STEPS,
         APPROVAL_SETTING_STEPS,
+        ASKING_AGENT_STEPS,
         PUSH_STEPS,
         REPOSITORY_ACCESS_STEPS,
         APPROVED_COMMIT_STEPS,

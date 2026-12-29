@@ -19,9 +19,7 @@ const AGENT_KEY_PREFIX: &str = "agent-key-";
 
 #[derive(Debug)]
 pub struct StartedTask {
-    pub title: String,
     pub run_id: String,
-    pub step: PlannedStep,
 }
 
 #[derive(Debug)]
@@ -98,11 +96,5 @@ impl CommunicationWorld {
     pub fn answer(&self) -> Result<&CallAnswer, String> {
         let answer = self.last_answer.as_ref();
         answer.ok_or_else(|| "no request was sent".to_owned())
-    }
-
-    pub fn started_task(&self, title: &str) -> Result<&StartedTask, String> {
-        let started = self.started_task.as_ref();
-        let task = started.filter(|task| task.title == title);
-        task.ok_or_else(|| format!("the task {title} was not started"))
     }
 }

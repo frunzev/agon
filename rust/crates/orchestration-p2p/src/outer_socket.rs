@@ -9,6 +9,7 @@ use quinn::udp::{RecvMeta, Transmit};
 use quinn::{AsyncUdpSocket, UdpPoller};
 
 use crate::doorkeeper::{Letter, Route};
+use crate::inner_address::is_courier_place;
 use crate::lasting_socket::LastingSocket;
 use crate::network::write_plainly;
 use crate::surroundings::Surroundings;
@@ -69,13 +70,13 @@ impl OuterSocket {
 
     pub(crate) fn send(&self, letter: &Letter) -> io::Result<()> {
         let surroundings = self.surroundings();
-        if !surroundings.allows(letter.route.remote.ip()) {
+        if !surroundings.shares_network_with(letter.route.remote.ip()) {
             return Ok(());
         }
         let called_ip = letter.route.local.map(|place| place.ip());
         let own_source = surroundings.choose_source(called_ip);
-        drop(surroundings);
 
+        // The surroundings stay locked, so nothing leaves after they change.
         self.socket.try_send(&Transmit {
             destination: self.write_for_this_family(letter.route.remote),
             ecn: None,
@@ -83,15 +84,6 @@ impl OuterSocket {
             segment_size: None,
             src_ip: own_source,
         })
-    }
-
-    pub(crate) fn send_or_lose(&self, letter: &Letter) -> io::Result<()> {
-        match self.send(letter) {
-            Err(problem) if problem.kind() == io::ErrorKind::WouldBlock => {
-                Ok(())
-            }
-            outcome => outcome,
-        }
     }
 
     pub(crate) async fn receive(
@@ -108,7 +100,8 @@ impl OuterSocket {
                 outcome => outcome?,
             };
             let remote = write_plainly(meta.addr);
-            if !self.surroundings().allows(remote.ip()) {
+            let is_near = self.surroundings().shares_network_with(remote.ip());
+            if !is_near || is_courier_place(remote) {
                 continue;
             }
 

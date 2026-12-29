@@ -1,5 +1,5 @@
 use std::io::{Read, Write};
-use std::net::{Ipv4Addr, SocketAddr, TcpListener, TcpStream};
+use std::net::{SocketAddr, TcpStream};
 use std::path::PathBuf;
 use std::time::Duration;
 
@@ -7,6 +7,7 @@ use orchestration_api::routes::HEALTH;
 use orchestration_node::server_address::ServerAddress;
 use serde_json::{Value, json};
 
+pub use super::free_port::pick_free_port;
 use super::test_device::{TestDevice, describe, read_text};
 
 pub const HOSTED_WORKSPACE_NAME: &str = "personal";
@@ -15,7 +16,6 @@ pub const NO_SERVER_ACCEPTED_CODE: &str = "no app server accepted the code";
 pub const HEALTHY_ANSWER_START: &str = "HTTP/1.1 200";
 pub const PEER_SCHEME_PREFIX: &str = "peer://";
 const HOSTING_ROLE: &str = "client";
-const ANY_FREE_PORT: u16 = 0;
 pub const HOSTED_SERVER_DIRECTORY: &str = "hosted-app-server";
 pub const HOSTED_SERVER_RECORD: &str = "hosted-app-server.json";
 const HEALTH_ANSWER_LIMIT: Duration = Duration::from_secs(10);
@@ -25,13 +25,6 @@ pub struct HostingDevice {
     pub device: TestDevice,
     pub account: Value,
     pub port: u16,
-}
-
-pub fn pick_free_port() -> Result<u16, String> {
-    let listener = TcpListener::bind((Ipv4Addr::UNSPECIFIED, ANY_FREE_PORT))
-        .map_err(describe)?;
-    let local_address = listener.local_addr().map_err(describe)?;
-    Ok(local_address.port())
 }
 
 #[must_use]
@@ -103,5 +96,5 @@ pub fn read_server_identity(
 ) -> Result<ServerAddress, String> {
     let address_text = address?;
     let parsed = ServerAddress::parse(&address_text).map_err(describe)?;
-    Ok(parsed.without_direct_addresses())
+    Ok(parsed.without_places())
 }

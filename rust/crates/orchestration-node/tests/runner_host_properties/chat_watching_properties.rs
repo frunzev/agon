@@ -32,7 +32,9 @@ proptest! {
         };
         let added_workspace_id = &desk.added_workspace["id"];
         let last_word = desk
-            .hear_last_word_after_removal(&watching, added_workspace_id)
+            .hear_last_word_after(&watching, || {
+                desk.remove_tablet_from(added_workspace_id)
+            })
             .map_err(fail)?;
 
         let refused = RunnerMessage::Refused {

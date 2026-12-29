@@ -4,6 +4,7 @@
 
 static const char kExecutableLink[] = "/proc/self/exe";
 static const char kIconFolderName[] = "data";
+static const char kCategory[] = "ApplicationStatus";
 static const char kIconName[] = "app_icon";
 static const char kTitle[] = "Agon";
 static const char kOpenWindowLabel[] = "Open Agon";
@@ -70,9 +71,10 @@ gboolean tray_icon_show(TrayIcon* tray_icon, GError** error) {
     return FALSE;
   }
 
-  AppIndicator* indicator = app_indicator_new_with_path(
-      APPLICATION_ID, kIconName, APP_INDICATOR_CATEGORY_APPLICATION_STATUS,
-      icon_folder);
+  // Newer libraries deprecate app_indicator_new_with_path, which does this.
+  AppIndicator* indicator = APP_INDICATOR(g_object_new(
+      APP_INDICATOR_TYPE, "id", APPLICATION_ID, "category", kCategory,
+      "icon-name", kIconName, "icon-theme-path", icon_folder, nullptr));
   app_indicator_set_title(indicator, kTitle);
   app_indicator_set_menu(indicator, build_menu(tray_icon));
   app_indicator_set_status(indicator, APP_INDICATOR_STATUS_ACTIVE);

@@ -3,7 +3,7 @@ mod peer_text;
 use std::fmt;
 use std::net::SocketAddr;
 
-use orchestration_core::peer_address::PeerAddress;
+use orchestration_core::peer_address::{NO_COURIER, PeerAddress};
 use reqwest::Url;
 use url::Host;
 
@@ -52,11 +52,12 @@ impl ServerAddress {
     }
 
     #[must_use]
-    pub fn without_direct_addresses(&self) -> Self {
+    pub fn without_places(&self) -> Self {
         match self {
             Self::Web(web_address) => Self::Web(web_address.clone()),
             Self::Peer(peer_address) => Self::Peer(PeerAddress {
                 direct_addresses: Vec::new(),
+                courier_public_key: NO_COURIER,
                 ..peer_address.clone()
             }),
         }

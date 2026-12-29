@@ -38,6 +38,10 @@ List<ListedTask> _randomTasksOnLostRunner(Random random, ProjectId projectId) {
       title: 'Task $i',
       status: TaskStatus.running,
       projectId: projectId,
+      runsOn: pickOne(random, const <RunnerTarget>[
+        AnyFreeRunner(),
+        SpecificRunner(_lostRunnerId),
+      ]),
     );
     tasks.add(
       describeListedTask(
@@ -74,6 +78,16 @@ void main() {
         for (final Runner runner in runners)
           if (runner.online) runner.deviceId,
       };
+      final bool canAnyMove = runners.any(
+        (Runner runner) =>
+            runner.deviceId != _lostRunnerId &&
+            canTakeStep(
+              runner: runner,
+              target: const AnyFreeRunner(),
+              place: AgentPlace.localProcess,
+            ),
+      );
+      expect(takeover.movingTaskCount, canAnyMove ? tasks.length : 0);
       expect(
         takeover.movingTaskCount + takeover.waitingTaskCount,
         tasks.length,

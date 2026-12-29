@@ -1,4 +1,5 @@
-use std::sync::Arc;
+use std::ops::Deref;
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
 use orchestration_core::peer_address::PeerAddress;
@@ -14,6 +15,31 @@ use super::test_device::{TestDevice, describe};
 
 const REQUEST_LIMIT: Duration = Duration::from_secs(40);
 const LATE_ANSWER: &str = "the server did not answer in time";
+
+static LINK_TURN: Mutex<()> = Mutex::new(());
+
+/// The key of a device that one test at a time links with, because a real
+/// device links from one place only.
+pub struct BorrowedKey {
+    secret: EndpointSecret,
+    _turn: MutexGuard<'static, ()>,
+}
+
+impl Deref for BorrowedKey {
+    type Target = EndpointSecret;
+
+    fn deref(&self) -> &EndpointSecret {
+        &self.secret
+    }
+}
+
+pub fn borrow_key_of(device: &TestDevice) -> Result<BorrowedKey, String> {
+    let turn = LINK_TURN.lock().unwrap_or_else(PoisonError::into_inner);
+    Ok(BorrowedKey {
+        secret: device.load_peer_secret()?,
+        _turn: turn,
+    })
+}
 
 pub fn use_server_at<Found>(
     address_text: &str,
@@ -60,7 +86,7 @@ pub fn check_health_as(
     caller: &TestDevice,
     server: &PeerAddress,
 ) -> Result<(), String> {
-    let caller_secret = caller.load_peer_secret()?;
+    let caller_secret = borrow_key_of(caller)?;
     use_peer_server(&caller_secret, server, async |server| {
         server.check_health().await
     })

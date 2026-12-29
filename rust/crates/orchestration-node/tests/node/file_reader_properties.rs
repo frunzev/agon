@@ -29,7 +29,7 @@ fn build_runner(device_id: &DeviceId, online: bool, cached: bool) -> Runner {
         labels: Vec::new(),
         slots_total: 1,
         slots_busy: 0,
-        link: RunnerLink::Direct,
+        link: RunnerLink::LocalNetwork,
         online,
         accepting_new_runs: true,
         offers: vec![AgentPlace::LocalProcess],

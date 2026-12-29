@@ -41,10 +41,6 @@ impl FleetRunner {
         }
     }
 
-    pub fn process_id(&self) -> Option<u32> {
-        self.process.as_ref().map(RunnerProcess::process_id)
-    }
-
     pub fn is_alive(&self) -> bool {
         self.process.is_some()
     }

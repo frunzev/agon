@@ -29,6 +29,7 @@ const MOST_BINDS_PER_SECOND: u32 = 10;
 const BINDS_AT_THE_START: u32 = 2;
 const LONGEST_LETTER: usize = 2048;
 const MESSAGE: &[u8] = b"after the sleep";
+const QUIET_TIME: Duration = Duration::from_millis(50);
 
 fn any_fate() -> impl Strategy<Value = Fate> {
     prop_oneof![
@@ -55,7 +56,7 @@ async fn talk_both_ways(
     let place = SocketAddr::new(ip, ANY_PORT);
     let surroundings = inside_own_machine();
     let sleeper =
-        open_mortal_machine(&secrets[0], place, binder, surroundings)?;
+        open_mortal_machine(&secrets[0], place, binder, surroundings, None)?;
     let friend = Machine::open(&secrets[1], ip)?;
     pair(&sleeper, &friend)?;
     sleeper.start_echoing();
@@ -119,8 +120,40 @@ async fn hear_a_refusal(
     Ok(timeout(SECOND, hear_once(&socket)).await?)
 }
 
+async fn hear_letters_then_nothing(
+    ip: IpAddr,
+    letters: &[Vec<u8>],
+) -> io::Result<(Vec<usize>, bool)> {
+    let writer = UdpSocket::bind((ip, ANY_PORT))?;
+    let socket = SystemSocket::new(UdpSocket::bind((ip, ANY_PORT))?)?;
+    let mut heard_counts = Vec::new();
+    for letter in letters {
+        writer.send_to(letter, socket.local_addr()?)?;
+        heard_counts.push(hear_once(&socket).await?);
+    }
+    let silence = timeout(QUIET_TIME, hear_once(&socket)).await;
+    Ok((heard_counts, silence.is_err()))
+}
+
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(LOSS_CASES))]
+
+    #[test]
+    fn test_poll_recv_property_a_quiet_socket_waits_for_the_next_letter(
+        ip in any_own_ip().prop_map(|ip| ip.to_canonical()),
+        letters in prop::collection::vec(
+            prop::collection::vec(any::<u8>(), 1..200),
+            0..8,
+        ),
+    ) {
+        let hearing = hear_letters_then_nothing(ip, &letters);
+
+        let (heard_counts, is_waiting) =
+            build_runtime()?.block_on(hearing)?;
+
+        prop_assert_eq!(heard_counts, vec![1; letters.len()]);
+        prop_assert!(is_waiting);
+    }
 
     #[test]
     fn test_poll_recv_property_links_outlive_every_lost_socket(

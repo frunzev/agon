@@ -40,7 +40,7 @@ pub fn sample_heartbeat() -> HeartbeatRequest {
         labels: vec!["mac".to_owned()],
         slots_total: SAMPLE_SLOT_COUNT,
         slots_busy: SAMPLE_BUSY_SLOT_COUNT,
-        link: RunnerLink::Direct,
+        link: RunnerLink::LocalNetwork,
         offers: vec![AgentPlace::LocalProcess],
         agents: Vec::new(),
         allowed_hosts: Vec::new(),

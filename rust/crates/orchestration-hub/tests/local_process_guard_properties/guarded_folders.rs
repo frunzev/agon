@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use orchestration_core::protected_files::ProtectedFiles;
 use orchestration_hub::command_specification::CommandSpecification;
 use orchestration_hub::local_process_guard::{
-    LocalProcessGuard, guard_local_process,
+    LocalProcessGuard, guard_with_seatbelt,
 };
 use orchestration_hub::workspace_mounts::WorkspaceMounts;
 use proptest::test_runner::TestCaseError;
@@ -32,7 +32,7 @@ impl GuardedFolders {
         program: &str,
     ) -> Result<GuardedCommand, TestCaseError> {
         let command = command_of(program, &[]);
-        let guarded = guard_local_process(&command, &self.mounts, &self.guard)
+        let guarded = guard_with_seatbelt(&command, &self.mounts, &self.guard)
             .map_err(to_case_error)?;
         GuardedCommand::parse(&guarded)
             .ok_or_else(|| TestCaseError::fail("the profile is unreadable"))
@@ -86,6 +86,7 @@ pub fn prepare_folders(
                 patterns: Vec::new(),
             },
             proxy_port: PROXY_PORT,
+            proxy_socket: None,
         },
         mounts: WorkspaceMounts {
             project_folders: Vec::new(),

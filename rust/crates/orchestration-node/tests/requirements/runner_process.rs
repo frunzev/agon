@@ -14,6 +14,9 @@ const SEARCH_PATH_VARIABLE: &str = "PATH";
 const HOME_VARIABLE: &str = "HOME";
 const SHELL_VARIABLE: &str = "SHELL";
 const SHELL_PROGRAM: &str = "/bin/sh";
+// Keys typed before the shell is ready would otherwise answer after a prompt.
+const PROMPT_VARIABLE: &str = "PS1";
+const NO_PROMPT: &str = "";
 pub const STANDARD_RUNNER_LABEL: &str = "mac";
 pub const STANDARD_SLOT_CAPACITY: u32 = 1;
 pub const RUNNER_CLAIM_SECONDS: u64 = 1;
@@ -49,6 +52,7 @@ impl RunnerProcess {
             .env(SEARCH_PATH_VARIABLE, search_path)
             .env(HOME_VARIABLE, folders.home)
             .env(SHELL_VARIABLE, SHELL_PROGRAM)
+            .env(PROMPT_VARIABLE, NO_PROMPT)
             .env(RECORDS_VARIABLE, folders.records);
         let mut child = host.spawn().map_err(describe)?;
 
@@ -62,10 +66,6 @@ impl RunnerProcess {
         let start = describe_runner_start(folders, labels, slot_capacity);
         read_success(&process.send(&start)?)?;
         Ok(process)
-    }
-
-    pub fn process_id(&self) -> u32 {
-        self.child.id()
     }
 
     pub fn run(&mut self, command: &Value) -> Result<Value, String> {

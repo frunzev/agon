@@ -12,6 +12,7 @@ use crate::peer_error::PeerError;
 
 pub const DOOR_KEY_LENGTH: usize = 32;
 const DOOR_SECRET_DOMAIN: &[u8] = b"agents-orchestration/door-secret/1";
+const COURIER_SECRET_DOMAIN: &[u8] = b"agents-orchestration/courier-secret/1";
 const DOOR_KEY_DOMAIN: &[u8] = b"agents-orchestration/door-key/1";
 
 pub type DoorKey = Zeroizing<[u8; DOOR_KEY_LENGTH]>;
@@ -31,6 +32,7 @@ impl fmt::Debug for DoorKeys {
 pub struct EndpointKeys {
     signing_key: SigningKey,
     door_secret: StaticSecret,
+    courier_key: SigningKey,
 }
 
 impl fmt::Debug for EndpointKeys {
@@ -46,9 +48,13 @@ impl EndpointKeys {
     pub fn from_secret(secret: &EndpointSecret) -> Self {
         let mut door_seed = DoorKey::default();
         hash_into(&mut door_seed, &[DOOR_SECRET_DOMAIN, secret.as_slice()]);
+        let mut courier_seed = DoorKey::default();
+        let courier_recipe = [COURIER_SECRET_DOMAIN, secret.as_slice()];
+        hash_into(&mut courier_seed, &courier_recipe);
         Self {
             signing_key: SigningKey::from_bytes(secret),
             door_secret: StaticSecret::from(*door_seed),
+            courier_key: SigningKey::from_bytes(&courier_seed),
         }
     }
 
@@ -60,6 +66,7 @@ impl EndpointKeys {
         PeerAddress {
             endpoint_public_key: self.signing_key.verifying_key().to_bytes(),
             door_public_key: PublicKey::from(&self.door_secret).to_bytes(),
+            courier_public_key: self.courier_key.verifying_key().to_bytes(),
             direct_addresses,
         }
     }
@@ -83,6 +90,10 @@ impl EndpointKeys {
 
     pub(crate) fn signing_key(&self) -> &SigningKey {
         &self.signing_key
+    }
+
+    pub(crate) fn courier_key(&self) -> &SigningKey {
+        &self.courier_key
     }
 }
 

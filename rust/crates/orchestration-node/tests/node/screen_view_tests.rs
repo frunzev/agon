@@ -198,7 +198,7 @@ fn send_heartbeat(
         labels: vec!["mac".to_owned()],
         slots_total: 4,
         slots_busy: 1,
-        link: RunnerLink::Direct,
+        link: RunnerLink::LocalNetwork,
         offers: vec![AgentPlace::Container],
         agents: Vec::new(),
         allowed_hosts: Vec::new(),

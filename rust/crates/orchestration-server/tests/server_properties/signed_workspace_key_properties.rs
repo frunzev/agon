@@ -115,6 +115,7 @@ proptest! {
         let request = CreateWorkspaceRequest {
             name: "work".to_owned(),
             sealed_workspace_key: sealed.clone(),
+            shared_skills: Vec::new(),
         };
         let (status, keys, owner_id) = block_on(async {
             let account = create_account(&test).await;

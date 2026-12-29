@@ -11,6 +11,7 @@ use crate::doorkeeper::way_proof::WayProof;
 use crate::doorkeeper::ways::Ways;
 use crate::doorkeeper::{Letter, Route};
 use crate::endpoint_keys::DoorKeys;
+use crate::inner_address::courier_place_of;
 use crate::peer_error::PeerError;
 use crate::sealed_datagram::{SendTime, open_datagram, seal_datagram};
 
@@ -63,6 +64,10 @@ impl KnownPeer {
         self.ways.add_proven(proof, now);
         self.packet_times.forget_later_than(proof.answered_at);
         self.clock.note_checked(proof.answered_at, now);
+    }
+
+    pub(super) fn is_own_courier(&self, place: SocketAddr) -> bool {
+        place == courier_place_of(&self.address.courier_public_key)
     }
 
     pub(super) fn is_own_choice(

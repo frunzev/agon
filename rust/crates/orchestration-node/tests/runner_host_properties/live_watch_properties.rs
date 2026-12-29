@@ -9,14 +9,16 @@ use crate::runner_host_properties::live_desk::{
     LiveDesk, live_desk, unique_text,
 };
 use crate::runner_host_properties::live_link_steps::{
-    LinkSide, close_link, count_frames_until_end, link_side, read_chat_texts,
-    send_frame, wait_for_chat, watch,
+    LinkSide, close_link, collect_frames_until_end, count_frames_until_end,
+    link_side, read_chat_texts, send_frame, wait_for_chat, watch,
 };
-use crate::support::test_device::fail;
+use crate::support::test_device::{describe, fail};
 
 const WATCH_CASES: u32 = 1;
 const MOST_CHATS: usize = 4;
 const MOST_GARBAGE_BYTES: usize = 48;
+const LONG_TEXT_LENGTH: usize = 64 * 1024;
+const MORE_THAN_CAN_WAIT: usize = 110;
 
 async fn hear_in_order(
     desk: &LiveDesk,
@@ -47,6 +49,26 @@ async fn end_after_frame(
     let mut link = watch(side, side.shared_run).await?;
     send_frame(&mut link, frame).await?;
     count_frames_until_end(&mut link).await
+}
+
+async fn hear_after_a_pause(
+    desk: &LiveDesk,
+    texts: &[String],
+) -> Result<Vec<String>, String> {
+    let mut link = desk.watch().await?;
+    for text in texts {
+        desk.post_chat(text).await?;
+    }
+    let mut heard_texts = Vec::new();
+    for frame in collect_frames_until_end(&mut link).await? {
+        let message = decode_link_message(&frame).map_err(describe)?;
+        for heard_text in read_chat_texts(&message) {
+            if texts.contains(&heard_text) {
+                heard_texts.push(heard_text);
+            }
+        }
+    }
+    Ok(heard_texts)
 }
 
 fn build_second_requests(
@@ -81,6 +103,25 @@ proptest! {
             .map_err(fail)?;
 
         prop_assert_eq!(heard_texts, texts);
+    }
+
+    #[test]
+    fn test_keeps_up_property_a_slow_watcher_is_let_go_and_misses_the_end(
+        letter in "[a-z]",
+    ) {
+        let desk = live_desk().map_err(fail)?;
+        let mut texts = Vec::new();
+        for _ in 0..MORE_THAN_CAN_WAIT {
+            texts.push(unique_text(&letter.repeat(LONG_TEXT_LENGTH)));
+        }
+
+        let heard_texts = desk
+            .runtime
+            .block_on(hear_after_a_pause(desk, &texts))
+            .map_err(fail)?;
+
+        prop_assert!(heard_texts.len() < texts.len());
+        prop_assert_eq!(&heard_texts[..], &texts[..heard_texts.len()]);
     }
 
     #[test]

@@ -1,5 +1,5 @@
 use std::fs;
-use std::net::{Ipv4Addr, TcpListener, UdpSocket};
+use std::net::{Ipv4Addr, UdpSocket};
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
@@ -21,10 +21,10 @@ use crate::client_pairing::{JoiningClient, pair_joining_client};
 use crate::fleet_text::{describe, read_success, read_text};
 use crate::machine_identities::read_device_identity;
 use crate::saved_peer_secret::load_saved_peer_secret;
+use crate::support::free_port::pick_free_port;
 use crate::waiting::wait_for;
 
 pub const TAKEOVER_SECONDS: u64 = 3;
-const ANY_FREE_PORT: u16 = 0;
 const SERVER_FOLDER_NAME: &str = "hosted-app-server";
 const STATE_FILE_NAME: &str = "state.json";
 const UNSAVED_STATE_FILE_NAME: &str = "state.tmp";
@@ -38,13 +38,6 @@ pub struct BackupMachine {
     runtime: Option<NodeRuntime>,
     data_folder: TempDir,
     port: u16,
-}
-
-fn pick_free_port() -> Result<u16, String> {
-    let listener = TcpListener::bind((Ipv4Addr::UNSPECIFIED, ANY_FREE_PORT))
-        .map_err(describe)?;
-    let address = listener.local_addr().map_err(describe)?;
-    Ok(address.port())
 }
 
 impl BackupMachine {

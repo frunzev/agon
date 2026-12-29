@@ -185,7 +185,7 @@ pub fn sample_run(texts: &[String]) -> Run {
         log: texts.iter().map(|text| sample_log_line(text)).collect(),
         chat: texts.iter().map(|text| sample_chat_message(text)).collect(),
         failure: None,
-        link: RunnerLink::Direct,
+        link: RunnerLink::LocalNetwork,
         link_lost_at: None,
         agent_session: None,
         worktree_branch: None,

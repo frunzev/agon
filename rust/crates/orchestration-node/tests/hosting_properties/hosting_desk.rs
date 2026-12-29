@@ -19,7 +19,9 @@ use crate::support::hosting_steps::{
     HostingDevice, read_health_answer, read_hosted_address,
     start_hosting_device,
 };
-use crate::support::server_access::{use_peer_server, use_server_at};
+use crate::support::server_access::{
+    borrow_key_of, use_peer_server, use_server_at,
+};
 use crate::support::test_device::{THIS_COMPUTER, TestDevice, describe, fail};
 use crate::support::waiting::wait_for;
 
@@ -92,7 +94,7 @@ pub fn read_group_over_peer_link(
     server: &PeerAddress,
 ) -> Result<ServerGroupView, String> {
     let identity = device.load_identity()?;
-    let caller_secret = device.load_peer_secret()?;
+    let caller_secret = borrow_key_of(device)?;
     use_peer_server(&caller_secret, server, async |server| {
         server.signed(&identity).read_server_group().await
     })

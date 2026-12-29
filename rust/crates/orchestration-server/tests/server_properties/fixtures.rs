@@ -38,6 +38,7 @@ use crate::test_client::TestServer;
 pub const OWNER_SEED: u8 = 1;
 pub const WORKSPACE_NAME: &str = "acme";
 pub const PROJECT_NAME: &str = "acme-app";
+const POINT_SIGN_BIT: u8 = 0x80;
 const SEALED_KEY_BYTES: [u8; 4] = [9, 8, 7, 6];
 pub const SEALED_DETAILS: &str = "sealed-v1:c2hpcCByZWxlYXNl";
 
@@ -86,15 +87,20 @@ pub fn grant_for(
 
 pub fn link_address_of(identity: &DeviceIdentity) -> PeerAddress {
     let public_identity = identity.public_identity();
+    let endpoint_public_key: [u8; 32] = public_identity
+        .signing_public_key
+        .try_into()
+        .expect("a signing key has 32 bytes");
+    // The mirrored point is another usable key of the same device.
+    let mut courier_public_key = endpoint_public_key;
+    courier_public_key[31] ^= POINT_SIGN_BIT;
     PeerAddress {
-        endpoint_public_key: public_identity
-            .signing_public_key
-            .try_into()
-            .expect("a signing key has 32 bytes"),
+        endpoint_public_key,
         door_public_key: public_identity
             .sealing_public_key
             .try_into()
             .expect("a sealing key has 32 bytes"),
+        courier_public_key,
         direct_addresses: Vec::new(),
     }
 }
@@ -254,7 +260,7 @@ pub fn heartbeat_with(
         labels: labels.iter().map(|label| (*label).to_owned()).collect(),
         slots_total,
         slots_busy,
-        link: RunnerLink::Direct,
+        link: RunnerLink::LocalNetwork,
         offers: vec![AgentPlace::Container, AgentPlace::LocalProcess],
         agents: Vec::new(),
         allowed_hosts: vec!["api.anthropic.com".to_owned()],

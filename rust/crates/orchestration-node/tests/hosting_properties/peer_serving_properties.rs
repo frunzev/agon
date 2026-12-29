@@ -1,6 +1,5 @@
 use orchestration_core::peer_address::PeerAddress;
 use orchestration_node::node_error::NodeError;
-use orchestration_p2p::endpoint_secret::EndpointSecret;
 use proptest::prelude::*;
 use tokio::task::JoinSet;
 
@@ -11,17 +10,18 @@ use crate::hosting_properties::hosting_desk::{
 use crate::hosting_properties::shared_peer_link::use_shared_peer_link;
 use crate::support::link_points::open_point;
 use crate::support::runner_access::test_runtime;
-use crate::support::server_access::check_health_as;
-use crate::support::test_device::{describe, fail};
+use crate::support::server_access::{borrow_key_of, check_health_as};
+use crate::support::test_device::{TestDevice, describe, fail};
 
 const WRONG_PROTOCOL: &[u8] = b"agents-orchestration/not-the-app-server/0";
 
 fn is_wrong_protocol_answered(
-    caller_secret: &EndpointSecret,
+    caller: &TestDevice,
     server: &PeerAddress,
 ) -> Result<bool, String> {
+    let caller_secret = borrow_key_of(caller)?;
     test_runtime()?.block_on(async {
-        let caller = open_point(caller_secret).map_err(describe)?;
+        let caller = open_point(&caller_secret).map_err(describe)?;
         caller.know_servers(vec![server.clone()]);
         let calling = caller.endpoint();
         let connected =
@@ -55,12 +55,10 @@ proptest! {
         let hosting = shared_hosting().map_err(fail)?;
         let peer_address =
             read_hosted_peer_address(&hosting.device).map_err(fail)?;
-        let caller_secret =
-            hosting.device.load_peer_secret().map_err(fail)?;
 
         for _ in 0..refusal_count {
             let is_answered =
-                is_wrong_protocol_answered(&caller_secret, &peer_address)
+                is_wrong_protocol_answered(&hosting.device, &peer_address)
                     .map_err(fail)?;
             prop_assert!(!is_answered);
         }

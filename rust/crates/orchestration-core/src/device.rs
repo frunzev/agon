@@ -63,9 +63,10 @@ pub struct Device {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum RunnerLink {
-    Direct,
+    #[serde(alias = "direct")]
     LocalNetwork,
     #[serde(alias = "relay")]
+    OtherNetwork,
     Unreachable,
 }
 

@@ -24,6 +24,22 @@ pub fn seal_shared_text(
     Ok(format!("{SEALED_TEXT_PREFIX}{joined_copies}"))
 }
 
+pub fn share_sealed_text(
+    workspace_key: &WorkspaceKey,
+    sealed_text: &str,
+    text: &str,
+) -> Result<String, SecurityError> {
+    let sealed_copy = hex::encode(workspace_key.encrypt(text.as_bytes())?);
+    Ok(format!("{sealed_text}{SEALED_COPY_SEPARATOR}{sealed_copy}"))
+}
+
+#[must_use]
+pub fn only_adds_copies(sealed_text: &str, shared_text: &str) -> bool {
+    shared_text
+        .strip_prefix(sealed_text)
+        .is_some_and(|added| added.starts_with(SEALED_COPY_SEPARATOR))
+}
+
 pub fn open_text(
     workspace_key: &WorkspaceKey,
     sealed_text: &str,

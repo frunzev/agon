@@ -53,7 +53,7 @@ Runner randomReportingRunner(Random random, DeviceId deviceId) {
     ],
     slotsTotal: slotsTotal,
     slotsBusy: random.nextInt(slotsTotal + 1),
-    link: RunnerLink.direct,
+    link: RunnerLink.localNetwork,
     online: random.nextBool(),
     acceptingNewRuns: random.nextBool(),
     offers: const <AgentPlace>[AgentPlace.container],

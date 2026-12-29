@@ -11,6 +11,7 @@ pub mod approval_policy;
 pub mod attached_files;
 pub mod chat_workspaces;
 pub mod connection_rules;
+pub mod copy_rhythm;
 pub mod device;
 pub mod device_grant;
 pub mod document_diff;

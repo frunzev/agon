@@ -1,12 +1,12 @@
 #![cfg(feature = "app-server")]
 
-#[path = "support/free_port.rs"]
+#[path = "../../orchestration-node/tests/node/support/free_port.rs"]
 mod free_port;
 #[path = "support/hosting_request.rs"]
 mod hosting_request;
 mod support;
 
-use free_port::find_free_port;
+use free_port::pick_free_port;
 use hosting_request::ask_to_host;
 use proptest::prelude::*;
 use serde_json::{Value, json};
@@ -38,7 +38,7 @@ proptest! {
     ) {
         let data_directory = TempDir::new()
             .map_err(|error| TestCaseError::fail(error.to_string()))?;
-        let port = find_free_port().map_err(TestCaseError::fail)?;
+        let port = pick_free_port().map_err(TestCaseError::fail)?;
         let configuration = hosting_configuration(&data_directory, port);
 
         let first_start = start_with(&configuration);

@@ -2,7 +2,7 @@ use std::env;
 
 use orchestration_hub::command_specification::CommandSpecification;
 use orchestration_hub::local_process_guard::{
-    GuardProblem, LocalProcessGuard, guard_local_process,
+    GuardProblem, LocalProcessGuard, guard_with_seatbelt,
 };
 use proptest::collection::{btree_map, vec};
 use proptest::option;
@@ -37,7 +37,7 @@ proptest! {
         };
 
         let guarded =
-            guard_local_process(&command, &folders.mounts, &folders.guard)
+            guard_with_seatbelt(&command, &folders.mounts, &folders.guard)
                 .map_err(to_case_error)?;
 
         prop_assert_eq!(&guarded.working_directory, &working_directory);
@@ -68,7 +68,7 @@ proptest! {
             command.environment.insert(name, given_proxy);
         }
 
-        let guarded = guard_local_process(&command, &folders.mounts, &guard)
+        let guarded = guard_with_seatbelt(&command, &folders.mounts, &guard)
             .map_err(to_case_error)?;
 
         let proxy_address = format!("http://127.0.0.1:{proxy_port}");
@@ -112,7 +112,7 @@ proptest! {
         );
 
         let guarded =
-            guard_local_process(&command, &folders.mounts, &folders.guard)
+            guard_with_seatbelt(&command, &folders.mounts, &folders.guard)
                 .map_err(to_case_error)?;
 
         let parsed = GuardedCommand::parse(&guarded)
@@ -129,7 +129,7 @@ proptest! {
         let command = command_of(&program, &[]);
 
         let guarded =
-            guard_local_process(&command, &folders.mounts, &folders.guard);
+            guard_with_seatbelt(&command, &folders.mounts, &folders.guard);
 
         let Err(GuardProblem::ProgramMissing(missing)) = guarded else {
             return Err(TestCaseError::fail("the program must be missing"));

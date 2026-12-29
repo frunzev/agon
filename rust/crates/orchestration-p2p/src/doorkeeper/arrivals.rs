@@ -15,7 +15,7 @@ use crate::peer_error::PeerError;
 use crate::sealed_datagram::{SEAL_LENGTH, SECOND, SendTime, read_send_time};
 
 const CLOCK_TOLERANCE: SendTime = 5 * 60 * SECOND;
-const LARGEST_DATAGRAM: usize =
+pub(crate) const LARGEST_DATAGRAM: usize =
     SEAL_LENGTH + NOTE_LENGTH + LARGEST_PACKET as usize;
 
 impl Doorkeeper {
@@ -88,7 +88,9 @@ impl Doorkeeper {
         }
         let expected_reason = if peer.is_own_choice(route.remote, now) {
             Some(Reason::OwnChoice)
-        } else if introduction.names(route.remote) {
+        } else if introduction.names(route.remote)
+            || peer.is_own_courier(route.remote)
+        {
             Some(Reason::ExpectedPlace)
         } else {
             None

@@ -2,7 +2,7 @@
 
 #[path = "../../orchestration-node/tests/node/support/error_description.rs"]
 mod error_description;
-#[path = "support/free_port.rs"]
+#[path = "../../orchestration-node/tests/node/support/free_port.rs"]
 mod free_port;
 #[path = "../../orchestration-node/tests/node/support/git_origin.rs"]
 mod git_origin;
@@ -46,10 +46,14 @@ const AGENTS_TEST_NAME: &str =
 const HANGING_TEST_NAME: &str =
     "test_orchestration_stop_property_a_hanging_program_holds_it_briefly";
 const AGENT_PROGRAM: &str = "claude";
+const SANDBOX_FOLDER: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../orchestration-node/tests/fixtures/sandbox_bin",
+);
 const WORKING_AGENT: &str = r#"#!/bin/sh
 [ "$1" = auth ] && exec echo '{"loggedIn": true}'
 : > unfinished-work
-ln -s "$PWD" "$AGENT_RECORDS/$$"
+ln -s "$PWD" "$AGENT_RECORDS/${AGENT_PROCESS:-$$}"
 for line_number in $(seq 600); do
   [ -f "$AGENT_RECORDS/release" ] && exit
   echo "line $line_number"
@@ -82,7 +86,10 @@ fn rerun_with_program(program: &str, test_name: &str) -> Result<(), String> {
     let executable = Permissions::from_mode(EXECUTABLE_MODE);
     fs::set_permissions(program_path, executable).map_err(describe)?;
 
-    let search_path = format!("{}:/usr/bin:/bin", programs.path().display());
+    let search_path = format!(
+        "{}:{SANDBOX_FOLDER}:/usr/bin:/bin",
+        programs.path().display(),
+    );
     let test_program = env::current_exe().map_err(describe)?;
     let mut rerun = Command::new(test_program);
     rerun

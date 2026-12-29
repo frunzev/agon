@@ -2,6 +2,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 
+use orchestration_api::work::RunEvent;
 use orchestration_core::identifiers::RunId;
 use orchestration_core::peer_address::ENDPOINT_PUBLIC_KEY_LENGTH;
 use orchestration_p2p::peer_endpoint::PeerEndpoint;
@@ -9,12 +10,12 @@ use orchestration_p2p::peer_link::{
     PeerLink, PeerLinkReceiver, PeerLinkSender,
 };
 use tokio::runtime::Handle;
-use tokio::sync::mpsc::UnboundedReceiver;
+use tokio::sync::mpsc::Receiver;
 use tokio::task::JoinHandle;
 use tokio::time::{sleep, timeout};
 
 use super::file_host::answer_file_request;
-use super::node_runner_server::{LiveUpdate, NodeRunnerServer};
+use super::node_runner_server::NodeRunnerServer;
 use super::run_watchers::RunWatchers;
 use super::terminal_host::serve_terminal;
 use crate::live_link_messages::{
@@ -136,7 +137,7 @@ async fn serve_watcher(
     {
         return refuse(sender, &problem).await;
     }
-    let updates = server.subscribe_to_live_updates();
+    let updates = server.subscribe_to_live_updates(run_id);
     if send_message(&mut sender, &RunnerMessage::Accepted)
         .await
         .is_err()
@@ -152,7 +153,7 @@ async fn serve_watcher(
         trust_recheck_interval,
     );
     let lost_trust = tokio::select! {
-        () = forward_live_updates(updates, &mut sender, run_id) => None,
+        () = forward_live_updates(updates, &mut sender) => None,
         _last_word = receiver.receive_frame() => None,
         problem = losing_trust => Some(problem),
     };
@@ -162,6 +163,8 @@ async fn serve_watcher(
     watchers.see_off(server, run_id).await;
 }
 
+// Unlike a terminal, a watch stays while the app server is out of reach: it
+// only gets updates that the app server has just accepted from this runner.
 async fn wait_for_lost_trust(
     server: &NodeRunnerServer,
     run_id: RunId,
@@ -190,17 +193,11 @@ async fn finish_with(mut sender: PeerLinkSender, message: &RunnerMessage) {
 }
 
 async fn forward_live_updates(
-    mut updates: UnboundedReceiver<LiveUpdate>,
+    mut updates: Receiver<Vec<RunEvent>>,
     sender: &mut PeerLinkSender,
-    run_id: RunId,
 ) {
-    while let Some(update) = updates.recv().await {
-        if update.run_id != run_id {
-            continue;
-        }
-        let message = RunnerMessage::Events {
-            events: update.events,
-        };
+    while let Some(events) = updates.recv().await {
+        let message = RunnerMessage::Events { events };
         if send_message(sender, &message).await.is_err() {
             return;
         }

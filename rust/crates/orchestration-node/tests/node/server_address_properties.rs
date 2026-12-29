@@ -1,5 +1,6 @@
 use std::net::{Ipv4Addr, Ipv6Addr};
 
+use orchestration_core::peer_address::{NO_COURIER, PeerAddress};
 use orchestration_node::server_address::{PEER_SCHEME_PREFIX, ServerAddress};
 use proptest::prelude::*;
 
@@ -54,6 +55,16 @@ fn is_unencrypted_refusal(parsed: &Result<ServerAddress, String>) -> bool {
         problem.starts_with(INVALID_ADDRESS_START)
             && problem.contains(UNENCRYPTED_PROBLEM_PART)
     })
+}
+
+fn forget_courier(address: ServerAddress) -> ServerAddress {
+    match address {
+        ServerAddress::Peer(address) => ServerAddress::Peer(PeerAddress {
+            courier_public_key: NO_COURIER,
+            ..address
+        }),
+        ServerAddress::Web(address) => ServerAddress::Web(address),
+    }
 }
 
 fn parse_describing(text: &str) -> Result<ServerAddress, String> {
@@ -125,12 +136,12 @@ proptest! {
     fn test_with_direct_addresses_property_splitting_and_joining_round_trips(
         address in server_address_strategy(),
     ) {
-        let bare = address.without_direct_addresses();
+        let bare = address.without_places();
         let joined =
             bare.clone().with_direct_addresses(address.direct_addresses());
 
         prop_assert!(bare.direct_addresses().is_empty());
-        prop_assert_eq!(joined, address);
+        prop_assert_eq!(joined, forget_courier(address));
     }
 
     #[test]

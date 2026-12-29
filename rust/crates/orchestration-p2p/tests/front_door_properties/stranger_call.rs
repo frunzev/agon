@@ -5,7 +5,7 @@ use orchestration_p2p::endpoint_secret::EndpointSecret;
 use orchestration_p2p::peer_error::PeerError;
 use tokio::time::sleep;
 
-use crate::distant_pair::has_mail;
+use crate::linked_pair::has_mail;
 use crate::own_machine::{OWN_IP, inside_own_machine};
 use crate::street::open_machine;
 use crate::town::pair;

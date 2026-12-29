@@ -55,6 +55,9 @@ final class FakeDeviceRepository extends ChangeNotifier
   List<Device> listDevices() => _devices;
 
   @override
+  Future<void> refreshDevices() async {}
+
+  @override
   Device findDevice(DeviceId deviceId) {
     return findDeviceById(_devices, deviceId);
   }

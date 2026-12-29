@@ -1,11 +1,13 @@
 use chrono::{DateTime, TimeDelta};
 use orchestration_api::work::{RepositoryPatch, RunAssignment, RunEvent};
+use orchestration_core::device::RunnerTarget;
 use orchestration_core::identifiers::DeviceId;
 use orchestration_core::run::StepStatus;
 use orchestration_server::{ABANDONED_STEP_TIMEOUT, requeue_abandoned_steps};
 use proptest::prelude::*;
 
-use crate::fixtures::heartbeat_with;
+use crate::claim_fixtures::{claim, pair_runners, queue_runs};
+use crate::fixtures::{create_account, create_project, heartbeat_with};
 use crate::follow_up_fixtures::{
     change_step_status, claim_assignment, send_person_message,
 };
@@ -91,6 +93,36 @@ proptest! {
             prop_assert!(assignment.follow_up.is_some());
             prop_assert_eq!(assignment.run.agent_session, None);
         }
+    }
+
+    #[test]
+    fn test_leave_lost_runner_property_only_started_work_leaves_its_choice(
+        silent_seconds in 0..MAXIMUM_SILENCE_SECONDS,
+        is_started in any::<bool>(),
+    ) {
+        let test = TestServer::start();
+        let moved_work = block_on(async {
+            let account = create_account(&test).await;
+            let project = create_project(&test, &account).await;
+            let runners = pair_runners(&test, &account, 2, 1).await;
+            let chosen = RunnerTarget::SpecificRunner {
+                device_id: runners[0].device_id(),
+            };
+            queue_runs(&test, &account, project.id, &chosen, 1).await;
+            if is_started {
+                claim(&test, &runners[0]).await;
+            }
+            test.clock.advance(TimeDelta::seconds(silent_seconds));
+            let heartbeat = heartbeat_with(&[], 1, 0);
+            test.post(&runners[1], "/runners/heartbeat", &heartbeat).await;
+            requeue_abandoned_steps(&test.server, DateTime::UNIX_EPOCH)
+                .expect("the requeue pass works");
+            claim(&test, &runners[1]).await.assignment
+        });
+
+        let is_silent =
+            TimeDelta::seconds(silent_seconds) > ABANDONED_STEP_TIMEOUT;
+        prop_assert_eq!(moved_work.is_some(), is_started && is_silent);
     }
 
     #[test]

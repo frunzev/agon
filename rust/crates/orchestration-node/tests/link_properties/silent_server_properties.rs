@@ -1,4 +1,5 @@
 use std::net::Ipv4Addr;
+use std::ops::Range;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -9,6 +10,9 @@ use orchestration_node::server_address::ServerAddress;
 use orchestration_node::server_client::{PeerDialer, ServerClient};
 use orchestration_p2p::endpoint_keys::EndpointKeys;
 use orchestration_p2p::endpoint_secret::EndpointSecret;
+use orchestration_p2p::service_endpoint::{
+    APP_SERVER_PROTOCOL_NAME, ServiceEndpoint,
+};
 use proptest::prelude::*;
 use tokio::net::TcpListener;
 use tokio::task::JoinSet;
@@ -17,6 +21,7 @@ use tokio::time::{Instant, sleep};
 use crate::link_properties::link_runtime::{
     build_paused_runtime, build_runtime,
 };
+use crate::link_properties::own_servers::answer_calls;
 use crate::support::link_points::{open_own_door, open_point};
 use crate::support::peer_samples::any_secret;
 use crate::support::property_failure::fail;
@@ -25,6 +30,9 @@ const ANSWER_CASES: u32 = 24;
 const SILENT_LINK_CASES: u32 = 8;
 const MOST_SILENT_OR_BACKUP: usize = 4;
 const LONGEST_WAIT_FOR_A_SILENT_LINK: Duration = Duration::from_secs(6);
+const RETURNING_CASES: u32 = 2;
+const ASKED_MILLISECONDS: Range<u64> = 3_500..4_500;
+const RETURNED_MILLISECONDS: Range<u64> = 6_000..7_000;
 const LATEST_REQUEST_MILLISECONDS: u64 = 12_000;
 const MOST_REQUESTS: usize = 4;
 const BACKUP: ServerCondition =
@@ -120,6 +128,40 @@ async fn ask_over_a_silent_link(
     Ok(asking.join_all().await)
 }
 
+async fn ask_while_an_earlier_call_fails(
+    client_secret: &EndpointSecret,
+    server_secret: &EndpointSecret,
+    asked_after: Duration,
+    returned_after: Duration,
+) -> Result<[AwaitedAnswer; 2], NodeError> {
+    let link_point = Arc::new(open_point(client_secret)?);
+    let front_door = open_own_door()?;
+    let server_keys = EndpointKeys::from_secret(server_secret);
+    let server = server_keys.address_at(front_door.own_places());
+    let dialer = Arc::new(PeerDialer::default());
+    dialer.call_from(&link_point);
+    let address = ServerAddress::Peer(server);
+    let client = ServerClient::connect(&address, &dialer)?;
+
+    let returning = async {
+        sleep(returned_after).await;
+        let protocols = vec![APP_SERVER_PROTOCOL_NAME.to_vec()];
+        let endpoint =
+            ServiceEndpoint::open(&front_door, server_secret, protocols)?;
+        endpoint.know_only(&[link_point.address()])?;
+        let router = Router::new().fallback(async || StatusCode::OK);
+        tokio::spawn(answer_calls(endpoint, router));
+        Ok::<_, NodeError>(())
+    };
+    let (earlier, later, returned) = tokio::join!(
+        ask_after(Duration::ZERO, client.clone()),
+        ask_after(asked_after, client.clone()),
+        returning,
+    );
+    returned?;
+    Ok([earlier, later])
+}
+
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(ANSWER_CASES))]
 
@@ -194,5 +236,31 @@ proptest! {
             let is_told_in_time = *waited <= LONGEST_WAIT_FOR_A_SILENT_LINK;
             prop_assert!(is_told_in_time, "{:?}", waited);
         }
+    }
+}
+
+proptest! {
+    #![proptest_config(ProptestConfig::with_cases(RETURNING_CASES))]
+
+    #[test]
+    fn test_reuse_or_connect_property_no_older_call_fails_a_new_request(
+        client_secret in any_secret(),
+        server_secret in any_secret(),
+        asked_after in ASKED_MILLISECONDS.prop_map(Duration::from_millis),
+        returned_after in RETURNED_MILLISECONDS
+            .prop_map(Duration::from_millis),
+    ) {
+        let asking = ask_while_an_earlier_call_fails(
+            &client_secret,
+            &server_secret,
+            asked_after,
+            returned_after,
+        );
+        let [earlier, later] = build_runtime()?
+            .block_on(asking)
+            .map_err(fail)?;
+
+        prop_assert!(earlier.answer.is_err(), "{:?}", earlier);
+        prop_assert!(later.answer.is_ok(), "{:?}", later);
     }
 }

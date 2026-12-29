@@ -35,7 +35,7 @@ fn runner_events_update_session_branch_link_and_chat() {
                 step_name: None,
             },
             RunEvent::LinkChanged {
-                link: RunnerLink::Direct,
+                link: RunnerLink::LocalNetwork,
             },
             RunEvent::ChatAppended { message },
             RunEvent::Finished,
@@ -51,7 +51,7 @@ fn runner_events_update_session_branch_link_and_chat() {
         Some("task/ship-release-2-4")
     );
     assert_eq!(updated_run.agent_session.as_deref(), Some("7c1e"));
-    assert_eq!(updated_run.link, RunnerLink::Direct);
+    assert_eq!(updated_run.link, RunnerLink::LocalNetwork);
     assert_eq!(updated_run.chat.len(), 1);
     assert_eq!(updated_run.status, RunStatus::Done);
 }

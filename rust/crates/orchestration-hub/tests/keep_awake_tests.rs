@@ -1,4 +1,8 @@
-use std::process::{Child, Command, Stdio};
+#[cfg(not(target_os = "macos"))]
+use std::fs;
+use std::process::Command;
+#[cfg(target_os = "macos")]
+use std::process::{Child, Stdio};
 use std::sync::{Mutex, PoisonError};
 use std::thread;
 use std::time::{Duration, Instant};
@@ -12,10 +16,22 @@ use proptest::sample::{Index, select};
 
 const KEEP_AWAKE_CASES: u32 = 4;
 const LARGEST_GUARD_COUNT: usize = 4;
+#[cfg(target_os = "macos")]
 const POWER_SETTINGS_PROGRAM: &str = "/usr/bin/pmset";
+#[cfg(target_os = "macos")]
 const ASSERTION_START: &str = "pid ";
+#[cfg(target_os = "macos")]
 const GUARDED_PROCESS_LABEL: &str = "on behalf of Process ID";
+#[cfg(target_os = "macos")]
 const IDLE_SLEEP_ASSERTION: &str = "PreventUserIdleSystemSleep";
+#[cfg(not(target_os = "macos"))]
+const INHIBITOR_PROGRAM: &str = "/usr/bin/systemd-inhibit";
+#[cfg(not(target_os = "macos"))]
+const KEEPER_NAME: &str = "Agon";
+#[cfg(not(target_os = "macos"))]
+const PARENT_LABEL: &str = "PPid:";
+#[cfg(not(target_os = "macos"))]
+const IDLE_SLEEP_ASSERTION: &str = " idle ";
 const WAITING_PROGRAM: &str = "/bin/cat";
 const TIME_LIMIT: Duration = Duration::from_secs(20);
 const TIME_BETWEEN_LOOKS: Duration = Duration::from_millis(20);
@@ -24,6 +40,7 @@ const NEEDS_THE_SYSTEM: u32 = 0x0000_0001;
 
 static POWER_ASSERTIONS: Mutex<()> = Mutex::new(());
 
+#[cfg(target_os = "macos")]
 fn list_assertions_for(process_id: u32) -> Result<Vec<String>, TestCaseError> {
     let output = Command::new(POWER_SETTINGS_PROGRAM)
         .args(["-g", "assertions"])
@@ -44,6 +61,34 @@ fn list_assertions_for(process_id: u32) -> Result<Vec<String>, TestCaseError> {
     Ok(assertions)
 }
 
+#[cfg(not(target_os = "macos"))]
+fn list_assertions_for(process_id: u32) -> Result<Vec<String>, TestCaseError> {
+    let output = Command::new(INHIBITOR_PROGRAM)
+        .args(["--list", "--no-legend"])
+        .output()?;
+    let listing = String::from_utf8_lossy(&output.stdout);
+    let mut assertions = Vec::new();
+    for line in listing.lines() {
+        let columns: Vec<&str> = line.split_whitespace().collect();
+        if let [KEEPER_NAME, _user_id, _user, keeper_id, ..] = columns[..]
+            && find_parent(keeper_id) == Some(process_id)
+        {
+            assertions.push(line.to_owned());
+        }
+    }
+    Ok(assertions)
+}
+
+#[cfg(not(target_os = "macos"))]
+fn find_parent(process_id: &str) -> Option<u32> {
+    let status = fs::read_to_string(format!("/proc/{process_id}/status"));
+    let status = status.ok()?;
+    let parent = status
+        .lines()
+        .find_map(|line| line.strip_prefix(PARENT_LABEL))?;
+    parent.trim().parse().ok()
+}
+
 fn wait_for_assertions(
     process_id: u32,
     expected_count: usize,
@@ -59,6 +104,7 @@ fn wait_for_assertions(
     }
 }
 
+#[cfg(target_os = "macos")]
 fn ends_by_itself(program: &mut Child) -> Result<bool, TestCaseError> {
     let latest_moment = Instant::now() + TIME_LIMIT;
     while Instant::now() < latest_moment {
@@ -163,6 +209,7 @@ proptest! {
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(KEEP_AWAKE_CASES))]
 
+    #[cfg(target_os = "macos")]
     #[test]
     fn test_describe_keep_awake_command_property_mac_program_ends_with_it(
         process_count in 1..=LARGEST_GUARD_COUNT,

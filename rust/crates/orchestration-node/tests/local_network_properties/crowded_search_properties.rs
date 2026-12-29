@@ -63,7 +63,7 @@ fn is_asked_behind_a_false_door() -> Result<bool, String> {
         door_public_key: stranger.peer_address().door_public_key,
         ..late.peer_address()
     });
-    let shown_address = false_address.without_direct_addresses().to_string();
+    let shown_address = false_address.without_places().to_string();
     let mut announcer = Announcer::start()?;
     announcer.announce_server_address(&shown_address, stranger.port())?;
     is_asked_when_late(&late)

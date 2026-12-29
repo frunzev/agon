@@ -1,7 +1,7 @@
 use std::net::{Ipv4Addr, SocketAddr};
 use std::time::{Duration, Instant};
 
-use orchestration_core::peer_address::PeerAddress;
+use orchestration_core::peer_address::{NO_COURIER, PeerAddress};
 use orchestration_node::server_address::ServerAddress;
 use orchestration_security::pairing::PairingCode;
 use proptest::prelude::*;
@@ -48,6 +48,7 @@ pub fn describe_with_direct_addresses(
 ) -> String {
     let address = ServerAddress::Peer(PeerAddress {
         direct_addresses: direct_addresses.to_vec(),
+        courier_public_key: NO_COURIER,
         ..server.peer_address()
     });
     address.to_string()

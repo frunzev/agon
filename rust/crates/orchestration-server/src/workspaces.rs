@@ -26,6 +26,7 @@ use crate::memberships::{
     store_workspace_key, withdraw_workspace,
 };
 use crate::server::SharedServer;
+use crate::shared_skills::share_skills;
 use crate::stored_state::StoredState;
 
 pub async fn list_workspaces(
@@ -108,6 +109,7 @@ fn open_workspace(
         approval_policy: ApprovalPolicy::default(),
         protected_files: ProtectedFiles::default(),
     };
+    share_skills(state, creator_id, &request.shared_skills)?;
     let creator = state
         .devices
         .get_mut(creator_id)

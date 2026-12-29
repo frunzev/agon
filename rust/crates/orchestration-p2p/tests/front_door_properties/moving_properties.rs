@@ -11,7 +11,7 @@ use orchestration_p2p::front_door::FrontDoor;
 use orchestration_p2p::network::Network;
 use orchestration_p2p::network_watch::watch_networks;
 use orchestration_p2p::peer_error::PeerError;
-use orchestration_p2p::surroundings::{NetworkReach, Surroundings};
+use orchestration_p2p::surroundings::Surroundings;
 use proptest::prelude::*;
 use tokio::time::{advance, pause, resume, sleep, timeout};
 
@@ -42,7 +42,6 @@ fn any_network() -> impl Strategy<Value = Network> {
 fn nowhere() -> Surroundings {
     Surroundings {
         networks: Vec::new(),
-        reach: NetworkReach::AnyNetwork,
     }
 }
 
@@ -76,7 +75,7 @@ proptest! {
     #![proptest_config(ProptestConfig::with_cases(MOVING_CASES))]
 
     #[test]
-    fn test_connect_property_a_new_network_for_every_message_loses_none(
+    fn test_connect_property_a_new_address_for_every_message_loses_none(
         laptop_secret in any_secret(),
         home_secret in any_secret(),
         ip in any_own_ip(),
@@ -228,12 +227,12 @@ proptest! {
             Ok((front_door.own_places(), front_door.place().port()))
         })?;
 
-        let expected = Surroundings { networks: newest, ..nowhere() };
+        let expected = Surroundings { networks: newest };
         prop_assert_eq!(places, expected.own_places(port));
     }
 
     #[test]
-    fn test_watch_networks_property_a_failed_reading_ends_the_watch(
+    fn test_watch_networks_property_a_failed_reading_ends_the_old_trust(
         ip in any_own_ip(),
         network in any_network(),
         good_reading_count in 0_usize..6,
@@ -249,15 +248,17 @@ proptest! {
             }
         };
 
-        let watched = build_runtime()?.block_on(async {
-            let front_door = FrontDoor::open(ip, &[], nowhere())?;
+        let (watched, is_still_trusted) = build_runtime()?.block_on(async {
+            let surroundings = Surroundings { networks: vec![network] };
+            let front_door = FrontDoor::open(ip, &[], surroundings)?;
             pause();
             let watching = watch_networks(&front_door, read_until_failure);
             let watched = timeout(WATCHING_TIME, watching).await;
-            Ok::<_, PeerError>(watched)
+            Ok::<_, PeerError>((watched, front_door.shares_network_with(network.own_ip)))
         })?;
 
         let Err(failure) = watched?;
         prop_assert_eq!(failure.to_string(), problem);
+        prop_assert!(!is_still_trusted);
     }
 }

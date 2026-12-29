@@ -210,7 +210,10 @@ async fn decide_and_act(
         }
     };
     let probes = if needs_probes {
-        let record = context.trusted_devices.read()?;
+        let own_list = context
+            .server
+            .read(|state| Ok(state.devices.values().cloned().collect()))?;
+        let record = context.trusted_devices.learn(own_list)?;
         memory
             .links
             .probe_members(&view.group, &own_server_id, &record)

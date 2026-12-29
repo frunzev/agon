@@ -61,6 +61,7 @@ Task buildLiveTask({
   AgentKind agent = AgentKind.claudeCode,
   int subscriptionNumber = firstSubscriptionNumber,
   AgentPlace agentPlace = AgentPlace.localProcess,
+  RunnerTarget runsOn = const AnyFreeRunner(),
   DateTime? createdAt,
 }) {
   return Task.fromDraft(
@@ -70,7 +71,7 @@ Task buildLiveTask({
       details: 'Do what the title says',
       projectId: projectId,
       doer: OneAgentDoer(agent, subscriptionNumber: subscriptionNumber),
-      runsOn: const AnyFreeRunner(),
+      runsOn: runsOn,
       agentPlace: agentPlace,
       skills: const <SkillId>[],
       usesAutomaticSkills: true,

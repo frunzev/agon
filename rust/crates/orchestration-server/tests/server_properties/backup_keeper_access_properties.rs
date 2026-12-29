@@ -22,6 +22,8 @@ use crate::test_client::{TestServer, block_on};
 const KEEPER_CASES: u32 = 8;
 const KEEPER_SEED: u8 = 43;
 const LATER_NAME: &str = "later";
+const MISSING_WORKSPACE_PROBLEM: &str =
+    "a backup holds every workspace; add this device to all of them first";
 
 struct KeeperDesk {
     test: TestServer,
@@ -140,6 +142,29 @@ proptest! {
         prop_assert_eq!(by_guest, StatusCode::FORBIDDEN);
         prop_assert_eq!(after_guest, before);
         prop_assert_eq!(by_owner, expected);
+    }
+
+    #[test]
+    fn test_request_backup_property_a_refusal_says_what_to_do_first(
+        place in any_place(),
+    ) {
+        let is_everywhere = place.is_in_shared && place.is_in_other;
+        prop_assume!(!is_everywhere);
+        let answer = block_on(async {
+            let desk = open_keeper_desk(place).await;
+            let owner = &desk.neighbours.owner.owner;
+            let path = backup_path(&desk.keeper.device_id());
+            let asked = desk.test.send_signed(
+                owner,
+                Method::PUT,
+                &path,
+                Vec::new(),
+            );
+            asked.await
+        });
+
+        prop_assert_eq!(answer.status, StatusCode::FORBIDDEN);
+        prop_assert_eq!(answer.error_message(), MISSING_WORKSPACE_PROBLEM);
     }
 
     #[test]

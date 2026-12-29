@@ -96,7 +96,7 @@ Map<String, Object?> buildSimulatedDraftRunJson(Object? taskId, String runId) {
     'log': <Object?>[],
     'chat': <Object?>[],
     'failure': null,
-    'link': 'direct',
+    'link': 'local_network',
     'agent_session': null,
     'worktree_branch': null,
     'started_by': simulatedDrafterId,

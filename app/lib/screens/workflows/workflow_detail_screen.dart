@@ -105,7 +105,7 @@ class _WorkflowDetailScreenState extends State<WorkflowDetailScreen> {
             label: 'Workflows',
             onPressed: () => navigation.returnTo(_workflowsRoute),
           ),
-          actions: <Widget>[_buildMainAction(workflow, signatureState)],
+          actions: _buildActions(workflow, signatureState),
         ),
         if (workflow.agents.isNotEmpty)
           _buildSteps(_saves.findLatest(workflow), deviceNames),
@@ -166,30 +166,36 @@ class _WorkflowDetailScreenState extends State<WorkflowDetailScreen> {
     }
   }
 
-  Widget _buildMainAction(Workflow workflow, SignatureState state) {
-    switch (state) {
-      case SignatureState.signed:
-        return Builder(
-          builder: (BuildContext buttonContext) => AppButton.primary(
-            label: startNowLabel,
-            icon: AppIconKind.play,
-            onPressed: _isBusy || _saves.isSaving
-                ? null
-                : () => unawaited(_startNow(buttonContext, workflow)),
-          ),
-        );
-      case SignatureState.notSignedYet:
-        return AppButton.primary(
+  List<Widget> _buildActions(Workflow workflow, SignatureState state) {
+    return switch (state) {
+      SignatureState.signed => <Widget>[_buildStartButton(workflow)],
+      SignatureState.notSignedYet => <Widget>[
+        AppButton.primary(
           label: signWorkflowLabel,
           onPressed: _isBusy ? null : () => unawaited(_sign(workflow)),
-        );
-      case SignatureState.changedNotSigned:
-        return AppButton.primary(
+        ),
+      ],
+      SignatureState.changedNotSigned => <Widget>[
+        AppButton.secondary(
           label: reviewChangeLabel,
           onPressed: () =>
               widget.navigation.openRoute(WorkflowChangeRoute(workflow.id)),
-        );
-    }
+        ),
+        _buildStartButton(workflow),
+      ],
+    };
+  }
+
+  Widget _buildStartButton(Workflow workflow) {
+    return Builder(
+      builder: (BuildContext buttonContext) => AppButton.primary(
+        label: startNowLabel,
+        icon: AppIconKind.play,
+        onPressed: _isBusy || _saves.isSaving
+            ? null
+            : () => unawaited(_startNow(buttonContext, workflow)),
+      ),
+    );
   }
 
   Future<void> _sign(Workflow workflow) async {

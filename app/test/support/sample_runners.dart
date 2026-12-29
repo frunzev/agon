@@ -82,7 +82,7 @@ Runner buildOnlineRunnerOn(DeviceId deviceId) {
     labels: base.labels,
     slotsTotal: base.slotsTotal,
     slotsBusy: 0,
-    link: RunnerLink.direct,
+    link: RunnerLink.localNetwork,
     online: true,
     acceptingNewRuns: true,
     offers: AgentPlace.values,

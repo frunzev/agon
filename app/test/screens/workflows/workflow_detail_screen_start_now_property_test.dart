@@ -72,7 +72,7 @@ bool _isStartNowOffered() {
 
 void main() {
   testWidgets('test_workflow_detail_screen_build_property_start_now_needs_'
-      'a_signed_unchanged_workflow', (WidgetTester tester) async {
+      'a_signed_version', (WidgetTester tester) async {
     final Random random = seededRandom(68701);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
@@ -84,22 +84,24 @@ void main() {
         workflow: app.choice.workflow,
       );
 
+      final bool hasSignedVersion =
+          app.choice.state != SignatureState.notSignedYet;
       expect(tester.takeException(), isNull);
-      expect(_isStartNowOffered(), app.choice.isSigned);
-      if (app.choice.isSigned) {
+      expect(_isStartNowOffered(), hasSignedVersion);
+      if (hasSignedVersion) {
         await tester.ensureVisible(_findStartNow());
         await tester.tap(_findStartNow());
         await pumpFrames(tester);
       }
 
       final List<Task> tasks = app.dependencies.taskRepository.listTasks();
-      expect(tasks.length, app.choice.isSigned ? 1 : 0);
-      expect(navigation.currentRoute is TaskRunRoute, app.choice.isSigned);
+      expect(tasks.length, hasSignedVersion ? 1 : 0);
+      expect(navigation.currentRoute is TaskRunRoute, hasSignedVersion);
     }
   });
 
   testWidgets('test_workflow_detail_screen_build_property_signing_the_'
-      'change_offers_start_now', (WidgetTester tester) async {
+      'change_keeps_start_now', (WidgetTester tester) async {
     final Random random = seededRandom(68702);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
@@ -113,7 +115,7 @@ void main() {
         dependencies: app.dependencies,
         workflow: app.choice.workflow,
       );
-      expect(_isStartNowOffered(), isFalse);
+      expect(_isStartNowOffered(), isTrue);
 
       await app.flows.signWorkflow(app.choice.workflow.id);
       await pumpFrames(tester);
@@ -123,7 +125,7 @@ void main() {
   });
 
   testWidgets('test_workflow_detail_screen_build_property_an_unsigned_'
-      'edit_withdraws_start_now', (WidgetTester tester) async {
+      'edit_keeps_start_now', (WidgetTester tester) async {
     final Random random = seededRandom(68703);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
@@ -149,7 +151,7 @@ void main() {
       await pumpFrames(tester);
 
       expect(app.flows.findPendingChange(stored.id), isNotNull);
-      expect(_isStartNowOffered(), isFalse);
+      expect(_isStartNowOffered(), isTrue);
     }
   });
 }

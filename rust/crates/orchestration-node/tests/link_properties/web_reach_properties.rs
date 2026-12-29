@@ -9,7 +9,7 @@ use orchestration_node::server_client::{PeerDialer, ServerClient};
 use orchestration_p2p::endpoint_secret::EndpointSecret;
 use orchestration_p2p::front_door::FrontDoor;
 use orchestration_p2p::network::Network;
-use orchestration_p2p::surroundings::{NetworkReach, Surroundings};
+use orchestration_p2p::surroundings::Surroundings;
 use proptest::prelude::*;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpListener;
@@ -28,13 +28,9 @@ const HOME_NETWORK: Network = Network {
 const FAR_NETWORKS: [[u8; 3]; 2] = [[198, 51, 100], [203, 0, 113]];
 const REQUEST_ROOM: usize = 4096;
 
-fn open_dialer(
-    secret: &EndpointSecret,
-    reach: NetworkReach,
-) -> Result<Arc<PeerDialer>, NodeError> {
+fn open_dialer(secret: &EndpointSecret) -> Result<Arc<PeerDialer>, NodeError> {
     let surroundings = Surroundings {
         networks: vec![HOME_NETWORK],
-        reach,
     };
     let front_door = FrontDoor::open(OWN_IP, &[], surroundings)?;
     let link_point = Arc::new(LinkPoint::open(&front_door, secret)?);
@@ -109,7 +105,7 @@ proptest! {
 
         let checked = build_runtime()?.block_on(async {
             let dialer = if has_link {
-                open_dialer(&secret, NetworkReach::SameNetworkOnly)?
+                open_dialer(&secret)?
             } else {
                 Arc::new(PeerDialer::default())
             };
@@ -126,14 +122,8 @@ proptest! {
     #[test]
     fn test_check_health_property_this_computer_always_answers(
         secret in any_secret(),
-        is_limited in any::<bool>(),
         is_named in any::<bool>(),
     ) {
-        let reach = if is_limited {
-            NetworkReach::SameNetworkOnly
-        } else {
-            NetworkReach::AnyNetwork
-        };
         let host = if is_named { "localhost" } else { "127.0.0.1" };
 
         let checked = build_runtime()?.block_on(async {
@@ -141,7 +131,7 @@ proptest! {
             let port = listener.local_addr()?.port();
             let address =
                 ServerAddress::parse(&format!("http://{host}:{port}"))?;
-            let dialer = open_dialer(&secret, reach)?;
+            let dialer = open_dialer(&secret)?;
             let client = ServerClient::connect(&address, &dialer)?;
             check_while_answering(listener, &client).await
         });
@@ -152,13 +142,7 @@ proptest! {
     #[test]
     fn test_check_health_property_no_server_sends_a_request_elsewhere(
         secret in any_secret(),
-        is_limited in any::<bool>(),
     ) {
-        let reach = if is_limited {
-            NetworkReach::SameNetworkOnly
-        } else {
-            NetworkReach::AnyNetwork
-        };
 
         let has_followed = build_runtime()?.block_on(async {
             let first = TcpListener::bind((OWN_IP, 0)).await?;
@@ -167,7 +151,7 @@ proptest! {
             let target = format!("http://{}/health", second.local_addr()?);
             let address =
                 ServerAddress::parse(&format!("http://127.0.0.1:{port}"))?;
-            let dialer = open_dialer(&secret, reach)?;
+            let dialer = open_dialer(&secret)?;
             let client = ServerClient::connect(&address, &dialer)?;
             let (_, _refused) = tokio::join!(
                 point_to(first, target),
@@ -196,7 +180,7 @@ proptest! {
             let near_address = format!("http://127.0.0.1:{port}");
             addresses.push(ServerAddress::parse(&near_address)?);
             let dialer =
-                open_dialer(&secret, NetworkReach::SameNetworkOnly)?;
+                open_dialer(&secret)?;
             let client = ServerClient::connect_in_order(
                 &addresses[0],
                 &addresses,

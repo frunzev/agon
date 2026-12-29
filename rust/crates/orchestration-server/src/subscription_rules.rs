@@ -9,8 +9,8 @@ use orchestration_core::runner_agents::AgentLoginState;
 use orchestration_core::task::{Task, TaskDoer};
 use orchestration_core::workflow::Workflow;
 
-use crate::claims::find_agent;
 use crate::error::ServerError;
+use crate::step_targets::find_agent;
 
 pub fn check_subscription_place(
     task: &Task,

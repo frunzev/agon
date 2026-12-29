@@ -11,6 +11,8 @@ use crate::approver_pairing_properties::approver_desk::{
 use crate::approver_pairing_properties::meddling_server::JoiningRewrite;
 use crate::support::test_device::{TestDevice, fail, read_text};
 
+const NOT_SHOWN_THERE: &str = "the app server answered 403: \
+    only the device that showed the code can decide";
 const SPELLING_CHOICES: usize = 4;
 const SEPARATOR_CHOICES: [&str; 3] = ["", "-", " "];
 const ZERO_SPELLINGS: [char; 4] = ['0', 'O', 'o', '0'];
@@ -90,8 +92,8 @@ fn test_find_approver_nonce_property_another_device_cannot_show_words() {
             read_approver_words(&desk.approver, &code).map_err(fail)?;
         let joiner_words = read_joiner_words(&joined.joiner).map_err(fail)?;
 
-        prop_assert_eq!(read_elsewhere, Err(NOT_STARTED_HERE.to_owned()));
-        prop_assert_eq!(approved_elsewhere, Err(NOT_STARTED_HERE.to_owned()));
+        prop_assert_eq!(read_elsewhere, Err(NOT_SHOWN_THERE.to_owned()));
+        prop_assert_eq!(approved_elsewhere, Err(NOT_SHOWN_THERE.to_owned()));
         prop_assert_eq!(approver_words, joiner_words);
         Ok(())
     });

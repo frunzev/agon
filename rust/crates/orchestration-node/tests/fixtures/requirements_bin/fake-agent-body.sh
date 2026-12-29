@@ -1,3 +1,4 @@
+agent_process="${AGENT_PROCESS:-$$}"
 prompt=
 for argument in "$@"; do
   prompt="$argument"
@@ -9,7 +10,7 @@ case "$prompt" in
 esac
 work="$AGENT_RECORDS/$key"
 mkdir -p "$work/starts"
-start="$work/starts/$$"
+start="$work/starts/$agent_process"
 printf '%s\n' "$agent_program" > "$start.program"
 printf '%s\n' "$prompt" > "$start.prompt"
 printf '%s\n' "$@" > "$start.arguments"

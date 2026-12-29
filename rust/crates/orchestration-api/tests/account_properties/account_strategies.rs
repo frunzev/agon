@@ -147,6 +147,7 @@ pub fn signed_peer_address() -> impl Strategy<Value = SignedPeerAddress> {
         device_identifier(),
         any::<[u8; 32]>(),
         any::<[u8; 32]>(),
+        any::<[u8; 32]>(),
         vec(socket_address, 0..MAXIMUM_ITEMS),
         timestamp(),
         bytes(),
@@ -156,6 +157,7 @@ pub fn signed_peer_address() -> impl Strategy<Value = SignedPeerAddress> {
                 device_id,
                 endpoint_public_key,
                 door_public_key,
+                courier_public_key,
                 direct_addresses,
                 published_at,
                 signature,
@@ -164,6 +166,7 @@ pub fn signed_peer_address() -> impl Strategy<Value = SignedPeerAddress> {
                 address: PeerAddress {
                     endpoint_public_key,
                     door_public_key,
+                    courier_public_key,
                     direct_addresses,
                 },
                 published_at,

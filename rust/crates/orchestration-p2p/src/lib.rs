@@ -1,3 +1,6 @@
+pub mod courier;
+mod courier_endpoint;
+mod courier_ride;
 mod door;
 pub mod doorkeeper;
 pub mod endpoint_keys;

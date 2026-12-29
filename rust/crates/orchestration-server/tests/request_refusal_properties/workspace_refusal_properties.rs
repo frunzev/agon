@@ -39,6 +39,7 @@ proptest! {
                     sealed_key,
                     ..sealed_key_for(stored.id)
                 },
+                shared_skills: Vec::new(),
             };
             let response =
                 test.post(&account.owner, WORKSPACES, &request).await;

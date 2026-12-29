@@ -65,11 +65,11 @@ proptest! {
     }
 
     #[test]
-    fn test_describe_unreadable_step_property_names_the_skill(
+    fn test_create_workspace_property_shares_earlier_skills(
         replacements in distinct_values(TWO_NAMES),
     ) {
         let outcome = run_varied_scenario(
-            "A task says which skill its workspace cannot read",
+            "A created skill reaches a workspace made after it",
             &["release-ios-app", "personal"],
             &replacements,
         );

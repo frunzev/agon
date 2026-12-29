@@ -24,7 +24,7 @@ use orchestration_runner::runner_configuration::{
 
 use super::host_detection::DEFAULT_ALLOWED_HOSTS;
 
-const RUNNER_LINK: RunnerLink = RunnerLink::Direct;
+const RUNNER_LINK: RunnerLink = RunnerLink::LocalNetwork;
 
 pub fn build_runner_configuration(
     settings: &RunnerSettings,

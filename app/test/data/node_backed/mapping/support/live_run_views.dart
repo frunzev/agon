@@ -46,7 +46,7 @@ Run randomLiveRun(Random random) {
 
 node.WatchView buildLiveView(List<node.RunEvent> events) {
   return node.WatchView(
-    link: node.RunnerLink.direct,
+    link: node.RunnerLink.localNetwork,
     linkLostAt: null,
     problem: null,
     events: events,

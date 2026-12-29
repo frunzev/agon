@@ -89,6 +89,7 @@ pub async fn create_workspace(
     let request = CreateWorkspaceRequest {
         name: name.to_owned(),
         sealed_workspace_key: sealed_key_for(workspace_id),
+        shared_skills: Vec::new(),
     };
     let response = test.post(&account.owner, "/workspaces", &request).await;
     assert_eq!(response.status, StatusCode::CREATED, "{response:?}");

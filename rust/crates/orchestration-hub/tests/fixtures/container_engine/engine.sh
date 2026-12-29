@@ -62,7 +62,7 @@ remove_container() {
 
 stop_containers() {
   for container in "$@"; do
-    kill -KILL -- "-$(cat "$containers/$container/pid")"
+    kill -s KILL -- "-$(cat "$containers/$container/pid")"
     remove_container "$container"
   done
 }
@@ -72,21 +72,18 @@ describe_reach() {
     return
   fi
   if [ ! -e "$networks/$1/internal" ]; then
-    echo '(allow network-outbound (remote ip "localhost:*"))'
+    printf '*'
     return
   fi
   for member in "$networks/$1/members"/*; do
     address=$(cat "$containers/$(basename "$member")/address" 2> /dev/null)
     if [ -n "$address" ]; then
-      port="${address##*:}"
-      echo "(allow network-outbound (remote ip \"localhost:$port\"))"
+      printf '%s ' "${address##*:}"
     fi
   done
 }
 
 start_isolated() {
-  profile="(version 1)(allow default)(deny network*)$1"
-  shift
   perl -e '
     setpgrp;
     alarm 300;
@@ -94,16 +91,14 @@ start_isolated() {
     print $pid_file $$;
     close $pid_file;
     exec @ARGV;
-  ' "$containers/$container/pid" sandbox-exec -p "$profile" "$@"
+  ' "$containers/$container/pid" sh "$fixtures/isolate.sh" "$@"
 }
 
 run_gate() {
   export NODE_OPTIONS="--require=$fixtures/outside_world.js"
   export OUTSIDE_LINK="$containers/$container/linked"
   export OUTSIDE_VISITS="$ENGINE_STATE/visits.txt"
-  start_isolated '(allow network* (local ip "localhost:*"))
-    (allow network-outbound (remote ip "localhost:*"))' node "$@" \
-    | tee "$containers/$container/address"
+  start_isolated gate node "$@" | tee "$containers/$container/address"
 }
 
 run_agent() {

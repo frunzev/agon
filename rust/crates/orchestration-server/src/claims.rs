@@ -3,16 +3,14 @@ use axum::extract::State;
 use orchestration_api::updates::ChangeTopic;
 use orchestration_api::work::{ClaimRequest, ClaimResponse, RunAssignment};
 use orchestration_core::agent_place::can_take_place;
-use orchestration_core::device::{Runner, RunnerTarget};
+use orchestration_core::device::Runner;
 use orchestration_core::identifiers::{DeviceId, RunId, WorkspaceId};
 use orchestration_core::library::{Rule, Skill};
 use orchestration_core::local_folders::find_folder_device;
-use orchestration_core::run::RunStep;
 use orchestration_core::run_routing::is_step_claimable;
 use orchestration_core::runner_matching::choose_runner;
 use orchestration_core::scope_rules::applies_to;
 use orchestration_core::task::Task;
-use orchestration_core::workflow::{Workflow, WorkflowAgent};
 use orchestration_core::workspace::{Project, Repository};
 
 use crate::authentication::SignedRequest;
@@ -30,7 +28,8 @@ use crate::runners::{PresenceWatch, present_runners};
 use crate::runs::find_run;
 use crate::server::SharedServer;
 use crate::step_sessions::show_own_session;
-use crate::stored_state::{RunRecord, StoredState};
+use crate::step_targets::{leave_lost_runner, target_for_step};
+use crate::stored_state::StoredState;
 use crate::subscription_rules::{
     find_step_subscription, keep_runners_with_subscription,
 };
@@ -131,6 +130,7 @@ fn find_claimable_step(
             continue;
         }
         let target = target_for_step(record, step, task, workflow);
+        let target = leave_lost_runner(record, step, target, runners);
         let subscription = find_step_subscription(task, workflow, step);
         let able_runners =
             keep_runners_with_subscription(&eligible_runners, subscription);
@@ -165,31 +165,6 @@ fn eligible_runners(
         }
     }
     eligible
-}
-
-pub fn target_for_step(
-    record: &RunRecord,
-    step: &RunStep,
-    task: &Task,
-    workflow: Option<&Workflow>,
-) -> RunnerTarget {
-    if let Some(pinned_runner) = record.pinned_steps.get(&step.name) {
-        return RunnerTarget::SpecificRunner {
-            device_id: pinned_runner.clone(),
-        };
-    }
-    let agent = workflow.and_then(|workflow| find_agent(workflow, step));
-    agent.map_or_else(|| task.runs_on.clone(), |agent| agent.runs_on.clone())
-}
-
-pub fn find_agent<'workflow>(
-    workflow: &'workflow Workflow,
-    step: &RunStep,
-) -> Option<&'workflow WorkflowAgent> {
-    workflow
-        .agents
-        .iter()
-        .find(|agent| Some(agent.id) == step.agent_id)
 }
 
 fn assign_step(

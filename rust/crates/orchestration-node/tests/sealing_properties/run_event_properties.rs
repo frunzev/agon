@@ -33,7 +33,7 @@ fn content_free_events(text: &str) -> Vec<RunEvent> {
             branch: text.to_owned(),
         },
         RunEvent::LinkChanged {
-            link: RunnerLink::Direct,
+            link: RunnerLink::LocalNetwork,
         },
         RunEvent::Failed {
             failure: RunFailure {

@@ -1,4 +1,5 @@
 my $named_by = $session eq '' ? $prompt : $session;
+my $process = $ENV{AGENT_PROCESS} // $$;
 my ($key) = $named_by =~ /(agent-key-[0-9]+)/;
 $key = '' unless defined $key;
 my $work = "$ENV{AGENT_RECORDS}/$key";
@@ -68,7 +69,7 @@ sub say_text {
 sub use_tool {
     my ($tool, $input) = @_;
     $request_count += 1;
-    my $call = "call-$$-$request_count";
+    my $call = "call-$process-$request_count";
     my $block = {
         type => 'tool_use', id => $call, name => $tool, input => $input,
     };
@@ -114,7 +115,7 @@ sub hear_line {
 sub ask_permission {
     my ($tool, $input) = @_;
     $request_count += 1;
-    my $request_id = "request-$$-$request_count";
+    my $request_id = "request-$process-$request_count";
     my $request = {
         subtype => 'can_use_tool', tool_name => $tool, input => $input,
     };
@@ -223,7 +224,7 @@ sub take_order {
     $actions{ $order->{order} }->($order);
 }
 
-my $start = "$work/starts/$$";
+my $start = "$work/starts/$process";
 write_text("$start.program", '>', "$program\n");
 write_text("$start.prompt", '>', "$prompt\n");
 write_text("$start.arguments", '>', join("\n", @arguments) . "\n");
@@ -236,7 +237,7 @@ if ($session ne '' && unlink "$work/lost") {
     print STDERR "No conversation found with session ID: $session\n";
     exit 1;
 }
-emit($announcements{$program}->("$key-$$"));
+emit($announcements{$program}->("$key-$process"));
 if ($session ne '') {
     utf8::decode($prompt);
     hear_message($prompt);

@@ -31,6 +31,18 @@ Feature: Approvals
       And the agent is told "The person denied this command."
       And the agent keeps working
 
+    @runner
+    Scenario Outline: Codex and Gemini CLI ask only before a push
+      Given the task "Fix login" of a "<agent>" agent is set to ask
+      When its agent runs "rm -rf build"
+      Then "rm -rf build" runs
+      And no approval is asked for
+
+      Examples:
+        | agent      |
+        | Codex      |
+        | Gemini CLI |
+
     @ui
     Scenario: One tap decides, with no password
       Given the agent of "Fix login" asks to push to "main"
@@ -211,6 +223,12 @@ Feature: Approvals
       And its task "Fix login" is set to never ask
       When the agent of "Fix login" runs "rm -rf build"
       Then no approval is asked for
+
+    @server
+    Scenario: The setting of a workflow's step wins over its task's
+      Given the task "Fix login" is set to never ask but its workflow's step to ask
+      When its agent runs "rm -rf build"
+      Then an approval is asked for
 
     @server @runner
     Scenario: The user sets through Agon whether a task asks

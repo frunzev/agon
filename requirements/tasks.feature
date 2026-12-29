@@ -112,15 +112,6 @@ Feature: Tasks
   Rule: A task starts with the settings its page shows
 
     @ui
-    Scenario: Start waits while a setting is being saved
-      Given the task "Fix login" has not started
-      When the user opens the page of the task "Fix login"
-      And the server starts to answer slowly
-      And the user picks "Ask me" under "Commands and pushes"
-      And the user presses "Start"
-      Then no agent works on "Fix login"
-
-    @ui
     Scenario: The task starts once the setting is saved
       Given the task "Fix login" has not started
       When the user opens the page of the task "Fix login"

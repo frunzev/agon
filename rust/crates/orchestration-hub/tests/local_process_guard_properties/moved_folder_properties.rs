@@ -7,7 +7,7 @@ use orchestration_core::agent_subscription::{
     ExtraSubscription, ExtraSubscriptionNumber,
 };
 use orchestration_core::workflow::AgentKind;
-use orchestration_hub::local_process_guard::guard_local_process;
+use orchestration_hub::local_process_guard::guard_with_seatbelt;
 use orchestration_hub::subscription_folders::{
     build_subscription_environment, locate_subscription_folder,
 };
@@ -67,7 +67,7 @@ fn guard_agent(
     command.environment.insert("PATH".to_owned(), search_path);
 
     let guarded =
-        guard_local_process(&command, &folders.mounts, &folders.guard)
+        guard_with_seatbelt(&command, &folders.mounts, &folders.guard)
             .map_err(to_case_error)?;
     GuardedCommand::parse(&guarded)
         .ok_or_else(|| to_case_error("the profile is unreadable"))

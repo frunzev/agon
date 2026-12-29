@@ -6,7 +6,7 @@ use orchestration_p2p::surroundings::Surroundings;
 use proptest::prelude::*;
 use proptest::sample::Index;
 
-use crate::address_book::{any_network, any_reach, at_home};
+use crate::address_book::{any_network, at_home};
 
 const MOST_PLACES: usize = 16;
 
@@ -21,9 +21,8 @@ fn list_own_ips(networks: &[Network]) -> BTreeSet<IpAddr> {
 prop_compose! {
     fn any_home()(
         networks in prop::collection::vec(any_network(), 0..40),
-        reach in any_reach(),
     ) -> (Surroundings, BTreeSet<IpAddr>) {
-        (at_home(&networks, reach), list_own_ips(&networks))
+        (at_home(&networks), list_own_ips(&networks))
     }
 }
 
@@ -59,9 +58,8 @@ proptest! {
         networks in prop::collection::vec(any_network(), 0..6),
         left_network in any_network(),
         position in any::<Index>(),
-        reach in any_reach(),
     ) {
-        let surroundings = at_home(&networks, reach);
+        let surroundings = at_home(&networks);
         let left_ip = left_network.own_ip;
 
         let chosen = surroundings.choose_source(Some(left_ip));

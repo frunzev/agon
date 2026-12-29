@@ -17,28 +17,6 @@ pub fn require_name(named: &str, expected: &str) -> Result<(), String> {
     Ok(())
 }
 
-fn place_client(
-    world: &mut LinkWorld,
-    captures: &StepCaptures,
-    _table: &DataTable,
-) -> Result<(), String> {
-    let client_name = captured(captures, 0)?;
-    world.client_name = Some(client_name.clone());
-    world.place(client_name, captured(captures, 1)?);
-    Ok(())
-}
-
-pub fn place_runner(
-    world: &mut LinkWorld,
-    captures: &StepCaptures,
-    _table: &DataTable,
-) -> Result<(), String> {
-    let runner_name = captured(captures, 0)?;
-    world.runner_name = Some(runner_name.clone());
-    world.place(runner_name, captured(captures, 1)?);
-    Ok(())
-}
-
 fn place_on_shared_network(
     world: &mut LinkWorld,
     captures: &StepCaptures,
@@ -113,9 +91,7 @@ fn check_direct(
     _table: &DataTable,
 ) -> Result<(), String> {
     match &world.outcome {
-        Some(ConnectionOutcome::Linked(
-            RunnerLink::Direct | RunnerLink::LocalNetwork,
-        )) => Ok(()),
+        Some(ConnectionOutcome::Linked(RunnerLink::LocalNetwork)) => Ok(()),
         outcome => Err(format!("the connection ended as {outcome:?}")),
     }
 }
@@ -132,14 +108,6 @@ fn check_refused(
 }
 
 pub const LINK_STEPS: &[StepDefinition<LinkWorld>] = &[
-    StepDefinition {
-        pattern: "the client {string} is on the network {string}",
-        handler: place_client,
-    },
-    StepDefinition {
-        pattern: "the runner {string} is on the network {string}",
-        handler: place_runner,
-    },
     StepDefinition {
         pattern: "the client {string} and the runner {string} share a network",
         handler: place_on_shared_network,

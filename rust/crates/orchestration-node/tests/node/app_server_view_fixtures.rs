@@ -7,7 +7,8 @@ use orchestration_core::device::{
 };
 use orchestration_core::identifiers::DeviceId;
 use orchestration_core::peer_address::{
-    DOOR_PUBLIC_KEY_LENGTH, ENDPOINT_PUBLIC_KEY_LENGTH, PeerAddress,
+    DOOR_PUBLIC_KEY_LENGTH, ENDPOINT_PUBLIC_KEY_LENGTH, NO_COURIER,
+    PeerAddress,
 };
 use orchestration_core::server_group::{
     AuditSigners, ServerGroup, ServerMember, ServerMembership, ServerTerm,
@@ -31,6 +32,7 @@ fn member_hosted_by(position: usize) -> ServerMember {
         address: PeerAddress {
             endpoint_public_key,
             door_public_key,
+            courier_public_key: NO_COURIER,
             direct_addresses: Vec::new(),
         },
     }

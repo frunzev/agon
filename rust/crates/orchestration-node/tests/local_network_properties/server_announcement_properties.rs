@@ -22,6 +22,7 @@ const INSTANCE_NAME_PREFIX: &str = "agents-orchestration-";
 const HOST_NAME_SUFFIX: &str = ".local.";
 const NAME_SEPARATOR: &str = ".";
 const DIRECT_FIELD_START: &str = "direct=";
+const COURIER_FIELD_START: &str = "courier=";
 const ANNOUNCEMENT_LIMIT: Duration = Duration::from_secs(60);
 const DEBUG_LIMIT: Duration = Duration::from_secs(20);
 const DEBUG_DESCRIPTION: &str = "the hosted server to show in the debug text";
@@ -94,9 +95,10 @@ proptest! {
         let parsed = ServerAddress::parse(announced_text).map_err(fail)?;
 
         let hosted = ServerAddress::Peer(peer_address);
-        prop_assert_eq!(&parsed, &hosted.without_direct_addresses());
+        prop_assert_eq!(&parsed, &hosted.without_places());
         prop_assert!(parsed.direct_addresses().is_empty());
         prop_assert!(!announced_text.contains(DIRECT_FIELD_START));
+        prop_assert!(!announced_text.contains(COURIER_FIELD_START));
     }
 
     #[test]

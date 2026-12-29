@@ -28,7 +28,7 @@ final class LoginReportingRunners extends Fake
         labels: const <String>[],
         slotsTotal: 1,
         slotsBusy: 0,
-        link: RunnerLink.direct,
+        link: RunnerLink.localNetwork,
         online: true,
         acceptingNewRuns: true,
         offers: const <AgentPlace>[AgentPlace.localProcess],

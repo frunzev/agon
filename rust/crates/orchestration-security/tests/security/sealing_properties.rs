@@ -1,8 +1,8 @@
 use orchestration_security::error::SecurityError;
 use orchestration_security::identity::{DeviceIdentity, KEY_LENGTH};
 use orchestration_security::sealing::{
-    SEALED_TEXT_PREFIX, WorkspaceKey, open_sealed, open_text, seal_for,
-    seal_shared_text, seal_text,
+    SEALED_TEXT_PREFIX, WorkspaceKey, only_adds_copies, open_sealed,
+    open_text, seal_for, seal_shared_text, seal_text, share_sealed_text,
 };
 use proptest::collection::vec;
 use proptest::prelude::*;
@@ -218,6 +218,24 @@ proptest! {
             prop_assert_eq!(open_text(shared_key, &sealed)?, text.clone());
         }
         prop_assert!(open_text(&other_key, &sealed).is_err());
+    }
+
+    #[test]
+    fn test_share_sealed_text_property_the_new_key_reads_it_too(
+        key_bytes in workspace_key_bytes_strategy(),
+        new_key_bytes in workspace_key_bytes_strategy(),
+        text in any::<String>(),
+    ) {
+        let workspace_key = WorkspaceKey::from_bytes(&key_bytes)?;
+        let new_key = WorkspaceKey::from_bytes(&new_key_bytes)?;
+        let sealed = seal_text(&workspace_key, &text)?;
+
+        let shared = share_sealed_text(&new_key, &sealed, &text)?;
+
+        prop_assert_eq!(open_text(&workspace_key, &shared)?, text.clone());
+        prop_assert_eq!(open_text(&new_key, &shared)?, text);
+        prop_assert!(only_adds_copies(&sealed, &shared));
+        prop_assert!(!only_adds_copies(&shared, &sealed));
     }
 
     #[test]

@@ -1,9 +1,11 @@
 import 'package:agent_orchestration/data/models/runner.dart';
+import 'package:agent_orchestration/screens/runners.dart';
 import 'package:agent_orchestration/screens/terminals/terminal_offer.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/app_harness.dart';
+import '../support/fakes.dart';
 import '../support/watched_terminals.dart';
 import 'gherkin/feature_model.dart';
 import 'gherkin/scenario_running.dart';
@@ -64,10 +66,11 @@ Future<void> _openTerminal(
   final String runnerName = captures.texts.single;
   final TerminalUiWorld terminals = world.terminals;
   await terminals.openRunnerPage(runnerName);
-  final Runner runner = terminals.dependencies.runnerRepository.findRunner(
-    identifyScenarioRunnerDevice(runnerName),
-  );
-  expect(runner.link, RunnerLink.direct);
+  final FakeRunnerRepository runners =
+      terminals.dependencies.runnerRepository as FakeRunnerRepository;
+  runners.linksFoundNow[identifyScenarioRunnerDevice(runnerName)] =
+      RunnerLink.otherNetwork;
+  await world.tester.pump(runnerLinkCheckInterval);
   await terminals.press(find.text(openTerminalLabel));
 }
 

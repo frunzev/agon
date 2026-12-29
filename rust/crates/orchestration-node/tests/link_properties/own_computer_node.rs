@@ -1,15 +1,12 @@
-use std::net::{Ipv4Addr, TcpListener};
-
 use orchestration_node::node_configuration::NodeConfiguration;
 use orchestration_node::node_runtime::NodeRuntime;
 use serde_json::{Value, json};
 use tempfile::TempDir;
 
 use crate::support::error_description::describe;
+use crate::support::free_port::pick_free_port;
 use crate::support::runtime_commands::run_on_runtime;
 use crate::support::runtime_configuration::configure_runtime_node;
-
-const ANY_FREE_PORT: u16 = 0;
 
 #[derive(Debug)]
 pub struct OwnComputerNode {
@@ -54,10 +51,4 @@ impl OwnComputerNode {
             app_server_port,
         })
     }
-}
-
-fn pick_free_port() -> Result<u16, String> {
-    let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, ANY_FREE_PORT))
-        .map_err(describe)?;
-    Ok(listener.local_addr().map_err(describe)?.port())
 }

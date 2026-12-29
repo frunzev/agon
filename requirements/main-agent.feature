@@ -575,7 +575,7 @@ Feature: Agon, the main agent
       When the user opens the chat of "Fix login"
       Then each message shows whether the user or Agon wrote it
 
-  Rule: The app has no forms, only Agon creates and edits
+  Rule: The app has no forms, only Agon creates items and edits their texts
 
     @ui
     Scenario Outline: No section has a button to create an item
@@ -614,7 +614,7 @@ Feature: Agon, the main agent
       And the user can still write to the task's agent
 
     @ui
-    Scenario Outline: The page of an item is only for reading
+    Scenario Outline: The page of an item has no form
       When the user opens the page of a saved <kind>
       Then the page shows everything saved about the <kind>
       And the page has no field to fill in and no edit or delete button

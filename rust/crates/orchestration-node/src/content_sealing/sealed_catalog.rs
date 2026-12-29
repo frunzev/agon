@@ -5,7 +5,7 @@ use orchestration_core::task::Task;
 use orchestration_core::workflow::{Workflow, WorkflowAgent};
 use orchestration_core::yaml_text::render_yaml_scalar;
 use orchestration_security::sealing::{
-    WorkspaceKey, open_text, seal_shared_text, seal_text,
+    WorkspaceKey, open_text, seal_shared_text, seal_text, share_sealed_text,
 };
 
 use super::sealed_document::read_step_sealed_texts;
@@ -48,6 +48,33 @@ pub fn seal_skill(
         instructions: seal_shared_text(workspace_keys, &skill.instructions)?,
         history: sealed_history,
         ..skill.clone()
+    })
+}
+
+pub fn share_skill(
+    workspace_key: &WorkspaceKey,
+    sealed: &Skill,
+    opened: &Skill,
+) -> Result<Skill, NodeError> {
+    let mut history = Vec::new();
+    for (change, opened_change) in sealed.history.iter().zip(&opened.history) {
+        history.push(SkillChange {
+            replaced_instructions: share_sealed_text(
+                workspace_key,
+                &change.replaced_instructions,
+                &opened_change.replaced_instructions,
+            )?,
+            ..change.clone()
+        });
+    }
+    Ok(Skill {
+        instructions: share_sealed_text(
+            workspace_key,
+            &sealed.instructions,
+            &opened.instructions,
+        )?,
+        history,
+        ..sealed.clone()
     })
 }
 

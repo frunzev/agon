@@ -3,10 +3,10 @@ Feature: Settings
   Rule: The user decides for each workspace whether agents ask first
 
     @ui
-    Scenario: Agents ask before they run a command or push
+    Scenario: Agents ask before risky actions
       Given the user chose "Auto" for the agents of "acme"
       When the user chooses "Ask me" in the settings of "acme"
-      Then agents of "acme" ask before each command and push
+      Then agents of "acme" ask before risky actions
 
     @ui
     Scenario: Agents act on their own again

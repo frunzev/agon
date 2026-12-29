@@ -5,6 +5,7 @@ mod attack_scenarios;
 mod attacked_town;
 mod clock_properties;
 mod clocked;
+mod courier_way_properties;
 mod false_claim_properties;
 mod first_claim_properties;
 mod first_contact_properties;

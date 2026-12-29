@@ -113,7 +113,7 @@ fn read_link(world: &LinkWorld) -> Result<Vec<u8>, String> {
     Ok([road.outward.as_slice(), road.homeward.as_slice()].concat())
 }
 
-fn require_absent(recorded: &[u8], secret: &[u8]) -> Result<(), String> {
+pub fn require_absent(recorded: &[u8], secret: &[u8]) -> Result<(), String> {
     let mut parts = recorded.windows(secret.len());
     if parts.any(|part| part == secret) {
         return Err(format!("the listener found {secret:02x?}"));

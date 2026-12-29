@@ -122,6 +122,7 @@ mod scheduler_tests;
 mod server_group_fixtures;
 mod server_group_tests;
 mod setup_code_tests;
+mod shared_skill_properties;
 mod shown_runner_properties;
 mod signature_check_fixtures;
 mod signed_run_attempts;

@@ -7,7 +7,7 @@ use orchestration_p2p::network::Network;
 use orchestration_p2p::peer_address::PeerAddress;
 use orchestration_p2p::peer_endpoint::PeerEndpoint;
 use orchestration_p2p::peer_error::PeerError;
-use orchestration_p2p::surroundings::{NetworkReach, Surroundings};
+use orchestration_p2p::surroundings::Surroundings;
 
 pub const OWN_IP: IpAddr = IpAddr::V4(Ipv4Addr::LOCALHOST);
 const OWN_MACHINE: [Network; 2] = [
@@ -24,7 +24,6 @@ const OWN_MACHINE: [Network; 2] = [
 pub fn inside_own_machine() -> Surroundings {
     Surroundings {
         networks: OWN_MACHINE.to_vec(),
-        reach: NetworkReach::AnyNetwork,
     }
 }
 

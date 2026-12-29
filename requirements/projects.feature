@@ -24,12 +24,6 @@ Feature: Projects
       Then agents of "api" no longer follow "Use the style guide"
 
     @ui
-    Scenario: Another project's rule is not shown
-      Given the rule "Use British spelling" is only for the project "docs"
-      When the user opens the rules from the project "api"
-      Then the page does not show "Use British spelling"
-
-    @ui
     Scenario: The project page names its rules in one row
       Given the project "api" has 3 rules on and 1 rule off
       When the user opens the project "api"

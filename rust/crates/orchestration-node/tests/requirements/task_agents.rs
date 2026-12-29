@@ -114,14 +114,28 @@ impl TaskAgents {
         title: &str,
         approval_policy: &Value,
     ) -> Result<(), String> {
-        if !self.has_project {
-            self.use_repository(LOCAL_REPOSITORY_ADDRESS)?;
-        }
-        let agent_number = self.saved_tasks.len() + 1;
-        let agent_key = format!("{AGENT_KEY_PREFIX}{agent_number}");
         let agent_kind = self.agent_kind.clone();
         let agent_kind =
             agent_kind.unwrap_or_else(|| CLAUDE_CODE_KIND.to_owned());
+        let doer = json!({ "kind": "one_agent", "agent": agent_kind });
+        self.save_task_done_by(title, approval_policy, &doer)
+    }
+
+    pub fn next_agent_key(&self) -> String {
+        let agent_number = self.saved_tasks.len() + 1;
+        format!("{AGENT_KEY_PREFIX}{agent_number}")
+    }
+
+    pub fn save_task_done_by(
+        &mut self,
+        title: &str,
+        approval_policy: &Value,
+        doer: &Value,
+    ) -> Result<(), String> {
+        if !self.has_project {
+            self.use_repository(LOCAL_REPOSITORY_ADDRESS)?;
+        }
+        let agent_key = self.next_agent_key();
         let fleet = self.fleet()?;
         let task = fleet.run(&json!({
             "command": "create_task",
@@ -131,7 +145,7 @@ impl TaskAgents {
                 "project_id": fleet.project_id,
                 "title": title,
                 "details": agent_key,
-                "doer": { "kind": "one_agent", "agent": agent_kind },
+                "doer": doer,
                 "runs_on": { "kind": "any_free_runner" },
                 "agent_place": "local_process",
                 "skills": [],

@@ -64,6 +64,7 @@ pub fn start_run(
     let record = RunRecord {
         run: run.clone(),
         pinned_steps: BTreeMap::new(),
+        lost_runners: BTreeSet::new(),
         follow_ups: BTreeMap::new(),
         step_sessions: BTreeMap::new(),
         started_workflow: workflow.cloned(),

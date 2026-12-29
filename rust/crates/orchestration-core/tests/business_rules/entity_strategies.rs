@@ -121,7 +121,7 @@ pub fn runner() -> impl Strategy<Value = Runner> {
                 labels,
                 slots_total,
                 slots_busy,
-                link: RunnerLink::Direct,
+                link: RunnerLink::LocalNetwork,
                 online,
                 accepting_new_runs,
                 offers: vec![AgentPlace::Container],

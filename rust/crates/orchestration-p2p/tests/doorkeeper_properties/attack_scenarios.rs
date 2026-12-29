@@ -72,7 +72,7 @@ fn check_every_word_heard(
     world.town()?.require_all_heard(reader)
 }
 
-fn move_to_another_network(
+fn change_address(
     world: &mut AttackWorld,
     _captures: &StepCaptures,
     _table: &DataTable,
@@ -158,8 +158,8 @@ const ATTACK_STEPS: &[StepDefinition<AttackWorld>] = &[
         handler: check_every_word_heard,
     },
     StepDefinition {
-        pattern: "{string} moves to another network",
-        handler: move_to_another_network,
+        pattern: "the network gives {string} a new address",
+        handler: change_address,
     },
     StepDefinition {
         pattern: "the clock of {string} was {int} minutes ahead",

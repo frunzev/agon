@@ -21,7 +21,7 @@ fn describe_assignment(run_id: RunId, step_name: &str) -> Value {
             "steps": [],
             "log": [],
             "chat": [],
-            "link": "direct",
+            "link": "local_network",
             "started_by": "laptop",
             "started_at": STARTED_AT,
         },

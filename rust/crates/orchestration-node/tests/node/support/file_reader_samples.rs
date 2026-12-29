@@ -4,7 +4,7 @@ use orchestration_core::device::{
     Device, DeviceKind, DeviceRole, HardwareKeyKind,
 };
 use orchestration_core::identifiers::{ProjectId, WorkspaceId};
-use orchestration_core::peer_address::PeerAddress;
+use orchestration_core::peer_address::{NO_COURIER, PeerAddress};
 use orchestration_core::workspace::{AgentAccess, Project, Repository};
 use orchestration_node::live_link_messages::RepositoryReference;
 use orchestration_security::identity::{
@@ -59,6 +59,7 @@ pub fn build_device(shape: ReaderShape, seed: u8) -> Result<Device, String> {
     let address = PeerAddress {
         endpoint_public_key: READER_KEY,
         door_public_key: READER_KEY,
+        courier_public_key: NO_COURIER,
         direct_addresses: Vec::new(),
     };
     let mut signed = sign_peer_address(&identity, &address, sample_time());

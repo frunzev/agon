@@ -61,7 +61,7 @@ Feature: Runners
     Scenario: An agent's log is saved on the app server as it works
       Given the runner "office-pc" runs the task "Fix login"
       When its agent writes "tests pass" to the log
-      Then the app server holds the log line "tests pass"
+      Then the app server holds the encrypted log line "tests pass"
 
   Rule: When a runner dies, its agent's work continues on another runner
 
@@ -103,6 +103,13 @@ Feature: Runners
       And the runner "home-pc" is paired
       When "office-pc" dies
       Then "home-pc" continues the step "Fix"
+
+    @server @runner
+    Scenario: A task moves even if the user chose the dead runner for it
+      Given the runners "office-pc" and "home-pc" are paired
+      And the task "Fix login" runs only on "office-pc"
+      When "office-pc" dies
+      Then the agent on "home-pc" continues "Fix login"
 
     @server @runner
     Scenario: Work waits for a runner when none is left
@@ -246,7 +253,7 @@ Feature: Runners
       When the app server cannot be reached
       And the agent writes "tests pass" meanwhile
       And the app server answers again
-      Then the app server holds the log line "tests pass" once
+      Then the app server holds the encrypted log line "tests pass" once
       And the agent was started only once
 
     @server @runner

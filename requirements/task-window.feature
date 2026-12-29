@@ -321,14 +321,7 @@ Feature: Task window
       And the agent read "use OAuth", finished and lost the chat
       When the user writes "now add tests" in the chat box
       Then the agent starts again with "use OAuth" and "now add tests"
-
-    @runner
-    Scenario: The user gets no error when the agent lost the chat
-      Given the agent of "Fix login" is working
-      And the user wrote "use OAuth" in its chat box
-      And the agent read "use OAuth", finished and lost the chat
-      When the user writes "now add tests" in the chat box
-      Then the task "Fix login" goes on without an error
+      And the task "Fix login" goes on without an error
 
     @runner
     Scenario: An agent that is tried again knows the chat

@@ -22,7 +22,7 @@ mod link_logging;
 pub mod link_network;
 pub mod link_point;
 pub mod live_link_messages;
-mod local_network;
+pub mod local_network;
 mod machine_identity;
 pub mod machine_setup;
 pub mod node;

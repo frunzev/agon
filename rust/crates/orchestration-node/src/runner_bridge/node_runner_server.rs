@@ -12,9 +12,7 @@ use orchestration_core::identifiers::{
 use orchestration_core::peer_address::ENDPOINT_PUBLIC_KEY_LENGTH;
 use orchestration_security::attached_file_ids::derive_attached_file_id;
 use orchestration_security::sealing::seal_text;
-use tokio::sync::mpsc::{
-    UnboundedReceiver, UnboundedSender, unbounded_channel,
-};
+use tokio::sync::mpsc::{Receiver, Sender, channel};
 
 use super::chat_watching::{find_chat_starter, may_watch_chat};
 use super::file_readers::is_trusted_client;
@@ -28,7 +26,9 @@ use crate::peer_trust::find_devices_with_peer_key;
 use crate::runner_bridge::watched_events::keep_watched_events;
 
 type ClaimedRuns = BTreeMap<RunId, ClaimedRun>;
-type LiveWatchers = Option<Vec<UnboundedSender<LiveUpdate>>>;
+type LiveWatchers = Option<Vec<LiveWatcher>>;
+
+const WAITING_UPDATE_LIMIT: usize = 64;
 
 #[derive(Clone, Debug)]
 struct ClaimedRun {
@@ -36,10 +36,21 @@ struct ClaimedRun {
     chat_starter: Option<DeviceId>,
 }
 
-#[derive(Clone, Debug)]
-pub(crate) struct LiveUpdate {
-    pub(crate) run_id: RunId,
-    pub(crate) events: Vec<RunEvent>,
+#[derive(Debug)]
+struct LiveWatcher {
+    run_id: RunId,
+    updates: Sender<Vec<RunEvent>>,
+}
+
+impl LiveWatcher {
+    // A watcher that reads too slowly is let go. It watches again and finds
+    // what it missed on the app server.
+    fn keeps_up(&self, run_id: RunId, events: &[RunEvent]) -> bool {
+        if self.run_id != run_id {
+            return !self.updates.is_closed();
+        }
+        self.updates.try_send(events.to_vec()).is_ok()
+    }
 }
 
 #[derive(Debug)]
@@ -61,12 +72,13 @@ impl NodeRunnerServer {
 
     pub(crate) fn subscribe_to_live_updates(
         &self,
-    ) -> UnboundedReceiver<LiveUpdate> {
-        let (watcher, updates) = unbounded_channel();
+        run_id: RunId,
+    ) -> Receiver<Vec<RunEvent>> {
+        let (updates, waiting_updates) = channel(WAITING_UPDATE_LIMIT);
         if let Some(watchers) = self.lock_live_watchers().as_mut() {
-            watchers.push(watcher);
+            watchers.push(LiveWatcher { run_id, updates });
         }
-        updates
+        waiting_updates
     }
 
     pub(super) fn dismiss_live_watchers(&self) {
@@ -176,12 +188,9 @@ impl NodeRunnerServer {
         if watched_events.is_empty() {
             return Ok(());
         }
-        let update = LiveUpdate {
-            run_id,
-            events: watched_events,
-        };
         if let Some(watchers) = self.lock_live_watchers().as_mut() {
-            watchers.retain(|watcher| watcher.send(update.clone()).is_ok());
+            watchers
+                .retain(|watcher| watcher.keeps_up(run_id, &watched_events));
         }
         Ok(())
     }

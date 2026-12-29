@@ -16,7 +16,7 @@ Feature: Rules
       And the user switches the rule "Ask before adding a dependency"
       Then agents follow "Ask before adding a dependency"
 
-  Rule: Nothing stands beside the rules on their pages
+  Rule: Nothing but Agon stands beside the rules on their pages
 
     @ui
     Scenario: The list of all rules fills the page

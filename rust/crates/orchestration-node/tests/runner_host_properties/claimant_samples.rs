@@ -1,5 +1,5 @@
 use orchestration_core::device::{Device, DeviceRole};
-use orchestration_core::peer_address::PeerAddress;
+use orchestration_core::peer_address::{NO_COURIER, PeerAddress};
 use orchestration_node::node_error::NodeError;
 use orchestration_node::runner_bridge::check_file_reader;
 use orchestration_security::identity::{
@@ -66,6 +66,7 @@ fn build_claimant(claimant: Claimant, seed: u8) -> Result<Device, String> {
     let address = PeerAddress {
         endpoint_public_key: OTHER_KEY,
         door_public_key: OTHER_KEY,
+        courier_public_key: NO_COURIER,
         direct_addresses: Vec::new(),
     };
     let signed = sign_peer_address(&identity, &address, sample_time());

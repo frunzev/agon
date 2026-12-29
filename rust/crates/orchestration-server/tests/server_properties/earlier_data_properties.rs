@@ -25,7 +25,10 @@ const EARLIER_CODE: &str = "[0-9A-HJKMNP-TV-Z]{6}";
 const DAMAGED_CODE: &str = "[0-9A-HJKMNP-TV-Z]{1,5}|[0-9A-Z]{7,9}|[!-,]{6}";
 const EARLIER_SETUP_CODE: &str =
     "[0-9A-HJKMNP-TV-Z]{4}(-[0-9A-HJKMNP-TV-Z]{4}){2}";
-const EARLIER_LINK: &str = "relay";
+const EARLIER_LINKS: [(&str, RunnerLink); 2] = [
+    ("relay", RunnerLink::OtherNetwork),
+    ("direct", RunnerLink::LocalNetwork),
+];
 
 fn load_saved(
     test: &TestServer,
@@ -144,7 +147,8 @@ proptest! {
     }
 
     #[test]
-    fn test_load_state_property_a_link_over_a_relay_reads_as_lost(
+    fn test_load_state_property_an_earlier_kind_of_link_is_still_read(
+        (earlier_link, link) in prop::sample::select(&EARLIER_LINKS[..]),
         slots_total in 1_u32..9,
         online in any::<bool>(),
     ) {
@@ -155,7 +159,7 @@ proptest! {
             labels: Vec::new(),
             slots_total,
             slots_busy: 0,
-            link: RunnerLink::Unreachable,
+            link,
             online,
             accepting_new_runs: true,
             offers: Vec::new(),
@@ -166,7 +170,7 @@ proptest! {
         let mut state = read_state(&test);
         state.runners.insert(device_id.clone(), runner);
         let mut saved = write_state(&state);
-        saved["runners"][&device_id.0]["link"] = json!(EARLIER_LINK);
+        saved["runners"][&device_id.0]["link"] = json!(earlier_link);
 
         prop_assert_eq!(load_saved(&test, &saved), Ok(state));
     }

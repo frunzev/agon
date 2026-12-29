@@ -1,5 +1,8 @@
 use std::path::Path;
 
+use crate::guard_profile::{GuardProfile, resolve_if_present};
+use crate::local_process_guard::GuardProblem;
+
 const OPENING_RULES: [&str; 15] = [
     "(version 1)",
     "(allow default)",
@@ -51,31 +54,6 @@ impl SeatbeltProfile {
         }
     }
 
-    pub(crate) fn hide_folder(&mut self, folder: &Path) {
-        self.add_rule("deny file-read* file-write*", "subpath", folder);
-        self.add_rule("allow file-read-metadata", "subpath", folder);
-    }
-
-    pub(crate) fn allow_reading(&mut self, path: &Path) {
-        self.add_rule("allow file-read*", "subpath", path);
-    }
-
-    pub(crate) fn allow_changing(&mut self, path: &Path) {
-        self.add_rule("allow file-read* file-write*", "subpath", path);
-    }
-
-    pub(crate) fn allow_changing_files_beginning(&mut self, path: &Path) {
-        self.add_rule("allow file-read* file-write*", "prefix", path);
-    }
-
-    pub(crate) fn deny_changing(&mut self, path: &Path) {
-        self.add_rule("deny file-write*", "subpath", path);
-    }
-
-    pub(crate) fn keep_in_place(&mut self, folder: &Path) {
-        self.add_rule("deny file-write-unlink", "literal", folder);
-    }
-
     pub(crate) fn hide_matching_paths(&mut self, expression: &str) {
         self.add_expression_rule(
             "deny file-read-data file-write*",
@@ -108,5 +86,37 @@ impl SeatbeltProfile {
         self.rules
             .push(format!("({verdict} ({filter} (param \"{name}\")))"));
         self.parameters.push(format!("{name}={}", path.display()));
+    }
+}
+
+impl GuardProfile for SeatbeltProfile {
+    fn hide_folder(&mut self, folder: &Path) {
+        self.add_rule("deny file-read* file-write*", "subpath", folder);
+        self.add_rule("allow file-read-metadata", "subpath", folder);
+    }
+
+    fn allow_reading(&mut self, path: &Path) {
+        let path = resolve_if_present(path);
+        self.add_rule("allow file-read*", "subpath", &path);
+    }
+
+    fn allow_changing(&mut self, path: &Path) {
+        let path = resolve_if_present(path);
+        self.add_rule("allow file-read* file-write*", "subpath", &path);
+    }
+
+    fn allow_changing_files_beginning(&mut self, path: &Path) {
+        self.add_rule("allow file-read* file-write*", "prefix", path);
+    }
+
+    fn deny_changing(&mut self, path: &Path) -> Result<(), GuardProblem> {
+        self.add_rule("deny file-write*", "subpath", path);
+        let target = resolve_if_present(path);
+        self.add_rule("deny file-write*", "subpath", &target);
+        Ok(())
+    }
+
+    fn keep_in_place(&mut self, folder: &Path) {
+        self.add_rule("deny file-write-unlink", "literal", folder);
     }
 }

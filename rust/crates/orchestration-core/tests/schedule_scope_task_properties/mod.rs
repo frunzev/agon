@@ -1,5 +1,6 @@
 mod backup_takeover_properties;
 mod blank_rule_title_properties;
+mod copy_rhythm_properties;
 mod keeper_situation_support;
 mod leader_term_properties;
 mod leader_watch_properties;

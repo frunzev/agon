@@ -1,16 +1,21 @@
+use std::fmt;
 use std::io::{self, ErrorKind, IoSliceMut};
 use std::net::{SocketAddr, UdpSocket as StandardUdpSocket};
 use std::pin::Pin;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, PoisonError};
 use std::task::{Context, Poll, ready};
 
 use quinn::udp::{RecvMeta, Transmit, UdpSocketState};
 use quinn::{AsyncUdpSocket, Runtime, TokioRuntime, UdpPoller};
 use socket2::{Domain, Protocol, Socket, Type};
-use tokio::io::Interest;
+use tokio::io::{Interest, Ready};
 use tokio::net::UdpSocket;
 
 use crate::lasting_socket::SocketBinder;
+
+const ARRIVAL_OR_FAILURE: Interest = Interest::READABLE.add(Interest::ERROR);
+
+type Waiting = Pin<Box<dyn Future<Output = io::Result<Ready>> + Send>>;
 
 #[derive(Debug)]
 pub struct SystemBinder;
@@ -27,11 +32,20 @@ impl SocketBinder for SystemBinder {
     }
 }
 
-#[derive(Debug)]
 pub struct SystemSocket {
     sending: Arc<dyn AsyncUdpSocket>,
-    receiving: UdpSocket,
+    receiving: Arc<UdpSocket>,
     receiving_state: UdpSocketState,
+    waiting: Mutex<Option<Waiting>>,
+}
+
+impl fmt::Debug for SystemSocket {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_struct("SystemSocket")
+            .field("receiving", &self.receiving)
+            .finish_non_exhaustive()
+    }
 }
 
 impl SystemSocket {
@@ -40,8 +54,26 @@ impl SystemSocket {
         Ok(Self {
             sending: TokioRuntime.wrap_udp_socket(sending)?,
             receiving_state: UdpSocketState::new((&receiving).into())?,
-            receiving: UdpSocket::from_std(receiving)?,
+            receiving: Arc::new(UdpSocket::from_std(receiving)?),
+            waiting: Mutex::default(),
         })
+    }
+
+    fn poll_arrival_or_failure(
+        &self,
+        context: &mut Context<'_>,
+    ) -> Poll<io::Result<Ready>> {
+        let mut waiting =
+            self.waiting.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut current = waiting.take().unwrap_or_else(|| {
+            let receiving = Arc::clone(&self.receiving);
+            Box::pin(async move { receiving.ready(ARRIVAL_OR_FAILURE).await })
+        });
+        let readiness = current.as_mut().poll(context);
+        if readiness.is_pending() {
+            *waiting = Some(current);
+        }
+        readiness
     }
 }
 
@@ -53,9 +85,15 @@ impl AsyncUdpSocket for SystemSocket {
         metas: &mut [RecvMeta],
     ) -> Poll<io::Result<usize>> {
         loop {
-            ready!(self.receiving.poll_recv_ready(context))?;
-            let received = self.receiving.try_io(Interest::READABLE, || {
-                let socket = (&self.receiving).into();
+            let readiness = ready!(self.poll_arrival_or_failure(context))?;
+            // tokio clears the readiness of one kind of event at a time.
+            let event = if readiness.is_error() {
+                Interest::ERROR
+            } else {
+                Interest::READABLE
+            };
+            let received = self.receiving.try_io(event, || {
+                let socket = (&*self.receiving).into();
                 self.receiving_state.recv(socket, buffers, metas)
             });
             match received {

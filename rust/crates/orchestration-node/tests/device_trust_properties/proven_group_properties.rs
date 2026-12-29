@@ -153,6 +153,31 @@ proptest! {
     }
 
     #[test]
+    fn test_keep_proven_group_property_only_the_signed_keys_may_move(
+        addresses in (any_peer_address(), any_peer_address()),
+        new_address in any_peer_address(),
+        moved_member in 0_usize..2,
+        keeps_keys in any::<bool>(),
+    ) {
+        let mut known = build_group(addresses, DeviceRole::Client, 1)?;
+        let address = &mut known.group.members[moved_member].address;
+        prop_assume!(new_address != *address);
+        if keeps_keys {
+            address.direct_addresses = new_address.direct_addresses;
+        } else {
+            *address = new_address;
+        }
+
+        let kept = keep_proven_group(&known.record, known.group.clone());
+
+        if keeps_keys {
+            prop_assert_eq!(kept.map_err(fail)?, known.group);
+        } else {
+            prop_assert!(is_unproven(&kept), "{:?}", kept);
+        }
+    }
+
+    #[test]
     fn test_keep_proven_group_property_an_unproven_term_is_refused(
         addresses in (any_peer_address(), any_peer_address()),
         term_number in 1..LAST_TERM,

@@ -5,7 +5,7 @@ use std::net::{Ipv6Addr, SocketAddr};
 use orchestration_p2p::doorkeeper::{Arrival, Doorkeeper, Letter, Route};
 use orchestration_p2p::endpoint_keys::EndpointKeys;
 use orchestration_p2p::endpoint_secret::EndpointSecret;
-use orchestration_p2p::inner_address::inner_address_of;
+use orchestration_p2p::inner_address::{inner_address_of, is_courier_place};
 use orchestration_p2p::peer_address::PeerAddress;
 use orchestration_p2p::peer_error::PeerError;
 use orchestration_p2p::sealed_datagram::SendTime;
@@ -60,9 +60,10 @@ impl Station {
         from: SocketAddr,
         now: SendTime,
     ) -> Result<Arrival, PeerError> {
+        let is_carried = is_courier_place(self.place);
         let route = Route {
             remote: from,
-            local: Some(self.place),
+            local: (!is_carried).then_some(self.place),
         };
         self.doorkeeper.receive(datagram, route, now)
     }

@@ -48,7 +48,7 @@ fn list_loopback_ips(count: usize) -> Vec<IpAddr> {
 
 fn describe_keys(server: &PeerAddress) -> String {
     let address = ServerAddress::Peer(server.clone());
-    address.without_direct_addresses().to_string()
+    address.without_places().to_string()
 }
 
 fn swap_door_key(server: &PeerAddress, stranger: &PeerAddress) -> PeerAddress {

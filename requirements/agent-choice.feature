@@ -171,7 +171,7 @@ Feature: Agent choice
       And the user cannot choose "Gemini CLI"
 
     @ui @runner
-    Scenario: The user adds an agent by logging in once
+    Scenario: The user adds an agent on this computer by logging in once
       Given "Gemini CLI" is logged in nowhere
       When the user adds "Gemini CLI" on this computer and logs in
       Then "Gemini CLI" is listed as added on this computer

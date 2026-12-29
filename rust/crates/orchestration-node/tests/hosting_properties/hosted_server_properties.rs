@@ -16,7 +16,7 @@ use crate::hosting_properties::local_announcements::{
     describe_announced_address, watch_for_announcement,
 };
 use crate::support::hosting_steps::{read_status, start_hosting_device};
-use crate::support::server_access::use_peer_server;
+use crate::support::server_access::{borrow_key_of, use_peer_server};
 use crate::support::server_backups::{create_project, read_hosted_state};
 use crate::support::test_device::{fail, read_text};
 
@@ -151,7 +151,7 @@ proptest! {
             read_own_group(&hosting.device, hosting.port).map_err(fail)?;
         let member_address = &view.group.members[0].address;
         let caller_secret =
-            hosting.device.load_peer_secret().map_err(fail)?;
+            borrow_key_of(&hosting.device).map_err(fail)?;
 
         let answered = use_peer_server(
             &caller_secret,

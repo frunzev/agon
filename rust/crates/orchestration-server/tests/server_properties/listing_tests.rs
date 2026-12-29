@@ -200,6 +200,7 @@ proptest! {
                 let request = CreateWorkspaceRequest {
                     name: name.clone(),
                     sealed_workspace_key: sealed_key_for(workspace_id),
+                    shared_skills: Vec::new(),
                 };
                 let response =
                     test.post(&account.owner, WORKSPACES, &request).await;

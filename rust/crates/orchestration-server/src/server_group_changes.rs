@@ -14,6 +14,7 @@ use crate::server_group_trust::{check_member, check_term_claim};
 use crate::stored_state::StoredState;
 use crate::taken_link_keys::refuse_taken_server_keys;
 
+const NUMBERS_SKIPPED_BY_A_TAKEOVER: u64 = 1_000_000;
 const FOUNDING_TERM_NUMBER: u64 = 1;
 
 pub fn found_group(
@@ -217,6 +218,11 @@ pub fn record_takeover(
     check_term_claim(state, term, hosting_member)?;
 
     state.server_group.term = Some(term.clone());
+    // The former server may have used the next numbers for changes that never
+    // got here. A gap tells every client to load everything again.
+    state.latest_sequence = state
+        .latest_sequence
+        .saturating_add(NUMBERS_SKIPPED_BY_A_TAKEOVER);
     let event_text =
         format!("Took over as the active app server (term {})", term.number);
     Ok(Change::recorded(

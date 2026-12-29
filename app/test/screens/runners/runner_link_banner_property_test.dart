@@ -15,11 +15,6 @@ import '../support/planned_refusal.dart';
 import '../support/refusing_work_repositories.dart';
 import '../support/runner_detail_harness.dart';
 
-const List<RunnerLink> _workingLinks = <RunnerLink>[
-  RunnerLink.direct,
-  RunnerLink.localNetwork,
-];
-
 DeviceId _pickOtherRunner(Random random) {
   return pickOne(random, <DeviceId>[
     for (final DeviceId deviceId in runnerPageDeviceIds)
@@ -48,11 +43,11 @@ void main() {
       final bool isLost = !page.isThisDevice() && page.findRunner().online;
 
       expect(
-        find.text(networksCannotConnectTitle),
+        find.text(describeLostLink(_nameDevice(page.runnerId))),
         isLost ? findsOneWidget : findsNothing,
       );
       expect(
-        find.text(describeSameNetworkNeed(_nameDevice(page.runnerId))),
+        find.text(describeLinkNeed(_nameDevice(page.runnerId))),
         isLost ? findsOneWidget : findsNothing,
       );
       expect(tester.takeException(), isNull);
@@ -139,10 +134,7 @@ void main() {
       expect(find.byType(RunnerLinkBanner), findsNothing);
       expect(tester.takeException(), isNull);
 
-      final RunnerLink link = pickOne(random, <RunnerLink>[
-        RunnerLink.unreachable,
-        ..._workingLinks,
-      ]);
+      final RunnerLink link = pickOne(random, RunnerLink.values);
       refusal.problem = null;
       stored.linksFoundNow[runnerId] = link;
       await _waitForNextCheck(tester);

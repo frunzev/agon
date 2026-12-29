@@ -100,12 +100,14 @@ proptest! {
     fn test_publish_peer_address_request_property_survives_json(
         key in any::<[u8; 32]>(),
         door_key in any::<[u8; 32]>(),
+        courier_public_key in any::<[u8; 32]>(),
         port in any::<u16>(),
         signature in proptest::collection::vec(any::<u8>(), 0..64),
     ) {
         let address = PeerAddress {
             endpoint_public_key: key,
             door_public_key: door_key,
+            courier_public_key,
             direct_addresses: vec![std::net::SocketAddr::from(
                 ([127, 0, 0, 1], port),
             )],

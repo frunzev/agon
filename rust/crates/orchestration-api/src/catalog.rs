@@ -14,6 +14,8 @@ use crate::accounts::SealedWorkspaceKey;
 pub struct CreateWorkspaceRequest {
     pub name: String,
     pub sealed_workspace_key: SealedWorkspaceKey,
+    #[serde(default)]
+    pub shared_skills: Vec<Skill>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

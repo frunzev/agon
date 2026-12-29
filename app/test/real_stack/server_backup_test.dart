@@ -1,8 +1,6 @@
 import 'package:agent_orchestration/bridge/commands/account_commands.dart'
     as node;
-import 'package:agent_orchestration/screens/settings.dart';
 import 'package:agent_orchestration/widgets/forms/switch_field.dart';
-import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/client_node_process.dart';
@@ -53,11 +51,7 @@ void main() {
 
       expect(find.text(_activeText), findsOneWidget);
       final SwitchToggle toggle = tester.widget<SwitchToggle>(
-        find.byWidgetPredicate(
-          (Widget widget) =>
-              widget is SwitchToggle &&
-              widget.semanticLabel != connectAcrossNetworksLabel,
-        ),
+        find.byType(SwitchToggle),
       );
       expect(toggle.value, isTrue);
       expect(toggle.onChanged, isNotNull);

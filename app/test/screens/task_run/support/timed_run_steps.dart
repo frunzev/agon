@@ -100,7 +100,7 @@ Run buildTimedRun({required List<RunStep> steps, required RunStatus status}) {
     log: const <LogLine>[],
     chat: const <ChatMessage>[],
     failure: null,
-    link: RunnerLink.direct,
+    link: RunnerLink.localNetwork,
     linkLostAt: null,
     agentSession: null,
     worktreeBranch: null,

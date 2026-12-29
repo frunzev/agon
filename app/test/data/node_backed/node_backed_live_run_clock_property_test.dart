@@ -60,7 +60,7 @@ Future<Run> _watchUntil(
   List<WireRecord> events,
   bool Function(Run run) isReached,
 ) async {
-  fixture.node.liveLinks[run.id.value] = 'direct';
+  fixture.node.liveLinks[run.id.value] = 'local_network';
   fixture.node.liveEvents[run.id.value] = events;
   fixture.repository.watchRun(run.id);
   for (int i = 0; i < _waitLimit; i += 1) {

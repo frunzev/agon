@@ -194,7 +194,7 @@ final class SimulatedWorkNode {
       'log': <Object?>[],
       _chatField: <Object?>[],
       'failure': null,
-      'link': 'direct',
+      'link': 'local_network',
       'link_lost_at': null,
       'agent_session': null,
       'worktree_branch': null,

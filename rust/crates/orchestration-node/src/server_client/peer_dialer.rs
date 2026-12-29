@@ -1,4 +1,3 @@
-use std::net::IpAddr;
 use std::pin::pin;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
@@ -6,7 +5,6 @@ use std::time::Duration;
 use orchestration_core::peer_address::PeerAddress;
 use orchestration_p2p::peer_connection::PeerConnection;
 use orchestration_p2p::peer_error::PeerError;
-use orchestration_p2p::surroundings::NetworkReach;
 use tokio::time::{sleep, timeout};
 use url::{Host, Url};
 
@@ -54,11 +52,9 @@ impl PeerDialer {
         };
         let front_door = link_point.front_door();
         match web_address.host() {
-            Some(Host::Ipv4(ip)) => front_door.allows(IpAddr::V4(ip)),
-            Some(Host::Ipv6(ip)) => front_door.allows(IpAddr::V6(ip)),
-            Some(Host::Domain(_)) | None => {
-                front_door.reach() == NetworkReach::AnyNetwork
-            }
+            Some(Host::Ipv4(ip)) => front_door.shares_network_with(ip.into()),
+            Some(Host::Ipv6(ip)) => front_door.shares_network_with(ip.into()),
+            Some(Host::Domain(_)) | None => false,
         }
     }
 

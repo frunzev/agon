@@ -4,7 +4,11 @@ use std::path::{Path, PathBuf};
 
 use orchestration_core::protected_files::ProtectedFiles;
 use orchestration_core::protected_paths::is_protected_path;
+#[cfg(target_os = "linux")]
+use orchestration_core::protected_paths::{ANY_FOLDERS_SEGMENT, PatternPlace};
 
+#[cfg(target_os = "linux")]
+use crate::protected_file_expressions::read_naming_patterns;
 use crate::workspace_mounts::{
     CONTAINER_WORKSPACE_DIRECTORY, PlaceholderMount, WorkspaceMounts,
 };
@@ -48,13 +52,51 @@ pub fn cover_protected_files(
     if protected.patterns.is_empty() {
         return Ok(mounts.clone());
     }
-    let placeholder_folder = locate_placeholder_folder(&mounts.task_folder)?;
+    let home_directory = container_home_directory();
     let protected_entries =
-        find_protected_entries(&mounts.task_folder, protected)?;
-    if protected_entries.is_empty() {
-        return Ok(mounts.clone());
-    }
+        find_protected_entries(&mounts.task_folder, |path| {
+            let agent_path = describe_agent_path(&mounts.task_folder, path);
+            is_protected_path(protected, &agent_path, &home_directory)
+        })?;
+    let covers = cover_entries(&mounts.task_folder, protected_entries)?;
+    let mut placeholder_mounts = mounts.placeholder_mounts.clone();
+    placeholder_mounts.extend(covers);
+    Ok(WorkspaceMounts {
+        placeholder_mounts,
+        ..mounts.clone()
+    })
+}
 
+#[cfg(target_os = "linux")]
+pub(crate) fn find_covers_in_place(
+    mounts: &WorkspaceMounts,
+    protected: &ProtectedFiles,
+    home: &Path,
+) -> io::Result<Vec<PlaceholderMount>> {
+    if protected.patterns.is_empty() {
+        return Ok(Vec::new());
+    }
+    let home = home.to_string_lossy();
+    let mut protected_entries =
+        find_protected_entries(&mounts.task_folder, |path| {
+            is_protected_path(protected, &path.to_string_lossy(), &home)
+        })?;
+    for path in list_rooted_paths(protected) {
+        if let Some(kind) = read_entry_kind(&path) {
+            protected_entries.push(ProtectedEntry { path, kind });
+        }
+    }
+    cover_entries(&mounts.task_folder, protected_entries)
+}
+
+fn cover_entries(
+    task_folder: &Path,
+    protected_entries: Vec<ProtectedEntry>,
+) -> io::Result<Vec<PlaceholderMount>> {
+    if protected_entries.is_empty() {
+        return Ok(Vec::new());
+    }
+    let placeholder_folder = locate_placeholder_folder(task_folder)?;
     let placeholders = prepare_placeholders(&placeholder_folder)?;
     let covers_a_folder = protected_entries
         .iter()
@@ -62,38 +104,31 @@ pub fn cover_protected_files(
     if covers_a_folder {
         ensure_folder_is_empty(&placeholders.empty_folder)?;
     }
-    let mut placeholder_mounts = mounts.placeholder_mounts.clone();
+    let mut covers = Vec::new();
     for entry in protected_entries {
         let placeholder = match entry.kind {
             EntryKind::File => placeholders.empty_file.clone(),
             EntryKind::Folder => placeholders.empty_folder.clone(),
         };
-        placeholder_mounts.push(PlaceholderMount {
+        covers.push(PlaceholderMount {
             covered_path: entry.path,
             placeholder,
         });
     }
-    Ok(WorkspaceMounts {
-        placeholder_mounts,
-        ..mounts.clone()
-    })
+    Ok(covers)
 }
 
 fn find_protected_entries(
     task_folder: &Path,
-    protected: &ProtectedFiles,
+    is_protected: impl Fn(&Path) -> bool,
 ) -> io::Result<Vec<ProtectedEntry>> {
-    let home_directory = container_home_directory();
     let mut protected_entries = Vec::new();
     let mut folders_to_read = vec![task_folder.to_path_buf()];
     while let Some(folder) = folders_to_read.pop() {
         for directory_entry in fs::read_dir(&folder)? {
             let directory_entry = directory_entry?;
             let path = directory_entry.path();
-            let agent_path = describe_agent_path(task_folder, &path);
-            let is_protected =
-                is_protected_path(protected, &agent_path, &home_directory);
-            if is_protected {
+            if is_protected(&path) {
                 if let Some(kind) = read_entry_kind(&path) {
                     protected_entries.push(ProtectedEntry { path, kind });
                 }
@@ -106,6 +141,45 @@ fn find_protected_entries(
     }
     protected_entries.sort_by(|first, second| first.path.cmp(&second.path));
     Ok(protected_entries)
+}
+
+#[cfg(target_os = "linux")]
+fn list_rooted_paths(protected: &ProtectedFiles) -> Vec<PathBuf> {
+    let mut rooted_paths = Vec::new();
+    for pattern in read_naming_patterns(protected) {
+        if pattern.place != PatternPlace::FromRoot {
+            continue;
+        }
+        let mut found_paths = vec![PathBuf::from(AGENT_PATH_SEPARATOR)];
+        for segment in &pattern.segments {
+            // shortcut: files below an "any folders" part are found only in
+            // the task folder, until searching the whole disk is worth it.
+            if segment == ANY_FOLDERS_SEGMENT {
+                found_paths.clear();
+            }
+            found_paths = list_named_entries(&found_paths, segment);
+        }
+        rooted_paths.extend(found_paths);
+    }
+    rooted_paths
+}
+
+#[cfg(target_os = "linux")]
+fn list_named_entries(folders: &[PathBuf], name_glob: &str) -> Vec<PathBuf> {
+    let naming = ProtectedFiles {
+        patterns: vec![name_glob.to_owned()],
+    };
+    let mut named_entries = Vec::new();
+    for folder in folders {
+        for entry in fs::read_dir(folder).into_iter().flatten().flatten() {
+            let name = entry.file_name();
+            let name = name.to_string_lossy();
+            if is_protected_path(&naming, &name, AGENT_PATH_SEPARATOR) {
+                named_entries.push(entry.path());
+            }
+        }
+    }
+    named_entries
 }
 
 fn describe_agent_path(task_folder: &Path, path: &Path) -> String {

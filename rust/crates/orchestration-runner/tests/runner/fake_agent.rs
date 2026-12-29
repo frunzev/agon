@@ -80,7 +80,7 @@ pub fn local_configuration(
     Ok(RunnerConfiguration {
         labels: vec![RUNNER_LABEL.to_string()],
         slot_capacity,
-        link: RunnerLink::Direct,
+        link: RunnerLink::LocalNetwork,
         sandboxes: vec![AgentSandbox {
             kind: SandboxKind::LocalProcess,
             container: test_container(),

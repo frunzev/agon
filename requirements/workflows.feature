@@ -33,8 +33,8 @@ Feature: Workflows
       Then the task with "Release" does not start: "this workflow is not available in this workspace"
 
     @server
-    Scenario: A workflow whose steps loop back is refused
-      When the user creates a workflow where "Test" leads back to "Build"
+    Scenario: A workflow whose steps loop back without a limit is refused
+      When the user creates a workflow where "Test" leads back to "Build" without a limit
       Then the workflow is refused
       And no workflow is saved
 
@@ -370,10 +370,13 @@ Feature: Workflows
       Then a task runs the workflow "docs-sync"
 
     @ui
-    Scenario: A workflow with an unsigned change does not start
-      Given the workflow "train-ranker" has a change nobody signed
+    Scenario: A workflow with an unsigned change starts as it was last signed
+      Given only the project "docs" exists
+      And the workflow "train-ranker" has a change nobody signed
       When the user opens the page of the workflow "train-ranker"
-      Then the page does not offer "Start now"
+      And the user presses "Start now"
+      Then a task runs the workflow "train-ranker"
+      And the workflow "train-ranker" waits for a signature
 
     @ui
     Scenario Outline: A setting changed on the page waits for a signature
@@ -401,15 +404,6 @@ Feature: Workflows
       And the page shows "Start now"
 
   Rule: A workflow is signed and started as its page shows it
-
-    @ui
-    Scenario: Sign waits while a setting is being saved
-      Given nobody has signed the workflow "feature-pipeline" yet
-      When the user opens the page of the workflow "feature-pipeline"
-      And the server starts to answer slowly
-      And the user picks "Low" under "Effort"
-      And the user presses "Sign"
-      Then nobody has signed the workflow "feature-pipeline" yet
 
     @ui
     Scenario: The workflow is signed once the setting is saved

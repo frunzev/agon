@@ -30,7 +30,7 @@ const HOSTED_SERVER_DIRECTORY_NAME: &str = "hosted-app-server";
 const SERVER_GROUP_FILE_NAME: &str = "server-group.json";
 const AGENT_PLACE_FILE_NAME: &str = "agent-place.json";
 const LINK_PORT_FILE_NAME: &str = "link-port.json";
-const NETWORK_REACH_FILE_NAME: &str = "network-reach.json";
+
 const TRUSTED_DEVICES_FILE_NAME: &str = "trusted-devices.json";
 const ACCOUNT_RECORD_NAME: &str = "account";
 const PENDING_JOIN_RECORD_NAME: &str = "pending join";
@@ -179,11 +179,6 @@ impl DeviceFiles {
     #[must_use]
     pub fn link_port_path(&self) -> PathBuf {
         self.data_directory.join(LINK_PORT_FILE_NAME)
-    }
-
-    #[must_use]
-    pub fn network_reach_path(&self) -> PathBuf {
-        self.data_directory.join(NETWORK_REACH_FILE_NAME)
     }
 
     #[must_use]

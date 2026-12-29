@@ -4,6 +4,7 @@ use orchestration_requirements::scenario_running::StepDefinition;
 use orchestration_requirements::step_pattern::StepCaptures;
 
 use crate::link_world::{LinkWorld, WORD_PATTERN};
+use crate::linked_pair::on_another_network;
 use crate::machine_scenarios::draw;
 use crate::mortal_binder::DEAD_AT_ONCE;
 use crate::street::Way;
@@ -20,15 +21,6 @@ pub fn name_pair(
     Ok(())
 }
 
-fn share_a_network(
-    world: &mut LinkWorld,
-    captures: &StepCaptures,
-    table: &DataTable,
-) -> Result<(), String> {
-    world.are_neighbours = true;
-    name_pair(world, captures, table)
-}
-
 fn place_caller(
     world: &mut LinkWorld,
     captures: &StepCaptures,
@@ -36,6 +28,7 @@ fn place_caller(
 ) -> Result<(), String> {
     let first_name = captures.texts.first();
     world.name_caller(first_name.ok_or("the client has no name")?);
+    world.plan.caller_surroundings = on_another_network();
     Ok(())
 }
 
@@ -86,7 +79,7 @@ fn lose_connection_asleep(
     Ok(())
 }
 
-fn move_once(
+fn change_address(
     world: &mut LinkWorld,
     _captures: &StepCaptures,
     _table: &DataTable,
@@ -95,38 +88,13 @@ fn move_once(
     Ok(())
 }
 
-fn say_from_a_new_network(
-    world: &mut LinkWorld,
-    captures: &StepCaptures,
-    _table: &DataTable,
-) -> Result<(), String> {
-    if !world.is_caller(&captures.texts[0])? {
-        return Err("only the client moves".to_owned());
-    }
-    world.plan.words.push(captures.texts[1].clone());
-    Ok(())
-}
-
-fn check_both_heard(
-    world: &mut LinkWorld,
-    captures: &StepCaptures,
-    _table: &DataTable,
-) -> Result<(), String> {
-    world.meet()?;
-    let heard_words = &world.meeting()?.heard_words;
-    if heard_words != &captures.texts[1..] {
-        return Err(format!("only {heard_words:?} was heard"));
-    }
-    Ok(())
-}
-
-fn check_direct(
+fn check_linked(
     world: &mut LinkWorld,
     _captures: &StepCaptures,
     _table: &DataTable,
 ) -> Result<(), String> {
     match world.require_linked()? {
-        RunnerLink::LocalNetwork | RunnerLink::Direct => Ok(()),
+        RunnerLink::LocalNetwork | RunnerLink::OtherNetwork => Ok(()),
         RunnerLink::Unreachable => Err("the link is closed".to_owned()),
     }
 }
@@ -157,25 +125,10 @@ fn check_only_shared_network_used(
     Ok(())
 }
 
-fn check_nobody_else_called(
-    world: &mut LinkWorld,
-    _captures: &StepCaptures,
-    _table: &DataTable,
-) -> Result<(), String> {
-    let meeting = world.meeting()?;
-    if meeting.road.outward.is_empty() {
-        return Err("the machine did not even try".to_owned());
-    }
-    if meeting.is_another_computer_called {
-        return Err("another computer was called".to_owned());
-    }
-    Ok(())
-}
-
 pub const MEETING_STEPS: &[StepDefinition<LinkWorld>] = &[
     StepDefinition {
         pattern: "the client {string} and the runner {string} share a network",
-        handler: share_a_network,
+        handler: name_pair,
     },
     StepDefinition {
         pattern: "the client {string} and the runner {string} are paired",
@@ -203,25 +156,12 @@ pub const MEETING_STEPS: &[StepDefinition<LinkWorld>] = &[
         handler: lose_connection_asleep,
     },
     StepDefinition {
-        pattern: "{string} moved from the network {string} to the network \
-                  {string}",
-        handler: move_once,
-    },
-    StepDefinition {
-        pattern: "{string} sends {string} from the network {string}",
-        handler: say_from_a_new_network,
-    },
-    StepDefinition {
-        pattern: "{string} received {string} and {string}",
-        handler: check_both_heard,
-    },
-    StepDefinition {
-        pattern: "the connection is direct",
-        handler: check_direct,
+        pattern: "the network gave {string} a new address",
+        handler: change_address,
     },
     StepDefinition {
         pattern: "the user entered no new code",
-        handler: check_direct,
+        handler: check_linked,
     },
     StepDefinition {
         pattern: "the connection fails",
@@ -230,9 +170,5 @@ pub const MEETING_STEPS: &[StepDefinition<LinkWorld>] = &[
     StepDefinition {
         pattern: "{string} uses only the address on the shared network",
         handler: check_only_shared_network_used,
-    },
-    StepDefinition {
-        pattern: "{string} sent nothing to any other computer",
-        handler: check_nobody_else_called,
     },
 ];

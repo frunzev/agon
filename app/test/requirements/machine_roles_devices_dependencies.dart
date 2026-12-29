@@ -52,7 +52,7 @@ Runner _buildRunner(String name, BusySlots slots) {
     labels: const <String>[],
     slotsTotal: slots.total,
     slotsBusy: slots.busy,
-    link: RunnerLink.direct,
+    link: RunnerLink.localNetwork,
     online: true,
     acceptingNewRuns: true,
     offers: const <AgentPlace>[defaultAgentPlace],

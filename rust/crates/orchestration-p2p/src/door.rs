@@ -1,23 +1,24 @@
-use std::io::{self, IoSliceMut};
+mod inner_socket;
+
+use std::io;
 use std::net::SocketAddr;
-use std::pin::Pin;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
-use std::task::{Context, Poll, ready};
 use std::time::Duration;
 
 use orchestration_core::device::RunnerLink;
 use orchestration_core::peer_address::{
-    ENDPOINT_PUBLIC_KEY_LENGTH, PeerAddress,
+    ENDPOINT_PUBLIC_KEY_LENGTH, NO_COURIER, PeerAddress,
 };
-use quinn::udp::{RecvMeta, Transmit};
-use quinn::{AsyncUdpSocket, UdpPoller};
 use tokio::sync::{broadcast, mpsc};
 use tokio::time::{interval, timeout};
 
+use crate::courier::Courier;
 use crate::doorkeeper::{Arrival, Doorkeeper, Letter, Route};
 use crate::endpoint_keys::EndpointKeys;
 use crate::front_door::FrontDoor;
-use crate::inner_address::inner_address_of;
+use crate::inner_address::{
+    courier_place_of, inner_address_of, is_courier_place,
+};
 use crate::open_connections::{OpenConnection, OpenConnections};
 use crate::peer_error::PeerError;
 use crate::sealed_datagram::read_clock;
@@ -25,6 +26,7 @@ use crate::sealed_datagram::read_clock;
 const REACHED_PEER_BACKLOG: usize = 64;
 const GREETING_INTERVAL: Duration = Duration::from_millis(500);
 const REACHING_LIMIT: Duration = Duration::from_secs(5);
+const GREETINGS_BEFORE_COURIER: usize = 2;
 
 #[derive(Debug)]
 pub(crate) struct InnerPacket {
@@ -37,6 +39,7 @@ pub(crate) struct Door {
     pub(crate) endpoint_public_key: [u8; ENDPOINT_PUBLIC_KEY_LENGTH],
     doorkeeper: Mutex<Doorkeeper>,
     way_out: FrontDoor,
+    courier: Option<Courier>,
     packets: Mutex<mpsc::Receiver<InnerPacket>>,
     reached_peers: broadcast::Sender<[u8; ENDPOINT_PUBLIC_KEY_LENGTH]>,
     connections: OpenConnections,
@@ -46,6 +49,7 @@ impl Door {
     pub(crate) fn new(
         keys: EndpointKeys,
         way_out: FrontDoor,
+        courier: Option<Courier>,
         packets: mpsc::Receiver<InnerPacket>,
     ) -> Result<Self, PeerError> {
         let own_address = keys.address_at(Vec::new());
@@ -54,6 +58,7 @@ impl Door {
             endpoint_public_key: own_address.endpoint_public_key,
             doorkeeper: Mutex::new(Doorkeeper::new(keys, read_clock()?)),
             way_out,
+            courier,
             packets: Mutex::new(packets),
             reached_peers,
             connections: OpenConnections::default(),
@@ -66,6 +71,12 @@ impl Door {
     ) -> Result<(), PeerError> {
         let outcome = read_clock()
             .and_then(|now| self.doorkeeper().know_only(peers, now));
+        if let Some(courier) = &self.courier {
+            let mut others = self.known_addresses();
+            others
+                .retain(|peer| !self.way_out.opens(&peer.endpoint_public_key));
+            courier.know_only(&others);
+        }
         for connection in self.connections.list_held() {
             if !self.knows(&connection.remote_public_key) {
                 connection.cut_off();
@@ -101,8 +112,16 @@ impl Door {
             .count()
     }
 
-    pub(crate) fn leave_front_door(&self) {
+    pub(crate) fn is_linked_to(&self, peer: &PeerAddress) -> bool {
+        let place = inner_address_of(&peer.endpoint_public_key);
+        self.count_connections_from(place) > 0
+    }
+
+    pub(crate) async fn leave_front_door(&self) {
         self.way_out.remove_door(self);
+        if let Some(courier) = &self.courier {
+            courier.close().await;
+        }
     }
 
     pub(crate) fn known_addresses(&self) -> Vec<PeerAddress> {
@@ -112,6 +131,7 @@ impl Door {
     pub(crate) async fn reach(
         &self,
         peer: &PeerAddress,
+        may_leave_network: bool,
     ) -> Result<(), PeerError> {
         self.way_out
             .socket()
@@ -120,13 +140,18 @@ impl Door {
             .map_err(PeerError::Socket)?;
         let mut reached_peers = self.reached_peers.subscribe();
         let mut greeting_times = interval(GREETING_INTERVAL);
-        let mut round = 0;
         let search = async {
+            let mut greeting_count = 0;
             loop {
                 tokio::select! {
                     _ = greeting_times.tick() => {
-                        self.greet(peer, round)?;
-                        round += 1;
+                        let near_place_count = self.greet_nearby(peer)?;
+                        let is_silent_nearby = near_place_count == 0
+                            || greeting_count >= GREETINGS_BEFORE_COURIER;
+                        if may_leave_network && is_silent_nearby {
+                            self.greet_by_courier(peer)?;
+                        }
+                        greeting_count += 1;
                     }
                     reached_key = reached_peers.recv() => {
                         if reached_key == Ok(peer.endpoint_public_key) {
@@ -176,10 +201,24 @@ impl Door {
 
     fn post(&self, letters: &[Letter]) -> Result<(), PeerError> {
         for letter in letters {
-            self.way_out
-                .socket()
-                .send_or_lose(letter)
-                .map_err(PeerError::Socket)?;
+            match self.send(letter) {
+                Err(problem)
+                    if problem.kind() != io::ErrorKind::WouldBlock =>
+                {
+                    return Err(PeerError::Socket(problem));
+                }
+                _ => {}
+            }
+        }
+        Ok(())
+    }
+
+    fn send(&self, letter: &Letter) -> io::Result<()> {
+        if !is_courier_place(letter.route.remote) {
+            return self.way_out.socket().send(letter);
+        }
+        if let Some(courier) = &self.courier {
+            courier.send(letter);
         }
         Ok(())
     }
@@ -190,6 +229,9 @@ impl Door {
     ) -> RunnerLink {
         let route = self.doorkeeper().route_to(endpoint_public_key);
         route.map_or(RunnerLink::Unreachable, |route| {
+            if is_courier_place(route.remote) {
+                return RunnerLink::OtherNetwork;
+            }
             let surroundings = self.way_out.socket().surroundings();
             surroundings.describe_link_to(route.remote.ip())
         })
@@ -200,23 +242,39 @@ impl Door {
         let mut doorkeeper = self.doorkeeper();
         let surroundings = self.way_out.socket().surroundings();
         doorkeeper.stand_at(surroundings.all_own_places(own_port));
+        // Otherwise packets would still try the left network for a while.
+        doorkeeper.keep_ways_to(|place| {
+            is_courier_place(place)
+                || surroundings.shares_network_with(place.ip())
+        });
     }
 
-    fn greet(&self, peer: &PeerAddress, round: u32) -> Result<(), PeerError> {
+    fn greet_nearby(&self, peer: &PeerAddress) -> Result<usize, PeerError> {
         let now = read_clock()?;
         let peer_key = &peer.endpoint_public_key;
         let mut doorkeeper = self.doorkeeper();
         let surroundings = self.way_out.socket().surroundings();
         let mut places = peer.direct_addresses.clone();
         places.extend(doorkeeper.places_of(peer_key));
-        let places = surroundings.choose_places(&places, round);
+        let places = surroundings.choose_places(&places);
         drop(surroundings);
 
-        for place in places {
-            let greeting = doorkeeper.greet(peer_key, place, now)?;
+        for place in &places {
+            let greeting = doorkeeper.greet(peer_key, *place, now)?;
             self.post(greeting.as_slice())?;
         }
-        Ok(())
+        Ok(places.len())
+    }
+
+    fn greet_by_courier(&self, peer: &PeerAddress) -> Result<(), PeerError> {
+        if self.courier.is_none() || peer.courier_public_key == NO_COURIER {
+            return Ok(());
+        }
+        let place = courier_place_of(&peer.courier_public_key);
+        let peer_key = &peer.endpoint_public_key;
+        let greeting =
+            self.doorkeeper().greet(peer_key, place, read_clock()?)?;
+        self.post(greeting.as_slice())
     }
 
     pub(crate) fn knows(
@@ -230,68 +288,5 @@ impl Door {
         self.doorkeeper
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
-    }
-}
-
-impl AsyncUdpSocket for Door {
-    fn create_io_poller(self: Arc<Self>) -> Pin<Box<dyn UdpPoller>> {
-        self.way_out.socket().create_poller()
-    }
-
-    fn try_send(&self, transmit: &Transmit<'_>) -> io::Result<()> {
-        let now = read_clock().map_err(io::Error::other)?;
-        let letters = self
-            .doorkeeper()
-            .send_packet(transmit.destination, transmit.contents, now)
-            .map_err(io::Error::other)?;
-        for letter in &letters {
-            self.way_out.socket().send(letter)?;
-        }
-        Ok(())
-    }
-
-    fn poll_recv(
-        &self,
-        context: &mut Context<'_>,
-        buffers: &mut [IoSliceMut<'_>],
-        metas: &mut [RecvMeta],
-    ) -> Poll<io::Result<usize>> {
-        let mut received = Vec::with_capacity(buffers.len());
-        let mut packets =
-            self.packets.lock().unwrap_or_else(PoisonError::into_inner);
-        let received_count = ready!(packets.poll_recv_many(
-            context,
-            &mut received,
-            buffers.len()
-        ));
-        if received_count == 0 {
-            return Poll::Ready(Err(io::ErrorKind::NotConnected.into()));
-        }
-
-        for ((packet, buffer), meta) in received.iter().zip(buffers).zip(metas)
-        {
-            *meta = hand_over(packet, buffer);
-        }
-        Poll::Ready(Ok(received_count))
-    }
-
-    fn local_addr(&self) -> io::Result<SocketAddr> {
-        Ok(inner_address_of(&self.endpoint_public_key))
-    }
-
-    fn may_fragment(&self) -> bool {
-        self.way_out.socket().may_fragment()
-    }
-}
-
-fn hand_over(packet: &InnerPacket, buffer: &mut [u8]) -> RecvMeta {
-    let length = packet.contents.len().min(buffer.len());
-    buffer[..length].copy_from_slice(&packet.contents[..length]);
-    RecvMeta {
-        addr: packet.from,
-        len: length,
-        stride: length,
-        ecn: None,
-        dst_ip: None,
     }
 }

@@ -4,10 +4,9 @@ use std::path::PathBuf;
 
 use serde_json::{Value, json};
 
-use crate::support::hosting_steps::hosted_server_files;
+use crate::support::hosting_steps::{hosted_server_files, pick_free_port};
 use crate::support::test_device::{TestDevice, describe};
 
-const ANY_FREE_PORT: u16 = 0;
 const APP_SERVER_RECORD_NAME: &str = "app-server.json";
 const SETUP_CODE_FILE_NAME: &str = "setup-code";
 const MISSING_PORT: &str = "the hosted server record names no port";
@@ -19,15 +18,7 @@ pub fn is_port_free(port: u16) -> bool {
 }
 
 pub fn pick_two_free_ports() -> Result<(u16, u16), String> {
-    let first_listener =
-        TcpListener::bind((Ipv4Addr::UNSPECIFIED, ANY_FREE_PORT))
-            .map_err(describe)?;
-    let second_listener =
-        TcpListener::bind((Ipv4Addr::UNSPECIFIED, ANY_FREE_PORT))
-            .map_err(describe)?;
-    let first_port = first_listener.local_addr().map_err(describe)?.port();
-    let second_port = second_listener.local_addr().map_err(describe)?.port();
-    Ok((first_port, second_port))
+    Ok((pick_free_port()?, pick_free_port()?))
 }
 
 pub fn hosted_server_directory(device: &TestDevice) -> PathBuf {

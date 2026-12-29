@@ -1,9 +1,11 @@
 use std::env;
 use std::fs::File;
 use std::process::Command;
+use std::time::Duration;
 
 use orchestration_node::node_error::NodeError;
 use orchestration_security::peer_addresses::generate_peer_secret;
+use tokio::time::sleep;
 
 use crate::local_network_properties::counting_peer_server::CountingPeerServer;
 use crate::support::server_access::use_peer_server;
@@ -22,6 +24,7 @@ const SEARCH_LINE_START: &str =
     "the local network search for an app server failed: ";
 const SHELL_PROGRAM: &str = "sh";
 const LIMIT_FILES_SCRIPT: &str = "ulimit -n 256 && exec \"$0\" \"$@\"";
+const FILE_RETURN_PAUSE: Duration = Duration::from_millis(500);
 const ALWAYS_OPENING_FILE: &str = "/dev/null";
 
 fn rerun_with_scarce_files(test_name: &str) -> Result<String, String> {
@@ -40,6 +43,19 @@ fn take_every_free_file() -> Vec<File> {
     taken_files
 }
 
+// The search before may still be giving files back, so take them as well.
+async fn take_files_until_none_return() -> Vec<File> {
+    let mut taken_files = take_every_free_file();
+    loop {
+        sleep(FILE_RETURN_PAUSE).await;
+        let returned_files = take_every_free_file();
+        if returned_files.is_empty() {
+            return taken_files;
+        }
+        taken_files.extend(returned_files);
+    }
+}
+
 fn ask_a_stopped_server_without_files() -> Result<(), String> {
     let server = CountingPeerServer::start()?;
     let address = server.peer_address();
@@ -48,7 +64,7 @@ fn ask_a_stopped_server_without_files() -> Result<(), String> {
 
     let answered = use_peer_server(&caller_secret, &address, async |client| {
         let _endpoint_opened = client.check_health().await;
-        let _taken_files = take_every_free_file();
+        let _taken_files = take_files_until_none_return().await;
         client.check_health().await
     });
     if answered.is_ok() {

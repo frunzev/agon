@@ -66,6 +66,7 @@ proptest! {
             let request = CreateWorkspaceRequest {
                 name,
                 sealed_workspace_key: sealed_key_for(workspace_id),
+                shared_skills: Vec::new(),
             };
             test.post(&account.owner, "/workspaces", &request).await.status
         });
@@ -152,6 +153,7 @@ fn workspace_membership_can_be_added_and_removed() {
         let create_request = CreateWorkspaceRequest {
             name: "personal".to_owned(),
             sealed_workspace_key: sealed_key_for(personal_id),
+            shared_skills: Vec::new(),
         };
         let created = test
             .post(&account.owner, "/workspaces", &create_request)

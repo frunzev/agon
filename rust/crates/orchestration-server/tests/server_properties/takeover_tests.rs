@@ -5,6 +5,7 @@ use orchestration_api::server_group::ServerGroupView;
 use orchestration_api::updates::{AuditView, EventsResponse};
 use orchestration_core::server_group::ServerStanding;
 use orchestration_server::ServerError;
+use proptest::prelude::*;
 
 use crate::fixtures::{
     OWNER_SEED, create_account, create_project, identity_from_seed,
@@ -19,6 +20,8 @@ const LOWER_TERM_NUMBER: u64 = 0;
 const LONG_WAIT: Duration = Duration::from_secs(20);
 const QUICK_ANSWER_LIMIT: Duration = Duration::from_secs(5);
 const CURSOR_LEAD: u64 = 5;
+const TAKEOVER_CASES: u32 = 8;
+const MOST_CHANGES: usize = 5;
 
 fn take_over_on_backup(
     fixture: &crate::server_group_fixtures::GroupFixture,
@@ -162,4 +165,34 @@ fn test_poll_events_property_a_cursor_ahead_of_the_server_answers_at_once() {
     assert!(started.elapsed() < QUICK_ANSWER_LIMIT);
     assert_eq!(events.notifications.len(), 0);
     assert_eq!(events.latest_sequence, latest);
+}
+
+proptest! {
+    #![proptest_config(ProptestConfig::with_cases(TAKEOVER_CASES))]
+
+    #[test]
+    fn test_take_over_property_every_client_notices_what_the_copy_missed(
+        missed_count in 0..MOST_CHANGES,
+        later_count in 0..MOST_CHANGES,
+    ) {
+        let fixture = block_on(start_group());
+        block_on(copy_to_backup(&fixture)).expect("the backup has a copy");
+        for _change in 0..missed_count {
+            block_on(create_project(&fixture.active, &fixture.account));
+        }
+        let seen = fixture.active.server.snapshot_state()?.latest_sequence;
+
+        take_over_on_backup(&fixture)?;
+        for _change in 0..later_count {
+            block_on(create_project(&fixture.backup, &fixture.account));
+        }
+        let path = format!("/events?after={seen}");
+        let owner = &fixture.account.owner;
+        let events: EventsResponse =
+            block_on(fixture.backup.get(owner, &path)).json();
+
+        // The app loads everything again when the numbers show a gap.
+        let told_count = u64::try_from(events.notifications.len())?;
+        prop_assert_ne!(events.latest_sequence, seen + told_count);
+    }
 }

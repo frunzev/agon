@@ -45,6 +45,7 @@ pub async fn start_run_guard(
         private_folders: vec![hidden_folders.runner_data.clone()],
         protected_files: protected_files.clone(),
         proxy_port: egress_proxy.port(),
+        proxy_socket: egress_proxy.socket(),
     };
     Ok(Some(RunGuard {
         process_guard,

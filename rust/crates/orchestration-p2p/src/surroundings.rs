@@ -3,24 +3,14 @@ use std::net::{IpAddr, SocketAddr};
 
 use orchestration_core::device::RunnerLink;
 use orchestration_security::peer_address_check::DIRECT_ADDRESS_LIMIT;
-use serde::{Deserialize, Serialize};
 
-use crate::network::{Network, is_internet_ip, write_plainly};
+use crate::network::{Network, write_plainly};
 
-const ROUNDS_FOR_NEAR_PLACES: u32 = 2;
 const NO_PORT: u16 = 0;
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum NetworkReach {
-    SameNetworkOnly,
-    AnyNetwork,
-}
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Surroundings {
     pub networks: Vec<Network>,
-    pub reach: NetworkReach,
 }
 
 impl Surroundings {
@@ -30,37 +20,14 @@ impl Surroundings {
     }
 
     #[must_use]
-    pub fn allows(&self, ip: IpAddr) -> bool {
-        match self.reach {
-            NetworkReach::AnyNetwork => true,
-            NetworkReach::SameNetworkOnly => self.shares_network_with(ip),
-        }
-    }
-
-    #[must_use]
-    pub fn choose_places(
-        &self,
-        places: &[SocketAddr],
-        round: u32,
-    ) -> Vec<SocketAddr> {
+    pub fn choose_places(&self, places: &[SocketAddr]) -> Vec<SocketAddr> {
         let mut near_places = Vec::new();
-        let mut far_places = Vec::new();
         for place in places {
             let place = write_plainly(*place);
-            if place.port() == NO_PORT {
-                continue;
-            }
-            if self.shares_network_with(place.ip()) {
+            if place.port() != NO_PORT && self.shares_network_with(place.ip())
+            {
                 near_places.push(place);
-            } else if is_internet_ip(place.ip()) && self.allows(place.ip()) {
-                far_places.push(place);
             }
-        }
-
-        let may_answer_nearby =
-            round < ROUNDS_FOR_NEAR_PLACES && !near_places.is_empty();
-        if !may_answer_nearby {
-            near_places.extend(far_places);
         }
         near_places
     }
@@ -96,7 +63,7 @@ impl Surroundings {
         if self.shares_network_with(ip) {
             RunnerLink::LocalNetwork
         } else {
-            RunnerLink::Direct
+            RunnerLink::Unreachable
         }
     }
 }

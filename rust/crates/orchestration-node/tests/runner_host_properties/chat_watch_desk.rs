@@ -31,8 +31,8 @@ use crate::support::test_device::{
 };
 
 const WATCH_LIMIT: Duration = Duration::from_secs(30);
-const TRUST_RECHECK_INTERVAL: Duration = Duration::from_millis(100);
-const RECHECKS_BEFORE_REMOVAL: u32 = 3;
+const TRUST_RECHECK_INTERVAL: Duration = Duration::from_millis(500);
+const RECHECKS_BEFORE_CHANGE: u32 = 2;
 const NO_LAST_WORD: &str = "the watch ended without a word";
 const TABLET_NAME: &str = "tablet";
 const TASK_DETAILS: &str = "Fix the login";
@@ -149,24 +149,31 @@ impl ChatWatchDesk {
         Ok(answer)
     }
 
-    pub fn hear_last_word_after_removal(
+    pub fn hear_last_word_after(
         &self,
         request: &ClientMessage,
-        workspace_id: &Value,
+        change: impl FnOnce() -> Result<(), String>,
     ) -> Result<RunnerMessage, String> {
         let (mut link, answer) = self.runtime.block_on(self.ask(request))?;
         if answer != RunnerMessage::Accepted {
             return Err(format!("the request was not accepted: {answer:?}"));
         }
-        sleep(TRUST_RECHECK_INTERVAL * RECHECKS_BEFORE_REMOVAL);
-        self.change_tablet_membership(
-            "remove_device_from_workspace",
-            workspace_id,
-        )?;
+        sleep(TRUST_RECHECK_INTERVAL * RECHECKS_BEFORE_CHANGE);
+        change()?;
         let collecting = collect_frames_until_end(&mut link);
         let frames = self.runtime.block_on(collecting)?;
         let last_frame = frames.last().ok_or(NO_LAST_WORD)?;
         decode_link_message(last_frame).map_err(describe)
+    }
+
+    pub fn remove_tablet_from(
+        &self,
+        workspace_id: &Value,
+    ) -> Result<(), String> {
+        self.change_tablet_membership(
+            "remove_device_from_workspace",
+            workspace_id,
+        )
     }
 
     async fn ask(

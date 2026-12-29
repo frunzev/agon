@@ -1,11 +1,9 @@
 use axum::http::StatusCode;
 use chrono::{DateTime, TimeDelta};
-use orchestration_core::device::RunnerTarget;
 use orchestration_core::run::{Run, RunStatus, StepStatus};
 use orchestration_server::{ABANDONED_STEP_TIMEOUT, requeue_abandoned_steps};
 
-use crate::claim_fixtures::{claim, pair_runners, queue_runs};
-use crate::fixtures::{create_account, create_project, heartbeat_with};
+use crate::fixtures::heartbeat_with;
 use crate::requeue_fixtures::revoke_runner;
 use crate::run_fixtures::{claim_by, start_claimed_run};
 use crate::test_client::{TestServer, block_on};
@@ -72,31 +70,4 @@ fn revoked_runners_lose_their_steps_at_the_next_pass() {
 
     assert_eq!(released_count, 1);
     assert_eq!(requeued_run.steps[0].runner, None);
-}
-
-#[test]
-fn pinned_steps_wait_for_their_runner() {
-    let test = TestServer::start();
-    let (released_count, assignment_run, waiting_run) = block_on(async {
-        let account = create_account(&test).await;
-        let project = create_project(&test, &account).await;
-        let runners = pair_runners(&test, &account, 1, 2).await;
-        let target = RunnerTarget::SpecificRunner {
-            device_id: runners[0].device_id(),
-        };
-        queue_runs(&test, &account, project.id, &target, 1).await;
-        let assignment = claim(&test, &runners[0])
-            .await
-            .assignment
-            .expect("the pinned runner gets its run");
-        pass_the_timeout(&test);
-        let released_count =
-            requeue_abandoned_steps(&test.server, DateTime::UNIX_EPOCH)
-                .expect("the requeue pass works");
-        let waiting_run = stored_run(&test, &assignment.run);
-        (released_count, assignment.run, waiting_run)
-    });
-
-    assert_eq!(released_count, 0);
-    assert_eq!(waiting_run.steps, assignment_run.steps);
 }

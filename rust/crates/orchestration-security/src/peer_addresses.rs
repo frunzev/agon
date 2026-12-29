@@ -1,6 +1,6 @@
 use chrono::{DateTime, Utc};
 use orchestration_core::peer_address::{
-    ENDPOINT_PUBLIC_KEY_LENGTH, PeerAddress, SignedPeerAddress,
+    ENDPOINT_PUBLIC_KEY_LENGTH, NO_COURIER, PeerAddress, SignedPeerAddress,
 };
 use zeroize::Zeroizing;
 
@@ -9,7 +9,8 @@ use crate::error::SecurityError;
 use crate::identity::{DeviceIdentity, device_id_for, verify_signature};
 use crate::random_source::random_bytes;
 
-const PEER_ADDRESS_DOMAIN: &str = "orchestration-peer-address-v3";
+const PEER_ADDRESS_DOMAIN: &str = "orchestration-peer-address-v4";
+const ADDRESS_WITHOUT_COURIER_DOMAIN: &str = "orchestration-peer-address-v3";
 
 pub type PeerSecret = Zeroizing<[u8; ENDPOINT_PUBLIC_KEY_LENGTH]>;
 
@@ -58,14 +59,20 @@ fn encode_address_message(
         direct_addresses.push(direct_address.to_string());
     }
     let joined_addresses = direct_addresses.join(",");
-    encode_canonical_message(
-        PEER_ADDRESS_DOMAIN,
-        &[
-            device_id.as_bytes(),
-            &address.endpoint_public_key,
-            &address.door_public_key,
-            joined_addresses.as_bytes(),
-            &encode_timestamp(published_at),
-        ],
-    )
+    let published_time = encode_timestamp(published_at);
+    let mut fields = vec![
+        device_id.as_bytes(),
+        &address.endpoint_public_key,
+        &address.door_public_key,
+        joined_addresses.as_bytes(),
+        &published_time,
+    ];
+    if address.courier_public_key == NO_COURIER {
+        return encode_canonical_message(
+            ADDRESS_WITHOUT_COURIER_DOMAIN,
+            &fields,
+        );
+    }
+    fields.push(&address.courier_public_key);
+    encode_canonical_message(PEER_ADDRESS_DOMAIN, &fields)
 }

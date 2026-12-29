@@ -33,7 +33,7 @@ final class SimulatedDeviceNode {
   final List<String> receivedCommands = <String>[];
   String? peerProblem;
   String? runnerProblem;
-  String runnerLink = 'direct';
+  String runnerLink = 'local_network';
   WireRecord? runnerSettings;
   List<WireRecord>? runnerOffers;
 

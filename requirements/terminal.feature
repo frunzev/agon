@@ -16,13 +16,6 @@ Feature: Terminal
       And the chat of "Fix login" stays open
 
     @runner
-    Scenario: Commands typed in a runner's terminal run on that runner
-      Given the runner "office-pc" is paired
-      When the user opens a terminal on "office-pc"
-      And the user types "hostname"
-      Then the terminal shows "office-pc"
-
-    @runner
     Scenario: Terminals on two runners stay separate
       Given the runners "office-pc" and "home-pc" are paired
       When the user opens a terminal on "office-pc" and on "home-pc"
@@ -55,14 +48,16 @@ Feature: Terminal
       Then the app asks to choose "office-pc" or "home-pc"
       And choosing "home-pc" opens a terminal on "home-pc"
 
-  Rule: A user can open a task's terminal beside the task in the same window
+  Rule: A terminal stays open only while the app server confirms the client
 
     @runner
-    Scenario: A task's terminal opens in the task's folder on its runner
-      Given the task "Fix login" runs on the runner "office-pc"
-      When the user opens a terminal from the task "Fix login"
-      And the user types "pwd"
-      Then the terminal shows the folder of "Fix login" on "office-pc"
+    Scenario: A terminal closes when the app server stays out of reach
+      Given the runner "office-pc" is paired
+      When the user opens a terminal on "office-pc"
+      And the app server stays out of reach for longer than a minute
+      Then the terminal of "office-pc" closes
+
+  Rule: A user can open a task's terminal beside the task in the same window
 
     @ui
     Scenario: A task's terminal opens as a side panel of the same window

@@ -11,6 +11,7 @@ import 'package:agent_orchestration/widgets/lists/word_safe_box.dart';
 const double _rowEndInset = AppSpacing.space4;
 const double _rowStartInset = _rowEndInset + AppBorders.selected;
 const double _columnGap = AppSpacing.space4;
+const double _mostWordOverhang = _columnGap - AppSpacing.space1;
 const EdgeInsets _headingPadding = EdgeInsets.symmetric(
   vertical: AppSpacing.space2,
 );
@@ -116,12 +117,16 @@ class ListTable extends StatelessWidget {
       row.main,
       for (final Widget meta in row.meta)
         WordSafeBox(
+          mostExtraWidth: _mostWordOverhang,
           child: DefaultTextStyle.merge(
             style: context.textStyles.smallMuted,
             child: meta,
           ),
         ),
-      WordSafeBox(child: row.end ?? const SizedBox.shrink()),
+      WordSafeBox(
+        mostExtraWidth: _mostWordOverhang,
+        child: row.end ?? const SizedBox.shrink(),
+      ),
     ];
     if (cells.length != columns.length) {
       throw ArgumentError('A row needs ${columns.length} cells');

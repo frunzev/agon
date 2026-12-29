@@ -75,7 +75,11 @@ fn require_project_member(
         .projects
         .get(&project_id)
         .ok_or(ServerError::NotFound("the project"))?;
-    require_workspace_member(state, caller_id, project.workspace_id)
+    Ok(require_workspace_member(
+        state,
+        caller_id,
+        project.workspace_id,
+    )?)
 }
 
 fn find_requirement_reviews(

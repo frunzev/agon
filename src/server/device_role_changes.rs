@@ -47,7 +47,7 @@ fn change_role(
         .filter(|device| !device.revoked)
         .ok_or(ServerError::NotFound("the device"))?
         .clone();
-    require_device_access(state, changer_id, &device)?;
+    require_device_access(state, changer_id, device_id)?;
     require_newer_grant(&device, &role_request.grant)?;
     if role != device.role {
         refuse_impossible_role(state, &device, role)?;

@@ -3,7 +3,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use agon_shared::encryption::device_id_for;
 use agon_shared::ids::{
     ApprovalId, DeviceId, ProjectId, RuleId, RunId, SkillId, TaskId,
-    WorkflowId, WorkspaceId,
+    WorkflowId,
 };
 use agon_workspaces::WorkspaceBook;
 use chrono::{DateTime, Utc};

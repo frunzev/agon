@@ -45,7 +45,7 @@ pub fn request_backup(
             "only a computer can keep a backup of the app server",
         ));
     }
-    require_device_access(state, caller_id, device)?;
+    require_device_access(state, caller_id, device_id)?;
     let event_text =
         format!("Asked {} to keep a backup of the app server", device.name);
 
@@ -77,7 +77,7 @@ pub fn withdraw_backup(
         .devices
         .get(device_id)
         .ok_or(ServerError::NotFound("the device"))?;
-    require_device_access(state, caller_id, device)?;
+    require_device_access(state, caller_id, device_id)?;
     let was_only_requested = state.requested_backups.remove(device_id);
     if !was_only_requested {
         return drop_member(state, device_id);

@@ -22,7 +22,7 @@ pub fn require_chat_access(
     let is_never_started =
         starter_ids.is_empty() && state.tasks.contains_key(&chat_id);
     if is_never_started {
-        return require_whole_account(state, device_id);
+        return Ok(require_whole_account(state, device_id)?);
     }
     for starter_id in starter_ids {
         let chat_workspaces =

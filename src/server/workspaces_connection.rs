@@ -5,7 +5,7 @@ use agon_workspaces::{
     Member, WorkspaceAnswers, WorkspaceBook, WorkspaceServer, WorkspaceState,
 };
 use orchestration_core::device::{Device, DeviceRole};
-use orchestration_core::skill::Skill;
+use orchestration_core::library::Skill;
 
 use crate::backup_requests::refuse_server_keeper;
 use crate::server::Server;

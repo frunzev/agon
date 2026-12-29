@@ -53,7 +53,7 @@ fn require_whole_scope_access(
     if workspace_ids.is_empty() {
         return Err(FOREIGN_ITEM);
     }
-    require_every_workspace(state, device_id, &workspace_ids)
+    Ok(require_every_workspace(state, device_id, &workspace_ids)?)
 }
 
 pub fn require_whole_availability(
@@ -178,9 +178,9 @@ fn list_covered_workspaces(
     let named = &scope.workspaces;
     match &scope.projects {
         ProjectScope::AllProjects => state
-            .workspaces
-            .keys()
-            .copied()
+            .workspace_book
+            .list()
+            .map(|workspace| workspace.id)
             .filter(|workspace_id| {
                 workspace_scope_includes(named, *workspace_id)
             })

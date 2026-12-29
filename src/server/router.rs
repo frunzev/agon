@@ -3,10 +3,6 @@ use std::sync::Arc;
 use agon_shared::answering::ServerError;
 use agon_shared::encryption::RequestReceiver;
 use agon_workspaces::refuse_unread_keys;
-use agon_workspaces::{
-    WORKSPACE, WORKSPACE_DEVICE, WORKSPACE_DEVICES, WORKSPACE_KEY,
-    WORKSPACE_NAME, WORKSPACES,
-};
 use axum::http::StatusCode;
 use axum::middleware::from_fn_with_state;
 use axum::routing::{delete, get, post, put};

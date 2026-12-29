@@ -214,11 +214,10 @@ fn require_folder_access(
     let Some(computer_id) = find_folder_device(repositories)? else {
         return Ok(());
     };
-    let computer = state
-        .devices
-        .get(&computer_id)
-        .ok_or(ServerError::NotFound("the computer of the folder"))?;
-    require_device_access(state, caller_id, computer)
+    if !state.devices.contains_key(&computer_id) {
+        return Err(ServerError::NotFound("the computer of the folder"));
+    }
+    Ok(require_device_access(state, caller_id, &computer_id)?)
 }
 
 fn normalise_repositories(

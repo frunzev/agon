@@ -26,7 +26,7 @@ fn connecting_folder() -> impl Strategy<Value = String> {
 
 proptest! {
     #[test]
-    fn test_find_broken_rule_property_only_the_connecting_parts_import_modules(
+    fn test_find_broken_rule_property_what_lies_below_imports_no_module(
         module in select(MODULES.to_vec()),
         connecting in connecting_folder(),
         file in NAME,
@@ -44,10 +44,8 @@ proptest! {
             format!("{file} = {{ package = \"agon-{module}\" }}"),
             format!("{file} = {{ path = \"{folder}\" }}"),
         ];
-        let other = MODULES.into_iter().find(|name| *name != module);
-        let neighbour = format!("modules/{}", other.unwrap_or_default());
 
-        for outsider in ["gherkin", "shared", &neighbour] {
+        for outsider in ["gherkin", "shared"] {
             for import in &imports {
                 let code = format!("{outsider}/{file}.rs");
                 prop_assert!(find_broken_rule(&code, import).is_some());

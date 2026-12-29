@@ -54,6 +54,55 @@ proptest! {
     }
 
     #[test]
+    fn test_find_broken_rule_property_a_module_imports_no_other_module(
+        (own, other) in two_modules(),
+        feature in NAME,
+        file in NAME,
+    ) {
+        let code = format!("{own}/features/{feature}/{file}.rs");
+        let recipe = format!("{own}/Cargo.toml");
+        let import = |module: &str| format!("use agon_{module}::{file};");
+        let need = |module: &str| {
+            format!("agon-{module} = {{ path = \"../{module}\" }}")
+        };
+
+        prop_assert!(find_broken_rule(&code, &import(other)).is_some());
+        prop_assert!(find_broken_rule(&recipe, &need(other)).is_some());
+        prop_assert_eq!(find_broken_rule(&code, &import("shared")), None);
+        prop_assert_eq!(find_broken_rule(&recipe, &need("shared")), None);
+    }
+
+    #[test]
+    fn test_find_broken_rule_property_a_feature_imports_no_other_feature(
+        module in module(),
+        (own, other) in two_names(),
+        file in NAME,
+    ) {
+        let code = format!("{module}/features/{own}/{file}.rs");
+        let door = format!("{module}/features/{own}/api.rs");
+        let import = |feature: &str| {
+            format!("use crate::features::{feature}::list_all;")
+        };
+        let longer = format!("{own}{other}");
+        let forbidden = [
+            import(&other),
+            import(&longer),
+            format!("use crate::features::{{{own}, {other}}};"),
+            format!("use super::super::{other}::list_all;"),
+        ];
+
+        for line in forbidden {
+            prop_assert!(find_broken_rule(&code, &line).is_some());
+        }
+        let climbing = format!("use super::{other}::list_all;");
+        prop_assert!(find_broken_rule(&door, &climbing).is_some());
+        prop_assert_eq!(find_broken_rule(&code, &import(&own)), None);
+        prop_assert_eq!(find_broken_rule(&code, "use super::requests;"), None);
+        let shared = "use crate::shared::Workspace;";
+        prop_assert_eq!(find_broken_rule(&code, shared), None);
+    }
+
+    #[test]
     fn test_find_broken_rule_property_a_split_module_needs_no_old_part(
         module in module(),
         part in select(PARTS_BEFORE_THE_SPLIT.to_vec()),

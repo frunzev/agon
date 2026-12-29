@@ -28,10 +28,11 @@ fn is_forbidden(module: &str, parts: &[&str], line: &str) -> bool {
     let is_module_shared = parts.get(1) == Some(&"shared");
     let is_api = parts.last() == Some(&RUST_API);
 
-    (is_shared_by_all && names_a_module(line))
+    ((is_shared_by_all || is_module) && names_a_module(line))
         || ((is_shared_by_all || is_module) && needs_an_unsplit_part(line))
         || (is_module && is_api && line.starts_with("pub mod "))
         || (is_module_shared && names_a_feature(line))
+        || (is_module && names_another_feature(parts, line))
         || enters_a_feature_past_its_api(module, parts, line)
 }
 
@@ -50,6 +51,20 @@ fn needs_an_unsplit_part(line: &str) -> bool {
 
 fn names_a_feature(line: &str) -> bool {
     line.contains("features::") || line.contains("/features/")
+}
+
+fn names_another_feature(parts: &[&str], line: &str) -> bool {
+    let [_, "features", own, inner @ ..] = parts else {
+        return false;
+    };
+    let climbs_out = line.contains("super::super::")
+        || (inner == [RUST_API] && line.contains("super::"));
+    let names_other = line.split("features::").skip(1).any(|named| {
+        named
+            .strip_prefix(own)
+            .is_none_or(|rest| !rest.starts_with("::"))
+    });
+    climbs_out || names_other
 }
 
 fn enters_a_feature_past_its_api(

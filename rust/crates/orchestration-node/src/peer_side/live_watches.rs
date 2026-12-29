@@ -60,6 +60,12 @@ impl WatchState {
         }
     }
 
+    fn current_link(&self) -> RunnerLink {
+        self.sender
+            .as_ref()
+            .map_or(self.link, PeerLinkSender::link_kind)
+    }
+
     fn lose_link(&mut self, problem: Option<String>) {
         if is_connected(self.link) {
             self.link_lost_at = Some(Utc::now());
@@ -109,7 +115,7 @@ impl LiveWatches {
         let table = lock_table(&self.table);
         table
             .get(&run_id)
-            .map(|state| (state.link, state.link_lost_at))
+            .map(|state| (state.current_link(), state.link_lost_at))
     }
 
     pub(crate) fn take_view(&self, run_id: RunId) -> WatchView {
@@ -117,7 +123,7 @@ impl LiveWatches {
         let state =
             table.entry(run_id).or_insert_with(WatchState::unreachable);
         WatchView {
-            link: state.link,
+            link: state.current_link(),
             link_lost_at: state.link_lost_at,
             problem: state.problem.clone(),
             events: std::mem::take(&mut state.undelivered),

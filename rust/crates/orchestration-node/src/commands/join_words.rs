@@ -31,12 +31,8 @@ pub(super) async fn refuse_join_words(node: &Node) -> Result<(), NodeError> {
     let pending_join = find_pending_join(node)?;
     let server = node.app_server()?;
 
-    // The refusal stands whether or not this server, which may be a false
-    // one, hears of it.
     let withdrawal = server.withdraw_join(pending_join.join_id);
     let _heard = timeout(WITHDRAWAL_PATIENCE, withdrawal).await;
 
-    // This device may already be approved under its keys, and a server lets
-    // the same keys join only once.
     forget_this_device(node).await
 }

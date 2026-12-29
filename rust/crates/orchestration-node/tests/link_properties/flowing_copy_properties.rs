@@ -109,7 +109,7 @@ async fn fetch_over_each_route(
     answers: Router,
     longest_silence: Duration,
 ) -> Result<[FetchedCopy; 2], NodeError> {
-    let identity = DeviceIdentity::generate()?;
+    let identity = Arc::new(DeviceIdentity::generate()?);
     let servers = vec![(server_secret, answers.clone())];
     let peer_client = call_own_servers(client_secret, servers)?;
     let web_client = call_web_server(answers).await?;

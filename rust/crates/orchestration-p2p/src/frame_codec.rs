@@ -1,3 +1,4 @@
+use std::mem::take;
 use std::time::Duration;
 
 use thiserror::Error;
@@ -86,6 +87,8 @@ where
 pub struct FrameReader<Reader> {
     reader: Reader,
     longest_payload: usize,
+    length_prefix: FrameLengthPrefix,
+    begun_length: usize,
     is_within_frame: bool,
 }
 
@@ -97,22 +100,33 @@ where
         Self {
             reader,
             longest_payload,
+            length_prefix: [0; FRAME_LENGTH_PREFIX_SIZE],
+            begun_length: 0,
             is_within_frame: false,
         }
+    }
+
+    pub async fn wait_for_frame(&mut self) -> Result<(), FrameError> {
+        if self.begun_length == 0 {
+            self.begun_length =
+                self.reader.read(&mut self.length_prefix).await?;
+        }
+        Ok(())
     }
 
     pub async fn read_frame(&mut self) -> Result<Option<Vec<u8>>, FrameError> {
         if self.is_within_frame {
             return Err(FrameError::BrokenOff);
         }
-        let mut length_prefix = [0; FRAME_LENGTH_PREFIX_SIZE];
-        let first_read_length = self.reader.read(&mut length_prefix).await?;
-        if first_read_length == 0 {
+        self.wait_for_frame().await?;
+        let begun_length = take(&mut self.begun_length);
+        if begun_length == 0 {
             return Ok(None);
         }
 
         self.is_within_frame = true;
-        let rest_of_prefix = &mut length_prefix[first_read_length..];
+        let mut length_prefix = self.length_prefix;
+        let rest_of_prefix = &mut length_prefix[begun_length..];
         let started_at = Instant::now();
         read_in_time(&mut self.reader, rest_of_prefix).await?;
         let payload_length = decode_frame_length(length_prefix)?;
@@ -162,6 +176,10 @@ where
 }
 
 fn longest_frame_time(payload_length: usize) -> Duration {
+    SILENCE_LIMIT + longest_carrying_time(payload_length)
+}
+
+pub(crate) fn longest_carrying_time(payload_length: usize) -> Duration {
     let whole_seconds = payload_length / SLOWEST_BYTES_PER_SECOND;
-    SILENCE_LIMIT + Duration::from_secs(whole_seconds as u64)
+    Duration::from_secs(whole_seconds as u64)
 }

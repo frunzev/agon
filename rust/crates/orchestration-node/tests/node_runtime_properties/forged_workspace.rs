@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use orchestration_core::run::StepStatus;
 use orchestration_node::runner_bridge::NodeRunnerServer;
 use orchestration_security::identity::DeviceIdentity;
@@ -96,7 +98,7 @@ pub fn open_holder_desk(answer: RunnerAnswer) -> Result<HolderDesk, String> {
 
 pub fn publish_fake_runner(
     workspace: &ForgedWorkspace,
-    runner_identity: &DeviceIdentity,
+    runner_identity: &Arc<DeviceIdentity>,
     answer: RunnerAnswer,
 ) -> Result<FakeRunner, String> {
     let client_address = wait_for_announcement(&workspace.device)?;

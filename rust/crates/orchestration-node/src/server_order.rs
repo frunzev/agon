@@ -1,4 +1,6 @@
-use orchestration_core::peer_address::ENDPOINT_PUBLIC_KEY_LENGTH;
+use orchestration_core::peer_address::{
+    ENDPOINT_PUBLIC_KEY_LENGTH, NO_COURIER,
+};
 use orchestration_core::server_group::{ServerGroup, ServerMember};
 
 use crate::server_address::ServerAddress;
@@ -40,9 +42,22 @@ fn choose_member_address(
 }
 
 fn push_new_server(ordered: &mut Vec<ServerAddress>, address: ServerAddress) {
-    let is_known = ordered.iter().any(|known| is_same_server(known, &address));
-    if !is_known {
-        ordered.push(address);
+    let known_server = ordered
+        .iter_mut()
+        .find(|known| is_same_server(known, &address));
+    match known_server {
+        Some(known) => take_over_courier(known, &address),
+        None => ordered.push(address),
+    }
+}
+
+fn take_over_courier(known: &mut ServerAddress, other: &ServerAddress) {
+    if let (ServerAddress::Peer(known), ServerAddress::Peer(other)) =
+        (known, other)
+        && known.courier_public_key == NO_COURIER
+        && known.door_public_key == other.door_public_key
+    {
+        known.courier_public_key = other.courier_public_key;
     }
 }
 

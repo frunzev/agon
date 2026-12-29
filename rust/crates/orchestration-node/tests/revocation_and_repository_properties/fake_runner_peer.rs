@@ -60,7 +60,7 @@ pub struct CountedReply {
 #[derive(Debug)]
 struct PairedRunner {
     device_id: String,
-    identity: DeviceIdentity,
+    identity: Arc<DeviceIdentity>,
     peer_secret: EndpointSecret,
 }
 
@@ -184,7 +184,7 @@ fn build_heartbeat() -> HeartbeatRequest {
 
 async fn announce_runner(
     server: &ServerClient,
-    identity: &DeviceIdentity,
+    identity: &Arc<DeviceIdentity>,
     address: &PeerAddress,
 ) -> Result<(), NodeError> {
     let request = PublishPeerAddressRequest {
@@ -202,7 +202,10 @@ async fn announce_runner(
     Ok(())
 }
 
-async fn keep_heartbeating(server: ServerClient, identity: DeviceIdentity) {
+async fn keep_heartbeating(
+    server: ServerClient,
+    identity: Arc<DeviceIdentity>,
+) {
     let heartbeat = build_heartbeat();
     loop {
         sleep(HEARTBEAT_PAUSE).await;

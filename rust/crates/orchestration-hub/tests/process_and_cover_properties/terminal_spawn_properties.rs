@@ -8,6 +8,7 @@ use proptest::prelude::*;
 
 const WAITING_OUTPUT_LIMIT: usize = 64;
 const MISSING_PROGRAM_FOLDER: &str = "/nonexistent";
+const SEARCH_PATH_VARIABLE: &str = "PATH";
 const SPAWN_CASES: u32 = 6;
 const SMALL_SIZE: TerminalSize = TerminalSize {
     columns: 80,
@@ -48,5 +49,30 @@ proptest! {
 
         prop_assert_eq!(&piped, &command.program);
         prop_assert_eq!(&interactive, &command.program);
+    }
+
+    #[test]
+    fn test_spawn_terminal_command_property_a_missing_program_is_told_plainly(
+        name in "[a-z]{4,12}",
+        folders in prop::collection::vec("/nonexistent/[a-z]{1,8}", 1..4),
+    ) {
+        let command = CommandSpecification {
+            program: name.clone(),
+            environment: BTreeMap::from([(
+                SEARCH_PATH_VARIABLE.to_owned(),
+                folders.join(":"),
+            )]),
+            ..missing_program_command(&name)
+        };
+
+        let started = start_interactive_terminal(
+            &command, SMALL_SIZE, WAITING_OUTPUT_LIMIT,
+        );
+
+        let told = started.map_err(|problem| problem.to_string()).err();
+        let expected = format!(
+            "could not start {name}: it is not installed on this computer"
+        );
+        prop_assert_eq!(told, Some(expected));
     }
 }

@@ -18,10 +18,6 @@ const SHELL: &str = "/bin/sh";
 const SCRIPT_OPTION: &str = "-c";
 const SCRIPT_NAME: &str = "agon-guard";
 const PROXY_SOCKET_INSIDE: &str = "/run/agon-egress.sock";
-// The sandbox has a network of its own, so the port of the proxy is opened
-// again inside it and passed on through the socket of the proxy. The sandbox
-// lasts as long as anything runs in it, so the relay ends with the program.
-// The shell outlives the keys and signals meant for the program.
 const RUN_BESIDE_RELAY: &str = "relay=$1 port=$2 socket=$3; shift 3; \
     trap : INT QUIT HUP TERM; \
     \"$relay\" \"TCP-LISTEN:$port,bind=127.0.0.1,reuseaddr,fork\" \

@@ -16,7 +16,7 @@ use tokio::time::{sleep, timeout};
 
 use super::file_host::answer_file_request;
 use super::node_runner_server::NodeRunnerServer;
-use super::run_watchers::RunWatchers;
+use super::run_watchers::{RunWatchers, tell_link_changes};
 use super::terminal_host::serve_terminal;
 use crate::live_link_messages::{
     ClientMessage, RunnerMessage, decode_link_message, encode_link_message,
@@ -145,7 +145,9 @@ async fn serve_watcher(
         return;
     }
 
-    watchers.welcome(server, run_id, sender.link_kind()).await;
+    let connection = sender.connection().clone();
+    let first_link = connection.link_kind();
+    watchers.welcome(server, run_id, first_link).await;
     let losing_trust = wait_for_lost_trust(
         server,
         run_id,
@@ -156,6 +158,8 @@ async fn serve_watcher(
         () = forward_live_updates(updates, &mut sender) => None,
         _last_word = receiver.receive_frame() => None,
         problem = losing_trust => Some(problem),
+        never = tell_link_changes(server, run_id, first_link, &connection) =>
+            match never {},
     };
     if let Some(problem) = lost_trust {
         refuse(sender, &problem).await;
@@ -163,8 +167,6 @@ async fn serve_watcher(
     watchers.see_off(server, run_id).await;
 }
 
-// Unlike a terminal, a watch stays while the app server is out of reach: it
-// only gets updates that the app server has just accepted from this runner.
 async fn wait_for_lost_trust(
     server: &NodeRunnerServer,
     run_id: RunId,

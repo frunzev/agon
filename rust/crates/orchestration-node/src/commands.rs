@@ -31,6 +31,7 @@ mod library_edits;
 mod live_commands;
 pub(crate) mod local_folder_checks;
 mod local_folder_creation;
+mod network_reach_commands;
 mod pairing_approval;
 mod pairing_commands;
 mod person_answers;
@@ -62,6 +63,7 @@ use crate::commands::backup_request_commands::handle_backup_request_command;
 use crate::commands::command_areas::{
     CapabilityArea, CommandArea, find_command_area,
 };
+use crate::commands::network_reach_commands::handle_network_reach_command;
 use crate::commands::protected_files_commands::handle_protected_files_command;
 use crate::commands::requirement_review_commands::handle_requirement_review_command;
 use crate::node::Node;
@@ -100,6 +102,10 @@ async fn run_area_command(
         }
         CommandArea::Capability(capability) => {
             run_capability_command(node, capability, name, command).await
+        }
+        CommandArea::NetworkReach => {
+            let parsed = parse_command(name, command)?;
+            handle_network_reach_command(node, &parsed)
         }
         CommandArea::Pairing => {
             let parsed = parse_command(name, command)?;

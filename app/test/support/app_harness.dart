@@ -18,6 +18,7 @@ import 'package:agent_orchestration/data/repository/chat_repository.dart';
 import 'package:agent_orchestration/data/repository/device_repository.dart';
 import 'package:agent_orchestration/data/repository/file_repository.dart';
 import 'package:agent_orchestration/data/repository/job_repository.dart';
+import 'package:agent_orchestration/data/repository/network_reach_repository.dart';
 import 'package:agent_orchestration/data/repository/pairing_repository.dart';
 import 'package:agent_orchestration/data/repository/person_step_repository.dart';
 import 'package:agent_orchestration/data/repository/project_repository.dart';
@@ -98,6 +99,7 @@ AppDependencies replaceRepositories(
   RunnerRepository? runnerRepository,
   AgentCatalogRepository? agentCatalogRepository,
   AgentLoginRepository? agentLoginRepository,
+  NetworkReachRepository? networkReachRepository,
   AgonRepository? agonRepository,
   QrCodeScanner? qrCodeScanner,
   RunnerPresence? runnerPresence,
@@ -126,6 +128,8 @@ AppDependencies replaceRepositories(
     agentCatalogRepository:
         agentCatalogRepository ?? base.agentCatalogRepository,
     agentLoginRepository: agentLoginRepository ?? base.agentLoginRepository,
+    networkReachRepository:
+        networkReachRepository ?? base.networkReachRepository,
     deviceRepository: deviceRepository ?? base.deviceRepository,
     pairingRepository: pairingRepository ?? base.pairingRepository,
     fileRepository: fileRepository ?? base.fileRepository,

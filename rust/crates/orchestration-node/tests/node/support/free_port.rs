@@ -3,8 +3,6 @@ use std::ops::Range;
 use std::process;
 use std::sync::atomic::{AtomicU32, Ordering};
 
-// Systems give programs ports from above this range for their own calls, so
-// nobody takes the port of a device that is just starting again.
 const LASTING_PORTS: Range<u16> = 20_000..32_000;
 const PORTS_PER_PROGRAM: u32 = 211;
 const NO_FREE_PORT: &str = "no port is free on this computer";

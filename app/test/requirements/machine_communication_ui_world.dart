@@ -4,6 +4,7 @@ import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../data/node_backed/support/join_words_node.dart';
+import '../data/node_backed/support/network_reach_node.dart';
 import '../startup/support/pending_app_starts.dart';
 import 'terminal_ui_world.dart';
 
@@ -30,6 +31,7 @@ final class MachineCommunicationUiWorld {
   late String runnerName;
   late String clientNetwork;
   late JoinWordsNode joinWordsNode;
+  late NetworkReachNode networkReachNode;
   late AppNavigation joinNavigation;
   String? _clientName;
   String? _joiningMachineName;

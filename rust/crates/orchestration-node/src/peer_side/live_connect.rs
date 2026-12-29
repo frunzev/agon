@@ -4,9 +4,8 @@ use orchestration_core::device::Device;
 use orchestration_core::identifiers::{DeviceId, RunId};
 use orchestration_core::run::{Run, StepStatus};
 use orchestration_p2p::peer_link::PeerLink;
-use tokio::time::timeout;
 
-use super::PeerSide;
+use super::{PeerSide, wait_for_answer};
 use crate::live_link_messages::{
     ClientMessage, RunnerMessage, decode_link_message, encode_link_message,
 };
@@ -29,24 +28,13 @@ pub(crate) async fn connect_to_runner(
         .iter()
         .find(|device| &device.id == runner_id && !device.revoked)
         .ok_or(NodeError::NoActiveRunner)?;
-    let opening = open_watch(peer_side, runner, run_id);
-    timeout(LINK_ANSWER_LIMIT, opening)
-        .await
-        .map_err(|_| NodeError::LinkTimedOut)?
-}
-
-async fn open_watch(
-    peer_side: &PeerSide,
-    runner: &Device,
-    run_id: RunId,
-) -> Result<PeerLink, NodeError> {
     let link_point = peer_side.link_point();
     let mut link = open_checked_link(&link_point, runner).await?;
     let request = encode_link_message(&ClientMessage::Watch { run_id })?;
     link.sender.send_frame(&request).await?;
 
-    let answer = link.receiver.receive_frame().await?;
-    let answer = answer
+    let answer = wait_for_answer(&mut link.receiver, LINK_ANSWER_LIMIT)
+        .await?
         .ok_or_else(|| NodeError::LinkRefused(CLOSED_BEFORE_ANSWER.into()))?;
     match decode_link_message::<RunnerMessage>(&answer)? {
         RunnerMessage::Accepted => Ok(link),

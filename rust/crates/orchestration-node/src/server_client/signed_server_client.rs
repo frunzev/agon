@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use orchestration_security::identity::DeviceIdentity;
 use reqwest::Method;
 use serde::Serialize;
@@ -10,13 +12,13 @@ use crate::node_error::NodeError;
 #[derive(Clone, Copy, Debug)]
 pub struct SignedServerClient<'client> {
     server: &'client ServerClient,
-    identity: &'client DeviceIdentity,
+    identity: &'client Arc<DeviceIdentity>,
 }
 
 impl<'client> SignedServerClient<'client> {
     pub(super) fn new(
         server: &'client ServerClient,
-        identity: &'client DeviceIdentity,
+        identity: &'client Arc<DeviceIdentity>,
     ) -> Self {
         Self { server, identity }
     }
@@ -50,6 +52,18 @@ impl<'client> SignedServerClient<'client> {
         let request = OutgoingRequest::with_json_body(method, path, body)?;
         self.server.send_signed(self.identity, request).await?;
         Ok(())
+    }
+
+    pub(super) async fn post_repeatable_when<Body: Serialize>(
+        &self,
+        is_repeatable: bool,
+        path: &str,
+        body: &Body,
+    ) -> Result<Vec<u8>, NodeError> {
+        let request =
+            OutgoingRequest::with_json_body(Method::POST, path, body)?;
+        self.send_request(request.repeatable_when(is_repeatable))
+            .await
     }
 
     pub(super) async fn submit_without_body(

@@ -113,7 +113,6 @@ pub fn read_announced_address(
         direct_addresses.push(SocketAddr::new(ip, service.get_port()));
     }
     direct_addresses.sort_unstable();
-    // An announcement speaks for its own network, never for a way beyond it.
     let near_address = announced_address.without_places();
     match near_address.with_direct_addresses(&direct_addresses) {
         ServerAddress::Peer(announced_peer) => Some(announced_peer),

@@ -13,10 +13,12 @@ use tokio::sync::mpsc::{
 
 use crate::app_end_watch::{AppEndWatch, watch_for_app_end};
 use crate::command_specification::CommandSpecification;
+use crate::local_process_guard::{find_program, find_search_path};
 use crate::piped_process::supervise_with_its_children;
 
 const LINE_FEED: u8 = b'\n';
 const CARRIAGE_RETURN: char = '\r';
+const MISSING_PROGRAM_REASON: &str = "it is not installed on this computer";
 const MISSING_FOLDER_REASON: &str = "the working folder does not exist";
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -146,7 +148,17 @@ pub(crate) fn spawn_terminal_command(
 ) -> Result<Box<dyn Child + Send + Sync>, SupervisorError> {
     terminal_side
         .spawn_command(build_terminal_command(command)?)
-        .map_err(|problem| refuse_start(&command.program, &problem))
+        .map_err(|problem| {
+            if is_installed(command) {
+                refuse_start(&command.program, &problem)
+            } else {
+                refuse_start(&command.program, &MISSING_PROGRAM_REASON)
+            }
+        })
+}
+
+fn is_installed(command: &CommandSpecification) -> bool {
+    find_program(&command.program, &find_search_path(command)).is_ok()
 }
 
 pub(crate) fn refuse_start(

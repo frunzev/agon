@@ -6,7 +6,7 @@ use orchestration_core::device::RunnerLink;
 use orchestration_p2p::endpoint_secret::EndpointSecret;
 use orchestration_p2p::peer_address::PeerAddress;
 use orchestration_p2p::peer_error::PeerError;
-use orchestration_p2p::surroundings::Surroundings;
+use orchestration_p2p::surroundings::{NetworkReach, Surroundings};
 
 use crate::false_courier::{FalseCourier, Trick};
 use crate::mortal_binder::{
@@ -25,6 +25,7 @@ pub struct MeetingPlan {
     pub listener_surroundings: Surroundings,
     pub way: Way,
     pub trick: Trick,
+    pub reaches: [NetworkReach; 2],
     pub words: Vec<String>,
 }
 
@@ -36,6 +37,7 @@ impl Default for MeetingPlan {
             listener_surroundings: inside_own_machine(),
             way: Way::default(),
             trick: Trick::default(),
+            reaches: [NetworkReach::AnyNetwork; 2],
             words: Vec::new(),
         }
     }
@@ -50,6 +52,7 @@ pub struct Meeting {
     pub addresses: [PeerAddress; 2],
     pub is_outside_place_called: bool,
     pub carried_letters: Vec<Vec<u8>>,
+    pub relay_visits: [bool; 2],
 }
 
 pub fn hold_meeting(
@@ -70,6 +73,7 @@ async fn meet(
     let listener_surroundings = plan.listener_surroundings.clone();
     let listener =
         post.open_machine(listener_secret, listener_surroundings)?;
+    listener.front_door.set_reach(plan.reaches[1]);
     let addresses = [caller.address.clone(), listener.address.clone()];
     let victims = [&addresses[0], &addresses[1]];
     let relay =
@@ -89,6 +93,9 @@ async fn meet(
         caller = open_caller(caller_secret, plan, &post)?;
     }
 
+    let relay_visits = addresses
+        .each_ref()
+        .map(|address| post.was_visited_by(address));
     Ok(Meeting {
         link_kind,
         heard_words,
@@ -97,6 +104,7 @@ async fn meet(
         addresses,
         is_outside_place_called: street.is_outside_place_called()?,
         carried_letters: relay.notebook().letters.clone(),
+        relay_visits,
     })
 }
 
@@ -109,7 +117,10 @@ fn open_caller(
     let binder = MortalBinder::new(fates, LIVES_ON, ErrorKind::NotConnected);
     let place = SocketAddr::new(OWN_IP, ANY_PORT);
     let surroundings = plan.caller_surroundings.clone();
-    open_mortal_machine(secret, place, binder, surroundings, Some(post))
+    let caller =
+        open_mortal_machine(secret, place, binder, surroundings, Some(post))?;
+    caller.front_door.set_reach(plan.reaches[0]);
+    Ok(caller)
 }
 
 async fn say(

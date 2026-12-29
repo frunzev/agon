@@ -1,21 +1,18 @@
-use std::collections::BTreeMap;
+mod courier_desk;
+
 use std::fmt;
-use std::net::{IpAddr, SocketAddr};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
-use std::time::Duration;
 
 use iroh::defaults::prod::default_relay_map;
-use iroh::endpoint::{Incoming, IncomingAddr};
-use iroh::{Endpoint, EndpointId, SecretKey};
+use iroh::{EndpointId, SecretKey};
 pub use iroh::{RelayMap, RelayUrl};
 use orchestration_core::peer_address::{NO_COURIER, PeerAddress};
 use tokio::runtime::Handle;
 use tokio::sync::{OnceCell, mpsc};
-use tokio::task::{JoinHandle, JoinSet};
-use tokio::time::sleep;
+use tokio::task::JoinHandle;
 
-use crate::courier_endpoint::{call_customer, open_courier_endpoint};
-use crate::courier_ride::{CourierArrival, ride};
+use crate::courier::courier_desk::{CourierDesk, Customer, welcome_customers};
+use crate::courier_ride::CourierArrival;
 use crate::doorkeeper::Letter;
 use crate::endpoint_keys::EndpointKeys;
 use crate::inner_address::courier_place_of;
@@ -23,72 +20,35 @@ use crate::inner_address::courier_place_of;
 const WAITING_LETTER_LIMIT: usize = 64;
 const PLACES_FOR_SHORT_LETTERS: usize = 32;
 const LONGEST_SHORT_LETTER: usize = 512;
-const RIDES_PER_CUSTOMER: usize = 16;
-const OPENING_PAUSE: Duration = Duration::from_secs(5);
-
-type Letters = mpsc::Receiver<Vec<u8>>;
 
 #[must_use]
 pub fn public_relays() -> RelayMap {
     default_relay_map()
 }
 
-/// Keeps places free for typed keys and receipts while a long copy fills a
-/// slow line.
 #[must_use]
 pub fn finds_room(letter_length: usize, free_places: usize) -> bool {
     letter_length <= LONGEST_SHORT_LETTER
         || free_places > PLACES_FOR_SHORT_LETTERS
 }
 
-struct Customer {
-    key: EndpointId,
-    outbox: mpsc::Sender<Vec<u8>>,
-    rides: JoinSet<()>,
+struct StaffedDesk {
+    desk: Arc<CourierDesk>,
+    welcoming: OnceLock<JoinHandle<()>>,
 }
 
-impl Customer {
-    fn new(key: EndpointId) -> Self {
-        let (outbox, _) = mpsc::channel(WAITING_LETTER_LIMIT);
-        Self {
-            key,
-            outbox,
-            rides: JoinSet::new(),
-        }
-    }
-
-    fn has_room(&mut self) -> bool {
-        self.clear_ended_rides();
-        self.rides.len() < RIDES_PER_CUSTOMER
-    }
-
-    fn start_ride(&mut self, ride: impl Future<Output = ()> + Send + 'static) {
-        self.clear_ended_rides();
-        self.rides.spawn(ride);
-    }
-
-    // A set counts its ended tasks until they are joined.
-    fn clear_ended_rides(&mut self) {
-        while self.rides.try_join_next().is_some() {}
-    }
+enum Service {
+    Paused,
+    Running(StaffedDesk),
+    Ended,
 }
 
-struct CourierDesk {
+pub(crate) struct Courier {
     secret_key: SecretKey,
     relays: RelayMap,
-    door_ip: IpAddr,
-    endpoint: OnceCell<Endpoint>,
-    customers: Mutex<BTreeMap<SocketAddr, Customer>>,
     arrivals: mpsc::Sender<CourierArrival>,
-}
-
-/// Lets iroh carry letters that this device has already sealed.
-///
-/// iroh gets a key of its own and never sees a device key or an open word.
-pub(crate) struct Courier {
-    desk: Arc<CourierDesk>,
     runtime: Handle,
-    welcoming: OnceLock<JoinHandle<()>>,
+    service: Mutex<Service>,
 }
 
 impl fmt::Debug for Courier {
@@ -97,36 +57,14 @@ impl fmt::Debug for Courier {
     }
 }
 
-impl Drop for Courier {
+impl Drop for StaffedDesk {
     fn drop(&mut self) {
         self.dismiss_everyone();
     }
 }
 
-impl Courier {
-    pub(crate) fn new(
-        keys: &EndpointKeys,
-        relays: RelayMap,
-        door_ip: IpAddr,
-        arrivals: mpsc::Sender<CourierArrival>,
-    ) -> Self {
-        let secret_key = SecretKey::from_bytes(keys.courier_key().as_bytes());
-        let desk = CourierDesk {
-            secret_key,
-            relays,
-            door_ip,
-            endpoint: OnceCell::new(),
-            customers: Mutex::default(),
-            arrivals,
-        };
-        Self {
-            desk: Arc::new(desk),
-            runtime: Handle::current(),
-            welcoming: OnceLock::new(),
-        }
-    }
-
-    pub(crate) fn know_only(&self, peers: &[PeerAddress]) {
+impl StaffedDesk {
+    fn know_only(&self, peers: &[PeerAddress], runtime: &Handle) {
         let mut customers = self.desk.lock_customers();
         let mut left_customers = std::mem::take(&mut *customers);
         for peer in peers {
@@ -142,16 +80,15 @@ impl Courier {
             }
         }
 
-        // Nobody learns that this device exists before it has a peer.
         if !customers.is_empty() {
             self.welcoming.get_or_init(|| {
                 let desk = Arc::clone(&self.desk);
-                self.runtime.spawn(welcome_customers(desk))
+                runtime.spawn(welcome_customers(desk))
             });
         }
     }
 
-    pub(crate) fn send(&self, letter: &Letter) {
+    fn send(&self, letter: &Letter) {
         let place = letter.route.remote;
         let mut customers = self.desk.lock_customers();
         let Some(customer) = customers.get_mut(&place) else {
@@ -164,14 +101,13 @@ impl Courier {
             let calling = desk.call(customer.key, place, letters);
             customer.start_ride(calling);
         }
-        // A letter that finds no room is lost, like any other datagram.
         if finds_room(letter.datagram.len(), customer.outbox.capacity()) {
             let _is_waiting =
                 customer.outbox.try_send(letter.datagram.clone());
         }
     }
 
-    pub(crate) async fn close(&self) {
+    async fn close(self) {
         self.dismiss_everyone();
         if let Some(endpoint) = self.desk.endpoint.get() {
             endpoint.close().await;
@@ -186,86 +122,73 @@ impl Courier {
     }
 }
 
-impl CourierDesk {
-    fn lock_customers(
-        &self,
-    ) -> MutexGuard<'_, BTreeMap<SocketAddr, Customer>> {
-        self.customers
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-    }
-
-    async fn endpoint(&self) -> Option<&Endpoint> {
-        let opening = || {
-            let relays = self.relays.clone();
-            open_courier_endpoint(&self.secret_key, relays, self.door_ip)
-        };
-        self.endpoint.get_or_try_init(opening).await.ok()
-    }
-
-    async fn call(
-        self: Arc<Self>,
-        key: EndpointId,
-        place: SocketAddr,
-        letters: Letters,
-    ) {
-        let Some(endpoint) = self.endpoint().await else {
-            return;
-        };
-        let called = call_customer(endpoint, key, &self.relays).await;
-        if let Some(connection) = called {
-            ride(connection, letters, place, &self.arrivals).await;
+impl Courier {
+    pub(crate) fn new(
+        keys: &EndpointKeys,
+        relays: RelayMap,
+        arrivals: mpsc::Sender<CourierArrival>,
+    ) -> Self {
+        Self {
+            secret_key: SecretKey::from_bytes(keys.courier_key().as_bytes()),
+            relays,
+            arrivals,
+            runtime: Handle::current(),
+            service: Mutex::new(Service::Paused),
         }
     }
 
-    fn welcome(self: &Arc<Self>, incoming: Incoming) {
-        // Only the relay names the caller before anything is answered.
-        let IncomingAddr::Relay { endpoint_id, .. } = incoming.remote_addr()
-        else {
-            return incoming.ignore();
-        };
-        let place = courier_place_of(endpoint_id.as_bytes());
-        let mut customers = self.lock_customers();
-        if let Some(customer) = customers.get_mut(&place)
-            && customer.has_room()
+    pub(crate) fn is_running(&self) -> bool {
+        matches!(*self.lock_service(), Service::Running(_))
+    }
+
+    pub(crate) fn serve_only(&self, peers: &[PeerAddress]) {
+        let mut service = self.lock_service();
+        if matches!(*service, Service::Paused) {
+            *service = Service::Running(self.staff_desk());
+        }
+        if let Service::Running(desk) = &*service {
+            desk.know_only(peers, &self.runtime);
+        }
+    }
+
+    pub(crate) fn pause(&self) {
+        let mut service = self.lock_service();
+        if matches!(*service, Service::Running(_))
+            && let Service::Running(desk) =
+                std::mem::replace(&mut *service, Service::Paused)
         {
-            let desk = Arc::clone(self);
-            let key = customer.key;
-            customer.start_ride(desk.answer(incoming, key, place));
-        } else {
-            incoming.ignore();
+            self.runtime.spawn(desk.close());
         }
     }
 
-    async fn answer(
-        self: Arc<Self>,
-        incoming: Incoming,
-        key: EndpointId,
-        place: SocketAddr,
-    ) {
-        let Ok(connection) = incoming.await else {
-            return;
-        };
-        if connection.remote_id() != key {
-            return;
+    pub(crate) fn send(&self, letter: &Letter) {
+        if let Service::Running(desk) = &*self.lock_service() {
+            desk.send(letter);
         }
-
-        let (outbox, letters) = mpsc::channel(WAITING_LETTER_LIMIT);
-        if let Some(customer) = self.lock_customers().get_mut(&place) {
-            customer.outbox = outbox;
-        }
-        ride(connection, letters, place, &self.arrivals).await;
     }
-}
 
-async fn welcome_customers(desk: Arc<CourierDesk>) {
-    let endpoint = loop {
-        match desk.endpoint().await {
-            Some(endpoint) => break endpoint,
-            None => sleep(OPENING_PAUSE).await,
+    pub(crate) async fn close(&self) {
+        let service =
+            std::mem::replace(&mut *self.lock_service(), Service::Ended);
+        if let Service::Running(desk) = service {
+            desk.close().await;
         }
-    };
-    while let Some(incoming) = endpoint.accept().await {
-        desk.welcome(incoming);
+    }
+
+    fn staff_desk(&self) -> StaffedDesk {
+        StaffedDesk {
+            desk: Arc::new(CourierDesk {
+                secret_key: self.secret_key.clone(),
+                relays: self.relays.clone(),
+                endpoint: OnceCell::new(),
+                customers: Mutex::default(),
+                arrivals: self.arrivals.clone(),
+            }),
+            welcoming: OnceLock::new(),
+        }
+    }
+
+    fn lock_service(&self) -> MutexGuard<'_, Service> {
+        self.service.lock().unwrap_or_else(PoisonError::into_inner)
     }
 }

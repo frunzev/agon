@@ -43,7 +43,6 @@ fn take_every_free_file() -> Vec<File> {
     taken_files
 }
 
-// The search before may still be giving files back, so take them as well.
 async fn take_files_until_none_return() -> Vec<File> {
     let mut taken_files = take_every_free_file();
     loop {

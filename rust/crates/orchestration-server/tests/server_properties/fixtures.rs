@@ -91,7 +91,6 @@ pub fn link_address_of(identity: &DeviceIdentity) -> PeerAddress {
         .signing_public_key
         .try_into()
         .expect("a signing key has 32 bytes");
-    // The mirrored point is another usable key of the same device.
     let mut courier_public_key = endpoint_public_key;
     courier_public_key[31] ^= POINT_SIGN_BIT;
     PeerAddress {

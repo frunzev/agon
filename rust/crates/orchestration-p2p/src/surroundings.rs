@@ -3,10 +3,18 @@ use std::net::{IpAddr, SocketAddr};
 
 use orchestration_core::device::RunnerLink;
 use orchestration_security::peer_address_check::DIRECT_ADDRESS_LIMIT;
+use serde::{Deserialize, Serialize};
 
 use crate::network::{Network, write_plainly};
 
 const NO_PORT: u16 = 0;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum NetworkReach {
+    SameNetworkOnly,
+    AnyNetwork,
+}
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Surroundings {

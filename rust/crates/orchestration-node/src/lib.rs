@@ -43,6 +43,8 @@ pub mod server_address;
 pub mod server_client;
 pub mod server_group_check;
 pub mod server_order;
+#[cfg(all(unix, feature = "runner"))]
+pub mod shell_search_path;
 pub mod terminals;
 pub mod views;
 mod visitor_key;

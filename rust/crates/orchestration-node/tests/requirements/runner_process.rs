@@ -14,7 +14,6 @@ const SEARCH_PATH_VARIABLE: &str = "PATH";
 const HOME_VARIABLE: &str = "HOME";
 const SHELL_VARIABLE: &str = "SHELL";
 const SHELL_PROGRAM: &str = "/bin/sh";
-// Keys typed before the shell is ready would otherwise answer after a prompt.
 const PROMPT_VARIABLE: &str = "PS1";
 const NO_PROMPT: &str = "";
 pub const STANDARD_RUNNER_LABEL: &str = "mac";

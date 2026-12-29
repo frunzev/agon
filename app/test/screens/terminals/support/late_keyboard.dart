@@ -9,7 +9,6 @@ const int _testClient = -1;
 const String _setText = 'TextInput.setEditingState';
 const String _changeText = 'TextInputClient.updateEditingStateWithDeltas';
 
-/// The text buffer of a system that applies what the app sets only later.
 final class LateKeyboard {
   LateKeyboard(this._tester, this._random) {
     _readCallCount = _tester.testTextInput.log.length;

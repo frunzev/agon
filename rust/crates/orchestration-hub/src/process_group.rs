@@ -43,7 +43,6 @@ impl ProcessGroupLeader {
         })
     }
 
-    // A sandbox whose outer process was killed runs on without it.
     fn note_end(&mut self, status: &ExitStatus) -> io::Result<()> {
         let was_killed = status.signal().is_some();
         if was_killed && !self.has_ended {

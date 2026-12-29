@@ -55,6 +55,16 @@ impl Way {
         })
     }
 
+    fn is_wanted(
+        &self,
+        best_standing: Option<Standing>,
+        now: SendTime,
+    ) -> bool {
+        let is_on_trial = self.trial_packets_left > 0;
+        self.is_proven(now)
+            && (is_on_trial || self.is_among_best(best_standing, now))
+    }
+
     fn is_settled(&self, now: SendTime) -> bool {
         let is_on_trial = now.abs_diff(self.proven_at) <= TRIAL_TIME;
         is_on_trial || self.is_confirmed(now)
@@ -77,6 +87,14 @@ impl Ways {
         best_way.map(|way| way.proof.route)
     }
 
+    pub(super) fn use_courier(&self, now: SendTime) -> bool {
+        let best_standing = self.best_confirmed_standing(now);
+        self.latest_heard_last.iter().any(|way| {
+            way.proof.standing() == Standing::Carried
+                && way.is_wanted(best_standing, now)
+        })
+    }
+
     pub(super) fn list_places(&self) -> BTreeSet<SocketAddr> {
         let ways = self.latest_heard_last.iter();
         ways.map(|way| way.proof.route.remote).collect()
@@ -91,11 +109,8 @@ impl Ways {
         for way in &mut self.latest_heard_last {
             if !way.is_proven(now) {
                 way.trial_packets_left = 0;
-                continue;
             }
-            let is_wanted = way.trial_packets_left > 0
-                || way.is_among_best(best_standing, now);
-            if is_wanted {
+            if way.is_wanted(best_standing, now) {
                 chosen_ways.push((way.number, way.proof.route));
                 way.trial_packets_left =
                     way.trial_packets_left.saturating_sub(1);

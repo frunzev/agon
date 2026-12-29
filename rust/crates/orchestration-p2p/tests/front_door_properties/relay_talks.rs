@@ -4,7 +4,7 @@ use orchestration_core::device::RunnerLink;
 use orchestration_p2p::endpoint_secret::EndpointSecret;
 use orchestration_p2p::peer_connection::{PeerConnection, PeerStream};
 use orchestration_p2p::peer_error::PeerError;
-use orchestration_p2p::surroundings::Surroundings;
+use orchestration_p2p::surroundings::{NetworkReach, Surroundings};
 use tokio::time::timeout;
 
 use crate::false_courier::{call_courier, open_iroh, read_courier_key};
@@ -70,6 +70,17 @@ pub async fn talk_until_revoked(
     let mut linked = link_through_post(&secrets, on_another_network()).await?;
     let before = tell_both_ways(&mut linked.talk).await;
     linked.home.endpoint.know_only(&[])?;
+    let after = tell_both_ways(&mut linked.talk).await;
+    Ok([before, after])
+}
+
+pub async fn talk_until_kept_home(
+    secrets: [EndpointSecret; 2],
+) -> Result<[[bool; 2]; 2], PeerError> {
+    let mut linked = link_through_post(&secrets, on_another_network()).await?;
+    let before = tell_both_ways(&mut linked.talk).await;
+    let front_door = &linked.home.front_door;
+    front_door.set_reach(NetworkReach::SameNetworkOnly);
     let after = tell_both_ways(&mut linked.talk).await;
     Ok([before, after])
 }

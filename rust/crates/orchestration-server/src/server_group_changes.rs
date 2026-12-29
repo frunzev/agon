@@ -218,8 +218,6 @@ pub fn record_takeover(
     check_term_claim(state, term, hosting_member)?;
 
     state.server_group.term = Some(term.clone());
-    // The former server may have used the next numbers for changes that never
-    // got here. A gap tells every client to load everything again.
     state.latest_sequence = state
         .latest_sequence
         .saturating_add(NUMBERS_SKIPPED_BY_A_TAKEOVER);

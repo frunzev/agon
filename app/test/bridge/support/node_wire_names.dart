@@ -25,6 +25,11 @@ const List<String> nodeRunnerLinks = <String>[
   'unreachable',
 ];
 
+const List<String> nodeNetworkReaches = <String>[
+  'any_network',
+  'same_network_only',
+];
+
 const List<String> nodeAgentPlaces = <String>['container', 'local_process'];
 
 const List<String> nodeAgentAccesses = <String>[

@@ -11,6 +11,7 @@ use orchestration_p2p::endpoint_keys::EndpointKeys;
 use orchestration_p2p::endpoint_secret::EndpointSecret;
 use orchestration_p2p::front_door::FrontDoor;
 use orchestration_p2p::peer_address::PeerAddress;
+use orchestration_p2p::peer_connection::PeerConnection;
 use orchestration_p2p::peer_error::PeerError;
 use orchestration_p2p::surroundings::Surroundings;
 use proptest::collection::vec;
@@ -29,6 +30,7 @@ use crate::town::{ANY_PORT, Machine, build_runtime, hear_echo, pair};
 
 const COURIER_CASES: u32 = 4;
 const PATIENCE: Duration = Duration::from_secs(15);
+const TALKING_PAUSE: Duration = Duration::from_millis(100);
 const SILENCE: Duration = Duration::from_secs(2);
 const LONGEST_MESSAGE: usize = 60_000;
 const SLEEPING_MILLISECONDS: Range<u64> = 3_100..3_500;
@@ -55,6 +57,22 @@ fn open_two(
     pair(&laptop, &home)?;
     home.start_echoing();
     Ok([laptop, home])
+}
+
+async fn talk_until(
+    link: &PeerConnection,
+    expected_kind: RunnerLink,
+) -> Result<(), PeerError> {
+    loop {
+        let echo = hear_echo(link, MESSAGE).await?;
+        if echo != MESSAGE {
+            return Err(PeerError::Unreachable);
+        }
+        if link.link_kind() == expected_kind {
+            return Ok(());
+        }
+        sleep(TALKING_PAUSE).await;
+    }
 }
 
 fn move_to(machine: &Machine, surroundings: Surroundings) {
@@ -162,30 +180,27 @@ proptest! {
     fn test_set_networks_property_a_link_outlives_leaving_and_coming_home(
         secrets in any_two_secrets(),
     ) {
-        let (link_kinds, echoes) = build_runtime()?.block_on(async {
+        let first_kind = build_runtime()?.block_on(async {
             let post = RelayPost::open().await?;
             let [laptop, home] =
                 open_two(&post, &secrets, inside_own_machine())?;
             let link = laptop.dial(&home.address).await?;
-            let mut link_kinds = vec![link.link_kind()];
-            let mut echoes = Vec::new();
-            for surroundings in [on_another_network(), inside_own_machine()] {
+            let first_kind = link.link_kind();
+            for (surroundings, expected_kind) in [
+                (on_another_network(), RunnerLink::OtherNetwork),
+                (inside_own_machine(), RunnerLink::LocalNetwork),
+            ] {
                 move_to(&laptop, surroundings);
                 laptop.front_door.find_known_devices().await;
-                let echo = timeout(PATIENCE, hear_echo(&link, MESSAGE)).await;
-                echoes.push(echo.map_err(|_| PeerError::Unreachable)??);
-                link_kinds.push(link.link_kind());
+                let settling = talk_until(&link, expected_kind);
+                timeout(PATIENCE, settling)
+                    .await
+                    .map_err(|_| PeerError::Unreachable)??;
             }
-            Ok::<_, PeerError>((link_kinds, echoes))
+            Ok::<_, PeerError>(first_kind)
         })?;
 
-        let expected = [
-            RunnerLink::LocalNetwork,
-            RunnerLink::OtherNetwork,
-            RunnerLink::LocalNetwork,
-        ];
-        prop_assert_eq!(link_kinds, expected);
-        prop_assert_eq!(echoes, vec![MESSAGE; 2]);
+        prop_assert_eq!(first_kind, RunnerLink::LocalNetwork);
     }
 
     #[test]

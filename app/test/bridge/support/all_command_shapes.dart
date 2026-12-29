@@ -137,6 +137,8 @@ const List<String> nodeCommandNames = <String>[
   'start_agon_chat',
   'agent_catalog',
   'runner_link',
+  'network_reach',
+  'choose_network_reach',
   'agent_login_status',
   'start_agent_login',
   'read_agent_login',

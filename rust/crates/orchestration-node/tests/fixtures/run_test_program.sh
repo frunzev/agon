@@ -1,5 +1,4 @@
 #!/bin/sh
-# Cargo builds test programs into one of these two folders.
 case "${1%/*}" in
   */deps | */build/*/out) ;;
   *) exec "$@" ;;

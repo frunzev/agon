@@ -153,7 +153,6 @@ async fn claim_waiting_runs<S: RunnerServer, E: RunExecutor>(
     activity: &mut RunActivity,
     active_runs: &mut ActiveRuns,
 ) -> Result<(), RunnerError> {
-    // The server gives a runner without a free slot only chats with Agon.
     loop {
         let claim = active_runs.describe_claim();
         let response = match server.claim_next_run(&claim).await {

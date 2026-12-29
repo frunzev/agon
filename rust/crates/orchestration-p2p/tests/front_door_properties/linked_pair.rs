@@ -72,21 +72,31 @@ pub async fn start_talking(
     Ok([from_link, from_guest])
 }
 
-async fn is_told(from: &mut PeerStream, to: &mut PeerStream) -> bool {
+async fn is_told(
+    from: &mut PeerStream,
+    to: &mut PeerStream,
+    patience: Duration,
+) -> bool {
     let talk = async {
         from.write_all(MESSAGE).await?;
         let mut heard = [0; MESSAGE.len()];
         to.read_exact(&mut heard).await?;
         Ok::<_, io::Error>(heard)
     };
-    let heard = timeout(QUIET_TIME, talk).await;
+    let heard = timeout(patience, talk).await;
     matches!(heard, Ok(Ok(heard)) if heard == MESSAGE)
 }
 
 pub async fn tell_both_ways(talk: &mut [PeerStream; 2]) -> [bool; 2] {
-    let [from_link, from_guest] = talk;
+    tell_both_ways_within(QUIET_TIME, talk).await
+}
+
+pub async fn tell_both_ways_within(
+    patience: Duration,
+    [from_link, from_guest]: &mut [PeerStream; 2],
+) -> [bool; 2] {
     [
-        is_told(from_link, from_guest).await,
-        is_told(from_guest, from_link).await,
+        is_told(from_link, from_guest, patience).await,
+        is_told(from_guest, from_link, patience).await,
     ]
 }

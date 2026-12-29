@@ -6,6 +6,7 @@ import 'package:agent_orchestration/screens/projects.dart';
 import 'package:agent_orchestration/shell/app_navigation.dart';
 import 'package:agent_orchestration/shell/app_route.dart';
 import 'package:agent_orchestration/shell/app_section.dart';
+import 'package:agent_orchestration/widgets/app_button.dart';
 import 'package:agent_orchestration/widgets/lists/list_row_main.dart';
 import 'package:agent_orchestration/widgets/status_label.dart';
 import 'package:flutter/material.dart';
@@ -200,20 +201,18 @@ void main() {
     final Random random = seededRandom(1062009);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final SwitcherPage page = await openRandomSwitcher(tester, random);
+      await openRandomSwitcher(tester, random);
 
       expect(find.text(_note), findsOneWidget);
-      for (final String label in <String>['Close', 'Devices']) {
-        final Finder shown = find.descendant(
-          of: find.byType(WorkspaceSwitcherDialog),
-          matching: find.text(label),
-        );
-        expect(shown, findsOneWidget);
-      }
-      await tapButtonLabelled(tester, 'Devices');
-      expect(page.navigation.routes, const <AppRoute>[
-        SectionRoute(AppSection.devices),
-      ]);
+      final Finder buttons = find.descendant(
+        of: find.byType(WorkspaceSwitcherDialog),
+        matching: find.byType(AppButton),
+      );
+      final List<String> labels = <String>[
+        for (final AppButton button in tester.widgetList<AppButton>(buttons))
+          button.label,
+      ];
+      expect(labels, const <String>['Close', 'Create workspace']);
     }
   });
 

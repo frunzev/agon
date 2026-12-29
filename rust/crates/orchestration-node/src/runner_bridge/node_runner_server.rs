@@ -43,8 +43,6 @@ struct LiveWatcher {
 }
 
 impl LiveWatcher {
-    // A watcher that reads too slowly is let go. It watches again and finds
-    // what it missed on the app server.
     fn keeps_up(&self, run_id: RunId, events: &[RunEvent]) -> bool {
         if self.run_id != run_id {
             return !self.updates.is_closed();

@@ -1,6 +1,9 @@
+mod door_register;
+
 use std::collections::BTreeSet;
 use std::net::{IpAddr, SocketAddr};
-use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError, Weak};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 
 use orchestration_core::peer_address::ENDPOINT_PUBLIC_KEY_LENGTH;
 use quinn::AsyncUdpSocket;
@@ -8,27 +11,19 @@ use tokio::sync::mpsc;
 use tokio::task::{JoinHandle, JoinSet};
 
 use crate::courier::{Courier, RelayMap};
-use crate::courier_ride::CourierArrival;
-use crate::door::{Door, InnerPacket};
-use crate::doorkeeper::Route;
+use crate::door::Door;
 use crate::endpoint_keys::EndpointKeys;
-use crate::network::Network;
-use crate::outer_socket::{
-    LARGEST_ARRIVAL, OuterArrival, OuterSocket, bind_near,
+use crate::front_door::door_register::{
+    DoorRegister, RegisteredDoor, lock_register, receive_from_courier,
+    receive_until_failure,
 };
+use crate::network::Network;
+use crate::outer_socket::{OuterSocket, bind_near};
 use crate::peer_error::PeerError;
-use crate::surroundings::Surroundings;
+use crate::surroundings::{NetworkReach, Surroundings};
 
 const WAITING_PACKET_LIMIT: usize = 1024;
-const SHORTEST_STEP: usize = 1;
 
-#[derive(Debug)]
-struct RegisteredDoor {
-    door: Weak<Door>,
-    packets: mpsc::Sender<InnerPacket>,
-}
-
-type DoorRegister = Arc<Mutex<Vec<RegisteredDoor>>>;
 type EndpointPublicKeys = BTreeSet<[u8; ENDPOINT_PUBLIC_KEY_LENGTH]>;
 
 #[derive(Debug)]
@@ -37,7 +32,9 @@ struct SharedFrontDoor {
     doors: DoorRegister,
     receiving: JoinHandle<()>,
     answering_keys: Mutex<EndpointPublicKeys>,
+    search_count: AtomicU64,
     relays: OnceLock<RelayMap>,
+    reach: Mutex<NetworkReach>,
 }
 
 impl Drop for SharedFrontDoor {
@@ -79,14 +76,27 @@ impl FrontDoor {
                 doors,
                 receiving,
                 answering_keys: Mutex::default(),
+                search_count: AtomicU64::default(),
                 relays: OnceLock::new(),
+                reach: Mutex::new(NetworkReach::AnyNetwork),
             }),
         })
     }
 
-    /// Lets the doors opened from now on reach devices on other networks.
     pub fn send_couriers_through(&self, relays: RelayMap) {
         let _is_first_choice = self.shared.relays.set(relays);
+    }
+
+    #[must_use]
+    pub fn reach(&self) -> NetworkReach {
+        *self.lock_reach()
+    }
+
+    pub fn set_reach(&self, reach: NetworkReach) {
+        *self.lock_reach() = reach;
+        for door in self.open_doors() {
+            door.instruct_courier();
+        }
     }
 
     #[must_use]
@@ -116,6 +126,8 @@ impl FrontDoor {
     }
 
     pub async fn find_known_devices(&self) {
+        let search_count = &self.shared.search_count;
+        let own_number = search_count.fetch_add(1, Ordering::SeqCst) + 1;
         let mut searches = JoinSet::new();
         for door in self.open_doors() {
             for address in door.known_addresses() {
@@ -135,7 +147,10 @@ impl FrontDoor {
                 answering_keys.insert(answering_key);
             }
         }
-        *self.lock_answering_keys() = answering_keys;
+        let mut latest_answers = self.lock_answering_keys();
+        if search_count.load(Ordering::SeqCst) == own_number {
+            *latest_answers = answering_keys;
+        }
     }
 
     #[must_use]
@@ -143,7 +158,10 @@ impl FrontDoor {
         &self,
         endpoint_public_key: &[u8; ENDPOINT_PUBLIC_KEY_LENGTH],
     ) -> bool {
-        self.lock_answering_keys().contains(endpoint_public_key)
+        let has_answered =
+            self.lock_answering_keys().contains(endpoint_public_key);
+        let mut open_doors = self.open_doors().into_iter();
+        has_answered && open_doors.any(|door| door.knows(endpoint_public_key))
     }
 
     #[must_use]
@@ -158,6 +176,13 @@ impl FrontDoor {
     fn lock_answering_keys(&self) -> MutexGuard<'_, EndpointPublicKeys> {
         self.shared
             .answering_keys
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+    }
+
+    fn lock_reach(&self) -> MutexGuard<'_, NetworkReach> {
+        self.shared
+            .reach
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
     }
@@ -185,10 +210,11 @@ impl FrontDoor {
     ) -> Result<Arc<Door>, PeerError> {
         let (packets, waiting_packets) = mpsc::channel(WAITING_PACKET_LIMIT);
         let (arrivals, carried_letters) = mpsc::channel(WAITING_PACKET_LIMIT);
-        let courier = self.shared.relays.get().map(|relays| {
-            let door_ip = self.place().ip();
-            Courier::new(&keys, relays.clone(), door_ip, arrivals)
-        });
+        let courier = self
+            .shared
+            .relays
+            .get()
+            .map(|relays| Courier::new(&keys, relays.clone(), arrivals));
         let way_out = self.clone();
         let door = Door::new(keys, way_out, courier, waiting_packets)?;
         let door = Arc::new(door);
@@ -221,60 +247,4 @@ impl FrontDoor {
             !std::ptr::eq(registered.door.as_ptr(), leaving)
         });
     }
-}
-
-async fn receive_until_failure(socket: OuterSocket, doors: DoorRegister) {
-    let mut buffer = vec![0; LARGEST_ARRIVAL];
-    while let Ok(arrival) = socket.receive(&mut buffer).await {
-        if show_to_every_door(&doors, &arrival, &buffer).is_err() {
-            break;
-        }
-    }
-    lock_register(&doors).clear();
-}
-
-fn show_to_every_door(
-    doors: &DoorRegister,
-    arrival: &OuterArrival,
-    buffer: &[u8],
-) -> Result<(), PeerError> {
-    let mut register = lock_register(doors);
-    register.retain(|registered| registered.door.strong_count() > 0);
-
-    let step = arrival.datagram_length.max(SHORTEST_STEP);
-    for datagram in buffer[..arrival.length].chunks(step) {
-        for registered in register.iter() {
-            if let Some(door) = registered.door.upgrade()
-                && let Some(packet) = door.receive(datagram, arrival.route)?
-            {
-                let _is_queued = registered.packets.try_send(packet);
-            }
-        }
-    }
-    Ok(())
-}
-
-async fn receive_from_courier(
-    door: Weak<Door>,
-    packets: mpsc::WeakSender<InnerPacket>,
-    mut carried_letters: mpsc::Receiver<CourierArrival>,
-) {
-    while let Some(arrival) = carried_letters.recv().await {
-        let (Some(door), Some(packets)) = (door.upgrade(), packets.upgrade())
-        else {
-            return;
-        };
-        let route = Route {
-            remote: arrival.place,
-            local: None,
-        };
-        // A failing socket ends the door itself, so no letter ends this.
-        if let Ok(Some(packet)) = door.receive(&arrival.datagram, route) {
-            let _is_queued = packets.try_send(packet);
-        }
-    }
-}
-
-fn lock_register(doors: &DoorRegister) -> MutexGuard<'_, Vec<RegisteredDoor>> {
-    doors.lock().unwrap_or_else(PoisonError::into_inner)
 }

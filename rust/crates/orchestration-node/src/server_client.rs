@@ -5,6 +5,7 @@ mod deletion_routes;
 mod dialing_logging;
 mod flowing_answer;
 mod group_routes;
+mod lost_request;
 mod outgoing_request;
 mod peer_dialer;
 mod peer_link_route;
@@ -28,7 +29,6 @@ use orchestration_api::routes::{
 };
 use orchestration_api::updates::ApiErrorBody;
 use orchestration_security::identity::DeviceIdentity;
-use orchestration_security::request_signing::RequestReceiver;
 use reqwest::{Method, StatusCode};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
@@ -36,6 +36,7 @@ use uuid::Uuid;
 
 use crate::node_error::NodeError;
 use crate::server_address::ServerAddress;
+use lost_request::LostRequest;
 use outgoing_request::OutgoingRequest;
 use peer_link_route::PeerLinkRoute;
 use web_route::WebRoute;
@@ -102,7 +103,7 @@ impl ServerClient {
     #[must_use]
     pub fn signed<'client>(
         &'client self,
-        identity: &'client DeviceIdentity,
+        identity: &'client Arc<DeviceIdentity>,
     ) -> SignedServerClient<'client> {
         SignedServerClient::new(self, identity)
     }
@@ -174,23 +175,21 @@ impl ServerClient {
         &self,
         request: OutgoingRequest,
     ) -> Result<Vec<u8>, NodeError> {
-        let answer = self.deliver(&request, None).await?;
+        let answer = self.deliver(&request).await?;
         accept_answer(answer)
     }
 
     async fn send_signed(
         &self,
-        identity: &DeviceIdentity,
+        identity: &Arc<DeviceIdentity>,
         request: OutgoingRequest,
     ) -> Result<Vec<u8>, NodeError> {
-        let answer = self.deliver(&request, Some(identity)).await?;
-        accept_answer(answer)
+        self.send_unsigned(request.signed_by(identity)).await
     }
 
     async fn deliver(
         &self,
         request: &OutgoingRequest,
-        signer: Option<&DeviceIdentity>,
     ) -> Result<ServerAnswer, NodeError> {
         let route_count = self.routes.len();
         let first_index = self.preferred_route.load(Ordering::Relaxed);
@@ -203,14 +202,17 @@ impl ServerClient {
             .take(route_count);
         let mut outcome_to_report = Err(NodeError::NoAppServer);
         for (index, route) in ordered_routes {
-            let mut addressed_request = request.clone();
-            if let Some(identity) = signer {
-                addressed_request = addressed_request
-                    .signed_for(&route.receiver(), identity)?;
-            }
-            let outcome = Box::pin(route.deliver(addressed_request)).await;
-            if !should_try_next_server(&outcome) {
-                self.preferred_route.store(index, Ordering::Relaxed);
+            let delivered = Box::pin(route.deliver(request.clone())).await;
+            let may_ask_next = match &delivered {
+                Ok(answer) => answer.status == StatusCode::MISDIRECTED_REQUEST,
+                Err(lost) => lost.may_ask_next_server(request.is_repeatable),
+            };
+            let outcome =
+                delivered.map_err(|lost| lost.describe(request.is_repeatable));
+            if !may_ask_next {
+                if outcome.is_ok() {
+                    self.preferred_route.store(index, Ordering::Relaxed);
+                }
                 return outcome;
             }
             if !is_unreachable(&outcome_to_report) {
@@ -222,17 +224,10 @@ impl ServerClient {
 }
 
 impl ServerRoute {
-    fn receiver(&self) -> RequestReceiver {
-        match self {
-            Self::Web(_) => RequestReceiver::WebServer,
-            Self::PeerLink(route) => route.receiver(),
-        }
-    }
-
     async fn deliver(
         &self,
         request: OutgoingRequest,
-    ) -> Result<ServerAnswer, NodeError> {
+    ) -> Result<ServerAnswer, LostRequest> {
         match self {
             Self::Web(route) => route.deliver(request).await,
             Self::PeerLink(route) => route.deliver(request).await,
@@ -253,16 +248,6 @@ fn open_route(
                 PeerLinkRoute::new(peer_address.clone(), Arc::clone(dialer));
             Ok(ServerRoute::PeerLink(Arc::new(route)))
         }
-    }
-}
-
-fn should_try_next_server(outcome: &Result<ServerAnswer, NodeError>) -> bool {
-    match outcome {
-        Ok(answer) => answer.status == StatusCode::MISDIRECTED_REQUEST,
-        Err(
-            NodeError::ServerUnreachable(_) | NodeError::OutsideOwnNetwork,
-        ) => true,
-        Err(_) => false,
     }
 }
 

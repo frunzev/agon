@@ -26,7 +26,6 @@ use crate::step_plan::StepPlan;
 use crate::time_limit::finish_in_time;
 use crate::user_message_watch::wait_for_new_user_messages;
 
-// A sandbox reports a signal the way a shell does.
 const SIGNAL_CODE_START: u32 = 128;
 
 pub(crate) enum AgentEnding {

@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use orchestration_api::server_group::ServerGroupView;
 use orchestration_core::server_group::{ServerGroup, ServerMember};
 use orchestration_security::identity::{DeviceIdentity, device_id_for};
@@ -23,7 +25,7 @@ const GROUP_PAIR_SIZE: usize = 2;
 
 #[derive(Debug)]
 struct Founding {
-    identity: DeviceIdentity,
+    identity: Arc<DeviceIdentity>,
     view: ServerGroupView,
     founder: ServerMember,
 }

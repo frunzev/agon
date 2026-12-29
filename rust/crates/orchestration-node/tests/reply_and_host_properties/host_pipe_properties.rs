@@ -1,5 +1,7 @@
 use std::io::{BufRead, BufReader, Write};
 use std::process::Stdio;
+use std::thread::sleep;
+use std::time::Duration;
 
 use tempfile::TempDir;
 
@@ -10,6 +12,8 @@ use crate::reply_and_host_properties::host_runs::{
 use crate::support::test_device::describe;
 
 const MOST_READ_REPLIES: usize = 4;
+const MOST_UNANSWERED_LINES: usize = 100;
+const ASKING_PAUSE: Duration = Duration::from_millis(50);
 const FAILURE_EXIT_CODE: i32 = 1;
 
 fn list_input_lines(data_directory: &TempDir) -> Vec<String> {
@@ -36,7 +40,12 @@ fn stop_reading_after(read_count: usize) -> Result<Option<i32>, String> {
     }
     drop(replies);
     let unanswered_line = &input_lines[read_count];
-    writeln!(commands, "{unanswered_line}").map_err(describe)?;
+    for _ in 0..MOST_UNANSWERED_LINES {
+        if writeln!(commands, "{unanswered_line}").is_err() {
+            break;
+        }
+        sleep(ASKING_PAUSE);
+    }
 
     wait_for_host_end(&mut host)
 }

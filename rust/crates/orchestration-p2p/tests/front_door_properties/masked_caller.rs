@@ -56,7 +56,8 @@ impl CallerDoor {
 
         let mut datagram = [0; LONGEST_DATAGRAM];
         let mut is_home_asking = true;
-        while is_home_asking || self.doorkeeper.route_to(&home_key).is_none() {
+        while is_home_asking || self.doorkeeper.places_of(&home_key).is_empty()
+        {
             let (length, from) =
                 receive_from(&self.street, &mut datagram).await?;
             let arrival = self.hear(&datagram[..length], from)?;

@@ -175,10 +175,12 @@ impl TestDevice {
         }))
     }
 
-    pub fn load_identity(&self) -> Result<DeviceIdentity, String> {
+    pub fn load_identity(&self) -> Result<Arc<DeviceIdentity>, String> {
         let store = FileIdentityStore::new(self.identity_path());
         let identity = store.load_identity().map_err(describe)?;
-        identity.ok_or_else(|| "the device has no identity".to_owned())
+        identity
+            .map(Arc::new)
+            .ok_or_else(|| "the device has no identity".to_owned())
     }
 
     pub fn load_peer_secret(&self) -> Result<EndpointSecret, String> {

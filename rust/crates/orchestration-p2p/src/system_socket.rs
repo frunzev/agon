@@ -86,7 +86,6 @@ impl AsyncUdpSocket for SystemSocket {
     ) -> Poll<io::Result<usize>> {
         loop {
             let readiness = ready!(self.poll_arrival_or_failure(context))?;
-            // tokio clears the readiness of one kind of event at a time.
             let event = if readiness.is_error() {
                 Interest::ERROR
             } else {

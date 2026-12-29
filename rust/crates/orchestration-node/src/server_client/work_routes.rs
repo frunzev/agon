@@ -96,7 +96,11 @@ impl SignedServerClient<'_> {
         &self,
         request: &CreateApprovalRequest,
     ) -> Result<ApprovalRequest, NodeError> {
-        self.exchange(Method::POST, APPROVALS, request).await
+        let is_numbered = request.id.is_some();
+        let answer = self
+            .post_repeatable_when(is_numbered, APPROVALS, request)
+            .await?;
+        decode_answer(&answer)
     }
 
     pub async fn decide_approval(

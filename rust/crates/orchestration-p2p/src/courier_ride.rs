@@ -46,11 +46,9 @@ async fn carry_away(
             return;
         }
     }
-    // A newer ride carries the letters now; this one may still bring some.
     pending::<()>().await;
 }
 
-// Each letter has a stream of its own, so a lost one holds up no other.
 async fn hand_over(connection: &Connection, letter: &[u8]) -> Option<()> {
     let mut stream = connection.open_uni().await.ok()?;
     stream.write_all(letter).await.ok()?;

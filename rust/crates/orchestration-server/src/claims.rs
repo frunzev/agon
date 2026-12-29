@@ -153,7 +153,6 @@ fn find_claimable_step(
     None
 }
 
-// The user can always talk to Agon, also while tasks fill every slot.
 fn free_slots(mut runners: Vec<Runner>) -> Vec<Runner> {
     for runner in &mut runners {
         runner.slots_busy = 0;

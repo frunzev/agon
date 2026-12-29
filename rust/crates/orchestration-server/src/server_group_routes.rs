@@ -13,7 +13,8 @@ use orchestration_core::server_group::ServerGroup;
 use tokio::time::timeout;
 use uuid::Uuid;
 
-use crate::attached_files::open_storage;
+use crate::attached_file_storage::AttachedFileStorage;
+use crate::attached_files::use_storage;
 use crate::authentication::SignedRequest;
 use crate::backup_requests::{request_backup, withdraw_backup};
 use crate::change::Change;
@@ -125,7 +126,9 @@ pub async fn list_stored_files(
     request: SignedRequest,
 ) -> Result<Json<BTreeSet<StoredFile>>, ServerError> {
     require_server_member(&server, &request)?;
-    Ok(Json(open_storage(&server).list()?))
+    use_storage(&server, AttachedFileStorage::list)
+        .await
+        .map(Json)
 }
 
 pub async fn show_stored_file(
@@ -134,8 +137,10 @@ pub async fn show_stored_file(
     request: SignedRequest,
 ) -> Result<Vec<u8>, ServerError> {
     require_server_member(&server, &request)?;
-    open_storage(&server)
-        .read(WorkspaceId(workspace_uuid), AttachedFileId(file_uuid))
+    use_storage(&server, move |storage| {
+        storage.read(WorkspaceId(workspace_uuid), AttachedFileId(file_uuid))
+    })
+    .await
 }
 
 fn require_server_member(

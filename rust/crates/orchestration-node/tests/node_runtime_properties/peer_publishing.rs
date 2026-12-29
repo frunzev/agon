@@ -37,7 +37,7 @@ pub fn wait_for_announcement(
 
 pub fn publish_address_for(
     server_address: &str,
-    identity: &DeviceIdentity,
+    identity: &Arc<DeviceIdentity>,
     address: &PeerAddress,
 ) -> Result<(), String> {
     let runtime = test_runtime()?;

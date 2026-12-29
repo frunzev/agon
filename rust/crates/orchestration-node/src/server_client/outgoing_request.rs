@@ -1,3 +1,4 @@
+use std::sync::Arc;
 use std::time::Duration;
 
 use chrono::Utc;
@@ -26,16 +27,20 @@ pub(super) struct OutgoingRequest {
     pub(super) headers: Vec<RequestHeader>,
     pub(super) body: Vec<u8>,
     pub(super) timeout: Duration,
+    pub(super) is_repeatable: bool,
+    signer: Option<Arc<DeviceIdentity>>,
 }
 
 impl OutgoingRequest {
     pub(super) fn without_body(method: Method, path: &str) -> Self {
         Self {
+            is_repeatable: method != Method::POST,
             method,
             path: path.to_owned(),
             headers: vec![json_content_type()],
             body: Vec::new(),
             timeout: REQUEST_TIMEOUT,
+            signer: None,
         }
     }
 
@@ -45,11 +50,13 @@ impl OutgoingRequest {
         body: &Body,
     ) -> Result<Self, NodeError> {
         Ok(Self {
+            is_repeatable: method != Method::POST,
             method,
             path: path.to_owned(),
             headers: vec![json_content_type()],
             body: serde_json::to_vec(body)?,
             timeout: REQUEST_TIMEOUT,
+            signer: None,
         })
     }
 
@@ -59,6 +66,7 @@ impl OutgoingRequest {
         sealed_body: Vec<u8>,
     ) -> Self {
         Self {
+            is_repeatable: method != Method::POST,
             method,
             path: path.to_owned(),
             headers: vec![(
@@ -67,6 +75,7 @@ impl OutgoingRequest {
             )],
             body: sealed_body,
             timeout: REQUEST_TIMEOUT,
+            signer: None,
         }
     }
 
@@ -74,20 +83,36 @@ impl OutgoingRequest {
         Self { timeout, ..self }
     }
 
-    pub(super) fn signed_for(
+    pub(super) fn repeatable_when(self, is_repeatable: bool) -> Self {
+        Self {
+            is_repeatable,
+            ..self
+        }
+    }
+
+    pub(super) fn signed_by(self, signer: &Arc<DeviceIdentity>) -> Self {
+        Self {
+            signer: Some(Arc::clone(signer)),
+            ..self
+        }
+    }
+
+    pub(super) fn sign_for(
         mut self,
         receiver: &RequestReceiver,
-        identity: &DeviceIdentity,
     ) -> Result<Self, NodeError> {
-        let signed = sign_request(
-            identity,
+        let Some(signer) = &self.signer else {
+            return Ok(self);
+        };
+        let signature = sign_request(
+            signer,
             receiver,
             self.method.as_str(),
             &self.path,
             Utc::now(),
             &self.body,
         );
-        let header_values = signed?.to_header_values();
+        let header_values = signature?.to_header_values();
         self.headers.extend([
             (DEVICE_HEADER, header_values.device_id),
             (TIMESTAMP_HEADER, header_values.timestamp),

@@ -6,7 +6,7 @@ use proptest::prelude::*;
 use tokio::time::{Instant, pause, timeout};
 
 use crate::any_secret::any_secret;
-use crate::roads::build_deaf_road;
+use crate::roads::{Loss, build_deaf_road};
 use crate::town::{any_own_ip, build_runtime, open_pair};
 
 const LIMIT_CASES: u32 = 6;
@@ -25,7 +25,7 @@ proptest! {
     ) {
         let (dialed, waited) = build_runtime()?.block_on(async {
             let (laptop, home) = open_pair(&laptop_secret, &home_secret, ip)?;
-            let road = build_deaf_road(home.place())
+            let road = build_deaf_road(home.place(), Loss::Homeward)
                 .await
                 .map_err(PeerError::Stream)?;
             let mut far_home = home.address.clone();

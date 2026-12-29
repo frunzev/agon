@@ -1,4 +1,5 @@
 use std::pin::Pin;
+use std::sync::Arc;
 use std::time::Duration;
 
 use axum::Router;
@@ -50,7 +51,7 @@ async fn answer_at_length(request: Request) -> Vec<u8> {
 
 fn ask<'client>(
     client: &'client ServerClient,
-    identity: &'client DeviceIdentity,
+    identity: &'client Arc<DeviceIdentity>,
     is_upload: bool,
 ) -> Asking<'client> {
     if !is_upload {
@@ -76,7 +77,7 @@ async fn ask_beside_paused_requests(
     let router = Router::new().fallback(answer_at_length);
     let client =
         call_own_servers(client_secret, vec![(server_secret, router)])?;
-    let identity = DeviceIdentity::generate()?;
+    let identity = Arc::new(DeviceIdentity::generate()?);
     if is_linked_before {
         client.check_health().await?;
     }

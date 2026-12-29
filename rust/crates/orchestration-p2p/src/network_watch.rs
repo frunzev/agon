@@ -28,7 +28,6 @@ pub async fn watch_networks(
         let now = reading_times.tick().await;
         while searches.try_join_next().is_some() {}
 
-        // An old list may name a network that this computer has left.
         let networks = read_networks().inspect_err(|_| {
             let _has_moved = front_door.set_networks(Vec::new());
         })?;

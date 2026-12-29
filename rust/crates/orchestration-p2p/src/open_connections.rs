@@ -4,6 +4,8 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError, Weak};
 use orchestration_core::peer_address::ENDPOINT_PUBLIC_KEY_LENGTH;
 use quinn::{Connection, ConnectionError, VarInt};
 
+use crate::silence::Exchange;
+
 const CONNECTION_CLOSED_CODE: VarInt = VarInt::from_u32(0);
 const CONNECTION_CLOSED_REASON: &[u8] = b"connection closed";
 
@@ -42,6 +44,14 @@ impl OpenConnection {
 
     pub(crate) fn is_closed(&self) -> bool {
         self.connection.close_reason().is_some()
+    }
+
+    pub(crate) fn count_exchange(&self) -> Exchange {
+        let stats = self.connection.stats();
+        Exchange {
+            asked_count: stats.frame_tx.ping + stats.frame_tx.stream,
+            heard_count: stats.udp_rx.datagrams,
+        }
     }
 
     pub(crate) fn is_closed_by_this_device(&self) -> bool {

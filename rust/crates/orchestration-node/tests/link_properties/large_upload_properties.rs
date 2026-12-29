@@ -7,11 +7,14 @@ use axum::Router;
 use axum::body::{HttpBody, to_bytes};
 use axum::extract::{Request, State};
 use axum::http::StatusCode;
+use chrono::{DateTime, TimeDelta, Utc};
+use orchestration_api::routes::TIMESTAMP_HEADER;
 use orchestration_core::identifiers::{AttachedFileId, WorkspaceId};
 use orchestration_node::node_error::NodeError;
 use orchestration_node::server_client::ServerClient;
 use orchestration_security::identity::DeviceIdentity;
 use proptest::prelude::*;
+use tokio::sync::Mutex;
 use tokio::task::JoinSet;
 use tokio::time::{sleep, timeout};
 use uuid::Uuid;
@@ -25,6 +28,8 @@ const UPLOAD_CASES: u32 = 4;
 const SMALL_BODY: usize = 64 * 1024;
 const LONGEST_UPLOAD: usize = 600 * 1024;
 const HANDLING_TIME: Duration = Duration::from_millis(20);
+const HOLDING_TIME: Duration = Duration::from_millis(1_300);
+const LONGEST_AGE: TimeDelta = TimeDelta::milliseconds(1_000);
 const SETTLING_TIME: Duration = Duration::from_millis(300);
 const PATIENCE: Duration = Duration::from_secs(3);
 
@@ -51,6 +56,28 @@ async fn take_in(
     let is_whole = to_bytes(request.into_body(), LONGEST_UPLOAD).await.is_ok();
     sleep(HANDLING_TIME).await;
     desk.open_count.fetch_sub(1, Ordering::SeqCst);
+    if is_whole {
+        StatusCode::OK
+    } else {
+        StatusCode::BAD_REQUEST
+    }
+}
+
+async fn hold_and_note_age(
+    State(ages): State<Arc<Mutex<Vec<TimeDelta>>>>,
+    request: Request,
+) -> StatusCode {
+    let signed_at = request
+        .headers()
+        .get(TIMESTAMP_HEADER)
+        .and_then(|signed_at| signed_at.to_str().ok())
+        .and_then(|text| DateTime::parse_from_rfc3339(text).ok());
+    let Some(signed_at) = signed_at else {
+        return StatusCode::BAD_REQUEST;
+    };
+    ages.lock().await.push(Utc::now() - signed_at.to_utc());
+    let is_whole = to_bytes(request.into_body(), LONGEST_UPLOAD).await.is_ok();
+    sleep(HOLDING_TIME).await;
     if is_whole {
         StatusCode::OK
     } else {
@@ -115,6 +142,35 @@ proptest! {
         prop_assert!(outcomes.iter().all(Result::is_ok), "{outcomes:?}");
         prop_assert_eq!(outcomes.len(), lengths.len());
         prop_assert_eq!(desk.most_open.load(Ordering::SeqCst), 1);
+    }
+
+    #[test]
+    fn test_deliver_property_a_waiting_upload_is_signed_when_it_leaves(
+        [client_secret, server_secret] in [any_secret(), any_secret()],
+        lengths in prop::collection::vec(
+            SMALL_BODY + 1..LONGEST_UPLOAD,
+            2..4,
+        ),
+    ) {
+        prop_assume!(client_secret != server_secret);
+        let ages = Arc::new(Mutex::new(Vec::new()));
+        let router = Router::new()
+            .fallback(hold_and_note_age)
+            .with_state(Arc::clone(&ages));
+
+        let (outcomes, ages) = build_runtime()?.block_on(async {
+            let servers = vec![(server_secret, router)];
+            let client = call_own_servers(&client_secret, servers)?;
+            let uploads = begin_uploads(&client, &lengths)?;
+            let outcomes = uploads.join_all().await;
+            Ok::<_, NodeError>((outcomes, ages.lock().await.clone()))
+        }).map_err(fail)?;
+
+        prop_assert!(outcomes.iter().all(Result::is_ok), "{outcomes:?}");
+        prop_assert_eq!(ages.len(), lengths.len());
+        for age in ages {
+            prop_assert!(age < LONGEST_AGE, "{} is signed too early", age);
+        }
     }
 
     #[test]

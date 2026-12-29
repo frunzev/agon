@@ -18,8 +18,6 @@ const LATE_ANSWER: &str = "the server did not answer in time";
 
 static LINK_TURN: Mutex<()> = Mutex::new(());
 
-/// The key of a device that one test at a time links with, because a real
-/// device links from one place only.
 pub struct BorrowedKey {
     secret: EndpointSecret,
     _turn: MutexGuard<'static, ()>,

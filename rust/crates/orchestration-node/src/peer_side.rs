@@ -8,12 +8,17 @@ mod terminal_connect;
 
 use std::collections::BTreeMap;
 use std::mem;
+use std::path::Path;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::time::Duration;
 
 use orchestration_core::identifiers::DeviceId;
 use orchestration_core::peer_address::PeerAddress;
 use orchestration_p2p::front_door::FrontDoor;
+use orchestration_p2p::peer_link::PeerLinkReceiver;
+use orchestration_p2p::surroundings::NetworkReach;
 use serde::Serialize;
+use tokio::time::timeout;
 
 pub(crate) use announcer::start_announcer;
 pub(crate) use file_connect::ask_runner_for_files;
@@ -23,6 +28,7 @@ pub(crate) use live_watches::LiveWatches;
 pub(crate) use runner_link::find_runner_link;
 pub(crate) use terminal_connect::connect_terminal;
 
+use crate::device_files::write_json_file;
 use crate::direct_answers::DirectAnswers;
 use crate::link_point::LinkPoint;
 use crate::node::Node;
@@ -43,6 +49,7 @@ pub(crate) struct PeerSide {
     pub(crate) direct_answers: DirectAnswers,
     pub(crate) watches: LiveWatches,
     announcement: Mutex<AnnouncementState>,
+    reach_choice: Mutex<()>,
 }
 
 impl PeerSide {
@@ -57,11 +64,26 @@ impl PeerSide {
             link_point: Mutex::new(link_point),
             watches: LiveWatches::default(),
             announcement: Mutex::new(AnnouncementState::default()),
+            reach_choice: Mutex::default(),
         })
     }
 
     pub(crate) fn front_door(&self) -> &FrontDoor {
         &self.front_door
+    }
+
+    pub(crate) fn choose_reach(
+        &self,
+        record_path: &Path,
+        reach: NetworkReach,
+    ) -> Result<(), NodeError> {
+        let _choice = self
+            .reach_choice
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        write_json_file(record_path, &reach)?;
+        self.front_door.set_reach(reach);
+        Ok(())
     }
 
     pub(crate) fn link_point(&self) -> Arc<LinkPoint> {
@@ -125,6 +147,16 @@ impl PeerSide {
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
     }
+}
+
+async fn wait_for_answer(
+    receiver: &mut PeerLinkReceiver,
+    longest_wait: Duration,
+) -> Result<Option<Vec<u8>>, NodeError> {
+    timeout(longest_wait, receiver.wait_for_frame())
+        .await
+        .map_err(|_| NodeError::LinkTimedOut)??;
+    Ok(receiver.receive_frame().await?)
 }
 
 fn open_link_point(

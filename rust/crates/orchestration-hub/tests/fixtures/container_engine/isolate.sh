@@ -1,7 +1,4 @@
 #!/bin/sh
-# Runs a program that reaches only the given local ports. The word "gate"
-# stands for a program that serves and reaches every port, "*" for one that
-# only reaches every port.
 set -f
 reach=$1
 shift

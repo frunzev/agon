@@ -8,7 +8,6 @@ use sha2::{Digest, Sha256};
 const INNER_ADDRESS_DOMAIN: &[u8] = b"agents-orchestration/inner-address/1";
 const COURIER_PLACE_DOMAIN: &[u8] = b"agents-orchestration/courier-place/1";
 const PRIVATE_NETWORK_START: [u8; 1] = [0xfd];
-// RFC 9637 keeps 3fff::/20 for documentation, so no real place is in it.
 const COURIER_NETWORK_START: [u8; 3] = [0x3f, 0xff, 0x00];
 const INNER_ADDRESS_LENGTH: usize = 16;
 const INNER_PORT: u16 = 1;

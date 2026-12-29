@@ -15,7 +15,6 @@ typedef _SetVariable = int Function(
 );
 
 const String _fakeAgentFolder = 'test/real_stack/fake_agent';
-// Its bwrap shows the records of the agents inside the sandbox of Linux.
 const String _sandboxFolder =
     'rust/crates/orchestration-node/tests/fixtures/sandbox_bin';
 const String _systemProgramFolders = '/usr/bin:/bin:/usr/sbin:/sbin';

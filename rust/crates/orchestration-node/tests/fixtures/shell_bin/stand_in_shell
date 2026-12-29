@@ -1,0 +1,7 @@
+#!/bin/sh
+answers="${0%/*}"
+/bin/cat "$answers/noise"
+[ "$*" = "-i -l -c $4" ] || exit 1
+[ -e "$answers/hangs" ] && exec /bin/sleep 3
+PATH="$(/bin/cat "$answers/search_path")" /bin/sh -c "$4"
+/bin/cat "$answers/farewell"

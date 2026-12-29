@@ -9,12 +9,12 @@ use orchestration_p2p::network::Network;
 use orchestration_p2p::network_watch::{
     Interface, describe_networks, get_if_addrs, watch_networks,
 };
-use orchestration_p2p::surroundings::Surroundings;
+use orchestration_p2p::surroundings::{NetworkReach, Surroundings};
 use tokio::time::sleep;
 
 use crate::device_files::{read_json_file, write_json_file};
 use crate::link_logging::{
-    NETWORKS_NOT_WATCHED, PORT_NOT_READ, log_link_failure,
+    NETWORKS_NOT_WATCHED, PORT_NOT_READ, REACH_NOT_READ, log_link_failure,
 };
 use crate::node_configuration::LinkNetworkChoice;
 use crate::node_error::NodeError;
@@ -71,6 +71,17 @@ pub fn choose_waiting_ip(choice: LinkNetworkChoice) -> IpAddr {
     match choice {
         LinkNetworkChoice::EveryNetwork => EVERY_IP,
         LinkNetworkChoice::ThisComputer => OWN_IP,
+    }
+}
+
+#[must_use]
+pub fn read_network_reach(record_path: &Path) -> NetworkReach {
+    match read_json_file(record_path) {
+        Ok(chosen_reach) => chosen_reach.unwrap_or(NetworkReach::AnyNetwork),
+        Err(problem) => {
+            log_link_failure(REACH_NOT_READ, &problem);
+            NetworkReach::SameNetworkOnly
+        }
     }
 }
 

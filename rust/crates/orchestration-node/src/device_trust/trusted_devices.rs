@@ -42,8 +42,6 @@ impl TrustedDevices {
         self.change(|record| Ok(record.keep_proven(listed)))
     }
 
-    // An app server learns from its own list before it judges another one:
-    // a rightful successor it cannot prove would leave two servers active.
     pub fn learn(
         &self,
         listed: Vec<Device>,

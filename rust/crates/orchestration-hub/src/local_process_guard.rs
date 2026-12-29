@@ -197,7 +197,7 @@ pub(crate) fn resolve_folder_on_the_way(path: &Path) -> PathBuf {
     folder.join(path.file_name().unwrap_or_default())
 }
 
-fn find_search_path(command: &CommandSpecification) -> OsString {
+pub(crate) fn find_search_path(command: &CommandSpecification) -> OsString {
     match command.environment.get(SEARCH_PATH_VARIABLE) {
         Some(chosen_path) => OsString::from(chosen_path),
         None => env::var_os(SEARCH_PATH_VARIABLE).unwrap_or_default(),

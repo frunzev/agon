@@ -51,7 +51,6 @@ pub fn feed_hook(
         .stdin
         .take()
         .ok_or_else(|| to_case_error("the hook takes no input"))?;
-    // A hook that decides nothing may end before it has read its input.
     match input.write_all(hook_input.as_bytes()) {
         Err(problem) if problem.kind() != io::ErrorKind::BrokenPipe => {
             return Err(to_case_error(problem));

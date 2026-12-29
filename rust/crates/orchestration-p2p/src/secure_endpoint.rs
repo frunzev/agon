@@ -83,7 +83,13 @@ impl SecureEndpoint {
         let place = inner_address_of(&peer_key);
         let connecting =
             self.endpoint.connect_with(dialing, place, UNUSED_NAME)?;
-        PeerConnection::new(connecting.await?, Arc::clone(&self.door))
+        let connection = tokio::select! {
+            connected = connecting => connected?,
+            problem = self.door.search_during_handshake(peer) => {
+                return Err(problem);
+            }
+        };
+        PeerConnection::new(connection, Arc::clone(&self.door))
     }
 
     pub(crate) async fn close(&self) {

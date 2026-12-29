@@ -10,6 +10,7 @@ use crate::doorkeeper::peer_clock::Belief;
 use crate::doorkeeper::questions::Reason;
 use crate::doorkeeper::way_proof::WayProof;
 use crate::doorkeeper::{Arrival, Doorkeeper, Inquiry, Letter, Route};
+use crate::inner_address::is_courier_place;
 use crate::link_encryption::LARGEST_PACKET;
 use crate::peer_error::PeerError;
 use crate::sealed_datagram::{SEAL_LENGTH, SECOND, SendTime, read_send_time};
@@ -249,6 +250,7 @@ impl Doorkeeper {
         let mut question = None;
         if freshness != Freshness::Late {
             peer.way_arrivals.note(note.way_number, now);
+            peer.is_heard_by_courier = is_courier_place(route.remote);
             if !peer.ways.note_heard(route, now) {
                 let mut reason = None;
                 if is_own_choice {

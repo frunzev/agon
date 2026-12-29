@@ -10,7 +10,7 @@ use orchestration_p2p::peer_address::PeerAddress;
 use orchestration_p2p::peer_error::PeerError;
 use proptest::prelude::*;
 use tokio::task::JoinSet;
-use tokio::time::timeout;
+use tokio::time::{sleep, timeout};
 
 use crate::any_secret::any_secret;
 use crate::courier_properties::any_two_secrets;
@@ -22,9 +22,10 @@ use crate::town::{Machine, build_runtime};
 const CROWD_CASES: u32 = 4;
 const RIDES_PER_CUSTOMER: usize = 16;
 const MOST_EXTRA_CALLS: usize = 4;
-const PATIENCE: Duration = Duration::from_secs(3);
+const LONGEST_RIDE_MILLISECONDS: u64 = 3_000;
+const PATIENCE: Duration = Duration::from_secs(5);
+const WAKING_TIME: Duration = Duration::from_secs(12);
 
-/// Calls the courier of a device that knows the caller.
 struct Caller {
     endpoint: Endpoint,
     relays: RelayMap,
@@ -56,6 +57,19 @@ impl Caller {
         })
     }
 
+    async fn wake(&self) -> Result<Connection, PeerError> {
+        let waking = async {
+            loop {
+                if let Some(ride) = self.call_at_once(1).await.pop() {
+                    return ride;
+                }
+            }
+        };
+        timeout(WAKING_TIME, waking)
+            .await
+            .map_err(|_| PeerError::Unreachable)
+    }
+
     async fn call_at_once(&self, call_count: usize) -> Vec<Connection> {
         let mut calls = JoinSet::new();
         for _ in 0..call_count {
@@ -75,35 +89,55 @@ proptest! {
     #![proptest_config(ProptestConfig::with_cases(CROWD_CASES))]
 
     #[test]
+    fn test_welcome_property_a_customer_has_a_fixed_number_of_rides(
+        secrets in any_two_secrets(),
+        courier_secret in any_secret(),
+        extra_calls in 1..=MOST_EXTRA_CALLS,
+    ) {
+        let ride_count = build_runtime()?.block_on(async {
+            let caller = Caller::open(&secrets, &courier_secret).await?;
+            let _first_ride = caller.wake().await?;
+            let call_count = RIDES_PER_CUSTOMER + extra_calls;
+            let rides = caller.call_at_once(call_count).await;
+            Ok::<_, PeerError>(1 + rides.len())
+        })?;
+
+        prop_assert_eq!(ride_count, RIDES_PER_CUSTOMER);
+    }
+
+    #[test]
+    fn test_welcome_property_a_long_ride_keeps_the_way_for_the_next_calls(
+        secrets in any_two_secrets(),
+        courier_secret in any_secret(),
+        next_calls in 1..RIDES_PER_CUSTOMER,
+        riding_milliseconds in 0..LONGEST_RIDE_MILLISECONDS,
+    ) {
+        let next_count = build_runtime()?.block_on(async {
+            let caller = Caller::open(&secrets, &courier_secret).await?;
+            let _first_ride = caller.wake().await?;
+            sleep(Duration::from_millis(riding_milliseconds)).await;
+            Ok::<_, PeerError>(caller.call_at_once(next_calls).await.len())
+        })?;
+
+        prop_assert_eq!(next_count, next_calls);
+    }
+
+    #[test]
     fn test_welcome_property_ended_rides_leave_room_for_the_next_call(
         secrets in any_two_secrets(),
         courier_secret in any_secret(),
-        extra_calls in 0..=MOST_EXTRA_CALLS,
     ) {
-        let (first_count, next_count) = build_runtime()?.block_on(async {
+        let is_welcome_again = build_runtime()?.block_on(async {
             let caller = Caller::open(&secrets, &courier_secret).await?;
-            // The first call also waits until the other courier is there.
-            let waking = async {
-                while caller.call_at_once(1).await.is_empty() {}
-            };
-            timeout(PATIENCE * 4, waking)
-                .await
-                .map_err(|_| PeerError::Unreachable)?;
-
-            let call_count = RIDES_PER_CUSTOMER + extra_calls;
-            let first_rides = caller.call_at_once(call_count).await;
-            let first_count = first_rides.len();
-            for ride in &first_rides {
+            let mut rides = vec![caller.wake().await?];
+            rides.extend(caller.call_at_once(RIDES_PER_CUSTOMER).await);
+            for ride in &rides {
                 ride.close(0_u32.into(), b"");
             }
-            drop(first_rides);
-            tokio::time::sleep(PATIENCE).await;
-            let next_count = caller.call_at_once(1).await.len();
-            Ok::<_, PeerError>((first_count, next_count))
+            drop(rides);
+            Ok::<_, PeerError>(caller.wake().await.is_ok())
         })?;
 
-        prop_assert!(first_count >= RIDES_PER_CUSTOMER - 1, "{first_count}");
-        prop_assert!(first_count <= RIDES_PER_CUSTOMER, "{first_count}");
-        prop_assert_eq!(next_count, 1, "the device can never call again");
+        prop_assert!(is_welcome_again, "the device can never call again");
     }
 }

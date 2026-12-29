@@ -76,7 +76,6 @@ impl OuterSocket {
         let called_ip = letter.route.local.map(|place| place.ip());
         let own_source = surroundings.choose_source(called_ip);
 
-        // The surroundings stay locked, so nothing leaves after they change.
         self.socket.try_send(&Transmit {
             destination: self.write_for_this_family(letter.route.remote),
             ecn: None,

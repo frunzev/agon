@@ -11,6 +11,7 @@ mod file_host_properties;
 pub(crate) mod file_host_steps;
 mod file_requests;
 mod guest_reading_properties;
+mod link_change_properties;
 mod peer_publishing_properties;
 mod peer_side_properties;
 mod peer_side_steps;

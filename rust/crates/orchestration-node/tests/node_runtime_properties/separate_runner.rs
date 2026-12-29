@@ -12,7 +12,7 @@ const RUNNER_NAME: &str = "separate-runner";
 #[derive(Debug)]
 pub struct SeparateRunner {
     pub server: Arc<NodeRunnerServer>,
-    pub identity: DeviceIdentity,
+    pub identity: Arc<DeviceIdentity>,
     pub device: StoppedDevice,
 }
 

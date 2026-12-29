@@ -27,7 +27,7 @@ struct OtherDevice {
 async fn search_devices(
     own_secret: &EndpointSecret,
     secrets: &[(EndpointSecret, bool)],
-) -> Result<(DirectAnswers, Vec<OtherDevice>), NodeError> {
+) -> Result<(LinkPoint, DirectAnswers, Vec<OtherDevice>), NodeError> {
     let front_door = open_own_door()?;
     let own_point = LinkPoint::open(&front_door, own_secret)?;
     let mut link_points = Vec::new();
@@ -50,7 +50,7 @@ async fn search_devices(
     own_point.know_devices(searched_addresses);
 
     front_door.find_known_devices().await;
-    Ok((DirectAnswers::new(front_door), devices))
+    Ok((own_point, DirectAnswers::new(front_door), devices))
 }
 
 proptest! {
@@ -63,7 +63,7 @@ proptest! {
         notes in vec(any::<[bool; MOST_DEVICES]>(), 1..=MOST_NOTES),
     ) {
         let searching = search_devices(&own_secret, &secrets);
-        let (direct_answers, devices) =
+        let (_own_point, direct_answers, devices) =
             build_runtime()?.block_on(searching).map_err(fail)?;
 
         for note in notes {

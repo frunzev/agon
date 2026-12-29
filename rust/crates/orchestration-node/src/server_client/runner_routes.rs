@@ -10,6 +10,7 @@ use orchestration_core::device::Runner;
 use orchestration_core::identifiers::{DeviceId, RunId};
 use reqwest::Method;
 
+use super::decode_answer;
 use super::route_paths::fill_route;
 use super::signed_server_client::SignedServerClient;
 use super::work_routes::fill_run_route;
@@ -26,14 +27,20 @@ impl SignedServerClient<'_> {
         &self,
         request: &HeartbeatRequest,
     ) -> Result<ForgottenWork, NodeError> {
-        self.exchange(Method::POST, RUNNER_HEARTBEAT, request).await
+        let answer = self
+            .post_repeatable_when(true, RUNNER_HEARTBEAT, request)
+            .await?;
+        decode_answer(&answer)
     }
 
     pub async fn claim_run(
         &self,
         request: &ClaimRequest,
     ) -> Result<ClaimResponse, NodeError> {
-        self.exchange(Method::POST, RUNNER_CLAIM, request).await
+        let answer = self
+            .post_repeatable_when(true, RUNNER_CLAIM, request)
+            .await?;
+        decode_answer(&answer)
     }
 
     pub async fn check_repository_access(
@@ -42,7 +49,8 @@ impl SignedServerClient<'_> {
         request: &RepositoryAccessRequest,
     ) -> Result<(), NodeError> {
         let path = fill_run_route(RUN_REPOSITORY_ACCESS, run_id);
-        self.submit(Method::POST, &path, request).await
+        self.post_repeatable_when(true, &path, request).await?;
+        Ok(())
     }
 
     pub async fn send_run_events(
@@ -51,7 +59,10 @@ impl SignedServerClient<'_> {
         request: &RunEventsRequest,
     ) -> Result<(), NodeError> {
         let path = fill_run_route(RUN_EVENTS, run_id);
-        self.submit(Method::POST, &path, request).await
+        let is_numbered = request.batch_id.is_some();
+        self.post_repeatable_when(is_numbered, &path, request)
+            .await?;
+        Ok(())
     }
 
     pub async fn set_accepting_runs(

@@ -9,8 +9,6 @@ use super::ServerAnswer;
 use crate::node_error::NodeError;
 
 const LATE_ANSWER: &str = "the app server did not answer in time";
-// shortcut: one limit for every answer, wide enough for the copy of a whole
-// app server; write copies straight to the disk when one outgrows it.
 const LARGEST_ANSWER_BYTES: u64 = 512 * 1024 * 1024;
 const TOO_LARGE_ANSWER: &str = "it is larger than 512 MB";
 

@@ -191,7 +191,6 @@ proptest! {
         let events: EventsResponse =
             block_on(fixture.backup.get(owner, &path)).json();
 
-        // The app loads everything again when the numbers show a gap.
         let told_count = u64::try_from(events.notifications.len())?;
         prop_assert_ne!(events.latest_sequence, seen + told_count);
     }

@@ -1,32 +1,27 @@
 mod inner_socket;
+pub(crate) mod way_search;
 
 use std::io;
 use std::net::SocketAddr;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
-use std::time::Duration;
 
 use orchestration_core::device::RunnerLink;
 use orchestration_core::peer_address::{
-    ENDPOINT_PUBLIC_KEY_LENGTH, NO_COURIER, PeerAddress,
+    ENDPOINT_PUBLIC_KEY_LENGTH, PeerAddress,
 };
 use tokio::sync::{broadcast, mpsc};
-use tokio::time::{interval, timeout};
 
 use crate::courier::Courier;
 use crate::doorkeeper::{Arrival, Doorkeeper, Letter, Route};
 use crate::endpoint_keys::EndpointKeys;
 use crate::front_door::FrontDoor;
-use crate::inner_address::{
-    courier_place_of, inner_address_of, is_courier_place,
-};
+use crate::inner_address::{inner_address_of, is_courier_place};
 use crate::open_connections::{OpenConnection, OpenConnections};
 use crate::peer_error::PeerError;
 use crate::sealed_datagram::read_clock;
+use crate::surroundings::NetworkReach;
 
 const REACHED_PEER_BACKLOG: usize = 64;
-const GREETING_INTERVAL: Duration = Duration::from_millis(500);
-const REACHING_LIMIT: Duration = Duration::from_secs(5);
-const GREETINGS_BEFORE_COURIER: usize = 2;
 
 #[derive(Debug)]
 pub(crate) struct InnerPacket {
@@ -40,6 +35,7 @@ pub(crate) struct Door {
     doorkeeper: Mutex<Doorkeeper>,
     way_out: FrontDoor,
     courier: Option<Courier>,
+    courier_turn: Mutex<()>,
     packets: Mutex<mpsc::Receiver<InnerPacket>>,
     reached_peers: broadcast::Sender<[u8; ENDPOINT_PUBLIC_KEY_LENGTH]>,
     connections: OpenConnections,
@@ -59,6 +55,7 @@ impl Door {
             doorkeeper: Mutex::new(Doorkeeper::new(keys, read_clock()?)),
             way_out,
             courier,
+            courier_turn: Mutex::default(),
             packets: Mutex::new(packets),
             reached_peers,
             connections: OpenConnections::default(),
@@ -71,18 +68,36 @@ impl Door {
     ) -> Result<(), PeerError> {
         let outcome = read_clock()
             .and_then(|now| self.doorkeeper().know_only(peers, now));
-        if let Some(courier) = &self.courier {
-            let mut others = self.known_addresses();
-            others
-                .retain(|peer| !self.way_out.opens(&peer.endpoint_public_key));
-            courier.know_only(&others);
-        }
+        self.instruct_courier();
         for connection in self.connections.list_held() {
             if !self.knows(&connection.remote_public_key) {
                 connection.cut_off();
             }
         }
         outcome
+    }
+
+    pub(crate) fn instruct_courier(&self) {
+        let Some(courier) = &self.courier else {
+            return;
+        };
+        let _turn = self
+            .courier_turn
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        if self.way_out.reach() == NetworkReach::AnyNetwork {
+            let mut others = self.known_addresses();
+            others
+                .retain(|peer| !self.way_out.opens(&peer.endpoint_public_key));
+            courier.serve_only(&others);
+        } else {
+            courier.pause();
+            self.doorkeeper().forget_courier_ways();
+        }
+    }
+
+    pub(crate) fn has_running_courier(&self) -> bool {
+        self.courier.as_ref().is_some_and(Courier::is_running)
     }
 
     pub(crate) fn cut_off_everyone(&self) {
@@ -128,51 +143,18 @@ impl Door {
         self.doorkeeper().known_addresses()
     }
 
-    pub(crate) async fn reach(
-        &self,
-        peer: &PeerAddress,
-        may_leave_network: bool,
-    ) -> Result<(), PeerError> {
-        self.way_out
-            .socket()
-            .wait_until_writable()
-            .await
-            .map_err(PeerError::Socket)?;
-        let mut reached_peers = self.reached_peers.subscribe();
-        let mut greeting_times = interval(GREETING_INTERVAL);
-        let search = async {
-            let mut greeting_count = 0;
-            loop {
-                tokio::select! {
-                    _ = greeting_times.tick() => {
-                        let near_place_count = self.greet_nearby(peer)?;
-                        let is_silent_nearby = near_place_count == 0
-                            || greeting_count >= GREETINGS_BEFORE_COURIER;
-                        if may_leave_network && is_silent_nearby {
-                            self.greet_by_courier(peer)?;
-                        }
-                        greeting_count += 1;
-                    }
-                    reached_key = reached_peers.recv() => {
-                        if reached_key == Ok(peer.endpoint_public_key) {
-                            return Ok(());
-                        }
-                    }
-                }
-            }
-        };
-        timeout(REACHING_LIMIT, search)
-            .await
-            .unwrap_or(Err(PeerError::Unreachable))
-    }
-
     pub(crate) fn receive(
         &self,
         datagram: &[u8],
         route: Route,
     ) -> Result<Option<InnerPacket>, PeerError> {
         let now = read_clock()?;
-        let arrival = self.doorkeeper().receive(datagram, route, now)?;
+        let mut doorkeeper = self.doorkeeper();
+        if is_courier_place(route.remote) && !self.has_running_courier() {
+            return Ok(None);
+        }
+        let arrival = doorkeeper.receive(datagram, route, now)?;
+        drop(doorkeeper);
         match arrival {
             Arrival::Ignored => Ok(None),
             Arrival::Packet {
@@ -227,9 +209,14 @@ impl Door {
         &self,
         endpoint_public_key: &[u8; ENDPOINT_PUBLIC_KEY_LENGTH],
     ) -> RunnerLink {
-        let route = self.doorkeeper().route_to(endpoint_public_key);
+        let doorkeeper = self.doorkeeper();
+        let route = doorkeeper.route_to(endpoint_public_key);
+        let uses_courier = read_clock().is_ok_and(|now| {
+            doorkeeper.uses_courier_to(endpoint_public_key, now)
+        });
+        drop(doorkeeper);
         route.map_or(RunnerLink::Unreachable, |route| {
-            if is_courier_place(route.remote) {
+            if uses_courier || is_courier_place(route.remote) {
                 return RunnerLink::OtherNetwork;
             }
             let surroundings = self.way_out.socket().surroundings();
@@ -242,39 +229,17 @@ impl Door {
         let mut doorkeeper = self.doorkeeper();
         let surroundings = self.way_out.socket().surroundings();
         doorkeeper.stand_at(surroundings.all_own_places(own_port));
-        // Otherwise packets would still try the left network for a while.
         doorkeeper.keep_ways_to(|place| {
             is_courier_place(place)
                 || surroundings.shares_network_with(place.ip())
         });
     }
 
-    fn greet_nearby(&self, peer: &PeerAddress) -> Result<usize, PeerError> {
-        let now = read_clock()?;
-        let peer_key = &peer.endpoint_public_key;
-        let mut doorkeeper = self.doorkeeper();
-        let surroundings = self.way_out.socket().surroundings();
-        let mut places = peer.direct_addresses.clone();
-        places.extend(doorkeeper.places_of(peer_key));
-        let places = surroundings.choose_places(&places);
-        drop(surroundings);
-
-        for place in &places {
-            let greeting = doorkeeper.greet(peer_key, *place, now)?;
-            self.post(greeting.as_slice())?;
-        }
-        Ok(places.len())
-    }
-
-    fn greet_by_courier(&self, peer: &PeerAddress) -> Result<(), PeerError> {
-        if self.courier.is_none() || peer.courier_public_key == NO_COURIER {
-            return Ok(());
-        }
-        let place = courier_place_of(&peer.courier_public_key);
-        let peer_key = &peer.endpoint_public_key;
-        let greeting =
-            self.doorkeeper().greet(peer_key, place, read_clock()?)?;
-        self.post(greeting.as_slice())
+    fn known_address(
+        &self,
+        endpoint_public_key: &[u8; ENDPOINT_PUBLIC_KEY_LENGTH],
+    ) -> Option<PeerAddress> {
+        self.doorkeeper().known_address(endpoint_public_key)
     }
 
     pub(crate) fn knows(

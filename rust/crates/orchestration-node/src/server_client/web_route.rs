@@ -2,14 +2,16 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use hyper::Response;
-use reqwest::Body;
+use orchestration_security::request_signing::RequestReceiver;
 use reqwest::redirect::Policy;
+use reqwest::{Body, RequestBuilder};
 use rustls::crypto::CryptoProvider;
 use tokio::time::timeout;
 use url::Url;
 
 use super::ServerAnswer;
 use super::flowing_answer::{describe_late_answer, read_flowing_answer};
+use super::lost_request::LostRequest;
 use super::outgoing_request::OutgoingRequest;
 use super::peer_dialer::PeerDialer;
 use crate::node_error::NodeError;
@@ -46,7 +48,25 @@ impl WebRoute {
     pub(super) async fn deliver(
         &self,
         request: OutgoingRequest,
-    ) -> Result<ServerAnswer, NodeError> {
+    ) -> Result<ServerAnswer, LostRequest> {
+        let longest_silence = request.timeout;
+        let sending = self
+            .prepare(request)
+            .map_err(LostRequest::NeverSent)?
+            .send();
+        let answered = timeout(longest_silence, sending)
+            .await
+            .map_err(|_| LostRequest::MaybeDone(describe_late_answer()))?;
+        let response = Response::<Body>::from(answered?);
+        read_flowing_answer(response, longest_silence)
+            .await
+            .map_err(LostRequest::MaybeDone)
+    }
+
+    fn prepare(
+        &self,
+        request: OutgoingRequest,
+    ) -> Result<RequestBuilder, NodeError> {
         let address = format!("{}{}", self.base_address, request.path);
         let address = Url::parse(&address)
             .or(Err(NodeError::InvalidServerAddress(address)))?;
@@ -54,7 +74,7 @@ impl WebRoute {
             return Err(NodeError::OutsideOwnNetwork);
         }
 
-        let longest_silence = request.timeout;
+        let request = request.sign_for(&RequestReceiver::WebServer)?;
         let mut builder = self
             .http_client
             .request(request.method, address)
@@ -62,11 +82,17 @@ impl WebRoute {
         for (name, value) in request.headers {
             builder = builder.header(name, value);
         }
+        Ok(builder)
+    }
+}
 
-        let answered = timeout(longest_silence, builder.send()).await;
-        let response = answered.or(Err(describe_late_answer()))??;
-        let response = Response::<Body>::from(response);
-        read_flowing_answer(response, longest_silence).await
+impl From<reqwest::Error> for LostRequest {
+    fn from(problem: reqwest::Error) -> Self {
+        if problem.is_connect() {
+            Self::NeverSent(problem.into())
+        } else {
+            Self::MaybeDone(problem.into())
+        }
     }
 }
 

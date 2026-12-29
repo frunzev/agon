@@ -1,6 +1,7 @@
 use orchestration_requirements::scenario_running::StepDefinition;
 use proptest::prelude::*;
 
+use crate::kept_home_steps::KEPT_HOME_STEPS;
 use crate::link_world::LinkWorld;
 use crate::machine_scenarios::{
     any_machine_names, run_scenarios, written_names,
@@ -15,8 +16,13 @@ const SCENARIO_CASES: u32 = 3;
 
 fn list_steps() -> Vec<StepDefinition<LinkWorld>> {
     let mut steps = Vec::new();
-    let tables =
-        [MEETING_STEPS, OWN_NETWORK_STEPS, PRIVACY_STEPS, RELAY_STEPS];
+    let tables = [
+        KEPT_HOME_STEPS,
+        MEETING_STEPS,
+        OWN_NETWORK_STEPS,
+        PRIVACY_STEPS,
+        RELAY_STEPS,
+    ];
     for table in tables {
         for step in table {
             steps.push(StepDefinition {

@@ -55,6 +55,7 @@ pub use node_runner_server::NodeRunnerServer;
 pub use offer_checks::check_offers;
 pub(crate) use own_copy_reading::{holds_own_copy, read_own_copy};
 pub use repository_copies::RepositoryCopies;
+pub use run_watchers::wait_for_other_link;
 pub(crate) use runner_launcher::RunnerLauncher;
 pub use terminal_access::{check_terminal_client, check_terminal_peer};
 pub(crate) use terminal_host::open_own_shell;

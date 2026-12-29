@@ -19,7 +19,9 @@ pub use letter::{Arrival, Letter, Route};
 use std::collections::{BTreeMap, BTreeSet};
 use std::net::SocketAddr;
 
-use orchestration_core::peer_address::ENDPOINT_PUBLIC_KEY_LENGTH;
+use orchestration_core::peer_address::{
+    ENDPOINT_PUBLIC_KEY_LENGTH, PeerAddress,
+};
 use orchestration_security::random_source::random_bytes;
 
 use crate::doorkeeper::door_message::{
@@ -30,7 +32,7 @@ use crate::doorkeeper::known_peer::KnownPeer;
 use crate::doorkeeper::questions::{Question, Reason};
 use crate::doorkeeper::steady_clock::{Moment, SteadyClock};
 use crate::endpoint_keys::EndpointKeys;
-use crate::inner_address::inner_address_of;
+use crate::inner_address::{inner_address_of, is_courier_place};
 use crate::peer_error::PeerError;
 use crate::sealed_datagram::{SECOND, SendTime};
 
@@ -75,10 +77,16 @@ impl Doorkeeper {
         self.own_places = own_places;
     }
 
-    /// Gives up every way that leads out of the networks this device is on.
     pub fn keep_ways_to(&mut self, is_usable: impl Fn(SocketAddr) -> bool) {
         for peer in self.peers.values_mut() {
             peer.ways.keep_only(&is_usable);
+        }
+    }
+
+    pub fn forget_courier_ways(&mut self) {
+        self.keep_ways_to(|place| !is_courier_place(place));
+        for peer in self.peers.values_mut() {
+            peer.is_heard_by_courier = false;
         }
     }
 
@@ -91,6 +99,31 @@ impl Doorkeeper {
             .get(&inner_address_of(endpoint_public_key))?
             .ways
             .best()
+    }
+
+    #[must_use]
+    pub fn uses_courier_to(
+        &self,
+        endpoint_public_key: &[u8; ENDPOINT_PUBLIC_KEY_LENGTH],
+        now: SendTime,
+    ) -> bool {
+        let mut steady_clock = self.steady_clock;
+        let now = steady_clock.read(now).steady_time;
+        self.peers
+            .get(&inner_address_of(endpoint_public_key))
+            .is_some_and(|peer| {
+                peer.is_heard_by_courier || peer.ways.use_courier(now)
+            })
+    }
+
+    #[must_use]
+    pub fn known_address(
+        &self,
+        endpoint_public_key: &[u8; ENDPOINT_PUBLIC_KEY_LENGTH],
+    ) -> Option<PeerAddress> {
+        self.peers
+            .get(&inner_address_of(endpoint_public_key))
+            .map(|peer| peer.address.clone())
     }
 
     #[must_use]

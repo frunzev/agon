@@ -23,6 +23,7 @@ import 'gherkin/tag_selection.dart';
 import 'machine_communication_networks_steps.dart';
 import 'machine_communication_other_device_steps.dart';
 import 'machine_communication_pair_again_steps.dart';
+import 'machine_communication_reach_steps.dart';
 import 'machine_communication_terminal_steps.dart';
 import 'machine_communication_ui_world.dart';
 import 'machine_communication_words_steps.dart';
@@ -54,6 +55,7 @@ List<MachineCommunicationUiStep> listMachineCommunicationUiSteps() {
     ...machineCommunicationNetworksSteps,
     ...machineCommunicationOtherDeviceSteps,
     ...machineCommunicationPairAgainSteps,
+    ...machineCommunicationReachSteps,
     ...machineCommunicationTerminalSteps,
     ...machineCommunicationWordsSteps,
     MachineCommunicationUiStep(

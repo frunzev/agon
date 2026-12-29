@@ -6,6 +6,7 @@ use quinn::{Connection, ConnectionError, RecvStream, SendStream};
 use tokio::io::{Join, join};
 
 use crate::door::Door;
+use crate::door::way_search::keep_a_way_open;
 use crate::link_encryption::read_remote_key;
 use crate::open_connections::OpenConnection;
 use crate::peer_error::PeerError;
@@ -28,6 +29,10 @@ impl PeerConnection {
         let open =
             Arc::new(OpenConnection::new(connection, remote_public_key));
         door.admit(&open)?;
+        tokio::spawn(keep_a_way_open(
+            Arc::downgrade(&door),
+            Arc::downgrade(&open),
+        ));
         Ok(Self { open, door })
     }
 
@@ -72,6 +77,11 @@ impl PeerConnection {
     #[must_use]
     pub fn is_closed(&self) -> bool {
         self.open.is_closed()
+    }
+
+    #[must_use]
+    pub fn is_same_as(&self, other: &Self) -> bool {
+        Arc::ptr_eq(&self.open, &other.open)
     }
 
     pub async fn closed(&self) {

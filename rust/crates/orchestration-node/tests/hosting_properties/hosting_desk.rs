@@ -1,7 +1,7 @@
 use std::io::{Read, Write};
 use std::net::{Ipv4Addr, Shutdown, SocketAddr, TcpStream};
 use std::path::Path;
-use std::sync::OnceLock;
+use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 
 use orchestration_api::server_group::ServerGroupView;
@@ -80,7 +80,7 @@ pub fn read_hosted_peer_address(
 }
 
 pub fn read_group_with(
-    identity: &DeviceIdentity,
+    identity: &Arc<DeviceIdentity>,
     port: u16,
 ) -> Result<ServerGroupView, String> {
     let address_text = loopback_address(port).to_string();
@@ -181,7 +181,7 @@ pub fn wait_until_server_standing(
 }
 
 pub fn wait_for_standing_seen_by(
-    identity: &DeviceIdentity,
+    identity: &Arc<DeviceIdentity>,
     port: u16,
     standing: ServerStanding,
 ) -> Result<ServerGroupView, String> {

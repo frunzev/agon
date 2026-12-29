@@ -5,11 +5,6 @@ import 'package:flutter/widgets.dart';
 
 const String erasableMark = '\u{200b}';
 
-/// A field whose text is sent and emptied after every change.
-///
-/// The system empties its own text later than the app does, so the next key
-/// can come together with text that was already sent. The system names the
-/// exact change and the text before it, which tells the two apart.
 final class TerminalField extends EditableText {
   TerminalField({
     required super.controller,

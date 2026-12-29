@@ -24,6 +24,7 @@ mod reception;
 pub mod sealed_datagram;
 mod secure_endpoint;
 pub mod service_endpoint;
+pub mod silence;
 pub mod surroundings;
 pub mod system_socket;
 pub mod trusted_receive_stream;

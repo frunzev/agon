@@ -6,9 +6,8 @@ use orchestration_p2p::peer_link::{
     PeerLink, PeerLinkReceiver, PeerLinkSender,
 };
 use tokio::sync::mpsc;
-use tokio::time::timeout;
 
-use super::PeerSide;
+use super::{PeerSide, wait_for_answer};
 use crate::live_link_messages::{
     ClientMessage, RunnerMessage, TerminalPlace, TerminalRequest,
     decode_link_message, encode_link_message,
@@ -29,10 +28,7 @@ pub(crate) async fn connect_terminal(
     place: TerminalPlace,
     size: TerminalSize,
 ) -> Result<TerminalChannels, NodeError> {
-    let opening = open_terminal_link(peer_side, runner, place, size);
-    let link = timeout(TERMINAL_ANSWER_LIMIT, opening)
-        .await
-        .map_err(|_| NodeError::LinkTimedOut)??;
+    let link = open_terminal_link(peer_side, runner, place, size).await?;
     let (near_end, far_end) = create_terminal_channels();
     tokio::spawn(relay_terminal(link, far_end));
     Ok(near_end)
@@ -51,10 +47,11 @@ async fn open_terminal_link(
         .send_frame(&encode_link_message(&opening)?)
         .await?;
 
-    let answer = link.receiver.receive_frame().await?;
-    let answer = answer.ok_or_else(|| {
-        NodeError::TerminalRefused(CLOSED_BEFORE_ANSWER.into())
-    })?;
+    let answer = wait_for_answer(&mut link.receiver, TERMINAL_ANSWER_LIMIT)
+        .await?
+        .ok_or_else(|| {
+            NodeError::TerminalRefused(CLOSED_BEFORE_ANSWER.into())
+        })?;
     match decode_link_message::<RunnerMessage>(&answer)? {
         RunnerMessage::Accepted => Ok(link),
         RunnerMessage::Refused { reason } => {

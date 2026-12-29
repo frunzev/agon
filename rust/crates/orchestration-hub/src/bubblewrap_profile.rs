@@ -20,8 +20,6 @@ const OPENING_OPTIONS: [&str; 10] = [
     "--proc",
     "/proc",
 ];
-// Sockets in these folders lead out of the sandbox, such as the ones of
-// Docker, the desktop session and tmux.
 const FOLDERS_WITH_SOCKETS: [&str; 2] = ["/run", "/tmp"];
 const HIDING_OPTION: &str = "--tmpfs";
 const READING_OPTION: &str = "--ro-bind";
@@ -91,7 +89,6 @@ impl BubblewrapProfile {
     pub(crate) fn into_arguments(self) -> Vec<String> {
         let mut arguments: Vec<String> =
             OPENING_OPTIONS.iter().map(ToString::to_string).collect();
-        // Folders come before what is inside them, so inner rules stay on top.
         for (path, access) in self.accesses {
             let (option, source) = match access {
                 Access::Hidden => (HIDING_OPTION, None),
@@ -122,7 +119,6 @@ impl BubblewrapProfile {
     }
 
     fn link_hidden_name(&mut self, path: &Path, target: &Path) {
-        // A link under a name with ".." would land on another folder.
         let is_roundabout =
             path.components().any(|part| part == Component::ParentDir);
         if path != target && !is_roundabout && self.is_hidden(path) {
@@ -174,8 +170,6 @@ impl GuardProfile for BubblewrapProfile {
         if path.is_symlink() {
             return Err(GuardProblem::DisguisedSettings(path.to_path_buf()));
         }
-        // An absent file could be added by the agent, and nothing can be laid
-        // over it, so it has to exist before the agent starts.
         if !path.exists() {
             create_empty_settings(path).map_err(|problem| {
                 GuardProblem::FolderUnusable {

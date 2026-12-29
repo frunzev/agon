@@ -22,8 +22,6 @@ use crate::terminals::{
     ShellSurroundings, TerminalChannels, check_terminal_request,
 };
 
-// A minute with the usual pause, so an app server may restart or hand over to
-// a backup in the meantime.
 const PAUSES_WITHOUT_CONFIRMATION: u32 = 12;
 const NO_CONFIRMATION: &str =
     "a terminal closes when it stays out of reach for too long";

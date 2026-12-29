@@ -29,6 +29,7 @@ const HOSTED_SERVER_FILE_NAME: &str = "hosted-app-server.json";
 const HOSTED_SERVER_DIRECTORY_NAME: &str = "hosted-app-server";
 const SERVER_GROUP_FILE_NAME: &str = "server-group.json";
 const AGENT_PLACE_FILE_NAME: &str = "agent-place.json";
+const NETWORK_REACH_FILE_NAME: &str = "network-reach.json";
 const LINK_PORT_FILE_NAME: &str = "link-port.json";
 
 const TRUSTED_DEVICES_FILE_NAME: &str = "trusted-devices.json";
@@ -169,6 +170,11 @@ impl DeviceFiles {
     #[must_use]
     pub fn trusted_devices_path(&self) -> PathBuf {
         self.data_directory.join(TRUSTED_DEVICES_FILE_NAME)
+    }
+
+    #[must_use]
+    pub fn network_reach_path(&self) -> PathBuf {
+        self.data_directory.join(NETWORK_REACH_FILE_NAME)
     }
 
     #[must_use]

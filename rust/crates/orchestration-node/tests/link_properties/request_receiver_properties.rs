@@ -81,7 +81,7 @@ fn read_signature(
 async fn save_at_the_last_server(
     client_secret: &EndpointSecret,
     server_secrets: &[EndpointSecret],
-    identity: &DeviceIdentity,
+    identity: &Arc<DeviceIdentity>,
     contents: Vec<u8>,
 ) -> Result<Vec<SeenRequest>, NodeError> {
     let seen_requests = SeenRequests::default();
@@ -132,7 +132,8 @@ proptest! {
             receivers.push(receiver);
         }
         receivers.push(RequestReceiver::WebServer);
-        let identity = DeviceIdentity::generate().map_err(fail)?;
+        let identity = DeviceIdentity::generate().map(Arc::new);
+        let identity = identity.map_err(fail)?;
         let signer_key = identity.public_identity().signing_public_key;
 
         let seen_requests = build_runtime()?

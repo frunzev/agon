@@ -19,6 +19,7 @@ const LONGEST_QUIET_SECONDS: u64 = 100_000;
 const GIVING_UP_TIME: Duration = Duration::from_secs(61);
 const PATIENCE: Duration = Duration::from_secs(3600);
 const SHORT_WAIT: Duration = Duration::from_secs(1);
+const SHORT_WAIT_SECONDS: u64 = 5;
 const SLOW_CASES: u32 = 32;
 
 fn build_paused_runtime() -> io::Result<Runtime> {
@@ -180,6 +181,33 @@ proptest! {
                 .await
         })?;
 
+        prop_assert_eq!(heard, Some(payload));
+    }
+
+    #[test]
+    fn test_wait_for_frame_property_only_the_beginning_is_waited_for(
+        payload in prop::collection::vec(any::<u8>(), 0..PIECE_LENGTH),
+        quiet_seconds in 0..2 * SHORT_WAIT_SECONDS,
+        pause_seconds in 0..=LONGEST_PAUSE_SECONDS,
+    ) {
+        let (has_begun, heard) = build_paused_runtime()?.block_on(async {
+            let (mut writer, reader) = duplex(PIECE_LENGTH);
+            let mut frame = Vec::new();
+            write_frame(&mut frame, &payload).await?;
+            tokio::spawn(async move {
+                sleep(Duration::from_secs(quiet_seconds)).await;
+                sleep(SHORT_WAIT / 2).await;
+                writer.write_all(&frame[..1]).await?;
+                sleep(Duration::from_secs(pause_seconds)).await;
+                writer.write_all(&frame[1..]).await
+            });
+            let mut frames = FrameReader::new(reader, MAXIMUM_FRAME_SIZE);
+            let limit = Duration::from_secs(SHORT_WAIT_SECONDS);
+            let waiting = timeout(limit, frames.wait_for_frame()).await;
+            Ok::<_, FrameError>((waiting.is_ok(), frames.read_frame().await?))
+        })?;
+
+        prop_assert_eq!(has_begun, quiet_seconds < SHORT_WAIT_SECONDS);
         prop_assert_eq!(heard, Some(payload));
     }
 

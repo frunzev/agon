@@ -15,12 +15,9 @@ const SOCKET_COLUMN: usize = 9;
 const OLDER_IP_LENGTH: usize = 8;
 const HEXADECIMAL: u32 = 16;
 
-/// Lists the addresses at which this whole program can be reached, as the
-/// system sees them.
 pub fn list_own_ips() -> io::Result<Vec<IpAddr>> {
     let mut own_sockets = BTreeSet::new();
     for file in read_dir(OWN_FILES)? {
-        // A file may be closed by another test in the meantime.
         if let Ok(target) = read_link(file?.path()) {
             own_sockets.insert(target.to_string_lossy().into_owned());
         }

@@ -12,13 +12,14 @@ use orchestration_p2p::courier::{RelayMap, RelayUrl};
 use orchestration_p2p::peer_address::PeerAddress;
 use orchestration_p2p::peer_error::PeerError;
 use rustls::crypto::aws_lc_rs::default_provider;
-use tokio::time::sleep;
+use tokio::time::{sleep, timeout};
 
 use crate::own_machine::OWN_IP;
 use crate::town::ANY_PORT;
 
 const COURIER_PROTOCOL: &[u8] = b"h3";
 const LONGEST_LETTER: usize = 4096;
+const LETTER: [u8; 1200] = [0; 1200];
 const LOOKING_PAUSE: Duration = Duration::from_millis(50);
 
 #[derive(Clone, Copy, Debug, Default)]
@@ -63,8 +64,6 @@ impl Notebook {
     }
 }
 
-/// Stands for an iroh that is hostile through and through: both devices
-/// take it for the courier of the other one, and it opens every ride.
 pub struct FalseCourier {
     endpoint: Endpoint,
     notebook: Arc<Mutex<Notebook>>,
@@ -125,14 +124,6 @@ pub async fn call_courier(
 ) -> Result<Connection, PeerError> {
     let relay_urls: Vec<RelayUrl> = relays.urls();
     let places = relay_urls.into_iter().map(TransportAddr::Relay);
-    call_at(endpoint, courier_key, places).await
-}
-
-pub async fn call_at(
-    endpoint: &Endpoint,
-    courier_key: EndpointId,
-    places: impl IntoIterator<Item = TransportAddr>,
-) -> Result<Connection, PeerError> {
     let address = EndpointAddr::from_parts(courier_key, places);
     endpoint
         .connect(address, COURIER_PROTOCOL)
@@ -140,15 +131,20 @@ pub async fn call_at(
         .map_err(fail)
 }
 
-pub async fn wait_for_direct_place(connection: &Connection) -> TransportAddr {
-    loop {
-        for path in connection.paths().iter() {
-            if path.is_ip() {
-                return path.remote_addr().clone();
+pub async fn turns_direct(ride: &Connection, watched: Duration) -> bool {
+    let talking = async {
+        loop {
+            if ride.paths().iter().any(|path| path.is_ip()) {
+                return;
             }
+            if let Ok(mut stream) = ride.open_uni().await {
+                let _is_sent = stream.write_all(&LETTER).await;
+                let _is_finished = stream.finish();
+            }
+            sleep(LOOKING_PAUSE).await;
         }
-        sleep(LOOKING_PAUSE).await;
-    }
+    };
+    timeout(watched, talking).await.is_ok()
 }
 
 pub fn read_courier_key(

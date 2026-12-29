@@ -1,3 +1,4 @@
+use orchestration_core::peer_address::NO_COURIER;
 use orchestration_node::server_address::ServerAddress;
 use orchestration_node::server_order::{
     OwnServerRoute, order_server_addresses,
@@ -79,5 +80,55 @@ proptest! {
         let own_peer_address = ServerAddress::Peer(own_member.address);
         prop_assert!(!ordered.contains(&own_peer_address));
         prop_assert_eq!(ordered.len(), group.members.len());
+    }
+}
+
+fn courier_of(address: &ServerAddress) -> Option<[u8; 32]> {
+    match address {
+        ServerAddress::Peer(peer_address) => {
+            Some(peer_address.courier_public_key)
+        }
+        ServerAddress::Web(_) => None,
+    }
+}
+
+proptest! {
+    #[test]
+    fn test_order_server_addresses_property_a_known_courier_is_never_lost(
+        group in group_strategy(),
+        chosen in any::<prop::sample::Index>(),
+        member_courier in proptest::option::of(any::<[u8; 32]>()),
+        primary_courier in proptest::option::of(any::<[u8; 32]>()),
+        has_same_door in any::<bool>(),
+    ) {
+        let mut group = group;
+        let position = chosen.index(group.members.len());
+        let member_courier = member_courier.unwrap_or(NO_COURIER);
+        let primary_courier = primary_courier.unwrap_or(NO_COURIER);
+        let member_address = &mut group.members[position].address;
+        member_address.courier_public_key = member_courier;
+        let mut primary = member_address.clone();
+        primary.courier_public_key = primary_courier;
+        if !has_same_door {
+            primary.door_public_key[0] ^= 1;
+        }
+        let endpoint_key = hex_key(&primary);
+
+        let primary = ServerAddress::Peer(primary);
+        let ordered = order_server_addresses(&primary, Some(&group), None);
+
+        let kept_couriers = Vec::from_iter(
+            ordered
+                .iter()
+                .filter(|address| identity_of(address) == endpoint_key)
+                .map(courier_of),
+        );
+        let takes_over = member_courier == NO_COURIER && has_same_door;
+        let expected = if takes_over {
+            primary_courier
+        } else {
+            member_courier
+        };
+        prop_assert_eq!(kept_couriers, vec![Some(expected)]);
     }
 }

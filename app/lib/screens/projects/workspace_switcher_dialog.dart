@@ -68,13 +68,6 @@ class _WorkspaceSwitcherDialogState extends State<WorkspaceSwitcherDialog> {
       actions: <Widget>[
         AppButton.secondary(label: 'Close', onPressed: _close),
         AppButton.secondary(
-          label: 'Devices',
-          icon: AppIconKind.key,
-          onPressed: () => widget.navigation.openSection(
-            const SectionRoute(AppSection.devices),
-          ),
-        ),
-        AppButton.secondary(
           label: createWorkspaceLabel,
           icon: AppIconKind.plus,
           onPressed: _askForWorkspace,

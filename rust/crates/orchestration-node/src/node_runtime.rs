@@ -16,7 +16,9 @@ use crate::command_reply::render_error_reply;
 use crate::command_reply::render_node_error_reply;
 use crate::commands::dispatch_command;
 use crate::identity_store::{SecureHardware, detect_secure_hardware};
-use crate::link_network::{keep_watching_networks, reopen_front_door};
+use crate::link_network::{
+    keep_watching_networks, read_network_reach, reopen_front_door,
+};
 use crate::node::Node;
 use crate::node_configuration::NodeConfiguration;
 use crate::node_error::NodeError;
@@ -77,6 +79,8 @@ impl NodeRuntime {
             link_network,
             &node.device_files().link_port_path(),
         )?;
+        let reach_path = node.device_files().network_reach_path();
+        front_door.set_reach(read_network_reach(&reach_path));
         let peer_side = PeerSide::open(front_door.clone(), &node)?;
         let peer_side = Arc::new(peer_side);
         node.attach_peer_side(Arc::clone(&peer_side));

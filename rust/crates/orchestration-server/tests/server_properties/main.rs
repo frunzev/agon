@@ -132,6 +132,8 @@ mod skill_edit_tests;
 mod skill_improvement_fixtures;
 mod skill_improvement_tests;
 mod slow_caller_properties;
+#[cfg(unix)]
+mod slow_file_properties;
 mod started_pairing;
 mod step_change_text_properties;
 mod step_claim_tests;

@@ -1,4 +1,5 @@
 use std::slice::from_ref;
+use std::sync::Arc;
 use std::time::Duration;
 
 use orchestration_core::device::RunnerLink;
@@ -9,12 +10,13 @@ use orchestration_p2p::peer_connection::PeerConnection;
 use orchestration_p2p::peer_error::PeerError;
 use orchestration_p2p::surroundings::Surroundings;
 use proptest::prelude::*;
-use tokio::time::timeout;
+use tokio::time::{sleep, timeout};
 
 use crate::any_secret::any_secret;
+use crate::courier_properties::any_two_secrets;
 use crate::false_courier::{
-    FalseCourier, Trick, call_at, call_courier, open_iroh, read_courier_key,
-    wait_for_direct_place,
+    FalseCourier, Trick, call_courier, open_iroh, read_courier_key,
+    turns_direct,
 };
 use crate::linked_pair::on_another_network;
 use crate::own_machine::inside_own_machine;
@@ -24,8 +26,10 @@ use crate::town::{Machine, TOWN_PROTOCOL, build_runtime, hear_echo, pair};
 const SECRECY_CASES: u32 = 4;
 const SHORTEST_MESSAGE: usize = 16;
 const LONGEST_MESSAGE: usize = 4_000;
+const LONGEST_QUIET_SECONDS: u64 = 12;
 const TALKING_TIME: Duration = Duration::from_secs(10);
 const DECEIVED_TIME: Duration = Duration::from_secs(2);
+const WATCHED_TIME: Duration = Duration::from_secs(4);
 
 struct WatchedPair {
     laptop: Machine,
@@ -169,12 +173,15 @@ proptest! {
     fn test_courier_property_one_network_hands_iroh_nothing(
         secrets in any_three_secrets(),
         message in any_message(),
+        quiet_seconds in 0..LONGEST_QUIET_SECONDS,
     ) {
         let (echo, link_kind, caller_count) =
             build_runtime()?.block_on(async {
                 let nearby = inside_own_machine();
                 let watched = WatchedPair::open(&secrets, nearby).await?;
                 let link = watched.link().await?;
+                hear_echo(&link, &message).await?;
+                sleep(Duration::from_secs(quiet_seconds)).await;
                 let echo = hear_echo(&link, &message).await?;
                 let notebook = watched.false_courier.notebook();
                 let caller_count = notebook.caller_count;
@@ -214,10 +221,11 @@ proptest! {
     }
 
     #[test]
-    fn test_courier_property_a_stranger_at_the_direct_place_gets_no_answer(
-        [friend_secret, home_secret, stranger_secret] in any_three_secrets(),
+    fn test_courier_property_a_ride_never_leaves_the_relay(
+        [friend_secret, home_secret] in any_two_secrets(),
+        is_friend_calling in any::<bool>(),
     ) {
-        let is_answered = build_runtime()?.block_on(async {
+        let turned_direct = build_runtime()?.block_on(async {
             let post = RelayPost::open().await?;
             let friend = open_iroh(*friend_secret, &post.relays).await?;
             let nearby = inside_own_machine();
@@ -227,20 +235,23 @@ proptest! {
                 ..EndpointKeys::from_secret(&friend_secret)
                     .address_at(Vec::new())
             };
-            home.endpoint.know_only(&[friend_address])?;
-            let home_key = read_courier_key(&home.address)?;
-            let ride = call_courier(&friend, &post.relays, home_key).await?;
-            let looking = wait_for_direct_place(&ride);
-            let direct_place = timeout(TALKING_TIME, looking)
-                .await
-                .map_err(|_| PeerError::Unreachable)?;
-
-            let stranger = open_iroh(*stranger_secret, &post.relays).await?;
-            let calling = call_at(&stranger, home_key, [direct_place]);
-            let called = timeout(DECEIVED_TIME, calling).await;
-            Ok::<_, PeerError>(called.is_ok())
+            home.endpoint.know_only(from_ref(&friend_address))?;
+            let ride = if is_friend_calling {
+                let home_key = read_courier_key(&home.address)?;
+                call_courier(&friend, &post.relays, home_key).await?
+            } else {
+                let endpoint = Arc::clone(&home.endpoint);
+                tokio::spawn(async move {
+                    endpoint.connect(&friend_address, TOWN_PROTOCOL).await
+                });
+                let calling = timeout(TALKING_TIME, friend.accept()).await;
+                let incoming = calling.ok().flatten();
+                let incoming = incoming.ok_or(PeerError::Unreachable)?;
+                incoming.await.map_err(|_| PeerError::Unreachable)?
+            };
+            Ok::<_, PeerError>(turns_direct(&ride, WATCHED_TIME).await)
         })?;
 
-        prop_assert!(!is_answered);
+        prop_assert!(!turned_direct, "iroh found a way past the relay");
     }
 }

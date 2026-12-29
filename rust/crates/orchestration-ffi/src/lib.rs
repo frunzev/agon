@@ -1,3 +1,5 @@
+#[cfg(all(unix, feature = "runner"))]
+use std::env;
 use std::ffi::{CStr, CString, c_char};
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::{Arc, PoisonError, RwLock};
@@ -7,6 +9,8 @@ use orchestration_node::command_reply::{
 };
 use orchestration_node::node_configuration::NodeConfiguration;
 use orchestration_node::node_runtime::NodeRuntime;
+#[cfg(all(unix, feature = "runner"))]
+use orchestration_node::shell_search_path::find_fuller_search_path;
 use serde_json::Value;
 
 type SharedRuntime = Option<Arc<NodeRuntime>>;
@@ -82,12 +86,23 @@ fn start_node(configuration_json: &str) -> String {
         NODE_RUNTIME.write().unwrap_or_else(PoisonError::into_inner);
     stop_running_node(&mut shared_runtime);
 
+    #[cfg(all(unix, feature = "runner"))]
+    take_over_shell_search_path();
     let runtime = match NodeRuntime::start_configured(&configuration) {
         Ok(runtime) => runtime,
         Err(error) => return render_node_error_reply(&error),
     };
     *shared_runtime = Some(Arc::new(runtime));
     render_success_reply(&Value::Null)
+}
+
+#[cfg(all(unix, feature = "runner"))]
+fn take_over_shell_search_path() {
+    if cfg!(target_os = "macos")
+        && let Some(search_path) = find_fuller_search_path()
+    {
+        unsafe { env::set_var("PATH", search_path) };
+    }
 }
 
 fn stop_node() -> String {

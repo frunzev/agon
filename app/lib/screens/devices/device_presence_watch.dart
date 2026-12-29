@@ -6,8 +6,6 @@ import 'package:agent_orchestration/presentation/problem_text.dart';
 
 const Duration deviceListRefreshInterval = Duration(seconds: 20);
 
-// The app server announces no change when it hears from a device again, so an
-// open page has to ask when each device was last seen.
 class DevicePresenceWatch extends StatefulWidget {
   const DevicePresenceWatch({
     required this.refreshDevices,

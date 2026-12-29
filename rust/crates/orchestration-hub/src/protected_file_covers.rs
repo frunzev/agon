@@ -152,8 +152,6 @@ fn list_rooted_paths(protected: &ProtectedFiles) -> Vec<PathBuf> {
         }
         let mut found_paths = vec![PathBuf::from(AGENT_PATH_SEPARATOR)];
         for segment in &pattern.segments {
-            // shortcut: files below an "any folders" part are found only in
-            // the task folder, until searching the whole disk is worth it.
             if segment == ANY_FOLDERS_SEGMENT {
                 found_paths.clear();
             }

@@ -8,8 +8,9 @@ use tokio::time::timeout;
 
 use crate::frame_codec::{
     FrameError, FrameReader, MAXIMUM_FRAME_SIZE, MAXIMUM_REQUEST_SIZE,
-    write_frame,
+    longest_carrying_time, write_frame,
 };
+use crate::link_encryption::UNREAD_BYTES_PER_STREAM;
 use crate::peer_connection::PeerConnection;
 use crate::peer_error::PeerError;
 use crate::trusted_receive_stream::TrustedReceiveStream;
@@ -28,6 +29,7 @@ pub struct PeerLinkSender {
     connection: PeerConnection,
     send_stream: SendStream,
     longest_payload: usize,
+    latest_payload_length: usize,
     is_within_frame: bool,
 }
 
@@ -53,6 +55,7 @@ impl PeerLink {
                 connection,
                 send_stream,
                 longest_payload: MAXIMUM_REQUEST_SIZE,
+                latest_payload_length: 0,
                 is_within_frame: false,
             },
         })
@@ -80,6 +83,7 @@ impl PeerLink {
                 connection,
                 send_stream,
                 longest_payload: MAXIMUM_FRAME_SIZE,
+                latest_payload_length: 0,
                 is_within_frame: false,
             },
         })
@@ -101,6 +105,7 @@ impl PeerLinkSender {
         }
 
         self.is_within_frame = true;
+        self.latest_payload_length = payload_length;
         let written = write_frame(&mut self.send_stream, payload).await;
         if matches!(written, Err(FrameError::NotTakenInTime)) {
             self.connection.cut_off();
@@ -116,14 +121,24 @@ impl PeerLinkSender {
     }
 
     #[must_use]
+    pub fn connection(&self) -> &PeerConnection {
+        &self.connection
+    }
+
+    #[must_use]
     pub fn link_kind(&self) -> RunnerLink {
         self.connection.link_kind()
     }
 
     pub async fn close(mut self) -> Result<(), PeerError> {
         self.send_stream.finish()?;
+        let unsent_length = self
+            .latest_payload_length
+            .min(UNREAD_BYTES_PER_STREAM as usize);
+        let closing_limit =
+            CLOSING_LIMIT + longest_carrying_time(unsent_length);
         let acknowledgement =
-            timeout(CLOSING_LIMIT, self.send_stream.stopped()).await;
+            timeout(closing_limit, self.send_stream.stopped()).await;
         self.connection.say_goodbye();
         match acknowledgement.map_err(|_| FrameError::NotTakenInTime)? {
             Ok(_)
@@ -136,6 +151,14 @@ impl PeerLinkSender {
 }
 
 impl PeerLinkReceiver {
+    pub async fn wait_for_frame(&mut self) -> Result<(), PeerError> {
+        let waited = self.frames.wait_for_frame().await;
+        if waited.is_err() {
+            self.connection.cut_off();
+        }
+        Ok(waited?)
+    }
+
     pub async fn receive_frame(
         &mut self,
     ) -> Result<Option<Vec<u8>>, PeerError> {

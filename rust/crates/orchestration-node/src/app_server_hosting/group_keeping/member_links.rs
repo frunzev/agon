@@ -135,7 +135,6 @@ impl MemberLinks {
     ) -> Result<ServerGroupView, NodeError> {
         let client = self.client_for(server_id)?;
         let signed = client.signed(&self.identity);
-        // A link that broke says nothing about who leads, so ask once more.
         let asking = async {
             loop {
                 let answer = signed.read_server_group().await;

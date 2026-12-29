@@ -8,7 +8,7 @@ pub(super) struct Moment {
     pub(super) steady_time: SendTime,
 }
 
-#[derive(Debug)]
+#[derive(Clone, Copy, Debug)]
 pub(super) struct SteadyClock {
     last_clock_time: SendTime,
     set_back_by: SendTime,

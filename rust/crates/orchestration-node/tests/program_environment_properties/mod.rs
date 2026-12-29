@@ -1,5 +1,7 @@
 #![cfg(unix)]
 
+#[cfg(feature = "runner")]
+mod search_path_properties;
 mod stand_in_properties;
 
 use std::collections::BTreeMap;

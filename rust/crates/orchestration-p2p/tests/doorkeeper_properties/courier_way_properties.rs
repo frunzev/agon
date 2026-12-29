@@ -5,6 +5,7 @@ use orchestration_p2p::doorkeeper::Arrival;
 use orchestration_p2p::inner_address::{courier_place_of, is_courier_place};
 use orchestration_p2p::peer_error::PeerError;
 use orchestration_p2p::sealed_datagram::SendTime;
+use proptest::collection::vec;
 use proptest::prelude::*;
 
 use crate::station::{
@@ -16,6 +17,7 @@ const PACKET: [u8; 30] = [0x40; 30];
 const WORD_PAUSE: SendTime = 100 * MILLISECOND;
 const SETTLING_WORDS: usize = 8;
 const LONGEST_SILENCE: SendTime = MINUTE;
+const LONGEST_PAUSE: SendTime = 5 * SECOND;
 
 struct Homes {
     near_places: [SocketAddr; 2],
@@ -167,6 +169,51 @@ proptest! {
         prop_assert_eq!(heard_at, expected);
         let way = laptop.knows_way_to(&home);
         prop_assert_eq!(way, Some(courier_place(&home)));
+    }
+
+    #[test]
+    fn test_uses_courier_to_property_no_carried_packet_stays_untold(
+        (mut laptop, mut home) in two_stations(),
+        start in any_start(),
+        far_words in 1..=SETTLING_WORDS,
+        pauses in vec(MILLISECOND..LONGEST_PAUSE, 1..4),
+    ) {
+        let homes = Homes {
+            near_places: [laptop.place, home.place],
+            is_network_dead: false,
+        };
+        pair(&mut laptop, &mut home)?;
+        link_by_courier(&mut laptop, &mut home, &homes, start)?;
+        let mut now = start;
+        for _ in 0..far_words {
+            now += WORD_PAUSE;
+            tell(&mut laptop, &mut home, &homes, now)?;
+            tell(&mut home, &mut laptop, &homes, now)?;
+        }
+
+        link(&mut laptop, &mut home, now)?;
+        for pause in pauses {
+            now += pause;
+            let is_told = laptop.doorkeeper.uses_courier_to(&home.key(), now);
+            let heard_at_home = tell(&mut laptop, &mut home, &homes, now)?;
+            let is_carried = heard_at_home.into_iter().any(is_courier_place);
+            prop_assert_eq!(is_carried, is_told);
+
+            let heard_at_laptop = tell(&mut home, &mut laptop, &homes, now)?;
+            let is_only_carried_back =
+                heard_at_laptop == BTreeSet::from([courier_place(&laptop)]);
+            if is_only_carried_back {
+                let key = home.key();
+                prop_assert!(laptop.doorkeeper.uses_courier_to(&key, now));
+            }
+        }
+        let heard_at =
+            talk_until_settled(&mut laptop, &mut home, &homes, now)?;
+        let [laptop_place, home_place] = homes.near_places;
+        let expected =
+            [BTreeSet::from([home_place]), BTreeSet::from([laptop_place])];
+        prop_assert_eq!(heard_at, expected);
+        prop_assert_eq!(laptop.knows_way_to(&home), Some(home_place));
     }
 
     #[test]

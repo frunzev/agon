@@ -77,6 +77,7 @@ impl TerminalDesk {
         let runner_identity = runner_store.load_identity();
         let runner_identity = runner_identity
             .map_err(describe)?
+            .map(Arc::new)
             .ok_or("the runner has no identity")?;
 
         let client_identity_path = client_data.path().join(IDENTITY_FILE_NAME);

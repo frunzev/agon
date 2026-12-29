@@ -9,7 +9,7 @@ use tokio::sync::watch;
 use tokio::time::{sleep, timeout};
 
 use crate::any_secret::any_secret;
-use crate::roads::build_deaf_road;
+use crate::roads::{Loss, build_deaf_road};
 use crate::town::{
     Machine, TOWN_PROTOCOL, any_own_ip, build_runtime, hear_echo,
 };
@@ -50,7 +50,7 @@ async fn gather_silent_crowd(
 
     let mut lost_counts = Vec::new();
     for caller in &callers {
-        let road = build_deaf_road(home.place())
+        let road = build_deaf_road(home.place(), Loss::Homeward)
             .await
             .map_err(PeerError::Stream)?;
         let mut far_home = home.address.clone();

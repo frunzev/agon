@@ -3,7 +3,6 @@ import 'dart:math';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
-/// Keeps words whole by letting them reach up to [mostExtraWidth] outside.
 class WordSafeBox extends SingleChildRenderObjectWidget {
   const WordSafeBox({
     required this.mostExtraWidth,

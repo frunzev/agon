@@ -24,6 +24,7 @@ pub(super) struct KnownPeer {
     pub(super) packet_times: PacketTimes,
     pub(super) way_arrivals: WayArrivals,
     pub(super) clock: PeerClock,
+    pub(super) is_heard_by_courier: bool,
     door_keys: Box<DoorKeys>,
 }
 
@@ -41,6 +42,7 @@ impl KnownPeer {
             packet_times: PacketTimes::default(),
             way_arrivals: WayArrivals::default(),
             clock: PeerClock::new(known_since),
+            is_heard_by_courier: false,
             door_keys,
         }
     }

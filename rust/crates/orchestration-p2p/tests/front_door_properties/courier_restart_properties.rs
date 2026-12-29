@@ -19,7 +19,6 @@ const LONGEST_REST_MILLISECONDS: u64 = 3_000;
 const LONGEST_SEARCH: Duration = Duration::from_secs(8);
 const MESSAGE: &[u8] = b"back again";
 
-/// A computer whose program can end without saying goodbye to anyone.
 struct MortalMachine {
     runtime: Option<Runtime>,
     machine: Machine,

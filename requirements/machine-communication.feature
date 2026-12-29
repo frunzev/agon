@@ -284,6 +284,48 @@ Feature: Machine communication
       When the user opens a terminal on "office-pc"
       Then the terminal of "office-pc" accepts commands
 
+  Rule: A machine connects across networks only while the user allows it
+
+    @ui
+    Scenario: The user turns connecting across networks off
+      Given "Connect across networks" is on in the settings of "laptop"
+      When the user turns it off
+      Then the settings of "laptop" show it off
+      And it is still off after "laptop" restarts
+
+    @link
+    Scenario: While it is off a machine calls no other network
+      Given the client "laptop" is on the network "cafe"
+      And the runner "office-pc" is on the network "office"
+      And "laptop" does not connect across networks
+      When "laptop" connects to "office-pc"
+      Then the connection fails
+      And the relay never hears from "laptop"
+
+    @link
+    Scenario: While it is off a machine answers no other network
+      Given the client "laptop" is on the network "cafe"
+      And the runner "office-pc" is on the network "office"
+      And "office-pc" does not connect across networks
+      When "laptop" connects to "office-pc"
+      Then the connection fails
+      And the relay never hears from "office-pc"
+
+    @link
+    Scenario: While it is off machines on one network still link encrypted
+      Given the client "laptop" and the runner "office-pc" share a network
+      And "laptop" does not connect across networks
+      When "laptop" connects to "office-pc"
+      Then "laptop" and "office-pc" are linked
+      And the link is encrypted
+      And the relay never hears from "laptop"
+
+    @link
+    Scenario: Turning it off ends the links to other networks at once
+      Given "laptop" and "office-pc" are linked across two networks
+      When the user turns connecting across networks off on "office-pc"
+      Then nothing more passes between "laptop" and "office-pc"
+
   Rule: The relay only passes sealed messages on
 
     @link

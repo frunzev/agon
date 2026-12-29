@@ -4,6 +4,7 @@ use axum::extract::State;
 use axum::http::StatusCode;
 use orchestration_core::identifiers::{AttachedFileId, WorkspaceId};
 use orchestration_security::attached_file_ids::check_attached_file;
+use tokio::task::spawn_blocking;
 use uuid::Uuid;
 
 use crate::attached_file_storage::{
@@ -13,6 +14,7 @@ use crate::authentication::{AuthenticatedDevice, SignedRequest};
 use crate::error::ServerError;
 use crate::extractors::PathValue;
 use crate::memberships::require_workspace_member;
+use crate::persistence::storage_error;
 use crate::run_workspaces::find_run_workspace;
 use crate::runs::holds_step;
 use crate::server::{Server, SharedServer};
@@ -32,7 +34,10 @@ pub async fn save_attached_file(
     })?;
     check_attached_file(file_id, &request.body)
         .map_err(|problem| ServerError::Invalid(problem.to_string()))?;
-    open_storage(&server).save_new(workspace_id, file_id, &request.body)?;
+    use_storage(&server, move |storage| {
+        storage.save_new(workspace_id, file_id, &request.body)
+    })
+    .await?;
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -43,7 +48,22 @@ pub async fn show_attached_file(
 ) -> Result<Vec<u8>, ServerError> {
     let workspace_id = WorkspaceId(workspace_uuid);
     require_member(&server, &request, workspace_id)?;
-    open_storage(&server).read(workspace_id, AttachedFileId(file_uuid))
+    use_storage(&server, move |storage| {
+        storage.read(workspace_id, AttachedFileId(file_uuid))
+    })
+    .await
+}
+
+pub async fn use_storage<Outcome: Send + 'static>(
+    server: &Server,
+    work: impl FnOnce(&AttachedFileStorage) -> Result<Outcome, ServerError>
+    + Send
+    + 'static,
+) -> Result<Outcome, ServerError> {
+    let storage = open_storage(server);
+    spawn_blocking(move || work(&storage))
+        .await
+        .map_err(storage_error)?
 }
 
 pub fn remove_old_attached_files(server: &Server) -> Result<(), ServerError> {
@@ -54,7 +74,7 @@ pub fn remove_old_attached_files(server: &Server) -> Result<(), ServerError> {
     open_storage(server).remove_files_saved_before(oldest_kept)
 }
 
-pub fn open_storage(server: &Server) -> AttachedFileStorage {
+fn open_storage(server: &Server) -> AttachedFileStorage {
     AttachedFileStorage::new(&server.settings().data_directory)
 }
 

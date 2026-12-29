@@ -84,7 +84,7 @@ fn copy_from(
         let dialer = Arc::new(PeerDialer::default());
         let address = ServerAddress::Web(web_address);
         let leader = ServerClient::connect(&address, &dialer)?;
-        let identity = DeviceIdentity::generate()?;
+        let identity = Arc::new(DeviceIdentity::generate()?);
         Ok(copy_missing_files(&leader.signed(&identity), storage).await)
     })
 }

@@ -1,7 +1,5 @@
 use orchestration_requirements::feature_model::Feature;
-use orchestration_requirements::moved_rules::{
-    MovedRule, load_feature_with_moved_rules,
-};
+use orchestration_requirements::requirement_files::load_requirement_feature;
 
 use crate::agent_choice_steps::AGENT_CHOICE_FEATURE;
 use crate::approvals_steps::APPROVALS_FEATURE;
@@ -64,37 +62,46 @@ pub const BOUND_FEATURE_TAGS: &[(&str, &str)] = &[
     (PAIRING_FEATURE, SERVER_TAG),
 ];
 
-pub const MOVED_RULES: &[MovedRule] = &[
-    MovedRule {
-        runner_file: BACKUPS_FEATURE,
-        file: CHOOSE_DEVICES_FEATURE,
-        rule: "A machine that keeps a backup stays in its workspaces",
-    },
-    MovedRule {
-        runner_file: MACHINE_COMMUNICATION_FEATURE,
-        file: CHOOSE_DEVICES_FEATURE,
-        rule: "Only a member lets a device into a workspace",
-    },
-    MovedRule {
-        runner_file: MACHINE_ROLES_FEATURE,
-        file: CHOOSE_DEVICES_FEATURE,
-        rule: "A workspace keeps a client that can open it, unless that \
-               client is revoked",
-    },
-    MovedRule {
-        runner_file: MACHINE_ROLES_FEATURE,
-        file: CHOOSE_DEVICES_FEATURE,
-        rule: "A user chooses which devices a workspace uses",
-    },
-    MovedRule {
-        runner_file: SECURE_BY_DEFAULT_FEATURE,
-        file: CHOOSE_DEVICES_FEATURE,
-        rule: "A device that goes reads nothing that is written afterwards",
-    },
+pub const BOUND_RULES: &[(&str, &str, &str)] = &[
+    (
+        BACKUPS_FEATURE,
+        CHOOSE_DEVICES_FEATURE,
+        "A machine that keeps a backup stays in its workspaces",
+    ),
+    (
+        MACHINE_COMMUNICATION_FEATURE,
+        CHOOSE_DEVICES_FEATURE,
+        "Only a member lets a device into a workspace",
+    ),
+    (
+        MACHINE_ROLES_FEATURE,
+        CHOOSE_DEVICES_FEATURE,
+        "A workspace keeps a client that can open it, unless that client is \
+         revoked",
+    ),
+    (
+        MACHINE_ROLES_FEATURE,
+        CHOOSE_DEVICES_FEATURE,
+        "A user chooses which devices a workspace uses",
+    ),
+    (
+        SECURE_BY_DEFAULT_FEATURE,
+        CHOOSE_DEVICES_FEATURE,
+        "A device that goes reads nothing that is written afterwards",
+    ),
 ];
 
-pub fn load_moved_and_kept_rules(
-    runner_file: &str,
-) -> Result<Feature, String> {
-    load_feature_with_moved_rules(runner_file, MOVED_RULES).map_err(describe)
+pub fn load_bound_rules(runner_file: &str) -> Result<Feature, String> {
+    let mut feature =
+        load_requirement_feature(runner_file).map_err(describe)?;
+    for (runner, file, rule_name) in BOUND_RULES {
+        if *runner == runner_file {
+            let source = load_requirement_feature(file).map_err(describe)?;
+            let rules = source.rules.into_iter();
+            feature
+                .rules
+                .extend(rules.filter(|rule| rule.name == *rule_name));
+        }
+    }
+    Ok(feature)
 }

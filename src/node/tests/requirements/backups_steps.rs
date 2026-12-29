@@ -12,7 +12,7 @@ use crate::backup_refusal_steps::BACKUP_REFUSAL_STEPS;
 use crate::backup_runner_steps::BACKUP_RUNNER_STEPS;
 use crate::backup_workspace_steps::BACKUP_WORKSPACE_STEPS;
 use crate::backups_world::{ACTIVE_STANDING, BackupsWorld};
-use crate::bound_features::{SERVER_TAG, load_moved_and_kept_rules};
+use crate::bound_features::{SERVER_TAG, load_bound_rules};
 use crate::fleet_text::describe;
 use crate::hidden_name_steps::HIDDEN_NAME_STEPS;
 use crate::machine_communication_steps::join_step_tables;
@@ -187,7 +187,7 @@ pub fn list_backup_steps() -> Vec<StepDefinition<BackupsWorld>> {
 
 #[test]
 fn backups_server_scenarios_pass() -> Result<(), String> {
-    let feature = load_moved_and_kept_rules(BACKUPS_FEATURE)?;
+    let feature = load_bound_rules(BACKUPS_FEATURE)?;
     let steps = list_backup_steps();
     run_tagged_scenarios(&feature, SERVER_TAG, &steps, BackupsWorld::default)
         .map_err(describe)

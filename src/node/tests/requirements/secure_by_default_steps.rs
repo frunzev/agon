@@ -3,9 +3,7 @@ use orchestration_requirements::scenario_running::{
     StepDefinition, run_tagged_scenarios,
 };
 
-use crate::bound_features::{
-    RUNNER_TAG, SERVER_TAG, load_moved_and_kept_rules,
-};
+use crate::bound_features::{RUNNER_TAG, SERVER_TAG, load_bound_rules};
 use crate::container_network_steps::CONTAINER_NETWORK_STEPS;
 use crate::fleet_text::describe;
 use crate::key_change_steps::KEY_CHANGE_STEPS;
@@ -41,7 +39,7 @@ pub fn list_secure_steps() -> Vec<StepDefinition<SecureWorld>> {
 }
 
 pub fn load_secure_feature() -> Result<Feature, String> {
-    load_moved_and_kept_rules(SECURE_BY_DEFAULT_FEATURE)
+    load_bound_rules(SECURE_BY_DEFAULT_FEATURE)
 }
 
 fn run_secure_scenarios(tag: &str) -> Result<(), String> {

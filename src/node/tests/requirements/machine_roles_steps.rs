@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 
 use crate::app_opening_steps::APP_OPENING_STEPS;
 use crate::bound_features::{
-    CLI_TAG, RUNNER_TAG, SERVER_TAG, load_moved_and_kept_rules,
+    CLI_TAG, RUNNER_TAG, SERVER_TAG, load_bound_rules,
 };
 use crate::device_registration_steps::REGISTRATION_STEPS;
 use crate::fleet_text::describe;
@@ -224,7 +224,7 @@ pub fn list_machine_role_steps() -> Vec<StepDefinition<MachineRolesWorld>> {
 }
 
 fn run_machine_role_scenarios(tag: &str) -> Result<(), String> {
-    let feature = load_moved_and_kept_rules(MACHINE_ROLES_FEATURE)?;
+    let feature = load_bound_rules(MACHINE_ROLES_FEATURE)?;
     let steps = list_machine_role_steps();
     run_tagged_scenarios(&feature, tag, &steps, MachineRolesWorld::default)
         .map_err(describe)

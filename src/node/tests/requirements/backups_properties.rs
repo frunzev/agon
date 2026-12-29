@@ -3,7 +3,7 @@ use proptest::prelude::*;
 
 use crate::backups_steps::{BACKUPS_FEATURE, list_backup_steps};
 use crate::backups_world::BackupsWorld;
-use crate::bound_features::load_moved_and_kept_rules;
+use crate::bound_features::load_bound_rules;
 use crate::communication_properties::MACHINE_PATTERN;
 use crate::fleet_text::describe;
 use crate::scenario_variation::{distinct_values, vary_named_scenario};
@@ -29,7 +29,7 @@ fn run_varied_scenario(
     literals: &[&str],
     replacements: &[String],
 ) -> Result<(), String> {
-    let feature = load_moved_and_kept_rules(BACKUPS_FEATURE)?;
+    let feature = load_bound_rules(BACKUPS_FEATURE)?;
     let varied =
         vary_named_scenario(feature, scenario_name, literals, replacements)?;
     let mut world = BackupsWorld::default();

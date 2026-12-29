@@ -4,7 +4,7 @@ use orchestration_requirements::requirement_files::{
     read_requirement_file_names,
 };
 
-use crate::bound_features::{BOUND_FEATURE_TAGS, MOVED_RULES};
+use crate::bound_features::{BOUND_FEATURE_TAGS, BOUND_RULES};
 
 const RUST_OWNED_TAGS: [&str; 6] = [
     "@server",
@@ -27,10 +27,10 @@ fn is_run_by_a_binding(
     scenario: &Scenario,
 ) -> bool {
     carries_a_bound_tag(file_name, scenario)
-        || MOVED_RULES.iter().any(|moved| {
-            moved.file == file_name
-                && moved.rule == rule.name
-                && carries_a_bound_tag(moved.runner_file, scenario)
+        || BOUND_RULES.iter().any(|(runner_file, file, rule_name)| {
+            *file == file_name
+                && *rule_name == rule.name
+                && carries_a_bound_tag(runner_file, scenario)
         })
 }
 

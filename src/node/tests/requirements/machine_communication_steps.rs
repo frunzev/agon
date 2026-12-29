@@ -4,9 +4,7 @@ use orchestration_requirements::scenario_running::{
 };
 
 use crate::agent_trust_steps::AGENT_TRUST_STEPS;
-use crate::bound_features::{
-    RUNNER_TAG, SERVER_TAG, load_moved_and_kept_rules,
-};
+use crate::bound_features::{RUNNER_TAG, SERVER_TAG, load_bound_rules};
 use crate::checked_link_steps::CHECKED_LINK_STEPS;
 use crate::communication_world::CommunicationWorld;
 use crate::false_server_steps::FALSE_SERVER_STEPS;
@@ -75,7 +73,7 @@ pub fn list_runner_steps() -> Vec<StepDefinition<LinkWorld>> {
 }
 
 pub fn load_bound_feature() -> Result<Feature, String> {
-    load_moved_and_kept_rules(MACHINE_COMMUNICATION_FEATURE)
+    load_bound_rules(MACHINE_COMMUNICATION_FEATURE)
 }
 
 #[test]

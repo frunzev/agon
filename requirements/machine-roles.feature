@@ -156,14 +156,6 @@ Feature: Machine roles
   Rule: A workspace keeps a client that can open it, unless that client is revoked
 
     @server
-    Scenario: The only client cannot leave its workspace
-      Given "laptop" is the only client of its workspace
-      And "home-pc" is a client of another workspace
-      When the user takes "laptop" out of its workspace
-      Then the change is refused with "add another client first"
-      And "laptop" is still in its workspace
-
-    @server
     Scenario: The only client of a workspace stays a client
       Given "laptop" is the only client of its workspace
       And "home-pc" is a client of another workspace
@@ -295,39 +287,6 @@ Feature: Machine roles
       When the user opens Devices
       Then the row of "mini" shows its name, its role, four slot squares with one filled and "Online"
       And "All your devices" shows "Online" for "mini"
-
-  Rule: A user chooses which devices a workspace uses
-
-    @ui
-    Scenario: A removed device stays paired
-      Given the open workspace uses "gpu-box"
-      When the user opens the section "Devices"
-      And the user presses "Remove" for "gpu-box"
-      Then the open workspace no longer uses "gpu-box"
-      And "gpu-box" is still paired
-
-    @ui
-    Scenario: A paired device is added
-      Given the open workspace does not use "gpu-box"
-      When the user opens the section "Devices"
-      And the user presses "Add a device"
-      And the user presses "Add" for "gpu-box"
-      Then the open workspace uses "gpu-box"
-
-    @server
-    Scenario: Any client of every workspace puts a device back
-      Given "laptop" is paired as "Client"
-      And "office-pc" is paired as "Runner"
-      When the user takes "office-pc" out of its workspace
-      And the user adds "office-pc" again on "laptop"
-      Then "office-pc" takes runs
-
-    @ui
-    Scenario: A computer in no workspace says what to do
-      Given the client "laptop" is in no workspace
-      When the user opens Devices on "laptop"
-      Then the page shows "This device is in no workspace"
-      And the page shows how to add "laptop" from another device
 
   Rule: A device is revoked only after the user confirms it
 

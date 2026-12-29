@@ -1,7 +1,6 @@
 mod feature_parsing_properties;
 mod feature_strategies;
 mod literal_variation_tests;
-mod moved_rules_properties;
 mod outline_expansion_properties;
 mod parser_structure_properties;
 mod recording_steps;

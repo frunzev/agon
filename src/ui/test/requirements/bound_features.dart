@@ -59,28 +59,25 @@ const List<(String, String)> boundFeatureTags = <(String, String)>[
   (pagesFeatureFile, uiTag),
 ];
 
-typedef MovedRule = ({String runnerFile, String file, String rule});
-
-const List<MovedRule> movedRules = <MovedRule>[
+const List<(String, String, String)> boundRules = <(String, String, String)>[
   (
-    runnerFile: machineRolesFeatureFile,
-    file: chooseDevicesFeatureFile,
-    rule: 'A user chooses which devices a workspace uses',
+    machineRolesFeatureFile,
+    chooseDevicesFeatureFile,
+    'A user chooses which devices a workspace uses',
   ),
   (
-    runnerFile: mainAgentFeatureFile,
-    file: createWorkspaceFeatureFile,
-    rule: 'Agon can create, edit and delete anything in the app',
+    mainAgentFeatureFile,
+    createWorkspaceFeatureFile,
+    'Agon can create, edit and delete anything in the app',
   ),
   (
-    runnerFile: mainAgentFeatureFile,
-    file: createWorkspaceFeatureFile,
-    rule:
-        'The user changes the workspace by hand and creates one through Agon',
+    mainAgentFeatureFile,
+    createWorkspaceFeatureFile,
+    'The user changes the workspace by hand and creates one through Agon',
   ),
   (
-    runnerFile: moreFeatureFile,
-    file: createWorkspaceFeatureFile,
-    rule: 'A phone opens every section without a tab of its own from More',
+    moreFeatureFile,
+    createWorkspaceFeatureFile,
+    'A phone opens every section without a tab of its own from More',
   ),
 ];

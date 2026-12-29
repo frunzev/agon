@@ -3,9 +3,6 @@ use agon_shared::encryption::{
 };
 use proptest::prelude::*;
 
-pub const SAMPLE_RECEIVER: RequestReceiver =
-    RequestReceiver::PeerServer([7; ENDPOINT_PUBLIC_KEY_LENGTH]);
-
 #[derive(Debug)]
 pub struct SampleSigner {
     pub identity: DeviceIdentity,

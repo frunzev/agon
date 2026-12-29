@@ -2,10 +2,11 @@ use agon_shared::encryption::{sign_request, verify_request};
 use chrono::TimeDelta;
 use proptest::prelude::*;
 
+use super::sample_receiver::SAMPLE_RECEIVER;
 use super::secret_strategies::{
     message_strategy, moment_strategy, secret_strategy,
 };
-use super::signer_support::{SAMPLE_RECEIVER, open_signer};
+use super::signer_support::open_signer;
 
 const METHOD: &str = "POST";
 const PATH: &str = "/runs";

@@ -4,10 +4,10 @@ use agon_shared::encryption::{
 };
 use proptest::prelude::*;
 
+use super::sample_receiver::SAMPLE_RECEIVER;
 use super::secret_strategies::{
     message_strategy, moment_strategy, secret_strategy, short_text_strategy,
 };
-use super::signer_support::SAMPLE_RECEIVER;
 
 const SAMPLE_METHOD: &str = "GET";
 

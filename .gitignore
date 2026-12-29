@@ -12,15 +12,15 @@ docs/landing/
 docs/to-dos.md
 agent-orchestration-app.md
 
-rust/target/
+/target*/
 *.profraw
-app/build/
-app/.dart_tool/
-app/macos/native/
-app/windows/native/
-app/linux/native/
-app/android/app/src/main/jniLibs/
-app/macos/Runner/Configs/LocalSigning.xcconfig
+src/ui/build/
+src/ui/.dart_tool/
+src/ui/macos/native/
+src/ui/windows/native/
+src/ui/linux/native/
+src/ui/android/app/src/main/jniLibs/
+src/ui/macos/Runner/Configs/LocalSigning.xcconfig
 
 **/xcuserdata/
 .idea/

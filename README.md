@@ -73,10 +73,10 @@ To build it:
 
 | Part | Folder | Made with |
 | --- | --- | --- |
-| App | `app` | Flutter and Dart |
-| Core, server and runners | `rust` | Rust with Tokio and Axum |
-| Links between devices | `rust` | QUIC with TLS 1.3 (Quinn, rustls); between networks, iroh carries only sealed packets |
-| Keys | `rust` | Secure Enclave, Keychain, Secret Service, Keystore |
+| App | `src/ui` | Flutter and Dart |
+| Core, server and runners | `src/core`, `src/server`, `src/node`, `src/runner`, `src/hub` | Rust with Tokio and Axum |
+| Links between devices | `src/p2p` | QUIC with TLS 1.3 (Quinn, rustls); between networks, iroh carries only sealed packets |
+| Keys | `src/security`, `src/secure_enclave` | Secure Enclave, Keychain, Secret Service, Keystore |
 | Containers for agents | `runner-image` | Docker or Podman |
 | Requirements and tests | `requirements` | Gherkin and property tests |
 
@@ -88,7 +88,7 @@ On macOS:
 git clone https://github.com/frunzev/agon.git
 cd agon
 sh scripts/build-rust-macos.sh
-cd app
+cd src/ui
 flutter run -d macos
 ```
 

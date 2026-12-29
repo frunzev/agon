@@ -1,17 +1,16 @@
 $ErrorActionPreference = 'Stop'
 
 $ProjectDirectory = Split-Path -Parent $PSScriptRoot
-$RustDirectory = Join-Path $ProjectDirectory 'rust'
-$NativeDirectory = Join-Path $ProjectDirectory 'app\windows\native'
+$NativeDirectory = Join-Path $ProjectDirectory 'src\ui\windows\native'
 $BridgeCrate = 'orchestration-ffi'
 $LibraryFileName = 'orchestration_ffi.dll'
 
 if (-not $env:CARGO_TARGET_DIR) {
-    $env:CARGO_TARGET_DIR = Join-Path $RustDirectory 'target'
+    $env:CARGO_TARGET_DIR = Join-Path $ProjectDirectory 'target'
 }
 
 cargo build `
-    --manifest-path (Join-Path $RustDirectory 'Cargo.toml') `
+    --manifest-path (Join-Path $ProjectDirectory 'Cargo.toml') `
     --release `
     --package $BridgeCrate
 if ($LASTEXITCODE -ne 0) {

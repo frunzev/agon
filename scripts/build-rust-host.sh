@@ -3,7 +3,6 @@ set -eu
 
 SCRIPTS_DIRECTORY=$(cd -- "$(dirname -- "$0")" && pwd)
 PROJECT_DIRECTORY=$(dirname -- "$SCRIPTS_DIRECTORY")
-RUST_DIRECTORY="$PROJECT_DIRECTORY/rust"
 BRIDGE_CRATE=orchestration-ffi
 SERVER_CRATE=orchestration-server
 NODE_CRATE=orchestration-node
@@ -11,7 +10,7 @@ NODE_HOST_PROGRAM=orchestration_node_host
 BUILD_PROFILE_DIRECTORY=debug
 
 export PATH="/opt/homebrew/opt/rustup/bin:$HOME/.cargo/bin:$PATH"
-export CARGO_TARGET_DIR="$RUST_DIRECTORY/target"
+export CARGO_TARGET_DIR="$PROJECT_DIRECTORY/target"
 
 case "$(uname -s)" in
   Darwin) LIBRARY_FILE_NAME=liborchestration_ffi.dylib ;;
@@ -20,7 +19,7 @@ case "$(uname -s)" in
 esac
 
 cargo build \
-  --manifest-path "$RUST_DIRECTORY/Cargo.toml" \
+  --manifest-path "$PROJECT_DIRECTORY/Cargo.toml" \
   --package "$BRIDGE_CRATE" \
   --package "$SERVER_CRATE" \
   --package "$NODE_CRATE"

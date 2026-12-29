@@ -1,0 +1,40 @@
+[workspace]
+resolver = "3"
+members = [
+  "src/core",
+  "src/api",
+  "src/secure_enclave",
+  "src/security",
+  "src/p2p",
+  "src/hub",
+  "src/server",
+  "src/node",
+  "src/ffi",
+  "src/runner",
+  "src/gherkin",
+]
+
+[workspace.package]
+edition = "2024"
+version = "0.1.0"
+license = "MIT"
+publish = false
+
+[profile.dev]
+debug = false
+incremental = false
+
+[profile.dev.package."*"]
+debug = false
+opt-level = 3
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_debug_implementations = "warn"
+
+[workspace.lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+unwrap_used = "warn"
+expect_used = "warn"
+module_name_repetitions = "allow"
+missing_errors_doc = "allow"

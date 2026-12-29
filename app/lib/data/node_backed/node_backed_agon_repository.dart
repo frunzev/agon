@@ -65,6 +65,7 @@ final class NodeBackedAgonRepository extends ChangeNotifier
       turn: findAgonTurn(status: run.status, messages: run.chat),
       choice: findTurnChoice(stepChoice: found.choice, messages: run.chat),
       runsOn: found.runsOn,
+      problem: run.failure?.reason,
     );
   }
 

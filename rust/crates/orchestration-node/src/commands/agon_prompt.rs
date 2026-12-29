@@ -142,8 +142,8 @@ TASK: {\"workspace_id\": ID, \"project_id\": ID, \"title\": a few words, \
 \"workflow_id\": ID}, \"runs_on\": RUNNER, \"agent_place\": \
 \"local_process\" or \"container\", \"skills\": [ID], \
 \"uses_automatic_skills\": true, \"approval_policy\": APPROVAL}
-AGENT: \"claude_code\", \"codex\" or \"gemini_cli\"; claude_code unless the \
-user names another.
+AGENT: \"claude_code\" or \"codex\"; claude_code unless the user names \
+another.
 CHOICE FIELDS: \"agent\": AGENT, \"subscription\": SUBSCRIPTION, \
 \"model\": MODEL, \"effort\": EFFORT
 SUBSCRIPTION: the number in the name of an agent that the user added more \

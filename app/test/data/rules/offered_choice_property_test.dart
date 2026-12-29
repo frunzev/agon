@@ -15,6 +15,22 @@ import '../../support/gallery/gallery_agent_catalog.dart';
 import '../../support/random_inputs.dart';
 import '../../support/random_runner_agents.dart';
 
+List<AgentSubscription> _listOfStanding(
+  AgentStanding standing,
+  List<Runner> runners,
+) {
+  return <AgentSubscription>[
+    for (final AgentKind agent in offeredAgents)
+      for (final AgentSubscription subscription in listKnownSubscriptions(
+        agent,
+        runners,
+      ))
+        if (findAgentStanding(subscription: subscription, runners: runners) ==
+            standing)
+          subscription,
+  ];
+}
+
 void main() {
   test('test_fit_choice_to_offer_property_is_offered_and_stays_so', () {
     final Random random = seededRandom(1700201);
@@ -59,17 +75,13 @@ void main() {
 
       for (int i = 0; i < propertyIterations; i += 1) {
         final List<Runner> runners = randomReportingRunners(random);
-        final List<AgentSubscription> usableAgents = <AgentSubscription>[
-          for (final AgentKind agent in AgentKind.values)
-            for (final AgentSubscription subscription
-                in listKnownSubscriptions(agent, runners))
-              if (findAgentStanding(
-                    subscription: subscription,
-                    runners: runners,
-                  ) !=
-                  AgentStanding.notAdded)
-                subscription,
-        ];
+        final List<AgentSubscription> addedAgents = _listOfStanding(
+          AgentStanding.added,
+          runners,
+        );
+        final List<AgentSubscription> usableAgents = addedAgents.isEmpty
+            ? _listOfStanding(AgentStanding.unknown, runners)
+            : addedAgents;
 
         final AgentChoice? choice = findDefaultChoice(
           catalog: galleryAgentCatalog,

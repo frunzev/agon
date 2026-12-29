@@ -7,7 +7,7 @@ use orchestration_core::protected_files::{
 };
 use orchestration_core::protected_paths::is_protected_path;
 use orchestration_hub::local_process_guard::{
-    LocalProcessGuard, guard_with_seatbelt,
+    LocalProcessGuard, guard_with_seatbelt, seatbelt_hides_all,
 };
 use proptest::collection::vec;
 use proptest::prelude::*;
@@ -99,6 +99,16 @@ fn any_pattern() -> impl Strategy<Value = String> {
     })
 }
 
+fn any_home_or_other_pattern() -> impl Strategy<Value = String> {
+    (any_pattern(), any::<bool>()).prop_map(|(pattern, is_under_home)| {
+        if is_under_home {
+            format!("~/{pattern}")
+        } else {
+            pattern
+        }
+    })
+}
+
 fn spell_name(pattern: &str, filling: &str) -> String {
     let filled = pattern
         .replace("**", &format!("{filling}/{filling}"))
@@ -134,6 +144,47 @@ proptest! {
         let is_protected =
             is_protected_path(&protected, &format!("/{inside}"), NO_HOME);
         prop_assert_eq!(is_hidden, is_protected, "{}", inside);
+    }
+
+    #[test]
+    fn test_seatbelt_hides_all_property_no_home_pattern_reaches_past_it(
+        patterns in vec(any_home_or_other_pattern(), 1..4),
+        filling in "[a-zA-Z0-9]{1,4}",
+        before in vec("[a-z]{1,4}", 0..3),
+    ) {
+        let task = guard_task(&patterns)?;
+        let protected = ProtectedFiles { patterns };
+        let task_folder = &task.folders.mounts.task_folder;
+        let home = task_folder.parent().unwrap_or(task_folder);
+
+        for pattern in &protected.patterns {
+            let mut names = before.clone();
+            names.push(spell_name(pattern.trim_start_matches("~/"), &filling));
+            let file = task_folder.join(names.join("/"));
+            let is_protected = is_protected_path(
+                &protected,
+                &file.display().to_string(),
+                &home.display().to_string(),
+            );
+            if is_protected && seatbelt_hides_all(&protected) {
+                prop_assert!(matches_any(&task.hiding, &file)?, "{file:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn test_seatbelt_hides_all_property_only_open_home_patterns_escape(
+        fixed in vec("(~/)?[.][a-z]{1,6}(/[a-z]{1,6})?", 0..4),
+        opened in "~/([a-z]{1,4}/)?([*]{1,2}/[a-z]{1,4}|[a-z]{1,4}[?])",
+        position in any::<prop::sample::Index>(),
+    ) {
+        let mut patterns = fixed.clone();
+        patterns.insert(position.index(fixed.len() + 1), opened);
+
+        let fixed = ProtectedFiles { patterns: fixed };
+        prop_assert!(seatbelt_hides_all(&fixed));
+        let opened = ProtectedFiles { patterns };
+        prop_assert!(!seatbelt_hides_all(&opened));
     }
 
     #[test]

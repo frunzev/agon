@@ -2,11 +2,13 @@ use std::collections::BTreeMap;
 use std::path::PathBuf;
 
 use orchestration_core::agent_choice::AgentChoice;
+use orchestration_core::agent_kind_label::describe_agent_kind;
 use orchestration_core::approval::ApprovalPolicy;
 use orchestration_core::device::SandboxKind;
 use orchestration_core::protected_files::ProtectedFiles;
 use orchestration_core::workflow::AgentKind;
 use orchestration_hub::container_network::ContainerNetwork;
+use orchestration_hub::local_process_guard::hides_from_local_processes;
 use orchestration_hub::protected_files_settings::SETTINGS_OPTION;
 use orchestration_hub::workspace_mounts::WorkspaceMounts;
 use orchestration_runner::agent_sandbox::AgentSandbox;
@@ -43,10 +45,13 @@ fn task_mounts() -> WorkspaceMounts {
 }
 
 fn any_protected_files() -> impl Strategy<Value = ProtectedFiles> {
-    btree_set("~/\\.[a-z]{1,8}|[a-z]{1,8}\\.pem|\\.env(\\.\\*)?", 1..6)
-        .prop_map(|patterns| ProtectedFiles {
-            patterns: patterns.into_iter().collect(),
-        })
+    btree_set(
+        "~/\\.[a-z]{1,8}|~/[*]{2}/[a-z]{1,8}|[a-z]{1,8}\\.pem|\\.env(\\.\\*)?",
+        1..6,
+    )
+    .prop_map(|patterns| ProtectedFiles {
+        patterns: patterns.into_iter().collect(),
+    })
 }
 
 fn no_protected_files() -> ProtectedFiles {
@@ -134,12 +139,12 @@ proptest! {
     }
 
     #[test]
-    fn test_build_step_command_property_other_agents_need_a_container(
+    fn test_build_step_command_property_other_agents_need_hidden_files(
         agent in any_other_agent(),
         protected in any_protected_files(),
         approval_policy in any_policy(),
     ) {
-        let refused = build_step_command(
+        let answer = build_step_command(
             &sandbox_of(SandboxKind::LocalProcess),
             &task_mounts(),
             &AgentChoice::plain(agent),
@@ -149,13 +154,13 @@ proptest! {
             None,
         );
 
-        let Err(StepCommandError::FilesCannotBeProtected { .. }) = &refused
-        else {
-            return Err(TestCaseError::fail(format!("{refused:?}")));
-        };
-        let reason = refused.err().map(|problem| problem.to_string());
-        let reason = reason.unwrap_or_default();
-        prop_assert!(reason.contains("Docker"), "{reason}");
+        prop_assert_eq!(answer.is_ok(), hides_from_local_processes(&protected));
+        if let Err(problem) = answer {
+            let refusal = StepCommandError::FilesCannotBeProtected {
+                agent: describe_agent_kind(agent),
+            };
+            prop_assert_eq!(problem, refusal);
+        }
     }
 
     #[test]

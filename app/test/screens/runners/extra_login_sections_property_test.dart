@@ -76,6 +76,10 @@ void main() {
           place: AgentPlace.localProcess,
           status: status,
         );
+        if (!offeredAgents.contains(extra.agent)) {
+          expect(section, findsNothing);
+          continue;
+        }
         expect(section, findsOneWidget);
         expect(
           find.descendant(
@@ -99,7 +103,8 @@ void main() {
       );
 
       for (final RunnerAgent extra in logins.findStatus()!.extraLogins) {
-        if (extra.state != AgentLoginState.notLoggedIn) {
+        if (extra.state != AgentLoginState.notLoggedIn ||
+            !offeredAgents.contains(extra.agent)) {
           continue;
         }
         final Finder section = _findLoginSection(extra.subscription);

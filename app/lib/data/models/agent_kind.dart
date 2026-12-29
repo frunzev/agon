@@ -1,5 +1,10 @@
 import 'package:agent_orchestration/data/models/wire_named.dart';
 
+const List<AgentKind> offeredAgents = <AgentKind>[
+  AgentKind.claudeCode,
+  AgentKind.codex,
+];
+
 enum AgentKind implements WireNamed {
   claudeCode('claude_code', 'Claude Code'),
   codex('codex', 'Codex'),

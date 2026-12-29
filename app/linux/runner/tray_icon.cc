@@ -6,6 +6,7 @@ static const char kExecutableLink[] = "/proc/self/exe";
 static const char kIconFolderName[] = "data";
 static const char kCategory[] = "ApplicationStatus";
 static const char kIconName[] = "app_icon";
+static const char kIconFileName[] = "app_icon.png";
 static const char kTitle[] = "Agon";
 static const char kOpenWindowLabel[] = "Open Agon";
 static const char kQuitLabel[] = "Quit";
@@ -54,7 +55,21 @@ static gchar* find_icon_folder(GError** error) {
   return g_build_filename(bundle_folder, kIconFolderName, nullptr);
 }
 
+static void show_icon_on_window(GtkWindow* window) {
+  g_autoptr(GError) error = nullptr;
+  g_autofree gchar* icon_folder = find_icon_folder(&error);
+  if (icon_folder != nullptr) {
+    g_autofree gchar* icon_path =
+        g_build_filename(icon_folder, kIconFileName, nullptr);
+    gtk_window_set_icon_from_file(window, icon_path, &error);
+  }
+  if (error != nullptr) {
+    g_warning("the window has no icon: %s", error->message);
+  }
+}
+
 TrayIcon* tray_icon_new(GtkWindow* window, GApplication* application) {
+  show_icon_on_window(window);
   TrayIcon* tray_icon = g_new0(TrayIcon, 1);
   tray_icon->window = window;
   tray_icon->application = application;
@@ -71,7 +86,6 @@ gboolean tray_icon_show(TrayIcon* tray_icon, GError** error) {
     return FALSE;
   }
 
-  // Newer libraries deprecate app_indicator_new_with_path, which does this.
   AppIndicator* indicator = APP_INDICATOR(g_object_new(
       APP_INDICATOR_TYPE, "id", APPLICATION_ID, "category", kCategory,
       "icon-name", kIconName, "icon-theme-path", icon_folder, nullptr));

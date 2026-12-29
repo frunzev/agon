@@ -669,6 +669,13 @@ Feature: Agon, the main agent
       And the page shows "Agon stopped before it answered"
 
     @ui
+    Scenario: Agon says why it could not answer
+      Given Agon works on "Build the app"
+      When the agent of Agon fails with "this model needs a newer version of Codex"
+      Then the page shows "Agon stopped before it answered"
+      And the page shows "This model needs a newer version of Codex"
+
+    @ui
     Scenario: The user stops Agon while it carries out its commands
       Given Agon writes the tasks "Fix login" and "Fix logout"
       When the user presses stop in the message box of Agon

@@ -5,7 +5,6 @@ import 'package:agent_orchestration/data/models/agent_choice.dart';
 import 'package:agent_orchestration/data/models/agent_kind.dart';
 import 'package:agent_orchestration/data/models/agent_subscription.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
-import 'package:agent_orchestration/data/rules/agent_standing.dart';
 import 'package:agent_orchestration/data/rules/known_subscriptions.dart';
 import 'package:agent_orchestration/data/rules/offered_choice.dart';
 import 'package:agent_orchestration/presentation/count_text.dart';
@@ -20,7 +19,7 @@ const String modelMenuLabel = 'Model';
 const String effortMenuLabel = 'Effort';
 const String runnerMenuLabel = 'Runner';
 const String runsOnFieldLabel = 'Runs on';
-const String notAddedAgentText = 'Not added';
+const String noAddedAgentText = 'Add an agent in Settings first';
 const String defaultEffortText = 'Default';
 
 Monogram buildAgentMonogram(AgentKind agent) {
@@ -31,53 +30,38 @@ Monogram buildAgentMonogram(AgentKind agent) {
   });
 }
 
-String? describeAgentStanding({
-  required AgentSubscription subscription,
-  required List<Runner> runners,
-}) {
-  final AgentStanding standing = findAgentStanding(
-    subscription: subscription,
-    runners: runners,
-  );
-  final String runnerCount = describeCount(
-    runners.where((Runner runner) => runner.canRun(subscription)).length,
-    singular: 'runner',
-    plural: 'runners',
-  );
-
-  return switch (standing) {
-    AgentStanding.notAdded => notAddedAgentText,
-    AgentStanding.unknown => null,
-    AgentStanding.added => 'On $runnerCount',
-  };
-}
-
 List<SelectEntry<AgentSubscription>> listAgentEntries({
   required AgentCatalog catalog,
   required List<Runner> runners,
 }) {
-  return <SelectEntry<AgentSubscription>>[
-    for (final AgentOffer offer in catalog.offers)
-      for (final AgentSubscription subscription in listKnownSubscriptions(
-        offer.agent,
-        runners,
-      ))
-        SelectOption<AgentSubscription>(
-          value: subscription,
-          label: subscription.label,
-          detail: describeAgentStanding(
-            subscription: subscription,
-            runners: runners,
-          ),
-          leading: buildAgentMonogram(offer.agent),
-          isEnabled:
-              findAgentStanding(
-                subscription: subscription,
-                runners: runners,
-              ) !=
-              AgentStanding.notAdded,
-        ),
-  ];
+  final List<SelectEntry<AgentSubscription>> entries =
+      <SelectEntry<AgentSubscription>>[
+        for (final AgentOffer offer in catalog.offers)
+          for (final AgentSubscription subscription in listAddedSubscriptions(
+            offer.agent,
+            runners,
+          ))
+            SelectOption<AgentSubscription>(
+              value: subscription,
+              label: subscription.label,
+              detail: 'On ${_countRunners(subscription, runners)}',
+              leading: buildAgentMonogram(offer.agent),
+            ),
+      ];
+  if (entries.isEmpty) {
+    return const <SelectEntry<AgentSubscription>>[
+      SelectGroupHeading<AgentSubscription>(noAddedAgentText),
+    ];
+  }
+  return entries;
+}
+
+String _countRunners(AgentSubscription subscription, List<Runner> runners) {
+  return describeCount(
+    runners.where((Runner runner) => runner.canRun(subscription)).length,
+    singular: 'runner',
+    plural: 'runners',
+  );
 }
 
 AgentChoice switchAgent({

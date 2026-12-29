@@ -68,12 +68,8 @@ List<Widget> buildAgentFields({
   required ValueChanged<AgentChoice> onChosen,
 }) {
   final AgentOffer? offer = catalog.findOffer(choice.agent);
-  if (offer == null) {
-    return const <Widget>[];
-  }
-
   final AgentFieldSelects selects = AgentFieldSelects(
-    choice: fitChoiceToOffer(choice, offer),
+    choice: offer == null ? choice : fitChoiceToOffer(choice, offer),
     catalog: catalog,
     runners: runners,
     onChosen: onChosen,
@@ -83,11 +79,12 @@ List<Widget> buildAgentFields({
       label: agentMenuLabel,
       children: <Widget>[selects.buildAgentSelect()],
     ),
-    FormFieldBlock(
-      label: modelMenuLabel,
-      children: <Widget>[selects.buildModelSelect(offer)],
-    ),
-    if (offer.efforts.isNotEmpty)
+    if (offer != null)
+      FormFieldBlock(
+        label: modelMenuLabel,
+        children: <Widget>[selects.buildModelSelect(offer)],
+      ),
+    if (offer != null && offer.efforts.isNotEmpty)
       FormFieldBlock(
         label: effortMenuLabel,
         children: <Widget>[selects.buildEffortSelect(offer)],

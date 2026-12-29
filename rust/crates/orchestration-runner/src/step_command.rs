@@ -10,6 +10,7 @@ use orchestration_hub::agent_command::{
     choose_permission_answerer,
 };
 use orchestration_hub::command_specification::CommandSpecification;
+use orchestration_hub::local_process_guard::hides_from_local_processes;
 use orchestration_hub::project_folder_options::add_project_folders;
 use orchestration_hub::protected_files_settings::add_protected_files_settings;
 use orchestration_hub::sandbox::{
@@ -27,9 +28,10 @@ pub enum StepCommandError {
     #[error(transparent)]
     Sandbox(#[from] SandboxError),
     #[error(
-        "{agent} can't be kept away from the files agents can't read when \
-         it runs on this computer, so the run was refused: run the task in \
-         Docker, or empty the list in Settings"
+        "{agent} can't be kept away from every hidden file when it runs on \
+         this computer, so the run was refused: run the task in Docker, or \
+         remove patterns such as ~/**/*.pem from the hidden files in \
+         Settings"
     )]
     FilesCannotBeProtected { agent: &'static str },
 }
@@ -90,8 +92,9 @@ fn ensure_files_stay_protected(
 ) -> Result<(), StepCommandError> {
     let has_own_deny_list = agent == AgentKind::ClaudeCode;
     let runs_on_this_computer = sandbox_kind == SandboxKind::LocalProcess;
-    let has_protected_files = !protected_files.patterns.is_empty();
-    if !has_own_deny_list && runs_on_this_computer && has_protected_files {
+    let has_open_files = !protected_files.patterns.is_empty()
+        && !hides_from_local_processes(protected_files);
+    if !has_own_deny_list && runs_on_this_computer && has_open_files {
         let agent = describe_agent_kind(agent);
         return Err(StepCommandError::FilesCannotBeProtected { agent });
     }

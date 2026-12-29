@@ -121,6 +121,7 @@ void main() {
         (ChatMessage message) => message.author == ChatAuthor.agent,
       );
       expect(chat.messages, run.chat);
+      expect(chat.problem, run.failure?.reason);
       expect(chat.answers, said.map((ChatMessage message) => message.text));
     }
   });

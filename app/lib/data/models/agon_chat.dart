@@ -17,12 +17,14 @@ final class AgonChat {
     required this.turn,
     this.choice,
     this.runsOn,
+    this.problem,
   }) : messages = List<ChatMessage>.unmodifiable(messages);
 
   final List<ChatMessage> messages;
   final AgonTurn turn;
   final AgentChoice? choice;
   final RunnerTarget? runsOn;
+  final String? problem;
 
   List<String> get answers => _listAnswers(messages);
 
@@ -121,5 +123,6 @@ AgonChat readTaskChat(Run run) {
   return AgonChat(
     messages: run.chat,
     turn: findAgonTurn(status: run.status, messages: run.chat),
+    problem: run.failure?.reason,
   );
 }

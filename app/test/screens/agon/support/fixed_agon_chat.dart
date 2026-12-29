@@ -70,11 +70,14 @@ ChatMessage writeAgonChatMessage(ChatAuthor author, String text) {
 Future<List<AgonItem>> pumpAgonChat(
   WidgetTester tester,
   AgonTurn turn,
-  List<ChatMessage> messages,
-) async {
+  List<ChatMessage> messages, {
+  String? problem,
+}) async {
   final AppDependencies dependencies = replaceRepositories(
     buildGalleryDependencies(),
-    agonRepository: FixedChatAgon(AgonChat(messages: messages, turn: turn)),
+    agonRepository: FixedChatAgon(
+      AgonChat(messages: messages, turn: turn, problem: problem),
+    ),
   );
   final List<AgonItem> openedItems = <AgonItem>[];
   await tester.pumpWidget(

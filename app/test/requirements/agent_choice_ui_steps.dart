@@ -99,8 +99,8 @@ List<MainAgentUiStep> listAgentChoiceSteps() {
       handler: openAgentChoice,
     ),
     const MainAgentUiStep(
-      pattern: '{string} shows as not added',
-      handler: checkShownAsNotAdded,
+      pattern: 'the agent choice does not offer {string}',
+      handler: checkNotOffered,
     ),
     const MainAgentUiStep(
       pattern: 'the user cannot choose {string}',

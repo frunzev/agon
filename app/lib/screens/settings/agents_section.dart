@@ -48,7 +48,7 @@ class AgentsSection extends StatelessWidget {
     final List<Runner> runners = dependencies.runnerRepository.listRunners();
     final List<ListRowData> addedRows = <ListRowData>[];
     final List<ListRowData> otherRows = <ListRowData>[];
-    for (final AgentKind agent in AgentKind.values) {
+    for (final AgentKind agent in offeredAgents) {
       final List<AgentSubscription> subscriptions = listKnownSubscriptions(
         agent,
         runners,

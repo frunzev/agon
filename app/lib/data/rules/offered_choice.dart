@@ -25,22 +25,26 @@ AgentChoice? findDefaultChoice({
   required AgentCatalog catalog,
   required List<Runner> runners,
 }) {
-  for (final AgentOffer offer in catalog.offers) {
-    final List<AgentSubscription> subscriptions = listKnownSubscriptions(
-      offer.agent,
-      runners,
-    );
-    for (final AgentSubscription subscription in subscriptions) {
-      final AgentStanding standing = findAgentStanding(
-        subscription: subscription,
-        runners: runners,
-      );
-      if (standing != AgentStanding.notAdded) {
-        return AgentChoice(
-          agent: offer.agent,
-          subscriptionNumber: subscription.number,
-          model: offer.defaultModel,
+  for (final AgentStanding wanted in const <AgentStanding>[
+    AgentStanding.added,
+    AgentStanding.unknown,
+  ]) {
+    for (final AgentOffer offer in catalog.offers) {
+      for (final AgentSubscription subscription in listKnownSubscriptions(
+        offer.agent,
+        runners,
+      )) {
+        final AgentStanding standing = findAgentStanding(
+          subscription: subscription,
+          runners: runners,
         );
+        if (standing == wanted) {
+          return AgentChoice(
+            agent: offer.agent,
+            subscriptionNumber: subscription.number,
+            model: offer.defaultModel,
+          );
+        }
       }
     }
   }

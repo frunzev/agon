@@ -13,7 +13,6 @@ Feature: Agent choice
         | agent       |
         | Claude Code |
         | Codex       |
-        | Gemini CLI  |
 
     @ui
     Scenario: A chosen model and effort go with the message to Agon
@@ -44,6 +43,13 @@ Feature: Agent choice
       Given a task for "Claude Code" without a model or an effort
       When a runner starts the task
       Then "Claude Code" is started without naming a model or an effort
+
+    @runner
+    Scenario: Codex works on this computer while files are hidden from agents
+      Given the workspace hides the default files
+      And a task for "Codex" without a model or an effort
+      When a runner starts the task
+      Then "Codex" is started without naming a model or an effort
 
     @server
     Scenario: A model of another agent is refused
@@ -158,28 +164,34 @@ Feature: Agent choice
     @ui
     Scenario: Settings lists added agents apart from the others
       Given "Claude Code" is logged in on "office-pc"
-      And "Gemini CLI" is logged in nowhere
+      And "Codex" is logged in nowhere
       When the user opens the agents in Settings
       Then "Claude Code" is listed as added on "office-pc"
-      And "Gemini CLI" is listed as not added
+      And "Codex" is listed as not added
 
     @ui
-    Scenario: An agent that is not added cannot be chosen
-      Given "Gemini CLI" is logged in nowhere
+    Scenario: An agent that is not added is not offered
+      Given "Codex" is logged in nowhere
       When the user opens the agent choice of a message box
-      Then "Gemini CLI" shows as not added
-      And the user cannot choose "Gemini CLI"
+      Then the agent choice does not offer "Codex"
+
+    @ui
+    Scenario: Gemini CLI is not offered for now
+      Given "Gemini CLI" is logged in on "office-pc"
+      When the user opens the agent choice of a message box
+      Then the agent choice does not offer "Gemini CLI"
+      And the page shows "Add an agent in Settings first"
 
     @ui @runner
     Scenario: The user adds an agent on this computer by logging in once
-      Given "Gemini CLI" is logged in nowhere
-      When the user adds "Gemini CLI" on this computer and logs in
-      Then "Gemini CLI" is listed as added on this computer
+      Given "Codex" is logged in nowhere
+      When the user adds "Codex" on this computer and logs in
+      Then "Codex" is listed as added on this computer
 
     @ui
     Scenario: The user picks the computer the agent logs in on
       Given agents can run on this computer and on "mac-studio"
-      And the user wants to add "Gemini CLI"
+      And the user wants to add "Codex 2"
       When the user picks the computer "mac-studio"
       Then the page shows "The login is done on mac-studio."
       And the user cannot log in here

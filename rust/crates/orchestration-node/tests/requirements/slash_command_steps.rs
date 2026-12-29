@@ -14,7 +14,6 @@ use crate::project_folder_steps::commit_files;
 use crate::runners_steps::captured;
 use crate::task_agents::{PROJECT_NAME, find_repository_folder};
 use crate::task_window_world::TaskWindowWorld;
-use crate::workflow_runner_steps::allow_every_agent_kind;
 
 const COMMANDS_FOLDER: &str = ".claude/commands";
 const COMMAND_TEXT: &str = "Publish the next version";
@@ -73,7 +72,6 @@ fn start_agent_of_kind(
     kind: &str,
     program: &str,
 ) -> Result<(), String> {
-    allow_every_agent_kind(world.agents.fleet()?)?;
     world.agents.agent_kind = Some(kind.to_owned());
     world.program = Some(program.to_owned());
     world.start_working_agent(title)

@@ -195,16 +195,20 @@ Future<void> openAgentChoice(
   await openBoxMenu(world.tester, box: agonBox, menuLabel: agentMenuLabel);
 }
 
-Future<void> checkShownAsNotAdded(
+Future<void> checkNotOffered(
   MainAgentUiWorld world,
   StepCaptures captures,
   DataTable table,
 ) async {
-  final Finder option = findMenuOption(captures.texts.single);
   expect(
-    find.descendant(of: option, matching: find.text(notAddedAgentText)),
-    findsOneWidget,
+    find.byWidgetPredicate(
+      (Widget widget) =>
+          widget is SelectOptionTile<Object?> ||
+          widget is Text && widget.data == noAddedAgentText,
+    ),
+    findsWidgets,
   );
+  expect(findMenuOption(captures.texts.single), findsNothing);
 }
 
 Future<void> checkCannotBeChosen(
@@ -212,8 +216,8 @@ Future<void> checkCannotBeChosen(
   StepCaptures captures,
   DataTable table,
 ) async {
-  final String agentName = captures.texts.single;
-  await chooseMenuOption(world.tester, agentName);
+  final String optionName = captures.texts.single;
+  await chooseMenuOption(world.tester, optionName);
 
   expect(
     find.byWidgetPredicate(
@@ -222,7 +226,7 @@ Future<void> checkCannotBeChosen(
     findsWidgets,
   );
   expect(
-    find.descendant(of: agonBox, matching: find.text(agentName)),
+    find.descendant(of: agonBox, matching: find.text(optionName)),
     findsNothing,
   );
   await pumpFrames(world.tester);

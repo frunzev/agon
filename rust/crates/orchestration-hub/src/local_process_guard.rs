@@ -18,6 +18,8 @@ use crate::proxy_variables::describe_proxy_variables;
 use crate::seatbelt_profile::SeatbeltProfile;
 use crate::workspace_mounts::WorkspaceMounts;
 
+pub use crate::protected_path_expressions::seatbelt_hides_all;
+
 #[cfg(not(target_os = "linux"))]
 pub use self::guard_with_seatbelt as guard_local_process;
 #[cfg(target_os = "linux")]
@@ -47,6 +49,12 @@ pub enum GuardProblem {
     FolderUnusable { folder: String, problem: io::Error },
     #[error("could not protect the settings {}: they are a link", .0.display())]
     DisguisedSettings(PathBuf),
+}
+
+#[must_use]
+pub fn hides_from_local_processes(protected: &ProtectedFiles) -> bool {
+    GUARDS_LOCAL_PROCESSES
+        && (cfg!(target_os = "linux") || seatbelt_hides_all(protected))
 }
 
 pub fn guard_with_seatbelt(

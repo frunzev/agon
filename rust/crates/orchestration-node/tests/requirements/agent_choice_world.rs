@@ -62,12 +62,6 @@ impl AgentChoiceWorld {
 
     pub fn start_task_on_paired_runner(&mut self) -> Result<(), String> {
         let doer = self.planned_doer()?;
-        let fleet = self.fleet()?;
-        fleet.run(&json!({
-            "command": "set_protected_files",
-            "workspace_id": fleet.workspace_id,
-            "patterns": [],
-        }))?;
         let task_id = self.create_task(&doer)?;
         start_created_task(self.fleet()?, &task_id)?;
         Ok(())

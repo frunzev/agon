@@ -12,7 +12,6 @@ use crate::fleet_workflows::{
 };
 use crate::runners_steps::captured;
 use crate::task_agents::ASKING_POLICY;
-use crate::workflow_runner_steps::allow_every_agent_kind;
 
 const WORKFLOW_NAME: &str = "release";
 const STEP_NAME: &str = "ship";
@@ -23,7 +22,6 @@ fn set_agent_kind_to_ask(
     _table: &DataTable,
 ) -> Result<(), String> {
     let kind = find_agent_program(&captured(captures, 1)?)?.kind;
-    allow_every_agent_kind(world.agents.fleet()?)?;
     world.agents.agent_kind = Some(kind.to_owned());
     world.save_task(&captured(captures, 0)?, ASKING_POLICY)
 }

@@ -4,6 +4,7 @@ import 'package:agent_orchestration/agon/agon_message_settings.dart';
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/models/agent_catalog.dart';
 import 'package:agent_orchestration/data/models/agent_choice.dart';
+import 'package:agent_orchestration/data/models/agent_kind.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/rules/agent_standing.dart';
@@ -16,6 +17,10 @@ import '../support/fakes.dart';
 import '../support/random_inputs.dart';
 import '../support/random_runner_agents.dart';
 import '../support/runner_memberships.dart';
+
+AgentChoice _randomAddedChoice(Random random) {
+  return randomChoiceOf(random, pickOne(random, offeredAgents));
+}
 
 void main() {
   test('test_pick_choice_property_the_next_start_shows_it_again', () async {
@@ -35,8 +40,18 @@ void main() {
       );
       await reopened.restoreChoice();
 
-      final AgentOffer offer = catalog.findOffer(picked.agent)!;
-      expect(settings.choice, fitChoiceToOffer(picked, offer));
+      final List<Runner> runners = dependencies.runnerRepository.listRunners();
+      final AgentOffer? offer = catalog.findOffer(picked.agent);
+      final AgentStanding standing = findAgentStanding(
+        subscription: picked.subscription,
+        runners: runners,
+      );
+      expect(
+        settings.choice,
+        offer == null || standing == AgentStanding.notAdded
+            ? findDefaultChoice(catalog: catalog, runners: runners)
+            : fitChoiceToOffer(picked, offer),
+      );
       expect(reopened.choice, settings.choice);
       settings.dispose();
       reopened.dispose();
@@ -116,7 +131,7 @@ void main() {
       final AgonMessageSettings settings = AgonMessageSettings(
         dependencies: dependencies,
       );
-      final AgentChoice first = randomAgentChoice(random);
+      final AgentChoice first = _randomAddedChoice(random);
       const RunnerTarget chatRunner = AnyFreeRunner();
       final RunnerTarget picked = SpecificRunner(DeviceId('runner-$i'));
       await dependencies.agonRepository.sendMessage(
@@ -125,7 +140,7 @@ void main() {
         runnerOfNewChat: chatRunner,
       );
 
-      final AgentChoice next = randomAgentChoice(random);
+      final AgentChoice next = _randomAddedChoice(random);
       await settings.pickChoice(next);
       settings.pickRunner(picked);
 

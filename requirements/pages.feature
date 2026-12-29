@@ -31,13 +31,6 @@ Feature: Pages
       When the user presses the entry "Ship release 2.4"
       Then the page "Ship release 2.4" opens
 
-    @ui
-    Scenario: The list of workspaces leads to the devices
-      Given the user opens the section "Projects"
-      And the user opens the list of workspaces
-      When the user presses "Devices"
-      Then the page "Devices" opens
-
   Rule: Every page leads back to where it was opened
 
     @ui

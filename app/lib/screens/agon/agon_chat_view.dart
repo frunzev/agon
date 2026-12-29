@@ -7,6 +7,7 @@ import 'package:agent_orchestration/agon/agon_shown_page.dart';
 import 'package:agent_orchestration/data/app_dependencies.dart';
 import 'package:agent_orchestration/data/models/agon_chat.dart';
 import 'package:agent_orchestration/data/models/run.dart';
+import 'package:agent_orchestration/presentation/run_text.dart';
 import 'package:agent_orchestration/product_name.dart';
 import 'package:agent_orchestration/screens/agon/agon_message_views.dart';
 import 'package:agent_orchestration/screens/chat/chat_message_views.dart';
@@ -64,6 +65,7 @@ class AgonChatView extends StatelessWidget {
     }
 
     final List<String> openAnswers = listOpenAnswers(chat);
+    final String? problem = chat.problem;
     final List<Widget> views = <Widget>[
       for (final ChatMessage message in chat.messages)
         ?_buildMessage(context, message, limits.maxWidth),
@@ -76,8 +78,11 @@ class AgonChatView extends StatelessWidget {
           textStyle: context.textStyles.body,
         ),
       if (openAnswers.isNotEmpty) _buildChoices(openAnswers),
-      if (chat.turn == AgonTurn.stopped)
+      if (chat.turn == AgonTurn.stopped) ...<Widget>[
         Text(_stoppedText, style: context.textStyles.bodyMuted),
+        if (problem != null)
+          Text(capitalizeFirstLetter(problem), style: context.textStyles.body),
+      ],
     ];
     return Align(
       alignment: Alignment.topCenter,

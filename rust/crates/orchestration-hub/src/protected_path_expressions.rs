@@ -14,6 +14,7 @@ const SEPARATOR: char = '/';
 const NAME_END: &str = "(/|$)";
 const PATH_END: &str = "$";
 const ANY_CHARACTERS: char = '*';
+const WILDCARDS: [char; 2] = [ANY_CHARACTERS, '?'];
 const UNQUOTABLE_CHARACTERS: [char; 3] = ['^', '"', '\\'];
 const PATH_DIALECT: ExpressionDialect = ExpressionDialect {
     any_name_characters: "[^/]*",
@@ -52,6 +53,15 @@ pub(crate) fn describe_protected_paths(
         }
     }
     expressions
+}
+
+#[must_use]
+pub fn seatbelt_hides_all(protected: &ProtectedFiles) -> bool {
+    read_naming_patterns(protected)
+        .iter()
+        .filter(|pattern| pattern.place == PatternPlace::UnderHome)
+        .flat_map(|pattern| &pattern.segments)
+        .all(|segment| !segment.contains(WILDCARDS))
 }
 
 fn list_leading_folders(pattern: &ProtectedPattern) -> Vec<ProtectedPattern> {

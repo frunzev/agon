@@ -23,9 +23,7 @@ const String removePatternLabel = 'Remove';
 const String resetPatternsLabel = 'Reset to defaults';
 const String protectedFilesTitle = 'Hidden files';
 const String protectedFilesHint = 'Add a file or pattern, like *.pem';
-const String protectedFilesNote =
-    "Agents can't open, edit or search these. While this list isn't empty, "
-    'Codex and Gemini CLI run only in Docker.';
+const String protectedFilesNote = "Agents can't open, edit or search these.";
 const List<String> blankTypedTexts = <String>['', ' ', '   ', '\t', ' \t '];
 
 Finder findInProtectedFiles(Finder matching) {

@@ -1,3 +1,4 @@
+use orchestration_core::protected_files::DEFAULT_PROTECTED_PATTERNS;
 use orchestration_requirements::feature_model::DataTable;
 use orchestration_requirements::scenario_running::StepDefinition;
 use orchestration_requirements::step_pattern::StepCaptures;
@@ -23,6 +24,20 @@ fn find_captured_agent(
 fn describe_plain_doer(captures: &StepCaptures) -> Result<Value, String> {
     let agent = find_captured_agent(captures)?;
     Ok(json!({ "kind": "one_agent", "agent": agent.kind }))
+}
+
+fn check_default_hiding(
+    world: &mut AgentChoiceWorld,
+    _captures: &StepCaptures,
+    _table: &DataTable,
+) -> Result<(), String> {
+    let fleet = world.fleet()?;
+    let views = fleet.run(&json!({ "command": "list_workspaces" }))?;
+    let hidden = &views[0]["workspace"]["protected_files"]["patterns"];
+    if hidden != &json!(DEFAULT_PROTECTED_PATTERNS.as_slice()) {
+        return Err(format!("the workspace hides {hidden}"));
+    }
+    Ok(())
 }
 
 fn plan_chosen_task(
@@ -117,6 +132,10 @@ fn check_no_choice(
 }
 
 pub const CHOSEN_RUN_STEPS: &[StepDefinition<AgentChoiceWorld>] = &[
+    StepDefinition {
+        pattern: "the workspace hides the default files",
+        handler: check_default_hiding,
+    },
     StepDefinition {
         pattern: "a task for {string} with the model {string} and effort \
                   {string}",

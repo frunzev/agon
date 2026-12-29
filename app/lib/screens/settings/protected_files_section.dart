@@ -16,9 +16,7 @@ import 'package:agent_orchestration/widgets/lists/responsive_list.dart';
 import 'package:agent_orchestration/widgets/page_section.dart';
 
 const String _sectionTitle = 'Hidden files';
-const String _sectionNote =
-    "Agents can't open, edit or search these. While this list isn't empty, "
-    'Codex and Gemini CLI run only in Docker.';
+const String _sectionNote = "Agents can't open, edit or search these.";
 const String _patternHint = 'Add a file or pattern, like *.pem';
 const String _addLabel = 'Add';
 const String _removeLabel = 'Remove';

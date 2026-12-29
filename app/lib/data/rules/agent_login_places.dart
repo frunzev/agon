@@ -4,7 +4,7 @@ import 'package:agent_orchestration/data/models/runner.dart';
 
 List<AgentKind> listAgentsWithLogin(AgentPlace place) {
   return switch (place) {
-    AgentPlace.localProcess => AgentKind.values,
+    AgentPlace.localProcess => offeredAgents,
     AgentPlace.container => const <AgentKind>[AgentKind.claudeCode],
   };
 }

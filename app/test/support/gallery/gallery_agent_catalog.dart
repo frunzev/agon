@@ -75,32 +75,14 @@ final AgentCatalog galleryAgentCatalog = AgentCatalog(
           name: 'GPT-6.1 Terra',
           detail: 'Lighter work',
         ),
+        AgentModel(
+          identifier: 'gpt-6-luna',
+          name: 'GPT-6 Luna',
+          detail: 'Small tasks, works on every plan',
+        ),
       ],
       defaultModel: 'gpt-6.2-sol',
       efforts: _effortLevels,
-    ),
-    AgentOffer(
-      agent: AgentKind.geminiCli,
-      name: 'Gemini CLI',
-      models: const <AgentModel>[
-        AgentModel(
-          identifier: 'auto',
-          name: 'Auto (Gemini 3)',
-          detail: 'Picks Pro or Flash for you',
-        ),
-        AgentModel(
-          identifier: 'pro',
-          name: 'Gemini Pro',
-          detail: 'For complex work',
-        ),
-        AgentModel(
-          identifier: 'flash',
-          name: 'Gemini Flash',
-          detail: 'Faster',
-        ),
-      ],
-      defaultModel: 'auto',
-      efforts: const <EffortLevel>[],
     ),
   ],
 );

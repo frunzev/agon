@@ -8,6 +8,7 @@ import 'package:agent_orchestration/data/models/agon_chat.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/run.dart';
 import 'package:agent_orchestration/data/repository/agon_repository.dart';
+import 'package:agent_orchestration/presentation/run_text.dart';
 import 'package:agent_orchestration/screens/agon/agon_chat_view.dart';
 import 'package:agent_orchestration/screens/agon/agon_message_views.dart';
 import 'package:agent_orchestration/theme/app_theme.dart';
@@ -45,6 +46,31 @@ void main() {
         isStopped ? findsOneWidget : findsNothing,
       );
       expect(find.text('Agon'), isWorking ? findsOneWidget : findsNothing);
+    }
+  });
+
+  testWidgets('test_build_property_a_failure_names_its_reason', (
+    WidgetTester tester,
+  ) async {
+    final Random random = seededRandom(90407);
+    for (int i = 0; i < widgetPropertyIterations; i += 1) {
+      final AgonTurn turn = pickOne(random, AgonTurn.values);
+      final String? problem = random.nextBool()
+          ? 'the model ${random.nextInt(1000)} is not available'
+          : null;
+
+      await pumpAgonChat(tester, turn, <ChatMessage>[
+        writeAgonChatMessage(ChatAuthor.you, 'hello'),
+      ], problem: problem);
+
+      final bool isTold = turn == AgonTurn.stopped && problem != null;
+      expect(
+        find.textContaining('is not available'),
+        isTold ? findsOneWidget : findsNothing,
+      );
+      if (isTold) {
+        expect(find.text(capitalizeFirstLetter(problem)), findsOneWidget);
+      }
     }
   });
 

@@ -18,6 +18,20 @@ List<AgentSubscription> listKnownSubscriptions(
   ];
 }
 
+List<AgentSubscription> listAddedSubscriptions(
+  AgentKind agent,
+  List<Runner> runners,
+) {
+  return <AgentSubscription>[
+    for (final AgentSubscription subscription in listKnownSubscriptions(
+      agent,
+      runners,
+    ))
+      if (runners.any((Runner runner) => runner.canRun(subscription)))
+        subscription,
+  ];
+}
+
 AgentSubscription findNextSubscription({
   required AgentKind agent,
   required List<AgentSubscription> taken,

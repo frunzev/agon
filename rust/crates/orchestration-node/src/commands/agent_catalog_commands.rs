@@ -1,4 +1,4 @@
-use orchestration_core::agent_catalog::{AGENT_CATALOG, AgentOffer};
+use orchestration_core::agent_catalog::{AgentOffer, OFFERED_AGENTS};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -15,7 +15,7 @@ pub(super) enum AgentCatalogCommand {
 
 #[derive(Debug, Serialize)]
 struct AgentCatalogView {
-    agents: [AgentOffer; AGENT_CATALOG.len()],
+    agents: [AgentOffer; OFFERED_AGENTS.len()],
 }
 
 pub(super) fn handle_agent_catalog_command(
@@ -24,7 +24,7 @@ pub(super) fn handle_agent_catalog_command(
     match command {
         AgentCatalogCommand::AgentCatalog {} => {
             encode_reply(&AgentCatalogView {
-                agents: AGENT_CATALOG,
+                agents: OFFERED_AGENTS,
             })
         }
     }

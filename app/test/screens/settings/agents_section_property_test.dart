@@ -61,7 +61,7 @@ void main() {
       final DeviceId thisDeviceId = dependencies.deviceRepository
           .currentDevice()
           .id;
-      for (final AgentKind agent in AgentKind.values) {
+      for (final AgentKind agent in offeredAgents) {
         for (final AgentSubscription subscription in listKnownSubscriptions(
           agent,
           runners,
@@ -92,6 +92,14 @@ void main() {
               offersAnother ? findsOneWidget : findsNothing,
             );
           }
+        }
+      }
+      for (final AgentKind agent in AgentKind.values) {
+        if (!offeredAgents.contains(agent)) {
+          expect(
+            findInSettingsScreen(find.textContaining(agent.label)),
+            findsNothing,
+          );
         }
       }
       expect(

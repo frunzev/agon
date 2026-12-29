@@ -96,7 +96,12 @@ void main() {
           : findsNothing;
 
       expect(_findInPanel<SelectField<AgentSubscription>>(), expectedCount);
-      expect(_findInPanel<SelectField<String?>>(), expectedCount);
+      expect(
+        _findInPanel<SelectField<String?>>(),
+        hasSettings && offeredAgents.contains(step.kind)
+            ? findsOneWidget
+            : findsNothing,
+      );
       expect(_findInPanel<SelectField<RunnerTarget>>(), expectedCount);
       expect(find.byType(ApprovalPolicySelect), expectedCount);
       expect(find.text(stepChangeHint), expectedCount);

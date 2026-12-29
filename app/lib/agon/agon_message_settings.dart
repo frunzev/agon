@@ -9,7 +9,6 @@ import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
 import 'package:agent_orchestration/data/rules/agent_standing.dart';
 import 'package:agent_orchestration/data/rules/device_runners.dart';
-import 'package:agent_orchestration/data/rules/known_subscriptions.dart';
 import 'package:agent_orchestration/data/rules/offered_choice.dart';
 
 final class AgonMessageSettings extends ChangeNotifier {
@@ -84,7 +83,11 @@ final class AgonMessageSettings extends ChangeNotifier {
   }
 
   bool _isRemoved(AgentSubscription wanted) {
-    return !listKnownSubscriptions(wanted.agent, _runners).contains(wanted);
+    final AgentStanding standing = findAgentStanding(
+      subscription: wanted,
+      runners: _runners,
+    );
+    return standing == AgentStanding.notAdded;
   }
 
   bool _lacksAgent(RunnerTarget target, AgentSubscription subscription) {

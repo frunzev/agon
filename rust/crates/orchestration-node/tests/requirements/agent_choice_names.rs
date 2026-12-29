@@ -38,7 +38,7 @@ const AGENT_PROGRAMS: [AgentProgram; 3] = [
     },
 ];
 
-const MODEL_IDENTIFIERS: [(&str, &str); 10] = [
+const MODEL_IDENTIFIERS: [(&str, &str); 11] = [
     ("Fable 5.2", "claude-fable-5-2"),
     ("Opus 5.6", "claude-opus-5-6"),
     ("Sonnet 5.6", "claude-sonnet-5-6"),
@@ -46,6 +46,7 @@ const MODEL_IDENTIFIERS: [(&str, &str); 10] = [
     ("GPT-6.3 Astra", "gpt-6.3-astra"),
     ("GPT-6.2 Sol", "gpt-6.2-sol"),
     ("GPT-6.1 Terra", "gpt-6.1-terra"),
+    ("GPT-6 Luna", "gpt-6-luna"),
     ("Auto (Gemini 3)", "auto"),
     ("Gemini Pro", "pro"),
     ("Gemini Flash", "flash"),

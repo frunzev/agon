@@ -122,9 +122,9 @@ impl ScriptedAgent {
                 "input": input,
             },
         }));
-        self.run_shell("IFS= read -r answer");
         self.run_shell(&format!(
-            "printf '%s\\n' \"$answer\" >> \"$AGENT_RECORDS/{ANSWERS_FILE}\""
+            "IFS= read -r answer && printf '%s\\n' \"$answer\" \
+             >> \"$AGENT_RECORDS/{ANSWERS_FILE}\""
         ));
     }
 

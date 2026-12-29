@@ -7,7 +7,6 @@ import 'package:agent_orchestration/data/models/agent_kind.dart';
 import 'package:agent_orchestration/data/models/agent_subscription.dart';
 import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/runner.dart';
-import 'package:agent_orchestration/data/rules/agent_standing.dart';
 import 'package:agent_orchestration/screens/chat/message_box_room.dart';
 import 'package:agent_orchestration/screens/chat/message_box_selects.dart';
 import 'package:agent_orchestration/screens/chat/runner_select.dart';
@@ -30,7 +29,7 @@ List<SelectOption<T>> _listOptions<T>(SelectField<T> select) {
 }
 
 void main() {
-  test('test_build_agent_select_property_only_not_added_ones_are_closed', () {
+  test('test_build_agent_select_property_offers_exactly_the_added_ones', () {
     final Random random = seededRandom(1700501);
 
     for (int i = 0; i < propertyIterations; i += 1) {
@@ -44,14 +43,29 @@ void main() {
         onChosen: chosen.add,
       ) as SelectField<AgentSubscription>;
 
-      for (final SelectOption<AgentSubscription> option in _listOptions(
+      final List<SelectOption<AgentSubscription>> options = _listOptions(
         select,
-      )) {
-        final bool isMissing =
-            findAgentStanding(subscription: option.value, runners: runners) ==
-            AgentStanding.notAdded;
-        expect(option.isEnabled, !isMissing);
-        expect(option.detail == notAddedAgentText, isMissing);
+      );
+      final Set<AgentSubscription> added = <AgentSubscription>{
+        for (final Runner runner in runners)
+          for (final RunnerAgent reported in runner.agents)
+            if (reported.state == AgentLoginState.loggedIn &&
+                offeredAgents.contains(reported.agent))
+              reported.subscription,
+      };
+      expect(
+        options.map((SelectOption<AgentSubscription> option) => option.value),
+        unorderedEquals(added),
+      );
+      final Iterable<String> hints = select.entries
+          .whereType<SelectGroupHeading<AgentSubscription>>()
+          .map(
+            (SelectGroupHeading<AgentSubscription> heading) => heading.label,
+          );
+      expect(hints, <String>[if (added.isEmpty) noAddedAgentText]);
+
+      for (final SelectOption<AgentSubscription> option in options) {
+        expect(option.isEnabled, isTrue);
 
         select.onChanged(option.value);
         final AgentOffer offer = galleryAgentCatalog.findOffer(

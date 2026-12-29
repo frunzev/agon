@@ -1,4 +1,4 @@
-use orchestration_core::agent_catalog::AGENT_CATALOG;
+use orchestration_core::agent_catalog::OFFERED_AGENTS;
 use proptest::prelude::*;
 use proptest::sample::select;
 use proptest::test_runner::{Config, TestRunner};
@@ -12,7 +12,7 @@ const MESSAGE: &str = "what is running?";
 
 fn list_offered_choices() -> Vec<Value> {
     let mut choices = Vec::new();
-    for offer in AGENT_CATALOG {
+    for offer in OFFERED_AGENTS {
         for model in offer.models {
             let mut choice =
                 json!({ "agent": offer.agent, "model": model.identifier });
@@ -58,7 +58,9 @@ fn test_agent_catalog_property_every_device_reads_the_whole_catalogue() {
 
     let catalogue = device.run(&json!({ "command": "agent_catalog" }));
 
-    assert_eq!(catalogue, Ok(json!({ "agents": AGENT_CATALOG })));
+    assert_eq!(catalogue, Ok(json!({ "agents": OFFERED_AGENTS })));
+    let offered = OFFERED_AGENTS.map(|offer| offer.name);
+    assert_eq!(offered, ["Claude Code", "Codex"]);
 }
 
 #[test]

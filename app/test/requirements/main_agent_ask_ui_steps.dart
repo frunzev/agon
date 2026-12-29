@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../support/agon_item_arguments.dart';
 import '../support/app_harness.dart';
+import '../support/fakes/fake_agon_repository.dart';
 import 'gherkin/feature_model.dart';
 import 'gherkin/step_pattern.dart';
 import 'main_agent_ui_world.dart';
@@ -36,6 +37,10 @@ final List<MainAgentUiStep> mainAgentAskSteps = <MainAgentUiStep>[
     handler: _stopAgon,
   ),
   const MainAgentUiStep(pattern: 'Agon stops', handler: _checkStopped),
+  const MainAgentUiStep(
+    pattern: 'the agent of Agon fails with {string}',
+    handler: _letAgonFail,
+  ),
   const MainAgentUiStep(
     pattern: 'Agon writes the tasks {string} and {string}',
     handler: _letAgonWriteTasks,
@@ -118,6 +123,17 @@ Future<void> _letAgonWriteTasks(
       },
   ]);
   await world.writeToAgon('write these tasks');
+}
+
+Future<void> _letAgonFail(
+  MainAgentUiWorld world,
+  StepCaptures captures,
+  DataTable table,
+) async {
+  final FakeAgonRepository chat =
+      world.dependencies.agonRepository as FakeAgonRepository;
+  chat.failNow(captures.texts.single);
+  await pumpFrames(world.tester);
 }
 
 Future<void> _checkTasksNotSaved(

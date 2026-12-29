@@ -14,8 +14,9 @@ void main() {
   test('test_list_agents_with_login_property_docker_knows_only_claude', () {
     for (final AgentPlace place in AgentPlace.values) {
       for (final AgentKind agent in AgentKind.values) {
-        final bool canLogIn =
-            place == AgentPlace.localProcess || agent == AgentKind.claudeCode;
+        final bool canLogIn = place == AgentPlace.localProcess
+            ? offeredAgents.contains(agent)
+            : agent == AgentKind.claudeCode;
 
         expect(listAgentsWithLogin(place).contains(agent), canLogIn);
       }
@@ -60,7 +61,9 @@ void main() {
         for (final AgentKind agent in listAgentsWithLogin(place))
           AgentSubscription(agent),
         for (final RunnerAgent extra in extraLogins)
-          if (extra.place == place) extra.subscription,
+          if (extra.place == place &&
+              listAgentsWithLogin(place).contains(extra.agent))
+            extra.subscription,
       };
       expect(listed.toSet(), expected);
       expect(listed, hasLength(expected.length));

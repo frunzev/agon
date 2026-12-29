@@ -118,6 +118,11 @@ const CODEX_OFFER: AgentOffer = AgentOffer {
             name: "GPT-6.1 Terra",
             detail: "Lighter work",
         },
+        AgentModel {
+            identifier: "gpt-6-luna",
+            name: "GPT-6 Luna",
+            detail: "Small tasks, works on every plan",
+        },
     ],
     default_model: "gpt-6.2-sol",
     efforts: EFFORT_LEVELS,
@@ -149,6 +154,8 @@ const GEMINI_CLI_OFFER: AgentOffer = AgentOffer {
 
 pub const AGENT_CATALOG: [AgentOffer; 3] =
     [CLAUDE_CODE_OFFER, CODEX_OFFER, GEMINI_CLI_OFFER];
+
+pub const OFFERED_AGENTS: [AgentOffer; 2] = [CLAUDE_CODE_OFFER, CODEX_OFFER];
 
 #[must_use]
 pub const fn find_agent_offer(agent: AgentKind) -> &'static AgentOffer {

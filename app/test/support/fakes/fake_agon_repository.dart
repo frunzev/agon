@@ -124,6 +124,11 @@ final class FakeAgonRepository extends ChangeNotifier
     _change(chat, AgonTurn.stopped, chat.messages);
   }
 
+  void failNow(String problem) {
+    final AgonChat chat = _chat!;
+    _change(chat, AgonTurn.stopped, chat.messages, problem: problem);
+  }
+
   void answerNow(String answer) => _say(answer, AgonTurn.answered);
 
   void answerAndKeepWorking(String answer) => _say(answer, AgonTurn.working);
@@ -160,12 +165,18 @@ final class FakeAgonRepository extends ChangeNotifier
     ]);
   }
 
-  void _change(AgonChat chat, AgonTurn turn, List<ChatMessage> messages) {
+  void _change(
+    AgonChat chat,
+    AgonTurn turn,
+    List<ChatMessage> messages, {
+    String? problem,
+  }) {
     _chat = AgonChat(
       messages: messages,
       turn: turn,
       choice: chat.choice,
       runsOn: chat.runsOn,
+      problem: problem ?? chat.problem,
     );
     notifyListeners();
   }

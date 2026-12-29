@@ -16,9 +16,7 @@ use proptest::collection::vec;
 use proptest::prelude::*;
 use uuid::Uuid;
 
-pub use scope_strategies::{
-    project_identifier, scope, workspace_identifier, workspace_scope,
-};
+pub use scope_strategies::{project_identifier, scope, workspace_identifier};
 
 const MAXIMUM_LABELS: usize = 4;
 const MAXIMUM_SLOTS: u32 = 4;

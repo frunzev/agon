@@ -5,11 +5,12 @@ use agon_shared::encryption::{
 use chrono::{DateTime, TimeDelta, Utc};
 use proptest::prelude::*;
 
+use super::sample_receiver::SAMPLE_RECEIVER;
 use super::secret_strategies::{
     distinct_secrets_strategy, flip_bit, message_strategy, moment_strategy,
     non_empty_message_strategy, secret_strategy, short_text_strategy,
 };
-use super::signer_support::{SAMPLE_RECEIVER, SampleSigner, open_signer};
+use super::signer_support::{SampleSigner, open_signer};
 
 const METHOD_PATTERN: &str = "GET|POST|PUT|PATCH|DELETE";
 const SAMPLE_METHOD: &str = "POST";

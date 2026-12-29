@@ -3,6 +3,7 @@ mod request_lifetime_properties;
 mod request_nonce_properties;
 mod request_receiver_properties;
 mod request_signing_properties;
+mod sample_receiver;
 mod sealed_name_properties;
 mod sealing_properties;
 mod secret_strategies;

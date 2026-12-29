@@ -101,6 +101,7 @@ fn require_member(
     workspace_id: WorkspaceId,
 ) -> Result<(), ServerError> {
     let caller_id = &request.caller.device_id;
-    server
-        .read(|state| require_workspace_member(state, caller_id, workspace_id))
+    server.read(|state| {
+        Ok(require_workspace_member(state, caller_id, workspace_id)?)
+    })
 }

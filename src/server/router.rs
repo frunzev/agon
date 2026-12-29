@@ -1,10 +1,6 @@
 use std::sync::Arc;
 
 use agon_modules::workspaces::refuse_unread_keys;
-use agon_modules::workspaces::{
-    WORKSPACE, WORKSPACE_DEVICE, WORKSPACE_DEVICES, WORKSPACE_KEY,
-    WORKSPACE_NAME, WORKSPACES,
-};
 use agon_shared::answering::ServerError;
 use agon_shared::encryption::RequestReceiver;
 use axum::http::StatusCode;

@@ -162,11 +162,10 @@ fn switch_accepting(
     runner_id: &DeviceId,
     accepting_new_runs: bool,
 ) -> Result<Change<Runner>, ServerError> {
-    let device = state
-        .devices
-        .get(runner_id)
-        .ok_or(ServerError::NotFound("the runner"))?;
-    require_device_access(state, caller_id, device)?;
+    if !state.devices.contains_key(runner_id) {
+        return Err(ServerError::NotFound("the runner"));
+    }
+    require_device_access(state, caller_id, runner_id)?;
     let runner = state
         .runners
         .get_mut(runner_id)

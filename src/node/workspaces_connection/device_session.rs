@@ -20,9 +20,10 @@ impl AccountServer for DeviceSession {
         request: ServerRequest,
     ) -> Result<Vec<u8>, DeviceProblem> {
         let method = name_method(request.method);
-        let sending =
-            self.client().send_json(method, &request.path, request.body);
-        Ok(sending.await?)
+        let client = self.client();
+        Ok(client
+            .send_json(method, &request.path, request.body)
+            .await?)
     }
 }
 

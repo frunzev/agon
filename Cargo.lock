@@ -48,6 +48,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "agon-modules"
+version = "0.1.0"
+dependencies = [
+ "agon-shared",
+ "axum",
+ "chrono",
+ "proptest",
+ "serde",
+ "serde_json",
+ "sha2",
+ "thiserror 2.0.21",
+ "tokio",
+ "tower",
+ "uuid",
+ "zeroize",
+]
+
+[[package]]
 name = "agon-shared"
 version = "0.1.0"
 dependencies = [
@@ -64,24 +82,6 @@ dependencies = [
  "sha2",
  "thiserror 2.0.21",
  "tokio",
- "uuid",
- "zeroize",
-]
-
-[[package]]
-name = "agon-workspaces"
-version = "0.1.0"
-dependencies = [
- "agon-shared",
- "axum",
- "chrono",
- "proptest",
- "serde",
- "serde_json",
- "sha2",
- "thiserror 2.0.21",
- "tokio",
- "tower",
  "uuid",
  "zeroize",
 ]
@@ -2771,8 +2771,8 @@ checksum = "7e036b411754132fd6b74e94b74e9a13c5cf606fa93d1885c35860d3060820b1"
 name = "orchestration-api"
 version = "0.1.0"
 dependencies = [
+ "agon-modules",
  "agon-shared",
- "agon-workspaces",
  "chrono",
  "orchestration-core",
  "proptest",
@@ -2785,8 +2785,8 @@ dependencies = [
 name = "orchestration-core"
 version = "0.1.0"
 dependencies = [
+ "agon-modules",
  "agon-shared",
- "agon-workspaces",
  "chrono",
  "proptest",
  "serde",
@@ -2832,8 +2832,8 @@ dependencies = [
 name = "orchestration-node"
 version = "0.1.0"
 dependencies = [
+ "agon-modules",
  "agon-shared",
- "agon-workspaces",
  "apple-native-keyring-store",
  "axum",
  "base64 0.22.1",
@@ -2954,8 +2954,8 @@ dependencies = [
 name = "orchestration-server"
 version = "0.1.0"
 dependencies = [
+ "agon-modules",
  "agon-shared",
- "agon-workspaces",
  "axum",
  "chrono",
  "http-body",

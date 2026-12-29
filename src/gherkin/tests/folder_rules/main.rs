@@ -1,14 +1,19 @@
 mod broken_rules;
+mod business_rule_properties;
 mod layout;
 mod layout_properties;
 mod rule_properties;
+mod start_properties;
 
 use std::error::Error;
 use std::fs;
 use std::path::{Path, PathBuf};
 
 use broken_rules::find_broken_rule;
-use layout::{MODULES, PARTS_BEFORE_THE_SPLIT, find_wrong_entries};
+use layout::{
+    find_wrong_entries, find_wrong_feature_entries, find_wrong_modules,
+    find_wrong_places,
+};
 
 const SOURCE_FOLDER: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/..");
 const UNREAD_FOLDERS: [&str; 5] =
@@ -61,26 +66,40 @@ fn test_folder_rules_modules_and_features_speak_only_through_an_api()
     Ok(())
 }
 
+fn find_wrong_names(
+    folder: &Path,
+    find_wrong: impl Fn(&[&str]) -> Vec<String>,
+) -> std::io::Result<Vec<String>> {
+    let names = list_names(folder)?;
+    let entries: Vec<&str> = names.iter().map(String::as_str).collect();
+    let place = folder.strip_prefix(SOURCE_FOLDER).unwrap_or(folder);
+    Ok(find_wrong(&entries)
+        .into_iter()
+        .map(|wrong| format!("{}: {wrong}", place.display()))
+        .collect())
+}
+
+fn list_folders(folder: &Path) -> std::io::Result<Vec<PathBuf>> {
+    let names = list_names(folder)?;
+    let entries = names.iter().map(|name| folder.join(name));
+    Ok(entries.filter(|entry| entry.is_dir()).collect())
+}
+
 #[test]
-fn test_folder_layout_every_module_has_the_same_parts()
+fn test_folder_layout_every_place_holds_only_its_parts()
 -> Result<(), Box<dyn Error>> {
     let source_folder = Path::new(SOURCE_FOLDER);
-    let mut wrong = Vec::new();
-    for name in list_names(source_folder)? {
-        let folder = source_folder.join(&name);
-        if MODULES.contains(&name.as_str()) {
-            let names = list_names(&folder)?;
-            let entries: Vec<&str> =
-                names.iter().map(String::as_str).collect();
-            wrong.extend(
-                find_wrong_entries(&entries)
-                    .into_iter()
-                    .map(|entry| format!("{name}: {entry}")),
-            );
-        } else if name != "shared"
-            && !PARTS_BEFORE_THE_SPLIT.contains(&name.as_str())
-        {
-            wrong.push(name);
+    let modules_folder = source_folder.join("modules");
+    let mut wrong = find_wrong_names(source_folder, find_wrong_places)?;
+    wrong.extend(find_wrong_names(&modules_folder, find_wrong_modules)?);
+    for module in list_folders(&modules_folder)? {
+        wrong.extend(find_wrong_names(&module, find_wrong_entries)?);
+        for feature in list_folders(&module.join("features"))? {
+            let name = feature.file_name().unwrap_or_default();
+            let name = name.to_string_lossy();
+            wrong.extend(find_wrong_names(&feature, |entries| {
+                find_wrong_feature_entries(&name, entries)
+            })?);
         }
     }
 

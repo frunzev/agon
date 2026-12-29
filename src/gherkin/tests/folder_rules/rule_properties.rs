@@ -27,8 +27,8 @@ proptest! {
         inner in NAME,
     ) {
         let doors = [
-            format!("{module}/api.rs"),
-            format!("{module}/features/{feature}/api.rs"),
+            format!("modules/{module}/api.rs"),
+            format!("modules/{module}/features/{feature}/api.rs"),
         ];
 
         for door in doors {
@@ -59,8 +59,8 @@ proptest! {
         feature in NAME,
         file in NAME,
     ) {
-        let code = format!("{own}/features/{feature}/{file}.rs");
-        let recipe = format!("{own}/Cargo.toml");
+        let code = format!("modules/{own}/features/{feature}/{file}.rs");
+        let recipe = format!("modules/{own}/Cargo.toml");
         let import = |module: &str| format!("use agon_{module}::{file};");
         let need = |module: &str| {
             format!("agon-{module} = {{ path = \"../{module}\" }}")
@@ -78,8 +78,8 @@ proptest! {
         (own, other) in two_names(),
         file in NAME,
     ) {
-        let code = format!("{module}/features/{own}/{file}.rs");
-        let door = format!("{module}/features/{own}/api.rs");
+        let code = format!("modules/{module}/features/{own}/{file}.rs");
+        let door = format!("modules/{module}/features/{own}/api.rs");
         let import = |feature: &str| {
             format!("use crate::features::{feature}::list_all;")
         };
@@ -110,7 +110,8 @@ proptest! {
         let need =
             format!("orchestration-{part} = {{ path = \"../{part}\" }}");
 
-        let split = find_broken_rule(&format!("{module}/Cargo.toml"), &need);
+        let recipe = format!("modules/{module}/Cargo.toml");
+        let split = find_broken_rule(&recipe, &need);
         let old = find_broken_rule("server/Cargo.toml", &need);
 
         prop_assert!(split.is_some());
@@ -125,9 +126,10 @@ proptest! {
     ) {
         let import = format!("use crate::features::{feature}::list_all;");
 
-        let shared =
-            find_broken_rule(&format!("{module}/shared/{file}.rs"), &import);
-        let door = find_broken_rule(&format!("{module}/api.rs"), &import);
+        let inner = format!("modules/{module}/shared/{file}.rs");
+        let shared = find_broken_rule(&inner, &import);
+        let api = format!("modules/{module}/api.rs");
+        let door = find_broken_rule(&api, &import);
 
         prop_assert!(shared.is_some());
         prop_assert_eq!(door, None);
@@ -138,9 +140,9 @@ proptest! {
         module in module(),
         name in NAME,
     ) {
-        let beside = format!("{module}/features/{name}.rs");
-        let inside = format!("{module}/features/{name}/{name}.rs");
-        let list = format!("{module}/features/mod.rs");
+        let beside = format!("modules/{module}/features/{name}.rs");
+        let inside = format!("modules/{module}/features/{name}/{name}.rs");
+        let list = format!("modules/{module}/features/mod.rs");
 
         prop_assert!(find_broken_rule(&beside, "").is_some());
         prop_assert_eq!(find_broken_rule(&inside, ""), None);

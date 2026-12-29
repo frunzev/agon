@@ -1,3 +1,4 @@
+use agon_modules::workspaces::{UnreadableSealedText, WorkspaceKeyring};
 use agon_shared::ids::{
     ProjectId, RuleId, SkillId, WorkspaceId, generate_uuid,
 };
@@ -17,10 +18,7 @@ use serde_json::Value;
 
 use super::skill_logging::{log_left_out_rule, log_left_out_skill};
 use crate::command_reply::encode_reply;
-use crate::content_sealing::{
-    UnreadableSealedText, WorkspaceKeyring, open_rule, open_skill, seal_rule,
-    seal_skill,
-};
+use crate::content_sealing::{open_rule, open_skill, seal_rule, seal_skill};
 use crate::node::{DeviceSession, Node};
 use crate::node_error::NodeError;
 use crate::server_client::SignedServerClient;

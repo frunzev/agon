@@ -87,6 +87,7 @@ mod view_properties;
 mod workflow_resave_flow_tests;
 mod workflow_resealing_properties;
 mod workspace_membership_tests;
+mod workspaces_connection_properties;
 
 #[path = "../account_command_properties/mod.rs"]
 mod account_command_properties;

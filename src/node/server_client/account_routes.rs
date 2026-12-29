@@ -1,10 +1,6 @@
 use std::time::Duration;
 
-use agon_modules::workspaces::{
-    AddWorkspaceDeviceRequest, ChangeWorkspaceKeyRequest,
-    CreateWorkspaceRequest, RenameWorkspaceRequest, WORKSPACE_DEVICE,
-    WORKSPACE_DEVICES, WORKSPACE_KEY, WORKSPACE_NAME, WORKSPACES, Workspace,
-};
+use agon_modules::workspaces::Workspace;
 use agon_shared::ids::{DeviceId, WorkspaceId};
 use orchestration_api::accounts::{
     AccountView, ApprovePairingRequest, ChangeDeviceRoleRequest,
@@ -127,30 +123,6 @@ impl SignedServerClient<'_> {
         self.submit(Method::PUT, &path, request).await
     }
 
-    pub async fn list_workspaces(&self) -> Result<Vec<Workspace>, NodeError> {
-        self.fetch(WORKSPACES).await
-    }
-
-    pub async fn create_workspace(
-        &self,
-        request: &CreateWorkspaceRequest,
-    ) -> Result<(), NodeError> {
-        self.submit(Method::POST, WORKSPACES, request).await
-    }
-
-    pub async fn rename_workspace(
-        &self,
-        workspace_id: WorkspaceId,
-        request: &RenameWorkspaceRequest,
-    ) -> Result<Workspace, NodeError> {
-        let path = fill_identifier_route(
-            WORKSPACE_NAME,
-            WORKSPACE_PLACEHOLDER,
-            workspace_id.0,
-        );
-        self.exchange(Method::PUT, &path, request).await
-    }
-
     pub async fn change_workspace_approval_policy(
         &self,
         workspace_id: WorkspaceId,
@@ -162,49 +134,6 @@ impl SignedServerClient<'_> {
             workspace_id.0,
         );
         self.exchange(Method::PUT, &path, request).await
-    }
-
-    pub async fn add_workspace_device(
-        &self,
-        workspace_id: WorkspaceId,
-        request: &AddWorkspaceDeviceRequest,
-    ) -> Result<(), NodeError> {
-        let path = fill_identifier_route(
-            WORKSPACE_DEVICES,
-            WORKSPACE_PLACEHOLDER,
-            workspace_id.0,
-        );
-        self.submit(Method::POST, &path, request).await
-    }
-
-    pub async fn change_workspace_key(
-        &self,
-        workspace_id: WorkspaceId,
-        request: &ChangeWorkspaceKeyRequest,
-    ) -> Result<(), NodeError> {
-        let path = fill_identifier_route(
-            WORKSPACE_KEY,
-            WORKSPACE_PLACEHOLDER,
-            workspace_id.0,
-        );
-        self.submit(Method::PUT, &path, request).await
-    }
-
-    pub async fn remove_workspace_device(
-        &self,
-        workspace_id: WorkspaceId,
-        device_id: &DeviceId,
-    ) -> Result<(), NodeError> {
-        let workspace_text = workspace_id.0.to_string();
-        let path = fill_route(
-            WORKSPACE_DEVICE,
-            &[
-                (WORKSPACE_PLACEHOLDER, &workspace_text),
-                ("device_id", &device_id.0),
-            ],
-        )?;
-        self.submit_without_body(Method::DELETE, &path).await?;
-        Ok(())
     }
 
     pub async fn read_audit(&self) -> Result<AuditView, NodeError> {

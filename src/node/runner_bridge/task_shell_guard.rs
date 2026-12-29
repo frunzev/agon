@@ -1,5 +1,6 @@
 use std::collections::{BTreeMap, BTreeSet};
 
+use agon_modules::workspaces::list_workspaces;
 use agon_shared::policies::ProtectedFiles;
 use orchestration_runner::run_guard::{RunGuard, start_run_guard};
 
@@ -28,7 +29,7 @@ async fn list_protected_files(
 ) -> Result<ProtectedFiles, NodeError> {
     let session = node.open_session()?;
     let mut patterns = BTreeSet::new();
-    for workspace in session.client().list_workspaces().await? {
+    for workspace in list_workspaces(&session).await? {
         patterns.extend(workspace.protected_files.patterns);
     }
     Ok(ProtectedFiles {

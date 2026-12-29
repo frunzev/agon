@@ -1,3 +1,4 @@
+use agon_modules::workspaces::{UnreadableSealedText, WorkspaceKeyring};
 use agon_shared::encryption::{
     WorkspaceKey, seal_address, seal_name, seal_text,
 };
@@ -13,7 +14,6 @@ use super::sealed_log_lines::{
     TextConversion, convert_log_line_texts, convert_texts,
 };
 use super::sealed_projects::open_project;
-use super::workspace_keyring::{UnreadableSealedText, WorkspaceKeyring};
 use crate::node_error::NodeError;
 
 pub fn seal_chat_message(

@@ -1,8 +1,8 @@
+use agon_modules::workspaces::{UnreadableSealedText, WorkspaceKeyring};
 use agon_shared::encryption::{WorkspaceKey, seal_address, seal_name};
 use orchestration_core::approval::{ApprovalAction, ApprovalRequest};
 
 use super::sealed_log_lines::{TextConversion, convert_texts};
-use super::workspace_keyring::{UnreadableSealedText, WorkspaceKeyring};
 use crate::node_error::NodeError;
 
 pub fn seal_action(

@@ -1,9 +1,9 @@
 use agon_shared::answering::{ServerDesk, ServerError};
 use agon_shared::ids::{DeviceId, WorkspaceId};
+use agon_shared::refusals::Refusal;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 
-use super::workspace::Workspace;
 use super::workspace_book::WorkspaceBook;
 
 #[derive(Clone, Copy, Debug)]
@@ -42,13 +42,22 @@ pub trait WorkspaceState {
         device_id: &DeviceId,
         workspace_id: WorkspaceId,
         membership_proof: &[u8],
-    ) -> Result<(), ServerError>;
+    ) -> Result<(), Refusal>;
 
     fn let_out(&mut self, device_id: &DeviceId, workspace_id: WorkspaceId);
+
+    fn require_no_kept_backup(
+        &self,
+        device_id: &DeviceId,
+    ) -> Result<(), Refusal>;
+
+    fn has_running_task(&self, workspace_id: WorkspaceId) -> bool;
+
+    fn hear_workspace_deleted(&mut self, workspace_id: WorkspaceId);
 }
 
-pub trait WorkspaceNeighbours: WorkspaceState {
-    type SharedSkills: Default + DeserializeOwned;
+pub trait WorkspaceAnswers: WorkspaceState {
+    type SharedSkills: Default + DeserializeOwned + Send;
     type DeviceView: Serialize;
 
     fn share_skills(
@@ -57,24 +66,12 @@ pub trait WorkspaceNeighbours: WorkspaceState {
         skills: &Self::SharedSkills,
     ) -> Result<(), ServerError>;
 
-    fn refuse_server_keeper(
-        &self,
-        device_id: &DeviceId,
-    ) -> Result<(), ServerError>;
-
     fn show_device(
         &self,
         device_id: &DeviceId,
     ) -> Result<Self::DeviceView, ServerError>;
-
-    fn remove_work_in(
-        &mut self,
-        workspace: &Workspace,
-    ) -> Result<(), ServerError>;
-
-    fn remove_what_no_workspace_sees(&mut self);
 }
 
-pub trait WorkspaceServer: ServerDesk<State: WorkspaceNeighbours> {
+pub trait WorkspaceServer: ServerDesk<State: WorkspaceAnswers> {
     fn public_address(&self) -> &str;
 }

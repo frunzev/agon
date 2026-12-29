@@ -19,5 +19,5 @@ pub use workspace::Workspace;
 pub use workspace_book::WorkspaceBook;
 #[cfg(feature = "server")]
 pub use workspace_state::{
-    Member, WorkspaceNeighbours, WorkspaceServer, WorkspaceState,
+    Member, WorkspaceAnswers, WorkspaceServer, WorkspaceState,
 };

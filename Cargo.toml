@@ -1,7 +1,7 @@
 [workspace]
 resolver = "3"
 members = [
-  "src/modules/workspaces",
+  "src/modules",
   "src/shared",
   "src/core",
   "src/api",

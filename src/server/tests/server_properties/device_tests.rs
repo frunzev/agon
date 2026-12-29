@@ -1,7 +1,7 @@
-use agon_shared::ids::WorkspaceId;
-use agon_workspaces::{
+use agon_modules::workspaces::{
     AddWorkspaceDeviceRequest, CreateWorkspaceRequest, Workspace,
 };
+use agon_shared::ids::WorkspaceId;
 use axum::http::StatusCode;
 use orchestration_api::accounts::{
     AccountView, RevokeDeviceRequest, revocation_statement,

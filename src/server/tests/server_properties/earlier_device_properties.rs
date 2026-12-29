@@ -1,6 +1,6 @@
+use agon_modules::workspaces::WORKSPACES;
 use agon_shared::encryption::DeviceIdentity;
 use agon_shared::ids::DeviceId;
-use agon_workspaces::WORKSPACES;
 use axum::http::StatusCode;
 use chrono::{DateTime, Utc};
 use orchestration_api::accounts::{

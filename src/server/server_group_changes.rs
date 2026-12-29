@@ -1,8 +1,8 @@
+use agon_modules::workspaces::require_whole_account;
 use agon_shared::answering::ServerError;
 use agon_shared::changes::{Change, ChangeTopic};
 use agon_shared::ids::DeviceId;
 use agon_shared::refusals::Refusal;
-use agon_workspaces::require_whole_account;
 use chrono::{DateTime, Utc};
 use orchestration_core::device::{Device, DeviceRole};
 use orchestration_core::server_group::{

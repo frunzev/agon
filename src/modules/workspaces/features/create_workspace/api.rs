@@ -7,7 +7,7 @@ mod server;
 
 use serde::{Deserialize, Serialize};
 
-use crate::shared::SealedWorkspaceKey;
+use crate::workspaces::shared::SealedWorkspaceKey;
 
 #[cfg(feature = "device")]
 pub use device::{

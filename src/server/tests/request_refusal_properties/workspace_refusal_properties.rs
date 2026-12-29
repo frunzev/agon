@@ -1,4 +1,4 @@
-use agon_workspaces::{
+use agon_modules::workspaces::{
     AddWorkspaceDeviceRequest, CreateWorkspaceRequest, SealedWorkspaceKey,
     WORKSPACES,
 };

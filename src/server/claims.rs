@@ -1,8 +1,8 @@
+use agon_modules::workspaces::is_workspace_member;
 use agon_shared::answering::{ServerError, SignedRequest, parse_json_body};
 use agon_shared::changes::{Change, ChangeTopic};
 use agon_shared::ids::{DeviceId, RunId, WorkspaceId};
 use agon_shared::scope::applies_to;
-use agon_workspaces::is_workspace_member;
 use axum::Json;
 use axum::extract::State;
 use orchestration_api::work::{ClaimRequest, ClaimResponse, RunAssignment};

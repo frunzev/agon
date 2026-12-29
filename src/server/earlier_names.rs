@@ -1,15 +1,15 @@
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 
+use agon_modules::workspaces::{
+    is_workspace_member, require_whole_account, require_workspace_member,
+};
 use agon_shared::answering::{ServerError, SignedRequest, parse_json_body};
 use agon_shared::changes::{Change, ChangeTopic};
 use agon_shared::encryption::{
     DeviceIdentity, is_sealed_address, is_sealed_name, split_hidden_part,
 };
 use agon_shared::ids::DeviceId;
-use agon_workspaces::{
-    is_workspace_member, require_whole_account, require_workspace_member,
-};
 use axum::Json;
 use axum::extract::State;
 use axum::http::StatusCode;

@@ -1,9 +1,9 @@
 use agon_shared::ids::{DeviceId, WorkspaceId};
 
-use crate::features::choose_devices::{
+use crate::workspaces::features::choose_devices::{
     AddWorkspaceDeviceRequest, ChangeWorkspaceKeyRequest,
 };
-use crate::shared::{
+use crate::workspaces::shared::{
     DeviceProblem, KeyRecipient, SealedWorkspaceKey, WorkspaceSession,
     hand_over_key, prove_devices,
 };

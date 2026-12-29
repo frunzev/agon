@@ -1,11 +1,11 @@
 use std::collections::{BTreeMap, BTreeSet};
 
+use agon_modules::workspaces::{
+    Member, WorkspaceAnswers, WorkspaceBook, WorkspaceState,
+};
 use agon_shared::answering::ServerError;
 use agon_shared::ids::{DeviceId, WorkspaceId};
 use agon_shared::refusals::Refusal;
-use agon_workspaces::{
-    Member, WorkspaceAnswers, WorkspaceBook, WorkspaceState,
-};
 
 pub const KEEPS_A_BACKUP: &str = "this device keeps a backup";
 pub const FOREIGN_SKILL: &str = "that skill is not yours";

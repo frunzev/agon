@@ -1,10 +1,10 @@
+use agon_modules::workspaces::{Workspace, find_member_workspace_mut};
 use agon_shared::answering::{
     PathValue, ServerError, SignedRequest, parse_json_body,
 };
 use agon_shared::changes::{Change, ChangeTopic};
 use agon_shared::ids::{DeviceId, WorkspaceId};
 use agon_shared::policies::ProtectedFiles;
-use agon_workspaces::{Workspace, find_member_workspace_mut};
 use axum::Json;
 use axum::extract::State;
 use orchestration_api::catalog::SetProtectedFilesRequest;

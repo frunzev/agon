@@ -1,8 +1,8 @@
 use std::path::PathBuf;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
+use agon_modules::workspaces::SealedWorkspaceKey;
 use agon_shared::ids::DeviceId;
-use agon_workspaces::SealedWorkspaceKey;
 use orchestration_core::device::Device;
 use orchestration_security::trust_record::TrustRecord;
 

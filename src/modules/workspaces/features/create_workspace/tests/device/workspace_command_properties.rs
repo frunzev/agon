@@ -1,8 +1,8 @@
-use agon_shared::names::validate_name;
-use agon_workspaces::{
+use agon_modules::workspaces::{
     CreateWorkspaceCommand, CreateWorkspaceRequest, RequestMethod,
     WorkspaceKeyring, answer_create_workspace_command,
 };
+use agon_shared::names::validate_name;
 use proptest::collection::vec;
 use proptest::prelude::*;
 use serde_json::{Value, json};

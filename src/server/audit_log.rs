@@ -1,7 +1,7 @@
+use agon_modules::workspaces::require_whole_account;
 use agon_shared::answering::{ServerError, SignedRequest};
 use agon_shared::encryption::DeviceIdentity;
 use agon_shared::ids::DeviceId;
-use agon_workspaces::require_whole_account;
 use axum::Json;
 use axum::extract::State;
 use chrono::{DateTime, Utc};

@@ -1,7 +1,7 @@
 use std::slice::from_ref;
 
+use agon_modules::workspaces::SealedWorkspaceKey;
 use agon_shared::encryption::{DeviceIdentity, WorkspaceKeyChain};
-use agon_workspaces::SealedWorkspaceKey;
 use proptest::prelude::*;
 
 use super::joined_device::Joined;

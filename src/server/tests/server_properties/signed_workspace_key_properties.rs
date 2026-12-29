@@ -1,9 +1,9 @@
-use agon_shared::encryption::DeviceIdentity;
-use agon_shared::ids::{DeviceId, WorkspaceId};
-use agon_workspaces::{
+use agon_modules::workspaces::{
     AddWorkspaceDeviceRequest, CreateWorkspaceRequest, SealedWorkspaceKey,
     WORKSPACES,
 };
+use agon_shared::encryption::DeviceIdentity;
+use agon_shared::ids::{DeviceId, WorkspaceId};
 use axum::http::StatusCode;
 use orchestration_api::accounts::AccountView;
 use orchestration_api::routes::ACCOUNTS;

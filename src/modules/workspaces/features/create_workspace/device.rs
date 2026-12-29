@@ -6,11 +6,11 @@ use agon_shared::names::validate_name;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::features::create_workspace::{
+use crate::workspaces::features::create_workspace::{
     CreateWorkspaceRequest, RenameWorkspaceRequest, WORKSPACE, WORKSPACE_NAME,
     WORKSPACES,
 };
-use crate::shared::{
+use crate::workspaces::shared::{
     AccountServer, AccountUpdates, DeviceProblem, OwnKeys, RequestMethod,
     ServerRequest, Workspace, WorkspaceKeyring, WorkspaceSession, ask_for,
     hand_over_new_key, list_proven_devices, name_workspace_path,

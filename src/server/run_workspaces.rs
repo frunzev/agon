@@ -1,5 +1,5 @@
+use agon_modules::workspaces::is_workspace_member;
 use agon_shared::ids::{DeviceId, WorkspaceId};
-use agon_workspaces::is_workspace_member;
 
 use crate::runs::holds_step;
 use crate::stored_state::{RunRecord, StoredState};

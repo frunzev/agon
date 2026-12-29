@@ -1,5 +1,5 @@
+use agon_modules::workspaces::Workspace;
 use agon_shared::ids::WorkspaceId;
-use agon_workspaces::Workspace;
 use orchestration_api::catalog::SetProtectedFilesRequest;
 use orchestration_api::routes::WORKSPACE_PROTECTED_FILES;
 use reqwest::Method;

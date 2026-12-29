@@ -1,5 +1,5 @@
+use agon_modules::workspaces::AddWorkspaceDeviceRequest;
 use agon_shared::ids::WorkspaceId;
-use agon_workspaces::AddWorkspaceDeviceRequest;
 use chrono::Utc;
 use orchestration_api::accounts::ChangeDeviceRoleRequest;
 use orchestration_core::device::Device;

@@ -1,7 +1,7 @@
+use agon_modules::workspaces::SealedWorkspaceKey;
 use agon_shared::encryption::{
     DeviceIdentity, SecurityError, open_sealed, seal_for,
 };
-use agon_workspaces::SealedWorkspaceKey;
 use orchestration_node::content_sealing::{
     WorkspaceKeyring, seal_workspace_key,
 };

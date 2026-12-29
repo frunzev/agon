@@ -2,7 +2,7 @@ use agon_shared::ids::{DeviceId, WorkspaceId};
 use agon_shared::refusals::Refusal;
 
 use super::workspace_state::WorkspaceState;
-use crate::shared::Workspace;
+use crate::workspaces::shared::Workspace;
 
 pub fn is_workspace_member(
     state: &impl WorkspaceState,

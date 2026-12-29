@@ -1,7 +1,7 @@
+use agon_modules::workspaces::{SealedWorkspaceKey, Workspace};
 use agon_shared::encryption::{DeviceIdentity, WorkspaceKeyChain};
 use agon_shared::ids::WorkspaceId;
 use agon_shared::policies::{ApprovalPolicy, ProtectedFiles};
-use agon_workspaces::{SealedWorkspaceKey, Workspace};
 use orchestration_api::accounts::AccountView;
 use orchestration_core::device::{Device, DeviceRole};
 use orchestration_node::content_sealing::{KeyRecipient, hand_over_key};

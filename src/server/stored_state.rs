@@ -1,11 +1,11 @@
 use std::collections::{BTreeMap, BTreeSet};
 
+use agon_modules::workspaces::WorkspaceBook;
 use agon_shared::encryption::device_id_for;
 use agon_shared::ids::{
     ApprovalId, DeviceId, ProjectId, RuleId, RunId, SkillId, TaskId,
     WorkflowId,
 };
-use agon_workspaces::WorkspaceBook;
 use chrono::{DateTime, Utc};
 use orchestration_api::accounts::DeviceRegistration;
 use orchestration_api::updates::ChangeNotification;

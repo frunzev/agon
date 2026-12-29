@@ -1,4 +1,4 @@
-use agon_workspaces::{AddWorkspaceDeviceRequest, WorkspaceState};
+use agon_modules::workspaces::{AddWorkspaceDeviceRequest, WorkspaceState};
 use axum::http::{Method, StatusCode};
 use proptest::prelude::*;
 use proptest::sample::Index;

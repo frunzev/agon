@@ -1,9 +1,9 @@
-use agon_shared::encryption::{
-    SecurityError, encode_canonical_message, verify_signature,
-};
-use agon_workspaces::{
+use agon_modules::workspaces::{
     DeviceProblem, KeyRecipient, WorkspaceKeyring, hand_over_key,
     hand_over_new_key,
+};
+use agon_shared::encryption::{
+    SecurityError, encode_canonical_message, verify_signature,
 };
 use proptest::prelude::*;
 

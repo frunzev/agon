@@ -1,7 +1,7 @@
+use agon_modules::workspaces::is_workspace_member;
 use agon_shared::answering::ServerError;
 use agon_shared::changes::Change;
 use agon_shared::ids::{DeviceId, RunId};
-use agon_workspaces::is_workspace_member;
 use chrono::{DateTime, Utc};
 use orchestration_core::device::{DeviceRole, RunnerTarget};
 use orchestration_core::run::RunStep;

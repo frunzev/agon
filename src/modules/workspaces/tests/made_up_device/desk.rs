@@ -1,16 +1,16 @@
 use std::collections::VecDeque;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
-use agon_shared::encryption::{DeviceIdentity, WorkspaceKey, seal_text};
-use agon_shared::ids::WorkspaceId;
-use agon_shared::policies::{ApprovalPolicy, ProtectedFiles};
-use agon_workspaces::{
+use agon_modules::workspaces::{
     AccountDevices, AccountServer, AccountUpdates, AccountWorkspaces,
     CreateWorkspaceRequest, DeviceProblem, KeySafe, KeyTrust, OwnKeys,
     ProjectPlaces, RenameWorkspaceRequest, RequestMethod, SealedWorkspaceKey,
     ServerRequest, SharedSkills, TrustedSenders, Workspace, WorkspaceDevice,
     WorkspaceKeyring,
 };
+use agon_shared::encryption::{DeviceIdentity, WorkspaceKey, seal_text};
+use agon_shared::ids::WorkspaceId;
+use agon_shared::policies::{ApprovalPolicy, ProtectedFiles};
 use proptest::prelude::TestCaseError;
 use tokio::runtime::Builder;
 

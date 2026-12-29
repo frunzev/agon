@@ -1,6 +1,6 @@
+use agon_modules::workspaces::Workspace;
 use agon_shared::ids::{ProjectId, WorkspaceId};
 use agon_shared::scope::{ProjectScope, Scope, WorkspaceScope};
-use agon_workspaces::Workspace;
 use axum::http::StatusCode;
 use orchestration_api::accounts::AccountView;
 use orchestration_core::library::Rule;

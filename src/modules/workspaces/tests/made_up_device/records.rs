@@ -1,9 +1,9 @@
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
-use agon_shared::ids::{DeviceId, WorkspaceId};
-use agon_workspaces::{
+use agon_modules::workspaces::{
     AccountWorkspaces, ServerRequest, TrustedSenders, WorkspaceDevice,
 };
+use agon_shared::ids::{DeviceId, WorkspaceId};
 
 #[derive(Clone, Debug)]
 pub struct ListedDevice {

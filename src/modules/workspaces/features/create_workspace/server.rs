@@ -14,7 +14,9 @@ use super::{
     CreateWorkspaceRequest, RenameWorkspaceRequest, WORKSPACE, WORKSPACE_NAME,
     WORKSPACES,
 };
-use crate::shared::{Workspace, WorkspaceAnswers, WorkspaceServer};
+use crate::workspaces::shared::{
+    Workspace, WorkspaceAnswers, WorkspaceServer,
+};
 
 pub fn answer_requests<Server: WorkspaceServer>() -> Router<Arc<Server>> {
     Router::new()

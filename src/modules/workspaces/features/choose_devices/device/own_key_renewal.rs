@@ -1,8 +1,8 @@
 use agon_shared::ids::WorkspaceId;
 
 use super::commands::send_workspace_key;
-use crate::features::choose_devices::AddWorkspaceDeviceRequest;
-use crate::shared::{
+use crate::workspaces::features::choose_devices::AddWorkspaceDeviceRequest;
+use crate::workspaces::shared::{
     AccountServer, AccountUpdates, DeviceProblem, KeyRecipient, OwnKeys,
     WorkspaceDevice, hand_over_key, is_proven_member,
 };

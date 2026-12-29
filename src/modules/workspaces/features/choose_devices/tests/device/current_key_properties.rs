@@ -1,7 +1,7 @@
 use std::cell::RefCell;
 use std::collections::VecDeque;
 
-use agon_workspaces::{
+use agon_modules::workspaces::{
     DeviceProblem, WorkspaceKeyProblem, ask_with_current_keys,
 };
 use proptest::collection::vec;

@@ -1,4 +1,4 @@
-use crate::shared::{AccountUpdates, DeviceProblem};
+use crate::workspaces::shared::{AccountUpdates, DeviceProblem};
 
 pub async fn ask_with_current_keys<Desk, Answer, Asking>(
     desk: &Desk,

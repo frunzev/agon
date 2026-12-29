@@ -1,6 +1,6 @@
+use agon_modules::workspaces::AddWorkspaceDeviceRequest;
 use agon_shared::encryption::DeviceIdentity;
 use agon_shared::ids::{DeviceId, WorkspaceId};
-use agon_workspaces::AddWorkspaceDeviceRequest;
 use axum::http::StatusCode;
 use orchestration_api::catalog::SaveProjectRequest;
 use orchestration_api::routes::PROJECTS;

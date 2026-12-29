@@ -1,9 +1,9 @@
+use agon_modules::workspaces::require_workspace_member;
 use agon_shared::answering::{
     PathValue, ServerError, SignedRequest, parse_json_body,
 };
 use agon_shared::changes::{Change, ChangeTopic};
 use agon_shared::ids::{DeviceId, ProjectId};
-use agon_workspaces::require_workspace_member;
 use axum::Json;
 use axum::extract::State;
 use chrono::{DateTime, Utc};

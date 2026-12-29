@@ -1,15 +1,15 @@
 use std::collections::BTreeSet;
 use std::slice;
 
+use agon_modules::workspaces::{
+    is_workspace_member, require_device_access, require_workspace_member,
+};
 use agon_shared::answering::{
     PathValue, ServerError, SignedRequest, parse_json_body,
 };
 use agon_shared::changes::{Change, ChangeTopic};
 use agon_shared::ids::{DeviceId, ProjectId};
 use agon_shared::names::validate_name;
-use agon_workspaces::{
-    is_workspace_member, require_device_access, require_workspace_member,
-};
 use axum::Json;
 use axum::extract::State;
 use orchestration_api::catalog::{

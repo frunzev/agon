@@ -1,10 +1,10 @@
+use agon_modules::workspaces::ask_for_new_keys;
 use agon_shared::answering::{
     PathValue, ServerError, SignedRequest, parse_json_body,
 };
 use agon_shared::changes::{Change, ChangeTopic};
 use agon_shared::encryption::verify_signature;
 use agon_shared::ids::DeviceId;
-use agon_workspaces::ask_for_new_keys;
 use axum::Json;
 use axum::extract::State;
 use chrono::{DateTime, Utc};

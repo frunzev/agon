@@ -4,8 +4,8 @@ use agon_shared::encryption::LONGEST_KEY_CHAIN;
 use agon_shared::ids::{DeviceId, WorkspaceId};
 
 use super::next_key::prepare_next_key;
-use crate::features::choose_devices::WORKSPACE_KEY;
-use crate::shared::{
+use crate::workspaces::features::choose_devices::WORKSPACE_KEY;
+use crate::workspaces::shared::{
     AccountServer, AccountUpdates, AccountWorkspaces,
     CHANGED_MEANWHILE_STATUS, DeviceProblem, KeySafe, KeyTrust, RequestMethod,
     SealedWorkspaceKey, ServerRequest, WorkspaceKeyProblem,

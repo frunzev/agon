@@ -1,14 +1,14 @@
 use std::iter;
 
+use agon_modules::workspaces::{
+    grant_workspace, require_current_key, require_workspace_member,
+};
 use agon_shared::answering::{
     PathValue, ServerError, SignedRequest, parse_json_body,
 };
 use agon_shared::changes::{Change, ChangeTopic};
 use agon_shared::encryption::SecurityError;
 use agon_shared::ids::DeviceId;
-use agon_workspaces::{
-    grant_workspace, require_current_key, require_workspace_member,
-};
 use axum::Json;
 use axum::extract::State;
 use axum::http::StatusCode;

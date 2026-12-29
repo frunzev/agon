@@ -1,9 +1,9 @@
-use agon_shared::ids::DeviceId;
-use agon_workspaces::{
+use agon_modules::workspaces::{
     AddWorkspaceDeviceRequest, CHOOSE_DEVICES_COMMAND_NAMES,
     ChooseDevicesCommand, RequestMethod, WorkspaceKeyring,
     answer_choose_devices_command,
 };
+use agon_shared::ids::DeviceId;
 use proptest::prelude::*;
 use serde_json::{Value, json};
 

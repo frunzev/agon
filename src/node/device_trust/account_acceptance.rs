@@ -1,11 +1,11 @@
 use std::collections::BTreeSet;
 use std::mem;
 
+use agon_modules::workspaces::SealedWorkspaceKey;
 use agon_shared::encryption::{
     DeviceIdentity, WorkspaceKeyChain, device_id_for,
 };
 use agon_shared::ids::WorkspaceId;
-use agon_workspaces::SealedWorkspaceKey;
 use orchestration_api::accounts::AccountView;
 use orchestration_core::device::Device;
 use orchestration_security::shared_workspace_keys::{

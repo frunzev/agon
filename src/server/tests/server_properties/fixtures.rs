@@ -1,7 +1,7 @@
+use agon_modules::workspaces::{SealedWorkspaceKey, Workspace};
 use agon_shared::encryption::{DeviceIdentity, IDENTITY_SECRET_LENGTH};
 use agon_shared::ids::{ProjectId, TaskId, WorkspaceId};
 use agon_shared::policies::ApprovalPolicy;
-use agon_workspaces::{SealedWorkspaceKey, Workspace};
 use axum::http::StatusCode;
 use chrono::{DateTime, Utc};
 use orchestration_api::accounts::{

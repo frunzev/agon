@@ -1,9 +1,9 @@
+use agon_modules::workspaces::{refuse_last_client, require_device_access};
 use agon_shared::answering::{
     PathValue, ServerError, SignedRequest, parse_json_body,
 };
 use agon_shared::changes::{Change, ChangeTopic};
 use agon_shared::ids::DeviceId;
-use agon_workspaces::{refuse_last_client, require_device_access};
 use axum::Json;
 use axum::extract::State;
 use orchestration_api::accounts::ChangeDeviceRoleRequest;

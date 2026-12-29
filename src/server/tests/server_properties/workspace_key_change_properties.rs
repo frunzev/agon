@@ -1,7 +1,7 @@
 use std::collections::BTreeSet;
 
+use agon_modules::workspaces::AddWorkspaceDeviceRequest;
 use agon_shared::ids::WorkspaceId;
-use agon_workspaces::AddWorkspaceDeviceRequest;
 use axum::http::StatusCode;
 use chrono::TimeDelta;
 use orchestration_api::routes::{SKILLS, TASKS};

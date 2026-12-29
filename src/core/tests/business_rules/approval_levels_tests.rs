@@ -1,5 +1,5 @@
+use agon_modules::workspaces::Workspace;
 use agon_shared::policies::ApprovalPolicy;
-use agon_workspaces::Workspace;
 use orchestration_core::approval_levels::{
     ApprovalLevels, resolve_approval_policy,
 };

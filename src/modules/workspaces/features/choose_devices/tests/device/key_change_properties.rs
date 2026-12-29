@@ -1,11 +1,11 @@
 use std::collections::BTreeSet;
 
-use agon_shared::encryption::{DeviceIdentity, WorkspaceKeyChain};
-use agon_shared::ids::{DeviceId, WorkspaceId};
-use agon_workspaces::{
+use agon_modules::workspaces::{
     ChangeWorkspaceKeyRequest, RequestMethod, WorkspaceKeyring,
     answer_key_requests, replace_every_key_without,
 };
+use agon_shared::encryption::{DeviceIdentity, WorkspaceKeyChain};
+use agon_shared::ids::{DeviceId, WorkspaceId};
 use proptest::collection::vec;
 use proptest::prelude::*;
 use proptest::sample::Index;

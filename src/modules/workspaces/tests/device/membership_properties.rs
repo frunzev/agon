@@ -1,12 +1,12 @@
 use std::collections::BTreeMap;
 
+use agon_modules::workspaces::{
+    WorkspaceKeyring, has_outdated_key, keep_proven_workspaces,
+};
 use agon_shared::encryption::{
     DeviceIdentity, WorkspaceKey, WorkspaceKeyChain, encode_canonical_message,
 };
 use agon_shared::ids::WorkspaceId;
-use agon_workspaces::{
-    WorkspaceKeyring, has_outdated_key, keep_proven_workspaces,
-};
 use proptest::collection::vec;
 use proptest::prelude::*;
 use proptest::sample::Index;

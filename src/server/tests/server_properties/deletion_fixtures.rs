@@ -1,6 +1,6 @@
+use agon_modules::workspaces::CreateWorkspaceRequest;
 use agon_shared::ids::{ProjectId, RuleId, TaskId, WorkspaceId};
 use agon_shared::scope::Scope;
-use agon_workspaces::CreateWorkspaceRequest;
 use axum::http::StatusCode;
 use orchestration_api::catalog::{SaveProjectRequest, SaveRuleRequest};
 use orchestration_api::work::TaskStart;

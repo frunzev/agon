@@ -1,4 +1,4 @@
-use agon_workspaces::WORKSPACE_DEVICE;
+use agon_modules::workspaces::WORKSPACE_DEVICE;
 use orchestration_api::routes::{PAIRING_SESSION, PROJECT_REPOSITORIES};
 use orchestration_node::server_client::{
     encode_path_segment, fill_identifier_route, fill_route,

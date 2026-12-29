@@ -1,6 +1,6 @@
+use agon_modules::workspaces::AddWorkspaceDeviceRequest;
 use agon_shared::encryption::DeviceIdentity;
 use agon_shared::ids::WorkspaceId;
-use agon_workspaces::AddWorkspaceDeviceRequest;
 use axum::http::StatusCode;
 use orchestration_api::work::ClaimRequest;
 use proptest::prelude::*;

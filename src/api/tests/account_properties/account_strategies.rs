@@ -1,8 +1,8 @@
 use std::net::SocketAddr;
 
+use agon_modules::workspaces::{SealedWorkspaceKey, Workspace};
 use agon_shared::ids::{DeviceId, WorkspaceId};
 use agon_shared::policies::{ApprovalPolicy, ProtectedFiles};
-use agon_workspaces::{SealedWorkspaceKey, Workspace};
 use chrono::{DateTime, Utc};
 use orchestration_api::accounts::{
     AccountView, DeviceRegistration, JoiningDevice,

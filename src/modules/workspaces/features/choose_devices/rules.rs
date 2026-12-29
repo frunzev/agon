@@ -5,7 +5,7 @@ use agon_shared::ids::{DeviceId, WorkspaceId};
 use agon_shared::refusals::Refusal;
 
 use super::{AddWorkspaceDeviceRequest, ChangeWorkspaceKeyRequest};
-use crate::shared::{
+use crate::workspaces::shared::{
     SealedWorkspaceKey, WorkspaceState, is_workspace_member, name_member,
     name_workspace, require_device_access, require_workspace_member,
 };

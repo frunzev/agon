@@ -1,5 +1,7 @@
+use agon_modules::workspaces::{
+    AddWorkspaceDeviceRequest, ChangeWorkspaceKeyRequest,
+};
 use agon_shared::ids::DeviceId;
-use agon_workspaces::{AddWorkspaceDeviceRequest, ChangeWorkspaceKeyRequest};
 use axum::http::{Method, StatusCode};
 use proptest::collection::vec;
 use proptest::prelude::*;

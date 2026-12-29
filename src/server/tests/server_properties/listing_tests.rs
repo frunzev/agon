@@ -1,5 +1,7 @@
+use agon_modules::workspaces::{
+    CreateWorkspaceRequest, WORKSPACES, Workspace,
+};
 use agon_shared::ids::{TaskId, WorkspaceId};
-use agon_workspaces::{CreateWorkspaceRequest, WORKSPACES, Workspace};
 use axum::http::StatusCode;
 use chrono::TimeDelta;
 use orchestration_api::routes::{RUNNERS, RUNS};

@@ -1,12 +1,12 @@
 use std::collections::BTreeSet;
 
+use agon_modules::workspaces::{
+    is_workspace_member, list_used_workspaces, require_every_workspace,
+};
 use agon_shared::answering::ServerError;
 use agon_shared::ids::{DeviceId, RuleId, SkillId, WorkflowId, WorkspaceId};
 use agon_shared::scope::{
     ProjectScope, Scope, WorkspaceScope, workspace_scope_includes,
-};
-use agon_workspaces::{
-    is_workspace_member, list_used_workspaces, require_every_workspace,
 };
 use orchestration_core::library::Skill;
 

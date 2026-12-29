@@ -1,6 +1,7 @@
 use std::collections::BTreeSet;
 use std::sync::{Arc, Mutex, MutexGuard};
 
+use agon_modules::workspaces::{WorkspaceServer, answer_requests};
 use agon_shared::answering::{
     AuthenticatedDevice, RequestBodies, ServerDesk, ServerError, TrustedSender,
 };
@@ -14,7 +15,6 @@ use agon_shared::wire::{
     BODY_HASH_HEADER, DEVICE_HEADER, NONCE_HEADER, SIGNATURE_HEADER,
     TIMESTAMP_HEADER,
 };
-use agon_workspaces::{WorkspaceServer, answer_requests};
 use axum::Extension;
 use axum::body::{Body, to_bytes};
 use axum::http::{Method, Request, StatusCode};

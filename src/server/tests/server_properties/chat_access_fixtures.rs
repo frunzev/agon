@@ -1,5 +1,5 @@
+use agon_modules::workspaces::WORKSPACES;
 use agon_shared::ids::{DeviceId, TaskId, WorkspaceId};
-use agon_workspaces::WORKSPACES;
 use axum::http::StatusCode;
 use orchestration_api::routes::{
     ACCOUNTS, APPROVALS, AUDIT, DEVICES, EVENTS, PERSON_STEPS, PROJECTS,

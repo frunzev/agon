@@ -6,7 +6,7 @@ use agon_shared::encryption::{
 };
 use agon_shared::ids::WorkspaceId;
 
-use crate::shared::{
+use crate::workspaces::shared::{
     AccountWorkspaces, DeviceProblem, KeyHandover, KeyTrust,
     SealedWorkspaceKey, TrustedSenders, open_key_chain, verify_key_handover,
 };

@@ -1,4 +1,4 @@
-use agon_workspaces::{
+use agon_modules::workspaces::{
     is_workspace_member, list_used_workspaces, refuse_last_client,
     require_device_access, require_whole_account,
 };

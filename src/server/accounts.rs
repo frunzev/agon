@@ -1,10 +1,10 @@
+use agon_modules::workspaces::{Workspace, grant_workspace};
 use agon_shared::answering::{ServerError, SignedRequest, parse_json_body};
 use agon_shared::changes::{Change, ChangeTopic};
 use agon_shared::encryption::device_id_for;
 use agon_shared::ids::DeviceId;
 use agon_shared::names::validate_name;
 use agon_shared::policies::{ApprovalPolicy, ProtectedFiles};
-use agon_workspaces::{Workspace, grant_workspace};
 use axum::Json;
 use axum::extract::State;
 use axum::http::StatusCode;

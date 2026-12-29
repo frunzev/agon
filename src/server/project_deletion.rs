@@ -1,9 +1,9 @@
 use std::collections::BTreeSet;
 
+use agon_modules::workspaces::require_workspace_member;
 use agon_shared::answering::{PathValue, ServerError, SignedRequest};
 use agon_shared::changes::{Change, ChangeTopic};
 use agon_shared::ids::{DeviceId, ProjectId};
-use agon_workspaces::require_workspace_member;
 use axum::extract::State;
 use axum::http::StatusCode;
 use uuid::Uuid;

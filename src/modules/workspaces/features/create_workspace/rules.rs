@@ -6,7 +6,7 @@ use agon_shared::names::validate_name;
 use agon_shared::policies::{ApprovalPolicy, ProtectedFiles};
 use agon_shared::refusals::Refusal;
 
-use crate::shared::{
+use crate::workspaces::shared::{
     SealedWorkspaceKey, Workspace, WorkspaceState, find_member_workspace_mut,
     is_workspace_member, require_workspace_member,
 };

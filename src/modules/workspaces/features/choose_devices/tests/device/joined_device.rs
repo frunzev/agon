@@ -1,10 +1,10 @@
 use std::collections::BTreeMap;
 
-use agon_shared::encryption::{DeviceIdentity, encode_canonical_message};
-use agon_shared::ids::WorkspaceId;
-use agon_workspaces::{
+use agon_modules::workspaces::{
     AccountWorkspaces, SealedWorkspaceKey, accept_workspaces,
 };
+use agon_shared::encryption::{DeviceIdentity, encode_canonical_message};
+use agon_shared::ids::WorkspaceId;
 use proptest::prelude::TestCaseError;
 
 use crate::made_up_device::{

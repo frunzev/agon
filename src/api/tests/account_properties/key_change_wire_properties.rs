@@ -1,4 +1,4 @@
-use agon_workspaces::{
+use agon_modules::workspaces::{
     AddWorkspaceDeviceRequest, ChangeWorkspaceKeyRequest, SealedWorkspaceKey,
 };
 use orchestration_api::accounts::AccountView;

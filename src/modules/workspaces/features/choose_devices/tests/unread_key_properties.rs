@@ -1,8 +1,8 @@
 use std::sync::Arc;
 
+use agon_modules::workspaces::refuse_unread_keys;
 use agon_shared::ids::DeviceId;
 use agon_shared::wire::DEVICE_HEADER;
-use agon_workspaces::refuse_unread_keys;
 use axum::Router;
 use axum::body::Body;
 use axum::http::{Request, StatusCode};

@@ -1,9 +1,9 @@
+use agon_modules::workspaces::{SealedWorkspaceKey, Workspace};
 use agon_shared::encryption::{
     DeviceIdentity, IDENTITY_SECRET_LENGTH, device_id_for,
 };
 use agon_shared::ids::WorkspaceId;
 use agon_shared::policies::{ApprovalPolicy, ProtectedFiles};
-use agon_workspaces::{SealedWorkspaceKey, Workspace};
 use proptest::collection::vec;
 use proptest::prelude::{Strategy, any};
 use uuid::Uuid;

@@ -1,13 +1,13 @@
 use std::collections::BTreeMap;
 use std::fmt::Display;
 
+use agon_modules::workspaces::{
+    KeyRecipient, SealedWorkspaceKey, WorkspaceDevice, hand_over_key,
+};
 use agon_shared::encryption::{
     DeviceIdentity, WorkspaceKey, WorkspaceKeyChain,
 };
 use agon_shared::ids::WorkspaceId;
-use agon_workspaces::{
-    KeyRecipient, SealedWorkspaceKey, WorkspaceDevice, hand_over_key,
-};
 use proptest::prelude::TestCaseError;
 use uuid::Uuid;
 

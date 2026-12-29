@@ -1,7 +1,9 @@
 use std::sync::Arc;
 
+use agon_modules::workspaces::{
+    CreateWorkspaceRequest, WORKSPACES, Workspace,
+};
 use agon_shared::ids::WorkspaceId;
-use agon_workspaces::{CreateWorkspaceRequest, WORKSPACES, Workspace};
 use axum::http::{Method, StatusCode};
 use proptest::prelude::*;
 use uuid::Uuid;

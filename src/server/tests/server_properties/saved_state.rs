@@ -1,8 +1,8 @@
 use std::fs;
 use std::path::PathBuf;
 
+use agon_modules::workspaces::WorkspaceBook;
 use agon_shared::changes::ChangeTopic;
-use agon_workspaces::WorkspaceBook;
 use orchestration_server::{StateStorage, StoredState};
 
 use crate::test_client::TestServer;

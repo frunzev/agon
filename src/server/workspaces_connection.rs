@@ -1,9 +1,9 @@
+use agon_modules::workspaces::{
+    Member, WorkspaceAnswers, WorkspaceBook, WorkspaceServer, WorkspaceState,
+};
 use agon_shared::answering::ServerError;
 use agon_shared::ids::{DeviceId, WorkspaceId};
 use agon_shared::refusals::Refusal;
-use agon_workspaces::{
-    Member, WorkspaceAnswers, WorkspaceBook, WorkspaceServer, WorkspaceState,
-};
 use orchestration_core::device::{Device, DeviceRole};
 use orchestration_core::skill::Skill;
 

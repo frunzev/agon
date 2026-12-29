@@ -55,12 +55,6 @@ pub fn copy_workspace_key(
     WorkspaceKey::from_bytes(key_bytes.as_ref()).map_err(describe)
 }
 
-pub fn chain_of(
-    workspace_key: &WorkspaceKey,
-) -> Result<WorkspaceKeyChain, String> {
-    copy_workspace_key(workspace_key).map(WorkspaceKeyChain::from)
-}
-
 pub fn change_key_often(
     change_count: usize,
 ) -> Result<Vec<WorkspaceKeyChain>, String> {

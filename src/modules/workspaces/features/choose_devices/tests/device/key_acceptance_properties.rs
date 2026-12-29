@@ -1,6 +1,6 @@
 use proptest::prelude::*;
 
-use crate::joined_device::{Flaw, Joined};
+use super::joined_device::{Flaw, Joined};
 use crate::made_up_device::workspace_number;
 
 const MOST_WORKSPACES: usize = 4;

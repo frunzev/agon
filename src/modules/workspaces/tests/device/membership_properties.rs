@@ -12,10 +12,9 @@ use proptest::prelude::*;
 use proptest::sample::Index;
 use sha2::{Digest, Sha256};
 
-use crate::key_history::change_key_often;
-use crate::samples::{
-    chain_at, describe_device, fail, hand_chain, new_identity,
-    workspace_number,
+use crate::made_up_device::{
+    chain_at, change_key_often, describe_device, fail, hand_chain,
+    new_identity, workspace_number,
 };
 
 const MEMBERSHIP_DOMAIN: &str = "agents-orchestration/workspace-membership/1";

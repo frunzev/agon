@@ -13,14 +13,15 @@ use agon_workspaces::{
 use proptest::prelude::*;
 use proptest::sample::{Index, subsequence};
 
-use crate::key_history::change_key_often;
-use crate::samples::{
-    chain_at, fail, hand_chain, new_identity, workspace_number,
+use crate::made_up_device::{
+    chain_at, change_key_often, fail, hand_chain, new_identity,
+    workspace_number,
 };
 
 const MOST_KEYS: usize = 4;
 const MOST_CHANGES: usize = 5;
 const KEY_LENGTH: usize = 32;
+const SHOWN_BYTES: usize = 4;
 
 fn generate_keys(count: usize) -> Result<Vec<WorkspaceKey>, TestCaseError> {
     let mut keys = Vec::new();
@@ -268,9 +269,9 @@ proptest! {
 
         for key in &keys {
             let bytes = key.to_bytes();
-            prop_assert!(!shown.contains(&format!("{:?}", &bytes[..])));
-            let first_bytes = format!("{}, {}", bytes[0], bytes[1]);
-            prop_assert!(!shown.contains(&first_bytes));
+            let first_bytes = format!("{:?}", &bytes[..SHOWN_BYTES]);
+            let is_shown = shown.contains(first_bytes.trim_end_matches(']'));
+            prop_assert!(!is_shown);
         }
     }
 

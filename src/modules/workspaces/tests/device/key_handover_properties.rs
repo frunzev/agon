@@ -7,7 +7,7 @@ use agon_workspaces::{
 };
 use proptest::prelude::*;
 
-use crate::samples::{
+use crate::made_up_device::{
     chain_at, fail, hand_chain, new_identity, workspace_number,
 };
 

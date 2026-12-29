@@ -14,29 +14,9 @@ device = ["dep:serde_json", "dep:sha2", "dep:thiserror", "dep:zeroize"]
 server = ["dep:axum", "agon-shared/server"]
 
 [[test]]
-name = "create_workspace"
-path = "features/create_workspace/tests/main.rs"
-required-features = ["server"]
-
-[[test]]
-name = "choose_devices"
-path = "features/choose_devices/tests/main.rs"
-required-features = ["server"]
-
-[[test]]
-name = "create_workspace_on_device"
-path = "features/create_workspace/tests/device/main.rs"
-required-features = ["device"]
-
-[[test]]
-name = "choose_devices_on_device"
-path = "features/choose_devices/tests/device/main.rs"
-required-features = ["device"]
-
-[[test]]
-name = "shared_on_device"
-path = "tests/device/main.rs"
-required-features = ["device"]
+name = "workspaces"
+path = "tests/main.rs"
+required-features = ["device", "server"]
 
 [lints]
 workspace = true

@@ -4,10 +4,9 @@ use agon_shared::encryption::{DeviceIdentity, WorkspaceKeyChain};
 use agon_workspaces::SealedWorkspaceKey;
 use proptest::prelude::*;
 
-use crate::joined_device::Joined;
-use crate::key_history::change_key_often;
+use super::joined_device::Joined;
 use crate::made_up_device::{
-    chain_at, hand_chain, new_identity, workspace_number,
+    chain_at, change_key_often, hand_chain, new_identity, workspace_number,
 };
 
 const MOST_CHANGES: usize = 6;

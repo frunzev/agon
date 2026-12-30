@@ -14,10 +14,10 @@ pub fn sign_as_shown(
     workflow_id: &Value,
 ) -> Result<Value, String> {
     let workspaces = run(&json!({ "command": "list_workspaces" }))?;
-    for workspace in workspaces.as_array().into_iter().flatten() {
+    for listing in workspaces.as_array().into_iter().flatten() {
         let listed = run(&json!({
             "command": "list_workflows",
-            "workspace_id": workspace["id"],
+            "workspace_id": listing["workspace"]["id"],
         }))?;
         let mut views = listed.as_array().into_iter().flatten();
         let shown = views.find(|view| view["workflow"]["id"] == *workflow_id);

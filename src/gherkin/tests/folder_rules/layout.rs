@@ -20,8 +20,8 @@ pub const PARTS_BEFORE_THE_SPLIT: [&str; 12] = [
     "server",
     "ui",
 ];
-pub const NEEDED_ENTRIES: [&str; 4] =
-    ["Cargo.toml", "api.rs", "features", "shared"];
+pub const PACKAGE_FILES: [&str; 2] = ["Cargo.toml", "lib.rs"];
+pub const NEEDED_ENTRIES: [&str; 3] = ["api.rs", "features", "shared"];
 pub const TEST_FOLDER: &str = "tests";
 pub const FEATURE_API: &str = "api.rs";
 pub const FEATURE_PARTS: [&str; 3] = ["rules", "server", "device"];
@@ -34,7 +34,9 @@ pub fn find_wrong_places(entries: &[&str]) -> Vec<String> {
 }
 
 pub fn find_wrong_modules(entries: &[&str]) -> Vec<String> {
-    list_others(entries, |entry| MODULES.contains(&entry))
+    list_others(entries, |entry| {
+        MODULES.contains(&entry) || PACKAGE_FILES.contains(&entry)
+    })
 }
 
 pub fn find_wrong_entries(entries: &[&str]) -> Vec<String> {

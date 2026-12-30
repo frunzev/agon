@@ -1,7 +1,8 @@
+use agon_modules::workspaces::WorkspaceKeyring;
 use agon_shared::encryption::{DeviceIdentity, WorkspaceKey};
 use orchestration_core::workflow::Workflow;
 use orchestration_core::workflow_document::render_workflow_document;
-use orchestration_node::content_sealing::{WorkspaceKeyring, seal_workflow};
+use orchestration_node::content_sealing::seal_workflow;
 use orchestration_security::documents::sign_document;
 use proptest::sample::Index;
 use proptest::test_runner::TestCaseError;

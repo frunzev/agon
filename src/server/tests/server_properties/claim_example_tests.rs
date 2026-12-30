@@ -75,7 +75,7 @@ fn runners_outside_the_workspace_and_paused_runners_get_nothing() {
         let members_path =
             format!("/workspaces/{}/devices", account.workspace_id.0);
         let add_request =
-            orchestration_api::catalog::AddWorkspaceDeviceRequest {
+            agon_modules::workspaces::AddWorkspaceDeviceRequest {
                 device_id: runner_id.clone(),
                 sealed_workspace_key: crate::fixtures::sealed_key_for(
                     account.workspace_id,

@@ -1,8 +1,8 @@
 use std::fs;
 use std::path::Path;
 
+use agon_modules::workspaces::WorkspaceKeyring;
 use orchestration_api::accounts::AccountView;
-use orchestration_node::content_sealing::WorkspaceKeyring;
 use orchestration_node::identity_store::{FileIdentityStore, IdentityStore};
 use serde_json::Value;
 

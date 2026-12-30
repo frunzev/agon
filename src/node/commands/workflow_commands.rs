@@ -1,3 +1,4 @@
+use agon_modules::workspaces::{UnreadableSealedText, list_current_keys};
 use agon_shared::encryption::WorkspaceKeyChain;
 use agon_shared::ids::{WorkflowId, WorkspaceId, generate_uuid};
 use agon_shared::names::validate_name;
@@ -16,10 +17,7 @@ use super::workflow_view::{
     WorkflowView, build_workflow_view, read_stored_workflow,
 };
 use crate::command_reply::encode_reply;
-use crate::content_sealing::{
-    UnreadableSealedText, list_current_keys, open_workflow, reseal_workflow,
-    seal_workflow,
-};
+use crate::content_sealing::{open_workflow, reseal_workflow, seal_workflow};
 use crate::node::{DeviceSession, Node};
 use crate::node_error::NodeError;
 use crate::server_client::SignedServerClient;

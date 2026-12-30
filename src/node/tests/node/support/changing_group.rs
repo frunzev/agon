@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use orchestration_node::content_sealing::WorkspaceKeyring;
+use agon_modules::workspaces::WorkspaceKeyring;
 use serde_json::{Value, json};
 
 use super::client_pairing::{JoiningClient, pair_in_role};

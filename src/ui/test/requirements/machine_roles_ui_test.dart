@@ -11,15 +11,14 @@ import '../support/random_inputs.dart';
 import 'bound_features.dart';
 import 'gherkin/feature_model.dart';
 import 'gherkin/literal_variation.dart';
-import 'gherkin/requirement_files.dart';
 import 'gherkin/scenario_running.dart';
-import 'gherkin/tag_selection.dart';
 import 'machine_roles_setup_steps.dart';
 import 'machine_roles_ui_steps.dart';
 import 'machine_roles_ui_world.dart';
 import 'machine_roles_workspace_ui_steps.dart';
 import 'page_ui_steps.dart';
 import 'random_runner_literals.dart';
+import 'ui_scenarios.dart';
 
 const String _machineLiteral = 'home-pc';
 const String _screenScenario = "Only a client machine shows the app's screens";
@@ -56,8 +55,7 @@ Future<void> _runMachineRolesUiScenario(
 }
 
 void main() {
-  final Feature feature = loadRequirementFeature(machineRolesFeatureFile);
-  for (final Scenario scenario in selectTaggedScenarios(feature, uiTag)) {
+  for (final Scenario scenario in selectUiScenarios(machineRolesFeatureFile)) {
     testWidgets(scenario.name, (WidgetTester tester) async {
       await _runMachineRolesUiScenario(tester, scenario);
     });

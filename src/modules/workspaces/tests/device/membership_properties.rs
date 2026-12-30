@@ -9,7 +9,7 @@ use agon_shared::encryption::{
 use agon_shared::ids::WorkspaceId;
 use proptest::collection::vec;
 use proptest::prelude::*;
-use proptest::sample::Index;
+use proptest::sample::{Index, select};
 use sha2::{Digest, Sha256};
 
 use crate::made_up_device::{
@@ -20,8 +20,17 @@ use crate::made_up_device::{
 const MEMBERSHIP_DOMAIN: &str = "agents-orchestration/workspace-membership/1";
 const MEMBERSHIP_KEY_DOMAIN: &str =
     "agents-orchestration/workspace-membership-key/1";
+const LONGEST_INVENTED: usize = 256;
 
 #[derive(Clone, Copy, Debug)]
+enum Content {
+    Device,
+    Workspace,
+    HonestProof,
+    AgreedMessage,
+}
+
+#[derive(Clone, Debug)]
 enum Proof {
     Honest,
     Missing,
@@ -30,6 +39,8 @@ enum Proof {
     WithAnotherKey,
     WithAnEarlierKey,
     Changed(u8),
+    Invented(Vec<u8>),
+    SealedContent(Content),
 }
 
 fn any_proof() -> impl Strategy<Value = Proof> {
@@ -41,7 +52,28 @@ fn any_proof() -> impl Strategy<Value = Proof> {
         1 => Just(Proof::WithAnotherKey),
         1 => Just(Proof::WithAnEarlierKey),
         1 => (1_u8..=u8::MAX).prop_map(Proof::Changed),
+        1 => vec(any::<u8>(), 0..LONGEST_INVENTED).prop_map(Proof::Invented),
+        3 => any_content().prop_map(Proof::SealedContent),
     ]
+}
+
+fn any_content() -> impl Strategy<Value = Content> {
+    select(vec![
+        Content::Device,
+        Content::Workspace,
+        Content::HonestProof,
+        Content::AgreedMessage,
+    ])
+}
+
+fn agreed_message(
+    workspace_id: WorkspaceId,
+    device: &DeviceIdentity,
+) -> Vec<u8> {
+    encode_canonical_message(
+        MEMBERSHIP_DOMAIN,
+        &[workspace_id.0.as_bytes(), device.device_id().0.as_bytes()],
+    )
 }
 
 fn prove(
@@ -49,12 +81,13 @@ fn prove(
     workspace_id: WorkspaceId,
     device: &DeviceIdentity,
 ) -> Result<Vec<u8>, TestCaseError> {
-    let handed = hand_chain(device, device, workspace_id, chain)?;
+    let sender = new_identity()?;
+    let handed = hand_chain(&sender, device, workspace_id, chain)?;
     Ok(handed.membership_proof)
 }
 
 fn write_proof(
-    proof: Proof,
+    proof: &Proof,
     chains: &[WorkspaceKeyChain],
     workspace_id: WorkspaceId,
     own: &DeviceIdentity,
@@ -75,11 +108,21 @@ fn write_proof(
             changed[position] ^= flipped_bits;
             Ok(changed)
         }
+        Proof::Invented(bytes) => Ok(bytes.clone()),
+        Proof::SealedContent(content) => {
+            let shown = match content {
+                Content::Device => own.device_id().0.into_bytes(),
+                Content::Workspace => workspace_id.0.as_bytes().to_vec(),
+                Content::HonestProof => prove(current, workspace_id, own)?,
+                Content::AgreedMessage => agreed_message(workspace_id, own),
+            };
+            current.current().encrypt(&shown).map_err(fail)
+        }
     }
 }
 
 proptest! {
-    #![proptest_config(ProptestConfig::with_cases(48))]
+    #![proptest_config(ProptestConfig::with_cases(128))]
 
     #[test]
     fn test_keep_proven_workspaces_property_only_honest_proofs_count(
@@ -95,7 +138,7 @@ proptest! {
             let workspace_id = workspace_number(number);
             let chains = change_key_often(1)?;
             let written =
-                write_proof(proof, &chains, workspace_id, &own, place)?;
+                write_proof(&proof, &chains, workspace_id, &own, place)?;
             let is_honest = matches!(proof, Proof::Honest);
             listed.workspaces.push(workspace_id);
             if !matches!(proof, Proof::Missing) {
@@ -137,10 +180,7 @@ proptest! {
         );
         let proof_key = WorkspaceKey::from_bytes(&Sha256::digest(key_message))
             .map_err(fail)?;
-        let expected = encode_canonical_message(
-            MEMBERSHIP_DOMAIN,
-            &[id.0.as_bytes(), own.device_id().0.as_bytes()],
-        );
+        let expected = agreed_message(id, &own);
         prop_assert_eq!(proof_key.decrypt(&proof), Ok(expected));
     }
 }

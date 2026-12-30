@@ -1,6 +1,10 @@
+use orchestration_requirements::feature_model::Feature;
+use orchestration_requirements::requirement_files::load_requirement_feature;
+
 use crate::agent_choice_steps::AGENT_CHOICE_FEATURE;
 use crate::approvals_steps::APPROVALS_FEATURE;
 use crate::backups_steps::BACKUPS_FEATURE;
+use crate::fleet_text::describe;
 use crate::jobs_steps::JOBS_FEATURE;
 use crate::machine_communication_steps::MACHINE_COMMUNICATION_FEATURE;
 use crate::machine_roles_steps::MACHINE_ROLES_FEATURE;
@@ -23,6 +27,7 @@ const LINK_TAG: &str = "@link";
 const DOORKEEPER_TAG: &str = "@doorkeeper";
 const GUARD_TAG: &str = "@guard";
 const DESKTOP_FEATURE: &str = "agon-on-the-desktop.feature";
+const CHOOSE_DEVICES_FEATURE: &str = "choose_devices.feature";
 
 pub const BOUND_FEATURE_TAGS: &[(&str, &str)] = &[
     (RUNNERS_FEATURE, SERVER_TAG),
@@ -56,3 +61,47 @@ pub const BOUND_FEATURE_TAGS: &[(&str, &str)] = &[
     (DESKTOP_FEATURE, GUARD_TAG),
     (PAIRING_FEATURE, SERVER_TAG),
 ];
+
+pub const BOUND_RULES: &[(&str, &str, &str)] = &[
+    (
+        BACKUPS_FEATURE,
+        CHOOSE_DEVICES_FEATURE,
+        "A machine that keeps a backup stays in its workspaces",
+    ),
+    (
+        MACHINE_COMMUNICATION_FEATURE,
+        CHOOSE_DEVICES_FEATURE,
+        "Only a member lets a device into a workspace",
+    ),
+    (
+        MACHINE_ROLES_FEATURE,
+        CHOOSE_DEVICES_FEATURE,
+        "A workspace keeps a client that can open it, unless that client is \
+         revoked",
+    ),
+    (
+        MACHINE_ROLES_FEATURE,
+        CHOOSE_DEVICES_FEATURE,
+        "A user chooses which devices a workspace uses",
+    ),
+    (
+        SECURE_BY_DEFAULT_FEATURE,
+        CHOOSE_DEVICES_FEATURE,
+        "A device that goes reads nothing that is written afterwards",
+    ),
+];
+
+pub fn load_bound_rules(runner_file: &str) -> Result<Feature, String> {
+    let mut feature =
+        load_requirement_feature(runner_file).map_err(describe)?;
+    for (runner, file, rule_name) in BOUND_RULES {
+        if *runner == runner_file {
+            let source = load_requirement_feature(file).map_err(describe)?;
+            let rules = source.rules.into_iter();
+            feature
+                .rules
+                .extend(rules.filter(|rule| rule.name == *rule_name));
+        }
+    }
+    Ok(feature)
+}

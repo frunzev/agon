@@ -54,6 +54,7 @@ dependencies = [
  "agon-shared",
  "axum",
  "chrono",
+ "hex",
  "proptest",
  "serde",
  "serde_json",

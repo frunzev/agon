@@ -1,8 +1,7 @@
+use agon_modules::workspaces::WorkspaceKeyring;
 use agon_shared::ids::RunId;
 use orchestration_core::library::{Skill, SkillChange, SkillChangeOrigin};
-use orchestration_node::content_sealing::{
-    WorkspaceKeyring, open_skill, seal_skill,
-};
+use orchestration_node::content_sealing::{open_skill, seal_skill};
 use proptest::prelude::*;
 use proptest::sample::Index;
 use uuid::Uuid;

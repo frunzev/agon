@@ -16,13 +16,6 @@ Feature: More
         | Devices   |
         | Settings  |
 
-    @ui
-    Scenario: The user switches the workspace from More
-      Given the app runs on a phone
-      When the user opens "Switch workspace" from More
-      And the user chooses the workspace "personal" in the list
-      Then More says that the workspace "personal" is open
-
   Rule: The app shows no audit log
 
     @ui

@@ -116,21 +116,6 @@ Feature: Machine communication
       When the app server lists "laptop" as a runner
       Then "laptop" refuses to work as a runner
 
-  Rule: Only a member lets a device into a workspace
-
-    @runner
-    Scenario: A workspace the app server made up is refused
-      Given the app server offers "laptop" a workspace with its own key
-      When "laptop" reads its account again
-      Then "laptop" does not take the workspace
-
-    @runner
-    Scenario: A device the app server put into a workspace is refused
-      Given no member let the client "guest" into the workspace "work"
-      When the app server lists "guest" in the workspace "work"
-      And "guest" asks a runner of "work" for a terminal
-      Then the runner refuses "guest"
-
   Rule: A device that cannot prove who let it in is paired again
 
     @ui

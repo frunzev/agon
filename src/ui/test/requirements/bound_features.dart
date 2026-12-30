@@ -25,6 +25,8 @@ const String windowsFeatureFile = 'windows.feature';
 const String moreFeatureFile = 'more.feature';
 const String pairingFeatureFile = 'pairing.feature';
 const String pagesFeatureFile = 'pages.feature';
+const String createWorkspaceFeatureFile = 'create_workspace.feature';
+const String chooseDevicesFeatureFile = 'choose_devices.feature';
 const String uiTag = '@ui';
 
 const List<(String, String)> boundFeatureTags = <(String, String)>[
@@ -55,4 +57,27 @@ const List<(String, String)> boundFeatureTags = <(String, String)>[
   (moreFeatureFile, uiTag),
   (pairingFeatureFile, uiTag),
   (pagesFeatureFile, uiTag),
+];
+
+const List<(String, String, String)> boundRules = <(String, String, String)>[
+  (
+    machineRolesFeatureFile,
+    chooseDevicesFeatureFile,
+    'A user chooses which devices a workspace uses',
+  ),
+  (
+    mainAgentFeatureFile,
+    createWorkspaceFeatureFile,
+    'Agon can create, edit and delete anything in the app',
+  ),
+  (
+    mainAgentFeatureFile,
+    createWorkspaceFeatureFile,
+    'The user changes the workspace by hand and creates one through Agon',
+  ),
+  (
+    moreFeatureFile,
+    createWorkspaceFeatureFile,
+    'A phone opens every section without a tab of its own from More',
+  ),
 ];

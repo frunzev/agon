@@ -211,7 +211,8 @@ proptest! {
             (before, read_work(&test))
         });
 
-        prop_assert_eq!(before.workspaces.len(), revoked_flags.len() + 1);
+        let workspace_count = before.workspace_book.list().count();
+        prop_assert_eq!(workspace_count, revoked_flags.len() + 1);
         prop_assert_eq!(after, before);
     }
 }

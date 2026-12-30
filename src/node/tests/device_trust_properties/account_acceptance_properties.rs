@@ -1,15 +1,12 @@
 use std::slice::from_ref;
 
 use agon_modules::workspaces::SealedWorkspaceKey;
-use agon_shared::encryption::DeviceIdentity;
+use agon_shared::encryption::{DeviceIdentity, encode_canonical_message};
 use agon_shared::ids::WorkspaceId;
 use orchestration_api::accounts::AccountView;
 use orchestration_core::device::{Device, DeviceRole};
 use orchestration_node::device_trust::accept_account;
 use orchestration_node::node_error::NodeError;
-use orchestration_security::shared_workspace_keys::{
-    KeyHandover, sign_key_handover,
-};
 use proptest::prelude::*;
 
 use crate::device_trust_properties::joined_account::{
@@ -23,6 +20,7 @@ use crate::support::test_device::fail;
 
 const ACCOUNT_CASES: u32 = 24;
 const MOST_WORKSPACES: u128 = 4;
+const FIRST_KEY_DOMAIN: &str = "agents-orchestration/workspace-key-handover/1";
 
 #[derive(Clone, Copy, Debug)]
 enum KeyFlaw {
@@ -93,16 +91,16 @@ fn build_flawed_key(
         },
         KeyFlaw::Unopenable => {
             let foreign = hand_new_key(founder, &stranger, workspace_id)?;
-            let handover = KeyHandover {
-                workspace_id,
-                generation: foreign.generation,
-                recipient_sealing_key: &own
-                    .public_identity()
-                    .sealing_public_key,
-                sealed_key: &foreign.sealed_key,
-            };
+            let handover = encode_canonical_message(
+                FIRST_KEY_DOMAIN,
+                &[
+                    workspace_id.0.as_bytes(),
+                    &own.public_identity().sealing_public_key,
+                    &foreign.sealed_key,
+                ],
+            );
             SealedWorkspaceKey {
-                signature: sign_key_handover(founder, &handover),
+                signature: founder.sign(&handover),
                 ..foreign
             }
         }

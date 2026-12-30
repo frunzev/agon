@@ -1,5 +1,4 @@
-use agon_modules::workspaces::WORKSPACE;
-use agon_shared::ids::{ProjectId, TaskId, WorkflowId, WorkspaceId};
+use agon_shared::ids::{ProjectId, TaskId, WorkflowId};
 use orchestration_api::routes::{PROJECT, TASK, WORKFLOW};
 use reqwest::Method;
 use uuid::Uuid;
@@ -11,7 +10,6 @@ use crate::node_error::NodeError;
 const PROJECT_PLACEHOLDER: &str = "project_id";
 const WORKFLOW_PLACEHOLDER: &str = "workflow_id";
 const TASK_PLACEHOLDER: &str = "task_id";
-const WORKSPACE_PLACEHOLDER: &str = "workspace_id";
 
 impl SignedServerClient<'_> {
     pub async fn delete_project(
@@ -32,14 +30,6 @@ impl SignedServerClient<'_> {
 
     pub async fn delete_task(&self, task_id: TaskId) -> Result<(), NodeError> {
         self.delete_record(TASK, TASK_PLACEHOLDER, task_id.0).await
-    }
-
-    pub async fn delete_workspace(
-        &self,
-        workspace_id: WorkspaceId,
-    ) -> Result<(), NodeError> {
-        self.delete_record(WORKSPACE, WORKSPACE_PLACEHOLDER, workspace_id.0)
-            .await
     }
 
     async fn delete_record(

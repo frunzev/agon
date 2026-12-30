@@ -1,5 +1,4 @@
-use agon_modules::workspaces::AddWorkspaceDeviceRequest;
-use agon_shared::ids::WorkspaceId;
+use agon_modules::workspaces::renew_own_workspace_keys;
 use chrono::Utc;
 use orchestration_api::accounts::ChangeDeviceRoleRequest;
 use orchestration_core::device::Device;
@@ -7,7 +6,6 @@ use orchestration_core::device_grant::DeviceGrant;
 use orchestration_security::trust_record::TrustRecord;
 
 use super::{DeviceSession, Node};
-use crate::content_sealing::{KeyRecipient, hand_over_key};
 use crate::device_trust::renew_founder_grant;
 use crate::node_error::NodeError;
 
@@ -48,27 +46,4 @@ async fn publish_grant(
         .client()
         .change_device_role(&founder.id, &request)
         .await
-}
-
-pub(super) async fn renew_own_workspace_keys(
-    session: &DeviceSession,
-    workspace_ids: &[WorkspaceId],
-) -> Result<(), NodeError> {
-    let client = session.client();
-    let identity = &session.identity;
-    let own = identity.public_identity();
-    for workspace_id in workspace_ids.iter().copied() {
-        let Ok(chain) = session.keyring.chain_for(workspace_id) else {
-            continue;
-        };
-        let recipient = KeyRecipient::from(&own);
-        let sealed_workspace_key =
-            hand_over_key(identity, recipient, workspace_id, chain)?;
-        let request = AddWorkspaceDeviceRequest {
-            device_id: own.device_id.clone(),
-            sealed_workspace_key,
-        };
-        client.add_workspace_device(workspace_id, &request).await?;
-    }
-    Ok(())
 }

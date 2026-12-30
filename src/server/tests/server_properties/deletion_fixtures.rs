@@ -5,7 +5,7 @@ use axum::http::StatusCode;
 use orchestration_api::catalog::{SaveProjectRequest, SaveRuleRequest};
 use orchestration_api::work::TaskStart;
 use orchestration_core::device::RunnerTarget;
-use orchestration_core::library::Rule;
+use orchestration_core::library::{Rule, Skill};
 use orchestration_core::run::Run;
 use orchestration_core::task::{Schedule, Task, TimeOfDay};
 use orchestration_core::workspace::Project;
@@ -86,7 +86,7 @@ pub async fn create_workspace(
     let request = CreateWorkspaceRequest {
         name: name.to_owned(),
         sealed_workspace_key: sealed_key_for(workspace_id),
-        shared_skills: Vec::new(),
+        shared_skills: Vec::<Skill>::new(),
     };
     let response = test.post(&account.owner, "/workspaces", &request).await;
     assert_eq!(response.status, StatusCode::CREATED, "{response:?}");

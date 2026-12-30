@@ -10,6 +10,4 @@ pub mod peer_addresses;
 pub mod run_tokens;
 pub mod server_group;
 pub mod server_tag;
-pub mod shared_workspace_keys;
 pub mod trust_record;
-pub mod workspace_memberships;

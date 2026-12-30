@@ -1,9 +1,10 @@
-use agon_modules::workspaces::SealedWorkspaceKey;
+use agon_modules::workspaces::{
+    KeyRecipient, SealedWorkspaceKey, hand_over_key,
+};
 use agon_shared::encryption::{DeviceIdentity, WorkspaceKeyChain};
 use agon_shared::ids::WorkspaceId;
 use orchestration_core::device::Device;
 use orchestration_core::terminal_screen::TerminalSize;
-use orchestration_node::content_sealing::{KeyRecipient, hand_over_key};
 use orchestration_node::live_link_messages::{ClientMessage, TerminalPlace};
 use orchestration_requirements::feature_model::DataTable;
 use orchestration_requirements::scenario_running::StepDefinition;
@@ -39,7 +40,10 @@ fn seal_made_up_key(
 ) -> Result<SealedWorkspaceKey, String> {
     let server_identity = DeviceIdentity::generate().map_err(describe)?;
     let server_key = WorkspaceKeyChain::begin().map_err(describe)?;
-    let recipient = KeyRecipient::from(device);
+    let recipient = KeyRecipient {
+        device_id: &device.id,
+        sealing_public_key: &device.sealing_public_key,
+    };
     hand_over_key(&server_identity, recipient, workspace_id, &server_key)
         .map_err(describe)
 }

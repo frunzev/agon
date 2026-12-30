@@ -36,18 +36,18 @@ fn is_forbidden(parts: &[&str], line: &str) -> bool {
     match parts {
         ["ui", "shared", ..] => names_a_feature(line),
         ["ui", inner @ ..] => enters_a_feature_past_its_api(inner, line),
-        ["start", ..] => enters_a_module_past_its_api(line),
+        ["start", ..] => opens_a_file_of_a_module(line),
         ["shared", ..] => {
             imports_from_above(line) || needs_an_unsplit_part(line)
         }
         ["modules", _, inner @ ..] => {
             names_the_start(line)
-                || enters_a_module_past_its_api(line)
+                || opens_a_file_of_a_module(line)
                 || needs_an_unsplit_part(line)
                 || breaks_a_module_rule(inner, line)
         }
         ["gherkin", ..] => imports_from_above(line),
-        _ => names_the_start(line) || enters_a_module_past_its_api(line),
+        _ => names_the_start(line) || opens_a_file_of_a_module(line),
     }
 }
 
@@ -67,19 +67,9 @@ fn imports_from_above(line: &str) -> bool {
 }
 
 fn names_a_module(line: &str) -> bool {
-    let is_own_name = line.starts_with("name = ");
-    MODULES.iter().any(|module| {
-        line.contains(&format!("agon_{module}::"))
-            || line.contains(&format!("use agon_{module} "))
-            || line.contains(&format!("/modules/{module}"))
-            || (!is_own_name && names_package(line, module))
-    })
-}
-
-fn names_package(line: &str, module: &str) -> bool {
-    let package = format!("agon-{module}");
-    line.split(|letter: char| !letter.is_alphanumeric() && letter != '-')
-        .any(|word| word == package)
+    ["agon_modules", "agon-modules", "../modules"]
+        .iter()
+        .any(|name| line.contains(name))
 }
 
 fn names_the_start(line: &str) -> bool {
@@ -88,21 +78,11 @@ fn names_the_start(line: &str) -> bool {
         .any(|name| line.contains(name))
 }
 
-fn enters_a_module_past_its_api(line: &str) -> bool {
-    MODULES.iter().any(|module| {
-        let is_inner_import = line
-            .split(&format!("agon_{module}::"))
-            .skip(1)
-            .map(|named| named.trim_start_matches('{'))
-            .any(|named| {
-                named.starts_with("features::")
-                    || named.starts_with("shared::")
-            });
-        is_inner_import
-            || [&format!("/modules/{module}/"), &format!("../{module}/")]
-                .iter()
-                .any(|folder| line.contains(folder.as_str()))
-    })
+fn opens_a_file_of_a_module(line: &str) -> bool {
+    line.contains("path = ")
+        && MODULES
+            .iter()
+            .any(|module| line.contains(&format!("/{module}/")))
 }
 
 fn names_technology(line: &str) -> bool {

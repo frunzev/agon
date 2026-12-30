@@ -1,13 +1,11 @@
 use std::collections::BTreeMap;
 use std::error::Error;
 
+use agon_modules::workspaces::{UnreadableSealedText, WorkspaceKeyring};
 use agon_shared::encryption::{
     SEALED_TEXT_PREFIX, WorkspaceKey, WorkspaceKeyChain,
 };
 use agon_shared::ids::WorkspaceId;
-use orchestration_node::content_sealing::{
-    UnreadableSealedText, WorkspaceKeyring,
-};
 use orchestration_node::node_error::NodeError;
 use proptest::prelude::*;
 use proptest::sample::Index;
@@ -55,12 +53,6 @@ pub fn copy_workspace_key(
 ) -> Result<WorkspaceKey, String> {
     let key_bytes = workspace_key.to_bytes();
     WorkspaceKey::from_bytes(key_bytes.as_ref()).map_err(describe)
-}
-
-pub fn chain_of(
-    workspace_key: &WorkspaceKey,
-) -> Result<WorkspaceKeyChain, String> {
-    copy_workspace_key(workspace_key).map(WorkspaceKeyChain::from)
 }
 
 pub fn change_key_often(

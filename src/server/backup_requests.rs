@@ -73,10 +73,6 @@ pub fn withdraw_backup(
     caller_id: &DeviceId,
     device_id: &DeviceId,
 ) -> Result<Change<ServerGroup>, ServerError> {
-    let device = state
-        .devices
-        .get(device_id)
-        .ok_or(ServerError::NotFound("the device"))?;
     require_device_access(state, caller_id, device_id)?;
     let was_only_requested = state.requested_backups.remove(device_id);
     if !was_only_requested {

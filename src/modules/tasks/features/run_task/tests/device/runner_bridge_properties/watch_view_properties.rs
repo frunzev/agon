@@ -1,3 +1,6 @@
+use std::thread;
+use std::time::Duration;
+
 use agon_modules::tasks::{RunEvent, RunnerMessage, StepStatus};
 use proptest::prelude::*;
 use serde_json::{Value, json};
@@ -17,6 +20,9 @@ const WATCH_CASES: u32 = 1;
 const MOST_EVENTS: usize = 6;
 const MOST_BATCHES: usize = 4;
 const LARGE_BATCH: usize = 60;
+const HEAVY_TEXT_LENGTH: usize = 1024 * 1024;
+const MOST_HEAVY_EVENTS_AT_ONCE: usize = 5;
+const FILLING_PAUSE: Duration = Duration::from_secs(3);
 
 fn events_message(events: Vec<RunEvent>) -> RunnerMessage {
     RunnerMessage::Events { events }
@@ -119,6 +125,36 @@ proptest! {
         let collected = desk.collect_events(events.len()).map_err(fail)?;
 
         prop_assert_eq!(collected, events);
+    }
+
+    #[test]
+    fn test_append_events_property_an_unread_watch_takes_in_only_so_much(
+        event_count in 8_usize..12,
+    ) {
+        let desk = open_scripted_desk(Opening::Accept).map_err(fail)?;
+        desk.watch().map_err(fail)?;
+        let heavy_text = "h".repeat(HEAVY_TEXT_LENGTH);
+        let events = session_events(&heavy_text, event_count);
+
+        let looks = thread::scope(|scope| {
+            scope.spawn(|| {
+                for event in &events {
+                    let message = events_message(vec![event.clone()]);
+                    desk.runner.send_to_every_link(&message);
+                }
+            });
+            thread::sleep(FILLING_PAUSE);
+            let first_look = read_events(&desk.watch()?)?;
+            let later = desk.collect_events(event_count - first_look.len())?;
+            Ok((first_look, later))
+        });
+        let (first_look, later) = looks.map_err(|problem: String| {
+            fail(problem)
+        })?;
+
+        prop_assert!(!first_look.is_empty());
+        prop_assert!(first_look.len() <= MOST_HEAVY_EVENTS_AT_ONCE);
+        prop_assert!([first_look, later].concat() == events);
     }
 
     #[test]

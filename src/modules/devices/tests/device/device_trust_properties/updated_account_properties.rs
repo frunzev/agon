@@ -1,5 +1,6 @@
 use std::fs;
 use std::path::PathBuf;
+use std::time::Duration;
 
 use proptest::prelude::*;
 use serde_json::{Map, Value, json};
@@ -11,9 +12,11 @@ use crate::support::node_runtime_properties::forged_workspace::list_device_views
 use crate::support::pairing_steps::join_at_address;
 use crate::support::property_failure::fail;
 use crate::support::test_device::TestDevice;
+use crate::support::waiting::wait_for;
 
 const UPDATE_CASES: u32 = 2;
 const MOST_LOOKS: usize = 3;
+const REACHING_LIMIT: Duration = Duration::from_secs(20);
 const TRUSTED_DEVICES_FILE_NAME: &str = "trusted-devices.json";
 const PAIR_AGAIN: &str = "pair it with the account again";
 const DAMAGED_RECORD: &str = "the saved trusted devices record is damaged";
@@ -92,7 +95,15 @@ fn update_account() -> Result<UpdatedAccount, TestCaseError> {
         .server
         .rewrite_stored_state(return_to_the_earlier_state)
         .map_err(fail)?;
+    wait_until_reachable(&prepared.device).map_err(fail)?;
     Ok(UpdatedAccount { prepared, member })
+}
+
+fn wait_until_reachable(device: &TestDevice) -> Result<(), String> {
+    wait_for(REACHING_LIMIT, "the restarted app server", || {
+        let health = device.run(&json!({ "command": "retry_server" }))?;
+        Ok((health["reachable"] == json!(true)).then_some(()))
+    })
 }
 
 fn read_status(device: &TestDevice) -> Result<Value, String> {

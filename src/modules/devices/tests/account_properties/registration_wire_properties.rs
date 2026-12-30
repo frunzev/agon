@@ -20,6 +20,7 @@ const NEWER_KEY_FIELDS: [&str; 4] = [
     "signature",
     "membership_proof",
 ];
+const KEY_REVISION_FIELD: &str = "key_revision";
 const NEEDED_KEY_CHANGES_FIELD: &str = "workspaces_needing_new_key";
 
 fn create_account_request() -> impl Strategy<Value = CreateAccountRequest> {
@@ -153,7 +154,8 @@ proptest! {
     fn test_account_view_serde_property_only_key_changes_may_miss(
         account in account_view(),
     ) {
-        check_required_fields(&account, &[NEEDED_KEY_CHANGES_FIELD])?;
+        let optional_fields = [NEEDED_KEY_CHANGES_FIELD, KEY_REVISION_FIELD];
+        check_required_fields(&account, &optional_fields)?;
     }
 
     #[test]

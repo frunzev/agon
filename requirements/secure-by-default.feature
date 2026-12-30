@@ -24,6 +24,13 @@ Feature: Secure by default
       And the agent cannot read the home folder of "office-pc"
       And the agent can reach only the allowed hosts
 
+    @runner
+    Scenario: The sites of an agent that is not offered stay closed
+      Given the runner "office-pc" was just paired with no settings changed
+      Then the agents on "office-pc" can reach the sites of "Claude Code"
+      And the agents on "office-pc" can reach the sites of "Codex"
+      But the agents on "office-pc" cannot reach the sites of "Gemini CLI"
+
     @ui
     Scenario: The app offers no switch to turn off encryption
       When the user opens every settings screen

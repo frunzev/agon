@@ -10,6 +10,7 @@ impl Node {
     where
         Asking: Future<Output = Result<Answer, NodeError>>,
     {
+        self.settle_server_group().await;
         let ask = |session: DeviceSession| {
             let asking = ask(session);
             async move { asking.await.map_err(DeviceProblem::from) }
@@ -18,6 +19,7 @@ impl Node {
     }
 
     pub async fn renew_account(&self) -> Result<(), NodeError> {
+        self.settle_server_group().await;
         let session = self.open_session()?;
         self.refresh_saved_account(&session).await?;
         Ok(())

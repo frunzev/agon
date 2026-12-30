@@ -21,6 +21,8 @@ const FILE_MACHINE_AND_TITLE: &[&str] =
 const MACHINE_AND_TWO_TITLES: &[&str] =
     &[MACHINE_PATTERN, TITLE_PATTERN, TITLE_PATTERN];
 const TWO_MACHINES: &[&str] = &[MACHINE_PATTERN, MACHINE_PATTERN];
+const THREE_MACHINES: &[&str] =
+    &[MACHINE_PATTERN, MACHINE_PATTERN, MACHINE_PATTERN];
 const THREE_MACHINES_AND_TITLE: &[&str] = &[
     MACHINE_PATTERN,
     MACHINE_PATTERN,
@@ -61,6 +63,30 @@ proptest! {
         let outcome = run_varied_scenario(
             "A backup refuses changes while the app server runs",
             &["laptop", "desktop"],
+            &replacements,
+        );
+        prop_assert_eq!(outcome, Ok(()));
+    }
+
+    #[test]
+    fn test_order_servers_property_no_device_asks_a_revoked_one(
+        replacements in distinct_values(THREE_MACHINES),
+    ) {
+        let outcome = run_varied_scenario(
+            "No device asks a revoked app server",
+            &["laptop", "mini", "desktop"],
+            &replacements,
+        );
+        prop_assert_eq!(outcome, Ok(()));
+    }
+
+    #[test]
+    fn test_compare_groups_property_a_returning_device_finds_the_new_server(
+        replacements in distinct_values(THREE_MACHINES_AND_TITLE),
+    ) {
+        let outcome = run_varied_scenario(
+            "A device that was off follows the new app server",
+            &["laptop", "mini", "desktop", "Fix login"],
             &replacements,
         );
         prop_assert_eq!(outcome, Ok(()));

@@ -1,11 +1,17 @@
 use agon_modules::devices::{
-    NO_COURIER, OwnServerRoute, ServerAddress, order_server_addresses,
+    NO_COURIER, OwnServerRoute, ServerAddress, ServerGroup,
+    drop_removed_servers, order_server_addresses,
 };
+use proptest::collection::vec;
 use proptest::prelude::*;
 
 use crate::support::address_strategies::server_address_strategy;
+use crate::support::granted_devices::begin_record;
 use crate::support::group_strategies::{group_strategy, hex_key};
+use crate::support::peer_samples::any_peer_address;
+use crate::support::property_failure::fail;
 
+const MOST_REMOVALS: usize = 4;
 const LOOPBACK_ADDRESS: &str = "http://127.0.0.1:8731";
 
 fn identity_of(address: &ServerAddress) -> String {
@@ -29,10 +35,86 @@ proptest! {
         unique.dedup();
 
         prop_assert_eq!(unique.len(), identities.len());
-        prop_assert!(identities.contains(&identity_of(&primary)));
         let member_count =
             group.as_ref().map_or(0, |group| group.members.len());
         prop_assert!(ordered.len() <= member_count + 1);
+    }
+
+    #[test]
+    fn test_order_server_addresses_property_a_former_server_is_never_asked(
+        former in any_peer_address(),
+        group in group_strategy(),
+    ) {
+        let is_member = group.members.iter().any(|member| {
+            member.address.endpoint_public_key == former.endpoint_public_key
+        });
+        prop_assume!(!is_member);
+        let former_key = hex_key(&former);
+
+        let primary = ServerAddress::Peer(former);
+        let ordered = order_server_addresses(&primary, Some(&group), None);
+
+        prop_assert_eq!(ordered.len(), group.members.len());
+        let asked = ordered.iter().map(identity_of);
+        prop_assert!(!asked.collect::<Vec<_>>().contains(&former_key));
+    }
+
+    #[test]
+    fn test_drop_removed_servers_property_only_removed_ones_go(
+        former in any_peer_address(),
+        group in group_strategy(),
+        removals in vec(any::<bool>(), MOST_REMOVALS),
+        is_primary_a_member in any::<bool>(),
+    ) {
+        let founder = DeviceIdentity::generate().map_err(fail)?;
+        let mut record = begin_record(&founder)?;
+        let mut kept_keys = Vec::new();
+        for (member, is_removed) in group.members.iter().zip(removals) {
+            if is_removed {
+                record.remove(&member.membership.device_id);
+            } else {
+                kept_keys.push(hex_key(&member.address));
+            }
+        }
+        let primary = if is_primary_a_member {
+            group.members[0].address.clone()
+        } else {
+            former
+        };
+        let primary = ServerAddress::Peer(primary);
+
+        let ordered = order_server_addresses(&primary, Some(&group), None);
+        let trusted = drop_removed_servers(ordered.clone(), &group, &record);
+
+        let mut expected: Vec<String> =
+            ordered.iter().map(identity_of).collect();
+        expected.retain(|key| kept_keys.contains(key));
+        let asked: Vec<String> = trusted.iter().map(identity_of).collect();
+        prop_assert_eq!(asked, expected);
+    }
+
+    #[test]
+    fn test_order_server_addresses_property_a_server_alone_is_asked(
+        primary in server_address_strategy(),
+        has_saved_group in any::<bool>(),
+    ) {
+        let group = has_saved_group.then(ServerGroup::default);
+
+        let ordered = order_server_addresses(&primary, group.as_ref(), None);
+
+        prop_assert_eq!(ordered, vec![primary]);
+    }
+
+    #[test]
+    fn test_order_server_addresses_property_a_web_server_stays_reachable(
+        web_address in "https://[a-z]{1,12}\\.example",
+        group in group_strategy(),
+    ) {
+        let primary = ServerAddress::Web(web_address);
+
+        let ordered = order_server_addresses(&primary, Some(&group), None);
+
+        prop_assert_eq!(ordered.last(), Some(&primary));
     }
 
     #[test]

@@ -48,6 +48,7 @@ pub struct Node {
     pub(crate) account_updates: tokio::sync::Mutex<()>,
     pub(crate) cached_identity: Mutex<CachedIdentity>,
     pub(crate) app_server: RwLock<Option<ServerClient>>,
+    pub(crate) first_group_comparison: tokio::sync::OnceCell<()>,
     pub(crate) server_dialer: Arc<PeerDialer>,
     machine_fingerprint: Option<String>,
     approver_pairings: ApproverPairings,
@@ -98,8 +99,12 @@ impl Node {
         let trusted_devices =
             TrustedDevices::kept_in(device_files.trusted_devices_path());
         let server_dialer = Arc::new(PeerDialer::default());
-        let recorded_server =
-            connect_recorded_server(&device_files, &server_dialer, None);
+        let recorded_server = connect_recorded_server(
+            &device_files,
+            &trusted_devices,
+            &server_dialer,
+            None,
+        );
         let (app_server, hosting_problem) = match recorded_server {
             Ok(app_server) => (app_server, None),
             Err(problem) => (None, Some(describe_failed_start(&problem))),
@@ -121,6 +126,7 @@ impl Node {
             account_updates: tokio::sync::Mutex::new(()),
             cached_identity: Mutex::new(None),
             app_server: RwLock::new(app_server),
+            first_group_comparison: tokio::sync::OnceCell::new(),
             server_dialer,
             machine_fingerprint: find_machine_fingerprint(
                 &configuration.machine_identity,
@@ -155,15 +161,6 @@ impl Node {
         *self.write_app_server() = None;
         self.forget_hosting_problem();
         Ok(())
-    }
-
-    pub(crate) fn server_dialer(&self) -> &PeerDialer {
-        &self.server_dialer
-    }
-
-    #[cfg(feature = "server")]
-    pub(crate) fn shared_server_dialer(&self) -> Arc<PeerDialer> {
-        Arc::clone(&self.server_dialer)
     }
 
     #[cfg(feature = "server")]

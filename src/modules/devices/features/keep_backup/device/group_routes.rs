@@ -2,6 +2,7 @@ use std::time::Duration;
 
 use agon_shared::ids::DeviceId;
 use reqwest::Method;
+use tokio::time::{sleep, timeout};
 
 use crate::devices::shared::{
     JoinServerGroupRequest, NodeError, OutgoingRequest, SERVER_GROUP,
@@ -10,6 +11,9 @@ use crate::devices::shared::{
     fill_route,
 };
 
+pub(super) const PROBE_LIMIT: Duration = Duration::from_secs(3);
+const PROBE_RETRY_PAUSE: Duration = Duration::from_millis(200);
+const LATE_PROBE: &str = "the app server did not answer the probe in time";
 const REPLICA_AFTER_PARAMETER: &str = "after";
 
 impl SignedServerClient<'_> {
@@ -17,6 +21,23 @@ impl SignedServerClient<'_> {
         &self,
     ) -> Result<ServerGroupView, NodeError> {
         self.fetch(SERVER_GROUP).await
+    }
+
+    pub(crate) async fn probe_server_group(
+        &self,
+    ) -> Result<ServerGroupView, NodeError> {
+        let asking = async {
+            loop {
+                let answer = self.read_server_group().await;
+                if !matches!(answer, Err(NodeError::ServerUnreachable(_))) {
+                    return answer;
+                }
+                sleep(PROBE_RETRY_PAUSE).await;
+            }
+        };
+        timeout(PROBE_LIMIT, asking).await.unwrap_or_else(|_| {
+            Err(NodeError::ServerUnreachable(LATE_PROBE.to_owned()))
+        })
     }
 
     pub async fn join_server_group(

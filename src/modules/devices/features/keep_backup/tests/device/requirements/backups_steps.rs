@@ -11,6 +11,7 @@ use super::backup_refusal_steps::BACKUP_REFUSAL_STEPS;
 use super::backup_workspace_steps::BACKUP_WORKSPACE_STEPS;
 use super::old_copy_steps::OLD_COPY_STEPS;
 use super::removed_server_steps::REMOVED_SERVER_STEPS;
+use super::returning_device_steps::RETURNING_DEVICE_STEPS;
 use crate::support::error_description::describe;
 use crate::support::requirements::backup_approval_steps::BACKUP_APPROVAL_STEPS;
 use crate::support::requirements::backup_runner_steps::BACKUP_RUNNER_STEPS;
@@ -185,6 +186,7 @@ pub fn list_backup_steps() -> Vec<StepDefinition<BackupsWorld>> {
         HIDDEN_NAME_STEPS,
         OLD_COPY_STEPS,
         REMOVED_SERVER_STEPS,
+        RETURNING_DEVICE_STEPS,
     ])
 }
 

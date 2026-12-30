@@ -27,6 +27,7 @@ pub fn start_announcer(
 }
 
 async fn announce_when_changed(node: &Node, peer_side: &PeerSide) {
+    node.settle_server_group().await;
     let address = peer_side.current_address();
     let session = match node.open_session() {
         Ok(session) => session,

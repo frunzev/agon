@@ -54,6 +54,7 @@ async fn run_command(
         .map_err(|error| NodeError::InvalidCommand(error.to_string()))?;
     let name = read_command_name(&command)?;
     let area = find_command_area(&name)?;
+    node.settle_server_group().await;
     let run = || run_area_command(node, area, &name, command.clone());
     match run().await.map_err(DeviceProblem::from) {
         Err(problem) if problem.needs_current_keys() => {

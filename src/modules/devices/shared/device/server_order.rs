@@ -1,7 +1,9 @@
 use agon_shared::encryption::ENDPOINT_PUBLIC_KEY_LENGTH;
 
 use super::server_address::ServerAddress;
-use crate::devices::shared::{NO_COURIER, ServerGroup, ServerMember};
+use crate::devices::shared::{
+    NO_COURIER, ServerGroup, ServerMember, TrustRecord,
+};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct OwnServerRoute {
@@ -22,8 +24,46 @@ pub fn order_server_addresses(
             push_new_server(&mut ordered, address);
         }
     }
-    push_new_server(&mut ordered, primary.clone());
+    if may_still_serve(primary, group) {
+        push_new_server(&mut ordered, primary.clone());
+    }
     ordered
+}
+
+#[must_use]
+pub fn drop_removed_servers(
+    ordered: Vec<ServerAddress>,
+    group: &ServerGroup,
+    record: &TrustRecord,
+) -> Vec<ServerAddress> {
+    let removed_keys: Vec<_> = group
+        .members
+        .iter()
+        .filter(|member| record.is_removed(&member.membership.device_id))
+        .map(|member| member.address.endpoint_public_key)
+        .collect();
+    let mut trusted = ordered;
+    trusted.retain(|address| match address {
+        ServerAddress::Peer(address) => {
+            !removed_keys.contains(&address.endpoint_public_key)
+        }
+        ServerAddress::Web(_) => true,
+    });
+    trusted
+}
+
+fn may_still_serve(
+    primary: &ServerAddress,
+    group: Option<&ServerGroup>,
+) -> bool {
+    let ServerAddress::Peer(primary) = primary else {
+        return true;
+    };
+    let members = group.map_or(&[][..], |group| group.members.as_slice());
+    members.is_empty()
+        || members.iter().any(|member| {
+            member.address.endpoint_public_key == primary.endpoint_public_key
+        })
 }
 
 fn choose_member_address(

@@ -9,7 +9,7 @@ mod peer_trust;
 pub use direct_answers::DirectAnswers;
 pub use link_logging::{
     DEVICES_NOT_READ, KEY_NOT_CHANGED, NAMES_NOT_SEALED, RUNNER_NOT_REACHED,
-    log_link_failure,
+    SERVERS_NOT_COMPARED, log_link_failure,
 };
 pub use link_network::{
     choose_waiting_ip, keep_watching_networks, open_front_door,

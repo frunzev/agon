@@ -45,8 +45,8 @@ pub use device_files::{
 pub use device_roles::can_decide_approvals;
 pub use device_roles::can_run_tasks;
 pub use device_trust::{
-    TrustedDevices, accept_account, approve_revocation, keep_proven_group,
-    renew_founder_grant, sign_newer_grant,
+    TrustedDevices, accept_account, approve_revocation, choose_newer_group,
+    keep_proven_group, renew_founder_grant, sign_newer_grant,
 };
 pub use device_views::{build_device_views, find_device};
 #[cfg(feature = "server")]
@@ -88,12 +88,12 @@ pub use network::ServerAnnouncement;
 pub use network::{
     AnnouncementState, DEVICES_NOT_READ, DirectAnswers, KEY_NOT_CHANGED,
     LinkPoint, LocalNetworkSearch, NAMES_NOT_SEALED, PeerSide,
-    RUNNER_NOT_REACHED, choose_waiting_ip, find_devices_with_peer_key,
-    find_runner_link, keep_devices_known, keep_watching_networks,
-    log_link_failure, open_checked_link, open_front_door,
-    read_announced_address, read_known_server, reopen_front_door,
-    settle_network_reach, start_announcer, trusted_peer_address,
-    wait_for_answer,
+    RUNNER_NOT_REACHED, SERVERS_NOT_COMPARED, choose_waiting_ip,
+    find_devices_with_peer_key, find_runner_link, keep_devices_known,
+    keep_watching_networks, log_link_failure, open_checked_link,
+    open_front_door, read_announced_address, read_known_server,
+    reopen_front_door, settle_network_reach, start_announcer,
+    trusted_peer_address, wait_for_answer,
 };
 pub use node::{CachedIdentity, Node};
 pub use node_configuration::{
@@ -110,10 +110,12 @@ pub use server_connection::{
     decode_answer, encode_path_segment, fill_identifier_route, fill_route,
 };
 pub use server_group_check::check_server_group;
-pub use server_order::{OwnServerRoute, order_server_addresses};
+pub use server_order::{
+    OwnServerRoute, drop_removed_servers, order_server_addresses,
+};
 pub use session::{
     DeviceSession, connect_recorded_server, describe_account, describe_device,
-    put_workspaces_into,
+    keep_comparing_server_groups, put_workspaces_into,
 };
 pub use visitor_key::find_visitor_secret;
 

@@ -5,8 +5,9 @@ use super::device_session::DeviceSession;
 use crate::devices::shared::HostedAppServer;
 use crate::devices::shared::{
     AppServerRecord, DeviceFiles, Node, NodeError, OwnServerRoute, PeerDialer,
-    ServerAddress, ServerClient, ServerGroup, ServerGroupView,
-    check_server_group, keep_proven_group, order_server_addresses,
+    ServerAddress, ServerClient, ServerGroup, ServerGroupView, TrustedDevices,
+    check_server_group, drop_removed_servers, keep_proven_group,
+    order_server_addresses,
 };
 
 impl Node {
@@ -21,11 +22,13 @@ impl Node {
     pub fn find_current_server_address(
         &self,
     ) -> Result<ServerAddress, NodeError> {
-        let recorded = self.app_server()?.address().clone();
-        let server_group = self.device_files.load_server_group()?;
-        let ordered =
-            order_server_addresses(&recorded, server_group.as_ref(), None);
-        ordered.into_iter().next().ok_or(NodeError::NoAppServer)
+        let trusted = list_trusted_servers(
+            &self.device_files,
+            &self.trusted_devices,
+            self.app_server()?.address(),
+            None,
+        )?;
+        trusted.into_iter().next().ok_or(NodeError::NoAppServer)
     }
 
     pub fn connect_to_server(
@@ -42,6 +45,7 @@ impl Node {
         let record = AppServerRecord {
             server_address: server.address().to_string(),
         };
+        self.device_files.forget_server_group()?;
         self.device_files.save_app_server(&record)?;
         self.reconnect_app_server()
     }
@@ -56,8 +60,12 @@ impl Node {
             return Ok(());
         }
         let stored_term = stored_group.unwrap_or_default().term_number();
-        let seen_term = stored_term.max(server_group.term_number());
-        self.device_files.raise_highest_term(seen_term)?;
+        self.device_files.raise_highest_term(stored_term)?;
+        let offered_term = server_group.term_number();
+        if offered_term < self.device_files.load_highest_term()? {
+            return Ok(());
+        }
+        self.device_files.raise_highest_term(offered_term)?;
         self.device_files.save_server_group(server_group)?;
         self.reconnect_app_server()
     }
@@ -70,15 +78,46 @@ impl Node {
         let _account_update = self.lock_account_updates().await;
         self.require_current_identity(session)?;
         let record = self.trusted_devices.read()?;
-        let group = keep_proven_group(&record, answered.group)?;
-        self.remember_server_group(&group)?;
-        Ok(ServerGroupView { group, ..answered })
+        let proven_group = keep_proven_group(&record, answered.group)?;
+        self.remember_server_group(&proven_group)?;
+        let saved_group = self.device_files.load_server_group()?;
+        Ok(ServerGroupView {
+            group: saved_group.unwrap_or(proven_group),
+            ..answered
+        })
+    }
+
+    pub(crate) fn leave_removed_servers(&self) -> Result<(), NodeError> {
+        let Ok(connected) = self.app_server() else {
+            return Ok(());
+        };
+        let own_server = describe_own_server_route(self);
+        let trusted = list_trusted_servers(
+            &self.device_files,
+            &self.trusted_devices,
+            connected.address(),
+            own_server.as_ref(),
+        )?;
+        if connected.addresses() == trusted {
+            return Ok(());
+        }
+        self.reconnect_app_server()
+    }
+
+    pub(crate) fn server_dialer(&self) -> &PeerDialer {
+        &self.server_dialer
+    }
+
+    #[cfg(feature = "app-server")]
+    pub(crate) fn shared_server_dialer(&self) -> Arc<PeerDialer> {
+        Arc::clone(&self.server_dialer)
     }
 
     pub(crate) fn reconnect_app_server(&self) -> Result<(), NodeError> {
         let own_server = describe_own_server_route(self);
         let app_server = connect_recorded_server(
             &self.device_files,
+            &self.trusted_devices,
             &self.server_dialer,
             own_server.as_ref(),
         )?;
@@ -97,6 +136,7 @@ impl Node {
 
 pub fn connect_recorded_server(
     device_files: &DeviceFiles,
+    trusted_devices: &TrustedDevices,
     dialer: &Arc<PeerDialer>,
     own_server: Option<&OwnServerRoute>,
 ) -> Result<Option<ServerClient>, NodeError> {
@@ -104,12 +144,39 @@ pub fn connect_recorded_server(
         return Ok(None);
     };
     let primary = ServerAddress::parse(&record.server_address)?;
+    let trusted = list_trusted_servers(
+        device_files,
+        trusted_devices,
+        &primary,
+        own_server,
+    )?;
+    if trusted.is_empty() {
+        return Ok(None);
+    }
+    dialer.know_servers(&trusted);
+    let client = ServerClient::connect_in_order(&primary, &trusted, dialer)?;
+    Ok(Some(client))
+}
+
+fn list_trusted_servers(
+    device_files: &DeviceFiles,
+    trusted_devices: &TrustedDevices,
+    primary: &ServerAddress,
+    own_server: Option<&OwnServerRoute>,
+) -> Result<Vec<ServerAddress>, NodeError> {
     let server_group = device_files.load_server_group()?;
     let ordered =
-        order_server_addresses(&primary, server_group.as_ref(), own_server);
-    dialer.know_servers(&ordered);
-    let client = ServerClient::connect_in_order(&primary, &ordered, dialer)?;
-    Ok(Some(client))
+        order_server_addresses(primary, server_group.as_ref(), own_server);
+    let Some(server_group) = server_group else {
+        return Ok(ordered);
+    };
+    match trusted_devices.read() {
+        Ok(record) => {
+            Ok(drop_removed_servers(ordered, &server_group, &record))
+        }
+        Err(NodeError::NotLetIn) => Ok(ordered),
+        Err(problem) => Err(problem),
+    }
 }
 
 #[cfg(feature = "server")]

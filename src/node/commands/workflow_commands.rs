@@ -14,7 +14,8 @@ use serde_json::Value;
 
 use super::workflow_logging::log_left_out_workflow;
 use super::workflow_view::{
-    WorkflowView, build_workflow_view, read_stored_workflow,
+    WorkflowView, build_workflow_view, fingerprint_workflow,
+    read_stored_workflow,
 };
 use crate::command_reply::encode_reply;
 use crate::content_sealing::{open_workflow, reseal_workflow, seal_workflow};
@@ -49,6 +50,7 @@ pub(super) enum WorkflowCommand {
     },
     SignWorkflow {
         workflow_id: WorkflowId,
+        fingerprint: String,
     },
     DiscardWorkflowChange {
         workflow_id: WorkflowId,
@@ -116,10 +118,20 @@ pub(super) async fn handle_workflow_command(
                 &stored.workflow,
             )?;
             client.update_workflow(workflow.id, &request).await?;
-            encode_reply(&show_workflow(&session, &client, workflow.id).await?)
+            let mut saved_view =
+                show_workflow(&session, &client, workflow.id).await?;
+            saved_view.fingerprint = fingerprint_workflow(&request.workflow);
+            encode_reply(&saved_view)
         }
-        WorkflowCommand::SignWorkflow { workflow_id } => {
-            sign_workflow(&session, &client, workflow_id).await?;
+        WorkflowCommand::SignWorkflow {
+            workflow_id,
+            fingerprint,
+        } => {
+            let stored = read_stored_workflow(&client, workflow_id).await?;
+            if fingerprint_workflow(&stored.workflow) != fingerprint {
+                return Err(NodeError::ChangedApproval);
+            }
+            sign_workflow(&session, &client, &stored.workflow).await?;
             encode_reply(&show_workflow(&session, &client, workflow_id).await?)
         }
         WorkflowCommand::DiscardWorkflowChange { workflow_id } => {
@@ -182,15 +194,14 @@ fn prepare_workflow_sealing<'session>(
 pub(super) async fn sign_workflow(
     session: &DeviceSession,
     client: &SignedServerClient<'_>,
-    workflow_id: WorkflowId,
+    sealed_workflow: &Workflow,
 ) -> Result<(), NodeError> {
-    let stored = read_stored_workflow(client, workflow_id).await?;
-    let opened_workflow = open_workflow(&session.keyring, &stored.workflow)?;
+    let opened_workflow = open_workflow(&session.keyring, sealed_workflow)?;
     validate_workflow(&opened_workflow)?;
 
-    let sealed_document = render_workflow_document(&stored.workflow);
+    let sealed_document = render_workflow_document(sealed_workflow);
     let request = SignWorkflowRequest {
         signature: sign_document(&session.identity, &sealed_document),
     };
-    client.sign_workflow(workflow_id, &request).await
+    client.sign_workflow(sealed_workflow.id, &request).await
 }

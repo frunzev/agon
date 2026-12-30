@@ -78,12 +78,15 @@ Future<bool> hasSignatureState(
 Future<node.WorkflowView> signWorkflowOnNode(
   WidgetTester tester, {
   required RealStack stack,
-  required WorkflowId workflowId,
+  required node.WorkflowView shown,
 }) {
   return askNode(
     tester,
     () => stack.channel.execute(
-      node.SignWorkflowCommand(workflowId: workflowId),
+      node.SignWorkflowCommand(
+        workflowId: shown.workflow.id,
+        fingerprint: shown.fingerprint,
+      ),
     ),
   );
 }

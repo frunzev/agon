@@ -68,6 +68,7 @@ pub mod server_backups;
 pub mod server_opening;
 pub mod service_browser;
 pub mod shown_approvals;
+pub mod shown_workflows;
 pub mod signed_groups;
 pub mod tampering_server;
 pub mod task_runs;

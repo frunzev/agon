@@ -28,7 +28,7 @@ pub(super) async fn remove_skill_from_workflows(
         client.update_workflow(stored_workflow.id, &request).await?;
 
         if was_signed {
-            sign_workflow(session, client, stored_workflow.id).await?;
+            sign_workflow(session, client, &request.workflow).await?;
         }
     }
     Ok(())

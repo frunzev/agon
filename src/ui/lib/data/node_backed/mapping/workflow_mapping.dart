@@ -46,5 +46,14 @@ WorkflowSignature? _mapSignatureFromNode(node.WorkflowView view) {
 }
 
 Workflow mapWorkflowFromNode(node.WorkflowView view) {
-  return view.workflow.withSignature(_mapSignatureFromNode(view));
+  final Workflow workflow = view.workflow;
+  return Workflow(
+    id: workflow.id,
+    name: workflow.name,
+    availability: workflow.availability,
+    agents: workflow.agents,
+    connections: workflow.connections,
+    signature: _mapSignatureFromNode(view),
+    fingerprint: view.fingerprint,
+  );
 }

@@ -114,6 +114,7 @@ void main() {
 
         expect(button.countDone(page.stored), 1);
         expect(page.saves.startOrSignCount, 1);
+        expect(page.saves.signedWorkflow, same(page.saves.lastSavedWorkflow));
         await openSettingsPage(
           tester,
           route: button.route,

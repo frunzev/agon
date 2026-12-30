@@ -6,6 +6,7 @@ use crate::support::command_builders::{
     create_task_command, create_workflow_command, prepare_workspace,
 };
 use crate::support::entity_strategies::secret_text_strategy;
+use crate::support::shown_workflows::describe_shown_signing;
 use crate::support::test_device::{fail, read_text};
 
 const FLOW_CASES: u32 = 2;
@@ -68,11 +69,7 @@ fn upload_secrets(
     device.run(&create_rule_command(workspace_id, &secrets.rule_details))?;
     let workflow = device
         .run(&create_workflow_command(workspace_id, &secrets.agent_task))?;
-    let workflow_id = read_text(&workflow, "/workflow/id")?;
-    device.run(&json!({
-        "command": "sign_workflow",
-        "workflow_id": workflow_id,
-    }))?;
+    device.run(&describe_shown_signing(&workflow))?;
     let run =
         device.run(&json!({ "command": "start_task", "task_id": task_id }))?;
     let run_id = read_text(&run, "/id")?;

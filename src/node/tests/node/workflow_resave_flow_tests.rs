@@ -5,6 +5,7 @@ use serde_json::{Value, json};
 use crate::support::command_builders::{
     PreparedWorkspace, prepare_workspace, two_step_workflow_command,
 };
+use crate::support::shown_workflows::describe_shown_signing;
 use crate::support::test_device::fail;
 
 const RESAVE_CASES: u32 = 2;
@@ -28,10 +29,7 @@ fn create_signed_workflow(
         build_task,
     );
     let created = prepared.device.run(&command)?;
-    prepared.device.run(&json!({
-        "command": "sign_workflow",
-        "workflow_id": created["workflow"]["id"],
-    }))
+    prepared.device.run(&describe_shown_signing(&created))
 }
 
 fn save_workflow(

@@ -19,6 +19,8 @@ final class OutOfOrderSaves {
   final Random random;
   final List<Completer<void>> _waitingSaves = <Completer<void>>[];
   int startOrSignCount = 0;
+  Workflow? lastSavedWorkflow;
+  Workflow? signedWorkflow;
 
   int get waitingCount => _waitingSaves.length;
 
@@ -81,12 +83,18 @@ final class OutOfOrderWorkflowRepository extends ForwardingWorkflowRepository {
 
   @override
   Future<Workflow> saveWorkflow(Workflow workflow) {
-    return saves.holdSave(() => stored.saveWorkflow(workflow));
+    return saves.holdSave(() async {
+      final Workflow saved = await stored.saveWorkflow(workflow);
+      saves.lastSavedWorkflow = saved;
+      return saved;
+    });
   }
 
   @override
-  Future<Workflow> signWorkflow(WorkflowId workflowId) {
-    saves.startOrSignCount += 1;
-    return super.signWorkflow(workflowId);
+  Future<Workflow> signWorkflow(Workflow shown) {
+    saves
+      ..startOrSignCount += 1
+      ..signedWorkflow = shown;
+    return super.signWorkflow(shown);
   }
 }

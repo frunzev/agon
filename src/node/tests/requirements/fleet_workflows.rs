@@ -2,6 +2,7 @@ use serde_json::{Value, json};
 
 use crate::fleet::Fleet;
 use crate::fleet_text::read_text;
+use crate::support::shown_workflows::sign_as_shown;
 
 const AGENT_ID_PREFIX: &str = "00000000-0000-0000-0000-";
 const AGENT_ID_NUMBER_WIDTH: usize = 12;
@@ -96,10 +97,7 @@ pub fn create_workflow(
 }
 
 pub fn sign_workflow(fleet: &Fleet, workflow_id: &str) -> Result<(), String> {
-    fleet.run(&json!({
-        "command": "sign_workflow",
-        "workflow_id": workflow_id,
-    }))?;
+    sign_as_shown(|command| fleet.run(command), &json!(workflow_id))?;
     Ok(())
 }
 

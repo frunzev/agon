@@ -230,6 +230,7 @@ mod workflow_requests;
 mod workflow_result_steps;
 mod workflow_round_steps;
 mod workflow_runner_steps;
+mod workflow_shown_steps;
 mod workflow_time_steps;
 mod workflow_version_steps;
 mod workflows_properties;

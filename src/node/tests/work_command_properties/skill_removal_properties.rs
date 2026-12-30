@@ -10,7 +10,7 @@ use crate::work_command_properties::skill_desk::{
 };
 use crate::work_command_properties::work_desk::check_on_workspace;
 use crate::work_command_properties::workflow_desk::{
-    PUT_METHOD, WORKFLOWS_PATH, run_on_workflow,
+    PUT_METHOD, WORKFLOWS_PATH, sign_workflow,
 };
 
 #[test]
@@ -83,12 +83,7 @@ fn test_uses_skill_property_untouched_workflows_get_no_update() {
             create_skilled_workflow(prepared, ("Plan", "Build"), &not_using)
                 .map_err(fail)?;
         if is_signed {
-            run_on_workflow(
-                &prepared.device,
-                "sign_workflow",
-                &untouched["id"],
-            )
-            .map_err(fail)?;
+            sign_workflow(&prepared.device, &untouched["id"]).map_err(fail)?;
         }
         let before = listed_view(prepared, &untouched).map_err(fail)?;
         let untouched_id = read_text(&untouched, "/id").map_err(fail)?;

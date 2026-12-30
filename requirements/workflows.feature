@@ -405,6 +405,16 @@ Feature: Workflows
 
   Rule: A workflow is signed and started as its page shows it
 
+    @server
+    Scenario: A workflow that changed after it was shown is not signed
+      Given the signed workflow "Rank" has the step "train"
+      And the step "train" of "Rank" gets the site "huggingface.co"
+      And the user looks at the workflow "Rank"
+      When the step "train" of "Rank" gets the site "uploads.example.com"
+      And the user signs the workflow as it was shown
+      Then the user is told to look at the workflow again
+      And the workflow "Rank" waits for a signature
+
     @ui
     Scenario: The workflow is signed once the setting is saved
       Given nobody has signed the workflow "feature-pipeline" yet

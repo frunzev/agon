@@ -3,6 +3,7 @@ use serde_json::{Value, json};
 use crate::support::command_builders::{
     PreparedWorkspace, two_step_workflow_command,
 };
+use crate::support::shown_workflows::sign_as_shown;
 use crate::support::test_device::TestDevice;
 
 pub const PLAN_AGENT_ID: &str = "00000000-0000-0000-0000-000000000021";
@@ -67,13 +68,19 @@ pub fn run_on_workflow(
     }))
 }
 
+pub fn sign_workflow(
+    device: &TestDevice,
+    workflow_id: &Value,
+) -> Result<Value, String> {
+    sign_as_shown(|command| device.run(command), workflow_id)
+}
+
 pub fn create_signed_workflow(
     prepared: &PreparedWorkspace,
     plan_task: &str,
 ) -> Result<Value, String> {
     let created = create_workflow(prepared, plan_task, "Build")?;
-    let workflow_id = created["workflow"]["id"].clone();
-    run_on_workflow(&prepared.device, "sign_workflow", &workflow_id)
+    sign_workflow(&prepared.device, &created["workflow"]["id"])
 }
 
 pub fn save_changed_plan(

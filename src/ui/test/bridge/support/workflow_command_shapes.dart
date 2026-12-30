@@ -39,7 +39,7 @@ const List<CommandShape> workflowCommandShapes = <CommandShape>[
   ),
   CommandShape(
     commandName: 'sign_workflow',
-    argumentFields: <String>{'workflow_id'},
+    argumentFields: <String>{'workflow_id', 'fingerprint'},
     buildCommand: _buildSignWorkflow,
     buildReplyJson: randomWorkflowViewJson,
     encodeReply: encodeValueReply,
@@ -76,7 +76,10 @@ NodeCommand<Object?> _buildSaveWorkflow(Random random) {
 }
 
 NodeCommand<Object?> _buildSignWorkflow(Random random) {
-  return SignWorkflowCommand(workflowId: randomWorkflowId(random));
+  return SignWorkflowCommand(
+    workflowId: randomWorkflowId(random),
+    fingerprint: randomText(random),
+  );
 }
 
 NodeCommand<Object?> _buildDiscardWorkflowChange(Random random) {

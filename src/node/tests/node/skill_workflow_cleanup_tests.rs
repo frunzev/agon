@@ -6,6 +6,7 @@ use crate::support::command_builders::{
 };
 use crate::support::entity_strategies::secret_text_strategy;
 use crate::support::prepared_workspace_checks::check_on_prepared_workspace;
+use crate::support::shown_workflows::describe_shown_signing;
 use crate::support::test_device::fail;
 
 const CLEANUP_CASES: u32 = 2;
@@ -35,10 +36,7 @@ fn create_signed_workflow_using(
         create_workflow_command(&prepared.workspace_id, WORKFLOW_TASK);
     command["agents"][0]["skills"] = json!([skill_id]);
     let created = prepared.device.run(&command)?;
-    prepared.device.run(&json!({
-        "command": "sign_workflow",
-        "workflow_id": created["workflow"]["id"],
-    }))
+    prepared.device.run(&describe_shown_signing(&created))
 }
 
 fn save_unsigned_change(

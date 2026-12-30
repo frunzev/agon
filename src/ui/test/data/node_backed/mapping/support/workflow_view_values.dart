@@ -150,6 +150,7 @@ node.WorkflowView replaceViewChanges(
     workflow: view.workflow,
     agentNames: view.agentNames,
     document: view.document,
+    fingerprint: view.fingerprint,
     signatureState: view.signatureState,
     changes: changes,
     signedAt: view.signedAt,

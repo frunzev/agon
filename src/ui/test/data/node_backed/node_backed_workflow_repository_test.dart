@@ -8,6 +8,7 @@ import 'package:agent_orchestration/data/repository/record_not_found.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/random_inputs.dart';
+import '../../support/workflow_lookup.dart';
 import 'support/simulated_workflow_node.dart';
 import 'support/workflow_repository_harness.dart';
 
@@ -84,7 +85,7 @@ void main() {
           final Workflow saved = await repository.saveWorkflow(workflow);
           expect(saved.id, workflow.id);
         case 1:
-          final Workflow signed = await repository.signWorkflow(workflow.id);
+          final Workflow signed = await repository.signWorkflow(workflow);
           expect(signed.signature?.signedBy.value, simulatedSignerId);
           expect(repository.findPendingChange(workflow.id), isNull);
         case 2:
@@ -106,7 +107,9 @@ void main() {
       _expectMirrorsNode(repository, simulated);
     }
     await expectLater(
-      repository.signWorkflow(const WorkflowId('missing')),
+      repository.signWorkflow(
+        buildUnlistedWorkflow(const WorkflowId('missing')),
+      ),
       throwsA(isA<RecordNotFound>()),
     );
     repository.dispose();

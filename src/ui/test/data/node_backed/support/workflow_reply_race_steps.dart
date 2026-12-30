@@ -60,7 +60,7 @@ void signRaceWorkflow(Random random, WorkflowReplyRace race) {
   if (listed == null) {
     return;
   }
-  race.pendingWork.start(race.workflows.signWorkflow(listed.id));
+  race.pendingWork.start(race.workflows.signWorkflow(listed));
 }
 
 void discardRaceChange(Random random, WorkflowReplyRace race) {

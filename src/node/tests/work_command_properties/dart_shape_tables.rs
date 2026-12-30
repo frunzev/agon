@@ -129,7 +129,7 @@ pub const WORKFLOW_SHAPES: [DartShape; 5] = [
     },
     DartShape {
         name: "sign_workflow",
-        fields: &[("workflow_id", Identifier)],
+        fields: &[("workflow_id", Identifier), ("fingerprint", Text)],
     },
     DartShape {
         name: "discard_workflow_change",

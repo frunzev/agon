@@ -40,7 +40,7 @@ void main() {
         tester,
         stack: stack,
       );
-      await askNode(tester, () => signer.signWorkflow(workflowId));
+      await askNode(tester, () => signer.signWorkflow(created));
       await revokeDeviceOnNode(
         tester,
         stack: stack,

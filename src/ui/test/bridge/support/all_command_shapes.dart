@@ -2,6 +2,7 @@ import 'account_command_shapes.dart';
 import 'agent_catalog_command_shapes.dart';
 import 'agent_login_command_shapes.dart';
 import 'agon_command_shapes.dart';
+import 'attached_file_command_shapes.dart';
 import 'backup_request_command_shapes.dart';
 import 'catalog_command_shapes.dart';
 import 'command_shape.dart';
@@ -25,6 +26,7 @@ const List<CommandShape> allCommandShapes = <CommandShape>[
   ...libraryEditCommandShapes,
   ...workflowCommandShapes,
   ...workCommandShapes,
+  ...attachedFileCommandShapes,
   ...editCommandShapes,
   ...fileCommandShapes,
   ...deletionCommandShapes,

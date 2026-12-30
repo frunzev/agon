@@ -9,12 +9,14 @@ use crate::support::command_builders::{
     PreparedWorkspace, create_rule_command,
 };
 use crate::support::pairing_steps::pair_into_chosen_workspace;
+use crate::support::shown_workflows::describe_shown_signing;
 use crate::support::test_device::{TestDevice, fail, is_defined_reply};
 use crate::work_command_properties::work_desk::{
     CheckOutcome, check_on_workspace, read_list,
 };
 use crate::work_command_properties::workflow_desk::{
-    create_workflow, create_workflow_in, list_workflow_views, run_on_workflow,
+    create_workflow, create_workflow_in, find_workflow_view,
+    list_workflow_views,
 };
 
 const UNREADABLE_PROBLEM: &str =
@@ -132,12 +134,13 @@ fn test_log_left_out_workflow_property_the_owner_still_lists_it() {
 
 #[test]
 fn test_log_left_out_workflow_property_direct_use_is_still_refused() {
-    check_keyless_devices(|_prepared, keyless| {
-        let problem = read_problem(run_on_workflow(
-            &keyless.device,
-            "sign_workflow",
-            &keyless.hidden_id,
-        ));
+    check_keyless_devices(|prepared, keyless| {
+        let shown = find_workflow_view(prepared, &keyless.hidden_id)
+            .map_err(fail)?
+            .ok_or_else(|| fail("the owner sees the workflow"))?;
+
+        let problem =
+            read_problem(keyless.device.run(&describe_shown_signing(&shown)));
 
         prop_assert_eq!(problem, UNREADABLE_PROBLEM);
         Ok(())

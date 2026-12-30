@@ -82,6 +82,7 @@ void main() {
 
       expect(workflow.id, wire.id);
       expect(workflow.name, wire.name);
+      expect(workflow.fingerprint, view.fingerprint);
       expect(
         encodeWorkspaceScope(workflow.availability),
         encodeWorkspaceScope(wire.availability),

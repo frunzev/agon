@@ -64,8 +64,8 @@ final class RefusingWorkflowRepository extends ForwardingWorkflowRepository {
   }
 
   @override
-  Future<Workflow> signWorkflow(WorkflowId workflowId) {
-    return refusal.refuseOr(() => stored.signWorkflow(workflowId));
+  Future<Workflow> signWorkflow(Workflow shown) {
+    return refusal.refuseOr(() => stored.signWorkflow(shown));
   }
 
   @override

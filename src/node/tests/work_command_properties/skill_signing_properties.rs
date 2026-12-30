@@ -9,7 +9,7 @@ use crate::work_command_properties::skill_desk::{
 };
 use crate::work_command_properties::work_desk::check_on_workspace;
 use crate::work_command_properties::workflow_desk::{
-    run_on_workflow, save_workflow,
+    save_workflow, sign_workflow,
 };
 
 #[test]
@@ -20,8 +20,7 @@ fn test_remove_skill_from_workflows_property_a_signed_workflow_stays_signed() {
         let workflow =
             create_skilled_workflow(prepared, (&plan_task, "Build"), &skills)
                 .map_err(fail)?;
-        run_on_workflow(&prepared.device, "sign_workflow", &workflow["id"])
-            .map_err(fail)?;
+        sign_workflow(&prepared.device, &workflow["id"]).map_err(fail)?;
 
         delete_skill(prepared, &skill_ids[0]).map_err(fail)?;
 
@@ -46,8 +45,7 @@ fn test_remove_skill_from_workflows_property_unsigned_work_stays_unsigned() {
             create_skilled_workflow(prepared, ("Plan", "Build"), &skills)
                 .map_err(fail)?;
         let signed =
-            run_on_workflow(&prepared.device, "sign_workflow", &changed["id"])
-                .map_err(fail)?;
+            sign_workflow(&prepared.device, &changed["id"]).map_err(fail)?;
         let mut edited = signed["workflow"].clone();
         edited["agents"][1]["task"] = json!(changed_task);
         save_workflow(prepared, &prepared.workspace_id, &edited)
@@ -85,12 +83,8 @@ fn test_remove_skill_from_workflows_property_every_user_is_cleaned() {
                 create_skilled_workflow(prepared, ("Plan", "Build"), &skills)
                     .map_err(fail)?;
             if *is_signed {
-                run_on_workflow(
-                    &prepared.device,
-                    "sign_workflow",
-                    &workflow["id"],
-                )
-                .map_err(fail)?;
+                sign_workflow(&prepared.device, &workflow["id"])
+                    .map_err(fail)?;
             }
             workflows.push(workflow);
         }

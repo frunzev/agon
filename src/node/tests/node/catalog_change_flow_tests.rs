@@ -7,6 +7,7 @@ use crate::support::command_builders::{
     PreparedWorkspace, create_rule_command, create_workflow_command,
     prepare_workspace,
 };
+use crate::support::shown_workflows::describe_shown_signing;
 use crate::support::test_device::{fail, read_text};
 
 const CATALOG_CASES: u32 = 2;
@@ -37,10 +38,7 @@ fn create_signed_workflow(
 ) -> Result<Value, String> {
     let command = create_workflow_command(&prepared.workspace_id, SIGNED_TASK);
     let created = prepared.device.run(&command)?;
-    prepared.device.run(&json!({
-        "command": "sign_workflow",
-        "workflow_id": created["workflow"]["id"],
-    }))
+    prepared.device.run(&describe_shown_signing(&created))
 }
 
 fn set_rule_enabled(

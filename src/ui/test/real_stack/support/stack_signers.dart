@@ -1,5 +1,6 @@
 import 'package:agent_orchestration/bridge/codecs/catalog_views.dart' as node;
 import 'package:agent_orchestration/bridge/codecs/pairing_values.dart' as node;
+import 'package:agent_orchestration/bridge/codecs/workflow_views.dart' as node;
 import 'package:agent_orchestration/bridge/commands/device_commands.dart'
     as node;
 import 'package:agent_orchestration/data/models/identifiers.dart';
@@ -19,10 +20,11 @@ final class PairedSigner {
   final RunnerDevice device;
   final DeviceId deviceId;
 
-  Future<void> signWorkflow(WorkflowId workflowId) async {
+  Future<void> signWorkflow(node.WorkflowView shown) async {
     await device.node.run(<String, Object?>{
       'command': 'sign_workflow',
-      'workflow_id': workflowId.value,
+      'workflow_id': shown.workflow.id.value,
+      'fingerprint': shown.fingerprint,
     });
   }
 }

@@ -79,6 +79,7 @@ Map<String, Object?> randomWorkflowViewJson(Random random) {
     'workflow': randomWorkflowJson(random),
     'agent_names': randomTexts(random),
     'document': randomText(random),
+    'fingerprint': randomText(random),
     'signature_state': pickOne(random, nodeSignatureStates),
     'changes': randomListOf(random, randomDiffLineJson),
     'signed_at': randomOptional(random, randomMomentText),

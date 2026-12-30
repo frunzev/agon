@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'simulated_node_replies.dart';
 import 'simulated_workflow_node.dart';
 
@@ -8,6 +10,13 @@ const Map<String, Object?> simulatedSignatureJson = <String, Object?>{
 };
 
 const String simulatedChangerId = 'simulated-changer';
+const String changedWorkflowProblem =
+    'this request changed after it was shown, so look at it again before you '
+    'decide';
+
+String fingerprintSimulatedWorkflow(Map<String, Object?> workflow) {
+  return jsonEncode(<String, Object?>{...workflow, 'signature': null});
+}
 
 Map<String, Object?> buildSimulatedWorkflowView(
   Map<String, Object?> workflow,
@@ -27,6 +36,7 @@ Map<String, Object?> buildSimulatedWorkflowView(
         (agent! as Map<String, Object?>)['name'],
     ],
     'document': 'name: ${workflow['name']}\nsteps: new\n',
+    'fingerprint': fingerprintSimulatedWorkflow(workflow),
     'signature_state': state,
     'changes': changes,
     'signed_at': workflow['signature'] == null ? null : simulatedMoment,

@@ -40,8 +40,8 @@ abstract class ForwardingWorkflowRepository implements WorkflowRepository {
   }
 
   @override
-  Future<Workflow> signWorkflow(WorkflowId workflowId) {
-    return stored.signWorkflow(workflowId);
+  Future<Workflow> signWorkflow(Workflow shown) {
+    return stored.signWorkflow(shown);
   }
 
   @override

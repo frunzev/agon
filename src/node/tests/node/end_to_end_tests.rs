@@ -12,6 +12,7 @@ use crate::support::command_builders::{
 use crate::support::command_strategies::arbitrary_command_strategy;
 use crate::support::git_origin::LOCAL_REPOSITORY_ADDRESS;
 use crate::support::shown_approvals::decide_as_shown;
+use crate::support::shown_workflows::describe_shown_signing;
 use crate::support::task_runs::{
     PUSHING_ACCESS, create_local_project, refuse_an_ended_run,
     start_created_task,
@@ -39,10 +40,7 @@ fn create_signed_workflow(nodes: &TwoNodes) -> Result<String, String> {
         two_step_workflow_command(&nodes.workspace_id, PLAN_TASK, BUILD_TASK);
     let created = nodes.client.run(&workflow)?;
     let workflow_id = read_text(&created, "/workflow/id")?;
-    nodes.client.run(&json!({
-        "command": "sign_workflow",
-        "workflow_id": workflow_id,
-    }))?;
+    nodes.client.run(&describe_shown_signing(&created))?;
     Ok(workflow_id)
 }
 

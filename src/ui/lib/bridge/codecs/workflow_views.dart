@@ -39,6 +39,7 @@ final class WorkflowView implements JsonEncodable {
     required this.workflow,
     required List<String> agentNames,
     required this.document,
+    required this.fingerprint,
     required this.signatureState,
     required List<DiffLine> changes,
     required this.signedAt,
@@ -55,6 +56,7 @@ final class WorkflowView implements JsonEncodable {
       workflow: readField(fields, 'workflow', decodeWorkflow),
       agentNames: readListField(fields, 'agent_names', decodeText),
       document: readField(fields, 'document', decodeText),
+      fingerprint: readField(fields, 'fingerprint', decodeText),
       signatureState: readField(
         fields,
         'signature_state',
@@ -72,6 +74,7 @@ final class WorkflowView implements JsonEncodable {
   final Workflow workflow;
   final List<String> agentNames;
   final String document;
+  final String fingerprint;
   final SignatureState signatureState;
   final List<DiffLine> changes;
   final DateTime? signedAt;
@@ -86,6 +89,7 @@ final class WorkflowView implements JsonEncodable {
       'workflow': encodeWorkflow(workflow),
       'agent_names': agentNames,
       'document': document,
+      'fingerprint': fingerprint,
       'signature_state': signatureState.wireName,
       'changes': encodeList(changes),
       'signed_at': encodeOptionalMoment(signedAt),

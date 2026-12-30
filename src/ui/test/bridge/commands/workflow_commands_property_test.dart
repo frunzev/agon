@@ -27,6 +27,7 @@ const List<String> _workflowViewReplyFields = <String>[
   'workflow',
   'agent_names',
   'document',
+  'fingerprint',
   'signature_state',
   'changes',
 ];
@@ -226,13 +227,19 @@ ModelledCommand _buildSaveWorkflow(Random random) {
 
 ModelledCommand _buildSignWorkflow(Random random) {
   final WorkflowId workflowId = WorkflowId(randomHostileText(random));
-  return modelSingleFieldCommand<SignWorkflowCommand, WorkflowId>(
-    wireField: 'workflow_id',
-    wireText: workflowId.value,
-    givenField: workflowId,
-    construct: (WorkflowId workflowId) =>
-        SignWorkflowCommand(workflowId: workflowId),
-    readField: (SignWorkflowCommand command) => command.workflowId,
+  final String fingerprint = randomHostileText(random);
+  final SignWorkflowCommand command = SignWorkflowCommand(
+    workflowId: workflowId,
+    fingerprint: fingerprint,
+  );
+  return (
+    command: command,
+    givenFields: <Object?>[workflowId, fingerprint],
+    keptFields: <Object?>[command.workflowId, command.fingerprint],
+    expectedArguments: <String, Object?>{
+      'workflow_id': workflowId.value,
+      'fingerprint': fingerprint,
+    },
   );
 }
 

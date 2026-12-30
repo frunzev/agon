@@ -8,6 +8,7 @@ use crate::support::command_builders::{
 use crate::support::folder_checks::prepared_or_panic;
 use crate::support::join_finishing::finish_join;
 use crate::support::prepared_workspace_checks::check_on_prepared_workspace;
+use crate::support::shown_workflows::describe_shown_signing;
 use crate::support::test_device::{TestDevice, fail, read_text};
 
 const UPDATE_CASES: u32 = 2;
@@ -121,14 +122,8 @@ fn workflow_views_say_who_changed_and_signed_them() {
         panic!("the workflow is created");
     };
     let unsigned_at = created["signed_at"].clone();
-    let Ok(workflow_id) = read_text(&created, "/workflow/id") else {
-        panic!("the workflow has an id");
-    };
 
-    let signed = device.run(&json!({
-        "command": "sign_workflow",
-        "workflow_id": workflow_id,
-    }));
+    let signed = device.run(&describe_shown_signing(&created));
 
     let Ok(signed) = signed else {
         panic!("the workflow is signed: {signed:?}");

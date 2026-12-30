@@ -4,6 +4,7 @@ import 'package:agent_orchestration/data/models/workflow.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../support/random_inputs.dart';
+import '../../../support/workflow_lookup.dart';
 import 'workflow_contract_rigs.dart';
 import 'workflow_contract_steps.dart';
 
@@ -130,7 +131,9 @@ Future<Workflow> _sign(
   String key,
 ) {
   return implementation.repository.signWorkflow(
-    implementation.resolveKey(key),
+    implementation.repository.findShownWorkflow(
+      implementation.resolveKey(key),
+    ),
   );
 }
 

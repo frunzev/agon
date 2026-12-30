@@ -14,7 +14,7 @@ use crate::support::test_device::{TestDevice, fail};
 use crate::work_command_properties::work_desk::check_on_workspace;
 use crate::work_command_properties::workflow_desk::{
     create_workflow, find_workflow_view, run_on_workflow, save_changed_plan,
-    save_workflow,
+    save_workflow, sign_workflow,
 };
 
 const NOT_SIGNED_YET: &str = "not_signed_yet";
@@ -52,12 +52,9 @@ fn test_read_signature_state_property_unchanged_states_list_no_changes() {
     check_on_workspace(&step_task_strategy(), |prepared, plan_task| {
         let signing = create_and_sign(prepared, &plan_task).map_err(fail)?;
         let signed = &signing.signed;
-        let signed_again = run_on_workflow(
-            &prepared.device,
-            "sign_workflow",
-            &signing.workflow_id,
-        )
-        .map_err(fail)?;
+        let signed_again =
+            sign_workflow(&prepared.device, &signing.workflow_id)
+                .map_err(fail)?;
 
         prop_assert_eq!(&signing.created["changes"], &json!([]));
         prop_assert_eq!(&signed["changes"], &json!([]));
@@ -89,9 +86,8 @@ fn test_read_signature_state_property_a_changed_state_lists_changes() {
 fn test_read_stored_workflow_property_unknown_workflows_are_not_found() {
     let cases = uuid_text_strategy();
     check_on_workspace(&cases, |prepared, unknown_workflow| {
-        let problem = read_problem(run_on_workflow(
+        let problem = read_problem(sign_workflow(
             &prepared.device,
-            "sign_workflow",
             &json!(unknown_workflow),
         ));
 
@@ -113,12 +109,8 @@ fn test_read_stored_workflow_property_finds_the_asked_workflow_among_many() {
         }
 
         for (workflow_id, plan_task) in workflow_ids.iter().zip(&plan_tasks) {
-            let signed = run_on_workflow(
-                &prepared.device,
-                "sign_workflow",
-                workflow_id,
-            )
-            .map_err(fail)?;
+            let signed =
+                sign_workflow(&prepared.device, workflow_id).map_err(fail)?;
             prop_assert_eq!(&signed["workflow"]["id"], workflow_id);
             prop_assert_eq!(
                 &signed["workflow"]["agents"][0]["task"],
@@ -163,7 +155,7 @@ pub fn sign_on_joined_device(
     let joined_id = pair_into_workspace(prepared, &joining_device)?;
     let created = create_workflow(prepared, plan_task, "build")?;
     let workflow_id = created["workflow"]["id"].clone();
-    run_on_workflow(&joining_device, "sign_workflow", &workflow_id)?;
+    sign_workflow(&joining_device, &workflow_id)?;
     Ok((joining_device, joined_id, workflow_id))
 }
 
@@ -218,8 +210,7 @@ fn test_find_signer_property_a_live_device_can_sign_again_after_revoking() {
             sign_then_revoke_signer(prepared, &plan_task).map_err(fail)?;
 
         let signed_again =
-            run_on_workflow(&prepared.device, "sign_workflow", &workflow_id)
-                .map_err(fail)?;
+            sign_workflow(&prepared.device, &workflow_id).map_err(fail)?;
 
         prop_assert_eq!(&signed_again["signature_state"], SIGNED);
         let state = read_listed_state(prepared, &workflow_id).map_err(fail)?;

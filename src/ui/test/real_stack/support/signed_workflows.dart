@@ -22,7 +22,7 @@ Future<SignedWorkflow> createAndSignWorkflow(
   final node.WorkflowView signed = await signWorkflowOnNode(
     tester,
     stack: stack,
-    workflowId: created.workflow.id,
+    shown: created,
   );
   return (created: created, signed: signed);
 }

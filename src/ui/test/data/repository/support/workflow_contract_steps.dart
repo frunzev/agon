@@ -4,6 +4,7 @@ import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/models/workflow.dart';
 
 import '../../../support/random_inputs.dart';
+import '../../../support/workflow_lookup.dart';
 import 'workflow_contract_rigs.dart';
 
 const String _missingPrefix = 'flow-missing-';
@@ -155,7 +156,9 @@ Future<Object?> _perform(
         _resolveEdited(implementation, key, name),
       ),
     WorkflowContractAction.signWorkflow =>
-      implementation.repository.signWorkflow(workflowId),
+      implementation.repository.signWorkflow(
+        implementation.repository.findShownWorkflow(workflowId),
+      ),
     WorkflowContractAction.discardChange =>
       implementation.repository.discardChange(workflowId),
     WorkflowContractAction.deleteWorkflow =>

@@ -5,6 +5,7 @@ use serde_json::{Value, json};
 use crate::support::command_builders::{
     PreparedWorkspace, create_task_command,
 };
+use crate::support::shown_workflows::describe_shown_signing;
 use crate::support::test_device::read_text;
 use crate::support::waiting::wait_for;
 use crate::support::workflow_step_builder::build_workflow_step;
@@ -49,10 +50,7 @@ pub fn start_question_run(
         "connections": build_connections(choices),
     }))?;
     let workflow_id = read_text(&created, "/workflow/id")?;
-    prepared.device.run(&json!({
-        "command": "sign_workflow",
-        "workflow_id": workflow_id,
-    }))?;
+    prepared.device.run(&describe_shown_signing(&created))?;
     let mut task = create_task_command(
         &prepared.workspace_id,
         &prepared.project_id,

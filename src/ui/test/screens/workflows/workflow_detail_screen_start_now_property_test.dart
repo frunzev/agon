@@ -117,7 +117,7 @@ void main() {
       );
       expect(_isStartNowOffered(), isTrue);
 
-      await app.flows.signWorkflow(app.choice.workflow.id);
+      await app.flows.signWorkflow(app.choice.workflow);
       await pumpFrames(tester);
 
       expect(_isStartNowOffered(), isTrue);

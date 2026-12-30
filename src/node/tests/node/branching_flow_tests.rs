@@ -4,6 +4,7 @@ use std::time::Duration;
 use serde_json::{Value, json};
 
 use crate::support::command_builders::create_task_command;
+use crate::support::shown_workflows::describe_shown_signing;
 use crate::support::task_runs::{
     READ_ONLY_ACCESS, create_local_project, refuse_an_ended_run,
     start_created_task,
@@ -48,10 +49,7 @@ fn create_review_workflow(nodes: &TwoNodes) -> Result<String, String> {
         ],
     }))?;
     let workflow_id = read_text(&created, "/workflow/id")?;
-    nodes.client.run(&json!({
-        "command": "sign_workflow",
-        "workflow_id": workflow_id,
-    }))?;
+    nodes.client.run(&describe_shown_signing(&created))?;
     Ok(workflow_id)
 }
 

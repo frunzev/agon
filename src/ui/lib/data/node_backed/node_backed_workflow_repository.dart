@@ -110,14 +110,22 @@ final class NodeBackedWorkflowRepository extends ChangeNotifier
   }
 
   @override
-  Future<Workflow> signWorkflow(WorkflowId workflowId) async {
-    findWorkflow(workflowId);
+  Future<Workflow> signWorkflow(Workflow shown) async {
+    findWorkflow(shown.id);
     final int localChange = _fetches.startLocalChange();
-    final node.WorkflowView signed = await executeNodeCommand(
-      _channel,
-      SignWorkflowCommand(workflowId: workflowId),
-    );
-    return _storeView(signed, localChange);
+    try {
+      final node.WorkflowView signed = await executeNodeCommand(
+        _channel,
+        SignWorkflowCommand(
+          workflowId: shown.id,
+          fingerprint: shown.fingerprint,
+        ),
+      );
+      return _storeView(signed, localChange);
+    } on Object {
+      await runLoggingNodeFailures(load);
+      rethrow;
+    }
   }
 
   @override

@@ -121,7 +121,8 @@ class _WorkflowChangeScreenState extends State<WorkflowChangeScreen> {
                       _settleChange(
                         title: workflow.name,
                         actionLabel: _signChangeLabel,
-                        settle: workflowRepository.signWorkflow,
+                        settle: (_) =>
+                            workflowRepository.signWorkflow(workflow),
                       ),
                     ),
             ),

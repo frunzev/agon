@@ -110,7 +110,8 @@ final class FakeWorkflowRepository extends ChangeNotifier
   }
 
   @override
-  Future<Workflow> signWorkflow(WorkflowId workflowId) async {
+  Future<Workflow> signWorkflow(Workflow shown) async {
+    final WorkflowId workflowId = shown.id;
     final Workflow workflow = findWorkflow(workflowId);
     refuseWorkflowProblem(workflow, describeWorkflowProblem(workflow));
 

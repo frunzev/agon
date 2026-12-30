@@ -138,6 +138,10 @@ final class SimulatedWorkflowNode {
   }
 
   Object? _signWorkflow(SimulatedCommand command) {
+    final Map<String, Object?> shown = _findView(command['workflow_id']);
+    if (command['fingerprint'] != shown['fingerprint']) {
+      throw const SimulatedNodeFailure(changedWorkflowProblem);
+    }
     _signedWorkflows.remove(command['workflow_id']);
     return _replaceState(command['workflow_id'], signedState);
   }

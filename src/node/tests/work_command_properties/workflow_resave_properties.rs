@@ -8,7 +8,7 @@ use crate::support::test_device::{fail, read_device_id};
 use crate::work_command_properties::work_desk::check_on_workspace;
 use crate::work_command_properties::workflow_desk::{
     PUT_METHOD, WORKFLOWS_PATH, create_signed_workflow, create_workflow,
-    find_workflow_view, run_on_workflow, save_changed_plan, save_workflow,
+    find_workflow_view, save_changed_plan, save_workflow, sign_workflow,
 };
 
 const STEP_TASK_PATTERN: &str = "[A-Z][a-z]{3,10} [a-z]{3,10}";
@@ -74,12 +74,9 @@ fn test_prepare_workflow_resave_property_a_changed_task_needs_signing() {
             &saved["workflow"]["agents"][0]["task"],
             &json!(changed_task)
         );
-        let resigned = run_on_workflow(
-            &prepared.device,
-            "sign_workflow",
-            &saved["workflow"]["id"],
-        )
-        .map_err(fail)?;
+        let resigned =
+            sign_workflow(&prepared.device, &saved["workflow"]["id"])
+                .map_err(fail)?;
         prop_assert_eq!(&resigned["signature_state"], "signed");
         Ok(())
     });
@@ -121,12 +118,8 @@ fn test_sign_workflow_property_signing_again_stays_signed() {
         let workflow_id = created["workflow"]["id"].clone();
 
         for _ in 0..signing_count {
-            let signed = run_on_workflow(
-                &prepared.device,
-                "sign_workflow",
-                &workflow_id,
-            )
-            .map_err(fail)?;
+            let signed =
+                sign_workflow(&prepared.device, &workflow_id).map_err(fail)?;
             prop_assert_eq!(&signed["signature_state"], "signed");
             prop_assert_eq!(
                 &signed["workflow"]["agents"],
@@ -147,9 +140,8 @@ fn test_sign_workflow_property_an_unknown_workflow_is_not_found() {
     check_on_workspace(&uuid_text_strategy(), |prepared, unknown_workflow| {
         let signings_before = count_sign_requests(&prepared.server);
 
-        let problem = read_problem(run_on_workflow(
+        let problem = read_problem(sign_workflow(
             &prepared.device,
-            "sign_workflow",
             &json!(unknown_workflow),
         ));
 

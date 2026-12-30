@@ -4,6 +4,7 @@ use proptest::test_runner::{Config, TestRunner};
 use serde_json::{Value, json};
 
 use crate::support::command_builders::PreparedWorkspace;
+use crate::support::shown_workflows::describe_shown_signing;
 use crate::support::test_device::fail;
 use crate::workflow_signing_gap_properties::workflow_command_support::{
     BUILD_ID, OUTCOME_COUNT, START_ID, connection, create_fork,
@@ -98,10 +99,7 @@ fn test_save_workflow_property_refuses_a_document_collision() {
             .map_err(fail)?;
         let workflow_id = created["workflow"]["id"].clone();
         let signed = device
-            .run(&json!({
-                "command": "sign_workflow",
-                "workflow_id": workflow_id,
-            }))
+            .run(&describe_shown_signing(&created))
             .map_err(fail)?;
         let mut colliding = signed["workflow"].clone();
         colliding["connections"] = json!(with_plain_copy(&honest_connections));

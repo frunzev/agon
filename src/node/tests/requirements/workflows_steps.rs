@@ -17,6 +17,7 @@ use crate::workflow_push_steps::PUSH_STEPS;
 use crate::workflow_result_steps::RESULT_STEPS;
 use crate::workflow_round_steps::ROUND_STEPS;
 use crate::workflow_runner_steps::RUNNER_CHOICE_STEPS;
+use crate::workflow_shown_steps::SHOWN_WORKFLOW_STEPS;
 use crate::workflow_time_steps::TIME_STEPS;
 use crate::workflow_version_steps::VERSION_STEPS;
 use crate::workflows_world::WorkflowsWorld;
@@ -31,6 +32,7 @@ pub fn list_workflow_steps() -> Vec<StepDefinition<WorkflowsWorld>> {
         RESULT_STEPS,
         TIME_STEPS,
         VERSION_STEPS,
+        SHOWN_WORKFLOW_STEPS,
         DELETION_STEPS,
         ANSWER_STEPS,
         ROUND_STEPS,

@@ -87,16 +87,23 @@ final class SaveWorkflowCommand implements NodeCommand<WorkflowView> {
 }
 
 final class SignWorkflowCommand implements NodeCommand<WorkflowView> {
-  const SignWorkflowCommand({required this.workflowId});
+  const SignWorkflowCommand({
+    required this.workflowId,
+    required this.fingerprint,
+  });
 
   final WorkflowId workflowId;
+  final String fingerprint;
 
   @override
   String get name => 'sign_workflow';
 
   @override
   JsonObject get arguments {
-    return <String, Object?>{'workflow_id': workflowId.value};
+    return <String, Object?>{
+      'workflow_id': workflowId.value,
+      'fingerprint': fingerprint,
+    };
   }
 
   @override

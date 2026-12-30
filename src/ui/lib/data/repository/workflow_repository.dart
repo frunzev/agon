@@ -14,7 +14,7 @@ abstract interface class WorkflowRepository implements Listenable {
 
   Future<Workflow> saveWorkflow(Workflow workflow);
 
-  Future<Workflow> signWorkflow(WorkflowId workflowId);
+  Future<Workflow> signWorkflow(Workflow shown);
 
   Future<Workflow> discardChange(WorkflowId workflowId);
 

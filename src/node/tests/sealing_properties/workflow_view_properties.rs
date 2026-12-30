@@ -8,7 +8,7 @@ use crate::support::command_builders::two_step_workflow_command;
 use crate::support::test_device::fail;
 use crate::work_command_properties::work_desk::check_on_workspace;
 use crate::work_command_properties::workflow_desk::{
-    create_workflow, find_workflow_view, run_on_workflow, save_changed_plan,
+    create_workflow, find_workflow_view, save_changed_plan, sign_workflow,
 };
 
 const UNCHANGED_SIDE: &str = "unchanged";
@@ -138,8 +138,7 @@ fn test_build_workflow_view_property_runner_labels_never_pose_as_sealed() {
         let created = prepared.device.run(&command).map_err(fail)?;
         let workflow_id = created["workflow"]["id"].clone();
         let signed =
-            run_on_workflow(&prepared.device, "sign_workflow", &workflow_id)
-                .map_err(fail)?;
+            sign_workflow(&prepared.device, &workflow_id).map_err(fail)?;
         let changed_task = format!("{plan_task}2");
 
         let saved = save_changed_plan(prepared, &signed, &changed_task)

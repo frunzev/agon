@@ -10,11 +10,10 @@ use crate::support::command_builders::PreparedWorkspace;
 use crate::support::test_device::fail;
 use crate::work_command_properties::work_desk::check_on_workspace;
 use crate::work_command_properties::workflow_desk::{
-    find_workflow_view, run_on_workflow, save_workflow,
+    find_workflow_view, run_on_workflow, save_workflow, sign_workflow,
 };
 
 const DISCARD_COMMAND: &str = "discard_workflow_change";
-const SIGN_COMMAND: &str = "sign_workflow";
 const SIGN_AGAIN_WORD: &str = "sign";
 
 fn change_plan_task(
@@ -81,8 +80,7 @@ fn test_sign_workflow_property_signs_a_version_its_revoked_signer_left() {
             run_on_workflow(&prepared.device, DISCARD_COMMAND, &workflow_id);
 
         let signed =
-            run_on_workflow(&prepared.device, SIGN_COMMAND, &workflow_id)
-                .map_err(fail)?;
+            sign_workflow(&prepared.device, &workflow_id).map_err(fail)?;
         change_plan_task(prepared, &workflow_id, &changed_task)
             .map_err(fail)?;
         let restored =

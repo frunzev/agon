@@ -4,11 +4,10 @@ use serde_json::Value;
 use crate::sealing_properties::workflow_view_properties::step_task_strategy;
 use crate::support::command_builders::PreparedWorkspace;
 use crate::work_command_properties::workflow_desk::{
-    create_workflow, run_on_workflow, save_changed_plan,
+    create_workflow, save_changed_plan, sign_workflow,
 };
 
 const BUILD_TASK: &str = "build";
-const SIGN_COMMAND: &str = "sign_workflow";
 
 #[derive(Debug)]
 pub struct TaskChange {
@@ -46,8 +45,7 @@ pub fn create_and_sign(
 ) -> Result<SignedWorkflow, String> {
     let created = create_workflow(prepared, plan_task, BUILD_TASK)?;
     let workflow_id = created["workflow"]["id"].clone();
-    let signed =
-        run_on_workflow(&prepared.device, SIGN_COMMAND, &workflow_id)?;
+    let signed = sign_workflow(&prepared.device, &workflow_id)?;
     Ok(SignedWorkflow {
         created,
         workflow_id,

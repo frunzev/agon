@@ -13,6 +13,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/fakes.dart';
 import '../../support/random_inputs.dart';
+import '../../support/workflow_lookup.dart';
 import '../fakes/support/fake_workflows_from_views.dart';
 import '../fakes/support/refusals.dart';
 import '../fakes/support/workspace_scope_inputs.dart';
@@ -113,8 +114,10 @@ Future<void> _expectSameOutcome(
 Future<void> _signBoth(Random random, _Pair pair) {
   final WorkflowId workflowId = _pickWorkflowId(random, pair);
   return _expectSameOutcome(
-    () => pair.fake.signWorkflow(workflowId),
-    () => pair.rig.repository.signWorkflow(workflowId),
+    () => pair.fake.signWorkflow(pair.fake.findShownWorkflow(workflowId)),
+    () => pair.rig.repository.signWorkflow(
+      pair.rig.repository.findShownWorkflow(workflowId),
+    ),
     'sign ${workflowId.value}',
   );
 }

@@ -25,8 +25,8 @@ final class UnsignedSettlementRepository extends ForwardingWorkflowRepository {
   }
 
   @override
-  Future<Workflow> signWorkflow(WorkflowId workflowId) {
-    return _settle(workflowId, () => stored.signWorkflow(workflowId));
+  Future<Workflow> signWorkflow(Workflow shown) {
+    return _settle(shown.id, () => stored.signWorkflow(shown));
   }
 
   @override

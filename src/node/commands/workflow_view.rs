@@ -10,6 +10,7 @@ use orchestration_core::workflow::{
 use orchestration_core::workflow_document::render_workflow_document;
 use orchestration_core::workflow_graph::agents_in_order;
 use orchestration_security::documents::signature_state;
+use orchestration_security::shown_content::fingerprint_shown_content;
 use serde::Serialize;
 
 use crate::content_sealing::{open_sealed_document, open_workflow};
@@ -21,6 +22,7 @@ pub(super) struct WorkflowView {
     workflow: Workflow,
     agent_names: Vec<String>,
     document: String,
+    pub(super) fingerprint: String,
     signature_state: SignatureState,
     signed_version_runs: bool,
     changes: Vec<DiffLine>,
@@ -64,6 +66,7 @@ pub(super) fn build_workflow_view(
 
     Ok(WorkflowView {
         document: render_workflow_document(&opened_workflow),
+        fingerprint: fingerprint_workflow(stored_workflow),
         workflow: opened_workflow,
         agent_names,
         signature_state: state,
@@ -74,6 +77,11 @@ pub(super) fn build_workflow_view(
         changed_by: listing.changed_by.clone(),
         changed_by_name,
     })
+}
+
+pub(super) fn fingerprint_workflow(sealed_workflow: &Workflow) -> String {
+    let sealed_document = render_workflow_document(sealed_workflow);
+    fingerprint_shown_content(&[sealed_document.as_bytes()])
 }
 
 pub(super) async fn read_stored_workflow(

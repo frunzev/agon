@@ -52,6 +52,7 @@ class _WorkflowDetailScreenState extends State<WorkflowDetailScreen> {
   bool _isBusy = false;
   bool _isChoosingProject = false;
   WorkflowAgentId? _selectedStepId;
+  Workflow? _lastSaved;
   late final SettingSaves<Workflow> _saves = SettingSaves<Workflow>(
     onChanged: _showLatest,
   );
@@ -153,11 +154,12 @@ class _WorkflowDetailScreenState extends State<WorkflowDetailScreen> {
       context: context,
       title: workflow.name,
       actionLabel: changeSettingLabel,
-      action: () => _saves.save(
-        workflow.withAgent(changedStep),
-        _dependencies.workflowRepository.saveWorkflow,
-      ),
+      action: () => _saves.save(workflow.withAgent(changedStep), _saveChoice),
     );
+  }
+
+  Future<void> _saveChoice(Workflow chosen) async {
+    _lastSaved = await _dependencies.workflowRepository.saveWorkflow(chosen);
   }
 
   void _showLatest() {
@@ -204,13 +206,15 @@ class _WorkflowDetailScreenState extends State<WorkflowDetailScreen> {
       context: context,
       title: workflow.name,
       actionLabel: signWorkflowLabel,
-      action: () => _signWhenSaved(workflow.id),
+      action: () => _signWhenSaved(workflow),
     ).whenComplete(_stopBeingBusy);
   }
 
-  Future<void> _signWhenSaved(WorkflowId workflowId) async {
+  Future<void> _signWhenSaved(Workflow shown) async {
+    final bool isChoiceUnsaved = _saves.isSaving;
     await _saves.waitUntilSaved();
-    await _dependencies.workflowRepository.signWorkflow(workflowId);
+    final Workflow signable = isChoiceUnsaved ? _lastSaved ?? shown : shown;
+    await _dependencies.workflowRepository.signWorkflow(signable);
   }
 
   Future<void> _startNow(BuildContext buttonContext, Workflow workflow) async {

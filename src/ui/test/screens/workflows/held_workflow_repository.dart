@@ -20,8 +20,8 @@ final class HeldWorkflowRepository extends ForwardingWorkflowRepository {
   }
 
   @override
-  Future<Workflow> signWorkflow(WorkflowId workflowId) {
-    return saveHold.waitThenSave(() => stored.signWorkflow(workflowId));
+  Future<Workflow> signWorkflow(Workflow shown) {
+    return saveHold.waitThenSave(() => stored.signWorkflow(shown));
   }
 
   @override

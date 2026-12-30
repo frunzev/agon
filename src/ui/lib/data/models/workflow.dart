@@ -240,6 +240,7 @@ final class Workflow {
     required List<WorkflowAgent> agents,
     required List<AgentConnection> connections,
     required this.signature,
+    this.fingerprint = '',
   }) : agents = List<WorkflowAgent>.unmodifiable(agents),
        connections = List<AgentConnection>.unmodifiable(connections);
 
@@ -249,6 +250,7 @@ final class Workflow {
   final List<WorkflowAgent> agents;
   final List<AgentConnection> connections;
   final WorkflowSignature? signature;
+  final String fingerprint;
 
   WorkflowAgent? findAgentIfPresent(WorkflowAgentId agentId) {
     for (final WorkflowAgent agent in agents) {
@@ -270,6 +272,7 @@ final class Workflow {
       ],
       connections: connections,
       signature: signature,
+      fingerprint: fingerprint,
     );
   }
 
@@ -281,6 +284,7 @@ final class Workflow {
       agents: agents,
       connections: connections,
       signature: newSignature,
+      fingerprint: fingerprint,
     );
   }
 }

@@ -36,6 +36,8 @@ pub struct WorkflowsWorld {
     pub creation_refusal: Option<String>,
     pub deletion_refusal: Option<String>,
     pub placed_agents: Vec<WorkflowAgentPlan>,
+    pub shown_workflow: Option<Value>,
+    pub signing_outcome: Option<Result<Value, String>>,
     workflows: BTreeMap<String, CreatedWorkflow>,
     task_ids: BTreeMap<String, String>,
     runs: BTreeMap<String, String>,

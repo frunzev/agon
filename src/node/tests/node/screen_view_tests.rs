@@ -8,7 +8,8 @@ use crate::support::command_builders::{
     prepare_workspace,
 };
 use crate::support::server_access::use_server_at;
-use crate::support::test_device::{TestDevice, read_text};
+use crate::support::shown_workflows::describe_shown_signing;
+use crate::support::test_device::TestDevice;
 
 fn start_prepared_device() -> PreparedWorkspace {
     match prepare_workspace() {
@@ -86,16 +87,7 @@ fn a_signed_workflow_shows_signed_and_a_changed_one_shows_its_changes() {
         device,
         &create_workflow_command(workspace_id, "Plan the feature"),
     );
-    let Ok(workflow_id) = read_text(&created, "/workflow/id") else {
-        panic!("the workflow has an id");
-    };
-    run_or_panic(
-        device,
-        &json!({
-            "command": "sign_workflow",
-            "workflow_id": workflow_id,
-        }),
-    );
+    run_or_panic(device, &describe_shown_signing(&created));
     let signed = list_in_workspace(device, "list_workflows", workspace_id);
     let mut changed_workflow = signed[0]["workflow"].clone();
     changed_workflow["agents"][0]["task"] = json!("Plan the whole release");

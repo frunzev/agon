@@ -7,7 +7,7 @@ use crate::support::command_builders::{
 use crate::support::test_device::fail;
 use crate::work_command_properties::work_desk::check_on_workspace;
 use crate::work_command_properties::workflow_desk::{
-    create_workflow, run_on_workflow, save_workflow,
+    create_workflow, save_workflow, sign_workflow,
 };
 
 const STEP_TASK_PATTERN: &str = "[A-Za-z][a-z ]{2,16}";
@@ -28,8 +28,7 @@ fn sign_change_and_revert(
 ) -> Result<RevertedWorkflow, String> {
     let created = create_workflow(prepared, plan_task, BUILD_TASK)?;
     let workflow_id = created["workflow"]["id"].clone();
-    let signed =
-        run_on_workflow(&prepared.device, "sign_workflow", &workflow_id)?;
+    let signed = sign_workflow(&prepared.device, &workflow_id)?;
     let mut workflow = signed["workflow"].clone();
     workflow["agents"][0]["task"] = json!(changed_task);
     let changed = save_workflow(prepared, &prepared.workspace_id, &workflow)?;

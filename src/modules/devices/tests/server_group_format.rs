@@ -35,6 +35,7 @@ proptest! {
             copies,
         offline_devices: BTreeSet::new(),
 requested_backups: BTreeSet::new(),
+revocations: Vec::new(),
 };
         let encoded_view =
             serde_json::to_string(&view).expect("the view encodes as JSON");
@@ -61,5 +62,6 @@ requested_backups: BTreeSet::new(),
 
         prop_assert_eq!(decoded_view.revision, revision);
         prop_assert!(decoded_view.copies.is_empty());
+        prop_assert!(decoded_view.revocations.is_empty());
     }
 }

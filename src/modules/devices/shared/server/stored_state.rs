@@ -14,7 +14,7 @@ use super::request_ledger::CountedRequests;
 use crate::agents::{Rule, Skill};
 use crate::devices::shared::{
     AuditEntry, ChangeNotification, Device, DeviceRegistration,
-    PairingSession, ServerGroup,
+    PairingSession, ServerGroup, SignedRevocation,
 };
 use crate::projects::{Project, RequirementReview};
 use crate::tasks::{
@@ -54,6 +54,8 @@ pub struct StoredState {
     pub offline_devices: BTreeSet<DeviceId>,
     #[serde(default)]
     pub requested_backups: BTreeSet<DeviceId>,
+    #[serde(default)]
+    pub signed_revocations: BTreeMap<DeviceId, SignedRevocation>,
     #[serde(default)]
     pub removed_keepers: BTreeMap<DeviceId, DateTime<Utc>>,
     #[serde(default)]

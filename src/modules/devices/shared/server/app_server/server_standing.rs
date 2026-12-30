@@ -136,6 +136,7 @@ impl Server {
             copies,
             offline_devices: state.offline_devices.clone(),
             requested_backups: state.requested_backups.clone(),
+            revocations: state.signed_revocations.values().cloned().collect(),
         })
     }
 

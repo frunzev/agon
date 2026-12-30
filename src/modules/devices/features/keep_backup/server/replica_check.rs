@@ -25,14 +25,18 @@ pub fn verify_replica(
     if &offered_term.server_id != source_server_id {
         return Err(refuse("the copy does not come from its term's server"));
     }
-    if let Some(current_term) = &current.server_group.term
+    let followed_term = current
+        .server_group
+        .term
+        .as_ref()
+        .filter(|term| !replaces_removed_leader(term, offered, trust));
+    if let Some(current_term) = followed_term
         && !may_follow_term(current_term.number, offered_term.number)
     {
         return Err(refuse("the copy claims an impossible term"));
     }
     let learned = learn_from_copy(current, offered, trust)?;
-    let comparison =
-        compare_terms(offered_term, current.server_group.term.as_ref());
+    let comparison = compare_terms(offered_term, followed_term);
     keeps_audit_signers(current, offered, comparison)?;
 
     let signers = &offered.server_group.audit_signers;
@@ -60,6 +64,19 @@ pub fn verify_replica(
     verify_chain_suffix(&offered.audit_log, verified_length, signers)
         .map_err(|problem| refuse(&problem.to_string()))?;
     Ok(learned)
+}
+
+fn replaces_removed_leader(
+    current_term: &ServerTerm,
+    offered: &StoredState,
+    trust: &TrustRecord,
+) -> bool {
+    let leader = &current_term.claimed_by;
+    let shows_removal = offered
+        .devices
+        .get(leader)
+        .is_some_and(|device| device.revoked);
+    shows_removal && trust.is_removed(leader)
 }
 
 fn compare_terms(

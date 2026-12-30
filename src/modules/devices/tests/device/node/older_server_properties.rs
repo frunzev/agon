@@ -162,3 +162,24 @@ proptest! {
         prop_assert_eq!(saved, Some(later));
     }
 }
+
+proptest! {
+    #![proptest_config(ProptestConfig::with_cases(TERM_CASES))]
+
+    #[test]
+    fn test_replace_removed_group_property_only_the_new_term_counts(
+        removed in group_in_any_term(),
+        next in group_in_any_term(),
+    ) {
+        let data_directory = TempDir::new().map_err(fail)?;
+        let node = open_node(&data_directory).map_err(fail)?;
+        node.remember_server_group(&removed).map_err(fail)?;
+
+        node.replace_removed_group(&next).map_err(fail)?;
+
+        let files = node.device_files();
+        let kept_term = files.load_highest_term().map_err(fail)?;
+        prop_assert_eq!(kept_term, next.term_number());
+        prop_assert_eq!(files.load_server_group().map_err(fail)?, Some(next));
+    }
+}

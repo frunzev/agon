@@ -13,6 +13,7 @@ use super::file_refreshing::refresh_files_from_leaders;
 use super::keeper_actions::{apply_action, choose_action};
 use super::keeper_signals::{is_refusal, is_silence, remember_term};
 use super::member_links::{MemberAnswers, MemberLinks};
+use super::removed_leaders::{describe_group, describe_trusted_group};
 use super::sign_own_member;
 use super::takeover_asking::TakeoverAsking;
 use crate::devices::features::keep_backup::{KeeperObservation, LeaderWatch};
@@ -93,7 +94,9 @@ async fn run_round(
     if find_removal_record(context).try_exists()? {
         return Err(NodeError::RemovedFromServerGroup);
     }
-    let view = describe_group(context)?;
+    let record = context.trusted_devices.read()?;
+    memory.forget_removed_leaders(&describe_group(context)?.group, &record);
+    let view = describe_trusted_group(context)?;
     memory.links.remember_addresses(&view.group);
     match view.standing {
         ServerStanding::Active => {
@@ -117,6 +120,9 @@ async fn follow_leader(
     view: &ServerGroupView,
 ) -> Result<(), NodeError> {
     let Some(leader) = choose_other_leader(context, memory, view) else {
+        if view.group.term.is_none() {
+            sleep(RETRY_PAUSE).await;
+        }
         return Ok(());
     };
     let is_term_server = view.group.active_server_id() == Some(&leader);
@@ -191,7 +197,7 @@ async fn decide_and_act(
     context: &KeeperContext,
     memory: &mut KeeperMemory,
 ) -> Result<(), NodeError> {
-    let view = describe_group(context)?;
+    let view = describe_trusted_group(context)?;
     let own_server_id = context.server.device_id();
     let contact = memory.watch.look(Utc::now());
     let names_this_server =
@@ -284,12 +290,6 @@ fn choose_other_leader(
         return None;
     }
     Some(leader.clone())
-}
-
-fn describe_group(
-    context: &KeeperContext,
-) -> Result<ServerGroupView, NodeError> {
-    Ok(context.server.describe_group()?)
 }
 
 fn find_removal_record(context: &KeeperContext) -> PathBuf {

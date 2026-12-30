@@ -8,6 +8,7 @@ use agon_shared::encryption::DeviceIdentity;
 use proptest::collection::vec;
 use proptest::prelude::*;
 
+use super::signed_revocation_properties::revocation_by;
 use crate::support::granted_devices::{
     begin_record, describe_device, granted_after, let_in,
 };
@@ -86,6 +87,7 @@ fn view_of(group: ServerGroup, is_active: bool) -> ServerGroupView {
         copies: Vec::new(),
         offline_devices: BTreeSet::new(),
         requested_backups: BTreeSet::new(),
+        revocations: Vec::new(),
     }
 }
 
@@ -210,5 +212,49 @@ proptest! {
         let chosen = choose_newer_group(&record, None, views);
 
         prop_assert_eq!(chosen, Some(fresh));
+    }
+
+    #[test]
+    fn test_choose_newer_group_property_no_number_outweighs_a_revocation(
+        followed in any_answer(),
+        answer in any_answer(),
+        claimed_lead in 0..=MOST_MISSED_TERMS * 3,
+        shows_the_revocation in any::<bool>(),
+    ) {
+        let founder = Host::generate()?;
+        let thief = Host::generate()?;
+        let successor = Host::generate()?;
+        let hosts = [thief, successor];
+        let mut record = begin_record_with(&founder, &hosts)?;
+        let [thief, successor] = hosts;
+        let thief_id = thief.device.device_id();
+        let claimed = Answer {
+            term_number: answer.term_number + claimed_lead,
+            ..followed
+        };
+        let saved_term = thief.lead_group(&claimed).term;
+        let still_claimed = Answer {
+            term_number: claimed.term_number + 1,
+            ..claimed
+        };
+        let honest_group = successor.lead_group(&answer);
+        let mut honest_view = view_of(honest_group.clone(), true);
+        let revocation = revocation_by(&founder.device, &thief_id);
+        if shows_the_revocation {
+            honest_view.revocations.push(revocation.clone());
+        }
+        record.accept_revocations(&founder.device.device_id(), &[revocation]);
+
+        let chosen = choose_newer_group(
+            &record,
+            saved_term.as_ref(),
+            vec![view_of(thief.lead_group(&still_claimed), true), honest_view],
+        );
+
+        let is_followed = shows_the_revocation
+            || honest_group.term.as_ref().is_some_and(|term| {
+                saved_term.as_ref().is_some_and(|saved| term.outranks(saved))
+            });
+        prop_assert_eq!(chosen, is_followed.then_some(honest_group));
     }
 }

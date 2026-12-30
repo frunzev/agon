@@ -132,6 +132,7 @@ proptest! {
             copies,
             offline_devices: BTreeSet::new(),
             requested_backups: BTreeSet::new(),
+            revocations: Vec::new(),
         };
 
         let view = describe_fresh_app_servers(&fresh_view, Some(&device));
@@ -175,6 +176,7 @@ proptest! {
             copies,
             offline_devices: BTreeSet::new(),
             requested_backups: BTreeSet::new(),
+            revocations: Vec::new(),
         };
 
         let view = describe_fresh_app_servers(&fresh_view, Some(&device));
@@ -213,6 +215,7 @@ fn test_describe_fresh_app_servers_property_writes_the_copy_field_shape() {
         copies: vec![copy_of(0, 9, 0), copy_of(1, 7, 90)],
         offline_devices: BTreeSet::new(),
         requested_backups: BTreeSet::new(),
+        revocations: Vec::new(),
     };
 
     let view = describe_fresh_app_servers(&fresh_view, Some(&device));

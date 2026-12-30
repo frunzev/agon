@@ -10,22 +10,43 @@ pub fn choose_newer_group(
     saved_term: Option<&ServerTerm>,
     answers: Vec<ServerGroupView>,
 ) -> Option<ServerGroup> {
-    let saved_number = saved_term.map(|term| term.number);
-    let proven_answers = answers.into_iter().filter_map(|view| {
+    let newer_answers = answers.into_iter().filter_map(|view| {
+        let shows_removal = saved_term
+            .is_some_and(|saved| shows_removed_leader(record, saved, &view));
+        let is_from_active_server = view.standing == ServerStanding::Active;
         let group = keep_proven_group(record, view.group).ok()?;
-        let is_possible = saved_number.is_none_or(|saved_number| {
-            may_follow_term(saved_number, group.term_number())
-        });
-        is_possible.then_some((group, view.standing == ServerStanding::Active))
+        let offered = group.term.as_ref()?;
+        let is_newer = shows_removal || is_later_term(saved_term, offered);
+        is_newer.then_some((group, is_from_active_server))
     });
     let newest_answer =
-        proven_answers.max_by_key(|(group, is_from_active_server)| {
+        newer_answers.max_by_key(|(group, is_from_active_server)| {
             (rank_term(group.term.as_ref()), *is_from_active_server)
         });
-    let (newest_group, _) = newest_answer?;
-    let is_newer =
-        rank_term(newest_group.term.as_ref()) > rank_term(saved_term);
-    is_newer.then_some(newest_group)
+    newest_answer.map(|(newest_group, _)| newest_group)
+}
+
+fn shows_removed_leader(
+    record: &TrustRecord,
+    saved_term: &ServerTerm,
+    view: &ServerGroupView,
+) -> bool {
+    let leader = &saved_term.claimed_by;
+    record.is_removed(leader)
+        && view
+            .revocations
+            .iter()
+            .any(|revocation| &revocation.device_id == leader)
+}
+
+fn is_later_term(
+    saved_term: Option<&ServerTerm>,
+    offered: &ServerTerm,
+) -> bool {
+    saved_term.is_none_or(|saved| {
+        offered.outranks(saved)
+            && may_follow_term(saved.number, offered.number)
+    })
 }
 
 fn rank_term(term: Option<&ServerTerm>) -> Option<(u64, String)> {

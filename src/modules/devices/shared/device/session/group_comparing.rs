@@ -1,13 +1,15 @@
 use std::sync::Arc;
 use std::time::Duration;
 
+use agon_shared::encryption::DeviceIdentity;
+use agon_shared::ids::DeviceId;
 use tokio::task::JoinSet;
 use tokio::time::sleep;
 
 use super::device_session::DeviceSession;
 use crate::devices::shared::{
-    Node, NodeError, SERVERS_NOT_COMPARED, ServerGroupView,
-    choose_newer_group, log_link_failure,
+    Device, Node, NodeError, SERVERS_NOT_COMPARED, ServerClient,
+    ServerGroupView, TrustRecord, choose_newer_group, log_link_failure,
 };
 
 const COMPARING_PAUSE: Duration = Duration::from_secs(60);
@@ -39,34 +41,90 @@ impl Node {
         if session.server.addresses().len() < 2 {
             return Ok(());
         }
-        let answers = ask_every_server(&session).await;
+        let known = Arc::new(self.trusted_devices.read()?);
+        let answers = ask_every_server(&session, &known).await;
 
         let _account_update = self.lock_account_updates().await;
         self.require_current_identity(&session)?;
-        let record = self.trusted_devices.read()?;
+        let own_id = session.identity.device_id();
+        let record = self.trusted_devices.change(|record| {
+            learn_revocations(record, &own_id, &answers);
+            Ok(record.clone())
+        })?;
         let saved_group = self.device_files.load_server_group()?;
         let saved_term = saved_group.and_then(|group| group.term);
+        let views = answers.into_iter().map(|answer| answer.view).collect();
         let newer_group =
-            choose_newer_group(&record, saved_term.as_ref(), answers);
-        if let Some(newer_group) = newer_group {
-            self.remember_server_group(&newer_group)?;
+            choose_newer_group(&record, saved_term.as_ref(), views);
+        let has_removed_leader = saved_term
+            .is_some_and(|saved| record.is_removed(&saved.claimed_by));
+        match newer_group {
+            Some(group) if has_removed_leader => {
+                self.replace_removed_group(&group)
+            }
+            Some(group) => self.remember_server_group(&group),
+            None => self.leave_removed_servers(),
         }
-        Ok(())
     }
 }
 
-async fn ask_every_server(session: &DeviceSession) -> Vec<ServerGroupView> {
+struct ServerAnswer {
+    view: ServerGroupView,
+    listed_devices: Vec<Device>,
+}
+
+fn learn_revocations(
+    record: &mut TrustRecord,
+    own_id: &DeviceId,
+    answers: &[ServerAnswer],
+) {
+    let mut revocations = Vec::new();
+    for answer in answers {
+        record.learn_grants(&answer.listed_devices);
+        revocations.extend_from_slice(&answer.view.revocations);
+    }
+    record.accept_revocations(own_id, &revocations);
+}
+
+async fn ask_server(
+    server: ServerClient,
+    identity: Arc<DeviceIdentity>,
+    known: Arc<TrustRecord>,
+) -> Result<ServerAnswer, NodeError> {
+    let signed = server.signed(&identity);
+    let view = signed.probe_server_group().await?;
+    let names_unknown_revoker = view.revocations.iter().any(|revocation| {
+        !known.is_removed(&revocation.device_id)
+            && !known.is_removed(&revocation.revoked_by)
+            && !known.is_trusted_client(&revocation.revoked_by)
+    });
+    let listed_devices = if names_unknown_revoker {
+        signed.list_unproven_devices().await.unwrap_or_default()
+    } else {
+        Vec::new()
+    };
+    Ok(ServerAnswer {
+        view,
+        listed_devices,
+    })
+}
+
+async fn ask_every_server(
+    session: &DeviceSession,
+    known: &Arc<TrustRecord>,
+) -> Vec<ServerAnswer> {
     let mut asking = JoinSet::new();
     for server in session.server.split_by_server() {
-        let identity = Arc::clone(&session.identity);
-        asking.spawn(async move {
-            server.signed(&identity).probe_server_group().await
-        });
+        asking.spawn(ask_server(
+            server,
+            Arc::clone(&session.identity),
+            Arc::clone(known),
+        ));
     }
     let mut answers = Vec::new();
     while let Some(asked) = asking.join_next().await {
-        if let Ok(Ok(view)) = asked {
-            answers.push(view);
+        if let Ok(Ok(answer)) = asked {
+            answers.push(answer);
         }
     }
     answers

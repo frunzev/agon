@@ -20,8 +20,12 @@ impl DeviceFiles {
         if seen_term <= self.load_highest_term()? {
             return Ok(());
         }
+        self.restart_highest_term(seen_term)
+    }
+
+    pub fn restart_highest_term(&self, term: u64) -> Result<(), NodeError> {
         let path = self.data_directory.join(HIGHEST_TERM_FILE_NAME);
-        write_json_file(&path, &seen_term)
+        write_json_file(&path, &term)
     }
 
     pub fn forget_server_group(&self) -> Result<(), NodeError> {

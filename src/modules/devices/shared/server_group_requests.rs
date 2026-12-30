@@ -5,6 +5,7 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
 use super::server_group::{ServerGroup, ServerMember, ServerStanding};
+use super::signed_revocation::SignedRevocation;
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ReplicaCopy {
@@ -24,6 +25,8 @@ pub struct ServerGroupView {
     pub offline_devices: BTreeSet<DeviceId>,
     #[serde(default)]
     pub requested_backups: BTreeSet<DeviceId>,
+    #[serde(default)]
+    pub revocations: Vec<SignedRevocation>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

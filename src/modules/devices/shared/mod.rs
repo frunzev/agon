@@ -18,6 +18,7 @@ mod server_group;
 mod server_group_requests;
 mod server_group_signing;
 mod server_tag;
+mod signed_revocation;
 mod trust_record;
 mod updates;
 
@@ -152,6 +153,7 @@ pub use server_group_signing::{
     verify_server_membership, verify_server_term,
 };
 pub use server_tag::{generate_server_tag, is_server_tag_of};
+pub use signed_revocation::SignedRevocation;
 pub use trust_record::TrustRecord;
 pub use updates::{
     AuditEntryView, AuditView, ChangeNotification, EventsQuery, EventsResponse,

@@ -9,7 +9,7 @@ use axum::extract::State;
 use chrono::{DateTime, Utc};
 
 use crate::devices::shared::{
-    Device, RevokeDeviceRequest, SharedServer, StoredState,
+    Device, RevokeDeviceRequest, SharedServer, SignedRevocation, StoredState,
     refuse_active_host, revocation_statement, signing_key_of, withdraw_trust,
 };
 use crate::tasks::stop_work_of;
@@ -65,6 +65,14 @@ fn revoke(
         ..target.clone()
     };
     withdraw_trust(state, target_id, now);
+    let signed_revocation = SignedRevocation {
+        device_id: target_id.clone(),
+        revoked_by: revoker_id.clone(),
+        approval_signature: revoke_request.approval_signature.clone(),
+    };
+    state
+        .signed_revocations
+        .insert(target_id.clone(), signed_revocation);
     let stopped_work = stop_work_of(state, target_id, now);
 
     let event_text = format!("Revoked {}", revoked.name);

@@ -159,6 +159,26 @@ Feature: Backups
       Then the new task "Fix login" from "mini" is saved on "desktop" and not on "laptop"
 
     @server
+    Scenario: A device that was off believes the revocation and not the higher claim
+      Given "laptop" hosts the app server
+      And "mini" is paired with it
+      And "desktop" keeps a backup of it
+      And "mini" is off while the user revokes "laptop" after "desktop" took over
+      And "desktop" is off and "laptop" claims to be the app server
+      When "desktop" and then "mini" are switched on again
+      Then the new task "Fix login" from "mini" is saved on "desktop" and not on "laptop"
+
+    @server
+    Scenario: A backup that was off copies the new app server and not the higher claim
+      Given "laptop" hosts the app server
+      And "desktop" keeps a backup of it
+      And "mini" keeps a backup of it
+      And "mini" is off while the user revokes "laptop" after "desktop" took over
+      And "desktop" is off and "laptop" claims to be the app server
+      When "desktop" and then "mini" are switched on again
+      Then "mini" copies the data of "desktop" and not of "laptop"
+
+    @server
     Scenario: A revoked app server notices it when it starts again
       Given the user revoked "laptop" and "desktop" is the app server
       When "laptop" starts again

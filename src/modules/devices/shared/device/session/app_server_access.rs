@@ -77,6 +77,17 @@ impl Node {
         self.reconnect_app_server()
     }
 
+    pub fn replace_removed_group(
+        &self,
+        server_group: &ServerGroup,
+    ) -> Result<(), NodeError> {
+        check_server_group(server_group)?;
+        let new_term = server_group.term_number();
+        self.device_files.restart_highest_term(new_term)?;
+        self.device_files.save_server_group(server_group)?;
+        self.reconnect_app_server()
+    }
+
     pub async fn refresh_server_group(
         &self,
         session: &DeviceSession,

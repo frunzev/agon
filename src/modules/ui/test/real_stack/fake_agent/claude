@@ -148,6 +148,9 @@ case "$prompt" in
     : > "$AGENT_RECORDS/started"
     wait_for_file release
     ;;
+  *"Improve the skill"*)
+    finish "session-$$" "$(cat "$AGENT_RECORDS/improvement.txt")"
+    ;;
   *"Show a readable log"*)
     run_tool "npm test"
     answer_tool '"content":"npm ERR! missing script: test","is_error":true'

@@ -30,6 +30,8 @@ impl Node {
         self.require_current_identity(session)?;
         self.prove_earlier_account(session).await?;
         let listed_devices = session.client().list_unproven_devices().await?;
+        self.repeat_lost_revocations(session, &listed_devices)
+            .await?;
         self.trusted_devices.learn(listed_devices)?;
         self.leave_removed_servers()?;
         let saved_account = self.load_saved_account()?;

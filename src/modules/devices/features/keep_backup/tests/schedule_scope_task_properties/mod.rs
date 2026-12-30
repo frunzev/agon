@@ -4,6 +4,7 @@ pub mod keeper_situation_support;
 pub mod leader_term_properties;
 pub mod leader_watch_properties;
 pub mod missed_copy_properties;
+pub mod refused_server_properties;
 pub mod takeover_offer_properties;
 pub mod takeover_question_properties;
 pub mod visitor_stay_properties;

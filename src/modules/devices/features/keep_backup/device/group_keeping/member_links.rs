@@ -7,19 +7,26 @@ use agon_shared::encryption::DeviceIdentity;
 use agon_shared::ids::DeviceId;
 use tokio::time::sleep;
 
+use super::keeper_signals::is_refusal;
 use crate::devices::features::keep_backup::{
     ProbeAnswer, REPLICA_WAIT, pause_after_copy,
 };
 use crate::devices::shared::{
     JoinServerGroupRequest, NodeError, PeerAddress, PeerDialer, ServerAddress,
     ServerClient, ServerGroup, ServerGroupView, ServerMember, TrustRecord,
-    approve_revocation, keep_proven_group,
+    approve_revocation, keep_proven_group, may_follow_term,
 };
 
 const REPLICA_ANSWER_MARGIN: Duration = Duration::from_secs(5);
 const UNKNOWN_SERVER_KIND: &str = "app server";
 
 type CachedClient = (PeerAddress, ServerClient);
+
+#[derive(Debug, Default)]
+pub(super) struct MemberAnswers {
+    pub(super) probes: Vec<ProbeAnswer>,
+    pub(super) is_refused: bool,
+}
 
 #[derive(Debug)]
 pub(super) struct MemberLinks {
@@ -56,20 +63,27 @@ impl MemberLinks {
         group: &ServerGroup,
         own_server_id: &DeviceId,
         record: &TrustRecord,
-    ) -> Vec<ProbeAnswer> {
-        let mut answers = Vec::new();
+    ) -> MemberAnswers {
+        let mut answers = MemberAnswers::default();
         for member in &group.members {
             let server_id = &member.membership.server_id;
             if server_id == own_server_id {
                 continue;
             }
-            if let Ok(view) = self.probe(server_id).await
-                && let Ok(group) = keep_proven_group(record, view.group)
+            let view = match self.probe(server_id).await {
+                Ok(view) => view,
+                Err(problem) => {
+                    answers.is_refused |= is_refusal(&problem);
+                    continue;
+                }
+            };
+            if let Ok(proven) = keep_proven_group(record, view.group)
+                && may_follow_term(group.term_number(), proven.term_number())
             {
-                self.remember_addresses(&group);
-                answers.push(ProbeAnswer {
+                self.remember_addresses(&proven);
+                answers.probes.push(ProbeAnswer {
                     server_id: server_id.clone(),
-                    term: group.term,
+                    term: proven.term,
                     standing: view.standing,
                 });
             }

@@ -218,6 +218,7 @@ pub fn one_agent_task(
             0,
         )
         .expect("creation time is valid"),
+        saved_by: None,
     }
 }
 

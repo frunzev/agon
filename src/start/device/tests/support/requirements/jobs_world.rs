@@ -14,6 +14,7 @@ use crate::support::requirements::task_agents::TaskAgents;
 use crate::support::waiting::wait_for;
 
 const SCHEDULER_PAUSE: Duration = Duration::from_secs(3);
+const CLIENT_ROLE: &str = "client";
 const START_MARGIN: TimeDelta = TimeDelta::seconds(75);
 
 #[derive(Clone, Debug)]
@@ -29,6 +30,7 @@ pub struct JobsWorld {
     pub steps: Vec<PlannedStep>,
     pub next_moment: Option<DateTime<Utc>>,
     saved_job: Option<SavedJob>,
+    repeated_command: Option<Value>,
 }
 
 pub fn describe_daily_schedule(hour: u32, minute: u32) -> Value {
@@ -44,6 +46,31 @@ pub fn describe_one_agent() -> Value {
     json!({ "kind": "one_agent", "agent": "claude_code" })
 }
 
+fn describe_job(
+    fleet: &Fleet,
+    title: &str,
+    details: &str,
+    doer: &Value,
+    schedule: &Value,
+) -> Value {
+    json!({
+        "command": "create_job",
+        "task": {
+            "workspace_id": fleet.workspace_id,
+            "project_id": fleet.project_id,
+            "title": title,
+            "details": details,
+            "doer": doer,
+            "runs_on": { "kind": "any_free_runner" },
+            "agent_place": "local_process",
+            "skills": [],
+            "uses_automatic_skills": false,
+            "approval_policy": "never_ask",
+        },
+        "schedule": schedule,
+    })
+}
+
 impl JobsWorld {
     pub fn fleet(&mut self) -> Result<&mut Fleet, String> {
         self.agents.fleet()
@@ -57,24 +84,50 @@ impl JobsWorld {
         schedule: &Value,
     ) -> Result<(), String> {
         let fleet = self.fleet()?;
-        let job = fleet.run(&json!({
-            "command": "create_job",
-            "task": {
-                "workspace_id": fleet.workspace_id,
-                "project_id": fleet.project_id,
-                "title": title,
-                "details": details,
-                "doer": doer,
-                "runs_on": { "kind": "any_free_runner" },
-                "agent_place": "local_process",
-                "skills": [],
-                "uses_automatic_skills": false,
-                "approval_policy": "never_ask",
-            },
-            "schedule": schedule,
+        let command = describe_job(fleet, title, details, doer, schedule);
+        let job = fleet.run(&command)?;
+        self.remember_job(&job)
+    }
+
+    pub fn save_job_on(
+        &mut self,
+        machine_name: &str,
+        title: &str,
+        schedule: &Value,
+    ) -> Result<(), String> {
+        let fleet = self.fleet()?;
+        fleet.pair_machine(machine_name, CLIENT_ROLE)?;
+        let doer = describe_one_agent();
+        let command = describe_job(fleet, title, title, &doer, schedule);
+        let job = fleet.run_on_machine(machine_name, &command)?;
+        self.repeated_command = Some(command);
+        self.remember_job(&job)
+    }
+
+    pub fn save_job_again(&mut self) -> Result<(), String> {
+        let job_id = self.saved_job()?.id;
+        let mut command =
+            self.repeated_command.clone().ok_or("no job was created")?;
+        command["command"] = json!("update_job");
+        command["task_id"] = json!(job_id);
+        self.fleet()?.run(&command)?;
+        Ok(())
+    }
+
+    pub fn revoke_machine(&mut self, name: &str) -> Result<(), String> {
+        let fleet = self.fleet()?;
+        let status =
+            fleet.run_on_machine(name, &json!({ "command": "status" }))?;
+        fleet.run(&json!({
+            "command": "revoke_device",
+            "device_id": read_text(&status, "/device_id")?,
         }))?;
+        Ok(())
+    }
+
+    fn remember_job(&mut self, job: &Value) -> Result<(), String> {
         self.saved_job = Some(SavedJob {
-            id: read_text(&job, "/id")?,
+            id: read_text(job, "/id")?,
             saved_at: Utc::now(),
         });
         Ok(())

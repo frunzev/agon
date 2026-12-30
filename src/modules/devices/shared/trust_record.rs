@@ -30,6 +30,8 @@ pub struct TrustRecord {
     proven: BTreeMap<DeviceId, ProvenDevice>,
     removed: BTreeSet<DeviceId>,
     #[serde(default)]
+    revoked_here: BTreeSet<DeviceId>,
+    #[serde(default)]
     newest_key_generations: BTreeMap<WorkspaceId, u64>,
 }
 
@@ -48,6 +50,7 @@ impl TrustRecord {
         Ok(Self {
             proven: BTreeMap::from([(first.id.clone(), first_device)]),
             removed: BTreeSet::new(),
+            revoked_here: BTreeSet::new(),
             newest_key_generations: BTreeMap::new(),
         })
     }
@@ -74,6 +77,21 @@ impl TrustRecord {
         self.removed.insert(device_id.clone());
     }
 
+    pub fn revoke_here(&mut self, device_id: &DeviceId) {
+        self.remove(device_id);
+        self.revoked_here.insert(device_id.clone());
+    }
+
+    #[must_use]
+    pub fn find_lost_revocations(&self, listed: &[Device]) -> Vec<DeviceId> {
+        listed
+            .iter()
+            .filter(|device| !device.revoked)
+            .filter(|device| self.revoked_here.contains(&device.id))
+            .map(|device| device.id.clone())
+            .collect()
+    }
+
     pub fn remember_key(&mut self, workspace_id: WorkspaceId, seen: u64) {
         let newest = self.newest_key_generations.entry(workspace_id);
         let newest = newest.or_insert(seen);
@@ -92,8 +110,9 @@ impl TrustRecord {
     }
 
     #[must_use]
-    pub fn without_own_keys(&self) -> Self {
+    pub fn without_own_notes(&self) -> Self {
         Self {
+            revoked_here: BTreeSet::new(),
             newest_key_generations: BTreeMap::new(),
             ..self.clone()
         }

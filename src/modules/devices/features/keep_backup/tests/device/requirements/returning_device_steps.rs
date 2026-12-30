@@ -5,9 +5,7 @@ use orchestration_requirements::scenario_running::StepDefinition;
 use orchestration_requirements::step_pattern::StepCaptures;
 
 use super::removed_server_steps::{replace_and_revoke, wait_for_servers};
-use crate::support::requirements::backups_world::{
-    ACTIVE_STANDING, BackupsWorld,
-};
+use crate::support::requirements::backups_world::BackupsWorld;
 use crate::support::requirements::runners_steps::captured;
 use crate::support::waiting::wait_for;
 
@@ -35,9 +33,7 @@ fn switch_on_in_turn(
     _table: &DataTable,
 ) -> Result<(), String> {
     world.start_observing();
-    let removed_name = captured(captures, 0)?;
-    world.machine_mut(&removed_name)?.start_again()?;
-    world.wait_for_standing(&removed_name, ACTIVE_STANDING)?;
+    world.machine_mut(&captured(captures, 0)?)?.start_again()?;
     world.machine_mut(&captured(captures, 1)?)?.start_again()
 }
 

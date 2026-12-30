@@ -1,4 +1,6 @@
-use agon_shared::ids::{ProjectId, SkillId, TaskId, WorkflowId, WorkspaceId};
+use agon_shared::ids::{
+    DeviceId, ProjectId, SkillId, TaskId, WorkflowId, WorkspaceId,
+};
 use agon_shared::policies::ApprovalPolicy;
 use chrono::{DateTime, Utc, Weekday};
 use serde::{Deserialize, Serialize};
@@ -62,6 +64,8 @@ pub struct Task {
     pub schedule: Option<Schedule>,
     pub status: TaskStatus,
     pub created_at: DateTime<Utc>,
+    #[serde(default)]
+    pub saved_by: Option<DeviceId>,
 }
 
 const PLACE_OF_TASKS_SAVED_BEFORE_PLACES: Option<AgentPlace> =

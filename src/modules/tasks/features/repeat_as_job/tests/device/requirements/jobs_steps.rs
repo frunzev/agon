@@ -1,6 +1,5 @@
 use chrono::{TimeDelta, Timelike};
 use orchestration_requirements::feature_model::DataTable;
-use orchestration_requirements::requirement_files::load_requirement_feature;
 use orchestration_requirements::scenario_running::{
     StepDefinition, run_tagged_scenarios,
 };
@@ -8,12 +7,15 @@ use orchestration_requirements::step_pattern::StepCaptures;
 use serde_json::{Value, json};
 
 use crate::repeat_as_job::device::requirements::job_run_steps::JOB_RUN_STEPS;
+use crate::repeat_as_job::device::requirements::revoked_job_steps::REVOKED_JOB_STEPS;
 use crate::repeat_as_job::device::requirements::scheduled_moments::{
     RepeatedTime, read_clock_time,
 };
 use crate::support::error_description::describe;
 pub use crate::support::requirements::bound_features::JOBS_FEATURE;
-use crate::support::requirements::bound_features::SERVER_TAG;
+use crate::support::requirements::bound_features::{
+    SERVER_TAG, load_bound_rules,
+};
 use crate::support::requirements::jobs_world::{
     JobsWorld, describe_daily_schedule, describe_one_agent,
 };
@@ -233,12 +235,12 @@ const SCHEDULE_STEPS: &[StepDefinition<JobsWorld>] = &[
 ];
 
 pub fn list_job_steps() -> Vec<StepDefinition<JobsWorld>> {
-    join_step_tables(&[SCHEDULE_STEPS, JOB_RUN_STEPS])
+    join_step_tables(&[SCHEDULE_STEPS, JOB_RUN_STEPS, REVOKED_JOB_STEPS])
 }
 
 #[test]
 fn jobs_server_scenarios_pass() -> Result<(), String> {
-    let feature = load_requirement_feature(JOBS_FEATURE).map_err(describe)?;
+    let feature = load_bound_rules(JOBS_FEATURE)?;
     let steps = list_job_steps();
     run_tagged_scenarios(&feature, SERVER_TAG, &steps, JobsWorld::default)
         .map_err(describe)

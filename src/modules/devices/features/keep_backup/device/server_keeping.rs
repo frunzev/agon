@@ -26,6 +26,7 @@ pub struct KeeperObservation<'observation> {
     pub standing: ServerStanding,
     pub known_term: Option<&'observation ServerTerm>,
     pub probes: &'observation [ProbeAnswer],
+    pub is_refused: bool,
     pub last_contact: Option<&'observation LeaderContact>,
     pub takeover_after: Duration,
 }
@@ -61,6 +62,9 @@ pub fn decide_keeper_action(
     match observation.standing {
         ServerStanding::Active if is_own_term => KeeperAction::KeepGoing,
         ServerStanding::Active => KeeperAction::StepDown(leader.clone()),
+        ServerStanding::Backup if is_own_term && observation.is_refused => {
+            KeeperAction::KeepGoing
+        }
         ServerStanding::Backup if is_own_term => KeeperAction::Resume,
         ServerStanding::Backup => {
             decide_backup_action(observation, leader_term)
@@ -70,21 +74,27 @@ pub fn decide_keeper_action(
 
 #[must_use]
 pub fn offer_takeover(observation: &KeeperObservation<'_>) -> Option<u64> {
-    let KeeperAction::Follow(leader) = decide_keeper_action(observation)
-    else {
-        return None;
+    observation.group.find_member(observation.own_server_id)?;
+    let needs_question = match decide_keeper_action(observation) {
+        KeeperAction::Follow(leader) => is_out_of_reach(observation, &leader),
+        KeeperAction::KeepGoing => {
+            observation.standing == ServerStanding::Backup
+                && observation.is_refused
+        }
+        _ => false,
     };
-    let own_member = observation.group.find_member(observation.own_server_id);
+    needs_question
+        .then(|| find_highest_term_number(observation).saturating_add(1))
+}
+
+fn is_out_of_reach(
+    observation: &KeeperObservation<'_>,
+    leader: &DeviceId,
+) -> bool {
     let has_reached_leader = observation
         .last_contact
-        .is_some_and(|contact| contact.server_id == leader);
-    let needs_no_question = own_member.is_none()
-        || has_reached_leader
-        || is_answering_as_active(observation.probes, &leader);
-    if needs_no_question {
-        return None;
-    }
-    Some(find_highest_term_number(observation).saturating_add(1))
+        .is_some_and(|contact| &contact.server_id == leader);
+    !has_reached_leader && !is_answering_as_active(observation.probes, leader)
 }
 
 fn find_highest_term_number(observation: &KeeperObservation<'_>) -> u64 {

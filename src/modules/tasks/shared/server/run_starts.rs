@@ -16,7 +16,9 @@ use crate::tasks::shared::{
     Run, RunStatus, Task, TaskDoer, TaskStatus, create_run, is_run_finished,
     settle_waiting_steps,
 };
-use crate::workflows::{Workflow, signed_workflow};
+use crate::workflows::{
+    SignatureState, Workflow, read_stored_signature_state, signed_workflow,
+};
 
 const FIRST_RUN_NUMBER: u32 = 1;
 const DETAIL_SEPARATOR: &str = " · ";
@@ -98,6 +100,23 @@ pub fn refuse_retrying_older_run(
         let kind = describe_task_kind(task);
         return Err(ServerError::Conflict(format!(
             "only the latest run of the {kind} can be retried"
+        )));
+    }
+    Ok(())
+}
+
+pub fn refuse_unsigned_workflow(
+    state: &StoredState,
+    record: &RunRecord,
+) -> Result<(), ServerError> {
+    let Some(workflow) = &record.started_workflow else {
+        return Ok(());
+    };
+    let signature_state = read_stored_signature_state(state, workflow);
+    if signature_state != SignatureState::Signed {
+        return Err(ServerError::Conflict(format!(
+            "the workflow {} is not signed",
+            workflow.name
         )));
     }
     Ok(())

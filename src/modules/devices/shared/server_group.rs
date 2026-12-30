@@ -11,6 +11,7 @@ pub type AuditSigners = BTreeMap<DeviceId, Vec<u8>>;
 
 const FIRST_TAKEOVER_POSITION: usize = 1;
 const UNFOUNDED_TERM_NUMBER: u64 = 0;
+pub const MOST_MISSED_TERMS: u64 = 1_000;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -60,6 +61,11 @@ impl ServerMember {
     }
 }
 
+#[must_use]
+pub fn may_follow_term(known_number: u64, offered_number: u64) -> bool {
+    offered_number <= known_number.saturating_add(MOST_MISSED_TERMS)
+}
+
 impl ServerTerm {
     #[must_use]
     pub fn outranks(&self, other: &Self) -> bool {
@@ -78,6 +84,13 @@ impl ServerGroup {
     #[must_use]
     pub fn active_server_id(&self) -> Option<&DeviceId> {
         self.term.as_ref().map(|term| &term.server_id)
+    }
+
+    #[must_use]
+    pub fn is_led_by(&self, device_id: &DeviceId) -> bool {
+        self.find_member_of_device(device_id).is_some_and(|member| {
+            Some(&member.membership.server_id) == self.active_server_id()
+        })
     }
 
     #[must_use]

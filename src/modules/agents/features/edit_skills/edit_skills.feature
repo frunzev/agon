@@ -76,6 +76,13 @@ Feature: Skills
       Then "release-ios-app" keeps its old instructions
 
     @server @runner
+    Scenario: An improvement goes away with the runner that proposed it
+      Given an agent proposed new instructions for "release-ios-app"
+      When the user revokes the runner of that agent
+      Then the change no longer waits for approval
+      And "release-ios-app" keeps its old instructions
+
+    @server @runner
     Scenario: An improvement to a skill that forbids it is refused
       Given the skill "release-ios-app" may never be improved
       When an agent proposes new instructions for "release-ios-app"

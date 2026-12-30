@@ -86,6 +86,7 @@ pub fn sample_task(details: &str) -> Task {
         schedule: None,
         status: TaskStatus::ToDo,
         created_at: sample_time(),
+        saved_by: None,
     }
 }
 

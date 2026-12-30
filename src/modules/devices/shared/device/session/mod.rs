@@ -7,6 +7,7 @@ mod earlier_names;
 mod group_comparing;
 mod hosting_problem_access;
 mod identity_access;
+mod lost_revocations;
 mod workspaces_connection;
 
 pub use app_server_access::connect_recorded_server;

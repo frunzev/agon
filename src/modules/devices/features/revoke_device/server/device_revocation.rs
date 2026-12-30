@@ -12,6 +12,7 @@ use crate::devices::shared::{
     Device, RevokeDeviceRequest, SharedServer, StoredState,
     refuse_active_host, revocation_statement, signing_key_of, withdraw_trust,
 };
+use crate::tasks::stop_work_of;
 
 pub async fn revoke_device(
     State(server): State<SharedServer>,
@@ -64,6 +65,15 @@ fn revoke(
         ..target.clone()
     };
     withdraw_trust(state, target_id, now);
+    let stopped_work = stop_work_of(state, target_id, now);
+
     let event_text = format!("Revoked {}", revoked.name);
-    Ok(Change::recorded(revoked, ChangeTopic::Devices, event_text))
+    let topic = ChangeTopic::Devices;
+    if stopped_work.is_empty() {
+        return Ok(Change::recorded(revoked, topic, event_text));
+    }
+    let detail = stopped_work.to_string();
+    Ok(Change::recorded_with_detail(
+        revoked, topic, event_text, detail,
+    ))
 }

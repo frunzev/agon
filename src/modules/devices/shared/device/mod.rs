@@ -88,12 +88,12 @@ pub use network::ServerAnnouncement;
 pub use network::{
     AnnouncementState, DEVICES_NOT_READ, DirectAnswers, KEY_NOT_CHANGED,
     LinkPoint, LocalNetworkSearch, NAMES_NOT_SEALED, PeerSide,
-    RUNNER_NOT_REACHED, SERVERS_NOT_COMPARED, choose_waiting_ip,
-    find_devices_with_peer_key, find_runner_link, keep_devices_known,
-    keep_watching_networks, log_link_failure, open_checked_link,
-    open_front_door, read_announced_address, read_known_server,
-    reopen_front_door, settle_network_reach, start_announcer,
-    trusted_peer_address, wait_for_answer,
+    REVOCATION_NOT_REPEATED, RUNNER_NOT_REACHED, SERVERS_NOT_COMPARED,
+    choose_waiting_ip, find_devices_with_peer_key, find_runner_link,
+    keep_devices_known, keep_watching_networks, log_link_failure,
+    open_checked_link, open_front_door, read_announced_address,
+    read_known_server, reopen_front_door, settle_network_reach,
+    start_announcer, trusted_peer_address, wait_for_answer,
 };
 pub use node::{CachedIdentity, Node};
 pub use node_configuration::{

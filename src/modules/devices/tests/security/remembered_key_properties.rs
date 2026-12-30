@@ -46,7 +46,7 @@ proptest! {
                 prop_assert_eq!(is_outdated, is_older);
             }
         }
-        prop_assert_eq!(record.without_own_keys(), untouched);
+        prop_assert_eq!(record.without_own_notes(), untouched);
     }
 
     #[test]

@@ -193,6 +193,7 @@ pub fn run_keeper(simulation: &mut Simulation, index: usize) {
         standing: node.server.server.standing(),
         known_term: node.known_term.as_ref(),
         probes: &probes,
+        is_refused: false,
         last_contact: node.last_contact.as_ref(),
         takeover_after: TAKEOVER_AFTER,
     });

@@ -7,7 +7,7 @@ use crate::devices::shared::{
     AppServerRecord, DeviceFiles, Node, NodeError, OwnServerRoute, PeerDialer,
     ServerAddress, ServerClient, ServerGroup, ServerGroupView, TrustedDevices,
     check_server_group, drop_removed_servers, keep_proven_group,
-    order_server_addresses,
+    may_follow_term, order_server_addresses,
 };
 
 impl Node {
@@ -59,11 +59,18 @@ impl Node {
         if stored_group.as_ref() == Some(server_group) {
             return Ok(());
         }
+        let has_group = stored_group.is_some();
         let stored_term = stored_group.unwrap_or_default().term_number();
         self.device_files.raise_highest_term(stored_term)?;
         let offered_term = server_group.term_number();
-        if offered_term < self.device_files.load_highest_term()? {
+        let highest_term = self.device_files.load_highest_term()?;
+        if offered_term < highest_term {
             return Ok(());
+        }
+        if has_group && !may_follow_term(highest_term, offered_term) {
+            return Err(NodeError::UnexpectedAnswer(
+                "the app server claims an impossible term".to_owned(),
+            ));
         }
         self.device_files.raise_highest_term(offered_term)?;
         self.device_files.save_server_group(server_group)?;

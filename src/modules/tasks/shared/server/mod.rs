@@ -12,6 +12,7 @@ mod runs;
 mod signing_requests;
 mod step_release;
 mod step_sessions;
+mod stopped_work;
 mod task_access;
 mod task_places;
 mod unread_messages;
@@ -40,6 +41,7 @@ pub use step_release::release_steps;
 pub use step_sessions::{
     keep_heard_messages, keep_own_session, show_own_session,
 };
+pub use stopped_work::{StoppedWork, is_saved_by_revoked, stop_work_of};
 pub use task_access::{describe_task_kind, require_task_access};
 pub use task_places::{
     find_task_project, find_task_workspace, require_workflow_in_task_workspace,

@@ -12,7 +12,7 @@ use tokio::time::sleep;
 use super::file_refreshing::refresh_files_from_leaders;
 use super::keeper_actions::{apply_action, choose_action};
 use super::keeper_signals::{is_refusal, is_silence, remember_term};
-use super::member_links::MemberLinks;
+use super::member_links::{MemberAnswers, MemberLinks};
 use super::sign_own_member;
 use super::takeover_asking::TakeoverAsking;
 use crate::devices::features::keep_backup::{KeeperObservation, LeaderWatch};
@@ -101,7 +101,11 @@ async fn run_round(
             register_own_address(context)?;
         }
         ServerStanding::Backup => {
-            follow_leader(context, memory, &view).await?;
+            let followed = follow_leader(context, memory, &view).await;
+            if !matches!(followed, Err(NodeError::RemovedFromServerGroup)) {
+                decide_and_act(context, memory).await?;
+            }
+            return followed;
         }
     }
     decide_and_act(context, memory).await
@@ -203,7 +207,7 @@ async fn decide_and_act(
                 })
         }
     };
-    let probes = if needs_probes {
+    let MemberAnswers { probes, is_refused } = if needs_probes {
         let own_list = context
             .server
             .read(|state| Ok(state.devices.values().cloned().collect()))?;
@@ -213,7 +217,7 @@ async fn decide_and_act(
             .probe_members(&view.group, &own_server_id, &record)
             .await
     } else {
-        Vec::new()
+        MemberAnswers::default()
     };
     remember_term(&mut memory.known_term, view.group.term.as_ref());
     for probe in &probes {
@@ -232,6 +236,7 @@ async fn decide_and_act(
         standing: view.standing,
         known_term: memory.known_term.as_ref(),
         probes: &probes,
+        is_refused,
         last_contact: contact.as_ref(),
         takeover_after: context.takeover_after,
     };

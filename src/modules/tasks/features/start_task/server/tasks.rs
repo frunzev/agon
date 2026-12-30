@@ -15,8 +15,8 @@ use crate::devices::{SharedServer, StoredState};
 use crate::tasks::shared::{
     SaveTaskRequest, Task, TaskDoer, TaskSaved, TaskStart, TaskStatus,
     UpdateTaskRequest, describe_run_detail, describe_task_kind,
-    next_run_after, require_task_access, require_workflow_in_task_workspace,
-    start_run,
+    is_saved_by_revoked, next_run_after, require_task_access,
+    require_workflow_in_task_workspace, start_run,
 };
 
 pub async fn list_tasks(
@@ -76,8 +76,14 @@ fn store_task(
     let status = earlier.map_or(TaskStatus::ToDo, |earlier| earlier.status);
     let stored_task = Task {
         status,
+        saved_by: Some(caller_id.clone()),
         ..task.clone()
     };
+    let is_counted_anew =
+        earlier.is_some_and(|earlier| counts_anew(state, earlier, task));
+    if is_counted_anew {
+        state.job_marks.insert(task.id, now);
+    }
     state.tasks.insert(task.id, stored_task);
 
     let run = match request.start {
@@ -132,16 +138,21 @@ fn replace_task(
     let replaced = Task {
         status: existing.status,
         created_at: existing.created_at,
+        saved_by: Some(caller_id.clone()),
         ..task.clone()
     };
-    let has_new_schedule = existing.schedule != replaced.schedule;
-    if has_new_schedule {
+    if counts_anew(state, existing, &replaced) {
         state.job_marks.insert(task_id, now);
     }
     state.tasks.insert(task_id, replaced.clone());
     let kind = describe_task_kind(&replaced);
     let event_text = format!("Changed {kind} {}", replaced.title);
     Ok(Change::recorded(replaced, ChangeTopic::Tasks, event_text))
+}
+
+fn counts_anew(state: &StoredState, earlier: &Task, saved: &Task) -> bool {
+    let has_new_schedule = earlier.schedule != saved.schedule;
+    has_new_schedule || is_saved_by_revoked(state, earlier)
 }
 
 fn check_task(

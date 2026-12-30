@@ -180,6 +180,18 @@ impl SkillsWorld {
         Ok(())
     }
 
+    pub fn revoke_runner(&mut self) -> Result<(), String> {
+        let runner_name = self.agents.agent(TASK_TITLE)?.runner_name;
+        let fleet = self.fleet()?;
+        let show_status = json!({ "command": "status" });
+        let status = fleet.run_on_machine(&runner_name, &show_status)?;
+        fleet.run(&json!({
+            "command": "revoke_device",
+            "device_id": read_text(&status, "/device_id")?,
+        }))?;
+        Ok(())
+    }
+
     pub fn find_waiting_change(&mut self) -> Result<Option<String>, String> {
         for view in list_approval_views(self.fleet()?)? {
             let approval = &view["approval"];

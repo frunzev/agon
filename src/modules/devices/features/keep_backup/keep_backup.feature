@@ -159,6 +159,12 @@ Feature: Backups
       Then the new task "Fix login" from "mini" is saved on "desktop" and not on "laptop"
 
     @server
+    Scenario: A revoked app server notices it when it starts again
+      Given the user revoked "laptop" and "desktop" is the app server
+      When "laptop" starts again
+      Then "laptop" does not become the app server
+
+    @server
     Scenario: Files sent in chats are still there after a takeover
       Given the user sent the file "notes.txt" in the chat of "Fix login"
       When the backup on "desktop" takes over
@@ -172,6 +178,24 @@ Feature: Backups
       When the user deletes the task "Add search"
       Then the work of "Add search" goes from the runner
       And the work of "Fix login" stays on the runner
+
+  Rule: The machine that runs the app server can be revoked while it runs
+
+    @server
+    Scenario: A machine with a backup takes the place of the revoked app server
+      Given "laptop" hosts the app server holding the task "Fix login"
+      And "desktop" and "mini" keep backups of it
+      When the user revokes the running "laptop" on "desktop"
+      Then "desktop" becomes the active app server
+      And the app server on "desktop" holds "Fix login"
+      And "mini" keeps its backup of "desktop" without "laptop"
+
+    @server
+    Scenario: A machine without a backup says where to revoke it
+      Given "laptop" hosts the app server
+      And "mini" is paired with it
+      When the user tries to revoke the running "laptop" on "mini"
+      Then the change is refused with "revoke it on a computer that keeps a backup"
 
   Rule: A user chooses which machines keep backups
 

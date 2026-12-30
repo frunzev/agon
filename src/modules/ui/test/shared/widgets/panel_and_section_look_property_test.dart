@@ -10,7 +10,8 @@ import 'package:agent_orchestration/shared/widgets/headed_panel.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../../features/devices/pair_device/pairing_invitation_test.dart' show randomInvitation;
+import '../../features/devices/pair_device/pairing_invitation_test.dart'
+    show randomInvitation;
 import '../../support/light_look.dart';
 import '../../support/random_inputs.dart';
 import '../../support/random_width_pages.dart';

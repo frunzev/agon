@@ -12,8 +12,7 @@ import '../../../support/color_contrast.dart';
 import '../../../support/random_inputs.dart';
 import '../../../support/random_shown_invitations.dart';
 import '../../../support/widget_harness.dart';
-import 'pairing_invitation_test.dart'
-    show randomInvitation;
+import 'pairing_invitation_test.dart' show randomInvitation;
 
 const double _qrCodeExtent = 192;
 const double _leastScannableContrast = 7;

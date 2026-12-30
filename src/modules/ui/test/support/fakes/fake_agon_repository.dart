@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:agent_orchestration/shared/data/clock.dart';
 import 'package:agent_orchestration/shared/data/models/agent_choice.dart';
 import 'package:agent_orchestration/shared/data/models/agent_kind.dart';
@@ -57,6 +59,7 @@ final class FakeAgonRepository extends ChangeNotifier
   final LossyRequests reads = LossyRequests();
   final LossyRequests sends = LossyRequests();
   final LossyRequests sendReplies = LossyRequests();
+  Completer<void>? slowSend;
   AgonChat? _chat;
 
   @override
@@ -68,6 +71,7 @@ final class FakeAgonRepository extends ChangeNotifier
     AgentChoice? choice,
     RunnerTarget? runnerOfNewChat,
   }) async {
+    await slowSend?.future;
     sends.passOne();
     final AgentChoice openChoice = _chat?.choice ?? _defaultChoice;
     final AgentChoice nextChoice = choice ?? openChoice;

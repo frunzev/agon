@@ -733,3 +733,12 @@ Feature: Agon, the main agent
       And the user presses "Try again"
       Then Agon gets the message "fix the login bug in api"
       And the message box of Agon is empty
+
+    @ui
+    Scenario: Words written while a message is being sent stay in the box
+      Given the app server takes its time to answer
+      When the user writes "fix the login bug in api" to Agon
+      And the user goes on with "and the logout bug" before the message is sent
+      And the message is sent
+      Then the message box of Agon holds "and the logout bug"
+      And Agon gets the message "fix the login bug in api"

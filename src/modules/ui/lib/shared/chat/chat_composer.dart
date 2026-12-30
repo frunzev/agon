@@ -6,6 +6,7 @@ import 'package:agent_orchestration/shared/chat/message_files.dart';
 import 'package:agent_orchestration/shared/chat/microphone_button.dart';
 import 'package:agent_orchestration/shared/chat/suggestion_list.dart';
 import 'package:agent_orchestration/shared/chat/unsent_message_note.dart';
+import 'package:agent_orchestration/shared/chat/unsent_text.dart';
 import 'package:agent_orchestration/shared/data/models/attached_file.dart';
 import 'package:agent_orchestration/shared/data/models/message_suggestion.dart';
 import 'package:agent_orchestration/shared/data/rules/attached_files.dart';
@@ -249,7 +250,7 @@ class _ChatComposerState extends State<ChatComposer> {
   }
 
   Future<void> _send() async {
-    final String typedText = _readTypedMessage();
+    final String typedText = _messageController.text;
     final List<AttachedFile> files = _listFiles();
     final String message = _writeMessage();
     if (message.isEmpty) {
@@ -281,10 +282,14 @@ class _ChatComposerState extends State<ChatComposer> {
     }
   }
 
-  void _clearSentMessage(String sentMessage) {
-    final bool isSentTextStillTyped = _readTypedMessage() == sentMessage;
-    if (isSentTextStillTyped) {
-      _messageController.clear();
+  void _clearSentMessage(String sentText) {
+    final String text = _messageController.text;
+    final String unsentText = findUnsentText(text: text, sentText: sentText);
+    if (unsentText != text) {
+      _messageController.value = TextEditingValue(
+        text: unsentText,
+        selection: TextSelection.collapsed(offset: unsentText.length),
+      );
     }
   }
 }

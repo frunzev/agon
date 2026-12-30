@@ -96,8 +96,8 @@ void main() {
     }
   });
 
-  testWidgets('test_clear_sent_message_property_text_typed_during_the_send_'
-      'survives_it', (WidgetTester tester) async {
+  testWidgets('test_clear_sent_message_property_only_text_typed_during_the_'
+      'send_stays', (WidgetTester tester) async {
     final Random random = seededRandom(94505);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
@@ -105,16 +105,39 @@ void main() {
           await _pumpComposerWithRandomMessage(tester, random);
       final ScriptedMessageSends sends = composer.sends;
       final String typedMessage = composer.typedMessage;
-      final String nextMessage = '${typedMessage}next ${randomText(random)}';
+      final String laterText = 'next ${randomTypedChatMessage(random)}';
+      final SubmitRefusal? outcome = pickOne(random, messageOutcomes);
 
       await typeAndSendChatMessage(tester, typedMessage);
-      await tester.enterText(findComposerField(), nextMessage);
-      sends.pending.single.complete(pickOne(random, messageOutcomes));
+      await tester.enterText(findComposerField(), '$typedMessage$laterText');
+      sends.pending.single.complete(outcome);
       await tester.pump();
 
       expect(tester.takeException(), isNull);
-      expect(readComposerText(tester), nextMessage);
+      expect(
+        readComposerText(tester),
+        outcome == null ? laterText : '$typedMessage$laterText',
+      );
       expect(sends.sentMessages, <String>[typedMessage.trim()]);
+    }
+  });
+
+  testWidgets('test_clear_sent_message_property_a_rewritten_text_survives_'
+      'the_send', (WidgetTester tester) async {
+    final Random random = seededRandom(94506);
+
+    for (int i = 0; i < widgetPropertyIterations; i += 1) {
+      final _ComposerWithMessage composer =
+          await _pumpComposerWithRandomMessage(tester, random);
+      final String rewrittenText = 'other ${randomTypedChatMessage(random)}';
+
+      await typeAndSendChatMessage(tester, composer.typedMessage);
+      await tester.enterText(findComposerField(), rewrittenText);
+      composer.sends.pending.single.complete(pickOne(random, messageOutcomes));
+      await tester.pump();
+
+      expect(tester.takeException(), isNull);
+      expect(readComposerText(tester), rewrittenText);
     }
   });
 

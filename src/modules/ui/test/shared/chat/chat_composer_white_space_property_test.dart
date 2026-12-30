@@ -152,9 +152,10 @@ void main() {
       final ScriptedMessageSends sends = await _pumpComposer(tester, random);
       final String typedMessage = randomTypedChatMessage(random);
       final String lookAlike = pickOne(random, _lookAlikes);
-      final String editedMessage = random.nextBool()
-          ? '$lookAlike$typedMessage'
-          : '$typedMessage$lookAlike';
+      final bool isWrittenLater = random.nextBool();
+      final String editedMessage = isWrittenLater
+          ? '$typedMessage$lookAlike'
+          : '$lookAlike$typedMessage';
 
       await typeAndSendChatMessage(tester, typedMessage);
       await tester.enterText(findComposerField(), editedMessage);
@@ -162,7 +163,10 @@ void main() {
       await tester.pump();
 
       expect(tester.takeException(), isNull);
-      expect(readComposerText(tester), editedMessage);
+      expect(
+        readComposerText(tester),
+        isWrittenLater ? lookAlike : editedMessage,
+      );
     }
   });
 }

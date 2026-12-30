@@ -5,9 +5,9 @@ use agon_shared::answering::{
 };
 use agon_shared::changes::Change;
 use agon_shared::ids::{DeviceId, WorkspaceId};
-use agon_shared::wire::DEVICE_HEADER;
+use agon_shared::wire::{DEVICE_HEADER, KEY_REVISION_HEADER};
 use axum::extract::{Request, State};
-use axum::http::StatusCode;
+use axum::http::{HeaderMap, StatusCode};
 use axum::middleware::{Next, from_fn_with_state};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{delete, post, put};
@@ -45,12 +45,16 @@ pub async fn refuse_unread_keys<Server>(
 where
     Server: ServerDesk<State: WorkspaceState>,
 {
-    let header = request.headers().get(DEVICE_HEADER);
-    let caller = header.and_then(|header| header.to_str().ok());
+    let caller = read_header(request.headers(), DEVICE_HEADER);
+    let revision_text = read_header(request.headers(), KEY_REVISION_HEADER);
     let has_unread_key = caller.map_or(Ok(false), |device_text| {
         let device_id = DeviceId(device_text.to_owned());
         server.read(|state| {
-            Ok(state.workspace_book().has_unread_key(&device_id))
+            let book = state.workspace_book();
+            let is_outdated = revision_text.is_some_and(|text| {
+                text.parse() != Ok(book.key_revision(&device_id))
+            });
+            Ok(is_outdated || book.has_unread_key(&device_id))
         })
     });
     match has_unread_key {
@@ -58,6 +62,13 @@ where
         Ok(true) => ServerError::UnreadWorkspaceKey.into_response(),
         Err(problem) => problem.into_response(),
     }
+}
+
+fn read_header<'headers>(
+    headers: &'headers HeaderMap,
+    name: &str,
+) -> Option<&'headers str> {
+    headers.get(name)?.to_str().ok()
 }
 
 async fn add_device<Server: WorkspaceServer>(

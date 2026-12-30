@@ -32,6 +32,7 @@ pub struct AccountWorkspaces {
     pub workspaces: Vec<Workspace>,
     pub sealed_keys: Vec<SealedWorkspaceKey>,
     pub needing_new_key: Vec<WorkspaceId>,
+    pub key_revision: u64,
 }
 
 pub trait AccountServer {

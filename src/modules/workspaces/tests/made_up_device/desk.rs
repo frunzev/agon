@@ -62,6 +62,7 @@ impl MadeUpDesk {
                 workspaces,
                 sealed_keys,
                 needing_new_key: Vec::new(),
+                key_revision: 0,
             },
             listed: vec![own_listing],
             trust: Trust::default(),

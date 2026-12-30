@@ -170,14 +170,16 @@ fn account_strategy() -> impl Strategy<Value = AccountView> {
         vec(workspace_strategy(), 0..MOST_ENTRIES),
         vec(sealed_key_strategy(), 0..MOST_ENTRIES),
         vec(workspace_id_strategy(), 0..MOST_ENTRIES),
+        any::<u64>(),
     )
         .prop_map(
-            |(device, workspaces, sealed_workspace_keys, needing)| {
+            |(device, workspaces, sealed_keys, needing, revision)| {
                 AccountView {
                     device,
                     workspaces,
-                    sealed_workspace_keys,
+                    sealed_workspace_keys: sealed_keys,
                     workspaces_needing_new_key: needing,
+                    key_revision: revision,
                 }
             },
         )
@@ -252,6 +254,7 @@ proptest! {
         prop_assert_eq!(&loaded.workspaces, &changed.workspaces);
         prop_assert_eq!(&loaded.sealed_keys, &changed.sealed_keys);
         prop_assert_eq!(&loaded.needing_new_key, &changed.needing_new_key);
+        prop_assert_eq!(loaded.key_revision, changed.key_revision);
         let kept = node.device_files().load_account().map_err(fail)?;
         let mut kept_device = kept.ok_or_else(|| fail("no account"))?.device;
         prop_assert_eq!(

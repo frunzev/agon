@@ -10,6 +10,7 @@ pub struct SavedBook {
     pub workspace_keys: BTreeMap<DeviceId, Vec<SealedWorkspaceKey>>,
     pub workspaces_needing_new_key: BTreeSet<WorkspaceId>,
     pub unread_new_keys: BTreeSet<DeviceId>,
+    pub key_revisions: BTreeMap<DeviceId, u64>,
 }
 
 impl SavedBook {

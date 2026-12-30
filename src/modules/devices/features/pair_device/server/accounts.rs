@@ -79,6 +79,7 @@ pub fn build_account_view(
         workspaces,
         sealed_workspace_keys,
         workspaces_needing_new_key,
+        key_revision: state.workspace_book.key_revision(device_id),
     })
 }
 

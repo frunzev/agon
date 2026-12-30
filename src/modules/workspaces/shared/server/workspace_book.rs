@@ -22,6 +22,8 @@ pub struct WorkspaceBook {
     unread_new_keys: BTreeSet<DeviceId>,
     #[serde(default)]
     key_changes: BTreeMap<DeviceId, Vec<KeyChange>>,
+    #[serde(default)]
+    key_revisions: BTreeMap<DeviceId, u64>,
 }
 
 impl WorkspaceBook {
@@ -105,6 +107,7 @@ impl WorkspaceBook {
         self.workspace_keys.remove(device_id);
         self.unread_new_keys.remove(device_id);
         self.key_changes.remove(device_id);
+        self.key_revisions.remove(device_id);
     }
 
     #[must_use]
@@ -165,10 +168,19 @@ impl WorkspaceBook {
         self.unread_new_keys.contains(device_id)
     }
 
+    #[must_use]
+    pub fn key_revision(&self, device_id: &DeviceId) -> u64 {
+        let revision = self.key_revisions.get(device_id);
+        revision.copied().unwrap_or_default()
+    }
+
     pub(in crate::workspaces) fn mark_key_unread(
         &mut self,
         device_id: &DeviceId,
     ) {
+        let revision =
+            self.key_revisions.entry(device_id.clone()).or_default();
+        *revision = revision.saturating_add(1);
         self.unread_new_keys.insert(device_id.clone());
     }
 

@@ -145,16 +145,24 @@ pub fn account_strategy() -> impl Strategy<Value = AccountView> {
         1_u8..=u8::MAX,
         vec(workspace_strategy(), 0..MOST_WORKSPACES),
         vec(sealed_key_strategy(), 0..MOST_WORKSPACES),
+        any::<u64>(),
     )
         .prop_filter_map(
             "the device is built",
-            |(shape, seed, workspaces, sealed_workspace_keys)| {
+            |(
+                shape,
+                seed,
+                workspaces,
+                sealed_workspace_keys,
+                key_revision,
+            )| {
                 let device = build_device(shape, seed).ok()?;
                 Some(AccountView {
                     device,
                     workspaces_needing_new_key: list_ids(&workspaces),
                     workspaces,
                     sealed_workspace_keys,
+                    key_revision,
                 })
             },
         )

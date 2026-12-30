@@ -13,6 +13,7 @@ use crate::devices::shared::NodeError;
 pub struct SignedServerClient<'client> {
     server: &'client ServerClient,
     identity: &'client Arc<DeviceIdentity>,
+    key_revision: Option<u64>,
 }
 
 impl<'client> SignedServerClient<'client> {
@@ -20,7 +21,18 @@ impl<'client> SignedServerClient<'client> {
         server: &'client ServerClient,
         identity: &'client Arc<DeviceIdentity>,
     ) -> Self {
-        Self { server, identity }
+        Self {
+            server,
+            identity,
+            key_revision: None,
+        }
+    }
+
+    pub(crate) fn holding_keys(self, key_revision: u64) -> Self {
+        Self {
+            key_revision: Some(key_revision),
+            ..self
+        }
     }
 
     pub(crate) async fn fetch<Answer: DeserializeOwned>(
@@ -28,7 +40,7 @@ impl<'client> SignedServerClient<'client> {
         path: &str,
     ) -> Result<Answer, NodeError> {
         let request = OutgoingRequest::without_body(Method::GET, path);
-        let answer = self.server.send_signed(self.identity, request).await?;
+        let answer = self.send_request(request).await?;
         decode_answer(&answer)
     }
 
@@ -39,7 +51,7 @@ impl<'client> SignedServerClient<'client> {
         body: &Body,
     ) -> Result<Answer, NodeError> {
         let request = OutgoingRequest::with_json_body(method, path, body)?;
-        let answer = self.server.send_signed(self.identity, request).await?;
+        let answer = self.send_request(request).await?;
         decode_answer(&answer)
     }
 
@@ -50,7 +62,7 @@ impl<'client> SignedServerClient<'client> {
         body: &Body,
     ) -> Result<(), NodeError> {
         let request = OutgoingRequest::with_json_body(method, path, body)?;
-        self.server.send_signed(self.identity, request).await?;
+        self.send_request(request).await?;
         Ok(())
     }
 
@@ -72,7 +84,7 @@ impl<'client> SignedServerClient<'client> {
         path: &str,
     ) -> Result<Vec<u8>, NodeError> {
         let request = OutgoingRequest::without_body(method, path);
-        self.server.send_signed(self.identity, request).await
+        self.send_request(request).await
     }
 
     pub(crate) async fn send_json(
@@ -90,6 +102,10 @@ impl<'client> SignedServerClient<'client> {
         &self,
         request: OutgoingRequest,
     ) -> Result<Vec<u8>, NodeError> {
+        let request = match self.key_revision {
+            Some(key_revision) => request.stating_keys(key_revision),
+            None => request,
+        };
         self.server.send_signed(self.identity, request).await
     }
 }

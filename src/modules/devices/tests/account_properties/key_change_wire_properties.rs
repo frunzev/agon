@@ -15,6 +15,7 @@ use crate::account_properties::wire_checks::{
 
 const GENERATION_FIELD: &str = "generation";
 const NEEDED_KEY_CHANGES_FIELD: &str = "workspaces_needing_new_key";
+const KEY_REVISION_FIELD: &str = "key_revision";
 const MAXIMUM_DEVICES: usize = 3;
 
 fn new_key() -> impl Strategy<Value = AddWorkspaceDeviceRequest> {
@@ -79,16 +80,18 @@ proptest! {
     }
 
     #[test]
-    fn test_account_view_serde_property_an_old_one_asks_for_no_new_key(
+    fn test_account_view_serde_property_an_old_one_knows_no_key_change(
         account in account_view(),
     ) {
         let mut encoded = serde_json::to_value(&account)?;
         remove_field(&mut encoded, NEEDED_KEY_CHANGES_FIELD)?;
+        remove_field(&mut encoded, KEY_REVISION_FIELD)?;
 
         let decoded: AccountView = serde_json::from_value(encoded)?;
 
         let expected = AccountView {
             workspaces_needing_new_key: Vec::new(),
+            key_revision: 0,
             ..account
         };
         prop_assert_eq!(decoded, expected);

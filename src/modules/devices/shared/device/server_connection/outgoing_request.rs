@@ -3,8 +3,8 @@ use std::time::Duration;
 
 use agon_shared::encryption::{DeviceIdentity, RequestReceiver, sign_request};
 use agon_shared::wire::{
-    BODY_HASH_HEADER, DEVICE_HEADER, NONCE_HEADER, SIGNATURE_HEADER,
-    TIMESTAMP_HEADER,
+    BODY_HASH_HEADER, DEVICE_HEADER, KEY_REVISION_HEADER, NONCE_HEADER,
+    SIGNATURE_HEADER, TIMESTAMP_HEADER,
 };
 use chrono::Utc;
 use reqwest::Method;
@@ -87,6 +87,12 @@ impl OutgoingRequest {
             is_repeatable,
             ..self
         }
+    }
+
+    pub(super) fn stating_keys(mut self, key_revision: u64) -> Self {
+        let header = (KEY_REVISION_HEADER, key_revision.to_string());
+        self.headers.push(header);
+        self
     }
 
     pub(super) fn signed_by(self, signer: &Arc<DeviceIdentity>) -> Self {

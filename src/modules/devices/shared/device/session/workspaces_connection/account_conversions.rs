@@ -8,6 +8,7 @@ pub fn describe_account(account: AccountView) -> AccountWorkspaces {
         workspaces: account.workspaces,
         sealed_keys: account.sealed_workspace_keys,
         needing_new_key: account.workspaces_needing_new_key,
+        key_revision: account.key_revision,
     }
 }
 
@@ -38,5 +39,6 @@ pub fn put_workspaces_into(
         workspaces: kept.workspaces,
         sealed_workspace_keys: kept.sealed_keys,
         workspaces_needing_new_key: kept.needing_new_key,
+        key_revision: kept.key_revision,
     }
 }

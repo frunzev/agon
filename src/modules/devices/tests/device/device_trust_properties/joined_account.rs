@@ -74,6 +74,7 @@ impl JoinedDevice {
             workspaces,
             sealed_workspace_keys: keys.to_vec(),
             workspaces_needing_new_key: Vec::new(),
+            key_revision: 0,
         }
     }
 }

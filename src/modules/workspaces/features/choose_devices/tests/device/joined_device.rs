@@ -56,6 +56,7 @@ impl Joined {
                 .collect(),
             needing_new_key: device.workspaces.clone(),
             sealed_keys: keys.to_vec(),
+            key_revision: 0,
             device,
         }
     }

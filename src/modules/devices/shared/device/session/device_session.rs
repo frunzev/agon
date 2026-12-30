@@ -25,7 +25,8 @@ pub struct DeviceSession {
 impl DeviceSession {
     #[must_use]
     pub fn client(&self) -> SignedServerClient<'_> {
-        self.server.signed(&self.identity)
+        let client = self.server.signed(&self.identity);
+        client.holding_keys(self.account.key_revision)
     }
 
     pub async fn list_projects(&self) -> Result<Vec<Project>, NodeError> {

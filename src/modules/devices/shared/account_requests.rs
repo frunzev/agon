@@ -55,6 +55,8 @@ pub struct AccountView {
     pub sealed_workspace_keys: Vec<SealedWorkspaceKey>,
     #[serde(default)]
     pub workspaces_needing_new_key: Vec<WorkspaceId>,
+    #[serde(default)]
+    pub key_revision: u64,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

@@ -255,14 +255,16 @@ pub fn account_view() -> impl Strategy<Value = AccountView> {
         vec(workspace(), 0..MAXIMUM_ITEMS),
         vec(sealed_workspace_key(), 0..MAXIMUM_ITEMS),
         vec(workspace_identifier(), 0..MAXIMUM_ITEMS),
+        any::<u64>(),
     )
         .prop_map(
-            |(device, workspaces, sealed_workspace_keys, needing_new_key)| {
+            |(device, workspaces, sealed_keys, needing, revision)| {
                 AccountView {
                     device,
                     workspaces,
-                    sealed_workspace_keys,
-                    workspaces_needing_new_key: needing_new_key,
+                    sealed_workspace_keys: sealed_keys,
+                    workspaces_needing_new_key: needing,
+                    key_revision: revision,
                 }
             },
         )

@@ -8,3 +8,4 @@ pub mod local_network_problem_properties;
 pub mod node_accessor_properties;
 pub mod node_identity_properties;
 pub mod node_session_properties;
+pub mod outdated_session_properties;

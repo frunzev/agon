@@ -1,4 +1,4 @@
-use agon_modules::workspaces::{Workspace, find_member_workspace_mut};
+use agon_modules::workspaces::{Workspace, change_approval_policy};
 use agon_shared::answering::{
     PathValue, ServerError, SignedRequest, parse_json_body,
 };
@@ -54,8 +54,12 @@ fn store_approval_policy(
     workspace_id: WorkspaceId,
     approval_policy: ApprovalPolicy,
 ) -> Result<Change<Workspace>, ServerError> {
-    let workspace = find_member_workspace_mut(state, caller_id, workspace_id)?;
-    workspace.approval_policy = approval_policy;
+    let workspace = change_approval_policy(
+        state,
+        caller_id,
+        workspace_id,
+        approval_policy,
+    )?;
 
     let event_text = format!(
         "Set commands and pushes in workspace {} to {}",
@@ -63,7 +67,7 @@ fn store_approval_policy(
         name_approval_policy(approval_policy)
     );
     Ok(Change::recorded(
-        workspace.clone(),
+        workspace,
         ChangeTopic::Workspaces,
         event_text,
     ))

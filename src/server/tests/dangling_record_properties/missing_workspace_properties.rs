@@ -15,7 +15,7 @@ use crate::fixtures::{
     Account, heartbeat_with, sealed_key_for, send_heartbeat,
 };
 use crate::pairing_fixtures::{approve_session, join_session};
-use crate::saved_state::{read_state, restart_after_change};
+use crate::saved_state::{read_state, restart_after_change, rewrite_book};
 use crate::started_pairing::start_runner_pairing;
 use crate::test_client::{TestResponse, TestServer, block_on};
 
@@ -27,7 +27,11 @@ const MISSING_WORKSPACE: &str = "the workspace was not found";
 
 fn lose_workspace(test: &TestServer, workspace_id: WorkspaceId) -> TestServer {
     restart_after_change(test, |state| {
-        state.workspace_book.remove(workspace_id);
+        rewrite_book(&mut state.workspace_book, |saved| {
+            let workspaces = saved["workspaces"].as_object_mut();
+            let workspaces = workspaces.expect("workspaces are saved");
+            workspaces.remove(&workspace_id.0.to_string());
+        });
     })
 }
 

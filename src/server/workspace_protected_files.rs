@@ -1,4 +1,4 @@
-use agon_modules::workspaces::{Workspace, find_member_workspace_mut};
+use agon_modules::workspaces::{Workspace, change_protected_files};
 use agon_shared::answering::{
     PathValue, ServerError, SignedRequest, parse_json_body,
 };
@@ -53,8 +53,12 @@ fn store_protected_files(
     workspace_id: WorkspaceId,
     protected_files: &ProtectedFiles,
 ) -> Result<Change<Workspace>, ServerError> {
-    let workspace = find_member_workspace_mut(state, caller_id, workspace_id)?;
-    workspace.protected_files = protected_files.clone();
+    let workspace = change_protected_files(
+        state,
+        caller_id,
+        workspace_id,
+        protected_files,
+    )?;
 
     let event_text = format!(
         "Changed the files agents can't read in workspace {} to {} patterns",
@@ -62,7 +66,7 @@ fn store_protected_files(
         protected_files.patterns.len()
     );
     Ok(Change::recorded(
-        workspace.clone(),
+        workspace,
         ChangeTopic::Workspaces,
         event_text,
     ))

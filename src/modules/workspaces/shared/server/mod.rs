@@ -1,5 +1,6 @@
 mod memberships;
 mod workspace_book;
+mod workspace_policies;
 mod workspace_state;
 
 pub use memberships::{
@@ -8,6 +9,7 @@ pub use memberships::{
     require_every_workspace, require_whole_account, require_workspace_member,
 };
 pub use workspace_book::WorkspaceBook;
+pub use workspace_policies::{change_approval_policy, change_protected_files};
 pub use workspace_state::{
     Member, WorkspaceAnswers, WorkspaceServer, WorkspaceState,
 };

@@ -11,7 +11,9 @@ use axum::routing::get;
 use proptest::prelude::*;
 use tower::ServiceExt;
 
-use crate::made_up_account::{MadeUpServer, any_people, place_people};
+use crate::made_up_account::{
+    MadeUpServer, any_people, place_people, rewrite_book,
+};
 
 const PAGE: &str = "/any-page";
 
@@ -46,7 +48,9 @@ proptest! {
         let (mut account, identities) = place_people(&people);
         for (identity, is_unread) in identities.iter().zip(unread) {
             if is_unread {
-                account.book.mark_key_unread(&identity.device_id());
+                rewrite_book(&mut account.book, |saved| {
+                    saved.unread_new_keys.insert(identity.device_id());
+                });
             }
         }
         let server = MadeUpServer::with(account);

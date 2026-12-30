@@ -12,13 +12,14 @@ use crate::workspaces::shared::SealedWorkspaceKey;
 
 #[cfg(feature = "device")]
 pub use device::{
-    CHOOSE_DEVICES_COMMAND_NAMES, ChooseDevicesCommand, accept_workspaces,
-    answer_choose_devices_command, answer_key_requests, ask_with_current_keys,
-    catch_up_server, renew_own_workspace_keys, replace_every_key_without,
+    CHOOSE_DEVICES_COMMAND_NAMES, ChooseDevicesCommand,
+    accept_workspaces_of_proven_device, answer_choose_devices_command,
+    answer_key_requests, ask_with_current_keys, catch_up_server,
+    renew_own_workspace_keys, replace_every_key_without,
 };
 #[cfg(feature = "server")]
 pub use rules::{
-    ask_for_new_keys, grant_workspace, refuse_last_client, require_current_key,
+    ask_for_new_keys, grant_to_joined_device, refuse_last_client,
 };
 #[cfg(feature = "server")]
 pub use server::{answer_requests, refuse_unread_keys};

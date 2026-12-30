@@ -4,6 +4,7 @@ use std::path::PathBuf;
 use agon_modules::workspaces::WorkspaceBook;
 use agon_shared::changes::ChangeTopic;
 use orchestration_server::{StateStorage, StoredState};
+use serde_json::{Value, from_value, json, to_value};
 
 use crate::test_client::TestServer;
 
@@ -42,11 +43,22 @@ pub fn read_work(test: &TestServer) -> StoredState {
 }
 
 fn list_only_workspaces(book: &WorkspaceBook) -> WorkspaceBook {
-    let mut workspaces = WorkspaceBook::default();
-    for workspace in book.list() {
-        workspaces.add(workspace.clone());
-    }
-    workspaces
+    let mut only_workspaces = book.clone();
+    rewrite_book(&mut only_workspaces, |saved| {
+        saved["workspace_keys"] = json!({});
+        saved["workspaces_needing_new_key"] = json!([]);
+        saved["unread_new_keys"] = json!([]);
+    });
+    only_workspaces
+}
+
+pub fn rewrite_book(
+    book: &mut WorkspaceBook,
+    change: impl FnOnce(&mut Value),
+) {
+    let mut saved = to_value(&*book).expect("the book is written");
+    change(&mut saved);
+    *book = from_value(saved).expect("the changed book is read");
 }
 
 pub fn block_state_file(test: &TestServer) -> PathBuf {

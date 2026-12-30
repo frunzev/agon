@@ -5,3 +5,4 @@ mod create_workspace;
 mod device;
 mod made_up_account;
 mod made_up_device;
+mod policy_properties;

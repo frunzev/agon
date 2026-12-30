@@ -150,7 +150,27 @@ pub fn ask_for_new_keys(
     }
 }
 
-pub fn grant_workspace(
+pub fn grant_to_joined_device(
+    state: &mut impl WorkspaceState,
+    approver_id: &DeviceId,
+    joined_id: &DeviceId,
+    sealed_key: &SealedWorkspaceKey,
+) -> Result<(), Refusal> {
+    require_workspace_member(state, approver_id, sealed_key.workspace_id)?;
+    require_current_key(state, sealed_key)?;
+    let is_let_in_by_approver =
+        state.find_member(joined_id).is_some_and(|joined| {
+            !joined.is_revoked && joined.let_in_by == Some(approver_id)
+        });
+    if !is_let_in_by_approver {
+        return Err(Refusal::Forbidden(
+            "only the device that paired it lets it into a workspace",
+        ));
+    }
+    grant_workspace(state, joined_id, sealed_key)
+}
+
+fn grant_workspace(
     state: &mut impl WorkspaceState,
     device_id: &DeviceId,
     sealed_key: &SealedWorkspaceKey,
@@ -164,7 +184,7 @@ pub fn grant_workspace(
     Ok(())
 }
 
-pub fn require_current_key(
+fn require_current_key(
     state: &impl WorkspaceState,
     offered: &SealedWorkspaceKey,
 ) -> Result<(), Refusal> {

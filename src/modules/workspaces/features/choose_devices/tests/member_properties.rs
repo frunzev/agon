@@ -5,7 +5,7 @@ use proptest::sample::Index;
 
 use crate::made_up_account::{
     MadeUpServer, WORKSPACE_COUNT, any_people, key_number, place_people,
-    workspace_number,
+    rewrite_book, workspace_number,
 };
 
 proptest! {
@@ -78,9 +78,13 @@ proptest! {
         account.let_out(&newcomer, workspace_id);
         for identity in &identities {
             let key = key_number(workspace_id, generation);
-            account.book.store_key(&identity.device_id(), &key);
+            rewrite_book(&mut account.book, |saved| {
+                saved.replace_key(&identity.device_id(), key);
+            });
         }
-        account.book.forget_key(&newcomer, workspace_id);
+        rewrite_book(&mut account.book, |saved| {
+            saved.drop_key(&newcomer, workspace_id);
+        });
         let request = AddWorkspaceDeviceRequest {
             device_id: newcomer.clone(),
             sealed_workspace_key: key_number(workspace_id, offered),

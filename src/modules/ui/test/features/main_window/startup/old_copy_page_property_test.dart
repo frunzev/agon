@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:agent_orchestration/app.dart';
 import 'package:agent_orchestration/features/main_window/startup/old_copy.dart';
+import 'package:agent_orchestration/features/main_window/startup/set_up_again_button.dart';
 import 'package:agent_orchestration/features/main_window/startup/startup_pages.dart';
 import 'package:agent_orchestration/features/main_window/startup/use_old_copy_dialog.dart';
 import 'package:agent_orchestration/shared/data/repository/app_server_unreachable.dart';
@@ -22,6 +23,10 @@ import 'support/old_copy_answers.dart';
 import 'support/pending_app_starts.dart';
 import 'support/random_old_copies.dart';
 
+const List<String> _choicesWithoutCopy = <String>[
+  retryStartupLabel,
+  enterPairingCodeLabel,
+];
 const int _mostRefusals = 3;
 const int _mostEmptySearches = 3;
 const int _mostTries = 3;
@@ -93,7 +98,7 @@ void main() {
     }
   });
 
-  testWidgets('test_silent_server_page_property_offers_only_to_try_again', (
+  testWidgets('test_silent_server_page_property_offers_no_copy_without_one', (
     WidgetTester tester,
   ) async {
     final Random random = seededRandom(97515);
@@ -107,10 +112,15 @@ void main() {
 
       expect(tester.takeException(), isNull);
       expect(find.text(silentServerTitle), findsOneWidget);
-      final AppButton onlyChoice = tester.widget(find.byType(AppButton));
-      expect(onlyChoice.label, retryStartupLabel);
+      final List<String> choices = <String>[
+        for (final AppButton choice in tester.widgetList<AppButton>(
+          find.byType(AppButton),
+        ))
+          choice.label,
+      ];
+      expect(choices, unorderedEquals(_choicesWithoutCopy));
 
-      await tester.tap(find.byType(AppButton));
+      await tapStartupChoice(tester, retryStartupLabel);
       expect(starts.runningNodeStarts, hasLength(1));
       expect(starts.appStarts, hasLength(1));
     }

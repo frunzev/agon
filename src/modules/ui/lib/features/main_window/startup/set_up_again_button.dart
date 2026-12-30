@@ -3,20 +3,26 @@ import 'package:agent_orchestration/shared/widgets/app_dialog.dart';
 import 'package:flutter/material.dart';
 
 const String setUpDeviceAgainLabel = 'Set up this device again';
+const String enterPairingCodeLabel = 'Enter a pairing code';
 const String keepDeviceDataLabel = 'Keep data';
 const String deleteDeviceDataLabel = 'Delete and set up';
 
 enum SetUpAgainChoice { keepData, deleteData }
 
 class SetUpAgainButton extends StatelessWidget {
-  const SetUpAgainButton({required this.onConfirmed, super.key});
+  const SetUpAgainButton({
+    required this.onConfirmed,
+    this.label = setUpDeviceAgainLabel,
+    super.key,
+  });
 
   final VoidCallback onConfirmed;
+  final String label;
 
   @override
   Widget build(BuildContext context) {
     return AppButton.secondary(
-      label: setUpDeviceAgainLabel,
+      label: label,
       onPressed: () => askBeforeDeletingDeviceData(
         context: context,
         onConfirmed: onConfirmed,

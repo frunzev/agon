@@ -4,7 +4,6 @@ import 'package:agent_orchestration/shared/widgets/app_button.dart';
 import 'package:flutter/material.dart';
 
 const String pairAgainTitle = 'Pair this device again';
-const String enterPairingCodeLabel = 'Enter a pairing code';
 const String _pairAgainMessage =
     'This device cannot prove who let it in. Get a pairing code from a '
     'device that still works, then enter it here.';

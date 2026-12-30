@@ -1,5 +1,6 @@
 import 'package:agent_orchestration/features/devices/api.dart';
 import 'package:agent_orchestration/features/main_window/startup/old_copy.dart';
+import 'package:agent_orchestration/features/main_window/startup/set_up_again_button.dart';
 import 'package:agent_orchestration/features/main_window/startup/startup_pages.dart';
 import 'package:agent_orchestration/features/main_window/startup/use_old_copy_dialog.dart';
 import 'package:agent_orchestration/shared/data/repository/network_reach_repository.dart';
@@ -14,6 +15,7 @@ class OldCopyPage extends StatelessWidget {
     required this.copy,
     required this.onRetry,
     required this.onUseCopy,
+    required this.onPairAgain,
     required this.networkReachRepository,
     super.key,
   });
@@ -21,6 +23,7 @@ class OldCopyPage extends StatelessWidget {
   final OldCopy copy;
   final VoidCallback onRetry;
   final VoidCallback onUseCopy;
+  final VoidCallback onPairAgain;
   final NetworkReachRepository networkReachRepository;
 
   @override
@@ -31,10 +34,14 @@ class OldCopyPage extends StatelessWidget {
       title: silentServerTitle,
       message:
           'This computer keeps a copy of it. Last change in the copy: $age. '
-          'Newer work is not in it. $serverNetworkHint',
+          'Newer work is not in it. $serverNetworkHint $revokedDeviceHint',
       choices: <Widget>[
         AppButton.primary(label: retryStartupLabel, onPressed: onRetry),
         _UseOldCopyButton(onConfirmed: onUseCopy),
+        SetUpAgainButton(
+          label: enterPairingCodeLabel,
+          onConfirmed: onPairAgain,
+        ),
       ],
       setting: NetworkReachSwitch(
         networkReachRepository: networkReachRepository,

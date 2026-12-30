@@ -1,6 +1,6 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/features/main_window/startup/pair_again_page.dart';
+import 'package:agent_orchestration/features/main_window/startup/set_up_again_button.dart';
 import 'package:agent_orchestration/features/main_window/startup/startup_pages.dart';
 import 'package:agent_orchestration/shared/data/repository/device_to_pair_again.dart';
 import 'package:agent_orchestration/shared/data/repository/people_facing_refusal.dart';

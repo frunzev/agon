@@ -89,6 +89,7 @@ class NodeStartupGate extends StatelessWidget {
     if (oldCopy == null) {
       return SilentServerPage(
         onRetry: startup.goOnWithRunningNode,
+        onPairAgain: startup.setUpAgain,
         networkReachRepository: startup.openNetworkReach(),
       );
     }
@@ -96,6 +97,7 @@ class NodeStartupGate extends StatelessWidget {
       copy: oldCopy,
       onRetry: startup.goOnWithRunningNode,
       onUseCopy: startup.useOldCopy,
+      onPairAgain: startup.setUpAgain,
       networkReachRepository: startup.openNetworkReach(),
     );
   }

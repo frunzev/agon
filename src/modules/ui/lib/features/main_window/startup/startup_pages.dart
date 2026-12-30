@@ -12,6 +12,7 @@ const String retryStartupLabel = 'Try again';
 const String silentServerTitle = 'The app server does not answer';
 const String _silentServerMessage =
     'The computer it runs on may be off or offline. Check it, then try again.';
+const String revokedDeviceHint = 'If this device was revoked, pair it again.';
 const String _startingText = 'Starting this device…';
 const String _problemTitle = 'This device could not start';
 
@@ -58,20 +59,26 @@ class StartupChoicePage extends StatelessWidget {
 class SilentServerPage extends StatelessWidget {
   const SilentServerPage({
     required this.onRetry,
+    required this.onPairAgain,
     required this.networkReachRepository,
     super.key,
   });
 
   final VoidCallback onRetry;
+  final VoidCallback onPairAgain;
   final NetworkReachRepository networkReachRepository;
 
   @override
   Widget build(BuildContext context) {
     return StartupChoicePage(
       title: silentServerTitle,
-      message: '$_silentServerMessage $serverNetworkHint',
+      message: '$_silentServerMessage $serverNetworkHint $revokedDeviceHint',
       choices: <Widget>[
         AppButton.primary(label: retryStartupLabel, onPressed: onRetry),
+        SetUpAgainButton(
+          label: enterPairingCodeLabel,
+          onConfirmed: onPairAgain,
+        ),
       ],
       setting: NetworkReachSwitch(
         networkReachRepository: networkReachRepository,

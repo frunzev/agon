@@ -1,7 +1,9 @@
 import 'package:agent_orchestration/features/main_window/startup/pair_again_page.dart';
 import 'package:agent_orchestration/features/main_window/startup/set_up_again_button.dart';
+import 'package:agent_orchestration/features/main_window/startup/startup_pages.dart';
 import 'package:agent_orchestration/shared/bridge/node/node_command_failure.dart';
 import 'package:agent_orchestration/shared/data/node_backed.dart';
+import 'package:agent_orchestration/shared/data/repository/app_server_unreachable.dart';
 import 'package:agent_orchestration/shared/navigation/app_route.dart';
 import 'package:agent_orchestration/shared/navigation/app_section.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -25,6 +27,10 @@ machineCommunicationPairAgainSteps =
       StepDefinition<MachineCommunicationUiWorld>(
         pattern: '{string} was paired before devices proved who let them in',
         handler: _failToProve,
+      ),
+      StepDefinition<MachineCommunicationUiWorld>(
+        pattern: '{string} was revoked, so the app server is closed to it',
+        handler: _revoke,
       ),
       StepDefinition<MachineCommunicationUiWorld>(
         pattern: 'the user opens the app on {string}',
@@ -65,6 +71,14 @@ Future<void> _failToProve(
   world.startProblem = translateNodeFailure(
     const NodeCommandFailure(_notLetInMessage, kind: pairAgainFailureKind),
   );
+}
+
+Future<void> _revoke(
+  MachineCommunicationUiWorld world,
+  StepCaptures captures,
+  DataTable table,
+) async {
+  world.startProblem = AppServerUnreachable(silentServerTitle);
 }
 
 Future<void> _openApp(

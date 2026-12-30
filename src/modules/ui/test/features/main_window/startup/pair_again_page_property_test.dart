@@ -3,7 +3,6 @@ import 'dart:math';
 import 'package:agent_orchestration/features/main_window/startup/pair_again_page.dart';
 import 'package:agent_orchestration/features/main_window/startup/set_up_again_button.dart';
 import 'package:agent_orchestration/features/main_window/startup/startup_pages.dart';
-import 'package:agent_orchestration/shared/data/repository/app_server_unreachable.dart';
 import 'package:agent_orchestration/shared/data/repository/data_of_another_device.dart';
 import 'package:agent_orchestration/shared/data/repository/device_to_pair_again.dart';
 import 'package:agent_orchestration/shared/data/repository/people_facing_refusal.dart';
@@ -44,7 +43,6 @@ void main() {
       final String message = randomWordPhrase(random);
       final Object problem = pickOne(random, <Object>[
         PeopleFacingRefusal(message),
-        AppServerUnreachable(message),
         DataOfAnotherDevice(message),
         StateError(message),
       ]);

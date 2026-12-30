@@ -139,6 +139,22 @@ Feature: Machine communication
       Then the app asks for no pairing any more
       And the workspaces of "laptop" are shown
 
+  Rule: A device that was revoked can be paired again
+
+    @ui
+    Scenario: The start page of a revoked device takes a new pairing code
+      Given "tablet" was revoked, so the app server is closed to it
+      When the user opens the app on "tablet"
+      Then it offers to enter a pairing code
+
+    @ui
+    Scenario: A revoked device works again once a trusted device lets it in
+      Given "tablet" was revoked, so the app server is closed to it
+      And the user opens the app on "tablet"
+      When a trusted device lets "tablet" in
+      Then the app asks for no pairing any more
+      And the workspaces of "tablet" are shown
+
   Rule: Data that comes from another device is set aside, never opened
 
     @runner

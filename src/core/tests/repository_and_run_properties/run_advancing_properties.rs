@@ -21,8 +21,7 @@ const UNKNOWN_OUTCOME: &str = "not one of the choices";
 
 fn choices_of(workflow: &Workflow, step: &RunStep) -> Vec<String> {
     step.agent_id
-        .map(|agent_id| list_step_choices(workflow, agent_id))
-        .unwrap_or_default()
+        .map_or_default(|agent_id| list_step_choices(workflow, agent_id))
 }
 
 fn known_outcome(

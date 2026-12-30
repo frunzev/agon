@@ -29,8 +29,7 @@ fn forward_pair() -> impl Strategy<Value = (u128, u128)> {
 
 fn name_of(workflow: &Workflow, number: u128) -> String {
     find_agent_by_id(workflow, agent_identifier(number))
-        .map(|agent| agent.name.clone())
-        .unwrap_or_default()
+        .map_or_default(|agent| agent.name.clone())
 }
 
 fn renamed_forward_loop(

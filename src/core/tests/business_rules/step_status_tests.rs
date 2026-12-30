@@ -71,8 +71,7 @@ proptest! {
         let step_name = finished_run
             .steps
             .first()
-            .map(|step| step.name.clone())
-            .unwrap_or_default();
+            .map_or_default(|step| step.name.clone());
 
         let updated = apply_step_status(&finished_run, &step_name, status, at);
 

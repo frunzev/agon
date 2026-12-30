@@ -19,8 +19,7 @@ pub fn read_wire_cases() -> Result<SharedWireCases, serde_json::Error> {
 pub fn list_keys(json_value: &Value) -> Vec<String> {
     json_value
         .as_object()
-        .map(|fields| fields.keys().cloned().collect())
-        .unwrap_or_default()
+        .map_or_default(|fields| fields.keys().cloned().collect())
 }
 
 pub fn without_fields(json_value: &Value, fields: &[&str]) -> Value {

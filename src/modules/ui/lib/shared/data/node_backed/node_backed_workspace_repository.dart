@@ -126,10 +126,8 @@ final class NodeBackedWorkspaceRepository extends ChangeNotifier
 
   @override
   Future<Workspace> createWorkspace({required String name}) async {
-    final String trimmedName = requireValidTrimmedName(name);
-
     return await _storeWorkspaceFromNode(
-      CreateWorkspaceCommand(workspaceName: trimmedName),
+      CreateWorkspaceCommand(workspaceName: requireValidTrimmedName(name)),
     );
   }
 

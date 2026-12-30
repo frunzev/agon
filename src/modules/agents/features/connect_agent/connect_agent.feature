@@ -83,6 +83,13 @@ Feature: Connect agent
       Then "Codex" is still logged in
       And "Codex 2" is no longer listed
 
+    @runner
+    Scenario: Added and removed logins show without a wait
+      Given this computer looks for work only every 10 minutes
+      And "Codex" and "Codex 2" are added on this computer
+      When the user removes "Codex 2"
+      Then "Codex 2" is no longer listed
+
     @ui @runner
     Scenario: An agent that cannot log out is removed all the same
       Given "Codex" and "Codex 2" are added on this computer

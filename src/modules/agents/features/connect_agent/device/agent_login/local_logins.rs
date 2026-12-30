@@ -1,6 +1,7 @@
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
+use tokio::sync::Notify;
 use tokio::task::spawn_blocking;
 use tokio::time::timeout;
 
@@ -38,6 +39,7 @@ pub struct KnownLogins {
     subscription_folders: SubscriptionFolders,
     latest: Mutex<Option<CheckedLogins>>,
     refreshing: tokio::sync::Mutex<()>,
+    just_checked: Notify,
 }
 
 impl LocalLogins {
@@ -59,6 +61,7 @@ impl KnownLogins {
             subscription_folders,
             latest: Mutex::new(None),
             refreshing: tokio::sync::Mutex::new(()),
+            just_checked: Notify::new(),
         }
     }
 
@@ -103,7 +106,12 @@ impl KnownLogins {
             logins,
             extra_logins,
         });
+        self.just_checked.notify_one();
         Ok(logins)
+    }
+
+    pub(crate) async fn wait_for_check(&self) {
+        self.just_checked.notified().await;
     }
 
     fn lock_latest(&self) -> MutexGuard<'_, Option<CheckedLogins>> {

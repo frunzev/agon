@@ -16,6 +16,7 @@ use crate::support::requirements::fleet_work::{CLAIM_LIMIT, show_run};
 use crate::support::requirements::runners_steps::captured;
 use crate::support::waiting::wait_for;
 
+const SECONDS_PER_MINUTE: u64 = 60;
 const MAY_STAY_VALID: &str = "may_stay_valid";
 
 fn check_not_added(
@@ -83,7 +84,21 @@ fn check_told_about_login(
     Err(format!("the login of {agent_name}: {}", world.left_login))
 }
 
+fn report_rarely(
+    world: &mut AgentChoiceWorld,
+    captures: &StepCaptures,
+    _table: &DataTable,
+) -> Result<(), String> {
+    let seconds = captures.numbers[0] * SECONDS_PER_MINUTE;
+    world.fleet()?.claim_seconds = seconds;
+    Ok(())
+}
+
 pub const REMOVAL_STEPS: &[StepDefinition<AgentChoiceWorld>] = &[
+    StepDefinition {
+        pattern: "this computer looks for work only every {int} minutes",
+        handler: report_rarely,
+    },
     StepDefinition {
         pattern: "{string} cannot log out any more",
         handler: stop_logging_out,

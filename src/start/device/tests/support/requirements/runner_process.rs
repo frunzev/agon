@@ -42,6 +42,7 @@ impl RunnerProcess {
         folders: RunnerFolders<'_>,
         labels: &[String],
         slot_capacity: u32,
+        claim_seconds: u64,
     ) -> Result<Self, String> {
         let inherited_path =
             std::env::var(SEARCH_PATH_VARIABLE).map_err(describe)?;
@@ -63,7 +64,12 @@ impl RunnerProcess {
             commands: Some(commands),
             replies: BufReader::new(replies),
         };
-        let start = describe_runner_start(folders, labels, slot_capacity);
+        let start = describe_runner_start(
+            folders,
+            labels,
+            slot_capacity,
+            claim_seconds,
+        );
         read_success(&process.send(&start)?)?;
         Ok(process)
     }
@@ -107,6 +113,7 @@ fn describe_runner_start(
     folders: RunnerFolders<'_>,
     labels: &[String],
     slot_capacity: u32,
+    claim_seconds: u64,
 ) -> Value {
     let clone_template =
         format!("file://{}/{{address}}", folders.origin_root.display());
@@ -115,7 +122,7 @@ fn describe_runner_start(
         "machine_identity": { "named": folders.identity },
         "identity_store": "hardware_or_file",
         "link_network": "this_computer",
-        "runner_claim_seconds": RUNNER_CLAIM_SECONDS,
+        "runner_claim_seconds": claim_seconds,
         "runner": {
             "labels": labels,
             "slot_capacity": slot_capacity,

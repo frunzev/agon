@@ -1,3 +1,4 @@
+use std::future::pending;
 use std::path::Path;
 
 use agon_shared::ids::{AttachedFileId, RunId, SkillId};
@@ -20,6 +21,10 @@ pub struct ServerError {
 }
 
 pub trait RunnerServer: Send + Sync + 'static {
+    fn wait_for_login_check(&self) -> impl Future<Output = ()> + Send {
+        pending()
+    }
+
     fn send_heartbeat(
         &self,
         heartbeat: &HeartbeatRequest,

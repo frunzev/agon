@@ -22,6 +22,10 @@ const PAGES_NOT_ALLOWED: &str = "opening pages is off on this computer. To \
     settings of this computer";
 
 impl RunnerServer for NodeRunnerServer {
+    async fn wait_for_login_check(&self) {
+        self.node().known_logins().wait_for_check().await;
+    }
+
     async fn send_heartbeat(
         &self,
         heartbeat: &HeartbeatRequest,

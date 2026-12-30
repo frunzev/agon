@@ -27,7 +27,7 @@ use crate::support::requirements::push_steps::{
     CHANGED_FILE, finish_with_changed_file,
 };
 use crate::support::requirements::runner_process::{
-    RunnerFolders, RunnerProcess, STANDARD_RUNNER_LABEL,
+    RUNNER_CLAIM_SECONDS, RunnerFolders, RunnerProcess, STANDARD_RUNNER_LABEL,
     STANDARD_SLOT_CAPACITY,
 };
 use crate::support::requirements::runners_steps::captured;
@@ -75,6 +75,7 @@ impl WorkingRunner {
             runner_folders,
             &labels,
             STANDARD_SLOT_CAPACITY,
+            RUNNER_CLAIM_SECONDS,
         )?;
         Ok(Self {
             process,

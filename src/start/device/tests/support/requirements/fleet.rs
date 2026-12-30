@@ -18,7 +18,7 @@ use crate::support::requirements::approvals_world::NEVER_ASKING_POLICY;
 use crate::support::requirements::fleet_machines::FleetRunner;
 use crate::support::requirements::fleet_server::FleetServer;
 use crate::support::requirements::runner_process::{
-    RunnerFolders, RunnerProcess, STANDARD_SLOT_CAPACITY,
+    RUNNER_CLAIM_SECONDS, RunnerFolders, RunnerProcess, STANDARD_SLOT_CAPACITY,
 };
 use crate::support::requirements::starting_turns::StartingTurn;
 
@@ -37,6 +37,7 @@ pub struct Fleet {
     pub agent_place: &'static str,
     pub approval_policy: &'static str,
     pub slot_capacity: u32,
+    pub claim_seconds: u64,
     client: NodeRuntime,
     client_data: TempDir,
     origin_root: TempDir,
@@ -108,6 +109,7 @@ impl Fleet {
             agent_place: THIS_COMPUTER_PLACE,
             approval_policy: NEVER_ASKING_POLICY,
             slot_capacity: STANDARD_SLOT_CAPACITY,
+            claim_seconds: RUNNER_CLAIM_SECONDS,
             client,
             client_data,
             origin_root,
@@ -144,7 +146,12 @@ impl Fleet {
     ) -> Result<RunnerProcess, String> {
         let folders =
             self.describe_folders(runner.data.path(), runner.home.path());
-        RunnerProcess::start(folders, &runner.labels, self.slot_capacity)
+        RunnerProcess::start(
+            folders,
+            &runner.labels,
+            self.slot_capacity,
+            self.claim_seconds,
+        )
     }
 
     pub fn run_on_machine(

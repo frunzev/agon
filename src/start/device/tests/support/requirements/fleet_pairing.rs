@@ -115,6 +115,7 @@ impl Fleet {
             self.describe_folders(folders.data.path(), folders.home.path()),
             labels,
             self.slot_capacity,
+            self.claim_seconds,
         )?;
         Ok(StartedMachine {
             name: name.to_owned(),
@@ -139,6 +140,7 @@ impl Fleet {
             reinstalled_folders,
             &earlier.labels,
             self.slot_capacity,
+            self.claim_seconds,
         )?;
         let machine = StartedMachine {
             name: name.to_owned(),

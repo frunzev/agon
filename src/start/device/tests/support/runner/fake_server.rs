@@ -10,6 +10,7 @@ use agon_modules::tasks::{
     RunnerServer, ServerError, StepInWork,
 };
 use agon_shared::ids::{AttachedFileId, RunId, SkillId};
+use tokio::sync::Notify;
 
 use crate::support::runner::assignments::take_next_assignment;
 use crate::support::runner::held_files::HeldFiles;
@@ -28,6 +29,7 @@ pub struct FakeServer {
     forgotten_work: ForgottenWork,
     held_files: HeldFiles,
     pub pages: PageDesk,
+    pub login_checks: Notify,
     is_refusing_skill_proposals: bool,
     refusals: ServerRefusals,
     state: Mutex<RecordedState>,
@@ -48,6 +50,7 @@ impl FakeServer {
             forgotten_work: ForgottenWork::default(),
             held_files: HeldFiles::default(),
             pages: PageDesk::default(),
+            login_checks: Notify::new(),
             is_refusing_skill_proposals: false,
             refusals: ServerRefusals::none(),
             state: Mutex::new(state),
@@ -175,6 +178,10 @@ impl FakeServer {
 }
 
 impl RunnerServer for FakeServer {
+    async fn wait_for_login_check(&self) {
+        self.login_checks.notified().await;
+    }
+
     fn send_heartbeat(
         &self,
         heartbeat: &HeartbeatRequest,

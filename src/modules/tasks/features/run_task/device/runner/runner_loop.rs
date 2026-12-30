@@ -91,6 +91,7 @@ async fn work_until_shutdown<S: RunnerServer, E: RunExecutor>(
         let turn = async {
             let wake = tokio::select! {
                 _ = heartbeat_timer.tick() => LoopWake::HeartbeatDue,
+                () = server.wait_for_login_check() => LoopWake::HeartbeatDue,
                 _ = claim_timer.tick() => LoopWake::ClaimDue,
                 Some(ended) = active_runs.outcomes.join_next() => {
                     LoopWake::RunEnded(ended)

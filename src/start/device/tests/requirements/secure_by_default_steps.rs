@@ -3,6 +3,7 @@ use orchestration_requirements::scenario_running::{
     StepDefinition, run_tagged_scenarios,
 };
 
+use crate::key_share_steps::KEY_SHARE_STEPS;
 use crate::secret_log_steps::SECRET_LOG_STEPS;
 use crate::support::error_description::describe;
 pub use crate::support::requirements::bound_features::SECURE_BY_DEFAULT_FEATURE;
@@ -22,6 +23,7 @@ pub fn list_secure_steps() -> Vec<StepDefinition<SecureWorld>> {
         CONTAINER_NETWORK_STEPS,
         KEY_CHANGE_STEPS,
         KEY_KEEPING_STEPS,
+        KEY_SHARE_STEPS,
         PROTECTION_STEPS,
         RUN_TOKEN_STEPS,
         SECRET_LOG_STEPS,

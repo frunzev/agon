@@ -90,3 +90,10 @@ Feature: Choose devices
       And the workspace has a new key a moment later
       And the user writes the task "New plan"
       Then with all it kept "tablet" can read "Old plan" but not "New plan"
+
+    @server
+    Scenario: One device cannot keep changing the key of a workspace
+      Given "laptop" and "tablet" can read the task "Old plan"
+      When "tablet" changes the key of the workspace 32 times on one day
+      Then the app server refuses the next change of the key by "tablet"
+      And "laptop" can change the key of the workspace

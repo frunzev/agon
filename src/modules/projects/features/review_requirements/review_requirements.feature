@@ -17,6 +17,14 @@ Feature: Requirements page
       Then the scenario "A failed task runs again" is not approved
 
     @ui
+    Scenario: The user approves one of two features with the same file name
+      Given the folder "src/modules/tasks/features/retry" has the scenario "A failed task runs again"
+      And the folder "src/modules/agents/features/retry" has the scenario "A failed task runs again"
+      When the user approves "A failed task runs again" of the folder "src/modules/tasks/features/retry"
+      Then the scenario "A failed task runs again" of the folder "src/modules/tasks/features/retry" is approved
+      And the scenario "A failed task runs again" of the folder "src/modules/agents/features/retry" is not approved
+
+    @ui
     Scenario: The user says how important a scenario is
       Given the project has the scenario "A failed task runs again"
       When the user opens "A failed task runs again" on the requirements page

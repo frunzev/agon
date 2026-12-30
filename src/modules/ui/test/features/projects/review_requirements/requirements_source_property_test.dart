@@ -181,7 +181,10 @@ void main() {
           loaded.features,
           unorderedEquals(<String>[
             for (final String path in expected)
-              _isOnlyNamesake(path, expected) ? readFileName(path) : path,
+              if (_isOnlyNamesake(path, expected))
+                readFileName(path)
+              else
+                path,
           ]),
         );
       }

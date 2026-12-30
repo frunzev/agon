@@ -3,6 +3,7 @@
 mod support;
 
 mod coverage_check;
+mod key_share_steps;
 mod notifications_properties;
 mod secret_log_steps;
 mod secure_by_default_properties;

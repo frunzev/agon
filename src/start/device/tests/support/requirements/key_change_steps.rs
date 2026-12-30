@@ -27,7 +27,9 @@ struct SwitchedOff {
     role: &'static str,
 }
 
-fn group_of(world: &mut SecureWorld) -> Result<&mut ChangingGroup, String> {
+pub fn group_of(
+    world: &mut SecureWorld,
+) -> Result<&mut ChangingGroup, String> {
     Ok(&mut change_of(world)?.group)
 }
 

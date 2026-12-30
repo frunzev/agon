@@ -103,8 +103,7 @@ proptest! {
         let message = verdict
             .clone()
             .err()
-            .map(|problem| problem.to_string())
-            .unwrap_or_default();
+            .map_or_default(|problem| problem.to_string());
         let expected = WorkflowProblem::RepeatedConnection {
             from: from_name.clone(),
             to: to_name.clone(),

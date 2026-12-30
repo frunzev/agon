@@ -9,6 +9,7 @@ use proptest::prelude::{Strategy, any};
 use uuid::Uuid;
 
 use super::account::{Account, MadeUpDevice};
+use super::saved_book::rewrite_book;
 use super::server::SERVER_ADDRESS;
 
 pub const WORKSPACE_COUNT: usize = 3;
@@ -59,12 +60,15 @@ pub fn key_number(
 pub fn place_people(people: &[Person]) -> (Account, Vec<DeviceIdentity>) {
     let mut account = Account::default();
     for place in 0..WORKSPACE_COUNT {
-        account.book.add(Workspace {
+        let workspace = Workspace {
             id: workspace_number(place),
             name: format!("workspace-{place}"),
             app_server_address: SERVER_ADDRESS.to_owned(),
             approval_policy: ApprovalPolicy::default(),
             protected_files: ProtectedFiles::default(),
+        };
+        rewrite_book(&mut account.book, |saved| {
+            saved.workspaces.insert(workspace.id, workspace);
         });
     }
     let mut identities = Vec::new();
@@ -76,9 +80,11 @@ pub fn place_people(people: &[Person]) -> (Account, Vec<DeviceIdentity>) {
             .map(workspace_number)
             .collect();
         let id = device_id_for(&public.signing_public_key);
-        for workspace_id in &workspaces {
-            account.book.store_key(&id, &key_number(*workspace_id, 0));
-        }
+        rewrite_book(&mut account.book, |saved| {
+            for workspace_id in &workspaces {
+                saved.replace_key(&id, key_number(*workspace_id, 0));
+            }
+        });
         let device = MadeUpDevice {
             id: id.clone(),
             name: format!("device-{number}"),

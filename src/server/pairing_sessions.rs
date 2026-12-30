@@ -1,8 +1,6 @@
 use std::iter;
 
-use agon_modules::workspaces::{
-    grant_workspace, require_current_key, require_workspace_member,
-};
+use agon_modules::workspaces::grant_to_joined_device;
 use agon_shared::answering::{
     PathValue, ServerError, SignedRequest, parse_json_body,
 };
@@ -189,9 +187,7 @@ fn approve_join(
     let device_id =
         admit_joined_device(state, join_id, approver, approval, now)?;
     for sealed in &approval.sealed_workspace_keys {
-        require_workspace_member(state, approver, sealed.workspace_id)?;
-        require_current_key(state, sealed)?;
-        grant_workspace(state, &device_id, sealed)?;
+        grant_to_joined_device(state, approver, &device_id, sealed)?;
     }
     state.pairing_sessions.remove(&code_key);
 

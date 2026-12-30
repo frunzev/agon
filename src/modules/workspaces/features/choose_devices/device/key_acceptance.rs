@@ -11,7 +11,7 @@ use crate::workspaces::shared::{
     SealedWorkspaceKey, TrustedSenders, open_key_chain, verify_key_handover,
 };
 
-pub fn accept_workspaces(
+pub fn accept_workspaces_of_proven_device(
     trust: &impl KeyTrust,
     identity: &DeviceIdentity,
     known_keys: &[SealedWorkspaceKey],

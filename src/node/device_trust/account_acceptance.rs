@@ -1,4 +1,6 @@
-use agon_modules::workspaces::{SealedWorkspaceKey, accept_workspaces};
+use agon_modules::workspaces::{
+    SealedWorkspaceKey, accept_workspaces_of_proven_device,
+};
 use agon_shared::encryption::DeviceIdentity;
 use orchestration_api::accounts::AccountView;
 use orchestration_core::device::Device;
@@ -19,7 +21,7 @@ pub fn accept_account(
         .pop()
         .ok_or(NodeError::NotLetIn)?;
     let own_device = account.device.clone();
-    let accepted = accept_workspaces(
+    let accepted = accept_workspaces_of_proven_device(
         trusted_devices,
         identity,
         known_keys,

@@ -4,7 +4,8 @@ use axum::http::{Method, StatusCode};
 use proptest::prelude::*;
 
 use crate::made_up_account::{
-    MadeUpServer, WORKSPACE_COUNT, any_people, place_people, workspace_number,
+    MadeUpServer, WORKSPACE_COUNT, any_people, place_people, rewrite_book,
+    workspace_number,
 };
 
 proptest! {
@@ -20,7 +21,9 @@ proptest! {
             .map(workspace_number)
             .collect();
         let workspace_id = workspace_number(place);
-        account.book.ask_for_new_key(workspace_id);
+        rewrite_book(&mut account.book, |saved| {
+            saved.workspaces_needing_new_key.insert(workspace_id);
+        });
         let path = format!("/workspaces/{}", workspace_id.0);
 
         for (person, identity) in people.iter().zip(&identities) {

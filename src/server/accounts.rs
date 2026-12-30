@@ -1,10 +1,9 @@
-use agon_modules::workspaces::{Workspace, grant_workspace};
+use agon_modules::workspaces::{Workspace, open_first_workspace};
 use agon_shared::answering::{ServerError, SignedRequest, parse_json_body};
 use agon_shared::changes::{Change, ChangeTopic};
 use agon_shared::encryption::device_id_for;
 use agon_shared::ids::DeviceId;
 use agon_shared::names::validate_name;
-use agon_shared::policies::{ApprovalPolicy, ProtectedFiles};
 use axum::Json;
 use axum::extract::State;
 use axum::http::StatusCode;
@@ -103,18 +102,16 @@ fn open_account(
     let own_key = registered.signing_public_key.clone();
     let sealed_key = &request.sealed_workspace_key;
     let device = let_in_by(&own_key, registered, &request.grant)?;
-    let workspace = Workspace {
-        id: sealed_key.workspace_id,
-        name: request.workspace_name.clone(),
-        app_server_address: public_address.to_owned(),
-        approval_policy: ApprovalPolicy::default(),
-        protected_files: ProtectedFiles::default(),
-    };
 
     let device_id = device.id.clone();
     state.devices.insert(device_id.clone(), device);
-    state.workspace_book.add(workspace);
-    grant_workspace(state, &device_id, sealed_key)?;
+    open_first_workspace(
+        state,
+        &device_id,
+        &request.workspace_name,
+        sealed_key,
+        public_address,
+    )?;
 
     let account_view = build_account_view(state, &device_id)?;
     let event_text = format!(

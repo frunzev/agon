@@ -154,7 +154,7 @@ proptest! {
     }
 
     #[test]
-    fn test_find_member_workspace_mut_property_refuses_other_workspaces(
+    fn test_change_policies_property_refuses_other_workspaces(
         workspace_uuid in any::<u128>(),
     ) {
         let test = TestServer::start();

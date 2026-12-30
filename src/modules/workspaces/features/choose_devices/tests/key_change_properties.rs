@@ -8,7 +8,7 @@ use proptest::prelude::*;
 
 use crate::made_up_account::{
     MadeUpServer, WORKSPACE_COUNT, any_people, key_number, place_people,
-    workspace_number,
+    rewrite_book, workspace_number,
 };
 
 const MOST_PEOPLE: usize = 4;
@@ -44,7 +44,9 @@ proptest! {
     ) {
         let (mut account, identities) = place_people(&people);
         let workspace_id = workspace_number(place);
-        account.book.ask_for_new_key(workspace_id);
+        rewrite_book(&mut account.book, |saved| {
+            saved.workspaces_needing_new_key.insert(workspace_id);
+        });
         let mut new_keys = Vec::new();
         let mut left_out = Vec::new();
         let mut names_all_once = true;
@@ -54,7 +56,9 @@ proptest! {
                 people[number].places[place] && !people[number].is_revoked;
             if people[number].places[place] {
                 let key = key_number(workspace_id, stored);
-                account.book.store_key(&device_id, &key);
+                rewrite_book(&mut account.book, |saved| {
+                    saved.replace_key(&device_id, key);
+                });
             }
             if !is_member && !names_strangers {
                 continue;

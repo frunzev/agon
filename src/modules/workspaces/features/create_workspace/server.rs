@@ -47,16 +47,21 @@ async fn create_workspace<Server: WorkspaceServer>(
         <Server::State as WorkspaceAnswers>::SharedSkills,
     > = parse_json_body(&request.body)?;
     let caller_id = &request.caller.device_id;
+    let sealed_key = &wanted.sealed_workspace_key;
     let workspace = server.apply(caller_id, |state, _now| {
-        let created = rules::open_workspace(
+        rules::require_new_workspace(
+            state,
+            &wanted.name,
+            sealed_key.workspace_id,
+        )?;
+        state.share_skills(caller_id, &wanted.shared_skills)?;
+        Ok(rules::open_workspace(
             state,
             caller_id,
             &wanted.name,
-            &wanted.sealed_workspace_key,
+            sealed_key,
             server.public_address(),
-        )?;
-        state.share_skills(caller_id, &wanted.shared_skills)?;
-        Ok(created)
+        )?)
     })?;
     Ok((StatusCode::CREATED, Json(workspace)))
 }

@@ -31,18 +31,18 @@ impl WorkspaceBook {
         self.workspaces.get(&workspace_id)
     }
 
-    pub fn find_mut(
+    pub(in crate::workspaces) fn find_mut(
         &mut self,
         workspace_id: WorkspaceId,
     ) -> Option<&mut Workspace> {
         self.workspaces.get_mut(&workspace_id)
     }
 
-    pub fn add(&mut self, workspace: Workspace) {
+    pub(in crate::workspaces) fn add(&mut self, workspace: Workspace) {
         self.workspaces.insert(workspace.id, workspace);
     }
 
-    pub fn remove(&mut self, workspace_id: WorkspaceId) {
+    pub(in crate::workspaces) fn remove(&mut self, workspace_id: WorkspaceId) {
         for sealed_keys in self.workspace_keys.values_mut() {
             sealed_keys.retain(|sealed| sealed.workspace_id != workspace_id);
         }
@@ -68,7 +68,7 @@ impl WorkspaceBook {
             .find(|stored| stored.workspace_id == workspace_id)
     }
 
-    pub fn store_key(
+    pub(in crate::workspaces) fn store_key(
         &mut self,
         device_id: &DeviceId,
         sealed_key: &SealedWorkspaceKey,
@@ -80,7 +80,7 @@ impl WorkspaceBook {
         sealed_keys.push(sealed_key.clone());
     }
 
-    pub fn forget_key(
+    pub(in crate::workspaces) fn forget_key(
         &mut self,
         device_id: &DeviceId,
         workspace_id: WorkspaceId,
@@ -101,13 +101,19 @@ impl WorkspaceBook {
         self.workspaces_needing_new_key.iter().copied()
     }
 
-    pub fn ask_for_new_key(&mut self, workspace_id: WorkspaceId) {
+    pub(in crate::workspaces) fn ask_for_new_key(
+        &mut self,
+        workspace_id: WorkspaceId,
+    ) {
         if self.contains(workspace_id) {
             self.workspaces_needing_new_key.insert(workspace_id);
         }
     }
 
-    pub fn stop_asking_for_key(&mut self, workspace_id: WorkspaceId) {
+    pub(in crate::workspaces) fn stop_asking_for_key(
+        &mut self,
+        workspace_id: WorkspaceId,
+    ) {
         self.workspaces_needing_new_key.remove(&workspace_id);
     }
 
@@ -116,7 +122,10 @@ impl WorkspaceBook {
         self.unread_new_keys.contains(device_id)
     }
 
-    pub fn mark_key_unread(&mut self, device_id: &DeviceId) {
+    pub(in crate::workspaces) fn mark_key_unread(
+        &mut self,
+        device_id: &DeviceId,
+    ) {
         self.unread_new_keys.insert(device_id.clone());
     }
 

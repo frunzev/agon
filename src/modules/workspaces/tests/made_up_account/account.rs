@@ -6,6 +6,7 @@ use agon_modules::workspaces::{
 use agon_shared::answering::ServerError;
 use agon_shared::ids::{DeviceId, WorkspaceId};
 use agon_shared::refusals::Refusal;
+use serde::{Deserialize, Serialize};
 
 pub const KEEPS_A_BACKUP: &str = "this device keeps a backup";
 pub const FOREIGN_SKILL: &str = "that skill is not yours";
@@ -22,6 +23,12 @@ pub struct MadeUpDevice {
     pub workspaces: Vec<WorkspaceId>,
 }
 
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MadeUpSkill {
+    pub text: String,
+    pub only_in: Option<WorkspaceId>,
+}
+
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Account {
     pub book: WorkspaceBook,
@@ -29,7 +36,7 @@ pub struct Account {
     pub backup_keepers: BTreeSet<DeviceId>,
     pub busy_workspaces: BTreeSet<WorkspaceId>,
     pub heard_deletions: Vec<WorkspaceId>,
-    pub shared_skills: Vec<String>,
+    pub shared_skills: Vec<MadeUpSkill>,
 }
 
 impl Account {
@@ -52,6 +59,13 @@ impl Account {
                 .devices
                 .get(device_id)
                 .is_some_and(|device| device.is_client && !device.is_revoked)
+    }
+
+    pub fn reaches(&self, device_id: &DeviceId, skill: &MadeUpSkill) -> bool {
+        self.book.list().any(|workspace| {
+            skill.only_in.is_none_or(|place| place == workspace.id)
+                && self.is_in(device_id, workspace.id)
+        })
     }
 
     pub fn list_ids(&self) -> Vec<WorkspaceId> {
@@ -129,15 +143,15 @@ impl WorkspaceState for Account {
 }
 
 impl WorkspaceAnswers for Account {
-    type SharedSkills = Vec<String>;
+    type SharedSkills = Vec<MadeUpSkill>;
     type DeviceView = DeviceId;
 
     fn share_skills(
         &mut self,
-        _creator_id: &DeviceId,
-        skills: &Vec<String>,
+        creator_id: &DeviceId,
+        skills: &Vec<MadeUpSkill>,
     ) -> Result<(), ServerError> {
-        if skills.iter().any(String::is_empty) {
+        if !skills.iter().all(|skill| self.reaches(creator_id, skill)) {
             return Err(ServerError::Forbidden(FOREIGN_SKILL));
         }
         self.shared_skills.extend_from_slice(skills);

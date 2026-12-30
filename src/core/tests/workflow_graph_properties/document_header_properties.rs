@@ -93,10 +93,7 @@ fn read_runner_line(workflow: &Workflow, position: usize) -> String {
     let blocks = list_step_blocks(&document);
     let name = &workflow.agents[position].name;
     let block = find_block(&blocks, name).unwrap_or_default();
-    block
-        .get(1)
-        .map(|line| (*line).to_owned())
-        .unwrap_or_default()
+    block.get(1).map_or_default(|line| (*line).to_owned())
 }
 
 proptest! {

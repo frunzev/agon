@@ -1,7 +1,7 @@
 use std::collections::BTreeMap;
 
 use agon_modules::workspaces::{
-    AccountWorkspaces, SealedWorkspaceKey, accept_workspaces,
+    AccountWorkspaces, SealedWorkspaceKey, accept_workspaces_of_proven_device,
 };
 use agon_shared::encryption::{DeviceIdentity, encode_canonical_message};
 use agon_shared::ids::WorkspaceId;
@@ -66,8 +66,13 @@ impl Joined {
         offered: &[SealedWorkspaceKey],
     ) -> Result<AccountWorkspaces, TestCaseError> {
         let account = self.account_with(offered);
-        accept_workspaces(&self.desk, &self.desk.identity, known_keys, account)
-            .map_err(fail)
+        accept_workspaces_of_proven_device(
+            &self.desk,
+            &self.desk.identity,
+            known_keys,
+            account,
+        )
+        .map_err(fail)
     }
 
     pub fn hand_from(

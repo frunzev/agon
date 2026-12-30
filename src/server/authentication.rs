@@ -27,8 +27,11 @@ impl ServerDesk for Server {
         sender: &DeviceId,
     ) -> Result<TrustedSender, ServerError> {
         let device = find_trusted_device(self, sender)?;
-        let is_client = device.role != DeviceRole::Runner;
-        let is_runner = device.role != DeviceRole::Client;
+        let (is_client, is_runner) = match device.role {
+            DeviceRole::Client => (true, false),
+            DeviceRole::Runner => (false, true),
+            DeviceRole::ClientAndRunner => (true, true),
+        };
         Ok(TrustedSender {
             device: AuthenticatedDevice {
                 device_id: device.id,

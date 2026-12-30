@@ -1,5 +1,5 @@
 use agon_modules::workspaces::{
-    KeyRecipient, SealedWorkspaceKey, hand_over_key,
+    KeyRecipient, SealedWorkspaceKey, Workspace, WorkspaceBook, hand_over_key,
 };
 use agon_shared::encryption::{DeviceIdentity, WorkspaceKeyChain};
 use agon_shared::ids::WorkspaceId;
@@ -10,7 +10,7 @@ use orchestration_requirements::feature_model::DataTable;
 use orchestration_requirements::scenario_running::StepDefinition;
 use orchestration_requirements::step_pattern::StepCaptures;
 use orchestration_server::StoredState;
-use serde_json::json;
+use serde_json::{from_value, json, to_value};
 use uuid::Uuid;
 
 use crate::backup_machines::BackupMachine;
@@ -48,24 +48,38 @@ fn seal_made_up_key(
         .map_err(describe)
 }
 
+fn add_made_up_workspace(
+    book: &WorkspaceBook,
+    device: &Device,
+    made_up_key: &SealedWorkspaceKey,
+) -> Result<WorkspaceBook, String> {
+    let first = book.list().next().ok_or("no workspace is saved")?;
+    let made_up_workspace = Workspace {
+        id: made_up_key.workspace_id,
+        name: MADE_UP_WORKSPACE_NAME.to_owned(),
+        ..first.clone()
+    };
+    let mut held_keys = book.list_keys(&device.id).to_vec();
+    held_keys.push(made_up_key.clone());
+
+    let workspace_text = made_up_key.workspace_id.0.to_string();
+    let mut saved = to_value(book).map_err(describe)?;
+    saved["workspaces"][workspace_text] = json!(made_up_workspace);
+    saved["workspace_keys"][&device.id.0] = json!(held_keys);
+    from_value(saved).map_err(describe)
+}
+
 fn list_made_up_workspace(
     state: &mut StoredState,
     device: &Device,
-    made_up_key: SealedWorkspaceKey,
+    made_up_key: &SealedWorkspaceKey,
 ) {
     let workspace_id = made_up_key.workspace_id;
-    let first = state.workspace_book.list().next().cloned();
-    if let Some(mut workspace) = first {
-        workspace.id = workspace_id;
-        MADE_UP_WORKSPACE_NAME.clone_into(&mut workspace.name);
-        state.workspace_book.add(workspace);
-    }
     if let Some(listed) = state.devices.get_mut(&device.id) {
         listed.workspaces.push(workspace_id);
         let proof = made_up_key.membership_proof.clone();
         listed.workspace_proofs.insert(workspace_id, proof);
     }
-    state.workspace_book.store_key(&device.id, &made_up_key);
 }
 
 fn offer_made_up_workspace(
@@ -83,8 +97,11 @@ fn offer_made_up_workspace(
     let device = device.ok_or("the machine is not listed")?;
 
     let made_up_key = seal_made_up_key(&device, workspace_id)?;
+    let book =
+        add_made_up_workspace(&state.workspace_book, &device, &made_up_key)?;
     fleet.server.rewrite_state(|state| {
-        list_made_up_workspace(state, &device, made_up_key);
+        state.workspace_book = book;
+        list_made_up_workspace(state, &device, &made_up_key);
     })?;
     world.trust.made_up_workspace = Some(workspace_id);
     Ok(())

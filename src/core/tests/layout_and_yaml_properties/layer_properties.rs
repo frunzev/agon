@@ -209,9 +209,10 @@ proptest! {
     ) {
         let laid_out = lay_out_workflow(&workflow);
 
-        for agent_index in 0..workflow.agents.len() {
+        prop_assert_eq!(laid_out.agents.len(), workflow.agents.len());
+        for (agent_index, agent) in laid_out.agents.iter().enumerate() {
             if !has_forward_input(&workflow, agent_index) {
-                let vertical = laid_out.agents[agent_index].position.vertical;
+                let vertical = agent.position.vertical;
                 prop_assert!(is_same_coordinate(vertical, row_vertical(0)));
             }
         }

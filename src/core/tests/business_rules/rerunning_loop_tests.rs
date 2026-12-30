@@ -76,8 +76,7 @@ proptest! {
             .steps
             .iter()
             .find(|step| step.agent_id == Some(taken_loop.from))
-            .map(|step| step.name.clone())
-            .unwrap_or_default();
+            .map_or_default(|step| step.name.clone());
 
         let looped = advance_after_step(
             &finished,

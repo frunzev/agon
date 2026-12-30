@@ -27,6 +27,44 @@ pub fn list_own_workspaces(
         .collect()
 }
 
+pub fn require_new_workspace(
+    state: &impl WorkspaceState,
+    name: &str,
+    workspace_id: WorkspaceId,
+) -> Result<(), Refusal> {
+    validate_name(name)?;
+    if state.workspace_book().contains(workspace_id) {
+        return Err(Refusal::Conflict(
+            "the workspace already exists".to_owned(),
+        ));
+    }
+    Ok(())
+}
+
+pub fn open_first_workspace(
+    state: &mut impl WorkspaceState,
+    founder_id: &DeviceId,
+    name: &str,
+    sealed_key: &SealedWorkspaceKey,
+    server_address: &str,
+) -> Result<(), Refusal> {
+    if state.workspace_book().list().next().is_some() {
+        return Err(Refusal::Conflict(
+            "the account already has a workspace".to_owned(),
+        ));
+    }
+    let is_client = state
+        .find_member(founder_id)
+        .is_some_and(|founder| founder.is_client && !founder.is_revoked);
+    if !is_client {
+        return Err(Refusal::Forbidden(
+            "only a client device opens the first workspace",
+        ));
+    }
+    open_workspace(state, founder_id, name, sealed_key, server_address)?;
+    Ok(())
+}
+
 pub fn open_workspace(
     state: &mut impl WorkspaceState,
     creator_id: &DeviceId,
@@ -34,13 +72,8 @@ pub fn open_workspace(
     sealed_key: &SealedWorkspaceKey,
     server_address: &str,
 ) -> Result<Change<Workspace>, Refusal> {
-    validate_name(name)?;
     let workspace_id = sealed_key.workspace_id;
-    if state.workspace_book().contains(workspace_id) {
-        return Err(Refusal::Conflict(
-            "the workspace already exists".to_owned(),
-        ));
-    }
+    require_new_workspace(state, name, workspace_id)?;
     let workspace = Workspace {
         id: workspace_id,
         name: name.to_owned(),

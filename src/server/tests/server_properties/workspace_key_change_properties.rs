@@ -9,6 +9,7 @@ use orchestration_core::device::DeviceRole;
 use orchestration_security::machine_fingerprints::fingerprint_machine;
 use proptest::prelude::*;
 use proptest::sample::Index;
+use serde_json::json;
 
 use crate::deletion_fixtures::{read_last_audit_event, workspace_path};
 use crate::device_place_fixtures::remove_from_workspace;
@@ -18,7 +19,7 @@ use crate::placed_account::{
     FOUNDER, Memberships, PlacedAccount, any_memberships, open_placed_account,
 };
 use crate::removal_fixtures::revoke;
-use crate::saved_state::restart_after_change;
+use crate::saved_state::{restart_after_change, rewrite_book};
 use crate::test_client::{TestServer, block_on};
 use crate::workspace_key_fixtures::{
     change_for, change_key, key_of, list_marked, list_present_members,
@@ -137,11 +138,9 @@ proptest! {
         let test = TestServer::start();
         let placed = block_on(open_placed_account(&test, &memberships));
         let test = restart_after_change(&test, |state| {
-            let book = &mut state.workspace_book;
-            let marked: Vec<_> = book.list_needing_new_key().collect();
-            for workspace_id in marked {
-                book.stop_asking_for_key(workspace_id);
-            }
+            rewrite_book(&mut state.workspace_book, |saved| {
+                saved["workspaces_needing_new_key"] = json!([]);
+            });
         });
         let (marked, shown, marked_after) = block_on(async {
             let_leaver_go(&test, &placed, departure).await;

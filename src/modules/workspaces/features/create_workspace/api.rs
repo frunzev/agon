@@ -15,6 +15,8 @@ pub use device::{
     SharedSkills, answer_create_workspace_command, list_workspaces,
 };
 #[cfg(feature = "server")]
+pub use rules::open_first_workspace;
+#[cfg(feature = "server")]
 pub use server::answer_requests;
 
 pub const WORKSPACES: &str = "/workspaces";

@@ -107,6 +107,14 @@ Feature: Pairing
       Then the page shows "This pairing code is incomplete"
       And no pairing code is filled in
 
+    @ui
+    Scenario: The app says when no app server is on the network
+      Given a new computer asks for a pairing code
+      But no app server is on its network
+      When the user enters the pairing code "4F7K2-Q9XMD" and pairs the computer
+      Then the page shows "No app server found on this network, so paste the pairing link"
+      And the pairing code on the page is "4F7K2-Q9XMD"
+
     @server
     Scenario: The link holds the new address after the app server moved
       Given "laptop" hosts the app server

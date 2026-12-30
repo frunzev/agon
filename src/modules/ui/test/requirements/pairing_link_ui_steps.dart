@@ -14,6 +14,8 @@ import 'pairing_ui_world.dart';
 const String _currentServerAddress = 'https://moved.acme.dev';
 const String _linkWithoutAddress =
     'agent-orchestration:pair?v=1&code=4F7K2-Q9XMD';
+const String _noServerProblem =
+    'No app server found on this network, so paste the pairing link';
 const Duration _ageOfExpiredCode = Duration(minutes: 5);
 
 final List<PairingUiStep> pairingLinkSteps = <PairingUiStep>[
@@ -48,6 +50,15 @@ final List<PairingUiStep> pairingLinkSteps = <PairingUiStep>[
   const PairingUiStep(
     pattern: 'the computer pairs with the app server named in the link',
     handler: _checkServerOfPairing,
+  ),
+  const PairingUiStep(
+    pattern: 'no app server is on its network',
+    handler: _removeServers,
+  ),
+  const PairingUiStep(
+    pattern:
+        'the user enters the pairing code {string} and pairs the computer',
+    handler: _enterCodeAndPair,
   ),
 ];
 
@@ -126,6 +137,23 @@ Future<void> _checkServerOfPairing(
   DataTable table,
 ) async {
   expect(await pairThisComputer(world), _currentServerAddress);
+}
+
+Future<void> _removeServers(
+  PairingUiWorld world,
+  StepCaptures captures,
+  DataTable table,
+) async {
+  world.joining.joinProblem = _noServerProblem;
+}
+
+Future<void> _enterCodeAndPair(
+  PairingUiWorld world,
+  StepCaptures captures,
+  DataTable table,
+) async {
+  await pastePairingLink(world, captures.texts.single);
+  expect(await pairThisComputer(world), isNull);
 }
 
 Future<String?> pairThisComputer(PairingUiWorld world) async {

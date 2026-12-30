@@ -128,11 +128,13 @@ async fn join_first_accepting_server(
     join_request: &JoinRequest,
 ) -> Result<LocalAcceptance, NodeError> {
     let mut visits = JoinSet::new();
+    let mut problem = NodeError::NoServerOnNetwork;
     loop {
         tokio::select! {
             Some(server) = wait_for_next_server(search),
                 if visits.len() < MOST_SERVERS_ASKED_AT_ONCE =>
             {
+                problem = NodeError::NoServerAcceptedCode;
                 visits.spawn(visit_local_server(
                     front_door.clone(),
                     server,
@@ -145,7 +147,7 @@ async fn join_first_accepting_server(
                     if !refusal.is_rejected_with(KNOWN_CODE_STATUS) => {}
                 answer => return answer,
             },
-            else => return Err(NodeError::NoServerAcceptedCode),
+            else => return Err(problem),
         }
     }
 }

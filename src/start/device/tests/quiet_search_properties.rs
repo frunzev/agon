@@ -16,7 +16,8 @@ use crate::support::property_failure::fail;
 use crate::support::runtime_configuration::configure_runtime_node;
 use crate::support::runtime_replies::send_command;
 
-const NO_SERVER_ACCEPTED_CODE: &str = "no app server accepted the code";
+const NO_SERVER_ON_NETWORK: &str =
+    "no app server found on this network, so paste the pairing link";
 const SEARCH_LIMIT: Duration = Duration::from_secs(30);
 const SEARCH_CASES: u32 = 1;
 
@@ -49,7 +50,7 @@ proptest! {
         let (reply, searched_for) =
             search_without_any_server(&code).map_err(fail)?;
 
-        prop_assert_eq!(&reply["error"], NO_SERVER_ACCEPTED_CODE);
+        prop_assert_eq!(&reply["error"], NO_SERVER_ON_NETWORK);
         prop_assert!(searched_for < SEARCH_LIMIT, "{:?}", searched_for);
     }
 }

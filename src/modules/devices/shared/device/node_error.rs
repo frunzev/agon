@@ -270,6 +270,8 @@ pub enum NodeError {
     LocalNetwork(String),
     #[error("no app server accepted the code")]
     NoServerAcceptedCode,
+    #[error("no app server found on this network, so paste the pairing link")]
+    NoServerOnNetwork,
     #[error("the app server on this device could not be removed: {0}")]
     HostedServerNotRemoved(String),
     #[error("only a client device can keep a backup of the app server")]

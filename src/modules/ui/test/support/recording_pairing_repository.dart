@@ -20,6 +20,7 @@ final class RecordingPairingRepository extends ChangeNotifier
   RecordingPairingRepository({required this.hostingProblem});
 
   final String? hostingProblem;
+  String? joinProblem;
   final List<String?> joinServerAddresses = <String?>[];
   final List<HostedAccountRequest> hostedAccountRequests =
       <HostedAccountRequest>[];
@@ -37,6 +38,10 @@ final class RecordingPairingRepository extends ChangeNotifier
       deviceName: deviceName,
     );
     joinServerAddresses.add(serverAddress);
+    final String? problem = joinProblem;
+    if (problem != null) {
+      throw PeopleFacingRefusal(problem);
+    }
     return PairingOutcome(
       deviceName: deviceName,
       role: role,

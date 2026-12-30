@@ -14,6 +14,8 @@ use crate::support::test_device::TestDevice;
 pub const HOSTED_WORKSPACE_NAME: &str = "personal";
 pub const HOSTING_DEVICE_NAME: &str = "main-mac";
 pub const NO_SERVER_ACCEPTED_CODE: &str = "no app server accepted the code";
+pub const NO_SERVER_ON_NETWORK: &str =
+    "no app server found on this network, so paste the pairing link";
 pub const HEALTHY_ANSWER_START: &str = "HTTP/1.1 200";
 pub const PEER_SCHEME_PREFIX: &str = "peer://";
 const HOSTING_ROLE: &str = "client";

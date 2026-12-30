@@ -9,7 +9,9 @@ use proptest::test_runner::Config;
 
 use crate::device::local_network_properties::counting_peer_server::CountingPeerServer;
 use crate::support::error_description::describe;
-use crate::support::hosting_steps::NO_SERVER_ACCEPTED_CODE;
+use crate::support::hosting_steps::{
+    NO_SERVER_ACCEPTED_CODE, NO_SERVER_ON_NETWORK,
+};
 use crate::support::pairing_steps::join_on_local_network;
 use crate::support::test_device::TestDevice;
 
@@ -57,10 +59,15 @@ pub fn describe_with_direct_addresses(
 
 pub fn join_once(joining: &TestDevice, code: &str) -> Result<(), String> {
     let joined = join_on_local_network(joining, code);
-    if joined == Err(NO_SERVER_ACCEPTED_CODE.to_owned()) {
-        return Ok(());
+    match joined {
+        Err(problem)
+            if problem == NO_SERVER_ACCEPTED_CODE
+                || problem == NO_SERVER_ON_NETWORK =>
+        {
+            Ok(())
+        }
+        unexpected => Err(format!("the join ended as {unexpected:?}")),
     }
-    Err(format!("the join ended as {joined:?}"))
 }
 
 pub fn count_asks_until_asked(

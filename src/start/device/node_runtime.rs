@@ -7,9 +7,9 @@ use agon_modules::agents::settle_left_logins;
 use agon_modules::devices::render_node_error_reply;
 use agon_modules::devices::{
     Node, NodeConfiguration, NodeError, PeerSide, SecureHardware,
-    detect_secure_hardware, keep_devices_known, keep_watching_networks,
-    render_error_reply, reopen_front_door, settle_network_reach,
-    start_announcer,
+    detect_secure_hardware, keep_comparing_server_groups, keep_devices_known,
+    keep_watching_networks, render_error_reply, reopen_front_door,
+    settle_network_reach, start_announcer,
 };
 #[cfg(feature = "app-server")]
 use agon_modules::devices::{
@@ -94,6 +94,7 @@ impl NodeRuntime {
             link_network,
             get_if_addrs,
         ));
+        runtime.spawn(keep_comparing_server_groups(Arc::clone(&node)));
         runtime.spawn(keep_devices_known(
             Arc::clone(&node),
             Arc::clone(&peer_side),

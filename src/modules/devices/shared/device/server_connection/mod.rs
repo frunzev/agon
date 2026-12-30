@@ -7,6 +7,7 @@ mod peer_dialer;
 mod peer_link_route;
 mod route_paths;
 mod server_client;
+mod server_splitting;
 mod signed_server_client;
 mod web_route;
 

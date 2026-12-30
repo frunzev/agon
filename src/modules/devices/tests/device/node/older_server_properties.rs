@@ -7,13 +7,16 @@ use serde_json::json;
 use tempfile::TempDir;
 use uuid::Uuid;
 
+use crate::support::address_strategies::server_address_strategy;
 use crate::support::command_builders::{
     PreparedWorkspace, create_task_command, prepare_workspace,
 };
 use crate::support::error_description::describe;
 use crate::support::group_strategies::group_strategy;
 use crate::support::json_text::read_text;
-use crate::support::node_access_properties::access_node::open_node;
+use crate::support::node_access_properties::access_node::{
+    open_node, remember_address,
+};
 use crate::support::property_failure::fail;
 use crate::support::runner_access::{
     open_runner, sample_heartbeat, test_runtime,
@@ -117,5 +120,45 @@ proptest! {
         let kept_term =
             node.device_files().load_highest_term().map_err(fail)?;
         prop_assert_eq!(kept_term, highest_term);
+    }
+
+    #[test]
+    fn test_remember_server_group_property_never_returns_to_a_lower_term(
+        groups in vec(group_in_any_term(), 1..MOST_TERMS),
+    ) {
+        let data_directory = TempDir::new().map_err(fail)?;
+        let node = open_node(&data_directory).map_err(fail)?;
+        let mut newest: Option<ServerGroup> = None;
+
+        for group in groups {
+            node.remember_server_group(&group).map_err(fail)?;
+            let known_term =
+                newest.as_ref().map_or(0, ServerGroup::term_number);
+            if group.term_number() >= known_term {
+                newest = Some(group);
+            }
+            let saved =
+                node.device_files().load_server_group().map_err(fail)?;
+            prop_assert_eq!(&saved, &newest);
+        }
+    }
+
+    #[test]
+    fn test_remember_app_server_property_a_new_account_starts_without_a_group(
+        earlier in group_in_any_term(),
+        later in group_in_any_term(),
+        address in server_address_strategy(),
+    ) {
+        let data_directory = TempDir::new().map_err(fail)?;
+        let node = open_node(&data_directory).map_err(fail)?;
+        node.remember_server_group(&earlier).map_err(fail)?;
+
+        remember_address(&node, &address)?;
+
+        let current = node.find_current_server_address().map_err(fail)?;
+        prop_assert_eq!(current, address);
+        node.remember_server_group(&later).map_err(fail)?;
+        let saved = node.device_files().load_server_group().map_err(fail)?;
+        prop_assert_eq!(saved, Some(later));
     }
 }

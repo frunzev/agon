@@ -80,23 +80,25 @@ proptest! {
     }
 
     #[test]
-    fn test_remember_server_group_property_keeps_the_last_well_formed_group(
+    fn test_remember_server_group_property_keeps_the_last_group_not_outdated(
         offered_groups in vec(offered_group_strategy(), 1..MOST_OFFERS),
     ) {
         let data_directory = TempDir::new().map_err(fail)?;
         let node = open_node(&data_directory).map_err(fail)?;
-        let mut last_well_formed = None;
+        let mut expected: Option<ServerGroup> = None;
 
         for offered in offered_groups {
             let is_well_formed = check_server_group(&offered).is_ok();
             let remembered = node.remember_server_group(&offered);
             prop_assert_eq!(remembered.is_ok(), is_well_formed);
-            if is_well_formed {
-                last_well_formed = Some(offered);
+            let known_term =
+                expected.as_ref().map_or(0, ServerGroup::term_number);
+            if is_well_formed && offered.term_number() >= known_term {
+                expected = Some(offered);
             }
         }
 
         let stored = node.device_files().load_server_group().map_err(fail)?;
-        prop_assert_eq!(stored, last_well_formed);
+        prop_assert_eq!(stored, expected);
     }
 }

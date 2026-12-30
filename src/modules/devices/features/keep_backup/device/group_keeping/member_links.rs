@@ -5,7 +5,7 @@ use std::time::{Duration, Instant};
 
 use agon_shared::encryption::DeviceIdentity;
 use agon_shared::ids::DeviceId;
-use tokio::time::{sleep, timeout};
+use tokio::time::sleep;
 
 use crate::devices::features::keep_backup::{
     ProbeAnswer, REPLICA_WAIT, pause_after_copy,
@@ -16,10 +16,7 @@ use crate::devices::shared::{
     approve_revocation, keep_proven_group,
 };
 
-pub(super) const PROBE_LIMIT: Duration = Duration::from_secs(3);
-const PROBE_RETRY_PAUSE: Duration = Duration::from_millis(200);
 const REPLICA_ANSWER_MARGIN: Duration = Duration::from_secs(5);
-const LATE_PROBE: &str = "the app server did not answer the probe in time";
 const UNKNOWN_SERVER_KIND: &str = "app server";
 
 type CachedClient = (PeerAddress, ServerClient);
@@ -129,19 +126,7 @@ impl MemberLinks {
         server_id: &DeviceId,
     ) -> Result<ServerGroupView, NodeError> {
         let client = self.client_for(server_id)?;
-        let signed = client.signed(&self.identity);
-        let asking = async {
-            loop {
-                let answer = signed.read_server_group().await;
-                if !matches!(answer, Err(NodeError::ServerUnreachable(_))) {
-                    return answer;
-                }
-                sleep(PROBE_RETRY_PAUSE).await;
-            }
-        };
-        timeout(PROBE_LIMIT, asking).await.unwrap_or_else(|_| {
-            Err(NodeError::ServerUnreachable(LATE_PROBE.to_owned()))
-        })
+        client.signed(&self.identity).probe_server_group().await
     }
 
     pub(super) fn client_for(

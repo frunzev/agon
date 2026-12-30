@@ -2,7 +2,7 @@ use std::time::Duration;
 
 use tokio::time::{Instant, sleep};
 
-use super::member_links::PROBE_LIMIT;
+use super::super::group_routes::PROBE_LIMIT;
 use crate::devices::shared::{
     HostedAppServer, Node, NodeError, ServerStanding,
 };

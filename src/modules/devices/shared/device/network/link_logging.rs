@@ -17,6 +17,8 @@ pub const NAMES_NOT_SEALED: &str =
     "the names from before could not be encrypted yet";
 pub const DEVICES_NOT_READ: &str =
     "the devices of the account could not be read";
+pub const SERVERS_NOT_COMPARED: &str =
+    "the app servers of the account could not be compared";
 
 pub fn log_link_failure(failure: &str, problem: &impl Display) {
     eprintln!("{failure}: {problem}");

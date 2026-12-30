@@ -13,6 +13,7 @@ pub async fn revoke_device(
     let request = approve_revocation(&session.identity, device_id);
     session.client().revoke_device(device_id, &request).await?;
     session.trusted_devices.remove(device_id)?;
+    node.leave_removed_servers()?;
 
     let workspace_ids = session.keyring.workspace_ids();
     replace_every_key_without(node, workspace_ids, device_id).await?;

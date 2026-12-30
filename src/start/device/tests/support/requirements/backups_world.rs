@@ -168,7 +168,17 @@ impl BackupsWorld {
     }
 
     pub fn save_task(&self, title: &str) -> Result<String, String> {
-        self.save_described_task(title, TASK_DETAILS, NEVER_ASKING_POLICY)
+        self.save_task_from(&self.host_name()?, title)
+    }
+
+    pub fn save_task_from(
+        &self,
+        machine_name: &str,
+        title: &str,
+    ) -> Result<String, String> {
+        let task =
+            self.describe_task(title, TASK_DETAILS, NEVER_ASKING_POLICY)?;
+        read_text(&self.machine(machine_name)?.run(&task)?, "/id")
     }
 
     pub fn save_described_task(
@@ -177,8 +187,18 @@ impl BackupsWorld {
         details: &str,
         approval_policy: &str,
     ) -> Result<String, String> {
+        let task = self.describe_task(title, details, approval_policy)?;
+        read_text(&self.host()?.run(&task)?, "/id")
+    }
+
+    fn describe_task(
+        &self,
+        title: &str,
+        details: &str,
+        approval_policy: &str,
+    ) -> Result<Value, String> {
         let hosted = self.hosted()?;
-        let task = self.host()?.run(&json!({
+        Ok(json!({
             "command": "create_task",
             "start": "later",
             "task": {
@@ -193,8 +213,7 @@ impl BackupsWorld {
                 "uses_automatic_skills": false,
                 "approval_policy": approval_policy,
             },
-        }))?;
-        read_text(&task, "/id")
+        }))
     }
 
     pub fn wait_for_standing(

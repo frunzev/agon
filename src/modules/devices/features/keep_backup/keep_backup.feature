@@ -141,6 +141,24 @@ Feature: Backups
       And no machine takes data from "laptop"
 
     @server
+    Scenario: No device asks a revoked app server
+      Given "laptop" hosts the app server
+      And "mini" is paired with it
+      And "desktop" keeps a backup of it
+      And the user revoked "laptop" after "desktop" took over
+      When "desktop" is off and "laptop" claims to be the app server
+      Then "mini" does not ask "laptop"
+
+    @server
+    Scenario: A device that was off follows the new app server
+      Given "laptop" hosts the app server
+      And "mini" is paired with it
+      And "desktop" keeps a backup of it
+      And "mini" is off while the user revokes "laptop" after "desktop" took over
+      When "laptop" and then "mini" are switched on again
+      Then the new task "Fix login" from "mini" is saved on "desktop" and not on "laptop"
+
+    @server
     Scenario: Files sent in chats are still there after a takeover
       Given the user sent the file "notes.txt" in the chat of "Fix login"
       When the backup on "desktop" takes over

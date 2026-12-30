@@ -24,13 +24,14 @@ const JOIN_PLACEHOLDER: &str = "join_id";
 
 #[derive(Clone, Debug)]
 pub struct ServerClient {
-    address: ServerAddress,
-    routes: Arc<Vec<ServerRoute>>,
-    preferred_route: Arc<AtomicUsize>,
+    pub(super) address: ServerAddress,
+    pub(super) ordered_addresses: Arc<Vec<ServerAddress>>,
+    pub(super) routes: Arc<Vec<ServerRoute>>,
+    pub(super) preferred_route: Arc<AtomicUsize>,
 }
 
 #[derive(Clone, Debug)]
-enum ServerRoute {
+pub(super) enum ServerRoute {
     Web(WebRoute),
     PeerLink(Arc<PeerLinkRoute>),
 }
@@ -63,6 +64,7 @@ impl ServerClient {
         }
         Ok(Self {
             address: address.clone(),
+            ordered_addresses: Arc::new(ordered_addresses.to_vec()),
             routes: Arc::new(routes),
             preferred_route: Arc::default(),
         })

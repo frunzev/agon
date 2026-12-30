@@ -50,6 +50,15 @@ Feature: Terminal
       Then the app asks to choose "office-pc" or "home-pc"
       And choosing "home-pc" opens a terminal on "home-pc"
 
+  Rule: A command runs only with all its letters
+
+    @ui
+    Scenario: Enter waits for the letters typed before it
+      Given the runner "office-pc" is online
+      And the user opens a terminal from the page of "office-pc"
+      When the user types "rm -r build/old" and Enter on a busy Linux computer
+      Then the terminal of "office-pc" gets "rm -r build/old" before Enter
+
   Rule: Other devices open the terminal of a computer only after the user allows it there
 
     @runner

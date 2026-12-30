@@ -24,6 +24,11 @@ final Map<LogicalKeyboardKey, String> _sequenceByKey =
       LogicalKeyboardKey.pageDown: '\x1b[6~',
     };
 
+final Set<LogicalKeyboardKey> _enterKeys = <LogicalKeyboardKey>{
+  LogicalKeyboardKey.enter,
+  LogicalKeyboardKey.numpadEnter,
+};
+
 enum TerminalModifier { control, shift, alt, meta }
 
 Set<TerminalModifier> readPressedModifiers(HardwareKeyboard keyboard) {
@@ -53,7 +58,9 @@ String? encodeTerminalKey({
   if (key == LogicalKeyboardKey.tab && isShiftPressed) {
     return _backwardTabSequence;
   }
-  return _sequenceByKey[key];
+  final bool arrivesAsText =
+      platform == TargetPlatform.linux && _enterKeys.contains(key);
+  return arrivesAsText ? null : _sequenceByKey[key];
 }
 
 String? _encodeControlKey(

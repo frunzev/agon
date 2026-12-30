@@ -29,6 +29,10 @@ const List<LogicalKeyboardKey> _movingKeys = <LogicalKeyboardKey>[
   LogicalKeyboardKey.pageUp,
   LogicalKeyboardKey.pageDown,
 ];
+const List<LogicalKeyboardKey> _enterKeys = <LogicalKeyboardKey>[
+  LogicalKeyboardKey.enter,
+  LogicalKeyboardKey.numpadEnter,
+];
 const List<LogicalKeyboardKey> _keysWithoutControlCode = <LogicalKeyboardKey>[
   LogicalKeyboardKey.digit0,
   LogicalKeyboardKey.digit9,
@@ -105,6 +109,24 @@ void main() {
 
       expect(sequences, hasLength(_movingKeys.length));
       expect(sequences, everyElement(startsWith(_escape)));
+    }
+  });
+
+  test('test_encode_terminal_key_property_enter_never_overtakes_letters', () {
+    final Random random = seededRandom(66206);
+
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final TargetPlatform platform = pickOne(random, TargetPlatform.values);
+      final bool bringsKeysBeforeLetters = platform == TargetPlatform.linux;
+      final String? sent = encodeTerminalKey(
+        key: pickOne(random, _enterKeys),
+        modifiers: <TerminalModifier>{
+          if (random.nextBool()) TerminalModifier.shift,
+        },
+        platform: platform,
+      );
+
+      expect(sent, bringsKeysBeforeLetters ? isNull : enterSequence);
     }
   });
 

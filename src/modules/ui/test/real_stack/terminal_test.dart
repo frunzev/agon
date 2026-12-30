@@ -5,6 +5,9 @@ import 'package:agent_orchestration/features/tasks/use_terminal/terminal_body.da
 import 'package:agent_orchestration/features/tasks/use_terminal/terminal_field.dart';
 import 'package:agent_orchestration/features/tasks/use_terminal/terminal_offer.dart';
 import 'package:agent_orchestration/features/tasks/use_terminal/terminal_panel.dart';
+import 'package:agent_orchestration/features/workspaces/choose_devices/slots_indicator.dart';
+import 'package:agent_orchestration/shared/bridge/codecs/catalog_views.dart'
+    as node;
 import 'package:agent_orchestration/shared/bridge/commands/computer_permission_commands.dart';
 import 'package:agent_orchestration/shared/data/models/computer_permission.dart';
 import 'package:flutter/services.dart';
@@ -15,6 +18,7 @@ import '../support/workspace_device_finders.dart';
 import 'support/real_stack.dart';
 import 'support/runner_device.dart';
 import 'support/stack_navigation.dart';
+import 'support/stack_node_reads.dart';
 import 'support/stack_pairing.dart';
 import 'support/stack_waiting.dart';
 
@@ -28,6 +32,14 @@ Finder _findInTerminal(String text) {
     of: find.byType(TerminalBody),
     matching: find.textContaining(text, findRichText: true),
   );
+}
+
+Future<bool> _isRunnerOnline(RealStack stack) async {
+  final node.RunnerView? runner = await findNodeRunner(
+    stack: stack,
+    deviceName: runnerDeviceName,
+  );
+  return runner?.runner.online ?? false;
 }
 
 bool _isTerminalOpen(WidgetTester tester) {
@@ -65,8 +77,17 @@ void main() {
     (WidgetTester tester) async {
       final Random random = seededRandom(8110);
       final RealStack stack = await RealStack.openWithAccount(tester);
-      final RunnerDevice runner = await startPairedRunner(tester, stack: stack);
+      final RunnerDevice runner = await startPairedRunner(
+        tester,
+        stack: stack,
+      );
+      await waitUntilNodeAgrees(
+        tester,
+        description: 'the paired runner online',
+        check: () => _isRunnerOnline(stack),
+      );
       await openDevices(tester);
+      await waitUntilShown(tester, find.byType(SlotsIndicator));
       await tapAndWait(
         tester,
         findWorkspaceDevice(
@@ -107,10 +128,7 @@ void main() {
         );
         final String sum = '${first + second}';
         await waitUntilShown(tester, _findInTerminal(sum));
-        expect(
-          File('${home.path}/$traceName').readAsStringSync().trim(),
-          sum,
-        );
+        expect(File('${home.path}/$traceName').readAsStringSync().trim(), sum);
       }
 
       await _allowTerminals(tester, runner: runner, isAllowed: false);

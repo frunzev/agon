@@ -15,6 +15,7 @@ import 'package:agent_orchestration/shared/data/models/network_reach.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../features/main_window/settings/support/protected_files_section_harness.dart';
 import '../features/main_window/settings/support/saved_switch_harness.dart';
 import '../support/random_inputs.dart';
 import 'support/real_stack.dart';
@@ -27,7 +28,6 @@ const int _switchCount = 3;
 const int _patternCount = 3;
 const int _patternNumbers = 100000;
 const String _addLabel = 'Add';
-const String _removeLabel = 'Remove';
 const String _resetLabel = 'Reset to defaults';
 
 node.RunnerSettings _localRunner() {
@@ -119,13 +119,11 @@ void main() {
       );
 
       final String removed = pickOne(random, added);
-      await tapWhenShown(
+      final int position = (await _readHiddenFiles(
         tester,
-        find.descendant(
-          of: find.byKey(ValueKey<String>(removed)),
-          matching: find.byTooltip(_removeLabel),
-        ),
-      );
+        stack,
+      )).indexOf(removed);
+      await tapWhenShown(tester, findRemoveButtons().at(position));
       await waitUntilGone(tester, find.text(removed));
       expect(
         await _readHiddenFiles(tester, stack),
@@ -139,10 +137,7 @@ void main() {
       for (final String pattern in added) {
         await waitUntilGone(tester, find.text(pattern));
       }
-      expect(
-        await _readHiddenFiles(tester, stack),
-        unorderedEquals(defaults),
-      );
+      expect(await _readHiddenFiles(tester, stack), unorderedEquals(defaults));
       await stack.close(tester);
     },
     skip: isStackMissing,
@@ -160,7 +155,10 @@ void main() {
       );
 
       for (int i = 0; i < _switchCount; i += 1) {
-        final bool wasOn = readSwitch(tester, connectAcrossNetworksLabel).value;
+        final bool wasOn = readSwitch(
+          tester,
+          connectAcrossNetworksLabel,
+        ).value;
         await _tapSwitchUntil(
           tester,
           label: connectAcrossNetworksLabel,

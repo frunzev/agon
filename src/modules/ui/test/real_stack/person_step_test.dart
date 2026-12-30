@@ -15,6 +15,8 @@ import 'package:agent_orchestration/shared/bridge/codecs/workspace_values.dart'
     as node;
 import 'package:agent_orchestration/shared/bridge/commands/workflow_commands.dart'
     as node;
+import 'package:agent_orchestration/shared/bridge/node/runner_settings.dart'
+    as node;
 import 'package:agent_orchestration/shared/data/models/identifiers.dart';
 import 'package:agent_orchestration/shared/data/models/task.dart';
 import 'package:flutter/material.dart';
@@ -31,7 +33,7 @@ import 'support/task_steps.dart';
 import 'support/workflow_node_steps.dart';
 
 const String _approvalsTitle = 'Approvals';
-const String _workflowName = 'Ask me first';
+const String _workflowName = 'ask-me-first';
 const String _stepName = 'check';
 const WorkflowAgentId _stepId = WorkflowAgentId(
   '00000000-0000-0000-0000-000000000012',
@@ -42,6 +44,7 @@ const int _answerNumbers = 100000;
 Future<WorkflowId> _signAskingWorkflow(
   WidgetTester tester, {
   required RealStack stack,
+  required String workflowName,
   required String question,
 }) async {
   final node.WorkflowView created = await executeOnNode(
@@ -49,7 +52,7 @@ Future<WorkflowId> _signAskingWorkflow(
     stack: stack,
     command: node.CreateWorkflowCommand(
       workspaceId: stack.homeWorkspaceId,
-      workflowName: '$_workflowName: $question',
+      workflowName: workflowName,
       availability: const node.AllWorkspaces(),
       agents: <node.WorkflowAgent>[
         node.WorkflowAgent(
@@ -103,12 +106,14 @@ void main() {
       );
 
       for (int i = 0; i < _questionCount; i += 1) {
-        final String question = 'Is build ${random.nextInt(_answerNumbers)} ok?';
+        final String question =
+            'Is build ${random.nextInt(_answerNumbers)} ok?';
         final String answer = 'yes, take ${random.nextInt(_answerNumbers)}';
         final String title = 'Release $i';
         final WorkflowId workflowId = await _signAskingWorkflow(
           tester,
           stack: stack,
+          workflowName: '$_workflowName-$i',
           question: question,
         );
         await startTaskAndOpenIt(
@@ -119,7 +124,7 @@ void main() {
             projectId: findOnlyProjectId(stack),
             title: title,
             details: 'Ask before the release.',
-            doer: WorkflowDoer(workflowId: workflowId),
+            doer: WorkflowDoer(workflowId),
             agentPlace: node.AgentPlace.localProcess,
           ),
         );

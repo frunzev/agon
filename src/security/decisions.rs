@@ -8,7 +8,8 @@ use orchestration_core::approval::{
     ApprovalAction, ApprovalDecision, ApprovalRequest, SignedDecision,
 };
 use serde::Serialize;
-use sha2::{Digest, Sha256};
+
+use crate::shown_content::fingerprint_shown_content;
 
 const DECISION_DOMAIN: &str = "orchestration-approval-decision-v1";
 
@@ -32,9 +33,12 @@ struct DecisionStatement<'statement> {
 
 pub fn fingerprint_request(
     request: &ApprovalRequest,
+    shown_beside: &[&str],
 ) -> Result<String, SecurityError> {
     let statement_json = serde_json::to_vec(&describe_request(request))?;
-    Ok(hex::encode(Sha256::digest(statement_json)))
+    let mut parts = vec![statement_json.as_slice()];
+    parts.extend(shown_beside.iter().map(|text| text.as_bytes()));
+    Ok(fingerprint_shown_content(&parts))
 }
 
 pub fn sign_decision(

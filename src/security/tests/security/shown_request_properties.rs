@@ -1,11 +1,12 @@
 use agon_shared::encryption::{encode_canonical_message, verify_signature};
 use orchestration_core::approval::ApprovalRequest;
 use orchestration_security::decisions::fingerprint_request;
+use proptest::collection::vec;
 use proptest::prelude::*;
 use serde::Serialize;
 
 use crate::decision_cases::{DecisionCase, decision_case_strategy, sign_case};
-use crate::support::approval_request_strategy;
+use crate::support::{approval_request_strategy, short_text_strategy};
 
 const DECISION_DOMAIN: &str = "orchestration-approval-decision-v1";
 
@@ -71,13 +72,33 @@ proptest! {
         shown in approval_request_strategy(),
         other in approval_request_strategy(),
     ) {
-        let fingerprint = fingerprint_request(&shown)?;
+        let fingerprint = fingerprint_request(&shown, &[])?;
 
         for mixture in list_mixtures(&shown, &other) {
             let is_same = mixture == shown;
-            let mixed_fingerprint = fingerprint_request(&mixture)?;
+            let mixed_fingerprint = fingerprint_request(&mixture, &[])?;
             prop_assert_eq!(mixed_fingerprint == fingerprint, is_same);
         }
+    }
+
+    #[test]
+    fn test_fingerprint_request_property_text_shown_beside_it_counts(
+        shown in approval_request_strategy(),
+        first_texts in vec(short_text_strategy(), 0..4),
+        second_texts in vec(short_text_strategy(), 0..4),
+    ) {
+        let first: Vec<&str> =
+            first_texts.iter().map(String::as_str).collect();
+        let second: Vec<&str> =
+            second_texts.iter().map(String::as_str).collect();
+
+        let first_fingerprint = fingerprint_request(&shown, &first)?;
+        let second_fingerprint = fingerprint_request(&shown, &second)?;
+
+        prop_assert_eq!(
+            first_fingerprint == second_fingerprint,
+            first == second
+        );
     }
 
     #[test]
@@ -89,8 +110,8 @@ proptest! {
         decided.decision = Some(sign_case(&case)?.signed);
         decided.is_withdrawn = is_withdrawn;
 
-        let fingerprint = fingerprint_request(&case.request)?;
+        let fingerprint = fingerprint_request(&case.request, &[])?;
 
-        prop_assert_eq!(fingerprint_request(&decided)?, fingerprint);
+        prop_assert_eq!(fingerprint_request(&decided, &[])?, fingerprint);
     }
 }

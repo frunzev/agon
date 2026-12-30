@@ -8,12 +8,14 @@ use orchestration_core::approval::{
     ApprovalAction, ApprovalDecision, ApprovalRequest,
 };
 use orchestration_core::library::Skill;
-use orchestration_security::decisions::{fingerprint_request, sign_decision};
+use orchestration_security::decisions::sign_decision;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use super::approval_logging::log_left_out_approval;
-use super::skill_change_view::{SkillChangeView, describe_skill_change};
+use super::skill_change_view::{
+    SkillChangeView, describe_skill_change, fingerprint_shown_approval,
+};
 use crate::command_reply::encode_reply;
 use crate::content_sealing::{open_approval, seal_action};
 use crate::node::Node;
@@ -102,7 +104,16 @@ pub(super) async fn handle_approval_command(
                     kind: "approval",
                     identifier: approval_id.0.to_string(),
                 })?;
-            if fingerprint_request(approval)? != fingerprint {
+            let is_improvement =
+                matches!(approval.action, ApprovalAction::ImproveSkill { .. });
+            let sealed_skills = if is_improvement {
+                client.list_skills().await?
+            } else {
+                Vec::new()
+            };
+            let listed_fingerprint =
+                fingerprint_shown_approval(approval, &sealed_skills)?;
+            if listed_fingerprint != fingerprint {
                 return Err(NodeError::ChangedApproval);
             }
             let signed_decision = sign_decision(
@@ -167,7 +178,7 @@ fn build_approval_view(
         sealed_skills,
     )?;
     Ok(ApprovalView {
-        fingerprint: fingerprint_request(approval)?,
+        fingerprint: fingerprint_shown_approval(approval, sealed_skills)?,
         is_waiting: approval.is_waiting(),
         approval: opened_approval,
         description,

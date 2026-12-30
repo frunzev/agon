@@ -10,4 +10,5 @@ pub mod peer_addresses;
 pub mod run_tokens;
 pub mod server_group;
 pub mod server_tag;
+pub mod shown_content;
 pub mod trust_record;

@@ -163,6 +163,11 @@ pub enum NodeError {
     #[error("the approval decision cannot be trusted: {0}")]
     UntrustedDecision(String),
     #[error(
+        "this request changed after it was shown, so look at it again before \
+         you decide"
+    )]
+    ChangedApproval,
+    #[error(
         "a skill improvement is proposed through its skill, not as an approval"
     )]
     SkillProposalAsApproval,

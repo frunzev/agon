@@ -34,10 +34,10 @@ Future<void> _decideOnBoth(
   if (pending.isEmpty) {
     return;
   }
-  final ApprovalId approvalId = pickOne(random, pending).id;
+  final ApprovalRequest shown = pickOne(random, pending);
   final ApprovalDecision decision = pickOne(random, ApprovalDecision.values);
-  await rig.repository.decideApproval(approvalId, decision);
-  await fake.decideApproval(approvalId, decision);
+  await rig.repository.decideApproval(shown, decision);
+  await fake.decideApproval(shown, decision);
 }
 
 void main() {

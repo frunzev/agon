@@ -7,9 +7,7 @@ use serde_json::json;
 use tempfile::TempDir;
 
 use crate::agent_starts::wait_for_start_under;
-use crate::approvals_world::{
-    APPROVED, describe_decision, find_waiting_approval,
-};
+use crate::approvals_world::{APPROVED, find_waiting_approval};
 use crate::backups_world::{ACTIVE_STANDING, BackupsWorld};
 use crate::client_pairing::{JoiningClient, pair_in_role};
 use crate::conversing_agent::install_conversing_agent;
@@ -27,6 +25,7 @@ use crate::runner_process::{
 };
 use crate::runners_steps::captured;
 use crate::starting_turns::StartingTurn;
+use crate::support::shown_approvals::decide_as_shown;
 use crate::task_agents::ASKING_POLICY;
 use crate::waiting::wait_for;
 
@@ -154,8 +153,12 @@ fn allow_push_on(
     world.wait_for_standing(&machine_name, ACTIVE_STANDING)?;
     world.move_host_to(&machine_name)?;
     let agent = world.waiting_agent.as_ref().ok_or(NO_WAITING_AGENT)?;
-    let decision = describe_decision(&agent.approval_id, APPROVED);
-    world.host()?.run(&decision)?;
+    let host = world.host()?;
+    decide_as_shown(
+        |command| host.run(command),
+        &agent.approval_id,
+        APPROVED,
+    )?;
     Ok(())
 }
 

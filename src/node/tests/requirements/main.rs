@@ -47,6 +47,7 @@ mod backups_steps;
 mod backups_world;
 mod bound_features;
 mod browser_page_steps;
+mod changed_request_steps;
 mod checked_link_steps;
 mod checked_links;
 mod chip_machines;

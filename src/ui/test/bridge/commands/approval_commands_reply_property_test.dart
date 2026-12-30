@@ -53,6 +53,7 @@ void main() {
         expect(approval.approval.id.value, requestJson['id']);
         expect(approval.description, approvalJson['description']);
         expect(approval.isWaiting, approvalJson['is_waiting']);
+        expect(approval.fingerprint, approvalJson['fingerprint']);
       }
     }
   });

@@ -6,6 +6,7 @@ import 'package:agent_orchestration/data/models/identifiers.dart';
 import 'package:agent_orchestration/data/repository/record_not_found.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/approval_lookup.dart';
 import '../../support/fakes.dart';
 import '../../support/random_inputs.dart';
 import '../fakes/support/refusals.dart';
@@ -105,7 +106,7 @@ void main() {
       final Future<void> olderLoad = rig.repository.load();
       await rig.transport.heldReplyArrival;
       await rig.repository.decideApproval(
-        ApprovalId(approvalId),
+        rig.repository.findShownApproval(ApprovalId(approvalId)),
         pickOne(random, ApprovalDecision.values),
       );
       rig.transport.releaseHeldReply();
@@ -219,10 +220,16 @@ void main() {
         );
 
         final String nodeOutcome = await _describeOutcome(
-          () => rig.repository.decideApproval(approvalId, decision),
+          () => rig.repository.decideApproval(
+            rig.repository.findShownApproval(approvalId),
+            decision,
+          ),
         );
         final String fakeOutcome = await _describeOutcome(
-          () => fake.decideApproval(approvalId, decision),
+          () => fake.decideApproval(
+            fake.findShownApproval(approvalId),
+            decision,
+          ),
         );
 
         expect(nodeOutcome, fakeOutcome, reason: approvalId.value);
@@ -238,21 +245,23 @@ void main() {
     final Random random = seededRandom(75808);
     for (int i = 0; i < _sequenceIterations; i += 1) {
       final ApprovalRig rig = await _buildLoadedRig(random);
-      final List<ApprovalRequest> before = rig.repository.listApprovals();
+      final List<String> before = listApprovalIdentifiers(
+        rig.repository.listApprovals(),
+      );
       final ApprovalId unknownId = ApprovalId(
         'approval-missing-${random.nextInt(1000)}',
       );
 
       final bool isMissing = await isRefused(
         () => rig.repository.decideApproval(
-          unknownId,
+          buildUnlistedApproval(unknownId),
           pickOne(random, ApprovalDecision.values),
         ),
         isRefusal: _refusesAsMissing,
       );
 
       expect(isMissing, isTrue);
-      expect(rig.repository.listApprovals(), same(before));
+      expect(listApprovalIdentifiers(rig.repository.listApprovals()), before);
     }
   });
 
@@ -271,7 +280,7 @@ void main() {
       );
 
       final ApprovalRequest decided = await rig.repository.decideApproval(
-        ApprovalId(approvalId),
+        rig.repository.findShownApproval(ApprovalId(approvalId)),
         decision,
       );
 

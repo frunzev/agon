@@ -17,6 +17,7 @@ use crate::support::command_builders::{
 };
 use crate::support::local_app_server::create_account_command;
 use crate::support::runner_access::{claim_next_assignment, test_runtime};
+use crate::support::shown_approvals::decide_as_shown;
 use crate::support::test_device::{TestDevice, read_text};
 use crate::support::waiting::wait_for;
 
@@ -107,11 +108,11 @@ impl ApprovalDesk {
         approval_id: &str,
         decision: &str,
     ) -> Result<Value, String> {
-        self.device.run(&json!({
-            "command": "decide_approval",
-            "approval_id": approval_id,
-            "decision": decision,
-        }))
+        decide_as_shown(
+            |command| self.device.run(command),
+            approval_id,
+            decision,
+        )
     }
 }
 

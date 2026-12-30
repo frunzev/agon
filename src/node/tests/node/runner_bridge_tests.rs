@@ -20,6 +20,7 @@ use crate::support::entity_strategies::secret_text_strategy;
 use crate::support::runner_access::{
     ClaimedRun, claim_started_task, post_events, started_task_command,
 };
+use crate::support::shown_approvals::decide_as_shown;
 use crate::support::test_device::{fail, read_text};
 use crate::support::waiting::wait_for;
 
@@ -115,11 +116,7 @@ fn decide_waiting_approval(claimed: &ClaimedRun) -> Result<(), String> {
         let first_waiting = read_text(&approvals, "/approvals/0/approval/id");
         Ok(first_waiting.ok())
     })?;
-    device.run(&json!({
-        "command": "decide_approval",
-        "approval_id": approval_id,
-        "decision": "approved",
-    }))?;
+    decide_as_shown(|command| device.run(command), &approval_id, "approved")?;
     Ok(())
 }
 

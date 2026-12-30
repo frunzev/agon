@@ -24,6 +24,7 @@ use crate::support::command_builders::{PreparedWorkspace, prepare_workspace};
 use crate::support::runner_access::{
     ClaimedRun, claim_task_with, started_task_command,
 };
+use crate::support::shown_approvals::decide_as_shown;
 use crate::support::test_device::{describe, fail, read_text};
 use crate::support::waiting::wait_for;
 
@@ -158,11 +159,12 @@ impl MovingDesk {
 
     fn decide(&self, branch: &str, decision: &str) -> Result<(), String> {
         let approval_id = self.wait_for_approval(branch)?;
-        self.prepared.device.run(&json!({
-            "command": "decide_approval",
-            "approval_id": approval_id,
-            "decision": decision,
-        }))?;
+        let device = &self.prepared.device;
+        decide_as_shown(
+            |command| device.run(command),
+            &approval_id,
+            decision,
+        )?;
         Ok(())
     }
 

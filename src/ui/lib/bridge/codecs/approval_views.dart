@@ -30,6 +30,7 @@ final class ApprovalView implements JsonEncodable {
   const ApprovalView({
     required this.approval,
     required this.description,
+    required this.fingerprint,
     required this.isWaiting,
     required this.skillChange,
   });
@@ -39,6 +40,7 @@ final class ApprovalView implements JsonEncodable {
     return ApprovalView(
       approval: readField(fields, 'approval', ApprovalRequest.fromJson),
       description: readField(fields, 'description', decodeText),
+      fingerprint: readField(fields, 'fingerprint', decodeText),
       isWaiting: readField(fields, 'is_waiting', decodeFlag),
       skillChange: readOptionalField(
         fields,
@@ -50,6 +52,7 @@ final class ApprovalView implements JsonEncodable {
 
   final ApprovalRequest approval;
   final String description;
+  final String fingerprint;
   final bool isWaiting;
   final SkillChangeView? skillChange;
 
@@ -58,6 +61,7 @@ final class ApprovalView implements JsonEncodable {
     return <String, Object?>{
       'approval': approval.toJson(),
       'description': description,
+      'fingerprint': fingerprint,
       'is_waiting': isWaiting,
       'skill_change': skillChange?.toJson(),
     };

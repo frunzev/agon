@@ -10,6 +10,7 @@ use crate::command_handler_properties::shape_checks::{
     check_no_account_is_named, shape_strategy,
 };
 use crate::support::command_builders::prepare_workspace;
+use crate::support::shown_approvals::decide_as_shown;
 use crate::support::test_device::{TestDevice, fail, read_text};
 
 const DECISION_NAMES: [&str; 2] = ["approved", "denied"];
@@ -18,8 +19,13 @@ const MOST_APPROVALS: usize = 4;
 const CONFLICT_START: &str = "the app server answered 409:";
 const APPROVALS_PATH: &str = "/approvals/";
 const DART_APPROVALS_FIELDS: [&str; 2] = ["waiting_count", "approvals"];
-const DART_APPROVAL_FIELDS: [&str; 4] =
-    ["approval", "description", "is_waiting", "skill_change"];
+const DART_APPROVAL_FIELDS: [&str; 5] = [
+    "approval",
+    "description",
+    "fingerprint",
+    "is_waiting",
+    "skill_change",
+];
 
 fn deploy_action(target: &str) -> Value {
     json!({ "kind": "deploy", "target": target })
@@ -41,11 +47,7 @@ fn decide(
     approval_id: &str,
     decision: &str,
 ) -> Result<Value, String> {
-    device.run(&json!({
-        "command": "decide_approval",
-        "approval_id": approval_id,
-        "decision": decision,
-    }))
+    decide_as_shown(|command| device.run(command), approval_id, decision)
 }
 
 fn list_approvals(device: &TestDevice) -> Result<Value, String> {
@@ -246,6 +248,7 @@ proptest! {
             prop_assert_eq!(&view_keys, &sorted_texts(&DART_APPROVAL_FIELDS));
             prop_assert!(view["description"].is_string());
             prop_assert!(view["is_waiting"].is_boolean());
+            prop_assert!(view["fingerprint"].is_string());
         }
     }
 }

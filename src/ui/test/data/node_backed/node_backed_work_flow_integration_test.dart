@@ -110,7 +110,7 @@ void main() {
       expect((pending.action as DeployAction).target, _deployTarget);
 
       final ApprovalRequest decided = await approvals.decideApproval(
-        pending.id,
+        pending,
         ApprovalDecision.approved,
       );
       expect(decided.decision?.decision, ApprovalDecision.approved);

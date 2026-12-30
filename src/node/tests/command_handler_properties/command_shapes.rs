@@ -90,6 +90,7 @@ pub const APPROVAL_SHAPES: [CommandShape; 3] = [
         name: "decide_approval",
         fields: &[
             ("approval_id", FieldValue::Identifier),
+            ("fingerprint", FieldValue::Text),
             ("decision", FieldValue::Decision),
         ],
     },

@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../../screens/support/planned_refusal.dart';
 import '../../../screens/support/refusing_work_repositories.dart';
+import '../../../support/approval_lookup.dart';
 import '../../../support/fakes.dart';
 import '../../../support/random_inputs.dart';
 import '../../node_backed/support/node_backed_approval_rig.dart';
@@ -78,7 +79,10 @@ Future<List<DecisionOutcome>> decideOnEveryRepository(
   final List<DecisionOutcome> outcomes = <DecisionOutcome>[];
   for (final NamedApprovalRepository implementation in implementations) {
     final Object? failure = await findStepFailure(
-      () => implementation.repository.decideApproval(approvalId, decision),
+      () => implementation.repository.decideApproval(
+        implementation.repository.findShownApproval(approvalId),
+        decision,
+      ),
     );
     outcomes.add((name: implementation.name, failure: failure));
   }

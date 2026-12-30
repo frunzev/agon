@@ -78,5 +78,6 @@ ApprovalRequest mapApprovalViewFromNode(node.ApprovalView view) {
     requestedAt: request.requestedAt,
     decision: decision,
     isWithdrawn: request.isWithdrawn,
+    fingerprint: view.fingerprint,
   );
 }

@@ -22,10 +22,12 @@ final class ListApprovalsCommand implements NodeCommand<ApprovalsView> {
 final class DecideApprovalCommand implements NodeCommand<void> {
   const DecideApprovalCommand({
     required this.approvalId,
+    required this.fingerprint,
     required this.decision,
   });
 
   final ApprovalId approvalId;
+  final String fingerprint;
   final ApprovalDecision decision;
 
   @override
@@ -35,6 +37,7 @@ final class DecideApprovalCommand implements NodeCommand<void> {
   JsonObject get arguments {
     return <String, Object?>{
       'approval_id': approvalId.value,
+      'fingerprint': fingerprint,
       'decision': decision.wireName,
     };
   }

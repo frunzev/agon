@@ -241,6 +241,7 @@ Map<String, Object?> randomApprovalViewJson(Random random) {
   return <String, Object?>{
     'approval': randomApprovalRequestJson(random),
     'description': randomText(random),
+    'fingerprint': randomText(random),
     'is_waiting': random.nextBool(),
     'skill_change': randomOptional(random, randomSkillChangeViewJson),
   };

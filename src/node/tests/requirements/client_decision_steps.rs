@@ -3,10 +3,10 @@ use orchestration_requirements::scenario_running::StepDefinition;
 use orchestration_requirements::step_pattern::StepCaptures;
 
 use crate::approvals_world::{
-    APPROVED, ApprovalsWorld, ask_to_push, describe_decision,
-    list_approval_views,
+    APPROVED, ApprovalsWorld, ask_to_push, list_approval_views,
 };
 use crate::runners_steps::captured;
+use crate::support::shown_approvals::decide_as_shown;
 
 const CLIENT_ROLE: &str = "client";
 pub const MAIN_BRANCH: &str = "main";
@@ -42,12 +42,14 @@ fn approve_on_client(
     captures: &StepCaptures,
     _table: &DataTable,
 ) -> Result<(), String> {
-    let command = describe_decision(&world.approval_id()?, APPROVED);
+    let approval_id = world.approval_id()?;
     let client_name = captured(captures, 0)?;
-    world
-        .agents
-        .fleet()?
-        .run_on_machine(&client_name, &command)?;
+    let fleet = world.agents.fleet()?;
+    decide_as_shown(
+        |command| fleet.run_on_machine(&client_name, command),
+        &approval_id,
+        APPROVED,
+    )?;
     Ok(())
 }
 

@@ -63,7 +63,7 @@ final class ApprovalReview {
       context: rootContext,
       title: describeApprovalTitle(request.action, workflows),
       actionLabel: describeDecisionLabel(decision),
-      action: () => approvalRepository.decideApproval(request.id, decision),
+      action: () => approvalRepository.decideApproval(request, decision),
     );
   }
 

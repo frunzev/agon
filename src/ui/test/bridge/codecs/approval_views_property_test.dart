@@ -23,7 +23,12 @@ const List<WireCodec> _approvalViewCodecs = <WireCodec>[
     seed: 49510,
     buildJson: randomApprovalViewJson,
     decode: ApprovalView.fromJson,
-    requiredFields: <String>{'approval', 'description', 'is_waiting'},
+    requiredFields: <String>{
+      'approval',
+      'description',
+      'fingerprint',
+      'is_waiting',
+    },
     optionalFields: <String>{'skill_change'},
   ),
   WireCodec(

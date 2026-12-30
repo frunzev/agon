@@ -37,6 +37,7 @@ void main() {
       final MappedApprovalView mapped = mapRandomApprovalView(random);
 
       expectRequestKeepsTheWireFields(mapped.request, mapped.view.approval);
+      expect(mapped.request.fingerprint, mapped.view.fingerprint);
     }
   });
 

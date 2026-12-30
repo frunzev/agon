@@ -23,6 +23,7 @@ mod remembered_key_properties;
 mod run_token_properties;
 mod server_group_properties;
 mod server_tag_properties;
+mod shown_request_properties;
 mod support;
 mod trust_record_properties;
 mod trust_withdrawal_properties;

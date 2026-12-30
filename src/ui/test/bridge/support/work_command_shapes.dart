@@ -128,7 +128,7 @@ const List<CommandShape> workCommandShapes = <CommandShape>[
   ),
   CommandShape(
     commandName: 'decide_approval',
-    argumentFields: <String>{'approval_id', 'decision'},
+    argumentFields: <String>{'approval_id', 'fingerprint', 'decision'},
     buildCommand: _buildDecideApproval,
     buildReplyJson: buildNoReply,
     encodeReply: encodeNoReply,
@@ -262,6 +262,7 @@ NodeCommand<Object?> _buildCreateApproval(Random random) {
 NodeCommand<Object?> _buildDecideApproval(Random random) {
   return DecideApprovalCommand(
     approvalId: ApprovalId(randomUuidText(random)),
+    fingerprint: randomText(random),
     decision: pickOne(random, ApprovalDecision.values),
   );
 }

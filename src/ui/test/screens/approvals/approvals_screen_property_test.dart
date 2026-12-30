@@ -163,7 +163,7 @@ void main() {
 
       for (final ApprovalRequest request in pending) {
         await dependencies.approvalRepository.decideApproval(
-          request.id,
+          request,
           pickOne(random, ApprovalDecision.values),
         );
       }

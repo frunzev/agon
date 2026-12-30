@@ -76,6 +76,15 @@ Feature: Approvals
       Then "laptop" shows the approval as decided
 
     @server
+    Scenario: An approval that changed after it was shown is not given
+      Given the agent of "Fix login" asks to push to "main"
+      And the user looks at the request
+      When the request changes to a push to "release"
+      And the user approves the request as it was shown
+      Then nothing is approved
+      And the user is told to look at the request again
+
+    @server
     Scenario Outline: An approval of a finished run can no longer be decided
       Given "Fix login" runs on a computer that is <role>
       And its run finished with an approval undecided

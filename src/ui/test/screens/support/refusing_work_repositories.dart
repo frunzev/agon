@@ -102,10 +102,10 @@ final class RefusingApprovalRepository implements ApprovalRepository {
 
   @override
   Future<ApprovalRequest> decideApproval(
-    ApprovalId approvalId,
+    ApprovalRequest shown,
     ApprovalDecision decision,
   ) {
-    return refusal.refuseOr(() => stored.decideApproval(approvalId, decision));
+    return refusal.refuseOr(() => stored.decideApproval(shown, decision));
   }
 }
 

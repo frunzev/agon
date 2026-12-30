@@ -8,19 +8,33 @@ use orchestration_core::approval::{
     ApprovalAction, ApprovalDecision, ApprovalRequest, SignedDecision,
 };
 use serde::Serialize;
+use sha2::{Digest, Sha256};
 
 const DECISION_DOMAIN: &str = "orchestration-approval-decision-v1";
 
 #[derive(Serialize)]
-struct DecisionStatement<'statement> {
+struct RequestStatement<'statement> {
     request_id: &'statement ApprovalId,
     run_id: &'statement Option<RunId>,
     action: &'statement ApprovalAction,
     requested_by: &'statement DeviceId,
     requested_at: &'statement DateTime<Utc>,
+}
+
+#[derive(Serialize)]
+struct DecisionStatement<'statement> {
+    #[serde(flatten)]
+    request: RequestStatement<'statement>,
     decision: ApprovalDecision,
     decided_by: &'statement DeviceId,
     decided_at: &'statement DateTime<Utc>,
+}
+
+pub fn fingerprint_request(
+    request: &ApprovalRequest,
+) -> Result<String, SecurityError> {
+    let statement_json = serde_json::to_vec(&describe_request(request))?;
+    Ok(hex::encode(Sha256::digest(statement_json)))
 }
 
 pub fn sign_decision(
@@ -61,6 +75,16 @@ pub fn verify_decision(
     })
 }
 
+fn describe_request(request: &ApprovalRequest) -> RequestStatement<'_> {
+    RequestStatement {
+        request_id: &request.id,
+        run_id: &request.run_id,
+        action: &request.action,
+        requested_by: &request.requested_by,
+        requested_at: &request.requested_at,
+    }
+}
+
 fn encode_decision_message(
     request: &ApprovalRequest,
     decision: ApprovalDecision,
@@ -68,11 +92,7 @@ fn encode_decision_message(
     decided_at: &DateTime<Utc>,
 ) -> Result<Vec<u8>, SecurityError> {
     let statement = DecisionStatement {
-        request_id: &request.id,
-        run_id: &request.run_id,
-        action: &request.action,
-        requested_by: &request.requested_by,
-        requested_at: &request.requested_at,
+        request: describe_request(request),
         decision,
         decided_by,
         decided_at,

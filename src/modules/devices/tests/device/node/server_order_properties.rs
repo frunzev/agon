@@ -107,15 +107,19 @@ proptest! {
     }
 
     #[test]
-    fn test_order_server_addresses_property_a_web_server_stays_reachable(
-        web_address in "https://[a-z]{1,12}\\.example",
+    fn test_order_server_addresses_property_a_group_replaces_a_web_server(
+        web_address in prop_oneof![
+            "https://10\\.0\\.0\\.[1-9]",
+            "http://127\\.0\\.0\\.1:[1-9][0-9]{3}",
+        ],
         group in group_strategy(),
     ) {
         let primary = ServerAddress::Web(web_address);
 
         let ordered = order_server_addresses(&primary, Some(&group), None);
 
-        prop_assert_eq!(ordered.last(), Some(&primary));
+        prop_assert!(!ordered.contains(&primary));
+        prop_assert_eq!(ordered.len(), group.members.len());
     }
 
     #[test]

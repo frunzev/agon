@@ -3,9 +3,12 @@ use std::collections::BTreeSet;
 use agon_modules::agents::SKILLS;
 use agon_modules::devices::DeviceRole;
 use agon_modules::tasks::TASKS;
-use agon_modules::workspaces::AddWorkspaceDeviceRequest;
+use agon_modules::workspaces::{
+    AddWorkspaceDeviceRequest, MOST_KEY_CHANGES_A_DAY,
+};
 use agon_shared::ids::WorkspaceId;
 use axum::http::StatusCode;
+use chrono::TimeDelta;
 use proptest::prelude::*;
 use proptest::sample::Index;
 use serde_json::json;
@@ -33,6 +36,8 @@ use crate::support::server_properties::saved_state::{
 use crate::support::server_properties::test_client::{TestServer, block_on};
 
 const CASES: u32 = 12;
+const MINUTES_PER_DAY: i64 = 24 * 60;
+const LONGEST_PAUSE_MINUTES: i64 = 90;
 const LATE_SEED: u8 = 121;
 const FIRST_GENERATION: u64 = 0;
 const KEY_CHANGE_EVENT: &str = "Changed the key of workspace";
@@ -73,6 +78,57 @@ proptest! {
         let members: BTreeSet<_> =
             list_present_members(&test, chosen_id).into_iter().collect();
         prop_assert_eq!(list_unread(&test), members);
+    }
+
+    #[test]
+    fn test_change_workspace_key_property_a_device_has_a_daily_share(
+        pauses in proptest::collection::vec(
+            0..LONGEST_PAUSE_MINUTES,
+            MOST_KEY_CHANGES_A_DAY..MOST_KEY_CHANGES_A_DAY * 2,
+        ),
+    ) {
+        let test = TestServer::start();
+        let outcomes = block_on(async {
+            let placed = open_placed_account(&test, &[vec![true]]).await;
+            let founder = &placed.devices[FOUNDER];
+            let workspace_id = founder.workspace_id;
+            let recipients = [founder.owner.device_id()];
+            let mut generation = FIRST_GENERATION;
+            let mut minute = 0;
+            let mut outcomes = Vec::new();
+            for pause in pauses {
+                test.clock.advance(TimeDelta::minutes(pause));
+                minute += pause;
+                let change =
+                    change_for(workspace_id, generation, &recipients);
+                let answer = send_key_change(
+                    &test,
+                    &founder.owner,
+                    workspace_id,
+                    &change,
+                )
+                .await;
+                let is_changed = answer.status == StatusCode::NO_CONTENT;
+                generation += u64::from(is_changed);
+                outcomes.push((minute, is_changed));
+            }
+            outcomes
+        });
+
+        let mut changed_at: Vec<i64> = Vec::new();
+        for (minute, is_changed) in outcomes {
+            let todays_changes = changed_at
+                .iter()
+                .filter(|changed| **changed > minute - MINUTES_PER_DAY)
+                .count();
+            prop_assert_eq!(
+                is_changed,
+                todays_changes < MOST_KEY_CHANGES_A_DAY
+            );
+            if is_changed {
+                changed_at.push(minute);
+            }
+        }
     }
 
     #[test]

@@ -108,8 +108,14 @@ async fn change_key<Server: WorkspaceServer>(
     request.caller.require_client()?;
     let wanted: ChangeWorkspaceKeyRequest = parse_json_body(&request.body)?;
     let caller_id = &request.caller.device_id;
-    server.apply(caller_id, |state, _now| {
-        Ok(rules::change_key(state, caller_id, workspace_id, &wanted)?)
+    server.apply(caller_id, |state, now| {
+        Ok(rules::change_key(
+            state,
+            caller_id,
+            workspace_id,
+            &wanted,
+            now,
+        )?)
     })?;
     Ok(StatusCode::NO_CONTENT)
 }

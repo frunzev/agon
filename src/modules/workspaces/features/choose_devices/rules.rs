@@ -3,6 +3,7 @@ use std::collections::BTreeSet;
 use agon_shared::changes::{Change, ChangeTopic};
 use agon_shared::ids::{DeviceId, WorkspaceId};
 use agon_shared::refusals::Refusal;
+use chrono::{DateTime, TimeDelta, Utc};
 
 use super::{AddWorkspaceDeviceRequest, ChangeWorkspaceKeyRequest};
 use crate::workspaces::shared::{
@@ -10,7 +11,11 @@ use crate::workspaces::shared::{
     name_workspace, require_device_access, require_workspace_member,
 };
 
+pub const MOST_KEY_CHANGES_A_DAY: usize = 32;
+const ONE_DAY: TimeDelta = TimeDelta::days(1);
 const FIRST_GENERATION: u64 = 0;
+const TOO_MANY_CHANGES: &str =
+    "this device changed the key of the workspace too often today";
 const FOREIGN_KEY: &str =
     "a new key belongs to another workspace or change of its key";
 const OTHER_GENERATION: &str = "the workspace key was changed meanwhile";
@@ -91,8 +96,18 @@ pub fn change_key(
     caller_id: &DeviceId,
     workspace_id: WorkspaceId,
     wanted: &ChangeWorkspaceKeyRequest,
+    now: DateTime<Utc>,
 ) -> Result<Change<()>, Refusal> {
     require_workspace_member(state, caller_id, workspace_id)?;
+    let a_day_ago = now - ONE_DAY;
+    let todays_changes = state.workspace_book().count_key_changes(
+        caller_id,
+        workspace_id,
+        a_day_ago,
+    );
+    if todays_changes >= MOST_KEY_CHANGES_A_DAY {
+        return Err(Refusal::Conflict(TOO_MANY_CHANGES.to_owned()));
+    }
     let current = find_current_generation(state, workspace_id);
     if wanted.expected_generation != current {
         return Err(Refusal::Conflict(OTHER_GENERATION.to_owned()));
@@ -113,7 +128,9 @@ pub fn change_key(
         grant_workspace(state, device_id, &new_key.sealed_workspace_key)?;
         state.workspace_book_mut().mark_key_unread(device_id);
     }
-    state.workspace_book_mut().stop_asking_for_key(workspace_id);
+    let book = state.workspace_book_mut();
+    book.stop_asking_for_key(workspace_id);
+    book.note_key_change(caller_id, workspace_id, now, a_day_ago);
     let event_text = format!(
         "Changed the key of workspace {}",
         name_workspace(state, workspace_id)

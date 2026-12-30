@@ -56,14 +56,14 @@ fn may_still_serve(
     primary: &ServerAddress,
     group: Option<&ServerGroup>,
 ) -> bool {
-    let ServerAddress::Peer(primary) = primary else {
-        return true;
-    };
     let members = group.map_or(&[][..], |group| group.members.as_slice());
-    members.is_empty()
-        || members.iter().any(|member| {
+    let is_member = members.iter().any(|member| match primary {
+        ServerAddress::Peer(primary) => {
             member.address.endpoint_public_key == primary.endpoint_public_key
-        })
+        }
+        ServerAddress::Web(_) => false,
+    });
+    members.is_empty() || is_member
 }
 
 fn choose_member_address(

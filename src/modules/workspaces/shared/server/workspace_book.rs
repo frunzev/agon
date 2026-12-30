@@ -1,9 +1,16 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use agon_shared::ids::{DeviceId, WorkspaceId};
+use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
 use crate::workspaces::shared::{SealedWorkspaceKey, Workspace};
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+struct KeyChange {
+    workspace_id: WorkspaceId,
+    changed_at: DateTime<Utc>,
+}
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct WorkspaceBook {
@@ -13,6 +20,8 @@ pub struct WorkspaceBook {
     workspaces_needing_new_key: BTreeSet<WorkspaceId>,
     #[serde(default)]
     unread_new_keys: BTreeSet<DeviceId>,
+    #[serde(default)]
+    key_changes: BTreeMap<DeviceId, Vec<KeyChange>>,
 }
 
 impl WorkspaceBook {
@@ -47,6 +56,9 @@ impl WorkspaceBook {
         }
         self.workspaces.remove(&workspace_id);
         self.workspaces_needing_new_key.remove(&workspace_id);
+        for changes in self.key_changes.values_mut() {
+            changes.retain(|change| change.workspace_id != workspace_id);
+        }
     }
 
     #[must_use]
@@ -92,6 +104,38 @@ impl WorkspaceBook {
     pub fn forget_device(&mut self, device_id: &DeviceId) {
         self.workspace_keys.remove(device_id);
         self.unread_new_keys.remove(device_id);
+        self.key_changes.remove(device_id);
+    }
+
+    #[must_use]
+    pub(in crate::workspaces) fn count_key_changes(
+        &self,
+        device_id: &DeviceId,
+        workspace_id: WorkspaceId,
+        since: DateTime<Utc>,
+    ) -> usize {
+        self.key_changes.get(device_id).map_or(0, |changes| {
+            changes
+                .iter()
+                .filter(|change| change.workspace_id == workspace_id)
+                .filter(|change| change.changed_at > since)
+                .count()
+        })
+    }
+
+    pub(in crate::workspaces) fn note_key_change(
+        &mut self,
+        device_id: &DeviceId,
+        workspace_id: WorkspaceId,
+        changed_at: DateTime<Utc>,
+        kept_since: DateTime<Utc>,
+    ) {
+        let changes = self.key_changes.entry(device_id.clone()).or_default();
+        changes.retain(|change| change.changed_at > kept_since);
+        changes.push(KeyChange {
+            workspace_id,
+            changed_at,
+        });
     }
 
     pub fn list_needing_new_key(

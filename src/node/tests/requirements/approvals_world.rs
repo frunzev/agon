@@ -8,6 +8,7 @@ use crate::fleet::Fleet;
 use crate::fleet_text::read_text;
 use crate::fleet_work::CLAIM_LIMIT;
 use crate::git_origin::LOCAL_REPOSITORY_ADDRESS;
+use crate::support::shown_approvals::decide_as_shown;
 use crate::task_agents::{ASKING_POLICY, TaskAgents};
 use crate::waiting::wait_for;
 
@@ -26,6 +27,7 @@ pub struct ApprovalsWorld {
     pub approval_id: Option<String>,
     pub earlier_approval_id: Option<String>,
     pub decision_outcome: Option<Result<Value, String>>,
+    pub shown_approvals: Option<Value>,
     pub push_place: Option<String>,
     pub named_branch: Option<String>,
     pub is_observing: bool,
@@ -53,14 +55,6 @@ pub fn find_waiting_approval(
         }
     }
     Ok(None)
-}
-
-pub fn describe_decision(approval_id: &str, decision: &str) -> Value {
-    json!({
-        "command": "decide_approval",
-        "approval_id": approval_id,
-        "decision": decision,
-    })
 }
 
 pub fn ask_to_push(
@@ -222,10 +216,17 @@ impl ApprovalsWorld {
     ) -> Result<(), String> {
         let title = self.last_title()?;
         let computer = self.agents.agent(&title)?.runner_name;
-        let approve = describe_decision(approval_id, APPROVED);
         let fleet = self.agents.fleet()?;
-        let on_computer = fleet.run_on_machine(&computer, &approve);
-        let on_client = fleet.run(&approve);
+        let on_computer = decide_as_shown(
+            |command| fleet.run_on_machine(&computer, command),
+            approval_id,
+            APPROVED,
+        );
+        let on_client = decide_as_shown(
+            |command| fleet.run(command),
+            approval_id,
+            APPROVED,
+        );
         self.decision_outcome = Some(on_computer.or(on_client));
         Ok(())
     }

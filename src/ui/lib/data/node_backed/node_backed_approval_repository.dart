@@ -77,15 +77,24 @@ final class NodeBackedApprovalRepository extends ChangeNotifier
 
   @override
   Future<ApprovalRequest> decideApproval(
-    ApprovalId approvalId,
+    ApprovalRequest shown,
     ApprovalDecision decision,
   ) async {
-    await executeNodeCommand(
-      _channel,
-      DecideApprovalCommand(approvalId: approvalId, decision: decision),
-    );
+    try {
+      await executeNodeCommand(
+        _channel,
+        DecideApprovalCommand(
+          approvalId: shown.id,
+          fingerprint: shown.fingerprint,
+          decision: decision,
+        ),
+      );
+    } on Object {
+      await runLoggingNodeFailures(load);
+      rethrow;
+    }
 
     await load();
-    return findApproval(approvalId);
+    return findApproval(shown.id);
   }
 }

@@ -5,10 +5,11 @@ use serde_json::json;
 
 use crate::agon_edits::plan_edit;
 use crate::agon_items::SKILL_KIND;
-use crate::approvals_world::{APPROVED, describe_decision};
+use crate::approvals_world::APPROVED;
 use crate::runners_steps::captured;
 use crate::skills_steps::NEVER_IMPROVED;
 use crate::skills_world::SkillsWorld;
+use crate::support::shown_approvals::decide_as_shown;
 
 const IMPROVED_AT_ONCE: &str = "auto";
 const IMPROVED_AFTER_ASKING: &str = "ask_me";
@@ -77,9 +78,8 @@ fn decide_change(
     decision: &str,
 ) -> Result<(), String> {
     let approval_id = world.wait_for_waiting_change()?;
-    world
-        .fleet()?
-        .run(&describe_decision(&approval_id, decision))?;
+    let fleet = world.fleet()?;
+    decide_as_shown(|command| fleet.run(command), &approval_id, decision)?;
     Ok(())
 }
 

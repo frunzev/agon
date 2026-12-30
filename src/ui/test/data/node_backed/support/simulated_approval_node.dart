@@ -8,6 +8,19 @@ import 'simulated_work_node.dart';
 const String _decisionField = 'decision';
 const String _withdrawnField = 'is_withdrawn';
 const String _identifierPrefix = 'approval-';
+const String changedApprovalProblem =
+    'this request changed after it was shown, so look at it again before you '
+    'decide';
+
+String fingerprintApproval(WireRecord approval) {
+  return jsonEncode(<Object?>[
+    approval['id'],
+    approval['run_id'],
+    approval['action'],
+    approval['requested_by'],
+    approval['requested_at'],
+  ]);
+}
 
 final class SimulatedApprovalNode {
   SimulatedApprovalNode({required this.thisDeviceId});
@@ -43,6 +56,7 @@ final class SimulatedApprovalNode {
         <String, Object?>{
           'approval': approval,
           'description': '',
+          'fingerprint': fingerprintApproval(approval),
           'is_waiting':
               approval[_decisionField] == null &&
               approval[_withdrawnField] == false,
@@ -55,6 +69,9 @@ final class SimulatedApprovalNode {
     final WireRecord? approval = approvals[command['approval_id']];
     if (approval == null) {
       return encodeErrorReply('approval ${command['approval_id']} not found');
+    }
+    if (command['fingerprint'] != fingerprintApproval(approval)) {
+      return encodeErrorReply(changedApprovalProblem);
     }
     if (approval[_decisionField] != null) {
       return encodeErrorReply('the approval is already decided');

@@ -5,10 +5,11 @@ use orchestration_requirements::scenario_running::StepDefinition;
 use orchestration_requirements::step_pattern::StepCaptures;
 use serde_json::json;
 
-use crate::approvals_world::{APPROVED, describe_decision};
+use crate::approvals_world::APPROVED;
 use crate::fleet_text::describe;
 use crate::fleet_work::CLAIM_LIMIT;
 use crate::git_origin::run_git;
+use crate::support::shown_approvals::decide_as_shown;
 use crate::task_agents::find_repository_folder;
 use crate::task_window_world::TaskWindowWorld;
 use crate::waiting::wait_for;
@@ -32,8 +33,8 @@ fn approve_push_without_answer(
     run_git(&repository, &["config", "http.proxy", ""])?;
 
     let approval_id = world.agents.wait_for_approval_of(&title)?;
-    let approval = describe_decision(&approval_id, APPROVED);
-    world.agents.fleet()?.run(&approval)?;
+    let fleet = world.agents.fleet()?;
+    decide_as_shown(|command| fleet.run(command), &approval_id, APPROVED)?;
     let (unanswered_push, _git_address) =
         wait_for(CLAIM_LIMIT, "the push", || Ok(git_server.accept().ok()))?;
     world.unanswered_push = Some(unanswered_push);

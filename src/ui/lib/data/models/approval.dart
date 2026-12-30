@@ -108,6 +108,7 @@ final class ApprovalRequest {
     required this.requestedAt,
     required this.decision,
     this.isWithdrawn = false,
+    this.fingerprint = '',
   });
 
   final ApprovalId id;
@@ -117,6 +118,7 @@ final class ApprovalRequest {
   final DateTime requestedAt;
   final SignedDecision? decision;
   final bool isWithdrawn;
+  final String fingerprint;
 
   bool get isPending => decision == null && !isWithdrawn;
 }

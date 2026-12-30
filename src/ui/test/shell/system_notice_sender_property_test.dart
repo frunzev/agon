@@ -89,7 +89,7 @@ void main() {
       final String decidedTitle = pickOne(random, scene.titles);
 
       await scene.live.approvals.decideApproval(
-        buildLiveApproval(decidedTitle).id,
+        buildLiveApproval(decidedTitle),
         pickOne(random, ApprovalDecision.values),
       );
 

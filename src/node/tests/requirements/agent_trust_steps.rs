@@ -11,6 +11,7 @@ use crate::fleet_text::read_text;
 use crate::fleet_work::{CLAIM_LIMIT, ask_agent_to_log, show_run};
 use crate::runners_steps::captured;
 use crate::stored_runs::read_stored_run;
+use crate::support::shown_approvals::decide_as_shown;
 use crate::waiting::wait_for;
 use crate::watched_runs::start_run_on;
 
@@ -104,12 +105,11 @@ fn try_to_approve_push(
         }),
     )?;
     let approval_id = read_text(&created, "/id")?;
-    let decide = json!({
-        "command": "decide_approval",
-        "approval_id": approval_id,
-        "decision": "approved",
-    });
-    let outcome = fleet.run_on_machine(&machine_name, &decide);
+    let outcome = decide_as_shown(
+        |command| fleet.run_on_machine(&machine_name, command),
+        &approval_id,
+        "approved",
+    );
     world.approval_attempt = Some(ApprovalAttempt {
         approval_id,
         outcome,

@@ -10,6 +10,7 @@ use crate::support::command_builders::{
 use crate::support::runner_access::{
     ClaimedRun, claim_started_task, started_task_command,
 };
+use crate::support::shown_approvals::describe_shown_decision;
 use crate::support::test_device::{describe, read_text};
 
 const TASK_DETAILS: &str = "task details only devices can read";
@@ -81,14 +82,10 @@ fn list_approvals(improvable: &ImprovableRun) -> Value {
 
 fn decide_first_approval(improvable: &ImprovableRun, decision: &str) {
     let approvals = list_approvals(improvable);
-    run_command(
-        improvable,
-        &json!({
-            "command": "decide_approval",
-            "approval_id": approvals["approvals"][0]["approval"]["id"],
-            "decision": decision,
-        }),
-    );
+    let shown = &approvals["approvals"][0]["approval"]["id"];
+    let approval_id = shown.as_str().unwrap_or_default();
+    let decide = describe_shown_decision(&approvals, approval_id, decision);
+    run_command(improvable, &decide);
 }
 
 fn assert_only_ciphertext_is_stored(improvable: &ImprovableRun) {

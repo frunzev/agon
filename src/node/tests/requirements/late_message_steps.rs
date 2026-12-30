@@ -5,10 +5,11 @@ use serde_json::{Value, json};
 
 use crate::agent_message_steps::write_message;
 use crate::agent_starts::read_agent_starts;
-use crate::approvals_world::{APPROVED, DENIED, describe_decision};
+use crate::approvals_world::{APPROVED, DENIED};
 use crate::fleet_work::CLAIM_LIMIT;
 use crate::push_steps::change_a_file_and_finish;
 use crate::runners_steps::captured;
+use crate::support::shown_approvals::decide_as_shown;
 use crate::task_window_world::TaskWindowWorld;
 use crate::terminal_shells::wait_until_process_ends;
 use crate::waiting::wait_for;
@@ -74,8 +75,8 @@ fn write_message_and_decide_push(
     world.agents.send_message(&title, &captured(captures, 0)?)?;
 
     let approval_id = world.agents.wait_for_approval_of(&title)?;
-    let command = describe_decision(&approval_id, decision);
-    world.agents.fleet()?.run(&command)?;
+    let fleet = world.agents.fleet()?;
+    decide_as_shown(|command| fleet.run(command), &approval_id, decision)?;
     Ok(())
 }
 

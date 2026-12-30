@@ -88,12 +88,14 @@ void main() {
 
     for (int i = 0; i < propertyIterations; i += 1) {
       final String idText = randomHostileText(random);
+      final String fingerprint = randomHostileText(random);
       final ApprovalDecision decision = pickOne(
         random,
         ApprovalDecision.values,
       );
       final DecideApprovalCommand command = DecideApprovalCommand(
         approvalId: ApprovalId(idText),
+        fingerprint: fingerprint,
         decision: decision,
       );
       final String wireText = jsonEncode(command.arguments);
@@ -101,9 +103,10 @@ void main() {
 
       expect(
         rereadArguments.keys.toSet(),
-        equals(<String>{'approval_id', 'decision'}),
+        equals(<String>{'approval_id', 'fingerprint', 'decision'}),
       );
       expect(rereadArguments['approval_id'], idText);
+      expect(rereadArguments['fingerprint'], fingerprint);
       expect(ApprovalDecision.decode(rereadArguments['decision']), decision);
     }
   });
@@ -113,6 +116,7 @@ void main() {
     for (final ApprovalDecision decision in ApprovalDecision.values) {
       final DecideApprovalCommand command = DecideApprovalCommand(
         approvalId: const ApprovalId('approval'),
+        fingerprint: 'fingerprint',
         decision: decision,
       );
       sentDecisionNames.add(command.arguments['decision']);
@@ -130,10 +134,14 @@ void main() {
           ? _randomDecideApproval(random)
           : DecideApprovalCommand(
               approvalId: first.approvalId,
+              fingerprint: random.nextBool()
+                  ? first.fingerprint
+                  : randomHostileText(random),
               decision: pickOne(random, ApprovalDecision.values),
             );
       final bool isSameDecision =
           first.approvalId == second.approvalId &&
+          first.fingerprint == second.fingerprint &&
           first.decision == second.decision;
 
       expect(
@@ -147,6 +155,7 @@ void main() {
 DecideApprovalCommand _randomDecideApproval(Random random) {
   return DecideApprovalCommand(
     approvalId: ApprovalId(randomHostileText(random)),
+    fingerprint: randomHostileText(random),
     decision: pickOne(random, ApprovalDecision.values),
   );
 }

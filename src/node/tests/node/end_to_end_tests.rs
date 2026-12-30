@@ -11,6 +11,7 @@ use crate::support::command_builders::{
 };
 use crate::support::command_strategies::arbitrary_command_strategy;
 use crate::support::git_origin::LOCAL_REPOSITORY_ADDRESS;
+use crate::support::shown_approvals::decide_as_shown;
 use crate::support::task_runs::{
     PUSHING_ACCESS, create_local_project, refuse_an_ended_run,
     start_created_task,
@@ -72,11 +73,8 @@ fn approve_the_push(nodes: &TwoNodes, run_id: &str) -> Result<(), String> {
             nodes.client.run(&json!({ "command": "list_approvals" }))?;
         Ok(read_text(&approvals, "/approvals/0/approval/id").ok())
     })?;
-    nodes.client.run(&json!({
-        "command": "decide_approval",
-        "approval_id": approval_id,
-        "decision": "approved",
-    }))?;
+    let client = &nodes.client;
+    decide_as_shown(|command| client.run(command), &approval_id, "approved")?;
     Ok(())
 }
 

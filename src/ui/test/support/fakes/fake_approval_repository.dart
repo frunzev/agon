@@ -53,9 +53,10 @@ final class FakeApprovalRepository extends ChangeNotifier
 
   @override
   Future<ApprovalRequest> decideApproval(
-    ApprovalId approvalId,
+    ApprovalRequest shown,
     ApprovalDecision decision,
   ) async {
+    final ApprovalId approvalId = shown.id;
     final ApprovalRequest request = findApproval(approvalId);
     if (!request.isPending) {
       throw PeopleFacingRefusal(

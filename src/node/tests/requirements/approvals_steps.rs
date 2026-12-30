@@ -7,12 +7,11 @@ use orchestration_requirements::step_pattern::StepCaptures;
 use serde_json::json;
 
 use crate::approval_setting_steps::APPROVAL_SETTING_STEPS;
-use crate::approvals_world::{
-    APPROVED, ApprovalsWorld, DENIED, describe_decision,
-};
+use crate::approvals_world::{APPROVED, ApprovalsWorld, DENIED};
 use crate::approved_commit_steps::APPROVED_COMMIT_STEPS;
 use crate::asking_agent_steps::ASKING_AGENT_STEPS;
 use crate::bound_features::{RUNNER_TAG, SERVER_TAG};
+use crate::changed_request_steps::CHANGED_REQUEST_STEPS;
 use crate::client_decision_steps::CLIENT_DECISION_STEPS;
 use crate::ended_request_steps::ENDED_REQUEST_STEPS;
 use crate::fleet_text::describe;
@@ -21,6 +20,7 @@ use crate::outside_client_steps::OUTSIDE_CLIENT_STEPS;
 use crate::push_steps::PUSH_STEPS;
 use crate::repository_access_steps::REPOSITORY_ACCESS_STEPS;
 use crate::runners_steps::captured;
+use crate::support::shown_approvals::decide_as_shown;
 
 pub const APPROVALS_FEATURE: &str = "approvals.feature";
 
@@ -40,8 +40,9 @@ fn decide_as_user(
     world: &mut ApprovalsWorld,
     decision: &str,
 ) -> Result<(), String> {
-    let command = describe_decision(&world.approval_id()?, decision);
-    world.agents.fleet()?.run(&command)?;
+    let approval_id = world.approval_id()?;
+    let fleet = world.agents.fleet()?;
+    decide_as_shown(|command| fleet.run(command), &approval_id, decision)?;
     Ok(())
 }
 
@@ -137,6 +138,7 @@ const DECISION_STEPS: &[StepDefinition<ApprovalsWorld>] = &[
 pub fn list_approval_steps() -> Vec<StepDefinition<ApprovalsWorld>> {
     join_step_tables(&[
         DECISION_STEPS,
+        CHANGED_REQUEST_STEPS,
         CLIENT_DECISION_STEPS,
         ENDED_REQUEST_STEPS,
         OUTSIDE_CLIENT_STEPS,

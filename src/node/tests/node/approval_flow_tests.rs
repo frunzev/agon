@@ -6,6 +6,9 @@ use serde_json::{Value, json};
 
 use crate::support::command_builders::{PreparedWorkspace, prepare_workspace};
 use crate::support::kept_keys::read_state_file;
+use crate::support::shown_approvals::{
+    decide_as_shown, describe_shown_decision,
+};
 use crate::support::test_device::{describe, fail};
 
 const APPROVAL_CASES: u32 = 2;
@@ -88,14 +91,14 @@ proptest! {
             .device
             .run(&json!({ "command": "list_approvals" }))
             .map_err(fail)?;
-        prepared
-            .device
-            .run(&json!({
-                "command": "decide_approval",
-                "approval_id": approval.id,
-                "decision": decision,
-            }))
-            .map_err(fail)?;
+        let approval_id = approval.id.0.to_string();
+        let decision_name = if is_approved { "approved" } else { "denied" };
+        let decide = describe_shown_decision(
+            &approvals,
+            &approval_id,
+            decision_name,
+        );
+        prepared.device.run(&decide).map_err(fail)?;
 
         let commit_word = if commit_count == 1 { "commit" } else { "commits" };
         let expected_description =
@@ -123,11 +126,12 @@ fn deciding_an_unknown_approval_gives_a_defined_error() {
         panic!("the workspace is prepared");
     };
 
-    let decided = prepared.device.run(&json!({
-        "command": "decide_approval",
-        "approval_id": UNKNOWN_APPROVAL_ID,
-        "decision": "approved",
-    }));
+    let decided = decide_as_shown(
+        |command| prepared.device.run(command),
+        UNKNOWN_APPROVAL_ID,
+        "approved",
+    );
 
-    assert!(decided.is_err());
+    let expected = format!("approval {UNKNOWN_APPROVAL_ID} was not found");
+    assert_eq!(decided, Err(expected));
 }

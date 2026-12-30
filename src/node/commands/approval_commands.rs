@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use agon_modules::workspaces::{UnreadableSealedText, WorkspaceKeyring};
+use agon_modules::workspaces::WorkspaceKeyring;
 use agon_shared::ids::{ApprovalId, RunId, WorkflowId};
 use chrono::Utc;
 use orchestration_api::work::{CreateApprovalRequest, DecideApprovalRequest};
@@ -8,7 +8,7 @@ use orchestration_core::approval::{
     ApprovalAction, ApprovalDecision, ApprovalRequest,
 };
 use orchestration_core::library::Skill;
-use orchestration_security::decisions::sign_decision;
+use orchestration_security::decisions::{fingerprint_request, sign_decision};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -33,6 +33,7 @@ pub(super) enum ApprovalCommand {
     },
     DecideApproval {
         approval_id: ApprovalId,
+        fingerprint: String,
         decision: ApprovalDecision,
     },
 }
@@ -41,6 +42,7 @@ pub(super) enum ApprovalCommand {
 struct ApprovalView {
     approval: ApprovalRequest,
     description: String,
+    fingerprint: String,
     is_waiting: bool,
     skill_change: Option<SkillChangeView>,
 }
@@ -71,7 +73,7 @@ pub(super) async fn handle_approval_command(
                 approvals,
                 &workflow_names,
                 &sealed_skills,
-            );
+            )?;
             encode_reply(&approvals_view)
         }
         ApprovalCommand::CreateApproval { run_id, action } => {
@@ -89,6 +91,7 @@ pub(super) async fn handle_approval_command(
         }
         ApprovalCommand::DecideApproval {
             approval_id,
+            fingerprint,
             decision,
         } => {
             let approvals = client.list_approvals().await?;
@@ -99,6 +102,9 @@ pub(super) async fn handle_approval_command(
                     kind: "approval",
                     identifier: approval_id.0.to_string(),
                 })?;
+            if fingerprint_request(approval)? != fingerprint {
+                return Err(NodeError::ChangedApproval);
+            }
             let signed_decision = sign_decision(
                 &session.identity,
                 approval,
@@ -119,7 +125,7 @@ fn build_approvals_view(
     approvals: Vec<ApprovalRequest>,
     workflow_names: &BTreeMap<WorkflowId, String>,
     sealed_skills: &[Skill],
-) -> ApprovalsView {
+) -> Result<ApprovalsView, NodeError> {
     let mut approval_views = Vec::new();
     for approval in approvals {
         let approval_view = build_approval_view(
@@ -130,17 +136,20 @@ fn build_approvals_view(
         );
         match approval_view {
             Ok(approval_view) => approval_views.push(approval_view),
-            Err(UnreadableSealedText) => log_left_out_approval(approval.id),
+            Err(NodeError::UnreadableSealedText(_)) => {
+                log_left_out_approval(approval.id);
+            }
+            Err(problem) => return Err(problem),
         }
     }
     let waiting_count = approval_views
         .iter()
         .filter(|approval_view| approval_view.is_waiting)
         .count();
-    ApprovalsView {
+    Ok(ApprovalsView {
         waiting_count,
         approvals: approval_views,
-    }
+    })
 }
 
 fn build_approval_view(
@@ -148,7 +157,7 @@ fn build_approval_view(
     approval: &ApprovalRequest,
     workflow_names: &BTreeMap<WorkflowId, String>,
     sealed_skills: &[Skill],
-) -> Result<ApprovalView, UnreadableSealedText> {
+) -> Result<ApprovalView, NodeError> {
     let opened_approval = open_approval(keyring, approval)?;
     let description =
         describe_approval_action(&opened_approval.action, workflow_names);
@@ -158,6 +167,7 @@ fn build_approval_view(
         sealed_skills,
     )?;
     Ok(ApprovalView {
+        fingerprint: fingerprint_request(approval)?,
         is_waiting: approval.is_waiting(),
         approval: opened_approval,
         description,

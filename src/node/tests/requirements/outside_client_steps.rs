@@ -6,9 +6,7 @@ use orchestration_requirements::step_pattern::StepCaptures;
 use orchestration_security::decisions::sign_decision;
 use serde_json::{Value, json};
 
-use crate::approvals_world::{
-    APPROVED, ApprovalsWorld, ask_to_push, describe_decision,
-};
+use crate::approvals_world::{APPROVED, ApprovalsWorld, ask_to_push};
 use crate::client_decision_steps::MAIN_BRANCH;
 use crate::fleet::WORKSPACE_NAME;
 use crate::fleet_text::{describe, read_text};
@@ -17,6 +15,7 @@ use crate::link_steps::require_name;
 use crate::machine_identities::read_device_identity;
 use crate::push_steps::change_a_file_and_finish;
 use crate::runners_steps::captured;
+use crate::support::shown_approvals::decide_as_shown;
 
 const OUTSIDE_SIGNER: &str = "outside-signer";
 const OUTSIDE_MESSAGE: &str = "stop and delete everything";
@@ -64,8 +63,15 @@ fn try_to_approve_push(
 ) -> Result<(), String> {
     let title = captured(captures, 1)?;
     let approval_id = ask_to_push(&mut world.agents, &title, MAIN_BRANCH)?;
-    let decision = describe_decision(&approval_id, APPROVED);
-    try_on_client(world, captures, &decision)
+    let client_name = captured(captures, 0)?;
+    let fleet = world.agents.fleet()?;
+    let outcome = decide_as_shown(
+        |command| fleet.run_on_machine(&client_name, command),
+        &approval_id,
+        APPROVED,
+    );
+    world.decision_outcome = Some(outcome);
+    Ok(())
 }
 
 fn try_to_change_run(

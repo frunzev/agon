@@ -16,6 +16,7 @@ extension ApprovalRequestChanges on ApprovalRequest {
       requestedBy: requestedBy,
       requestedAt: requestedAt,
       decision: signedDecision,
+      fingerprint: fingerprint,
     );
   }
 
@@ -28,6 +29,7 @@ extension ApprovalRequestChanges on ApprovalRequest {
       requestedAt: requestedAt,
       decision: decision,
       isWithdrawn: true,
+      fingerprint: fingerprint,
     );
   }
 }

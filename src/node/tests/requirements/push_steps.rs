@@ -7,12 +7,13 @@ use orchestration_requirements::scenario_running::StepDefinition;
 use orchestration_requirements::step_pattern::StepCaptures;
 use serde_json::{Value, json};
 
-use crate::approvals_world::{APPROVED, ApprovalsWorld, describe_decision};
+use crate::approvals_world::{APPROVED, ApprovalsWorld};
 use crate::conversing_agent::order_agent;
 use crate::fleet_text::{describe, read_text};
 use crate::git_origin::{LOCAL_REPOSITORY_ADDRESS, run_git};
 use crate::project_folder_steps::start_folder_repository;
 use crate::runners_steps::captured;
+use crate::support::shown_approvals::decide_as_shown;
 use crate::task_agents::{
     ASKING_POLICY, RUNNER_ROLE, TaskAgents, describe_project,
     find_repository_folder,
@@ -166,8 +167,8 @@ fn approve_push_of_one_commit(
     world.agents.start_agent_on(&title, FOLDER_OWNER)?;
     change_a_file_and_finish(&mut world.agents, &title)?;
     let approval_id = world.agents.wait_for_approval_of(&title)?;
-    let approval = describe_decision(&approval_id, APPROVED);
-    world.agents.fleet()?.run(&approval)?;
+    let fleet = world.agents.fleet()?;
+    decide_as_shown(|command| fleet.run(command), &approval_id, APPROVED)?;
     Ok(())
 }
 

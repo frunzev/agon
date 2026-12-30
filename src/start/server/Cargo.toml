@@ -1,0 +1,47 @@
+[package]
+name = "agon-start-server"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+autotests = false
+
+[lib]
+path = "lib.rs"
+
+[[bin]]
+name = "orchestration-server"
+path = "main.rs"
+
+[[test]]
+name = "damaged_storage_properties"
+path = "tests/damaged_storage_properties/main.rs"
+
+[[test]]
+name = "server_program_properties"
+path = "tests/server_program_properties/main.rs"
+
+[[test]]
+name = "server_properties"
+path = "tests/server_properties/main.rs"
+
+[lints]
+workspace = true
+
+[dependencies]
+agon-modules = { version = "0.1.0", path = "../../modules", features = ["server"] }
+agon-shared = { version = "0.1.0", path = "../../shared", features = ["server"] }
+thiserror = "2.0.21"
+tokio = { version = "1.54.1", features = ["rt-multi-thread", "macros", "net", "signal", "time", "sync"] }
+
+[dev-dependencies]
+axum = "0.8.9"
+http-body = "1.1.0"
+chrono = { version = "0.4.45", features = ["serde"] }
+proptest = "1.12.0"
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+tempfile = "3.27.0"
+tokio = { version = "1.54.1", features = ["test-util"] }
+tower = { version = "0.5.3", features = ["util"] }
+uuid = { version = "1.29.0", features = ["v4", "serde"] }

@@ -1,0 +1,65 @@
+use agon_shared::answering::ServerError;
+use agon_shared::ids::{ProjectId, WorkspaceId};
+use agon_shared::scope::workspace_scope_includes;
+
+use crate::devices::StoredState;
+use crate::projects::Project;
+use crate::tasks::shared::{Task, TaskPlace};
+use crate::workflows::Workflow;
+
+const WORKFLOW_OF_OTHER_WORKSPACES: &str =
+    "this workflow is not available in this workspace";
+
+pub fn find_task_workspace(
+    state: &StoredState,
+    task: &Task,
+) -> Result<WorkspaceId, ServerError> {
+    match task.place {
+        TaskPlace::InProject { project_id } => {
+            let project = find_project(state, project_id)?;
+            Ok(project.workspace_id)
+        }
+        TaskPlace::InWorkspace { workspace_id } => {
+            if !state.workspace_book.contains(workspace_id) {
+                return Err(ServerError::NotFound("the workspace"));
+            }
+            Ok(workspace_id)
+        }
+    }
+}
+
+pub fn find_task_project<'state>(
+    state: &'state StoredState,
+    task: &Task,
+) -> Result<Option<&'state Project>, ServerError> {
+    match task.place {
+        TaskPlace::InProject { project_id } => {
+            Ok(Some(find_project(state, project_id)?))
+        }
+        TaskPlace::InWorkspace { .. } => Ok(None),
+    }
+}
+
+pub fn require_workflow_in_task_workspace(
+    state: &StoredState,
+    task: &Task,
+    workflow: &Workflow,
+) -> Result<(), ServerError> {
+    let workspace_id = find_task_workspace(state, task)?;
+    if workspace_scope_includes(&workflow.availability, workspace_id) {
+        return Ok(());
+    }
+    Err(ServerError::Invalid(
+        WORKFLOW_OF_OTHER_WORKSPACES.to_owned(),
+    ))
+}
+
+fn find_project(
+    state: &StoredState,
+    project_id: ProjectId,
+) -> Result<&Project, ServerError> {
+    state
+        .projects
+        .get(&project_id)
+        .ok_or(ServerError::NotFound("the project"))
+}

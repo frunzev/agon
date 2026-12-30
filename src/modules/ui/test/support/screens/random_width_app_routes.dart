@@ -1,0 +1,35 @@
+import 'dart:math';
+
+import 'package:agent_orchestration/shared/navigation/app_route.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../app_harness.dart';
+import '../fakes.dart';
+import '../random_inputs.dart';
+import '../widget_harness.dart';
+
+Future<void> expectAppRoutesRenderAtRandomWidths(
+  WidgetTester tester, {
+  required int seed,
+  required List<AppRoute> routes,
+}) async {
+  final Random random = seededRandom(seed);
+
+  for (int i = 0; i < widgetPropertyIterations; i += 1) {
+    final double width = randomWidth(
+      random,
+      least: narrowestWidth,
+      most: widestWidth,
+    );
+    final AppRoute route = pickOne(random, routes);
+    await pumpApp(
+      tester,
+      size: Size(width, desktopHeight),
+      route: route,
+      dependencies: buildGalleryDependencies(),
+    );
+
+    expect(tester.takeException(), isNull, reason: '$route at $width');
+  }
+}

@@ -1,2 +1,12 @@
+#[path = "agents/api.rs"]
+pub mod agents;
+#[path = "devices/api.rs"]
+pub mod devices;
+#[path = "projects/api.rs"]
+pub mod projects;
+#[path = "tasks/api.rs"]
+pub mod tasks;
+#[path = "workflows/api.rs"]
+pub mod workflows;
 #[path = "workspaces/api.rs"]
 pub mod workspaces;

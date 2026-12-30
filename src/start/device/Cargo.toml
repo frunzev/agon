@@ -1,0 +1,124 @@
+[package]
+name = "agon-start-device"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+autotests = false
+
+[lib]
+path = "lib.rs"
+
+[[bin]]
+name = "orchestration_node_host"
+path = "bin/orchestration_node_host.rs"
+
+[[bin]]
+name = "orchestration_node_setup"
+path = "bin/orchestration_node_setup.rs"
+
+[[test]]
+name = "node"
+path = "tests/node/main.rs"
+required-features = ["runner", "app-server"]
+
+[[test]]
+name = "requirements"
+path = "tests/requirements/main.rs"
+test = false
+
+[[test]]
+name = "command_handler_featureless_properties"
+path = "tests/command_handler_featureless_properties/main.rs"
+
+[[test]]
+name = "machine_setup_properties"
+path = "tests/machine_setup_properties/main.rs"
+
+[[test]]
+name = "program_outcome_properties"
+path = "tests/program_outcome_properties/main.rs"
+
+[[test]]
+name = "quiet_search_properties"
+path = "tests/quiet_search_properties.rs"
+
+[[test]]
+name = "reaper_safe_program"
+path = "tests/reaper_safe_program.rs"
+
+[[test]]
+name = "workflows"
+path = "../../modules/workflows/tests/program/main.rs"
+required-features = ["runner", "app-server"]
+
+[[test]]
+name = "projects"
+path = "../../modules/projects/tests/program/main.rs"
+required-features = ["runner", "app-server"]
+
+[[test]]
+name = "agents"
+path = "../../modules/agents/tests/program/main.rs"
+required-features = ["runner", "app-server"]
+
+[[test]]
+name = "devices"
+path = "../../modules/devices/tests/program/main.rs"
+required-features = ["runner", "app-server"]
+
+[[test]]
+name = "tasks"
+path = "../../modules/tasks/tests/program/main.rs"
+required-features = ["runner", "app-server"]
+
+[[test]]
+name = "workspaces"
+path = "../../modules/workspaces/tests/program/main.rs"
+required-features = ["runner", "app-server"]
+
+[features]
+default = ["runner", "app-server"]
+runner = ["agon-modules/runner", "agon-shared/runner"]
+app-server = ["agon-modules/server", "agon-shared/server"]
+
+[lints]
+workspace = true
+
+[dependencies]
+agon-modules = { version = "0.1.0", path = "../../modules", features = ["device"] }
+agon-shared = { version = "0.1.0", path = "../../shared", features = ["device"] }
+if-addrs = "0.15.0"
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+thiserror = "2.0.21"
+tokio = { version = "1.54.1", features = ["rt-multi-thread", "sync", "time"] }
+
+[dev-dependencies]
+aws-lc-rs = { version = "1.20.0", default-features = false, features = ["alloc", "aws-lc-sys"] }
+axum = "0.8.9"
+base64 = "0.22.1"
+chrono = { version = "0.4.45", features = ["serde"] }
+ed25519-dalek = { version = "3.0.0", features = ["zeroize"] }
+hex = "0.4.3"
+http-body = "1.1.0"
+hyper = { version = "1.12.0", features = ["client", "http1"] }
+iroh = { version = "1.7.0", default-features = false, features = ["tls-aws-lc-rs"] }
+iroh-relay = { version = "1.7.0", default-features = false, features = ["server"] }
+keyring-core = "1.0.1"
+mdns-sd = { version = "0.21.6", default-features = false, features = ["async"] }
+orchestration-requirements = { path = "../../shared/gherkin" }
+proptest = "1.12.0"
+quinn = { version = "0.11.12", default-features = false, features = ["runtime-tokio", "rustls-aws-lc-rs"] }
+rustls = { version = "0.23.49", default-features = false, features = ["aws_lc_rs", "std", "tls12"] }
+sha2 = "0.11.1"
+tempfile = "3.27.0"
+tokio = { version = "1.54.1", features = ["rt-multi-thread", "macros", "net", "time", "test-util"] }
+tower = { version = "0.5.3", features = ["util"] }
+tracing = "0.1.44"
+uuid = { version = "1.29.0", features = ["v4", "serde"] }
+x25519-dalek = { version = "3.0.0", features = ["static_secrets"] }
+zeroize = "1.9.1"
+
+[target.'cfg(unix)'.dev-dependencies]
+nix = { version = "0.28.0", features = ["process"] }

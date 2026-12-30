@@ -1,0 +1,55 @@
+use std::collections::BTreeMap;
+
+use super::earlier_records::drop_backups_without_door;
+use super::stored_state::StoredState;
+use crate::projects::{
+    Project, Repository, is_local_address, parse_repository_address,
+};
+use crate::tasks::withdraw_earlier_requests;
+
+pub fn decode_stored_state(
+    state_bytes: &[u8],
+) -> serde_json::Result<StoredState> {
+    let decoded_state: StoredState = serde_json::from_slice(state_bytes)?;
+
+    let mut canonical_projects = BTreeMap::new();
+    for (project_id, project) in decoded_state.projects {
+        let mut repositories = Vec::new();
+        for repository in &project.repositories {
+            repositories.push(canonicalise_repository(repository));
+        }
+        let canonical_project = Project {
+            repositories,
+            ..project
+        };
+        canonical_projects.insert(project_id, canonical_project);
+    }
+
+    let approvals = withdraw_earlier_requests(
+        decoded_state.approvals,
+        &decoded_state.runs,
+    );
+    let log_length = decoded_state.audit_log.len();
+    Ok(StoredState {
+        plain_log_entries: decoded_state.plain_log_entries.min(log_length),
+        approvals,
+        projects: canonical_projects,
+        server_group: drop_backups_without_door(decoded_state.server_group),
+        ..decoded_state
+    })
+}
+
+fn canonicalise_repository(repository: &Repository) -> Repository {
+    let stored_address = &repository.address;
+    if is_local_address(stored_address) {
+        return repository.clone();
+    }
+    let Ok(canonical_address) = parse_repository_address(stored_address)
+    else {
+        return repository.clone();
+    };
+    Repository {
+        address: canonical_address,
+        ..repository.clone()
+    }
+}

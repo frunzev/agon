@@ -1,1 +1,2 @@
 allow-expect-in-tests = true
+msrv = "1.91"

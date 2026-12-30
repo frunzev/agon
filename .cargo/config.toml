@@ -2,4 +2,4 @@
 PROPTEST_RNG_SEED = "1"
 
 [target.'cfg(unix)']
-runner = "src/node/tests/fixtures/run_test_program.sh"
+runner = "src/start/device/tests/fixtures/run_test_program.sh"

@@ -1,0 +1,103 @@
+use std::collections::BTreeSet;
+
+use agon_shared::answering::{PathValue, ServerError, SignedRequest};
+use agon_shared::changes::{Change, ChangeTopic};
+use agon_shared::ids::WorkflowId;
+use axum::extract::State;
+use axum::http::StatusCode;
+use uuid::Uuid;
+
+use crate::agents::{is_seen_in_no_workspace, require_workflow_change};
+use crate::devices::{SharedServer, StoredState};
+use crate::tasks::{
+    Task, TaskDoer, TaskStatus, asks_to_sign, drop_signing_requests,
+};
+
+pub async fn delete_workflow(
+    State(server): State<SharedServer>,
+    PathValue(workflow_uuid): PathValue<Uuid>,
+    request: SignedRequest,
+) -> Result<StatusCode, ServerError> {
+    request.caller.require_client()?;
+    let workflow_id = WorkflowId(workflow_uuid);
+    let caller_id = &request.caller.device_id;
+    server.apply(caller_id, |state, _now| {
+        require_workflow_change(state, caller_id, workflow_id)?;
+        drop_workflow(state, workflow_id)
+    })?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+fn drop_workflow(
+    state: &mut StoredState,
+    workflow_id: WorkflowId,
+) -> Result<Change<()>, ServerError> {
+    let workflow_name = state
+        .workflows
+        .get(&workflow_id)
+        .ok_or(ServerError::NotFound("the workflow"))?
+        .current
+        .name
+        .clone();
+    if is_needed_by_any_task(state, workflow_id) {
+        return Err(ServerError::Conflict(format!(
+            "the workflow {workflow_name} is still used by a job or a task \
+             to do; delete that one first"
+        )));
+    }
+
+    state.workflows.remove(&workflow_id);
+    drop_signing_requests(state, workflow_id);
+    let event_text = format!("Deleted workflow {workflow_name}");
+    Ok(Change::recorded((), ChangeTopic::Workflows, event_text))
+}
+
+pub fn remove_workflows_seen_in_no_workspace(state: &mut StoredState) {
+    let unseen_workflow_ids: BTreeSet<WorkflowId> = state
+        .workflows
+        .values()
+        .map(|record| &record.current)
+        .filter(|workflow| {
+            is_seen_in_no_workspace(state, &workflow.availability)
+        })
+        .filter(|workflow| !is_needed_by_any_task(state, workflow.id))
+        .map(|workflow| workflow.id)
+        .collect();
+
+    state
+        .workflows
+        .retain(|workflow_id, _| !unseen_workflow_ids.contains(workflow_id));
+    state.approvals.retain(|_, approval| {
+        let is_signing_unseen = unseen_workflow_ids
+            .iter()
+            .any(|workflow_id| asks_to_sign(approval, *workflow_id));
+        !is_signing_unseen
+    });
+}
+
+fn is_needed_by_any_task(
+    state: &StoredState,
+    workflow_id: WorkflowId,
+) -> bool {
+    state.tasks.values().any(|task| {
+        uses_workflow(task, workflow_id) && !runs_only_its_copy(state, task)
+    })
+}
+
+fn runs_only_its_copy(state: &StoredState, task: &Task) -> bool {
+    let can_start_anew =
+        task.schedule.is_some() || task.status == TaskStatus::ToDo;
+    let has_run_without_copy = state.runs.values().any(|record| {
+        record.run.task_id == task.id && record.started_workflow.is_none()
+    });
+    !can_start_anew && !has_run_without_copy
+}
+
+fn uses_workflow(task: &Task, workflow_id: WorkflowId) -> bool {
+    match &task.doer {
+        TaskDoer::Workflow {
+            workflow_id: used_workflow_id,
+        } => *used_workflow_id == workflow_id,
+        TaskDoer::OneAgent(_) => false,
+    }
+}

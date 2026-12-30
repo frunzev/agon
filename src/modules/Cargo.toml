@@ -10,31 +10,56 @@ path = "lib.rs"
 
 [features]
 default = []
-device = ["dep:serde_json", "dep:sha2", "dep:thiserror", "dep:zeroize"]
-server = ["dep:axum", "agon-shared/server"]
-
-[[test]]
-name = "workspaces"
-path = "workspaces/tests/main.rs"
-required-features = ["device", "server"]
+device = ["agon-shared/device", "dep:apple-native-keyring-store", "dep:aws-lc-rs", "dep:base64", "dep:chacha20poly1305", "dep:futures-util", "dep:http-body-util", "dep:hyper", "dep:hyper-util", "dep:if-addrs", "dep:iroh", "dep:keyring-core", "dep:mdns-sd", "dep:orchestration-secure-enclave", "dep:quinn", "dep:reqwest", "dep:rustls", "dep:socket2", "dep:tokio", "dep:url", "dep:windows-native-keyring-store", "dep:zbus-secret-service-keyring-store"]
+server = ["dep:axum", "dep:hyper", "dep:hyper-util", "dep:subtle", "dep:tokio", "agon-shared/server"]
+runner = ["agon-shared/runner", "dep:base64", "dep:shell-words", "dep:tokio", "dep:tracing"]
 
 [lints]
 workspace = true
 
 [dependencies]
 agon-shared = { version = "0.1.0", path = "../shared" }
+aws-lc-rs = { version = "1.20.0", default-features = false, features = ["alloc", "aws-lc-sys"], optional = true }
 axum = { version = "0.8.9", optional = true }
+base64 = { version = "0.22.1", optional = true }
+chacha20poly1305 = { version = "0.11.0", features = ["zeroize"], optional = true }
+chrono = { version = "0.4.45", features = ["serde"] }
+ed25519-dalek = { version = "3.0.0", features = ["zeroize"] }
+futures-util = { version = "0.3.32", default-features = false, features = ["std"], optional = true }
+hex = { version = "0.4.3" }
+http-body-util = { version = "0.1.5", optional = true }
+hyper = { version = "1.12.0", features = ["client", "http1", "server"], optional = true }
+hyper-util = { version = "0.1.21", features = ["service", "tokio"], optional = true }
+if-addrs = { version = "0.15.0", optional = true }
+iroh = { version = "1.7.0", default-features = false, features = ["tls-aws-lc-rs"], optional = true }
+keyring-core = { version = "1.0.1", optional = true }
+mdns-sd = { version = "0.21.6", default-features = false, features = ["async"], optional = true }
+quinn = { version = "0.11.12", default-features = false, features = ["runtime-tokio", "rustls-aws-lc-rs"], optional = true }
+reqwest = { version = "0.13.5", default-features = false, features = ["rustls-no-provider"], optional = true }
+rustls = { version = "0.23.49", default-features = false, features = ["aws_lc_rs", "std", "tls12"], optional = true }
 serde = { version = "1.0.229", features = ["derive"] }
-serde_json = { version = "1.0.154", optional = true }
-sha2 = { version = "0.11.1", optional = true }
-thiserror = { version = "2.0.21", optional = true }
-zeroize = { version = "1.9.1", optional = true }
+serde_json = { version = "1.0.154", features = ["float_roundtrip"] }
+sha2 = { version = "0.11.1", features = ["zeroize"] }
+shell-words = { version = "1.1.1", optional = true }
+socket2 = { version = "0.6.5", optional = true }
+subtle = { version = "2.6.1", optional = true }
+thiserror = { version = "2.0.21" }
+tokio = { version = "1.54.1", features = ["full", "io-util", "macros", "net", "process", "rt", "rt-multi-thread", "signal", "sync", "time"], optional = true }
+tracing = { version = "0.1.44", optional = true }
+url = { version = "2.5.8", optional = true }
+uuid = { version = "1.29.0", features = ["serde", "v4"] }
+x25519-dalek = { version = "3.0.0", features = ["static_secrets"] }
+zeroize = { version = "1.9.1" }
 
-[dev-dependencies]
-chrono = "0.4.45"
-hex = "0.4.3"
-proptest = "1.12.0"
-serde_json = "1.0.154"
-tokio = { version = "1.54.1", features = ["rt", "time"] }
-tower = { version = "0.5.3", features = ["util"] }
-uuid = "1.29.0"
+[target.'cfg(target_os = "macos")'.dependencies]
+apple-native-keyring-store = { version = "1.0.2", features = ["keychain"], optional = true }
+orchestration-secure-enclave = { version = "0.1.0", path = "../shared/secure_enclave", optional = true }
+
+[target.'cfg(target_os = "ios")'.dependencies]
+apple-native-keyring-store = { version = "1.0.2", features = ["protected"], optional = true }
+
+[target.'cfg(target_os = "windows")'.dependencies]
+windows-native-keyring-store = { version = "1.1.0", optional = true }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+zbus-secret-service-keyring-store = { version = "2.0.0", features = ["crypto-rust"], optional = true }

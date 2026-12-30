@@ -1,7 +1,7 @@
 $ErrorActionPreference = 'Stop'
 
 $ProjectDirectory = Split-Path -Parent $PSScriptRoot
-$NativeDirectory = Join-Path $ProjectDirectory 'src\ui\windows\native'
+$NativeDirectory = Join-Path $ProjectDirectory 'src\modules\ui\windows\native'
 $BridgeCrate = 'orchestration-ffi'
 $LibraryFileName = 'orchestration_ffi.dll'
 

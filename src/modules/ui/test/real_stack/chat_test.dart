@@ -1,0 +1,141 @@
+import 'package:agent_orchestration/shared/bridge/codecs/run_chat_values.dart'
+    as node;
+import 'package:agent_orchestration/shared/bridge/codecs/run_values.dart'
+    as node;
+import 'package:agent_orchestration/shared/chat/chat_composer.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'support/real_stack.dart';
+import 'support/runner_device.dart';
+import 'support/runner_stacks.dart';
+import 'support/stack_navigation.dart';
+import 'support/stack_waiting.dart';
+import 'support/task_steps.dart';
+
+const String _chattingTitle = 'Wait for release and listen';
+const String _followUpMessage = 'Also add a line about the tests.';
+const String _followUpReply = 'answered the follow-up';
+const String _finishedTitle = 'Finish the work then answer';
+
+Finder _findComposerInput() {
+  return find.descendant(
+    of: find.byType(ChatComposer),
+    matching: find.byType(TextField),
+  );
+}
+
+Future<void> _sendThroughComposer(WidgetTester tester, String text) async {
+  await waitUntilShown(tester, _findComposerInput());
+  await tester.enterText(_findComposerInput(), text);
+  await tester.pump();
+  await tapWhenShown(tester, find.byTooltip('Send'));
+}
+
+Future<bool> _hasSentMessage(RealStack stack) async {
+  final node.Run run = await readLatestNodeRun(stack, _chattingTitle);
+  for (final node.ChatMessage message in run.chat) {
+    final bool isFromUser = message.author == node.ChatAuthor.you;
+    if (isFromUser && message.text == _followUpMessage) {
+      return true;
+    }
+  }
+  return false;
+}
+
+Future<void> _expectAgentRepliesAfterResuming(
+  WidgetTester tester, {
+  required RealStack stack,
+  required RunnerDevice runner,
+  required String title,
+}) async {
+  await waitUntilTrue(
+    tester,
+    description: 'the agent to resume with the message',
+    isReached: () => runner.hasRecord(resumedFileName),
+  );
+  await waitUntilShown(tester, find.text(_followUpReply));
+  await waitUntilRunStatus(
+    tester,
+    stack: stack,
+    title: title,
+    status: node.RunStatus.done,
+  );
+
+  expect(runner.readRecord(resumedFileName), contains(_followUpMessage));
+  expect(find.text(agentFinishedReply), findsOneWidget);
+}
+
+void main() {
+  testWidgets(
+    'test_chat_property_sent_message_reaches_the_agent_and_it_replies',
+    (WidgetTester tester) async {
+      final (:RealStack stack, :RunnerDevice runner) =
+          await openStackWithReadOnlyRunner(tester);
+      await startNewTaskNow(
+        tester,
+        stack: stack,
+        title: _chattingTitle,
+        details: 'Answer questions after the release.',
+      );
+      await waitUntilTrue(
+        tester,
+        description: 'the agent to start on the runner',
+        isReached: () => runner.hasRecord(agentStartedFileName),
+      );
+
+      await waitUntilShown(tester, findPageTitle(_chattingTitle));
+      await _sendThroughComposer(tester, _followUpMessage);
+      await waitUntilShown(tester, find.text(_followUpMessage));
+      await waitUntilNodeAgrees(
+        tester,
+        description: 'the chat message stored with the run',
+        check: () => _hasSentMessage(stack),
+      );
+
+      runner.releaseAgent();
+      await _expectAgentRepliesAfterResuming(
+        tester,
+        stack: stack,
+        runner: runner,
+        title: _chattingTitle,
+      );
+      await stack.close(tester);
+    },
+    skip: findRealStackSkipReason() != null,
+    timeout: realStackTimeout,
+  );
+
+  testWidgets(
+    'test_chat_property_message_to_a_finished_run_wakes_the_agent',
+    (WidgetTester tester) async {
+      final (:RealStack stack, :RunnerDevice runner) =
+          await openStackWithReadOnlyRunner(tester);
+      await startNewTaskNow(
+        tester,
+        stack: stack,
+        title: _finishedTitle,
+        details: 'Answer a question after the work.',
+      );
+      await waitUntilRunStatus(
+        tester,
+        stack: stack,
+        title: _finishedTitle,
+        status: node.RunStatus.done,
+      );
+
+      await waitUntilShown(tester, find.text(agentFinishedReply));
+      await _sendThroughComposer(tester, _followUpMessage);
+      await waitUntilShown(tester, find.text(_followUpMessage));
+      await _expectAgentRepliesAfterResuming(
+        tester,
+        stack: stack,
+        runner: runner,
+        title: _finishedTitle,
+      );
+      await stack.close(tester);
+    },
+    skip: findRealStackSkipReason() != null,
+    timeout: realStackTimeout,
+  );
+}

@@ -1,0 +1,42 @@
+use std::fs;
+
+use agon_modules::devices::IdentityStore;
+use proptest::prelude::*;
+
+use crate::support::property_failure::fail;
+use crate::support::temporary_identity_store::{
+    IDENTITY_FILE_NAME, temporary_store,
+};
+
+const PEER_SECRET_FILE_NAME: &str = "peer-secret.key";
+const PEER_SECRET_LENGTH: usize = 32;
+
+proptest! {
+    #[test]
+    fn test_save_peer_secret_property_load_returns_the_same_secret(
+        secret in any::<[u8; PEER_SECRET_LENGTH]>(),
+    ) {
+        let (directory, store) = temporary_store()?;
+
+        store.save_peer_secret(&secret).map_err(fail)?;
+        let loaded = store.load_peer_secret().map_err(fail)?;
+
+        prop_assert_eq!(loaded.map(|loaded| *loaded), Some(secret));
+        let identity_path = directory.path().join(IDENTITY_FILE_NAME);
+        prop_assert!(!identity_path.exists());
+    }
+
+    #[test]
+    fn test_load_peer_secret_property_wrong_lengths_are_damaged(
+        stored in proptest::collection::vec(any::<u8>(), 0..64),
+    ) {
+        prop_assume!(stored.len() != PEER_SECRET_LENGTH);
+        let (directory, store) = temporary_store()?;
+        let secret_path = directory.path().join(PEER_SECRET_FILE_NAME);
+        fs::write(secret_path, &stored).map_err(fail)?;
+
+        let loaded = store.load_peer_secret();
+
+        prop_assert!(loaded.is_err());
+    }
+}

@@ -1,3 +1,7 @@
+pub mod node;
+pub mod requirements;
+pub mod sealing_properties;
+
 mod current_key_properties;
 mod fixed_handover_tests;
 mod handover_signature_properties;

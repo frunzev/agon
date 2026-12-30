@@ -1,0 +1,12 @@
+pub mod command_label_program_properties;
+pub mod command_label_properties;
+pub mod command_label_support;
+pub mod command_separator_properties;
+pub mod gemini_event_properties;
+pub mod gemini_failure_properties;
+pub mod gemini_reading;
+pub mod gemini_speech_properties;
+pub mod printed_line_log_properties;
+pub mod shown_picture_properties;
+pub mod speech_code_properties;
+pub mod whole_output;

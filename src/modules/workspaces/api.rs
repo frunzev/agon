@@ -9,7 +9,6 @@ use axum::Router;
 
 pub use crate::workspaces::features::choose_devices::{
     AddWorkspaceDeviceRequest, ChangeWorkspaceKeyRequest, WORKSPACE_DEVICE,
-    WORKSPACE_DEVICES, WORKSPACE_KEY,
 };
 #[cfg(feature = "device")]
 pub use crate::workspaces::features::choose_devices::{
@@ -21,7 +20,7 @@ pub use crate::workspaces::features::choose_devices::{
 #[cfg(feature = "server")]
 pub use crate::workspaces::features::choose_devices::{
     ask_for_new_keys, grant_to_joined_device, refuse_last_client,
-    refuse_unread_keys,
+    refuse_unread_keys, require_read_keys,
 };
 #[cfg(feature = "server")]
 pub use crate::workspaces::features::create_workspace::open_first_workspace;
@@ -31,8 +30,7 @@ pub use crate::workspaces::features::create_workspace::{
     SharedSkills, answer_create_workspace_command, list_workspaces,
 };
 pub use crate::workspaces::features::create_workspace::{
-    CreateWorkspaceRequest, RenameWorkspaceRequest, WORKSPACE, WORKSPACE_NAME,
-    WORKSPACES,
+    CreateWorkspaceRequest, RenameWorkspaceRequest, WORKSPACES,
 };
 #[cfg(feature = "device")]
 pub use crate::workspaces::shared::{

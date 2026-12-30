@@ -1,0 +1,199 @@
+use std::time::{Duration, Instant};
+
+use agon_modules::devices::{PeerAddress, ServerGroup, ServerStanding};
+use proptest::prelude::*;
+
+use crate::keep_backup::device::hosting_properties::group_reading::list_server_ids;
+use crate::support::hosting_properties::backup_group::{
+    BackupGroup, STEADY_TAKEOVER_SECONDS, shared_backup_group,
+    start_backup_group,
+};
+use crate::support::hosting_properties::hosting_desk::{
+    heavy_cases, read_group_over_peer_link, read_hosted_peer_address,
+    read_own_group, wait_until_listed_address_is_current,
+    wait_until_server_standing,
+};
+use crate::support::property_failure::fail;
+use crate::support::server_access::check_health_as;
+use crate::support::test_device::TestDevice;
+use crate::support::waiting::wait_for;
+
+const AGREEMENT_LIMIT: Duration = Duration::from_secs(40);
+const MISDIRECTED_TEXT: &str = "421";
+
+fn wait_until_members_agree(
+    viewer: &TestDevice,
+    viewer_port: u16,
+    source: &TestDevice,
+    source_port: u16,
+) -> Result<ServerGroup, String> {
+    wait_for(AGREEMENT_LIMIT, "the member lists to agree", || {
+        let seen = read_own_group(viewer, viewer_port)?.group;
+        let source_group = read_own_group(source, source_port)?.group;
+        let is_same = seen.members == source_group.members;
+        Ok(is_same.then_some(seen))
+    })
+}
+
+fn restart_active_beside_a_dead_backup(
+    group: BackupGroup,
+) -> Result<(TestDevice, Duration), String> {
+    drop(group.backup);
+    let port = group.hosting.port;
+    let restarted_at = Instant::now();
+    let active = group.hosting.device.stop_and_start_again()?;
+    wait_until_server_standing(&active, port, ServerStanding::Active)?;
+    Ok((active, restarted_at.elapsed()))
+}
+
+fn find_backup_member_address(
+    group: &BackupGroup,
+) -> Result<PeerAddress, TestCaseError> {
+    let identity = group.backup.load_identity().map_err(fail)?;
+    let view = group.read_active_group().map_err(fail)?;
+    let member = view.group.find_member_of_device(&identity.device_id());
+    let member = member.ok_or_else(|| fail("the backup is not listed"))?;
+    Ok(member.address.clone())
+}
+
+proptest! {
+    #![proptest_config(heavy_cases(1))]
+
+    #[test]
+    fn test_member_links_remember_addresses_property_lists_every_member(
+        _round in 0_u8..1,
+    ) {
+        let group = shared_backup_group().map_err(fail)?;
+
+        let active_view = group.read_active_group().map_err(fail)?;
+        let backup_view = group.read_backup_group().map_err(fail)?;
+
+        prop_assert_eq!(
+            list_server_ids(&backup_view.group),
+            list_server_ids(&active_view.group)
+        );
+    }
+
+    #[test]
+    fn test_member_links_remember_addresses_property_copies_agree(
+        _round in 0_u8..1,
+    ) {
+        let group = shared_backup_group().map_err(fail)?;
+
+        let agreed = wait_until_members_agree(
+            &group.backup,
+            group.backup_port,
+            &group.hosting.device,
+            group.hosting.port,
+        );
+
+        prop_assert!(agreed.is_ok(), "{agreed:?}");
+    }
+
+    #[test]
+    fn test_member_links_probe_members_property_a_dead_backup_allows_resume(
+        _round in 0_u8..1,
+    ) {
+        let group =
+            start_backup_group(STEADY_TAKEOVER_SECONDS).map_err(fail)?;
+        let port = group.hosting.port;
+
+        let (active, _waited) =
+            restart_active_beside_a_dead_backup(group).map_err(fail)?;
+        let view = read_own_group(&active, port).map_err(fail)?;
+
+        prop_assert_eq!(view.standing, ServerStanding::Active);
+    }
+
+    #[test]
+    fn test_member_links_send_own_member_property_lists_a_restarted_backup(
+        _round in 0_u8..1,
+    ) {
+        let group = start_backup_group(STEADY_TAKEOVER_SECONDS)
+            .map_err(fail)?
+            .restart_the_backup()
+            .map_err(fail)?;
+
+        let listed = wait_until_listed_address_is_current(
+            &group.backup,
+            &group.hosting.device,
+            group.hosting.port,
+        );
+
+        prop_assert!(listed.is_ok(), "{listed:?}");
+    }
+
+    #[test]
+    fn test_member_links_send_own_member_property_keeps_the_membership(
+        _round in 0_u8..1,
+    ) {
+        let group =
+            start_backup_group(STEADY_TAKEOVER_SECONDS).map_err(fail)?;
+        let identity = group.backup.load_identity().map_err(fail)?;
+        let before = group.read_active_group().map_err(fail)?;
+
+        let group = group.restart_the_backup().map_err(fail)?;
+        wait_until_listed_address_is_current(
+            &group.backup,
+            &group.hosting.device,
+            group.hosting.port,
+        )
+        .map_err(fail)?;
+        let after = group.read_active_group().map_err(fail)?;
+
+        let device_id = identity.device_id();
+        let membership_before = before
+            .group
+            .find_member_of_device(&device_id)
+            .map(|member| member.membership.clone());
+        let membership_after = after
+            .group
+            .find_member_of_device(&device_id)
+            .map(|member| member.membership.clone());
+        prop_assert!(membership_before.is_some());
+        prop_assert_eq!(membership_after, membership_before);
+    }
+
+    #[test]
+    fn test_member_links_send_own_member_property_the_listed_address_answers(
+        _round in 0_u8..1,
+    ) {
+        let group = start_backup_group(STEADY_TAKEOVER_SECONDS)
+            .map_err(fail)?
+            .restart_the_backup()
+            .map_err(fail)?;
+        wait_until_listed_address_is_current(
+            &group.backup,
+            &group.hosting.device,
+            group.hosting.port,
+        )
+        .map_err(fail)?;
+
+        let address = find_backup_member_address(&group)?;
+        let answered = check_health_as(&group.hosting.device, &address);
+
+        let Err(problem) = answered else {
+            return Err(fail("a backup answered a health check as active"));
+        };
+        prop_assert!(problem.contains(MISDIRECTED_TEXT), "{problem}");
+    }
+
+    #[test]
+    fn test_member_links_probe_property_signed_reads_reach_a_backup(
+        _round in 0_u8..1,
+    ) {
+        let group = shared_backup_group().map_err(fail)?;
+        let backup_address =
+            read_hosted_peer_address(&group.backup).map_err(fail)?;
+
+        let probed = read_group_over_peer_link(
+            &group.hosting.device,
+            &backup_address,
+        )
+        .map_err(fail)?;
+        let active_view = group.read_active_group().map_err(fail)?;
+
+        prop_assert_eq!(probed.standing, ServerStanding::Backup);
+        prop_assert_eq!(&probed.group.term, &active_view.group.term);
+    }
+}

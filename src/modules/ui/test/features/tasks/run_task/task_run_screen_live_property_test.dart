@@ -1,0 +1,231 @@
+import 'dart:math';
+
+import 'package:agent_orchestration/features/tasks/run_task/run_message_box.dart';
+import 'package:agent_orchestration/features/tasks/run_task/task_run_screen.dart';
+import 'package:agent_orchestration/shared/bridge/codecs/live_run_values.dart'
+    as node;
+import 'package:agent_orchestration/shared/data/app_dependencies.dart';
+import 'package:agent_orchestration/shared/data/models/approval.dart';
+import 'package:agent_orchestration/shared/data/models/identifiers.dart';
+import 'package:agent_orchestration/shared/data/models/person_step.dart';
+import 'package:agent_orchestration/shared/data/models/run.dart';
+import 'package:agent_orchestration/shared/data/node_backed/mapping/live_run_mapping.dart';
+import 'package:agent_orchestration/shared/navigation/app_navigation.dart';
+import 'package:agent_orchestration/shared/navigation/app_route.dart';
+import 'package:agent_orchestration/shared/navigation/app_section.dart';
+import 'package:agent_orchestration/shared/parts/status_labels.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../../../shared/data/node_backed/mapping/support/live_run_event_sequences.dart';
+import '../../../shared/data/node_backed/mapping/support/live_run_views.dart';
+import '../../../support/app_harness.dart';
+import '../../../support/gallery/gallery_moments.dart';
+import '../../../support/random_inputs.dart';
+import '../../../support/screens/forwarding_task_repository.dart';
+import '../../../support/watch_tracking_task_repository.dart';
+import 'support/run_page_retry_harness.dart';
+import 'support/task_run_screen_scenes.dart';
+
+const int _mostLiveViews = 6;
+const Duration _betweenViews = Duration(seconds: 3);
+
+final class _LiveTaskRepository extends ForwardingTaskRepository
+    with ChangeNotifier {
+  _LiveTaskRepository({required super.stored, required Run liveRun})
+    : _liveRun = liveRun;
+
+  Run _liveRun;
+
+  Run get liveRun => _liveRun;
+
+  void applyServerView(node.WatchView view, DateTime at) {
+    _liveRun = applyLiveRunView(run: _liveRun, view: view, at: at);
+    notifyListeners();
+  }
+
+  @override
+  void addListener(VoidCallback listener) {
+    super.addListener(listener);
+    stored.addListener(listener);
+  }
+
+  @override
+  void removeListener(VoidCallback listener) {
+    super.removeListener(listener);
+    stored.removeListener(listener);
+  }
+
+  @override
+  List<Run> listRuns(TaskId taskId) {
+    return <Run>[
+      for (final Run run in stored.listRuns(taskId))
+        if (run.id == _liveRun.id) _liveRun else run,
+    ];
+  }
+
+  @override
+  Run findRun(RunId runId) {
+    if (runId == _liveRun.id) {
+      return _liveRun;
+    }
+    return stored.findRun(runId);
+  }
+}
+
+typedef _LiveScene = ({
+  AppDependencies dependencies,
+  _LiveTaskRepository tasks,
+  WatchTrackingTaskRepository watchedTasks,
+});
+
+_LiveScene _randomLiveScene(Random random) {
+  final Run run = randomRunOfTask(
+    random,
+    task: pickOne(random, listGalleryWork()),
+  );
+  final RunPageScene scene = buildRunPageScene(
+    run: run,
+    openSteps: const <OpenPersonStep>[],
+    approvals: const <ApprovalRequest>[],
+  );
+  final WatchTrackingTaskRepository watchedTasks = WatchTrackingTaskRepository(
+    stored: scene.tasks,
+  );
+  final _LiveTaskRepository tasks = _LiveTaskRepository(
+    stored: watchedTasks,
+    liveRun: run,
+  );
+  return (
+    dependencies: replaceRepositories(
+      scene.dependencies,
+      taskRepository: tasks,
+    ),
+    tasks: tasks,
+    watchedTasks: watchedTasks,
+  );
+}
+
+Future<AppNavigation> _applyViewAfterLeavingRunPage(
+  WidgetTester tester, {
+  required Random random,
+  required _LiveScene scene,
+}) async {
+  final AppNavigation navigation = await openRunPage(
+    tester,
+    random: random,
+    dependencies: scene.dependencies,
+    runId: scene.tasks.liveRun.id,
+  );
+  navigation.openSection(const SectionRoute(AppSection.tasks));
+  await pumpFrames(tester);
+
+  scene.tasks.applyServerView(
+    _randomServerView(random, scene.tasks.liveRun, 0),
+    galleryNow.add(_betweenViews),
+  );
+  return navigation;
+}
+
+node.WatchView _randomServerView(Random random, Run run, int position) {
+  return buildLiveView(<node.RunEvent>[
+    randomServerEvent(random, run, position),
+  ]);
+}
+
+List<String> _readShownStatuses(WidgetTester tester) {
+  final RunMessageBox messageBox = tester.widget(find.byType(RunMessageBox));
+  return _describeStatuses(messageBox.run);
+}
+
+List<String> _describeStatuses(Run run) {
+  return <String>[
+    for (final RunStep step in run.steps)
+      buildStepStatusLabel(step.status).text,
+  ];
+}
+
+void main() {
+  testWidgets(
+    'test_task_run_screen_build_property_live_views_mirror_the_run',
+    (WidgetTester tester) async {
+      final Random random = seededRandom(115901);
+
+      for (int i = 0; i < widgetPropertyIterations; i += 1) {
+        final _LiveScene scene = _randomLiveScene(random);
+        await openRunPage(
+          tester,
+          random: random,
+          dependencies: scene.dependencies,
+          runId: scene.tasks.liveRun.id,
+        );
+
+        DateTime receivedAt = galleryNow;
+        final int views = 1 + random.nextInt(_mostLiveViews);
+        for (int position = 0; position < views; position += 1) {
+          receivedAt = receivedAt.add(_betweenViews);
+          scene.tasks.applyServerView(
+            _randomServerView(random, scene.tasks.liveRun, position),
+            receivedAt,
+          );
+          await tester.pump();
+
+          expect(
+            _readShownStatuses(tester),
+            _describeStatuses(scene.tasks.liveRun),
+          );
+          expect(tester.takeException(), isNull);
+        }
+      }
+    },
+  );
+
+  testWidgets(
+    'test_task_run_screen_build_property_closed_page_ignores_views',
+    (WidgetTester tester) async {
+      final Random random = seededRandom(115902);
+
+      for (int i = 0; i < widgetPropertyIterations; i += 1) {
+        final _LiveScene scene = _randomLiveScene(random);
+        await _applyViewAfterLeavingRunPage(
+          tester,
+          random: random,
+          scene: scene,
+        );
+        await tester.pump();
+
+        expect(find.byType(TaskRunScreen), findsNothing);
+        expect(
+          scene.watchedTasks.isWatchingRun(scene.tasks.liveRun.id),
+          isFalse,
+        );
+        expect(tester.takeException(), isNull);
+      }
+    },
+  );
+
+  testWidgets('test_task_run_screen_build_property_reopening_shows_latest', (
+    WidgetTester tester,
+  ) async {
+    final Random random = seededRandom(115903);
+
+    for (int i = 0; i < widgetPropertyIterations; i += 1) {
+      final _LiveScene scene = _randomLiveScene(random);
+      final RunId runId = scene.tasks.liveRun.id;
+      final AppNavigation navigation = await _applyViewAfterLeavingRunPage(
+        tester,
+        random: random,
+        scene: scene,
+      );
+
+      navigation.openRoute(TaskRunRoute(runId));
+      await pumpFrames(tester);
+
+      expect(
+        _readShownStatuses(tester),
+        _describeStatuses(scene.tasks.liveRun),
+      );
+      expect(scene.watchedTasks.isWatchingRun(runId), isTrue);
+    }
+  });
+}

@@ -1,0 +1,11 @@
+pub mod access_checking_server;
+pub mod folder_sharing_execution_tests;
+pub mod leftover_cleanup_tests;
+pub mod local_folder_execution_tests;
+pub mod nested_repository_properties;
+pub mod repository_access_properties;
+pub mod shared_worktree_execution_tests;
+pub mod workspace_run_tests;
+pub mod worktree_failure_tests;
+pub mod worktree_isolation_tests;
+pub mod worktree_request_tests;

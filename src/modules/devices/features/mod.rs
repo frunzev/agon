@@ -1,0 +1,10 @@
+#[path = "change_role/api.rs"]
+pub mod change_role;
+#[path = "connect_devices/api.rs"]
+pub mod connect_devices;
+#[path = "keep_backup/api.rs"]
+pub mod keep_backup;
+#[path = "pair_device/api.rs"]
+pub mod pair_device;
+#[path = "revoke_device/api.rs"]
+pub mod revoke_device;

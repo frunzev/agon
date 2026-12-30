@@ -1,0 +1,128 @@
+import 'dart:math';
+
+import 'package:flutter_test/flutter_test.dart';
+
+import '../../../support/random_inputs.dart';
+import '../../../support/widget_harness.dart';
+import 'files_screen_pumps.dart';
+import 'files_screen_repositories.dart';
+import 'repository_file_screen_steps.dart';
+import 'support/files_screen_closing_checks.dart';
+import 'support/unsettled_files_screen_pumps.dart';
+
+void main() {
+  testWidgets('test_repository_file_screen_init_state_property_reads_once', (
+    WidgetTester tester,
+  ) async {
+    final Random random = seededRandom(740009);
+
+    for (int i = 0; i < widgetPropertyIterations; i += 1) {
+      final FilePage page = randomFilePage(random);
+      final ScreenFileRepository files = await pumpFilePageAt(
+        tester,
+        page: page,
+        size: randomScreenSize(random),
+      );
+
+      expect(files.readPaths, <String>[page.$2.path]);
+    }
+  });
+
+  testWidgets('test_repository_file_screen_init_state_property_asks_at_once', (
+    WidgetTester tester,
+  ) async {
+    final Random random = seededRandom(740010);
+
+    for (int i = 0; i < widgetPropertyIterations; i += 1) {
+      final FilePage page = randomFilePage(random);
+      final ScreenFileRepository files = page.$1.buildFileRepository();
+      files.heldOperations.addAll(FileOperation.values);
+      await pumpFilesScreenUnsettled(
+        tester,
+        size: randomScreenSize(random),
+        screen: buildFilePageScreenFor(page, files),
+      );
+
+      expect(files.askedOperations.first, FileOperation.read);
+      files.releaseHeldAnswers();
+      await settleFilesScreen(tester);
+    }
+  });
+
+  testWidgets('test_repository_file_screen_init_state_property_no_reread', (
+    WidgetTester tester,
+  ) async {
+    final Random random = seededRandom(740011);
+
+    for (int i = 0; i < widgetPropertyIterations; i += 1) {
+      final FilePage page = randomFilePage(random);
+      final ScreenFileRepository files = await pumpFilePageAt(
+        tester,
+        page: page,
+        size: randomScreenSize(random),
+      );
+      useViewSize(tester, randomScreenSize(random));
+      await settleFilesScreen(tester);
+
+      expect(files.countAsked(FileOperation.read), 1);
+      expect(tester.takeException(), isNull);
+    }
+  });
+
+  testWidgets('test_repository_file_screen_dispose_property_no_late_asks', (
+    WidgetTester tester,
+  ) async {
+    final Random random = seededRandom(740012);
+
+    for (int i = 0; i < widgetPropertyIterations; i += 1) {
+      final FilePage page = randomFilePage(random);
+      final ScreenFileRepository files = page.$1.buildFileRepository();
+      files.heldOperations.add(pickOne(random, FileOperation.values));
+      await pumpFilesScreen(
+        tester,
+        size: randomLargeScreenSize(random),
+        screen: buildFilePageScreenFor(page, files),
+      );
+      final int askedBeforeClosing = files.askedOperations.length;
+      await closeFilesScreen(tester);
+      files.releaseHeldAnswers();
+      await settleFilesScreen(tester);
+
+      expect(files.askedOperations.length, askedBeforeClosing);
+      expect(tester.takeException(), isNull);
+    }
+  });
+
+  testWidgets('test_repository_file_screen_dispose_property_tree_released', (
+    WidgetTester tester,
+  ) async {
+    final Random random = seededRandom(740013);
+
+    for (int i = 0; i < widgetPropertyIterations; i += 1) {
+      final FilePage page = randomFilePage(random);
+      await pumpFilesScreen(
+        tester,
+        size: randomLargeScreenSize(random),
+        screen: buildFilePageScreenFor(page, page.$1.buildFileRepository()),
+      );
+
+      await expectClosingReleasesTheTree(tester);
+    }
+  });
+
+  testWidgets('test_repository_file_screen_dispose_property_any_moment', (
+    WidgetTester tester,
+  ) async {
+    final Random random = seededRandom(740014);
+
+    for (int i = 0; i < widgetPropertyIterations; i += 1) {
+      final FilePage page = randomFilePage(random);
+
+      await expectClosingAtRandomMomentIsQuiet(
+        tester,
+        random: random,
+        screen: buildFilePageScreenFor(page, page.$1.buildFileRepository()),
+      );
+    }
+  });
+}

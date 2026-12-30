@@ -3,7 +3,7 @@ set -eu
 
 SCRIPTS_DIRECTORY=$(cd -- "$(dirname -- "$0")" && pwd)
 PROJECT_DIRECTORY=$(dirname -- "$SCRIPTS_DIRECTORY")
-NATIVE_DIRECTORY="$PROJECT_DIRECTORY/src/ui/macos/native"
+NATIVE_DIRECTORY="$PROJECT_DIRECTORY/src/modules/ui/macos/native"
 BRIDGE_CRATE=orchestration-ffi
 LIBRARY_FILE_NAME=liborchestration_ffi.dylib
 APPLE_SILICON_TARGET=aarch64-apple-darwin

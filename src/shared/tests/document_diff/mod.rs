@@ -1,0 +1,3 @@
+mod document_diff_properties;
+mod document_diff_tests;
+mod shared_diff_table_properties;

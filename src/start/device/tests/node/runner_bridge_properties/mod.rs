@@ -1,0 +1,1 @@
+mod damaged_device_record_properties;

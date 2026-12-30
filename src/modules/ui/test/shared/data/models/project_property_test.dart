@@ -1,0 +1,146 @@
+import 'dart:math';
+
+import 'package:agent_orchestration/shared/data/models/approval.dart';
+import 'package:agent_orchestration/shared/data/models/identifiers.dart';
+import 'package:agent_orchestration/shared/data/models/project.dart';
+import 'package:agent_orchestration/shared/data/node_backed/mapping.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../../../support/random_inputs.dart';
+import '../../../support/sample_records.dart';
+import '../../bridge/support/hostile_texts.dart';
+import '../../bridge/support/list_copy_properties.dart';
+import '../../bridge/support/random_typed_values.dart';
+import 'support/domain_model_properties.dart';
+import 'support/random_repositories.dart';
+
+RepositoryDraft _randomRepositoryDraft(Random random) {
+  return RepositoryDraft(
+    address: randomHostileText(random),
+    defaultBranch: randomHostileText(random),
+  );
+}
+
+ModelFieldValues _readRepositoryFields(Repository repository) {
+  return <Object?>[
+    repository.address,
+    repository.defaultBranch,
+    repository.agentAccess,
+  ];
+}
+
+void main() {
+  testModelConstructorProperties(
+    ModelConstructor<Repository>(
+      testNamePrefix: 'test_repository_constructor_property',
+      seed: 691301,
+      randomFieldValues: (Random random) => <Object?>[
+        randomHostileText(random),
+        randomHostileText(random),
+        pickOne(random, AgentAccess.values),
+      ],
+      construct: (ModelFieldValues fieldValues) => Repository(
+        address: fieldValues[0]! as String,
+        defaultBranch: fieldValues[1]! as String,
+        agentAccess: fieldValues[2]! as AgentAccess,
+      ),
+      readFieldValues: _readRepositoryFields,
+    ),
+  );
+
+  test('test_repository_constructor_property_round_trips_the_node', () {
+    final Random random = seededRandom(691311);
+
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final Repository repository = randomRepository(random);
+
+      final Repository roundTripped = mapRepositoryFromNode(
+        mapRepositoryToNode(repository),
+      );
+
+      expect(
+        _readRepositoryFields(roundTripped),
+        _readRepositoryFields(repository),
+      );
+    }
+  });
+
+  testModelConstructorProperties(
+    ModelConstructor<RepositoryDraft>(
+      testNamePrefix: 'test_repository_draft_constructor_property',
+      seed: 691321,
+      randomFieldValues: (Random random) => <Object?>[
+        randomHostileText(random),
+        randomHostileText(random),
+      ],
+      construct: (ModelFieldValues fieldValues) => RepositoryDraft(
+        address: fieldValues[0]! as String,
+        defaultBranch: fieldValues[1]! as String,
+      ),
+      readFieldValues: (RepositoryDraft draft) => <Object?>[
+        draft.address,
+        draft.defaultBranch,
+      ],
+    ),
+  );
+
+  testModelConstructorProperties(
+    ModelConstructor<CheckedFolder>(
+      testNamePrefix: 'test_checked_folder_constructor_property',
+      seed: 691331,
+      randomFieldValues: (Random random) => <Object?>[
+        _randomRepositoryDraft(random),
+        random.nextBool(),
+      ],
+      construct: (ModelFieldValues fieldValues) => CheckedFolder(
+        repository: fieldValues[0]! as RepositoryDraft,
+        hasStartedGit: fieldValues[1]! as bool,
+      ),
+      readFieldValues: (CheckedFolder folder) => <Object?>[
+        folder.repository,
+        folder.hasStartedGit,
+      ],
+    ),
+  );
+
+  testModelConstructorProperties(
+    ModelConstructor<ProjectDraft>(
+      testNamePrefix: 'test_project_draft_constructor_property',
+      seed: 691341,
+      randomFieldValues: (Random random) => <Object?>[
+        randomWorkspaceId(random),
+        randomHostileText(random),
+        randomRepositories(random),
+        randomInheritableApprovalPolicy(random),
+      ],
+      construct: (ModelFieldValues fieldValues) => ProjectDraft(
+        workspaceId: fieldValues[0]! as WorkspaceId,
+        name: fieldValues[1]! as String,
+        repositories: fieldValues[2]! as List<Repository>,
+        approvalPolicy: fieldValues[3] as ApprovalPolicy?,
+      ),
+      readFieldValues: (ProjectDraft draft) => <Object?>[
+        draft.workspaceId,
+        draft.name,
+        draft.repositories,
+        draft.approvalPolicy,
+      ],
+    ),
+  );
+
+  testListCopyProperties(
+    ListCopy<ProjectDraft, Repository>(
+      testNamePrefix: 'test_project_draft_constructor_property_repositories',
+      seed: 691351,
+      buildElement: randomRepository,
+      construct: (Random random, List<Repository> repositories) =>
+          ProjectDraft(
+            workspaceId: randomWorkspaceId(random),
+            name: randomHostileText(random),
+            repositories: repositories,
+            approvalPolicy: randomInheritableApprovalPolicy(random),
+          ),
+      readList: (ProjectDraft draft) => draft.repositories,
+    ),
+  );
+}

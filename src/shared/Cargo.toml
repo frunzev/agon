@@ -4,6 +4,7 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 publish.workspace = true
+autotests = false
 
 [lib]
 path = "api.rs"
@@ -11,8 +12,11 @@ path = "api.rs"
 [[test]]
 name = "shared"
 path = "tests/main.rs"
+required-features = ["runner", "server"]
 
 [features]
+device = ["dep:tempfile"]
+runner = ["dep:nix", "dep:portable-pty", "dep:tokio"]
 server = ["dep:axum", "dep:tokio"]
 
 [lints]
@@ -25,14 +29,22 @@ chrono = { version = "0.4.45", features = ["serde"] }
 crypto_box = { version = "0.9.1", features = ["seal", "std"] }
 ed25519-dalek = { version = "3.0.0", features = ["zeroize"] }
 hex = "0.4.3"
+portable-pty = { version = "0.9.0", optional = true }
 rand_core = { version = "0.6.4", features = ["getrandom"] }
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"
 sha2 = "0.11.1"
+tempfile = { version = "3.27.0", optional = true }
 thiserror = "2.0.21"
-tokio = { version = "1.54.1", features = ["sync", "time"], optional = true }
+tokio = { version = "1.54.1", features = ["io-util", "process", "rt", "sync", "time"], optional = true }
+unicode-width = "0.2.3"
 uuid = { version = "1.29.0", features = ["v4", "serde"] }
 zeroize = "1.9.1"
 
+[target.'cfg(unix)'.dependencies]
+nix = { version = "0.28.0", features = ["signal"], optional = true }
+
 [dev-dependencies]
 proptest = "1.12.0"
+tempfile = "3.27.0"
+tokio = { version = "1.54.1", features = ["full", "test-util"] }

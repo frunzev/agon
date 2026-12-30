@@ -1,0 +1,9 @@
+pub mod fake_hardware;
+pub mod hardware_pairing_properties;
+pub mod hardware_store_properties;
+pub mod identity_files;
+pub mod identity_store_contract_properties;
+pub mod identity_store_opening_properties;
+pub mod machine_identity_properties;
+pub mod moved_folder;
+pub mod moved_folder_properties;

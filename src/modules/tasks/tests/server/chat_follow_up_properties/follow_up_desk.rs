@@ -1,0 +1,176 @@
+use agon_modules::devices::DeviceRole;
+use agon_modules::tasks::{
+    Run, RunEvent, RunFailure, RunnerTarget, SendChatMessageRequest,
+    StepStatus, Task, TaskStart,
+};
+use agon_shared::encryption::DeviceIdentity;
+use agon_shared::ids::TaskId;
+use axum::http::StatusCode;
+use proptest::prelude::*;
+
+use crate::support::server_properties::fixtures::{
+    Account, SEALED_DETAILS, create_account, create_project, heartbeat_with,
+    identity_from_seed, one_agent_task, pair_device, save_task,
+    send_heartbeat,
+};
+use crate::support::server_properties::follow_up_fixtures::{
+    RunEnding, person_message,
+};
+use crate::support::server_properties::run_fixtures::{
+    claim_by, post_events, run_path,
+};
+use crate::support::server_properties::run_requests::{
+    list_task_runs, read_saved_task, retry_run,
+};
+use crate::support::server_properties::test_client::{
+    TestResponse, TestServer,
+};
+
+const RUNNER_SEED: u8 = 150;
+const RUNNER_NAME: &str = "studio-runner";
+const RUNNER_SLOTS: u32 = 1;
+pub const FEWEST_RUNS: usize = 2;
+pub const MOST_RUNS: usize = 4;
+
+#[derive(Debug)]
+pub struct FollowUpDesk {
+    pub test: TestServer,
+    pub account: Account,
+    pub runner: DeviceIdentity,
+    pub task_id: TaskId,
+}
+
+pub fn run_endings_strategy() -> impl Strategy<Value = Vec<RunEnding>> {
+    let ending = prop_oneof![
+        Just(RunEnding::Done),
+        Just(RunEnding::Failed),
+        Just(RunEnding::Cancelled),
+    ];
+    proptest::collection::vec(ending, FEWEST_RUNS..=MOST_RUNS)
+}
+
+pub fn find_latest_run(runs: &[Run]) -> Option<&Run> {
+    runs.iter().max_by_key(|run| run.number)
+}
+
+pub async fn open_follow_up_desk() -> FollowUpDesk {
+    let test = TestServer::start();
+    let account = create_account(&test).await;
+    let project = create_project(&test, &account).await;
+    let runner = identity_from_seed(RUNNER_SEED);
+    pair_device(&test, &account, &runner, RUNNER_NAME, DeviceRole::Runner)
+        .await;
+    let task = one_agent_task(project.id, RunnerTarget::AnyFreeRunner, None);
+    let saved = save_task(&test, &account, task, TaskStart::Later).await;
+    FollowUpDesk {
+        test,
+        account,
+        runner,
+        task_id: saved.task.id,
+    }
+}
+
+impl FollowUpDesk {
+    pub async fn start(&self) -> TestResponse {
+        let path = format!("/tasks/{}/runs", self.task_id.0);
+        self.test.post_empty(&self.account.owner, &path).await
+    }
+
+    pub async fn claim(&self) -> Option<Run> {
+        let heartbeat = heartbeat_with(&[], RUNNER_SLOTS, 0);
+        send_heartbeat(&self.test, &self.runner, &heartbeat).await;
+        claim_by(&self.test, &self.runner).await
+    }
+
+    pub async fn run_to_end(&self, ending: RunEnding) -> Run {
+        let response = self.start().await;
+        assert_eq!(response.status, StatusCode::CREATED, "{response:?}");
+        let claimed = self.claim().await.expect("the runner claims the run");
+        self.change_step(&claimed, StepStatus::Running).await;
+        self.end(&claimed, ending).await;
+        self.read_run(&claimed).await
+    }
+
+    pub async fn run_all_to_end(&self, endings: &[RunEnding]) -> Vec<Run> {
+        for ending in endings {
+            self.run_to_end(*ending).await;
+        }
+        self.list_runs().await
+    }
+
+    pub async fn change_step(&self, run: &Run, status: StepStatus) {
+        let event = RunEvent::StepStatusChanged {
+            step_name: run.steps[0].name.clone(),
+            status,
+        };
+        let (response_status, _run) =
+            post_events(&self.test, &self.runner, run, vec![event]).await;
+        assert_eq!(response_status, StatusCode::OK);
+    }
+
+    pub async fn end(&self, run: &Run, ending: RunEnding) {
+        match ending {
+            RunEnding::Done => self.change_step(run, StepStatus::Done).await,
+            RunEnding::Failed => self.fail(run).await,
+            RunEnding::Cancelled => {
+                let path = format!("{}/cancel", run_path(run));
+                let owner = &self.account.owner;
+                let response = self.test.post_empty(owner, &path).await;
+                assert_eq!(response.status, StatusCode::OK, "{response:?}");
+            }
+        }
+    }
+
+    async fn fail(&self, run: &Run) {
+        let failure = RunFailure {
+            step_name: run.steps[0].name.clone(),
+            runner: Some(self.runner.device_id()),
+            reason: SEALED_DETAILS.to_owned(),
+            retry_runs_on_same_runner: false,
+        };
+        let events = vec![RunEvent::Failed { failure }];
+        let (status, _run) =
+            post_events(&self.test, &self.runner, run, events).await;
+        assert_eq!(status, StatusCode::OK);
+    }
+
+    pub async fn send_message(
+        &self,
+        run: &Run,
+        position: usize,
+    ) -> TestResponse {
+        let path = format!("{}/messages", run_path(run));
+        let request = SendChatMessageRequest {
+            message: person_message(&self.test, position),
+        };
+        self.test.post(&self.account.owner, &path, &request).await
+    }
+
+    pub async fn relay_message(
+        &self,
+        run: &Run,
+        position: usize,
+    ) -> (StatusCode, Option<Run>) {
+        let message = person_message(&self.test, position);
+        let events = vec![RunEvent::ChatAppended { message }];
+        post_events(&self.test, &self.runner, run, events).await
+    }
+
+    pub async fn retry(&self, run: &Run) -> TestResponse {
+        retry_run(&self.test, &self.account, run).await
+    }
+
+    pub async fn read_run(&self, run: &Run) -> Run {
+        let response =
+            self.test.get(&self.account.owner, &run_path(run)).await;
+        response.json()
+    }
+
+    pub async fn list_runs(&self) -> Vec<Run> {
+        list_task_runs(&self.test, &self.account, self.task_id).await
+    }
+
+    pub async fn read_task(&self) -> Task {
+        read_saved_task(&self.test, &self.account, self.task_id).await
+    }
+}

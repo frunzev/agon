@@ -8,15 +8,14 @@ use agon_shared::ids::{DeviceId, WorkspaceId};
 use agon_shared::wire::DEVICE_HEADER;
 use axum::extract::{Request, State};
 use axum::http::StatusCode;
-use axum::middleware::Next;
+use axum::middleware::{Next, from_fn_with_state};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{delete, post, put};
 use axum::{Json, Router};
 
-use super::rules;
 use super::{
     AddWorkspaceDeviceRequest, ChangeWorkspaceKeyRequest, WORKSPACE_DEVICE,
-    WORKSPACE_DEVICES, WORKSPACE_KEY,
+    WORKSPACE_DEVICES, WORKSPACE_KEY, rules,
 };
 use crate::workspaces::shared::{
     WorkspaceAnswers, WorkspaceServer, WorkspaceState,
@@ -27,6 +26,15 @@ pub fn answer_requests<Server: WorkspaceServer>() -> Router<Arc<Server>> {
         .route(WORKSPACE_DEVICES, post(add_device::<Server>))
         .route(WORKSPACE_DEVICE, delete(remove_device::<Server>))
         .route(WORKSPACE_KEY, put(change_key::<Server>))
+}
+
+pub fn require_read_keys<Server: WorkspaceServer>(
+    server: &Arc<Server>,
+    requests: Router<Arc<Server>>,
+) -> Router<Arc<Server>> {
+    let refuse =
+        from_fn_with_state(Arc::clone(server), refuse_unread_keys::<Server>);
+    requests.layer(refuse)
 }
 
 pub async fn refuse_unread_keys<Server>(

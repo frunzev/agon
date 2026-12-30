@@ -1,0 +1,10 @@
+pub mod device_kind_tests;
+pub mod earlier_device_properties;
+pub mod grant_samples;
+pub mod guest_device_change_properties;
+pub mod known_caller_properties;
+pub mod last_seen_properties;
+pub mod machine_outage_properties;
+pub mod peer_link_tests;
+pub mod published_address_properties;
+pub mod taken_link_key_properties;

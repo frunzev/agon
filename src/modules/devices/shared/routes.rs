@@ -1,0 +1,27 @@
+pub const HEALTH: &str = "/health";
+pub const EARLIER_NAMES: &str = "/earlier-names";
+pub const AUDIT: &str = "/audit";
+pub const EVENTS: &str = "/events";
+pub const ACCOUNTS: &str = "/accounts";
+pub const PAIRING_SESSIONS: &str = "/pairing/sessions";
+pub const PAIRING_SESSION: &str = "/pairing/sessions/{code}";
+pub const PAIRING_COMMITMENT: &str = "/pairing/sessions/{code}/commitment";
+pub const PAIRING_APPROVER_NONCE: &str = "/pairing/sessions/{code}/nonce";
+pub const PAIRING_APPROVE: &str = "/pairing/sessions/{code}/approve";
+pub const PAIRING_REJECT: &str = "/pairing/sessions/{code}/reject";
+pub const PAIRING_CANCEL: &str = "/pairing/sessions/{code}/cancel";
+pub const PAIRING_JOIN: &str = "/pairing/join";
+pub const PAIRING_JOIN_STATUS: &str = "/pairing/join/{join_id}";
+pub const PAIRING_JOINER_NONCE: &str = "/pairing/join/{join_id}/nonce";
+pub const DEVICES: &str = "/devices";
+pub const DEVICE_REVOKE: &str = "/devices/{device_id}/revoke";
+pub const DEVICE_ROLE: &str = "/devices/{device_id}/role";
+pub const DEVICE_PEER_ADDRESS: &str = "/devices/peer-address";
+pub const SERVER_GROUP: &str = "/server-group";
+pub const SERVER_GROUP_MEMBERS: &str = "/server-group/members";
+pub const SERVER_GROUP_MEMBER: &str = "/server-group/members/{device_id}";
+pub const SERVER_GROUP_BACKUP: &str = "/server-group/backups/{device_id}";
+pub const SERVER_GROUP_REPLICA: &str = "/server-group/replica";
+pub const SERVER_GROUP_FILES: &str = "/server-group/files";
+pub const SERVER_GROUP_FILE: &str =
+    "/server-group/files/{workspace_id}/{file_id}";

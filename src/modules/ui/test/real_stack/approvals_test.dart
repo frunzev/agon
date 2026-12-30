@@ -1,0 +1,145 @@
+import 'package:agent_orchestration/shared/bridge/codecs/approval_values.dart'
+    as node;
+import 'package:agent_orchestration/shared/bridge/codecs/approval_views.dart'
+    as node;
+import 'package:agent_orchestration/shared/bridge/codecs/run_chat_values.dart'
+    as node;
+import 'package:agent_orchestration/shared/bridge/codecs/run_values.dart'
+    as node;
+import 'package:flutter_test/flutter_test.dart';
+
+import 'support/real_stack.dart';
+import 'support/runner_device.dart';
+import 'support/runner_stacks.dart';
+import 'support/stack_approvals.dart';
+import 'support/stack_navigation.dart';
+import 'support/stack_waiting.dart';
+import 'support/task_steps.dart';
+
+const String _approvedTitle = 'Publish the changes file';
+const String _deniedTitle = 'Publish the release notes';
+const String _approveLabel = 'Approve push';
+const String _deniedNote = 'You denied the push to ';
+
+Future<node.ApprovalDecision?> _readSingleDecision(
+  WidgetTester tester,
+  RealStack stack,
+) async {
+  final node.ApprovalsView approvals = await listNodeApprovals(tester, stack);
+  expect(approvals.waitingCount, 0);
+  return approvals.approvals.single.approval.decision?.decision;
+}
+
+Future<bool> _hasPushedBranch(RunnerDevice runner) async {
+  final List<String> branches = await runner.listPushedTaskBranches();
+  return branches.isNotEmpty;
+}
+
+bool _hasDeniedNote(node.Run run) {
+  for (final node.ChatMessage message in run.chat) {
+    final bool isFromTool = message.author == node.ChatAuthor.tool;
+    if (isFromTool && message.text.startsWith(_deniedNote)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+void main() {
+  final bool isStackMissing = findRealStackSkipReason() != null;
+
+  testWidgets(
+    'test_chat_approval_property_approve_pushes_the_task_branch',
+    (WidgetTester tester) async {
+      final (:RealStack stack, :RunnerDevice runner) =
+          await openStackAskingBeforePushes(tester);
+      await startPublishingTask(tester, stack: stack, title: _approvedTitle);
+      final node.PushCommits push = await readWaitingPush(tester, stack);
+      final String pushDialogTitle = describePushDialogTitle(push);
+      final List<String> pushedBefore = await askNode(
+        tester,
+        runner.listPushedTaskBranches,
+      );
+      expect(pushedBefore, isEmpty);
+
+      await waitUntilShown(tester, find.text(pushDialogTitle));
+      expect(find.textContaining(localRepositoryAddress), findsOneWidget);
+      expect(find.text(push.commits.single), findsOneWidget);
+      await tapWhenShown(tester, find.text(_approveLabel));
+      await waitUntilGone(tester, find.text(pushDialogTitle));
+      await waitUntilNodeAgrees(
+        tester,
+        description: 'the task branch pushed to the origin',
+        check: () => _hasPushedBranch(runner),
+      );
+      await waitUntilRunStatus(
+        tester,
+        stack: stack,
+        title: _approvedTitle,
+        status: node.RunStatus.done,
+      );
+      await waitUntilShown(tester, find.text(agentFinishedReply));
+      final List<String> pushedAfter = await askNode(
+        tester,
+        runner.listPushedTaskBranches,
+      );
+      final node.ApprovalDecision? decision = await _readSingleDecision(
+        tester,
+        stack,
+      );
+
+      expect(pushedAfter, <String>[push.branch]);
+      expect(decision, node.ApprovalDecision.approved);
+      await stack.close(tester);
+    },
+    skip: isStackMissing,
+    timeout: realStackTimeout,
+  );
+
+  testWidgets(
+    'test_approvals_property_deny_on_the_run_page_pushes_nothing',
+    (WidgetTester tester) async {
+      final (:RealStack stack, :RunnerDevice runner) =
+          await openStackAskingBeforePushes(tester);
+      await startPublishingTask(tester, stack: stack, title: _deniedTitle);
+      final node.PushCommits push = await readWaitingPush(tester, stack);
+      final String pushRowTitle = describePushRowTitle(push);
+
+      await denyShownPush(tester, push);
+      await waitUntilRunStatus(
+        tester,
+        stack: stack,
+        title: _deniedTitle,
+        status: node.RunStatus.done,
+      );
+      await waitUntilShown(tester, find.textContaining(_deniedNote));
+      final node.Run finished = await askNode(
+        tester,
+        () => readLatestNodeRun(stack, _deniedTitle),
+      );
+      final List<String> pushed = await askNode(
+        tester,
+        runner.listPushedTaskBranches,
+      );
+      final node.ApprovalDecision? decision = await _readSingleDecision(
+        tester,
+        stack,
+      );
+
+      expect(_hasDeniedNote(finished), isTrue);
+      expect(pushed, isEmpty);
+      expect(decision, node.ApprovalDecision.denied);
+
+      await openRailSection(
+        tester,
+        label: 'Approvals',
+        pageTitle: 'Approvals',
+      );
+      await waitUntilShown(tester, find.text('No approvals waiting'));
+      expect(find.text(pushRowTitle), findsNothing);
+      await stack.close(tester);
+    },
+    skip: isStackMissing,
+    timeout: realStackTimeout,
+  );
+}

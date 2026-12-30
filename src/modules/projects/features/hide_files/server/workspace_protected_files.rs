@@ -1,0 +1,74 @@
+use agon_shared::answering::{
+    PathValue, ServerError, SignedRequest, parse_json_body,
+};
+use agon_shared::changes::{Change, ChangeTopic};
+use agon_shared::ids::{DeviceId, WorkspaceId};
+use agon_shared::policies::ProtectedFiles;
+use axum::Json;
+use axum::extract::State;
+use uuid::Uuid;
+
+use crate::workspaces::{Workspace, change_protected_files};
+
+use crate::devices::{SharedServer, StoredState};
+
+use crate::projects::features::hide_files::validate_protected_files;
+use crate::projects::shared::SetProtectedFilesRequest;
+
+pub async fn set_protected_files(
+    State(server): State<SharedServer>,
+    PathValue(workspace_uuid): PathValue<Uuid>,
+    request: SignedRequest,
+) -> Result<Json<Workspace>, ServerError> {
+    request.caller.require_client()?;
+    let set_request: SetProtectedFilesRequest =
+        parse_json_body(&request.body)?;
+    validate_protected_files(&set_request.protected_files)?;
+    let workspace_id = WorkspaceId(workspace_uuid);
+    let caller_id = &request.caller.device_id;
+    let workspace = server.apply(caller_id, |state, _now| {
+        store_protected_files(
+            state,
+            caller_id,
+            workspace_id,
+            &set_request.protected_files,
+        )
+    })?;
+    Ok(Json(workspace))
+}
+
+pub fn find_workspace_protected_files(
+    state: &StoredState,
+    workspace_id: WorkspaceId,
+) -> Result<ProtectedFiles, ServerError> {
+    let workspace = state
+        .workspace_book
+        .find(workspace_id)
+        .ok_or(ServerError::NotFound("the workspace"))?;
+    Ok(workspace.protected_files.clone())
+}
+
+fn store_protected_files(
+    state: &mut StoredState,
+    caller_id: &DeviceId,
+    workspace_id: WorkspaceId,
+    protected_files: &ProtectedFiles,
+) -> Result<Change<Workspace>, ServerError> {
+    let workspace = change_protected_files(
+        state,
+        caller_id,
+        workspace_id,
+        protected_files,
+    )?;
+
+    let event_text = format!(
+        "Changed the files agents can't read in workspace {} to {} patterns",
+        workspace.name,
+        protected_files.patterns.len()
+    );
+    Ok(Change::recorded(
+        workspace,
+        ChangeTopic::Workspaces,
+        event_text,
+    ))
+}

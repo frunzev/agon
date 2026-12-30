@@ -1,0 +1,187 @@
+use std::collections::BTreeSet;
+use std::sync::MutexGuard;
+
+use agon_modules::tasks::{
+    ChatAuthor, ClaimRequest, NodeRunnerServer, RunnerServer, StepInWork,
+};
+use proptest::prelude::*;
+
+use crate::device::runner_launch_properties::claimed_desk::{
+    ClaimedDesk, RivalDesk, claim_fresh_runs, open_claimed_desk,
+    open_desk_with_runner, open_rival_desk,
+};
+use crate::device::runner_launch_properties::server_desk::{
+    DETAILS_PATTERN, NO_ACCOUNT, SERVER_CASES, ServerDesk, chat_event,
+    missing_claim_reason, open_accountless_runner, server_desk, unknown_run,
+};
+use crate::support::property_failure::fail;
+
+const MOST_RUNS: usize = 3;
+
+fn claim_until_empty(
+    desk: &ServerDesk,
+    runner: &NodeRunnerServer,
+    given_steps: &mut Vec<StepInWork>,
+) -> Result<Vec<String>, String> {
+    let mut claimed_details = Vec::new();
+    while let Some(claimed) = desk.claim_in_turn(runner, given_steps)? {
+        claimed_details.push(claimed.task.details);
+    }
+    Ok(claimed_details)
+}
+
+#[derive(Debug)]
+struct DrainedDesk {
+    desk: &'static ServerDesk,
+    runner: NodeRunnerServer,
+    turn: MutexGuard<'static, Vec<StepInWork>>,
+}
+
+fn open_drained_desk() -> Result<DrainedDesk, String> {
+    let (desk, runner) = open_desk_with_runner()?;
+    let mut turn = desk.take_claim_turn();
+    claim_until_empty(desk, &runner, &mut turn)?;
+    Ok(DrainedDesk { desk, runner, turn })
+}
+
+proptest! {
+    #![proptest_config(ProptestConfig::with_cases(SERVER_CASES))]
+
+    #[test]
+    fn test_node_runner_server_new_property_starts_with_no_claims(
+        number in any::<u128>(),
+    ) {
+        let (desk, runner) = open_desk_with_runner().map_err(fail)?;
+        let run_id = unknown_run(number);
+
+        let posted = desk.post(&runner, run_id, Vec::new());
+
+        let reason = posted.map_err(|problem| problem.reason);
+        prop_assert_eq!(reason, Err(missing_claim_reason(run_id)));
+    }
+
+    #[test]
+    fn test_node_runner_server_new_property_servers_never_share_claims(
+        details in DETAILS_PATTERN,
+    ) {
+        let RivalDesk { desk, claiming, stranger, run_id } =
+            open_rival_desk(&details).map_err(fail)?;
+        let event = chat_event(ChatAuthor::Agent, &details);
+
+        let by_stranger = desk.post(&stranger, run_id, vec![event.clone()]);
+        let by_claimant = desk.post(&claiming, run_id, vec![event]);
+
+        let reason = by_stranger.map_err(|problem| problem.reason);
+        prop_assert_eq!(reason, Err(missing_claim_reason(run_id)));
+        prop_assert!(by_claimant.is_ok(), "{:?}", by_claimant);
+    }
+
+    #[test]
+    fn test_node_runner_server_new_property_reads_need_no_claim(
+        details in DETAILS_PATTERN,
+    ) {
+        let ClaimedDesk { desk, runner: _claiming, assignment } =
+            open_claimed_desk(&details).map_err(fail)?;
+        let stranger = desk.open_runner().map_err(fail)?;
+        let step = assignment.step_in_work();
+
+        let taken_back = desk.wait(stranger.is_step_taken_back(&step));
+        let messages = desk.wait(stranger.read_user_messages(&step));
+
+        prop_assert_eq!(taken_back, Ok(false));
+        prop_assert_eq!(messages, Ok(Some(Vec::new())));
+    }
+
+    #[test]
+    fn test_claim_property_opens_the_sealed_task_details(
+        details in DETAILS_PATTERN,
+    ) {
+        let (desk, runner) = open_desk_with_runner().map_err(fail)?;
+
+        let assignment =
+            desk.claim_fresh_run(&runner, &details).map_err(fail)?;
+
+        prop_assert_eq!(assignment.task.details, details);
+        let workspace_text = assignment.workspace_id.0.to_string();
+        prop_assert_eq!(workspace_text, desk.prepared.workspace_id.clone());
+    }
+
+    #[test]
+    fn test_claim_property_an_empty_queue_gives_nothing_again_and_again(
+        repeat_count in 1_usize..4,
+    ) {
+        let DrainedDesk { desk, runner, mut turn } =
+            open_drained_desk().map_err(fail)?;
+
+        for _ in 0..repeat_count {
+            let claimed =
+                desk.claim_in_turn(&runner, &mut turn).map_err(fail)?;
+            prop_assert!(claimed.is_none(), "{:?}", claimed);
+        }
+    }
+
+    #[test]
+    fn test_claim_property_remembers_the_workspace_of_each_claim(
+        texts in prop::collection::vec(DETAILS_PATTERN, 1..=MOST_RUNS),
+    ) {
+        let (desk, runner) = open_desk_with_runner().map_err(fail)?;
+        let run_ids =
+            claim_fresh_runs(desk, &runner, &texts).map_err(fail)?;
+
+        for (run_id, text) in run_ids.iter().zip(&texts) {
+            let event = chat_event(ChatAuthor::Agent, text);
+            let posted = desk.post(&runner, *run_id, vec![event]);
+            prop_assert!(posted.is_ok(), "{:?}", posted);
+        }
+    }
+
+    #[test]
+    fn test_claim_next_run_property_each_started_run_is_given_once(
+        texts in prop::collection::vec(DETAILS_PATTERN, 1..=MOST_RUNS),
+    ) {
+        let DrainedDesk { desk, runner, mut turn } =
+            open_drained_desk().map_err(fail)?;
+        for text in &texts {
+            desk.start_task(text).map_err(fail)?;
+        }
+
+        let claimed =
+            claim_until_empty(desk, &runner, &mut turn).map_err(fail)?;
+
+        let claimed_set: BTreeSet<String> = claimed.iter().cloned().collect();
+        let started_set: BTreeSet<String> = texts.iter().cloned().collect();
+        prop_assert_eq!(claimed.len(), texts.len());
+        prop_assert_eq!(claimed_set, started_set);
+    }
+
+    #[test]
+    fn test_claim_next_run_property_a_device_without_account_is_refused(
+        repeat_count in 1_usize..3,
+    ) {
+        let (_device, runner) = open_accountless_runner().map_err(fail)?;
+        let desk = server_desk().map_err(fail)?;
+
+        for _ in 0..repeat_count {
+            let claim = ClaimRequest::default();
+            let claimed = desk.wait(runner.claim_next_run(&claim));
+            let reason = claimed.map_err(|problem| problem.reason);
+            prop_assert_eq!(reason, Err(NO_ACCOUNT.to_owned()));
+        }
+    }
+
+    #[test]
+    fn test_claim_next_run_property_names_the_started_task(
+        details in DETAILS_PATTERN,
+    ) {
+        let DrainedDesk { desk, runner, mut turn } =
+            open_drained_desk().map_err(fail)?;
+        let task_id = desk.start_task(&details).map_err(fail)?;
+
+        let claimed =
+            desk.claim_in_turn(&runner, &mut turn).map_err(fail)?;
+
+        let claimed_task = claimed.map(|given| given.task.id.0);
+        let claimed_text = claimed_task.map(|task| task.to_string());
+        prop_assert_eq!(claimed_text, Some(task_id));
+    }
+}

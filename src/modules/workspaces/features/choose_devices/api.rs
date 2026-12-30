@@ -22,7 +22,7 @@ pub use rules::{
     ask_for_new_keys, grant_to_joined_device, refuse_last_client,
 };
 #[cfg(feature = "server")]
-pub use server::{answer_requests, refuse_unread_keys};
+pub use server::{answer_requests, refuse_unread_keys, require_read_keys};
 
 pub const WORKSPACE_DEVICES: &str = "/workspaces/{workspace_id}/devices";
 pub const WORKSPACE_DEVICE: &str =

@@ -1,18 +1,14 @@
 source_directories = [
-    "src/ui/lib",
-    "src/ui/test",
-    "src/api",
-    "src/core",
-    "src/ffi",
-    "src/gherkin",
-    "src/hub",
-    "src/modules",
-    "src/node",
-    "src/p2p",
-    "src/runner",
-    "src/security",
-    "src/server",
+    "src/modules/ui/lib",
+    "src/modules/ui/test",
+    "src/modules/agents",
+    "src/modules/devices",
+    "src/modules/projects",
+    "src/modules/tasks",
+    "src/modules/workflows",
+    "src/modules/workspaces",
     "src/shared",
+    "src/start",
 ]
 stable = "pre-commit"
 

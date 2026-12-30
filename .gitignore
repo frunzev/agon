@@ -14,13 +14,13 @@ agent-orchestration-app.md
 
 /target*/
 *.profraw
-src/ui/build/
-src/ui/.dart_tool/
-src/ui/macos/native/
-src/ui/windows/native/
-src/ui/linux/native/
-src/ui/android/app/src/main/jniLibs/
-src/ui/macos/Runner/Configs/LocalSigning.xcconfig
+src/modules/ui/build/
+src/modules/ui/.dart_tool/
+src/modules/ui/macos/native/
+src/modules/ui/windows/native/
+src/modules/ui/linux/native/
+src/modules/ui/android/app/src/main/jniLibs/
+src/modules/ui/macos/Runner/Configs/LocalSigning.xcconfig
 
 **/xcuserdata/
 .idea/
@@ -28,4 +28,3 @@ src/ui/macos/Runner/Configs/LocalSigning.xcconfig
 AGENTS.md
 docs/architecture.md
 
-docs/design/

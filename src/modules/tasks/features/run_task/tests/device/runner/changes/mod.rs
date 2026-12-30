@@ -1,0 +1,12 @@
+pub mod change_commit_execution_tests;
+pub mod file_change_properties;
+pub mod file_change_support;
+pub mod file_opening_properties;
+pub mod file_version_properties;
+pub mod page_opening_properties;
+pub mod patch_text_properties;
+pub mod saved_work_joining_properties;
+pub mod saved_work_taking_execution_tests;
+pub mod uncommitted_changes_tests;
+pub mod unfinished_work_execution_tests;
+pub mod unfinished_work_tests;

@@ -1,0 +1,212 @@
+use std::collections::BTreeMap;
+use std::error::Error;
+use std::time::Instant;
+
+use agon_modules::agents::{
+    AgentChoice, AgentEvent, AgentKind, ContainerEngine, ContainerNetwork,
+    ContainerSettings, SandboxKind, WorkspaceMounts, build_agent_command,
+    wrap_in_sandbox,
+};
+use agon_shared::processes::{
+    CommandSpecification, ProcessExit, SupervisorError, start_process,
+};
+use proptest::prelude::*;
+use tokio::runtime::Runtime;
+use tokio::time::timeout;
+
+use crate::run_agent::device::claude_stream_events::expected_claude_stream_events;
+use crate::support::agent_reading::parse_agent_line;
+use crate::support::shell_support::output_reading::{
+    OUTPUT_TIMEOUT, read_all_lines,
+};
+use crate::support::shell_support::shell_command;
+
+type TestResult = Result<(), Box<dyn Error>>;
+
+const FIXTURES: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../modules/agents/tests/device/fixtures"
+);
+const SYSTEM_PATH: &str = "/usr/bin:/bin";
+const SHELL: &str = "/bin/sh";
+const PRINT_EACH_ARGUMENT: &str =
+    "for line in \"$@\"; do printf '%s\\n' \"$line\"; done";
+
+fn script_command(script: &str, arguments: &[String]) -> CommandSpecification {
+    shell_command(script, arguments, BTreeMap::new(), None)
+}
+
+fn run_to_end(
+    command: &CommandSpecification,
+) -> Result<(Vec<String>, ProcessExit), Box<dyn Error>> {
+    let runtime = Runtime::new()?;
+    let mut process = start_process(command)?;
+    let lines = runtime.block_on(read_all_lines(&mut process));
+    let exit = process.wait_for_exit()?;
+    Ok((lines, exit))
+}
+
+fn failure(problem: &dyn Error) -> TestCaseError {
+    TestCaseError::fail(problem.to_string())
+}
+
+#[tokio::test]
+async fn streams_events_from_a_fake_claude_agent_in_its_workspace()
+-> TestResult {
+    let workspace = tempfile::tempdir()?;
+    let settings = ContainerSettings {
+        engine: ContainerEngine::Docker,
+        image: "agents/runner".to_string(),
+    };
+    let agent_command = build_agent_command(
+        &AgentChoice::plain(AgentKind::ClaudeCode),
+        "Fix the build",
+        None,
+        SandboxKind::LocalProcess,
+    )?;
+    let mounts = WorkspaceMounts {
+        project_folders: Vec::new(),
+        task_folder: workspace.path().to_path_buf(),
+        git_directories: Vec::new(),
+        placeholder_mounts: Vec::new(),
+    };
+    let mut command = wrap_in_sandbox(
+        SandboxKind::LocalProcess,
+        &settings,
+        &agent_command,
+        &mounts,
+        &ContainerNetwork::Closed,
+    )?;
+    let fake_path = format!("{FIXTURES}/bin:{SYSTEM_PATH}");
+    command.environment.insert("PATH".to_string(), fake_path);
+
+    let mut process = start_process(&command)?;
+    let lines = read_all_lines(&mut process).await;
+    let exit = process.wait_for_exit()?;
+
+    let mut events = Vec::new();
+    for line in &lines {
+        events.extend(parse_agent_line(AgentKind::ClaudeCode, line));
+    }
+    let mut expected = vec![AgentEvent::Said("Checking the workspace".into())];
+    expected.extend(expected_claude_stream_events());
+    let slash_commands = vec!["compact".to_owned(), "review".to_owned()];
+    expected.insert(2, AgentEvent::ListedSlashCommands(slash_commands));
+    assert_eq!(events, expected);
+    assert_eq!(exit, ProcessExit::Succeeded);
+    Ok(())
+}
+
+#[tokio::test]
+async fn stops_a_long_running_process() -> TestResult {
+    let script = format!("{FIXTURES}/long_running_agent.sh");
+    let command = CommandSpecification {
+        program: SHELL.to_string(),
+        arguments: vec![script],
+        environment: BTreeMap::new(),
+        working_directory: None,
+    };
+
+    let mut process = start_process(&command)?;
+    let first_line =
+        timeout(OUTPUT_TIMEOUT, process.output_lines.recv()).await?;
+    let stop_requested_at = Instant::now();
+    process.stop()?;
+    let remaining_lines = read_all_lines(&mut process).await;
+    let exit = process.wait_for_exit()?;
+
+    assert_eq!(first_line.as_deref(), Some("started"));
+    assert!(stop_requested_at.elapsed() < OUTPUT_TIMEOUT);
+    assert_eq!(remaining_lines, Vec::<String>::new());
+    assert!(matches!(exit, ProcessExit::KilledBySignal(_)));
+    Ok(())
+}
+
+#[tokio::test]
+async fn runs_in_its_working_directory_with_its_environment() -> TestResult {
+    let workspace = tempfile::tempdir()?;
+    let mut command =
+        script_command("pwd -P; printf '%s\\n' \"$GREETING\"", &[]);
+    command.working_directory = Some(workspace.path().to_path_buf());
+    command
+        .environment
+        .insert("GREETING".to_string(), "hello there".to_string());
+
+    let mut process = start_process(&command)?;
+    let lines = read_all_lines(&mut process).await;
+    process.wait_for_exit()?;
+
+    let real_workspace = workspace.path().canonicalize()?;
+    let expected = vec![
+        real_workspace.display().to_string(),
+        "hello there".to_string(),
+    ];
+    assert_eq!(lines, expected);
+    Ok(())
+}
+
+#[test]
+fn reports_a_program_that_cannot_start() {
+    let command = CommandSpecification {
+        program: "agon-missing-program".to_string(),
+        arguments: Vec::new(),
+        environment: BTreeMap::new(),
+        working_directory: None,
+    };
+
+    let started = start_process(&command);
+
+    assert!(matches!(started, Err(SupervisorError::StartProcess { .. })));
+}
+
+proptest! {
+    #![proptest_config(ProptestConfig::with_cases(6))]
+
+    #[test]
+    fn test_start_process_property_streams_printed_lines_unchanged(
+        printed in proptest::collection::vec("[a-zA-Z0-9 ,.:_-]{0,40}", 1..4),
+    ) {
+        let command = script_command(PRINT_EACH_ARGUMENT, &printed);
+
+        let (lines, exit) =
+            run_to_end(&command).map_err(|problem| failure(&*problem))?;
+
+        prop_assert_eq!(lines, printed);
+        prop_assert_eq!(exit, ProcessExit::Succeeded);
+    }
+
+    #[test]
+    fn test_wait_for_exit_property_reports_the_exit_code(code in 0_u32..256) {
+        let command = script_command("exit \"$1\"", &[code.to_string()]);
+
+        let (_lines, exit) =
+            run_to_end(&command).map_err(|problem| failure(&*problem))?;
+
+        let expected = if code == 0 {
+            ProcessExit::Succeeded
+        } else {
+            ProcessExit::FailedWithCode(code)
+        };
+        prop_assert_eq!(exit, expected);
+    }
+
+    #[test]
+    fn test_stop_property_is_harmless_after_the_process_exits(
+        code in 0_u32..256,
+    ) {
+        let command = script_command("exit \"$1\"", &[code.to_string()]);
+        let runtime = Runtime::new().map_err(|problem| failure(&problem))?;
+        let mut process =
+            start_process(&command).map_err(|problem| failure(&problem))?;
+        runtime.block_on(read_all_lines(&mut process));
+        let first_exit =
+            process.wait_for_exit().map_err(|problem| failure(&problem))?;
+
+        let stopped = process.stop();
+        let second_exit =
+            process.wait_for_exit().map_err(|problem| failure(&problem))?;
+
+        prop_assert!(stopped.is_ok());
+        prop_assert_eq!(first_exit, second_exit);
+    }
+}

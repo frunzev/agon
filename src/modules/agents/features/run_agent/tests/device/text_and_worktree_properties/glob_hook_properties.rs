@@ -1,0 +1,82 @@
+use proptest::prelude::*;
+use serde_json::{Value, json};
+
+use crate::support::protection_and_paths_properties::hook_running::{
+    Decision, HOOK_CASES, any_home, any_name, decide_tool, feed_hook,
+    hook_for, read_refusal,
+};
+
+const GLOB_TOOL: &str = "Glob";
+const WORKSPACE_FOLDER: &str = "/workspace";
+
+fn any_glob_ending() -> impl Strategy<Value = String> {
+    prop_oneof![
+        Just("*".to_owned()),
+        Just("**".to_owned()),
+        Just("**/*".to_owned()),
+        Just("*.pem".to_owned()),
+        "[a-z]{1,6}".prop_map(|name| format!("{name}*")),
+    ]
+}
+
+fn any_home_spelling(home: String) -> impl Strategy<Value = String> {
+    prop_oneof![Just("~".to_owned()), Just(home), Just("$HOME".to_owned()),]
+}
+
+fn decide_glob(hook: &str, home: &str, glob_input: &Value) -> Decision {
+    decide_tool(hook, home, GLOB_TOOL, glob_input)
+}
+
+fn decide_tool_named_first(
+    hook: &str,
+    home: &str,
+    tool_name: &str,
+    tool_input: &Value,
+) -> Decision {
+    let hook_input =
+        format!(r#"{{"tool_name":"{tool_name}","tool_input":{tool_input}}}"#);
+    let output = feed_hook(hook, home, &hook_input)?;
+    read_refusal(&String::from_utf8_lossy(&output.stdout))
+}
+
+proptest! {
+    #![proptest_config(ProptestConfig::with_cases(HOOK_CASES))]
+
+    #[test]
+    fn test_write_protected_files_hook_property_glob_into_protected_is_refused(
+        (home, spelled_home) in any_home().prop_flat_map(|home| {
+            (Just(home.clone()), any_home_spelling(home))
+        }),
+        folder in any_name(),
+        ending in any_glob_ending(),
+    ) {
+        let hook = hook_for(&[format!("~/.{folder}")]);
+        let pattern = format!("{spelled_home}/.{folder}/{ending}");
+
+        let glob_input = json!({ "pattern": pattern });
+        let is_refused = decide_glob(&hook, &home, &glob_input)?;
+        let is_refused_named_first =
+            decide_tool_named_first(&hook, &home, GLOB_TOOL, &glob_input)?;
+
+        prop_assert!(is_refused, "{}", pattern);
+        prop_assert!(is_refused_named_first, "{}", pattern);
+    }
+
+    #[test]
+    fn test_write_protected_files_hook_property_glob_path_in_protected_refused(
+        home in any_home(),
+        folder in any_name(),
+        ending in any_glob_ending(),
+    ) {
+        let hook = hook_for(&[format!("~/.{folder}")]);
+        let path = format!("{home}/.{folder}");
+
+        let glob_input = json!({ "pattern": ending, "path": path });
+        let is_refused = decide_glob(&hook, &home, &glob_input)?;
+        let elsewhere = json!({ "pattern": ending, "path": WORKSPACE_FOLDER });
+        let is_elsewhere_refused = decide_glob(&hook, &home, &elsewhere)?;
+
+        prop_assert!(is_refused);
+        prop_assert!(!is_elsewhere_refused);
+    }
+}

@@ -1,0 +1,138 @@
+import 'dart:math';
+
+import 'package:agent_orchestration/features/projects/browse_files/branch_choice.dart';
+import 'package:agent_orchestration/features/projects/browse_files/file_pickers.dart';
+import 'package:agent_orchestration/shared/data/models/identifiers.dart';
+import 'package:agent_orchestration/shared/data/models/project.dart';
+import 'package:agent_orchestration/shared/data/models/repository_files.dart';
+import 'package:agent_orchestration/shared/theme/app_spacing.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../../../shared/bridge/support/hostile_texts.dart';
+import '../../../support/random_inputs.dart';
+import '../../../support/widget_harness.dart';
+import 'file_property_inputs.dart';
+import 'support/sized_file_pickers.dart';
+
+List<Repository> _randomRepositories(Random random) {
+  final int count = 1 + random.nextInt(4);
+  return <Repository>[
+    for (int index = 0; index < count; index += 1)
+      Repository(
+        address: 'github.com/acme/${randomHostileText(random) * 3}$index',
+        defaultBranch: 'main',
+        agentAccess: pickOne(random, AgentAccess.values),
+      ),
+  ];
+}
+
+BranchPicker _randomBranchPicker(Random random) {
+  final FilesFromRunner source = FilesFromRunner(
+    runnerId: const DeviceId('runner'),
+    runnerName: 'runner',
+    branches: <String>[
+      'main',
+      ...randomDistinctBranches(random, 'release ' * 6),
+    ],
+    taskBranches: randomDistinctBranches(random, 'task/'),
+  );
+  return BranchPicker(
+    entries: buildBranchEntries(source),
+    chosenBranch: pickOne(random, <String>[
+      ...source.branches,
+      ...source.taskBranches,
+    ]),
+    onChosen: (String branch) {},
+  );
+}
+
+Widget _buildRealPickers(Random random) {
+  final List<Repository> repositories = _randomRepositories(random);
+  return FilePickers(
+    repository: RepositoryPicker(
+      repositories: repositories,
+      chosenAddress: pickOne(random, repositories).address,
+      onChosen: (String address) {},
+    ),
+    branch: random.nextBool() ? null : _randomBranchPicker(random),
+  );
+}
+
+double _randomPickersWidth(Random random) {
+  return randomWidth(random, least: narrowestWidth, most: widestWidth);
+}
+
+void main() {
+  test('test_file_pickers_new_property_keeps_both_pickers', () {
+    final Random random = seededRandom(100201);
+
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final Widget repository = Text(randomHostileText(random));
+      final Widget branch = Text(randomHostileText(random));
+      final FilePickers pickers = FilePickers(
+        repository: repository,
+        branch: branch,
+      );
+
+      expect(pickers.repository, same(repository));
+      expect(pickers.branch, same(branch));
+    }
+  });
+
+  test('test_file_pickers_new_property_branch_may_be_missing', () {
+    final Random random = seededRandom(100202);
+
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final Widget repository = Text(randomHostileText(random));
+
+      expect(FilePickers(repository: repository, branch: null).branch, isNull);
+    }
+  });
+
+  test('test_file_pickers_new_property_keeps_the_key', () {
+    final Random random = seededRandom(100203);
+
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final Key key = ValueKey<int>(random.nextInt(1 << 20));
+      final FilePickers pickers = FilePickers(
+        key: key,
+        repository: const SizedBox(),
+        branch: null,
+      );
+
+      expect(pickers.key, key);
+    }
+  });
+
+  testWidgets('test_file_pickers_build_property_long_names_never_overflow', (
+    WidgetTester tester,
+  ) async {
+    await expectRendersAtRandomWidths(
+      tester,
+      seed: 100204,
+      buildChild: _buildRealPickers,
+    );
+  });
+
+  testWidgets('test_build_columns_property_repository_then_branch', (
+    WidgetTester tester,
+  ) async {
+    final Random random = seededRandom(100206);
+
+    for (int i = 0; i < widgetPropertyIterations; i += 1) {
+      final double width = _randomPickersWidth(random);
+      await pumpSizedFilePickers(
+        tester,
+        width: width,
+        repositoryWidth: random.nextDouble() * width / 2,
+      );
+      final Rect repository = tester.getRect(find.byKey(repositoryPickerKey));
+      final Rect branch = tester.getRect(find.byKey(branchPickerKey));
+
+      expect(repository.left, closeTo(0, 0.01));
+      expect(repository.top, closeTo(branch.top, 0.01));
+      expect(branch.left - repository.right, closeTo(AppSpacing.space1, 0.01));
+    }
+  });
+}

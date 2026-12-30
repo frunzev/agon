@@ -1,0 +1,136 @@
+use std::time::Duration;
+
+use serde_json::{Value, json};
+
+use crate::support::branch_listing::entry_names;
+use crate::support::folder_laptop::{
+    FOLDER_README_TEXT, LAPTOP_NAME, LaptopWithFolder,
+    start_laptop_with_folder,
+};
+use crate::support::json_text::read_text;
+use crate::support::task_runs::read_done_run;
+use crate::support::waiting::wait_for;
+
+const FILES_LIMIT: Duration = Duration::from_secs(120);
+const READ_ONLY_ACCESS: &str = "read_only";
+const TASK_TITLE: &str = "Plan the change";
+const README_PATH: &str = "README.md";
+const DEFAULT_BRANCH: &str = "main";
+
+struct OwnCopy {
+    nodes: LaptopWithFolder,
+    project_id: String,
+    address: String,
+    source: Value,
+}
+
+struct FileQuestion<'question> {
+    command: &'question str,
+    branch: &'question str,
+    field: &'question str,
+    text: &'question str,
+}
+
+fn wait_for_finished_run(
+    nodes: &LaptopWithFolder,
+    run_id: &str,
+) -> Result<(), String> {
+    wait_for(FILES_LIMIT, "the run to finish", || {
+        let shown = nodes
+            .laptop
+            .run(&json!({ "command": "show_run", "run_id": run_id }))?;
+        Ok(read_done_run(shown)?.map(|_| ()))
+    })
+}
+
+fn ask_own_source_at_once(
+    nodes: &LaptopWithFolder,
+    project_id: &str,
+    address: &str,
+) -> Result<Value, String> {
+    let reply = nodes.laptop.send(&json!({
+        "command": "list_repository_branches",
+        "project_id": project_id,
+        "repository_address": address,
+    }))?;
+    if reply["ok"]["kind"] != "available" {
+        return Err(format!("the copy is not offered yet: {reply}"));
+    }
+    Ok(reply["ok"].clone())
+}
+
+fn prepare_own_copy() -> Result<OwnCopy, String> {
+    let nodes = start_laptop_with_folder()?;
+    let project = nodes.create_folder_project(READ_ONLY_ACCESS)?;
+    let project_id = read_text(&project, "/id")?;
+    let address = read_text(&project, "/repositories/0/address")?;
+    let run_id = nodes.start_folder_task(&project_id, TASK_TITLE)?;
+    wait_for_finished_run(&nodes, &run_id)?;
+    let source = ask_own_source_at_once(&nodes, &project_id, &address)?;
+    Ok(OwnCopy {
+        nodes,
+        project_id,
+        address,
+        source,
+    })
+}
+
+fn ask(own: &OwnCopy, question: &FileQuestion<'_>) -> Value {
+    let mut request = json!({
+        "command": question.command,
+        "project_id": own.project_id,
+        "repository_address": own.address,
+        "runner_id": own.source["runner"]["device_id"],
+        "branch": question.branch,
+    });
+    request[question.field] = json!(question.text);
+    let reply = own.nodes.laptop.send(&request);
+    reply.unwrap_or_else(|problem| json!({ "error": problem }))
+}
+
+fn list_root(own: &OwnCopy, branch: &str) -> Value {
+    ask(
+        own,
+        &FileQuestion {
+            command: "list_repository_files",
+            branch,
+            field: "folder",
+            text: "",
+        },
+    )
+}
+
+fn read_on_main(own: &OwnCopy, path: &str) -> Value {
+    ask(
+        own,
+        &FileQuestion {
+            command: "read_repository_file",
+            branch: DEFAULT_BRANCH,
+            field: "path",
+            text: path,
+        },
+    )
+}
+
+#[test]
+fn a_client_and_runner_computer_reads_its_own_copy_right_after_the_run() {
+    let own = match prepare_own_copy() {
+        Ok(own) => own,
+        Err(problem) => panic!("this computer offers its own copy: {problem}"),
+    };
+    let source = &own.source;
+    let task_branch = source["task_branches"][0].as_str().unwrap_or_default();
+
+    let root = list_root(&own, DEFAULT_BRANCH);
+    let readme = read_on_main(&own, README_PATH);
+    let task_root = list_root(&own, task_branch);
+    let escape = read_on_main(&own, "../secret");
+
+    assert_eq!(source["runner"]["name"], LAPTOP_NAME, "{source}");
+    assert!(task_branch.starts_with("task/"), "{source}");
+    assert_eq!(entry_names(&root), [README_PATH], "{root}");
+    assert_eq!(readme["ok"]["preview"]["text"], FOLDER_README_TEXT);
+    assert_eq!(entry_names(&task_root), [README_PATH], "{task_root}");
+    let refusal = escape["error"].as_str().unwrap_or_default();
+    assert!(refusal.contains("leaves the repository"), "{escape}");
+}

@@ -224,31 +224,6 @@ Feature: Agon on the desktop
         | a password     |
         | a payment card |
 
-  Rule: The programs of an agent never reach the screen or the keyboard
-
-    @guard
-    Scenario Outline: A program of an agent is refused
-      Given an agent works directly on the Mac "macbook"
-      When a program of the agent asks for "<part of the computer>"
-      Then the computer refuses it
-
-      Examples:
-        | part of the computer       |
-        | the picture of the screen  |
-        | the keyboard and the mouse |
-        | the windows of other apps  |
-        | the clipboard              |
-        | the microphone             |
-        | the camera                 |
-        | the other open terminals   |
-        | the other running programs |
-
-    @guard
-    Scenario: The agent still does its own work
-      Given an agent works directly on the Mac "macbook"
-      When a program of the agent changes a file of its task
-      Then the file is changed
-
   Rule: The user can talk to Agon
 
     @ui

@@ -1,0 +1,131 @@
+use agon_shared::ids::WorkspaceId;
+use serde::Deserialize;
+use serde_json::Value;
+
+use super::code_joining::{CodeJoin, join_with_code};
+use super::join_status::read_join_status;
+use super::join_words::{confirm_join_words, refuse_join_words};
+use super::pairing_approval::{
+    approve_pairing, read_pairing_request, start_pairing,
+};
+use crate::devices::shared::{
+    DeviceRole, Node, NodeError, PairingCode, encode_reply,
+};
+
+pub const PAIRING_COMMAND_NAMES: [&str; 9] = [
+    "start_pairing",
+    "pairing_request",
+    "approve_pairing",
+    "reject_pairing",
+    "cancel_pairing",
+    "join_with_code",
+    "join_status",
+    "confirm_join_words",
+    "refuse_join_words",
+];
+
+#[derive(Debug, Deserialize)]
+#[serde(tag = "command", rename_all = "snake_case", deny_unknown_fields)]
+pub enum PairingCommand {
+    StartPairing {},
+    PairingRequest {
+        code: String,
+    },
+    ApprovePairing {
+        code: String,
+        workspace_ids: Vec<WorkspaceId>,
+    },
+    RejectPairing {
+        code: String,
+    },
+    CancelPairing {
+        code: String,
+    },
+    JoinWithCode {
+        server_address: Option<String>,
+        code: String,
+        device_name: String,
+        role: DeviceRole,
+    },
+    JoinStatus {},
+    ConfirmJoinWords {
+        fingerprint_words: Vec<String>,
+    },
+    RefuseJoinWords {},
+}
+
+#[derive(Clone, Copy, Debug)]
+enum ServerEnding {
+    Reject,
+    Cancel,
+}
+
+pub async fn handle_pairing_command(
+    node: &Node,
+    command: PairingCommand,
+) -> Result<Value, NodeError> {
+    match command {
+        PairingCommand::StartPairing {} => {
+            encode_reply(&start_pairing(node).await?)
+        }
+        PairingCommand::PairingRequest { code } => {
+            encode_reply(&read_pairing_request(node, &code).await?)
+        }
+        PairingCommand::ApprovePairing {
+            code,
+            workspace_ids,
+        } => {
+            approve_pairing(node, &code, &workspace_ids).await?;
+            Ok(Value::Null)
+        }
+        PairingCommand::RejectPairing { code } => {
+            end_pairing(node, &code, ServerEnding::Reject).await
+        }
+        PairingCommand::CancelPairing { code } => {
+            end_pairing(node, &code, ServerEnding::Cancel).await
+        }
+        PairingCommand::JoinWithCode {
+            server_address,
+            code,
+            device_name,
+            role,
+        } => {
+            let join = CodeJoin {
+                server_address,
+                code,
+                device_name,
+                role,
+            };
+            encode_reply(&join_with_code(node, join).await?)
+        }
+        PairingCommand::JoinStatus {} => {
+            encode_reply(&read_join_status(node).await?)
+        }
+        PairingCommand::ConfirmJoinWords { fingerprint_words } => {
+            confirm_join_words(node, fingerprint_words)?;
+            Ok(Value::Null)
+        }
+        PairingCommand::RefuseJoinWords {} => {
+            refuse_join_words(node).await?;
+            Ok(Value::Null)
+        }
+    }
+}
+
+async fn end_pairing(
+    node: &Node,
+    code: &str,
+    ending: ServerEnding,
+) -> Result<Value, NodeError> {
+    let pairing_code = PairingCode::parse(code)?;
+    let session = node.open_session()?;
+    let client = session.client();
+    let canonical_code = String::from(pairing_code.clone());
+    let server_answer = match ending {
+        ServerEnding::Reject => client.reject_pairing(&canonical_code).await,
+        ServerEnding::Cancel => client.cancel_pairing(&canonical_code).await,
+    };
+    node.approver_pairings().forget(&pairing_code);
+    server_answer?;
+    Ok(Value::Null)
+}

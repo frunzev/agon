@@ -1,0 +1,231 @@
+import 'dart:math';
+
+import 'package:agent_orchestration/features/agents/edit_skills/skill_detail_screen.dart';
+import 'package:agent_orchestration/features/agents/edit_skills/skill_text.dart';
+import 'package:agent_orchestration/shared/data/app_dependencies.dart';
+import 'package:agent_orchestration/shared/data/models/library.dart';
+import 'package:agent_orchestration/shared/navigation/app_navigation.dart';
+import 'package:agent_orchestration/shared/navigation/app_route.dart';
+import 'package:agent_orchestration/shared/navigation/app_section.dart';
+import 'package:agent_orchestration/shared/widgets/code_block.dart';
+import 'package:agent_orchestration/shared/widgets/fact_list.dart';
+import 'package:agent_orchestration/shared/widgets/mixed_text.dart';
+import 'package:agent_orchestration/shared/widgets/page_header.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../../../support/app_harness.dart';
+import '../../../support/fakes.dart';
+import '../../../support/form_finders.dart';
+import '../../../support/random_inputs.dart';
+import '../../../support/route_stacks.dart';
+import '../../../support/screens/kept_scoped_library_wiring.dart';
+import 'random_skills.dart';
+import 'skill_detail_page.dart';
+import 'skill_form_screen_page.dart';
+import 'support/kept_skill_usage_repositories.dart';
+
+Future<SkillDetailPage> _openRandomDetail(WidgetTester tester, Random random) {
+  final List<Skill> skills = randomShownSkills(random);
+  return openSkillDetail(
+    tester,
+    random,
+    skills: skills,
+    skill: pickOne(random, skills),
+  );
+}
+
+String _joinSegments(List<TextSegment> segments) {
+  return <String>[for (final TextSegment segment in segments) segment.text]
+      .join();
+}
+
+void main() {
+  test('test_skill_detail_screen_constructor_property_keeps_every_field', () {
+    final Random random = seededRandom(1121401);
+
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final AppDependencies dependencies = buildGalleryDependencies();
+      final Skill skill = pickOne(random, randomShownSkills(random));
+      final AppNavigation navigation = AppNavigation(
+        initialRoute: skillsSectionRoute,
+      );
+
+      final SkillDetailScreen screen = SkillDetailScreen(
+        skillId: skill.id,
+        skillRepository: dependencies.skillRepository,
+        workflowRepository: dependencies.workflowRepository,
+        jobRepository: dependencies.jobRepository,
+        taskRepository: dependencies.taskRepository,
+        workspaceRepository: dependencies.workspaceRepository,
+        projectRepository: dependencies.projectRepository,
+        clock: dependencies.clock,
+        navigation: navigation,
+      );
+
+      expect(screen.skillId, skill.id);
+      expectSkillUsageRepositoriesKept(
+        dependencies,
+        shownSkills: screen.skillRepository,
+        shownWorkflows: screen.workflowRepository,
+        shownJobs: screen.jobRepository,
+        shownTasks: screen.taskRepository,
+      );
+      expect(screen.clock, same(dependencies.clock));
+      expectScopedLibraryWiringKept(
+        screen,
+        dependencies: dependencies,
+        navigation: navigation,
+      );
+    }
+  });
+
+  testWidgets('test_skill_detail_screen_constructor_property_shows_the_'
+      'skill_with_the_given_id', (WidgetTester tester) async {
+    final Random random = seededRandom(1121402);
+
+    for (int i = 0; i < widgetPropertyIterations; i += 1) {
+      final SkillDetailPage page = await _openRandomDetail(tester, random);
+
+      final PageHeader header = tester.widget<PageHeader>(
+        find.byType(PageHeader),
+      );
+      expect(header.title, page.skill.name);
+      expect(_joinSegments(header.summary), page.skill.summary);
+      expect(tester.takeException(), isNull);
+    }
+  });
+
+  testWidgets('test_skill_detail_screen_constructor_property_back_returns_'
+      'to_skills', (WidgetTester tester) async {
+    final Random random = seededRandom(1121403);
+
+    for (int i = 0; i < widgetPropertyIterations; i += 1) {
+      final SkillDetailPage page = await _openRandomDetail(tester, random);
+      final bool cameFromApprovals = random.nextBool();
+      if (cameFromApprovals) {
+        openRouteStack(page.navigation, <AppRoute>[
+          const SectionRoute(AppSection.approvals),
+          SkillDetailRoute(page.skill.id),
+        ]);
+        await pumpFrames(tester);
+      }
+
+      await tapVisible(tester, find.byType(BackLinkButton));
+      await pumpFrames(tester);
+
+      final List<AppRoute> expected = cameFromApprovals
+          ? const <AppRoute>[
+              SectionRoute(AppSection.approvals),
+              skillsSectionRoute,
+            ]
+          : const <AppRoute>[skillsSectionRoute];
+      expect(page.navigation.routes, expected);
+    }
+  });
+
+  testWidgets('test_skill_detail_screen_build_property_follows_edits_made_'
+      'elsewhere', (WidgetTester tester) async {
+    final Random random = seededRandom(1121404);
+
+    for (int i = 0; i < widgetPropertyIterations; i += 1) {
+      final SkillDetailPage page = await _openRandomDetail(tester, random);
+      final String summary = 'Elsewhere $i ${randomText(random)}'.trim();
+      final String instructions = 'Line $i\nNext ${randomText(random)}';
+
+      await page.dependencies.skillRepository.updateSkill(
+        page.skill.id,
+        SkillDraft(
+          name: page.skill.name,
+          summary: summary,
+          instructions: instructions,
+          scope: page.skill.scope,
+          usage: page.skill.usage,
+          improvement: page.skill.improvement,
+        ),
+      );
+      await pumpFrames(tester);
+
+      final PageHeader header = tester.widget<PageHeader>(
+        find.byType(PageHeader),
+      );
+      final WrappedCodeBlock code = tester.widget<WrappedCodeBlock>(
+        find.byType(WrappedCodeBlock),
+      );
+      expect(_joinSegments(header.summary), summary);
+      expect(code.text, instructions);
+      expect(find.text('Changed by you'), findsWidgets);
+    }
+  });
+
+  testWidgets('test_skill_detail_screen_build_property_hostile_skills_'
+      'never_overflow', (WidgetTester tester) async {
+    final Random random = seededRandom(1121405);
+
+    for (int i = 0; i < widgetPropertyIterations; i += 1) {
+      final SkillDetailPage page = await _openRandomDetail(tester, random);
+
+      expect(tester.takeException(), isNull, reason: page.skill.name);
+      expect(find.text('How agents use it'), findsOneWidget);
+      expect(find.text('Instructions'), findsOneWidget);
+      expect(find.text('History'), findsOneWidget);
+    }
+  });
+
+  testWidgets('test_skill_detail_screen_build_page_property_facts_match_'
+      'the_skill', (WidgetTester tester) async {
+    final Random random = seededRandom(1121407);
+
+    for (int i = 0; i < widgetPropertyIterations; i += 1) {
+      final SkillDetailPage page = await _openRandomDetail(tester, random);
+      final AppDependencies dependencies = page.dependencies;
+
+      final String users = describeSkillUsers(
+        skillId: page.skill.id,
+        workflows: dependencies.workflowRepository.listWorkflows(),
+        jobs: dependencies.jobRepository.listJobs(),
+        tasks: dependencies.taskRepository.listTasks(),
+      );
+      final Fact usage = readShownFact(tester, 'When agents use it');
+      final Fact improvement = readShownFact(tester, 'Agents may improve it');
+      final Fact reach = readShownFact(tester, 'Applies to');
+      final Fact usedBy = readShownFact(tester, 'Used by');
+      expect(_joinSegments(usage.description), page.skill.usage.label);
+      expect(
+        _joinSegments(improvement.description),
+        page.skill.improvement.label,
+      );
+      expect(reach.chips, modelScopeChips(page.skill.scope));
+      expect(_joinSegments(usedBy.description), users);
+    }
+  });
+
+  testWidgets('test_skill_detail_screen_build_page_property_instructions_'
+      'show_whole', (WidgetTester tester) async {
+    final Random random = seededRandom(1121408);
+
+    for (int i = 0; i < widgetPropertyIterations; i += 1) {
+      final SkillDetailPage page = await _openRandomDetail(tester, random);
+
+      final WrappedCodeBlock code = tester.widget<WrappedCodeBlock>(
+        find.byType(WrappedCodeBlock),
+      );
+      expect(code.text, page.skill.instructions);
+    }
+  });
+
+  testWidgets('test_skill_detail_screen_build_page_property_is_only_'
+      'for_reading', (WidgetTester tester) async {
+    final Random random = seededRandom(1121409);
+
+    for (int i = 0; i < widgetPropertyIterations; i += 1) {
+      await _openRandomDetail(tester, random);
+
+      final PageHeader header = tester.widget<PageHeader>(
+        find.byType(PageHeader),
+      );
+      expect(header.backLink?.label, 'Skills');
+      expect(find.text('Delete'), findsNothing);
+      expect(find.text('Edit'), findsNothing);
+    }
+  });
+}

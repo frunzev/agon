@@ -3,7 +3,7 @@ set -eu
 
 SCRIPTS_DIRECTORY=$(cd -- "$(dirname -- "$0")" && pwd)
 PROJECT_DIRECTORY=$(dirname -- "$SCRIPTS_DIRECTORY")
-JNI_LIBRARIES_DIRECTORY="$PROJECT_DIRECTORY/src/ui/android/app/src/main/jniLibs"
+JNI_LIBRARIES_DIRECTORY="$PROJECT_DIRECTORY/src/modules/ui/android/app/src/main/jniLibs"
 BRIDGE_CRATE=orchestration-ffi
 ANDROID_ABI=arm64-v8a
 ANDROID_PLATFORM_LEVEL=24

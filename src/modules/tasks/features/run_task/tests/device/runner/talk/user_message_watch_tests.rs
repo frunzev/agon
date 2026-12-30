@@ -1,0 +1,114 @@
+use agon_modules::tasks::{
+    ChatAuthor, ChatMessage, collect_new_user_messages,
+};
+use proptest::collection::vec;
+use proptest::prelude::*;
+
+use crate::support::runner::chat_messages::chat_message_by;
+
+const BLANK_PATTERN: &str = "[ \t\n]{0,4}";
+
+#[derive(Debug)]
+struct AnsweredChat {
+    answered_count: usize,
+    new_texts: Vec<Option<u8>>,
+    messages: Vec<ChatMessage>,
+}
+
+fn any_new_text() -> impl Strategy<Value = Option<u8>> {
+    prop_oneof![Just(None), any::<u8>().prop_map(Some)]
+}
+
+fn name_new_text(number: u8) -> String {
+    format!("new-{number:03}")
+}
+
+fn build_chat(
+    answered_count: usize,
+    new_texts: &[Option<u8>],
+    blank: &str,
+) -> Vec<ChatMessage> {
+    let mut chat = Vec::new();
+    for answered_number in 0..answered_count {
+        let text = format!("old-{answered_number}");
+        chat.push(chat_message_by(ChatAuthor::You, &text));
+    }
+    for new_text in new_texts {
+        let text = new_text.map_or_else(|| blank.to_string(), name_new_text);
+        chat.push(chat_message_by(ChatAuthor::You, &text));
+    }
+    chat
+}
+
+fn any_answered_chat() -> impl Strategy<Value = AnsweredChat> {
+    (0usize..4, vec(any_new_text(), 0..5), BLANK_PATTERN).prop_map(
+        |(answered_count, new_texts, blank)| {
+            let messages = build_chat(answered_count, &new_texts, &blank);
+            AnsweredChat {
+                answered_count,
+                new_texts,
+                messages,
+            }
+        },
+    )
+}
+
+proptest! {
+    #[test]
+    fn test_collect_new_user_messages_property_keeps_new_texts_in_order(
+        chat in any_answered_chat(),
+    ) {
+        let collected =
+            collect_new_user_messages(&chat.messages, chat.answered_count);
+
+        let spoken: Vec<String> = chat
+            .new_texts
+            .iter()
+            .flatten()
+            .map(|number| name_new_text(*number))
+            .collect();
+        let Some(new_messages) = collected else {
+            prop_assert!(spoken.is_empty());
+            return Ok(());
+        };
+        prop_assert!(!new_messages.prompt.contains("old-"));
+        let mut searched_from = 0;
+        for text in &spoken {
+            let found = new_messages.prompt[searched_from..].find(text);
+            prop_assert!(found.is_some(), "{text} is missing in order");
+            searched_from += found.unwrap_or_default() + text.len();
+        }
+    }
+
+    #[test]
+    fn test_collect_new_user_messages_property_never_hands_over_twice(
+        chat in any_answered_chat(),
+    ) {
+        let messages = &chat.messages;
+
+        let collected =
+            collect_new_user_messages(messages, chat.answered_count);
+
+        let Some(new_messages) = collected else {
+            return Ok(());
+        };
+        prop_assert_eq!(new_messages.answered_messages, messages.len());
+        let answered_count = new_messages.answered_messages;
+        let again = collect_new_user_messages(messages, answered_count);
+        prop_assert_eq!(again, None);
+    }
+
+    #[test]
+    fn test_collect_new_user_messages_property_blank_messages_wait(
+        answered_count in 0usize..4,
+        blank_count in 0usize..4,
+        blank in BLANK_PATTERN,
+    ) {
+        let new_texts = vec![None; blank_count];
+        let chat = build_chat(answered_count, &new_texts, &blank);
+
+        let collected = collect_new_user_messages(&chat, answered_count);
+
+        prop_assert_eq!(collected, None);
+    }
+}

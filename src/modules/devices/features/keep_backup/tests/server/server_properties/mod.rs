@@ -1,0 +1,13 @@
+pub mod backup_keeper_access_properties;
+pub mod backup_request_properties;
+pub mod kept_server_place_properties;
+pub mod removed_keeper_properties;
+pub mod replica_copy_tests;
+pub mod replica_tests;
+pub mod saved_copy_age_properties;
+pub mod sealed_copy_properties;
+pub mod server_group_tests;
+pub mod stored_file_properties;
+pub mod takeover_tests;
+pub mod trusted_copy_properties;
+pub mod waiting_copy_properties;

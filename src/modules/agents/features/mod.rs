@@ -1,0 +1,12 @@
+#[path = "choose_agent/api.rs"]
+pub mod choose_agent;
+#[path = "connect_agent/api.rs"]
+pub mod connect_agent;
+#[path = "edit_rules/api.rs"]
+pub mod edit_rules;
+#[path = "edit_skills/api.rs"]
+pub mod edit_skills;
+#[path = "run_agent/api.rs"]
+pub mod run_agent;
+#[path = "talk_with_agon/api.rs"]
+pub mod talk_with_agon;

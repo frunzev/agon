@@ -1,0 +1,7 @@
+mod interactive_terminal_tests;
+mod terminal_child_properties;
+mod terminal_control_properties;
+mod terminal_debug_properties;
+mod terminal_output_properties;
+mod terminal_stop_properties;
+mod terminal_support;

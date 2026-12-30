@@ -1,3 +1,5 @@
+pub mod server;
+
 mod access_properties;
 mod device;
 mod joined_device_properties;

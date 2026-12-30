@@ -1,0 +1,12 @@
+#!/bin/sh
+crates=$(cd "$(dirname "$0")/../../../../.." && pwd)
+for argument in "$@"; do
+  shift
+  if [ "$argument" = -- ] && [ -n "$AGENT_RECORDS" ] && [ -z "$passed" ]; then
+    set -- "$@" --ro-bind "$crates" "$crates" \
+      --bind "$AGENT_RECORDS" "$AGENT_RECORDS" --setenv AGENT_PROCESS "$$"
+    passed=yes
+  fi
+  set -- "$@" "$argument"
+done
+exec /usr/bin/bwrap "$@"

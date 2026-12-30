@@ -6,8 +6,7 @@ use agon_shared::ids::{DeviceId, WorkspaceId};
 use super::keyring::WorkspaceKeyring;
 use super::problem::DeviceProblem;
 use super::requests::ServerRequest;
-use crate::workspaces::shared::SealedWorkspaceKey;
-use crate::workspaces::shared::Workspace;
+use crate::workspaces::shared::{SealedWorkspaceKey, Workspace};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct WorkspaceDevice {

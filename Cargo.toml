@@ -3,17 +3,11 @@ resolver = "3"
 members = [
   "src/modules",
   "src/shared",
-  "src/core",
-  "src/api",
-  "src/secure_enclave",
-  "src/security",
-  "src/p2p",
-  "src/hub",
-  "src/server",
-  "src/node",
-  "src/ffi",
-  "src/runner",
-  "src/gherkin",
+  "src/shared/gherkin",
+  "src/shared/secure_enclave",
+  "src/start/server",
+  "src/start/device",
+  "src/start/device/ffi",
 ]
 
 [workspace.package]

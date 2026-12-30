@@ -52,17 +52,40 @@ name = "agon-modules"
 version = "0.1.0"
 dependencies = [
  "agon-shared",
+ "apple-native-keyring-store",
+ "aws-lc-rs",
  "axum",
+ "base64 0.22.1",
+ "chacha20poly1305",
  "chrono",
+ "ed25519-dalek",
+ "futures-util",
  "hex",
- "proptest",
+ "http-body-util",
+ "hyper",
+ "hyper-util",
+ "if-addrs",
+ "iroh",
+ "keyring-core",
+ "mdns-sd",
+ "orchestration-secure-enclave",
+ "quinn",
+ "reqwest",
+ "rustls",
  "serde",
  "serde_json",
  "sha2",
+ "shell-words",
+ "socket2",
+ "subtle",
  "thiserror 2.0.21",
  "tokio",
- "tower",
+ "tracing",
+ "url",
  "uuid",
+ "windows-native-keyring-store",
+ "x25519-dalek",
+ "zbus-secret-service-keyring-store",
  "zeroize",
 ]
 
@@ -76,15 +99,75 @@ dependencies = [
  "crypto_box",
  "ed25519-dalek",
  "hex",
+ "nix",
+ "portable-pty",
  "proptest",
  "rand_core 0.6.4",
  "serde",
  "serde_json",
  "sha2",
+ "tempfile",
  "thiserror 2.0.21",
  "tokio",
+ "unicode-width",
  "uuid",
  "zeroize",
+]
+
+[[package]]
+name = "agon-start-device"
+version = "0.1.0"
+dependencies = [
+ "agon-modules",
+ "agon-shared",
+ "aws-lc-rs",
+ "axum",
+ "base64 0.22.1",
+ "chrono",
+ "ed25519-dalek",
+ "hex",
+ "http-body",
+ "hyper",
+ "if-addrs",
+ "iroh",
+ "iroh-relay",
+ "keyring-core",
+ "mdns-sd",
+ "nix",
+ "orchestration-requirements",
+ "proptest",
+ "quinn",
+ "rustls",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tokio",
+ "tower",
+ "tracing",
+ "uuid",
+ "x25519-dalek",
+ "zeroize",
+]
+
+[[package]]
+name = "agon-start-server"
+version = "0.1.0"
+dependencies = [
+ "agon-modules",
+ "agon-shared",
+ "axum",
+ "chrono",
+ "http-body",
+ "proptest",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tokio",
+ "tower",
+ "uuid",
 ]
 
 [[package]]
@@ -2769,133 +2852,14 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7e036b411754132fd6b74e94b74e9a13c5cf606fa93d1885c35860d3060820b1"
 
 [[package]]
-name = "orchestration-api"
-version = "0.1.0"
-dependencies = [
- "agon-modules",
- "agon-shared",
- "chrono",
- "orchestration-core",
- "proptest",
- "serde",
- "serde_json",
- "uuid",
-]
-
-[[package]]
-name = "orchestration-core"
-version = "0.1.0"
-dependencies = [
- "agon-modules",
- "agon-shared",
- "chrono",
- "proptest",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "unicode-width",
- "uuid",
-]
-
-[[package]]
 name = "orchestration-ffi"
 version = "0.1.0"
 dependencies = [
- "orchestration-node",
- "proptest",
- "serde_json",
- "tempfile",
-]
-
-[[package]]
-name = "orchestration-hub"
-version = "0.1.0"
-dependencies = [
- "agon-shared",
- "base64 0.22.1",
- "chrono",
- "nix",
- "orchestration-core",
- "orchestration-requirements",
- "portable-pty",
- "proptest",
- "serde",
- "serde_json",
- "sha2",
- "shell-words",
- "tempfile",
- "thiserror 2.0.21",
- "tokio",
- "uuid",
-]
-
-[[package]]
-name = "orchestration-node"
-version = "0.1.0"
-dependencies = [
  "agon-modules",
- "agon-shared",
- "apple-native-keyring-store",
- "axum",
- "base64 0.22.1",
- "chrono",
- "hex",
- "http-body-util",
- "hyper",
- "hyper-util",
- "keyring-core",
- "mdns-sd",
- "nix",
- "orchestration-api",
- "orchestration-core",
- "orchestration-hub",
- "orchestration-p2p",
- "orchestration-requirements",
- "orchestration-runner",
- "orchestration-secure-enclave",
- "orchestration-security",
- "orchestration-server",
+ "agon-start-device",
  "proptest",
- "reqwest",
- "rustls",
- "serde",
  "serde_json",
  "tempfile",
- "thiserror 2.0.21",
- "tokio",
- "url",
- "uuid",
- "windows-native-keyring-store",
- "zbus-secret-service-keyring-store",
- "zeroize",
-]
-
-[[package]]
-name = "orchestration-p2p"
-version = "0.1.0"
-dependencies = [
- "agon-shared",
- "aws-lc-rs",
- "chacha20poly1305",
- "ed25519-dalek",
- "futures-util",
- "if-addrs",
- "iroh",
- "iroh-relay",
- "orchestration-core",
- "orchestration-requirements",
- "orchestration-security",
- "proptest",
- "quinn",
- "rustls",
- "serde",
- "serde_json",
- "sha2",
- "socket2",
- "thiserror 2.0.21",
- "tokio",
- "x25519-dalek",
- "zeroize",
 ]
 
 [[package]]
@@ -2907,74 +2871,11 @@ dependencies = [
 ]
 
 [[package]]
-name = "orchestration-runner"
-version = "0.1.0"
-dependencies = [
- "agon-shared",
- "base64 0.22.1",
- "chrono",
- "orchestration-api",
- "orchestration-core",
- "orchestration-hub",
- "proptest",
- "serde_json",
- "tempfile",
- "thiserror 2.0.21",
- "tokio",
- "tracing",
- "uuid",
-]
-
-[[package]]
 name = "orchestration-secure-enclave"
 version = "0.1.0"
 dependencies = [
  "thiserror 2.0.21",
  "zeroize",
-]
-
-[[package]]
-name = "orchestration-security"
-version = "0.1.0"
-dependencies = [
- "agon-shared",
- "chrono",
- "ed25519-dalek",
- "hex",
- "orchestration-core",
- "proptest",
- "serde",
- "serde_json",
- "sha2",
- "uuid",
- "x25519-dalek",
- "zeroize",
-]
-
-[[package]]
-name = "orchestration-server"
-version = "0.1.0"
-dependencies = [
- "agon-modules",
- "agon-shared",
- "axum",
- "chrono",
- "http-body",
- "hyper",
- "hyper-util",
- "orchestration-api",
- "orchestration-core",
- "orchestration-hub",
- "orchestration-security",
- "proptest",
- "serde",
- "serde_json",
- "subtle",
- "tempfile",
- "thiserror 2.0.21",
- "tokio",
- "tower",
- "uuid",
 ]
 
 [[package]]

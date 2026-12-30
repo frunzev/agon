@@ -2,10 +2,17 @@
 pub mod answering;
 pub mod changes;
 pub mod clock;
+pub mod content;
 pub mod encryption;
+pub mod files;
+#[cfg(feature = "runner")]
+pub mod git;
 pub mod ids;
 pub mod names;
 pub mod policies;
+pub mod processes;
 pub mod refusals;
 pub mod scope;
+#[cfg(feature = "runner")]
+pub mod texts;
 pub mod wire;

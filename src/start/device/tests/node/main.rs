@@ -1,0 +1,24 @@
+include!("../requirements/main.rs");
+
+mod account_command_properties;
+mod command_handler_properties;
+mod command_parsing_properties;
+mod deletion_command_tests;
+mod hosted_server_late_request_tests;
+mod hosted_server_stopping_tests;
+mod hosting_tests;
+mod library_and_project_command_properties;
+mod machine_setup_run_properties;
+mod node_leftover_properties;
+mod node_runtime_properties;
+mod program_environment_properties;
+mod reply_and_host_properties;
+mod revocation_and_repository_properties;
+mod runner_bridge_properties;
+mod runner_host_properties;
+mod runner_launch_properties;
+mod runner_link_properties;
+mod runner_runtime_tests;
+mod screen_view_tests;
+mod sealing_properties;
+mod work_command_properties;

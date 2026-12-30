@@ -9,10 +9,9 @@ use axum::http::StatusCode;
 use axum::routing::{get, put};
 use axum::{Json, Router};
 
-use super::rules;
 use super::{
     CreateWorkspaceRequest, RenameWorkspaceRequest, WORKSPACE, WORKSPACE_NAME,
-    WORKSPACES,
+    WORKSPACES, rules,
 };
 use crate::workspaces::shared::{
     Workspace, WorkspaceAnswers, WorkspaceServer,

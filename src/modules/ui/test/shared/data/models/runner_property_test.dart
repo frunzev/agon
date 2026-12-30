@@ -1,0 +1,120 @@
+import 'dart:math';
+
+import 'package:agent_orchestration/shared/data/models/identifiers.dart';
+import 'package:agent_orchestration/shared/data/models/runner.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../../../support/random_inputs.dart';
+import '../../../support/sample_scopes.dart';
+import '../../bridge/support/hostile_texts.dart';
+import '../../bridge/support/list_copy_properties.dart';
+import '../../bridge/support/random_typed_values.dart';
+import 'support/domain_model_properties.dart';
+
+const String _placeOfTasksSavedBeforePlaces = 'local_process';
+const int _largestSlotCount = 64;
+const int _labelsFieldIndex = 1;
+const int _acceptingNewRunsFieldIndex = 6;
+const int _offersFieldIndex = 7;
+const int _allowedHostsFieldIndex = 8;
+
+ModelFieldValues _randomRunnerFields(Random random) {
+  final int slotsTotal = random.nextInt(_largestSlotCount);
+  return <Object?>[
+    randomDeviceId(random),
+    randomHostileTexts(random),
+    slotsTotal,
+    random.nextInt(slotsTotal + 1),
+    pickOne(random, RunnerLink.values),
+    random.nextBool(),
+    random.nextBool(),
+    pickSome(random, AgentPlace.values),
+    randomHostileTexts(random),
+  ];
+}
+
+Runner _buildRunner(ModelFieldValues fieldValues) {
+  return Runner(
+    deviceId: fieldValues[0]! as DeviceId,
+    labels: fieldValues[_labelsFieldIndex]! as List<String>,
+    slotsTotal: fieldValues[2]! as int,
+    slotsBusy: fieldValues[3]! as int,
+    link: fieldValues[4]! as RunnerLink,
+    online: fieldValues[5]! as bool,
+    acceptingNewRuns: fieldValues[_acceptingNewRunsFieldIndex]! as bool,
+    offers: fieldValues[_offersFieldIndex]! as List<AgentPlace>,
+    allowedHosts: fieldValues[_allowedHostsFieldIndex]! as List<String>,
+  );
+}
+
+Runner _runnerWithList(Random random, int listIndex, List<Object?> list) {
+  final ModelFieldValues fieldValues = _randomRunnerFields(random);
+  return _buildRunner(<Object?>[
+    for (int i = 0; i < fieldValues.length; i += 1)
+      if (i == listIndex) list else fieldValues[i],
+  ]);
+}
+
+void main() {
+  test('test_default_agent_place_property_matches_the_node_default', () {
+    expect(defaultAgentPlace.wireName, _placeOfTasksSavedBeforePlaces);
+  });
+
+  test('test_default_agent_place_property_is_a_known_place', () {
+    expect(AgentPlace.values, contains(defaultAgentPlace));
+    expect(defaultAgentPlace, isNot(AgentPlace.container));
+  });
+
+  testModelConstructorProperties(
+    ModelConstructor<Runner>(
+      testNamePrefix: 'test_runner_constructor_property',
+      seed: 692001,
+      randomFieldValues: _randomRunnerFields,
+      construct: _buildRunner,
+      readFieldValues: (Runner runner) => <Object?>[
+        runner.deviceId,
+        runner.labels,
+        runner.slotsTotal,
+        runner.slotsBusy,
+        runner.link,
+        runner.online,
+        runner.acceptingNewRuns,
+        runner.offers,
+        runner.allowedHosts,
+      ],
+    ),
+  );
+
+  testListCopyProperties(
+    ListCopy<Runner, String>(
+      testNamePrefix: 'test_runner_constructor_property_labels',
+      seed: 692011,
+      buildElement: randomHostileText,
+      construct: (Random random, List<String> labels) =>
+          _runnerWithList(random, _labelsFieldIndex, labels),
+      readList: (Runner runner) => runner.labels,
+    ),
+  );
+
+  testListCopyProperties(
+    ListCopy<Runner, AgentPlace>(
+      testNamePrefix: 'test_runner_constructor_property_offers',
+      seed: 692021,
+      buildElement: (Random random) => pickOne(random, AgentPlace.values),
+      construct: (Random random, List<AgentPlace> offers) =>
+          _runnerWithList(random, _offersFieldIndex, offers),
+      readList: (Runner runner) => runner.offers,
+    ),
+  );
+
+  testListCopyProperties(
+    ListCopy<Runner, String>(
+      testNamePrefix: 'test_runner_constructor_property_allowed_hosts',
+      seed: 692031,
+      buildElement: randomHostileText,
+      construct: (Random random, List<String> allowedHosts) =>
+          _runnerWithList(random, _allowedHostsFieldIndex, allowedHosts),
+      readList: (Runner runner) => runner.allowedHosts,
+    ),
+  );
+}

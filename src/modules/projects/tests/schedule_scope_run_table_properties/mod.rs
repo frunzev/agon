@@ -1,0 +1,1 @@
+pub mod default_protected_table_properties;

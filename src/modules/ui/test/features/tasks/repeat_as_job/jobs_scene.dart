@@ -1,0 +1,150 @@
+import 'dart:math';
+
+import 'package:agent_orchestration/features/tasks/repeat_as_job/jobs_screen.dart';
+import 'package:agent_orchestration/shared/data/app_dependencies.dart';
+import 'package:agent_orchestration/shared/data/clock.dart';
+import 'package:agent_orchestration/shared/data/models/identifiers.dart';
+import 'package:agent_orchestration/shared/data/models/schedule.dart';
+import 'package:agent_orchestration/shared/data/models/task.dart';
+import 'package:agent_orchestration/shared/navigation/app_navigation.dart';
+import 'package:agent_orchestration/shared/navigation/app_route.dart';
+import 'package:agent_orchestration/shared/navigation/app_section.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../../../support/gallery/gallery_moments.dart';
+import '../../../support/random_inputs.dart';
+import '../../../support/sample_records.dart';
+import '../../../support/screens/row_texts.dart';
+
+const AppRoute jobsRoute = SectionRoute(AppSection.jobs);
+const int _mostRandomJobs = 5;
+const int _earliestYear = 2001;
+const int _yearSpan = 50;
+const List<int> _daylightChangeMonths = <int>[
+  DateTime.march,
+  DateTime.october,
+];
+const int _hoursAroundChange = 30;
+
+Task randomJob(Random random, int index) {
+  final TaskDraft sample = randomTaskDraft(random);
+  final TaskDraft draft = TaskDraft(
+    title: 'Job $index ${randomWordPhrase(random)}'.trim(),
+    details: sample.details,
+    projectId: sample.projectId,
+    doer: sample.doer,
+    runsOn: sample.runsOn,
+    agentPlace: sample.agentPlace,
+    skills: sample.skills,
+    usesAutomaticSkills: sample.usesAutomaticSkills,
+    approvalPolicy: sample.approvalPolicy,
+  );
+  return Task.fromDraft(
+    id: TaskId('job-random-$index'),
+    draft: draft,
+    schedule: randomJobSchedule(random),
+    status: pickOne(random, TaskStatus.values),
+    createdAt: galleryNow,
+  );
+}
+
+List<Task> randomJobs(Random random) {
+  final int count = random.nextInt(_mostRandomJobs + 1);
+  return <Task>[
+    for (int index = 0; index < count; index += 1) randomJob(random, index),
+  ];
+}
+
+JobsScreen buildJobsScreen({
+  required AppDependencies dependencies,
+  required Clock clock,
+  required AppNavigation navigation,
+}) {
+  return JobsScreen(
+    jobRepository: dependencies.jobRepository,
+    workflowRepository: dependencies.workflowRepository,
+    projectRepository: dependencies.projectRepository,
+    clock: clock,
+    navigation: navigation,
+  );
+}
+
+DateTime _findLastSunday(int year, int month) {
+  final DateTime lastDay = DateTime(year, month + 1, 0, 12);
+  final int daysAfterSunday = lastDay.weekday % DateTime.daysPerWeek;
+  return DateTime(year, month, lastDay.day - daysAfterSunday, 12);
+}
+
+DateTime randomMomentNearDaylightChange(Random random) {
+  if (random.nextBool()) {
+    return randomLocalMoment(random);
+  }
+  final DateTime changeDay = _findLastSunday(
+    _earliestYear + random.nextInt(_yearSpan),
+    pickOne(random, _daylightChangeMonths),
+  );
+  final int hoursAway = random.nextInt(_hoursAroundChange * 2);
+  return changeDay.add(
+    Duration(
+      hours: hoursAway - _hoursAroundChange,
+      minutes: random.nextInt(Duration.minutesPerHour),
+    ),
+  );
+}
+
+DateTime? findModelNextRun(Schedule schedule, DateTime localNow) {
+  for (int days = 0; days <= DateTime.daysPerWeek + 1; days += 1) {
+    final DateTime? candidate = _findModelSlot(schedule, localNow, days);
+    if (candidate != null && candidate.isAfter(localNow)) {
+      return candidate;
+    }
+  }
+  return null;
+}
+
+DateTime? _findModelSlot(Schedule schedule, DateTime localNow, int days) {
+  switch (schedule) {
+    case HourlySchedule():
+      return null;
+    case DailySchedule(:final ScheduleTime at):
+      return _findExistingLocalTime(localNow, days, at);
+    case WeeklySchedule(:final Weekday on, :final ScheduleTime at):
+      final DateTime? slot = _findExistingLocalTime(localNow, days, at);
+      if (slot == null || slot.weekday != on.isoNumber) {
+        return null;
+      }
+      return slot;
+  }
+}
+
+DateTime? _findExistingLocalTime(
+  DateTime localNow,
+  int days,
+  ScheduleTime at,
+) {
+  final DateTime slot = DateTime(
+    localNow.year,
+    localNow.month,
+    localNow.day + days,
+    at.hour,
+    at.minute,
+  );
+  final bool exists = slot.hour == at.hour && slot.minute == at.minute;
+  if (!exists) {
+    return null;
+  }
+  return slot;
+}
+
+List<String> readJobRowTexts(Task job) {
+  return readRowTextsAround(find.text(job.title));
+}
+
+Task randomOneAgentJob(Random random, int index) {
+  final Task job = randomJob(random, index);
+  final bool mayNeedSigning = job.doer is WorkflowDoer;
+  if (!mayNeedSigning) {
+    return job;
+  }
+  return randomOneAgentJob(random, index);
+}

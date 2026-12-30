@@ -1,0 +1,4 @@
+mod command_name_properties;
+mod command_shape_properties;
+mod deletion_handler_properties;
+mod paired_view_properties;

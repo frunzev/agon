@@ -1,0 +1,90 @@
+use agon_shared::answering::ServerError;
+use chrono::{DateTime, Utc};
+
+use crate::devices::RunRecord;
+use crate::tasks::shared::{
+    Run, RunStatus, RunStep, StepStatus, derive_run_status, is_run_finished,
+    skip_unfinished_steps,
+};
+
+pub fn cancel_run_record(
+    record: &RunRecord,
+    now: DateTime<Utc>,
+) -> Result<RunRecord, ServerError> {
+    if is_run_finished(record.run.status) {
+        return Err(ServerError::Conflict(
+            "the run has already finished".to_owned(),
+        ));
+    }
+    let mut run = record.run.clone();
+    run.steps = skip_unfinished_steps(&run.steps, now);
+    run.status = RunStatus::Cancelled;
+    run.finished_at = Some(now);
+    Ok(RunRecord {
+        run,
+        ..record.clone()
+    })
+}
+
+pub fn retry_run_record(record: &RunRecord) -> Result<RunRecord, ServerError> {
+    let can_retry =
+        matches!(record.run.status, RunStatus::Failed | RunStatus::Cancelled);
+    if !can_retry {
+        return Err(ServerError::Conflict(
+            "only a failed or cancelled run can be retried".to_owned(),
+        ));
+    }
+
+    let mut pinned_steps = record.pinned_steps.clone();
+    for step in &record.run.steps {
+        let goes_on = step.status != StepStatus::Done
+            && record.follow_ups.contains_key(&step.name);
+        if goes_on && let Some(runner_id) = &step.runner {
+            pinned_steps.insert(step.name.clone(), runner_id.clone());
+        }
+    }
+    if let Some(failure) = &record.run.failure
+        && failure.retry_runs_on_same_runner
+        && let Some(runner_id) = &failure.runner
+    {
+        pinned_steps.insert(failure.step_name.clone(), runner_id.clone());
+    }
+
+    let reset_steps =
+        record.run.steps.iter().map(reset_unfinished_step).collect();
+    Ok(RunRecord {
+        run: reopen_run(&record.run, reset_steps),
+        pinned_steps,
+        ..record.clone()
+    })
+}
+
+pub fn reopen_run(run: &Run, steps: Vec<RunStep>) -> Run {
+    Run {
+        status: derive_run_status(&steps),
+        steps,
+        failure: None,
+        finished_at: None,
+        ..run.clone()
+    }
+}
+
+fn reset_unfinished_step(step: &RunStep) -> RunStep {
+    let needs_reset =
+        matches!(step.status, StepStatus::Failed | StepStatus::Skipped);
+    if !needs_reset {
+        return step.clone();
+    }
+    requeue_step(step)
+}
+
+pub fn requeue_step(step: &RunStep) -> RunStep {
+    RunStep {
+        runner: None,
+        status: StepStatus::Waiting,
+        started_at: None,
+        finished_at: None,
+        question: None,
+        ..step.clone()
+    }
+}

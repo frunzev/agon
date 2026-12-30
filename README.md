@@ -71,15 +71,34 @@ To build it:
 
 ## Tech stack
 
-| Part | Folder | Made with |
-| --- | --- | --- |
-| App | `src/ui` | Flutter and Dart |
-| Business modules | `src/modules` | Rust |
-| Core, server and runners | `src/core`, `src/server`, `src/node`, `src/runner`, `src/hub` | Rust with Tokio and Axum |
-| Links between devices | `src/p2p` | QUIC with TLS 1.3 (Quinn, rustls); between networks, iroh carries only sealed packets |
-| Keys | `src/shared`, `src/security`, `src/secure_enclave` | Secure Enclave, Keychain, Secret Service, Keystore |
-| Containers for agents | `runner-image` | Docker or Podman |
-| Requirements and tests | `requirements`, `src/modules/*/features` | Gherkin and property tests |
+| Part | Made with |
+| --- | --- |
+| App | Flutter and Dart |
+| Server and device programs | Rust with Tokio and Axum |
+| Links between devices | QUIC with TLS 1.3 (Quinn, rustls); between networks, iroh carries only sealed packets |
+| Keys | Secure Enclave, Keychain, Secret Service, Keystore |
+| Containers for agents | Docker or Podman |
+| Requirements and tests | Gherkin and property tests |
+
+## Folders
+
+```text
+src/modules/          tasks, workflows, projects, agents, devices, workspaces
+src/modules/<module>/ api.rs, features/, shared/, tests/
+src/modules/ui/       the Flutter app; lib/features/<module>/<feature>/, lib/features/main_window/ and lib/shared/
+src/shared/           small basics that everyone uses, with secure_enclave/ and gherkin/
+src/start/server/     starts the server program
+src/start/device/     starts the device program; ffi/ is the library for the app
+requirements/         requirements that no single feature holds
+runner-image/         the container image for agents
+```
+
+A module calls another module only through its `api.rs`, in the app through its
+`api.dart`. `src/shared` imports no module, and no module imports `src/start`.
+
+A file of the app lies in `lib/shared` only when two modules, or a module and
+the main window, use it, and in `lib/features/<module>/shared` only when two
+features of that module use it.
 
 ## Build it
 
@@ -89,7 +108,7 @@ On macOS:
 git clone https://github.com/frunzev/agon.git
 cd agon
 sh scripts/build-rust-macos.sh
-cd src/ui
+cd src/modules/ui
 flutter run -d macos
 ```
 

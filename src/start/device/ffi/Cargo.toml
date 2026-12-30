@@ -1,0 +1,59 @@
+[package]
+name = "orchestration-ffi"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+path = "lib.rs"
+crate-type = ["cdylib", "staticlib", "lib"]
+
+[[test]]
+name = "ffi_app_server_feature"
+path = "tests/ffi_app_server_feature.rs"
+
+[[test]]
+name = "ffi_bridge_properties"
+path = "tests/ffi_bridge_properties.rs"
+
+[[test]]
+name = "ffi_boundary_properties"
+path = "tests/ffi_boundary_properties/main.rs"
+
+[[test]]
+name = "ffi_quitting"
+path = "tests/ffi_quitting.rs"
+
+[[test]]
+name = "ffi_restart"
+path = "tests/ffi_restart.rs"
+
+[[test]]
+name = "ffi_runner_feature"
+path = "tests/ffi_runner_feature.rs"
+
+[lints.rust]
+unsafe_code = "allow"
+missing_debug_implementations = "warn"
+
+[lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+unwrap_used = "warn"
+expect_used = "warn"
+module_name_repetitions = "allow"
+missing_safety_doc = "allow"
+
+[features]
+default = ["runner", "app-server"]
+runner = ["agon-start-device/runner"]
+app-server = ["agon-start-device/app-server"]
+
+[dependencies]
+agon-modules = { version = "0.1.0", path = "../../../modules", features = ["device"] }
+agon-start-device = { version = "0.1.0", path = "..", default-features = false }
+serde_json = "1.0.154"
+
+[dev-dependencies]
+proptest = "1.12.0"
+tempfile = "3.27.0"

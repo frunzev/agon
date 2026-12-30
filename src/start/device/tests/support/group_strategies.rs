@@ -1,0 +1,57 @@
+use agon_modules::devices::{
+    AuditSigners, PeerAddress, ServerGroup, ServerMember, ServerMembership,
+    ServerTerm,
+};
+use agon_shared::ids::DeviceId;
+use chrono::{DateTime, TimeDelta, Utc};
+use proptest::collection::vec;
+use proptest::prelude::*;
+
+use crate::support::peer_samples::any_peer_address;
+
+const MOST_MEMBERS: usize = 4;
+
+pub fn hex_key(address: &PeerAddress) -> String {
+    hex::encode(address.endpoint_public_key)
+}
+
+fn member_at(address: PeerAddress, position: i64) -> ServerMember {
+    let server_id = DeviceId(hex_key(&address));
+    ServerMember {
+        membership: ServerMembership {
+            device_id: server_id.clone(),
+            server_id,
+            server_signing_public_key: Vec::new(),
+            endpoint_public_key: address.endpoint_public_key,
+            door_public_key: address.door_public_key,
+            joined_at: DateTime::<Utc>::UNIX_EPOCH
+                + TimeDelta::seconds(position),
+            signature: Vec::new(),
+        },
+        address,
+    }
+}
+
+pub fn group_strategy() -> impl Strategy<Value = ServerGroup> {
+    (
+        vec(any_peer_address(), 1..MOST_MEMBERS),
+        any::<prop::sample::Index>(),
+    )
+        .prop_map(|(addresses, active_index)| {
+            let members: Vec<ServerMember> = (0_i64..)
+                .zip(addresses)
+                .map(|(position, address)| member_at(address, position))
+                .collect();
+            let active = active_index.get(&members).membership.clone();
+            ServerGroup {
+                term: Some(ServerTerm {
+                    number: 1,
+                    server_id: active.server_id,
+                    claimed_by: active.device_id,
+                    signature: Vec::new(),
+                }),
+                members,
+                audit_signers: AuditSigners::new(),
+            }
+        })
+}

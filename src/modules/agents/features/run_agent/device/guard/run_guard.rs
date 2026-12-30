@@ -1,0 +1,82 @@
+use std::io;
+use std::path::PathBuf;
+
+use agon_shared::policies::ProtectedFiles;
+use agon_shared::processes::{CommandSpecification, GuardProblem};
+
+use super::egress_proxy::EgressProxy;
+use super::local_process_guard::{
+    GUARDS_LOCAL_PROCESSES, LocalProcessGuard, guard_local_process,
+};
+use crate::agents::features::run_agent::{ClaudeControlCommand, StepCommand};
+use crate::agents::shared::{AgentSandbox, SandboxKind, WorkspaceMounts};
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct HiddenFolders {
+    pub home: PathBuf,
+    pub runner_data: PathBuf,
+}
+
+#[derive(Debug)]
+pub struct RunGuard {
+    process_guard: LocalProcessGuard,
+    _egress_proxy: EgressProxy,
+}
+
+#[must_use]
+pub fn is_guarded(sandbox: &AgentSandbox) -> bool {
+    GUARDS_LOCAL_PROCESSES && sandbox.kind == SandboxKind::LocalProcess
+}
+
+pub async fn start_run_guard(
+    sandbox: &AgentSandbox,
+    hidden_folders: &HiddenFolders,
+    protected_files: &ProtectedFiles,
+) -> Result<Option<RunGuard>, io::Error> {
+    if !is_guarded(sandbox) {
+        return Ok(None);
+    }
+    let egress_proxy = EgressProxy::start(&sandbox.allowed_hosts).await?;
+    let process_guard = LocalProcessGuard {
+        home: hidden_folders.home.clone(),
+        private_folders: vec![hidden_folders.runner_data.clone()],
+        protected_files: protected_files.clone(),
+        proxy_port: egress_proxy.port(),
+        proxy_socket: egress_proxy.socket(),
+    };
+    Ok(Some(RunGuard {
+        process_guard,
+        _egress_proxy: egress_proxy,
+    }))
+}
+
+impl RunGuard {
+    pub fn protect_command(
+        &self,
+        command: &CommandSpecification,
+        mounts: &WorkspaceMounts,
+    ) -> Result<CommandSpecification, GuardProblem> {
+        guard_local_process(command, mounts, &self.process_guard)
+    }
+
+    pub(crate) fn protect(
+        &self,
+        step_command: StepCommand,
+        mounts: &WorkspaceMounts,
+    ) -> Result<StepCommand, GuardProblem> {
+        match step_command {
+            StepCommand::PromptInArguments(command) => {
+                let guarded = self.protect_command(&command, mounts)?;
+                Ok(StepCommand::PromptInArguments(guarded))
+            }
+            StepCommand::PromptOnInput(control) => {
+                let guarded =
+                    self.protect_command(&control.command, mounts)?;
+                Ok(StepCommand::PromptOnInput(ClaudeControlCommand {
+                    command: guarded,
+                    prompt_line: control.prompt_line,
+                }))
+            }
+        }
+    }
+}

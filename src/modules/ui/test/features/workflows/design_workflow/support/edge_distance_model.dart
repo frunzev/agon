@@ -1,0 +1,63 @@
+import 'dart:math';
+import 'dart:ui';
+
+import 'package:agent_orchestration/features/workflows/design_workflow/canvas_geometry.dart';
+import 'package:agent_orchestration/features/workflows/design_workflow/diagram_edges.dart';
+
+const int _referenceSampleCount = 4096;
+
+double measureReferenceDistanceToSegment(
+  Offset start,
+  Offset end,
+  Offset point,
+) {
+  final Offset segment = end - start;
+  final double lengthSquared = segment.distanceSquared;
+  if (lengthSquared == 0) {
+    return (point - start).distance;
+  }
+
+  final Offset fromStart = point - start;
+  final double projection =
+      (fromStart.dx * segment.dx + fromStart.dy * segment.dy) / lengthSquared;
+  final double share = clampDouble(projection, 0, 1);
+  final Offset nearest = start + segment * share;
+  return (point - nearest).distance;
+}
+
+double measureReferenceDistanceToPoints(List<Offset> points, Offset point) {
+  double nearest = double.infinity;
+  for (int i = 1; i < points.length; i += 1) {
+    final double distance = measureReferenceDistanceToSegment(
+      points[i - 1],
+      points[i],
+      point,
+    );
+    nearest = min(nearest, distance);
+  }
+  return nearest;
+}
+
+List<Offset> sampleCurveDensely(EdgeCurve curve) {
+  return <Offset>[
+    for (int sample = 0; sample <= _referenceSampleCount; sample += 1)
+      findCurvePoint(curve, sample / _referenceSampleCount),
+  ];
+}
+
+Rect findRouteBounds(EdgeRoute route) {
+  final List<Offset> points = switch (route) {
+    EdgeCurve() => <Offset>[
+      route.start,
+      route.controlStart,
+      route.controlEnd,
+      route.end,
+    ],
+    LoopRoute() => route.corners,
+  };
+  Rect bounds = Rect.fromPoints(points.first, points.first);
+  for (final Offset point in points) {
+    bounds = bounds.expandToInclude(Rect.fromPoints(point, point));
+  }
+  return bounds;
+}

@@ -1,0 +1,167 @@
+use std::sync::{Arc, Mutex, PoisonError};
+use std::time::Duration;
+
+use agon_modules::devices::{
+    Device, LinkPoint, PeerEndpoint, RunnerLink, find_devices_with_peer_key,
+    open_checked_link,
+};
+use agon_shared::ids::DeviceId;
+use tokio::runtime::Handle;
+use tokio::time::timeout;
+
+use crate::support::error_description::describe;
+use crate::support::requirements::link_endpoints::{
+    LINK_LIMIT, open_new_point, spawn_link_watch,
+};
+use crate::support::requirements::paired_machines::PairedMachine;
+
+const DATA_FRAME: &[u8] = b"what the agent did";
+const QUIET_PERIOD: Duration = Duration::from_secs(3);
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LinkEvent {
+    DialerCheckedAnswerer,
+    DialerSentData,
+    AnswererCheckedDialer,
+    AnswererReadData,
+}
+
+type EventLog = Arc<Mutex<Vec<LinkEvent>>>;
+
+#[derive(Debug)]
+pub struct LinkChecks {
+    pub link_kind: RunnerLink,
+    pub reached_key: [u8; 32],
+    pub identified_dialers: Vec<DeviceId>,
+    pub events: Vec<LinkEvent>,
+}
+
+#[derive(Debug)]
+pub struct CheckedConnection {
+    pub dialer_name: String,
+    pub answerer_name: String,
+    pub checks: LinkChecks,
+}
+
+#[derive(Debug)]
+pub struct ImpostorProbe {
+    pub is_impostor_answered: bool,
+    pub events: Vec<LinkEvent>,
+}
+
+#[derive(Debug)]
+pub struct AttackerProbe {
+    pub refusal: Option<String>,
+    pub is_attacker_reached: bool,
+}
+
+fn record(events: &EventLog, event: LinkEvent) {
+    let mut recorded = events.lock().unwrap_or_else(PoisonError::into_inner);
+    recorded.push(event);
+}
+
+fn read_events(events: &EventLog) -> Vec<LinkEvent> {
+    let recorded = events.lock().unwrap_or_else(PoisonError::into_inner);
+    recorded.clone()
+}
+
+async fn answer_checked(
+    endpoint: Arc<PeerEndpoint>,
+    devices: Vec<Device>,
+    events: EventLog,
+) -> Result<Vec<DeviceId>, String> {
+    let accepting = timeout(LINK_LIMIT, endpoint.accept()).await;
+    let mut link = accepting.map_err(describe)?.map_err(describe)?;
+    let dialer_key = link.sender.remote_public_key();
+    let mut dialer_ids = Vec::new();
+    for dialer in find_devices_with_peer_key(&devices, &dialer_key) {
+        dialer_ids.push(dialer.id.clone());
+    }
+    if dialer_ids.is_empty() {
+        return Ok(dialer_ids);
+    }
+
+    record(&events, LinkEvent::AnswererCheckedDialer);
+    let receiving = timeout(LINK_LIMIT, link.receiver.receive_frame());
+    let received = receiving.await.map_err(describe)?.map_err(describe)?;
+    if received.as_deref() == Some(DATA_FRAME) {
+        record(&events, LinkEvent::AnswererReadData);
+    }
+    Ok(dialer_ids)
+}
+
+pub async fn check_link(
+    dialer: &LinkPoint,
+    answerer: &PairedMachine,
+    devices: Vec<Device>,
+) -> Result<LinkChecks, String> {
+    let events = EventLog::default();
+    let answerer_endpoint = answerer.link_point.endpoint();
+    let answering = answer_checked(answerer_endpoint, devices, events.clone());
+    let answering = tokio::spawn(answering);
+    let opened = open_checked_link(dialer, &answerer.device).await;
+    let mut link = match opened {
+        Ok(link) => link,
+        Err(refusal) => {
+            answering.abort();
+            return Err(refusal.to_string());
+        }
+    };
+
+    record(&events, LinkEvent::DialerCheckedAnswerer);
+    link.sender.send_frame(DATA_FRAME).await.map_err(describe)?;
+    record(&events, LinkEvent::DialerSentData);
+    let identified_dialers = answering.await.map_err(describe)??;
+    Ok(LinkChecks {
+        link_kind: link.sender.link_kind(),
+        reached_key: link.sender.remote_public_key(),
+        identified_dialers,
+        events: read_events(&events),
+    })
+}
+
+pub fn probe_impostor_dialer(
+    runtime: &Handle,
+    answerer: &PairedMachine,
+    devices: Vec<Device>,
+) -> Result<ImpostorProbe, String> {
+    let events = EventLog::default();
+    let impostor = open_new_point(runtime)?;
+    let answerer_endpoint = answerer.link_point.endpoint();
+    let answering = runtime.spawn(answer_checked(
+        answerer_endpoint,
+        devices,
+        events.clone(),
+    ));
+
+    let answerer_address = answerer.link_point.address();
+    let calling = impostor.call_device(&answerer_address);
+    let is_impostor_answered = runtime.block_on(calling).is_ok();
+    answering.abort();
+    Ok(ImpostorProbe {
+        is_impostor_answered,
+        events: read_events(&events),
+    })
+}
+
+pub fn probe_swapped_answerer(
+    runtime: &Handle,
+    dialer: &LinkPoint,
+    answerer: &PairedMachine,
+) -> Result<AttackerProbe, String> {
+    let attacker = open_new_point(runtime)?;
+    attacker.know_devices(vec![dialer.address()]);
+    let mut swapped = answerer.device.clone();
+    let signed_address = swapped.peer_address.as_mut();
+    let signed_address = signed_address.ok_or("the answerer signed no key")?;
+    signed_address.address = attacker.address();
+
+    let watching = spawn_link_watch(runtime, attacker, QUIET_PERIOD);
+    let opened = runtime.block_on(open_checked_link(dialer, &swapped));
+    let is_attacker_reached = runtime.block_on(watching).map_err(describe)?;
+    let refusal = opened.err().map(|problem| problem.to_string());
+    Ok(AttackerProbe {
+        refusal,
+        is_attacker_reached,
+    })
+}

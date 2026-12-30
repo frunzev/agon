@@ -1,0 +1,101 @@
+use std::io::{Read, Write};
+use std::net::{SocketAddr, TcpStream};
+use std::path::PathBuf;
+use std::time::Duration;
+
+use agon_modules::devices::{HEALTH, ServerAddress};
+use serde_json::{Value, json};
+
+use crate::support::error_description::describe;
+pub use crate::support::free_port::pick_free_port;
+use crate::support::json_text::read_text;
+use crate::support::test_device::TestDevice;
+
+pub const HOSTED_WORKSPACE_NAME: &str = "personal";
+pub const HOSTING_DEVICE_NAME: &str = "main-mac";
+pub const NO_SERVER_ACCEPTED_CODE: &str = "no app server accepted the code";
+pub const HEALTHY_ANSWER_START: &str = "HTTP/1.1 200";
+pub const PEER_SCHEME_PREFIX: &str = "peer://";
+const HOSTING_ROLE: &str = "client";
+pub const HOSTED_SERVER_DIRECTORY: &str = "hosted-app-server";
+pub const HOSTED_SERVER_RECORD: &str = "hosted-app-server.json";
+const HEALTH_ANSWER_LIMIT: Duration = Duration::from_secs(10);
+
+#[derive(Debug)]
+pub struct HostingDevice {
+    pub device: TestDevice,
+    pub account: Value,
+    pub port: u16,
+}
+
+#[must_use]
+pub fn build_hosted_account_command() -> Value {
+    json!({
+        "command": "create_hosted_account",
+        "workspace_name": HOSTED_WORKSPACE_NAME,
+        "device_name": HOSTING_DEVICE_NAME,
+        "role": HOSTING_ROLE,
+    })
+}
+
+pub fn create_hosted_account(device: &TestDevice) -> Result<Value, String> {
+    device.run(&build_hosted_account_command())
+}
+
+pub fn start_hosting_device() -> Result<HostingDevice, String> {
+    let port = pick_free_port()?;
+    let device = TestDevice::start_hosting_on(port)?;
+    let account = create_hosted_account(&device)?;
+    Ok(HostingDevice {
+        device,
+        account,
+        port,
+    })
+}
+
+pub fn read_status(device: &TestDevice) -> Result<Value, String> {
+    device.run(&json!({ "command": "status" }))
+}
+
+pub fn read_hosted_address(device: &TestDevice) -> Result<String, String> {
+    let status = read_status(device)?;
+    read_text(&status, "/hosted_server_address")
+}
+
+pub fn hosted_server_files(device: &TestDevice) -> [PathBuf; 2] {
+    let data_directory = device.data_directory.path();
+    [
+        data_directory.join(HOSTED_SERVER_DIRECTORY),
+        data_directory.join(HOSTED_SERVER_RECORD),
+    ]
+}
+
+pub fn read_health_answer(
+    socket_address: SocketAddr,
+) -> Result<String, String> {
+    let mut connection =
+        TcpStream::connect_timeout(&socket_address, HEALTH_ANSWER_LIMIT)
+            .map_err(describe)?;
+    connection
+        .set_read_timeout(Some(HEALTH_ANSWER_LIMIT))
+        .map_err(describe)?;
+    connection
+        .set_write_timeout(Some(HEALTH_ANSWER_LIMIT))
+        .map_err(describe)?;
+    let request = format!(
+        "GET {HEALTH} HTTP/1.1\r\nHost: {socket_address}\r\n\
+         Connection: close\r\n\r\n"
+    );
+    connection.write_all(request.as_bytes()).map_err(describe)?;
+    let mut answer = String::new();
+    connection.read_to_string(&mut answer).map_err(describe)?;
+    Ok(answer)
+}
+
+pub fn read_server_identity(
+    address: Result<String, String>,
+) -> Result<ServerAddress, String> {
+    let address_text = address?;
+    let parsed = ServerAddress::parse(&address_text).map_err(describe)?;
+    Ok(parsed.without_places())
+}

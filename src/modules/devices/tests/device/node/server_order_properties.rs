@@ -2,6 +2,7 @@ use agon_modules::devices::{
     NO_COURIER, OwnServerRoute, ServerAddress, ServerGroup,
     drop_removed_servers, order_server_addresses,
 };
+use agon_shared::encryption::DeviceIdentity;
 use proptest::collection::vec;
 use proptest::prelude::*;
 

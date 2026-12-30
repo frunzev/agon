@@ -108,7 +108,7 @@ impl Node {
         &self.server_dialer
     }
 
-    #[cfg(feature = "app-server")]
+    #[cfg(feature = "server")]
     pub(crate) fn shared_server_dialer(&self) -> Arc<PeerDialer> {
         Arc::clone(&self.server_dialer)
     }

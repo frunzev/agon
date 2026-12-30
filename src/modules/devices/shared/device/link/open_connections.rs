@@ -48,8 +48,9 @@ impl OpenConnection {
 
     pub(crate) fn count_exchange(&self) -> Exchange {
         let stats = self.connection.stats();
+        let sent = stats.frame_tx;
         Exchange {
-            asked_count: stats.frame_tx.ping + stats.frame_tx.stream,
+            asked_count: sent.ping + sent.stream + sent.immediate_ack,
             heard_count: stats.udp_rx.datagrams,
         }
     }

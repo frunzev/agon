@@ -23,7 +23,8 @@ use crate::link::own_machine::inside_own_machine;
 
 const BROKEN_ROAD_CASES: u32 = 6;
 const LONGEST_QUIET_MILLISECONDS: u64 = 6_000;
-const PATIENCE: Duration = Duration::from_secs(14);
+const JUST_HEARD_MILLISECONDS: u64 = 500;
+const PATIENCE: Duration = Duration::from_secs(10);
 const MESSAGE: &[u8] = b"still talking";
 
 struct Neighbours {
@@ -64,6 +65,10 @@ impl Neighbours {
     }
 }
 
+fn any_quiet_time() -> impl Strategy<Value = u64> {
+    prop_oneof![0..JUST_HEARD_MILLISECONDS, 0..LONGEST_QUIET_MILLISECONDS,]
+}
+
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(BROKEN_ROAD_CASES))]
 
@@ -93,7 +98,7 @@ proptest! {
     fn test_admit_property_an_open_link_leaves_a_road_that_dies_silently(
         secrets in any_two_secrets(),
         loss in any_loss(),
-        quiet_milliseconds in 0..LONGEST_QUIET_MILLISECONDS,
+        quiet_milliseconds in any_quiet_time(),
     ) {
         let told = build_runtime()?.block_on(async {
             let neighbours = Neighbours::open(&secrets).await?;

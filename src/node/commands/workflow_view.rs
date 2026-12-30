@@ -42,13 +42,17 @@ pub(super) fn build_workflow_view(
     let sealed_document = render_workflow_document(stored_workflow);
     let signature = stored_workflow.signature.as_ref();
     let state = read_signature_state(stored_workflow, devices);
+    let signed_version_runs = does_signed_version_run(signature, devices);
 
     let mut changes = Vec::new();
     if let Some(signature) = signature
         && state != SignatureState::Signed
     {
-        let signed_text =
-            open_sealed_document(keyring, &signature.signed_document)?;
+        let signed_text = if signed_version_runs {
+            open_sealed_document(keyring, &signature.signed_document)?
+        } else {
+            String::new()
+        };
         let current_text = open_sealed_document(keyring, &sealed_document)?;
         changes = diff_lines(&signed_text, &current_text);
     }
@@ -70,7 +74,7 @@ pub(super) fn build_workflow_view(
         workflow: opened_workflow,
         agent_names,
         signature_state: state,
-        signed_version_runs: does_signed_version_run(signature, devices),
+        signed_version_runs,
         changes,
         signed_at: listing.signed_at,
         changed_at: listing.changed_at,

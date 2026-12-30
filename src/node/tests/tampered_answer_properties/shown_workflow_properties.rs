@@ -1,3 +1,5 @@
+use orchestration_core::workflow::Workflow;
+use orchestration_core::workflow_document::render_workflow_document;
 use proptest::prelude::*;
 use proptest::sample::select;
 use serde_json::{Value, json};
@@ -39,6 +41,17 @@ fn plant_site_once_the_skill_is_gone(listings: &mut Value) {
         each_listed_step(listings).any(|step| step["skills"] != json!([]));
     if !uses_a_skill {
         plant_site(listings);
+    }
+}
+
+fn claim_the_planted_site_was_signed(listings: &mut Value) {
+    plant_site(listings);
+    for listing in listings.as_array_mut().into_iter().flatten() {
+        let workflow = &mut listing["workflow"];
+        let planted: Result<Workflow, _> =
+            serde_json::from_value(workflow.clone());
+        workflow["signature"]["signed_document"] =
+            json!(planted.map(|it| render_workflow_document(&it)).ok());
     }
 }
 
@@ -145,6 +158,25 @@ proptest! {
 
         let unsigned = show_first_workflow(&desk).map_err(fail)?;
         prop_assert_eq!(&unsigned["signature_state"], NOT_SIGNED_YET);
+    }
+
+    #[test]
+    fn test_list_workflows_property_shows_changes_since_a_real_signature(
+        tasks in (TASK_PATTERN, TASK_PATTERN),
+    ) {
+        let (desk, shown) = open_desk_with_workflow(&tasks).map_err(fail)?;
+        sign(&desk.approver, &shown).map_err(fail)?;
+        lie_about_workflows(&desk, claim_the_planted_site_was_signed);
+
+        let falsely_shown = show_first_workflow(&desk).map_err(fail)?;
+        desk.server.answer_honestly();
+
+        let changes = falsely_shown["changes"].as_array();
+        let shows_the_site = changes.into_iter().flatten().any(|change| {
+            let added = change["added"].as_str();
+            added.is_some_and(|line| line.contains(PLANTED_SITE))
+        });
+        prop_assert!(shows_the_site, "{falsely_shown}");
     }
 
     #[test]

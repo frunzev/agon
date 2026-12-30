@@ -12,10 +12,10 @@ pub async fn revoke_device(
     session: &DeviceSession,
     device_id: &DeviceId,
 ) -> Result<(), NodeError> {
+    let request = approve_revocation(&session.identity, device_id);
     #[cfg(feature = "server")]
     replace_app_server_on(node, &session.identity, device_id)?;
     let session = node.open_session()?;
-    let request = approve_revocation(&session.identity, device_id);
     session.client().revoke_device(device_id, &request).await?;
     session.trusted_devices.revoke_here(device_id)?;
     node.leave_removed_servers()?;

@@ -1,5 +1,7 @@
 use std::net::TcpListener;
 
+use agon_modules::devices::{DeviceSession, NodeError};
+use agon_modules::tasks::SaveTaskRequest;
 use orchestration_requirements::step_pattern::StepCaptures;
 
 use crate::support::requirements::chip_machines::ChipMachine;
@@ -49,6 +51,13 @@ pub struct PrintedSecret {
     pub text_after: String,
 }
 
+#[derive(Debug)]
+pub struct LockedTask {
+    pub session: DeviceSession,
+    pub request: SaveTaskRequest,
+    pub refused_with: Option<NodeError>,
+}
+
 #[derive(Debug, Default)]
 pub struct SecureWorld {
     fleet: FleetOnDemand,
@@ -62,6 +71,7 @@ pub struct SecureWorld {
     pub shown_log: Option<Vec<String>>,
     pub token_run: Option<WatchedRun>,
     pub key_change: Option<KeyChange>,
+    pub locked_task: Option<LockedTask>,
     pub first_server_start: Option<FirstServerStart>,
     next_agent_number: u32,
 }

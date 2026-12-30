@@ -19,13 +19,13 @@ const LOOKING_PAUSE: Duration = Duration::from_millis(500);
 
 fn revoke_on(
     world: &BackupsWorld,
-    revoked_name: &str,
+    removed_name: &str,
     revoker_name: &str,
 ) -> Result<Value, String> {
-    let revoked_id = world.machine(revoked_name)?.read_device_id()?;
+    let removed_id = world.machine(removed_name)?.read_device_id()?;
     world.machine(revoker_name)?.run(&json!({
         "command": "revoke_device",
-        "device_id": revoked_id,
+        "device_id": removed_id,
     }))
 }
 

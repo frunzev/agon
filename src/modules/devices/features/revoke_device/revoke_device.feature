@@ -78,6 +78,15 @@ Feature: Revoke device
       Then with all it kept "tablet" can read "Old plan" but not "New plan"
 
     @server
+    Scenario: A task that was locked with the old key is refused
+      Given "laptop" and "tablet" can read the task "Old plan"
+      And "laptop" locked the task "Half plan" but has not sent it yet
+      When the user revokes "tablet"
+      And the locked task reaches the app server
+      Then the app server refuses it because the key has changed
+      And with all it kept "tablet" can read "Old plan" but not "Half plan"
+
+    @server
     Scenario: The devices that stay read old and new work
       Given "laptop" and "tablet" can read the task "Old plan"
       When the user revokes "tablet"

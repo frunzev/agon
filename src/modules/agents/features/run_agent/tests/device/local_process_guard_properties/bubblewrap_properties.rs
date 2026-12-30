@@ -35,7 +35,7 @@ const GIT_ATTACKS: [&str; 6] = [
     "mv \"$1\" \"$1-old\"",
 ];
 
-fn guard_script(
+pub fn guard_script(
     folders: &GuardedFolders,
     script: &str,
     path: &Path,
@@ -54,13 +54,18 @@ fn run_inside(
     script: &str,
     path: &Path,
 ) -> Result<(bool, String), TestCaseError> {
-    let guarded = guard_script(folders, script, path)?;
-    let answer = ask_program(&guarded, ANSWER_LIMIT)?;
+    run_guarded(&guard_script(folders, script, path)?)
+}
+
+pub fn run_guarded(
+    guarded: &CommandSpecification,
+) -> Result<(bool, String), TestCaseError> {
+    let answer = ask_program(guarded, ANSWER_LIMIT)?;
     let answer = answer.ok_or_else(|| to_case_error("the program hangs"))?;
     Ok((answer.has_succeeded, answer.printed_text.trim().to_owned()))
 }
 
-fn prepare_agent(
+pub fn prepare_agent(
     program_name: &str,
     git_directory_count: usize,
 ) -> io::Result<GuardedFolders> {

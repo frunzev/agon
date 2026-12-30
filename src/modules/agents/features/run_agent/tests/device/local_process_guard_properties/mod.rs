@@ -17,3 +17,5 @@ pub mod moved_folder_properties;
 pub mod outside_program_properties;
 pub mod protected_path_properties;
 pub mod subscription_folder_properties;
+#[cfg(target_os = "linux")]
+pub mod vanishing_socket_properties;

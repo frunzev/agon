@@ -8,6 +8,7 @@ use agon_shared::processes::{
 };
 
 use super::bubblewrap_profile::BubblewrapProfile;
+use super::guard_profile::GuardProfile;
 use super::local_process_guard::{
     LocalProcessGuard, limit_access, resolve_folder_on_the_way, wrap_command,
 };
@@ -36,6 +37,10 @@ pub fn guard_with_bubblewrap(
     let own_search_path = env::var_os(SEARCH_PATH_VARIABLE);
     let own_search_path = own_search_path.unwrap_or_default();
     let mut profile = BubblewrapProfile::new();
+    let socket_folder = guard.proxy_socket.as_deref().and_then(Path::parent);
+    if let Some(socket_folder) = socket_folder {
+        profile.hide_folder(socket_folder);
+    }
     let program_path = limit_access(&mut profile, command, mounts, guard)?;
     let covers =
         find_covers_in_place(mounts, &guard.protected_files, &guard.home)

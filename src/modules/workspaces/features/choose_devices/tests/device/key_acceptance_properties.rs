@@ -1,3 +1,5 @@
+use std::slice;
+
 use proptest::prelude::*;
 
 use super::joined_device::{Flaw, Joined};
@@ -61,7 +63,7 @@ proptest! {
             None => joined.hand_from(&joined.founder, id)?,
         };
 
-        let accepted = joined.accept(&[known.clone()], &[offered])?;
+        let accepted = joined.accept(slice::from_ref(&known), &[offered])?;
 
         prop_assert_eq!(accepted.sealed_keys, vec![known]);
     }

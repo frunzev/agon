@@ -24,6 +24,7 @@ const NOT_REPLACED: &str = "the device was taken out, but the workspace key \
     again by itself";
 
 #[derive(Clone, Copy, Debug)]
+#[allow(clippy::struct_excessive_bools)]
 struct Neighbour {
     is_listed_member: bool,
     is_revoked: bool,

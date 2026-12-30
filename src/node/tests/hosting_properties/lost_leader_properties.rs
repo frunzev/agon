@@ -15,6 +15,7 @@ use crate::hosting_properties::hosting_desk::heavy_cases;
 use crate::support::hosting_steps::HOSTED_SERVER_DIRECTORY;
 use crate::support::server_backups::{
     SYNC_LIMIT, read_app_servers, read_hosted_state, start_server_backup,
+    wait_until_copied,
 };
 use crate::support::test_device::{TestDevice, describe, fail};
 use crate::support::waiting::wait_for;
@@ -107,6 +108,8 @@ proptest! {
         let second =
             group.pair_another_device(SECOND_BACKUP_NAME).map_err(fail)?;
         start_server_backup(&second).map_err(fail)?;
+        wait_until_copied(&group.hosting.device, &group.backup)
+            .map_err(fail)?;
 
         thread::sleep(stop_moment);
         let taken_over =

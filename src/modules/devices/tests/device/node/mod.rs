@@ -3,6 +3,7 @@ pub mod device_record_properties;
 pub mod encrypted_store_properties;
 pub mod foreign_runner_properties;
 pub mod foreign_workspace_properties;
+pub mod former_server_properties;
 pub mod identity_file_properties;
 pub mod identity_forgetting_properties;
 pub mod older_server_properties;

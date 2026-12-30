@@ -179,6 +179,16 @@ Feature: Backups
       Then "mini" copies the data of "desktop" and not of "laptop"
 
     @server
+    Scenario: A device remembers a backup that the app server left out
+      Given "laptop" hosts the app server
+      And "mini" is paired with it
+      And "desktop" keeps a backup of it
+      And "laptop" no longer names "desktop" to "mini"
+      And "mini" is off while the user revokes "laptop" on "desktop"
+      When "laptop" and then "mini" are switched on again
+      Then the new task "Fix login" from "mini" is saved on "desktop" and not on "laptop"
+
+    @server
     Scenario: A revoked app server notices it when it starts again
       Given the user revoked "laptop" and "desktop" is the app server
       When "laptop" starts again

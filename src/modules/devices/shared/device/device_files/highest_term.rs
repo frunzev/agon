@@ -1,7 +1,8 @@
 use agon_shared::files::remove_file_if_present;
 
 use super::{
-    DeviceFiles, SERVER_GROUP_FILE_NAME, read_device_record, write_json_file,
+    DeviceFiles, FORMER_SERVERS_FILE_NAME, SERVER_GROUP_FILE_NAME,
+    read_device_record, write_json_file,
 };
 use crate::devices::shared::NodeError;
 
@@ -29,7 +30,11 @@ impl DeviceFiles {
     }
 
     pub fn forget_server_group(&self) -> Result<(), NodeError> {
-        for file_name in [SERVER_GROUP_FILE_NAME, HIGHEST_TERM_FILE_NAME] {
+        for file_name in [
+            SERVER_GROUP_FILE_NAME,
+            HIGHEST_TERM_FILE_NAME,
+            FORMER_SERVERS_FILE_NAME,
+        ] {
             remove_file_if_present(&self.data_directory.join(file_name))?;
         }
         Ok(())

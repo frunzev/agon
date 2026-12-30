@@ -10,6 +10,7 @@ mod device_roles;
 mod device_trust;
 mod device_views;
 mod earlier_name_routes;
+mod former_servers;
 #[cfg(feature = "server")]
 mod hosting_logging;
 mod hosting_problem;
@@ -49,6 +50,7 @@ pub use device_trust::{
     keep_proven_group, renew_founder_grant, sign_newer_grant,
 };
 pub use device_views::{build_device_views, find_device};
+pub use former_servers::{MOST_FORMER_SERVERS, note_former_servers};
 #[cfg(feature = "server")]
 pub use hosting_logging::{
     BACKUP_CHOICE_FAILURE, BACKUP_CLEANUP_FAILURE, CALLERS_NOT_KNOWN_FAILURE,

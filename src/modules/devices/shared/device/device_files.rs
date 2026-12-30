@@ -1,3 +1,4 @@
+mod former_servers;
 mod highest_term;
 mod runner_directories;
 
@@ -18,6 +19,7 @@ use crate::devices::shared::{
     AccountView, DeviceRegistration, PairingPublicKeys, ServerGroup,
 };
 
+pub use former_servers::FORMER_SERVERS_FILE_NAME;
 pub use highest_term::HIGHEST_TERM_FILE_NAME;
 
 pub(crate) const ACCOUNT_FILE_NAME: &str = "account.json";
@@ -42,7 +44,8 @@ const SERVER_GROUP_RECORD_NAME: &str = "server group";
 const AGENT_PLACE_RECORD_NAME: &str = "agent places";
 pub const REPOSITORY_CACHE_DIRECTORY_NAME: &str = "repository-cache";
 pub const WORKTREES_DIRECTORY_NAME: &str = "worktrees";
-const DEVICE_RECORD_FILE_NAMES: [&str; 6] = [
+const DEVICE_RECORD_FILE_NAMES: [&str; 7] = [
+    FORMER_SERVERS_FILE_NAME,
     SERVER_GROUP_FILE_NAME,
     ACCOUNT_FILE_NAME,
     TRUSTED_DEVICES_FILE_NAME,

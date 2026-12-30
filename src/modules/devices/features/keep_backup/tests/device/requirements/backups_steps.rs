@@ -9,6 +9,7 @@ use super::backup_choice_steps::BACKUP_CHOICE_STEPS;
 use super::backup_file_steps::BACKUP_FILE_STEPS;
 use super::backup_refusal_steps::BACKUP_REFUSAL_STEPS;
 use super::backup_workspace_steps::BACKUP_WORKSPACE_STEPS;
+use super::left_out_backup_steps::LEFT_OUT_BACKUP_STEPS;
 use super::old_copy_steps::OLD_COPY_STEPS;
 use super::removed_server_steps::REMOVED_SERVER_STEPS;
 use super::returning_device_steps::RETURNING_DEVICE_STEPS;
@@ -188,6 +189,7 @@ pub fn list_backup_steps() -> Vec<StepDefinition<BackupsWorld>> {
         OLD_COPY_STEPS,
         REMOVED_SERVER_STEPS,
         RETURNING_DEVICE_STEPS,
+        LEFT_OUT_BACKUP_STEPS,
         RUNNING_SERVER_STEPS,
     ])
 }

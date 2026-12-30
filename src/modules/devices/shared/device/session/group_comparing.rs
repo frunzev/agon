@@ -6,10 +6,10 @@ use agon_shared::ids::DeviceId;
 use tokio::task::JoinSet;
 use tokio::time::sleep;
 
-use super::device_session::DeviceSession;
 use crate::devices::shared::{
-    Device, Node, NodeError, SERVERS_NOT_COMPARED, ServerClient,
-    ServerGroupView, TrustRecord, choose_newer_group, log_link_failure,
+    Device, Node, NodeError, SERVERS_NOT_COMPARED, ServerAddress,
+    ServerClient, ServerGroupView, TrustRecord, choose_newer_group,
+    log_link_failure,
 };
 
 const COMPARING_PAUSE: Duration = Duration::from_secs(60);
@@ -38,11 +38,14 @@ impl Node {
 
     async fn compare_server_groups(&self) -> Result<(), NodeError> {
         let session = self.open_session()?;
-        if session.server.addresses().len() < 2 {
+        let known = Arc::new(self.trusted_devices.read()?);
+        let mut servers = session.server.split_by_server();
+        servers.extend(self.connect_to_former_servers(&known)?);
+        if servers.len() < 2 {
             return Ok(());
         }
-        let known = Arc::new(self.trusted_devices.read()?);
-        let answers = ask_every_server(&session, &known).await;
+        let answers =
+            ask_every_server(servers, &session.identity, &known).await;
 
         let _account_update = self.lock_account_updates().await;
         self.require_current_identity(&session)?;
@@ -65,6 +68,20 @@ impl Node {
             Some(group) => self.remember_server_group(&group),
             None => self.leave_removed_servers(),
         }
+    }
+
+    fn connect_to_former_servers(
+        &self,
+        known: &TrustRecord,
+    ) -> Result<Vec<ServerClient>, NodeError> {
+        let mut clients = Vec::new();
+        for member in self.device_files.load_former_servers()? {
+            if known.is_trusted_client(&member.membership.device_id) {
+                let address = ServerAddress::Peer(member.address);
+                clients.extend(self.connect_to_server(&address));
+            }
+        }
+        Ok(clients)
     }
 }
 
@@ -110,14 +127,15 @@ async fn ask_server(
 }
 
 async fn ask_every_server(
-    session: &DeviceSession,
+    servers: Vec<ServerClient>,
+    identity: &Arc<DeviceIdentity>,
     known: &Arc<TrustRecord>,
 ) -> Vec<ServerAnswer> {
     let mut asking = JoinSet::new();
-    for server in session.server.split_by_server() {
+    for server in servers {
         asking.spawn(ask_server(
             server,
-            Arc::clone(&session.identity),
+            Arc::clone(identity),
             Arc::clone(known),
         ));
     }

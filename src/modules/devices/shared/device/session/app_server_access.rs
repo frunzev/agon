@@ -73,7 +73,7 @@ impl Node {
             ));
         }
         self.device_files.raise_highest_term(offered_term)?;
-        self.device_files.save_server_group(server_group)?;
+        self.device_files.follow_server_group(server_group)?;
         self.reconnect_app_server()
     }
 
@@ -84,7 +84,7 @@ impl Node {
         check_server_group(server_group)?;
         let new_term = server_group.term_number();
         self.device_files.restart_highest_term(new_term)?;
-        self.device_files.save_server_group(server_group)?;
+        self.device_files.follow_server_group(server_group)?;
         self.reconnect_app_server()
     }
 

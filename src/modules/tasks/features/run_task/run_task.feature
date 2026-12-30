@@ -672,6 +672,16 @@ Feature: Task window
       Then "Fix login" shows it runs on "office-pc"
       And "Write docs" shows it runs on "home-pc"
 
+  Rule: A changed computer cannot flood the device that watches its task
+
+    @runner
+    Scenario: Live words that nobody has read yet do not pile up
+      Given the app on "office-pc" was changed to send without end
+      And the user watches the task "Fix login" on "office-pc"
+      When "office-pc" sends live words while nobody reads them
+      Then the device of the user takes in only the first of them
+      And every live word is there in order once the user reads on
+
   Rule: Data is saved on the app server
 
     @server @runner

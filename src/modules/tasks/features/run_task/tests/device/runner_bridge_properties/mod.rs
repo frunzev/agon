@@ -3,6 +3,7 @@ pub mod configuration_building_properties;
 pub mod sandbox_description_properties;
 pub mod scripted_desk;
 pub mod scripted_runner;
+pub mod unread_flood;
 pub mod watch_lifecycle_properties;
 pub mod watch_link_properties;
 pub mod watch_message_properties;

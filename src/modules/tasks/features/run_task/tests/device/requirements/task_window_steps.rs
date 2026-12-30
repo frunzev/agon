@@ -9,6 +9,7 @@ use super::agent_handover_steps::AGENT_HANDOVER_STEPS;
 use super::late_message_steps::LATE_MESSAGE_STEPS;
 use super::lost_chat_steps::LOST_CHAT_STEPS;
 use super::stopped_agent_steps::STOPPED_AGENT_STEPS;
+use super::unread_flood_steps::UNREAD_FLOOD_STEPS;
 use crate::start_task::device::requirements::renamed_task_steps::RENAMED_TASK_STEPS;
 use crate::support::error_description::describe;
 use crate::support::requirements::agent_message_steps::AGENT_MESSAGE_STEPS;
@@ -231,6 +232,7 @@ pub fn list_task_window_steps() -> Vec<StepDefinition<TaskWindowWorld>> {
         TASK_WINDOW_PICTURE_STEPS,
         LOST_CHAT_STEPS,
         RENAMED_TASK_STEPS,
+        UNREAD_FLOOD_STEPS,
     ])
 }
 

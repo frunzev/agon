@@ -1,6 +1,7 @@
 use std::net::TcpStream;
 use std::time::Duration;
 
+use agon_modules::tasks::RunEvent;
 use serde_json::{Value, json};
 
 use crate::support::requirements::agent_starts::read_agent_starts;
@@ -12,6 +13,7 @@ use crate::support::waiting::wait_for;
 const LOG_EVENT_KIND: &str = "log_appended";
 const OPENED_SIGN: &str = "the task is open";
 const LIVE_LIMIT: Duration = Duration::from_secs(2);
+const MOST_HEAVY_EVENTS_AT_ONCE: usize = 5;
 
 #[derive(Debug, Default)]
 pub struct TaskWindowWorld {
@@ -26,6 +28,26 @@ pub struct TaskWindowWorld {
     pub unanswered_push: Option<TcpStream>,
     pub stopped_run_id: Option<String>,
     pub refusal: Option<String>,
+    pub unread_flood: Option<UnreadFlood>,
+}
+
+#[derive(Debug)]
+pub struct UnreadFlood {
+    pub sent: Vec<RunEvent>,
+    pub taken_in_unread: Vec<RunEvent>,
+    pub taken_in_later: Vec<RunEvent>,
+}
+
+impl UnreadFlood {
+    pub fn is_held_back(&self) -> bool {
+        let count = self.taken_in_unread.len();
+        (1..=MOST_HEAVY_EVENTS_AT_ONCE).contains(&count)
+    }
+
+    pub fn is_whole(&self) -> bool {
+        let taken_in = self.taken_in_unread.iter().chain(&self.taken_in_later);
+        taken_in.eq(&self.sent)
+    }
 }
 
 impl TaskWindowWorld {

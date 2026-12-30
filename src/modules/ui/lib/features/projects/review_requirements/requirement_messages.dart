@@ -7,9 +7,9 @@ const String requirementsWorkGuide =
     'src/modules/<module>/features/<feature>/<feature>.feature. '
     'After an agent checks that the code meets a scenario, it adds 1 to '
     '"checks" and sets "tests" to its number of Gherkin tests in its entry '
-    'of $requirementsFolder/metadata.json, keyed by feature file and the '
-    'full Scenario line. Agents never approve a scenario: only the user '
-    'approves, on this page.';
+    'of $requirementsFolder/metadata.json, keyed by feature file (by its '
+    'full path when two files share a name) and the full Scenario line. '
+    'Agents never approve a scenario: only the user approves, on this page.';
 
 const String firstRequirementsMessage =
     'Write the first requirements of this project as Gherkin scenarios in '

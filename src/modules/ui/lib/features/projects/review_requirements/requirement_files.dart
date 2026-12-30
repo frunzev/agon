@@ -16,6 +16,18 @@ typedef RequirementFiles = ({List<String> featurePaths, bool hasMetadata});
 
 String readLastPart(String path) => path.split('/').last;
 
+String nameFeature(String path, {required bool sharesFileName}) {
+  return sharesFileName ? path : readLastPart(path);
+}
+
+Set<String> findSharedFileNames(List<String> featurePaths) {
+  final Set<String> seen = <String>{};
+  return <String>{
+    for (final String path in featurePaths)
+      if (!seen.add(readLastPart(path))) readLastPart(path),
+  };
+}
+
 Future<RequirementFiles> findRequirementFiles({
   required ListFolder listFolder,
 }) async {

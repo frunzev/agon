@@ -20,14 +20,16 @@ final class RequirementScenario {
     required this.name,
     required this.rule,
     required this.steps,
+    this.sharesFileName = false,
   });
 
   final String path;
   final String name;
   final String rule;
   final String steps;
+  final bool sharesFileName;
 
-  String get feature => readLastPart(path);
+  String get feature => nameFeature(path, sharesFileName: sharesFileName);
 
   String get title => name.substring(name.indexOf(':') + 1).trim();
 }
@@ -46,6 +48,7 @@ typedef AgentFindingsByScenario = Map<String, Map<String, AgentFindings>>;
 List<RequirementScenario> parseRequirementScenarios({
   required String path,
   required String text,
+  bool sharesFileName = false,
 }) {
   final List<String> lines = const LineSplitter().convert(text);
   final List<int> scenarioLines = <int>[];
@@ -72,6 +75,7 @@ List<RequirementScenario> parseRequirementScenarios({
         name: lines[line].trim(),
         rule: _findRule(lines, tagStart),
         steps: _dedent(lines.sublist(line + 1, _findTagStart(lines, end))),
+        sharesFileName: sharesFileName,
       ),
     );
   }

@@ -1,9 +1,11 @@
 import 'dart:io';
 import 'dart:math';
 
+import 'package:agent_orchestration/features/projects/review_requirements/requirement_groups.dart';
 import 'package:agent_orchestration/features/projects/review_requirements/requirement_scenarios.dart';
 import 'package:agent_orchestration/features/projects/review_requirements/requirements_source.dart';
 import 'package:agent_orchestration/shared/data/models/repository_files.dart';
+import 'package:agent_orchestration/shared/data/models/requirement_review.dart';
 import 'package:agent_orchestration/shared/data/repository/people_facing_refusal.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -16,6 +18,7 @@ import 'support/requirements_board_rig.dart';
 
 const String _address = 'github.com/acme/app';
 const String _defaultBranch = 'main';
+const String _sameScenario = 'Scenario: The same everywhere';
 const int _nameSpan = 4;
 const int _mostPaths = 12;
 const List<String> _modules = <String>['tasks', 'agents', 'ui'];
@@ -29,6 +32,13 @@ Future<RequirementsLoad> _load(ScreenFileRepository files) {
         .repositories
         .single,
   );
+}
+
+bool _isOnlyNamesake(String path, List<String> paths) {
+  final Iterable<String> namesakes = paths.where(
+    (String other) => readFileName(other) == readFileName(path),
+  );
+  return namesakes.length == 1;
 }
 
 String _describeScenario(RequirementScenario scenario) {
@@ -149,7 +159,7 @@ void main() {
           },
           files: <FakeRepositoryFile>[
             for (final String path in paths)
-              textFile(address: _address, path: path, text: 'Scenario: $path'),
+              textFile(address: _address, path: path, text: _sameScenario),
           ],
         );
 
@@ -162,9 +172,17 @@ void main() {
           unorderedEquals(expected),
         );
         expect(files.readPaths, unorderedEquals(expected));
+        final Set<RequirementKey> keys = <RequirementKey>{
+          for (final RequirementScenario shown in loaded.scenarios)
+            keyForScenario(_address, shown),
+        };
+        expect(keys, hasLength(expected.length));
         expect(
           loaded.features,
-          expected.map(readFileName).toSet().toList()..sort(),
+          unorderedEquals(<String>[
+            for (final String path in expected)
+              _isOnlyNamesake(path, expected) ? readFileName(path) : path,
+          ]),
         );
       }
     },

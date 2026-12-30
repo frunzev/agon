@@ -72,10 +72,16 @@ Future<RequirementsLoad> loadRequirements({
 
   final Set<String> features = <String>{};
   final List<RequirementScenario> scenarios = <RequirementScenario>[];
+  final Set<String> sharedFileNames = findSharedFileNames(files.featurePaths);
   for (final String path in files.featurePaths) {
-    features.add(readLastPart(path));
+    final bool sharesFileName = sharedFileNames.contains(readLastPart(path));
+    features.add(nameFeature(path, sharesFileName: sharesFileName));
     scenarios.addAll(
-      parseRequirementScenarios(path: path, text: await readText(path)),
+      parseRequirementScenarios(
+        path: path,
+        text: await readText(path),
+        sharesFileName: sharesFileName,
+      ),
     );
   }
   final AgentFindingsByScenario findings = files.hasMetadata

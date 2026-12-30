@@ -60,7 +60,9 @@ proptest! {
                     saved.replace_key(&device_id, key);
                 });
             }
-            if !is_member && !names_strangers {
+            let is_named = is_member
+                || names_strangers && naming[number] != Naming::Forgotten;
+            if !is_named {
                 continue;
             }
             names_all_once &= is_member

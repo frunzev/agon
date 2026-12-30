@@ -206,9 +206,10 @@ pub async fn open_chat_desk(plan: &ChatPlan) -> ChatDesk {
         details: CHAT_DETAILS.to_owned(),
         ..workspace_task(chat_home.workspace_id)
     };
-    let run = start_task(&test, &starter, chat.clone()).await;
+    let mut run = start_task(&test, &starter, chat.clone()).await;
     if plan.starter_fate == StarterFate::IsRemoved {
         revoke(&test, &chat_home, STARTER_SEED).await;
+        run = retry_run(&test, &chat_home, &run).await.json();
     } else {
         let later_positions = plan.list_later_starter_positions();
         test = restart_after_change(&test, |state| {

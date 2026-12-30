@@ -10,7 +10,7 @@ use tokio::sync::mpsc::{Receiver, Sender, channel};
 use super::claimed_runs::ClaimedRun;
 use super::sealed_heartbeat::send_sealed_heartbeat;
 use super::transient_retry::retry_in_new_sessions;
-use super::unreadable_steps::describe_unreadable_step;
+use super::unreadable_steps::open_or_report;
 use super::watched_events::keep_watched_events;
 use crate::agents::{ImproveSkillRequest, log_unread_logins};
 use crate::devices::{Node, NodeError, find_devices_with_peer_key};
@@ -20,7 +20,7 @@ use crate::tasks::features::run_task::may_watch_chat;
 use crate::tasks::features::run_task::derive_attached_file_id;
 use crate::tasks::shared::{
     ClaimRequest, ClaimResponse, ForgottenWork, HeartbeatRequest, RunEvent,
-    RunEventsRequest, open_run_assignment, seal_run_event,
+    RunEventsRequest, seal_run_event,
 };
 
 type ClaimedRuns = BTreeMap<RunId, ClaimedRun>;
@@ -142,16 +142,8 @@ impl NodeRunnerServer {
             return Ok(ClaimResponse { assignment: None });
         };
 
-        let session = self.node.open_session()?;
-        let opening =
-            open_run_assignment(&session.keyring, &sealed_assignment);
-        if let Err(problem) = &opening {
-            let run_id = sealed_assignment.run.id;
-            let report = describe_unreadable_step(&sealed_assignment, problem);
-            session.client().send_run_events(run_id, &report).await?;
-        }
-        let assignment = opening?;
-
+        let assignment =
+            open_or_report(&self.node, &sealed_assignment).await?;
         self.lock_claimed_runs()
             .entry(assignment.run.id)
             .or_insert_with(|| ClaimedRun::new(&assignment))

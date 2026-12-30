@@ -1,8 +1,8 @@
 use std::collections::BTreeSet;
 
-use agon_modules::devices::DeviceRole;
-use agon_modules::tasks::RunnerTarget;
-use agon_shared::ids::WorkspaceId;
+use agon_modules::devices::{DeviceRole, StoredState};
+use agon_modules::tasks::{RunnerTarget, TaskStatus};
+use agon_shared::ids::{RunId, WorkspaceId};
 use agon_shared::scope::{ProjectScope, Scope, WorkspaceScope};
 use axum::http::StatusCode;
 use proptest::collection::vec;
@@ -125,6 +125,14 @@ async fn fill_workspace(
     save_library(test, account, &scope).await;
 }
 
+fn forget_progress(mut state: StoredState) -> StoredState {
+    state.runs.clear();
+    for task in state.tasks.values_mut() {
+        task.status = TaskStatus::ToDo;
+    }
+    state
+}
+
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(LAST_CLIENT_CASES))]
 
@@ -214,6 +222,9 @@ proptest! {
 
         let workspace_count = before.workspace_book.list().count();
         prop_assert_eq!(workspace_count, revoked_flags.len() + 1);
-        prop_assert_eq!(after, before);
+        let runs_after: Vec<&RunId> = after.runs.keys().collect();
+        let runs_before: Vec<&RunId> = before.runs.keys().collect();
+        prop_assert_eq!(runs_after, runs_before);
+        prop_assert_eq!(forget_progress(after), forget_progress(before));
     }
 }

@@ -58,6 +58,9 @@ pub fn add_device(
         require_current_key(state, sealed_key)?;
     }
     grant_workspace(state, device_id, sealed_key)?;
+    if !is_own_renewal {
+        state.workspace_book_mut().mark_key_unread(device_id);
+    }
     let event_text = format!(
         "Added {} to workspace {}",
         name_member(state, device_id),

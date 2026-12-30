@@ -1,3 +1,4 @@
+use agon_modules::devices::ACCOUNTS;
 use agon_shared::ids::WorkspaceId;
 use axum::http::StatusCode;
 use proptest::collection::vec;
@@ -87,6 +88,7 @@ async fn pair_placed_device(
     if !is_member_of[0] {
         take_out(test, founder, founder.workspace_id, &device).await;
     }
+    test.get(&device.owner, ACCOUNTS).await;
     device
 }
 

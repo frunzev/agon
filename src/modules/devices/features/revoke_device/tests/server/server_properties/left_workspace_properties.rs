@@ -1,4 +1,5 @@
 use agon_modules::agents::SkillImprovement;
+use agon_modules::devices::ACCOUNTS;
 use agon_modules::tasks::{RUNS, Run, RunEvent};
 use axum::http::StatusCode;
 use proptest::option;
@@ -38,6 +39,7 @@ async fn put_holder_back(test: &TestServer, claimed: &ClaimedRun) {
     let added =
         add_to_workspace(test, account, workspace_id, &holder_id).await;
     assert_eq!(added, StatusCode::OK);
+    test.get(&claimed.holder, ACCOUNTS).await;
 }
 
 async fn use_run(

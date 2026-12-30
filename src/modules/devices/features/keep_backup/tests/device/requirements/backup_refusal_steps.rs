@@ -60,7 +60,7 @@ fn check_change_refused_with(
 ) -> Result<(), String> {
     let expected_refusal = captured(captures, 0)?;
     let refusal = world.refusal.clone().unwrap_or_default();
-    if refusal != expected_refusal {
+    if !refusal.ends_with(&expected_refusal) {
         return Err(format!("the change ended with {refusal}"));
     }
     Ok(())

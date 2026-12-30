@@ -6,6 +6,7 @@ pub mod live_trust_properties;
 pub mod outage_post_properties;
 pub mod post_properties;
 pub mod read_properties;
+pub mod renewed_key_properties;
 pub mod retry_properties;
 pub mod server_error_properties;
 pub mod skill_properties;

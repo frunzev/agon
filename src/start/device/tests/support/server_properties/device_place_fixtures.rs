@@ -1,4 +1,4 @@
-use agon_modules::devices::DeviceRole;
+use agon_modules::devices::{ACCOUNTS, DeviceRole};
 use agon_modules::projects::{
     AgentAccess, PROJECTS, Project, Repository, SaveProjectRequest,
 };
@@ -83,6 +83,7 @@ pub async fn pair_device_in(
             remove_from_workspace(test, owner, shared_id, &device_id).await;
         assert_eq!(removed, StatusCode::NO_CONTENT);
     }
+    test.get(device, ACCOUNTS).await;
 }
 
 pub async fn pair_computer(

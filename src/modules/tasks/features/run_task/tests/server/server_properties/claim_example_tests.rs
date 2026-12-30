@@ -2,6 +2,7 @@ use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use agon_modules::agents::{Rule, SaveRuleRequest, Skill};
+use agon_modules::devices::ACCOUNTS;
 use agon_modules::tasks::{RunnerTarget, SetAcceptingRunsRequest, TaskStart};
 use agon_shared::scope::{ProjectScope, Scope, WorkspaceScope};
 use axum::http::StatusCode;
@@ -89,6 +90,7 @@ fn runners_outside_the_workspace_and_paused_runners_get_nothing() {
         let added =
             test.post(&account.owner, &members_path, &add_request).await;
         assert_eq!(added.status, StatusCode::OK);
+        test.get(&runners[0], ACCOUNTS).await;
         let accepting_path = format!("/runners/{}/accepting", runner_id.0);
         let pause = SetAcceptingRunsRequest {
             accepting_new_runs: false,

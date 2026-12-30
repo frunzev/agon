@@ -47,6 +47,8 @@ proptest! {
         prop_assert!(after.is_in(&added_id, workspace_id));
         let stored = after.book.find_key(&added_id, workspace_id);
         prop_assert_eq!(stored, Some(&request.sealed_workspace_key));
+        let waits_for_it = after.book.has_unread_key(&added_id);
+        prop_assert_eq!(waits_for_it, sender != added);
         let shares_every_place = (0..WORKSPACE_COUNT)
             .all(|other| by.places[other] || !people[added].places[other]);
         prop_assert!(shares_every_place);
@@ -104,6 +106,7 @@ proptest! {
         prop_assert_eq!(answer.status, expected);
         let after = server.account();
         prop_assert_eq!(after.is_in(&newcomer, workspace_id), is_current);
+        prop_assert_eq!(after.book.has_unread_key(&newcomer), is_current);
     }
 
     #[test]

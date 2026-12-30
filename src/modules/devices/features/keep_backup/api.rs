@@ -2,6 +2,8 @@ mod device;
 #[cfg(feature = "server")]
 mod server;
 
+#[cfg(all(feature = "device", feature = "server"))]
+pub(crate) use device::PROBE_LIMIT;
 #[cfg(feature = "device")]
 pub use device::{
     AppServersView, BACKUP_REQUEST_COMMAND_NAMES, CopyView,

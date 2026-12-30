@@ -11,7 +11,7 @@ use crate::devices::shared::{
     fill_route,
 };
 
-pub(super) const PROBE_LIMIT: Duration = Duration::from_secs(3);
+pub(crate) const PROBE_LIMIT: Duration = Duration::from_secs(3);
 const PROBE_RETRY_PAUSE: Duration = Duration::from_millis(200);
 const LATE_PROBE: &str = "the app server did not answer the probe in time";
 const REPLICA_AFTER_PARAMETER: &str = "after";

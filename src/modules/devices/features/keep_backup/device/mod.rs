@@ -43,6 +43,8 @@ pub use group_keeping::{
     TakeoverAsking, keep_server_group, wait_for_own_turn,
 };
 #[cfg(all(feature = "device", feature = "server"))]
+pub(crate) use group_routes::PROBE_LIMIT;
+#[cfg(all(feature = "device", feature = "server"))]
 pub use known_callers::keep_callers_known;
 pub use leader_watch::{LONGEST_WATCH_GAP, LeaderWatch};
 #[cfg(feature = "device")]

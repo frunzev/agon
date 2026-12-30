@@ -1,7 +1,7 @@
 use std::fmt::{Display, Formatter, Result as Written};
 
 use agon_shared::changes::ChangeTopic;
-use agon_shared::ids::{DeviceId, RunId};
+use agon_shared::ids::DeviceId;
 use chrono::{DateTime, Utc};
 
 use super::run_changes::cancel_run_record;

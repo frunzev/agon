@@ -13,7 +13,7 @@ pub(crate) const REACH_NOT_SAVED: &str =
 pub const RUNNER_NOT_REACHED: &str = "a runner could not be reached";
 pub const KEY_NOT_CHANGED: &str =
     "the key of a workspace could not be changed yet";
-pub(crate) const REVOCATION_NOT_REPEATED: &str =
+pub const REVOCATION_NOT_REPEATED: &str =
     "a revocation could not be repeated yet";
 pub const NAMES_NOT_SEALED: &str =
     "the names from before could not be encrypted yet";

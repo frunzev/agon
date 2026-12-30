@@ -102,6 +102,7 @@ fn leader_is_off(followed: &mut FollowedLeader) -> Situation {
         standing: ServerStanding::Backup,
         known_term: None,
         probes: Vec::new(),
+        is_refused: false,
         last_contact: followed.watch.look(followed.now),
         takeover_after: TAKEOVER_AFTER,
     }

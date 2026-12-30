@@ -1,7 +1,7 @@
 use agon_modules::devices::StoredState;
 use agon_modules::tasks::{
-    Run, RunnerTarget, Schedule, TaskStart, TimeOfDay, find_due_jobs,
-    is_run_finished, next_run_after, start_due_jobs,
+    Run, RunnerTarget, Schedule, TaskStart, find_due_jobs, is_run_finished,
+    next_run_after, start_due_jobs,
 };
 use agon_shared::ids::ProjectId;
 use chrono::{DateTime, TimeDelta, Utc};
@@ -12,23 +12,10 @@ use crate::support::server_properties::deletion_fixtures::cancel_run;
 use crate::support::server_properties::fixtures::{
     create_account, create_project, one_agent_task, save_task,
 };
+use crate::support::server_properties::schedule_samples::schedule_strategy;
 use crate::support::server_properties::test_client::{
     START_TIME_SECONDS, TestServer, block_on,
 };
-
-const MINUTES_PER_HOUR: u32 = 60;
-const HOURS_PER_DAY: u32 = 24;
-
-pub fn schedule_strategy() -> impl Strategy<Value = Schedule> {
-    prop_oneof![
-        (0..MINUTES_PER_HOUR).prop_map(|minute| Schedule::Hour { minute }),
-        (0..HOURS_PER_DAY, 0..MINUTES_PER_HOUR).prop_map(|(hour, minute)| {
-            Schedule::Day {
-                at: TimeOfDay { hour, minute },
-            }
-        }),
-    ]
-}
 
 fn start_time() -> DateTime<Utc> {
     DateTime::from_timestamp(START_TIME_SECONDS, 0).expect("valid start")

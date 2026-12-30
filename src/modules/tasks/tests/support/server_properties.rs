@@ -52,6 +52,8 @@ pub mod run_fixtures;
 pub mod run_requests;
 #[path = "../../../../start/device/tests/support/server_properties/saved_state.rs"]
 pub mod saved_state;
+#[path = "../../../../start/device/tests/support/server_properties/schedule_samples.rs"]
+pub mod schedule_samples;
 #[path = "../../../../start/device/tests/support/server_properties/scheduler_tests.rs"]
 pub mod scheduler_tests;
 #[path = "../../../../start/device/tests/support/server_properties/server_group_fixtures.rs"]

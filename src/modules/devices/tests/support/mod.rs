@@ -256,6 +256,7 @@ pub mod server_properties {
     pub mod run_fixtures;
     pub mod run_requests;
     pub mod saved_state;
+    pub mod schedule_samples;
     pub mod server_group_fixtures;
     pub mod signature_check_fixtures;
     pub mod skill_improvement_fixtures;

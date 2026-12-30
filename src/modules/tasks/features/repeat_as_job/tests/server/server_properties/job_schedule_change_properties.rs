@@ -11,7 +11,7 @@ use crate::support::server_properties::fixtures::{
     create_account, create_project, one_agent_task, save_task,
 };
 use crate::support::server_properties::saved_state::read_state;
-use crate::support::server_properties::scheduler_tests::schedule_strategy;
+use crate::support::server_properties::schedule_samples::schedule_strategy;
 use crate::support::server_properties::test_client::{TestServer, block_on};
 
 const CHANGE_CASES: u32 = 6;

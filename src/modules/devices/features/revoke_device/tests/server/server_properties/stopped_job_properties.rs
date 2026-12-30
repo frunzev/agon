@@ -14,7 +14,7 @@ use crate::support::server_properties::helper_device::{
 };
 use crate::support::server_properties::removal_fixtures::revoke;
 use crate::support::server_properties::saved_state::read_state;
-use crate::support::server_properties::scheduler_tests::schedule_strategy;
+use crate::support::server_properties::schedule_samples::schedule_strategy;
 use crate::support::server_properties::test_client::{TestServer, block_on};
 
 const JOB_CASES: u32 = 8;

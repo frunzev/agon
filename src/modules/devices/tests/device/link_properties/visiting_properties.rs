@@ -1,7 +1,7 @@
 use std::thread::sleep;
 use std::time::Duration;
 
-use agon_modules::devices::PairingCode;
+use agon_modules::devices::{PairingCode, VISITOR_FAREWELL};
 use proptest::prelude::*;
 
 use crate::device::link_properties::own_computer_node::OwnComputerNode;
@@ -12,7 +12,7 @@ use crate::support::hosting_steps::NO_SERVER_ACCEPTED_CODE;
 use crate::support::property_failure::fail;
 
 const VISITING_CASES: u32 = 2;
-const FAREWELL_LIMIT: Duration = Duration::from_secs(4);
+const NOTICING_TIME: Duration = Duration::from_secs(3);
 
 fn any_code() -> impl Strategy<Value = PairingCode> {
     "[0-9A-HJKMNP-TV-Z]{10}"
@@ -53,7 +53,7 @@ proptest! {
         if finishes_first {
             finish_pairing(&host, &joiner, &pairing).map_err(fail)?;
         }
-        sleep(FAREWELL_LIMIT);
+        sleep(VISITOR_FAREWELL + NOTICING_TIME);
 
         let late = ask_to_join(&latecomer, &pairing, &pairing.code);
 

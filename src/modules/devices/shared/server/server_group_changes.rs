@@ -171,11 +171,7 @@ pub fn remove_revoked_member(
 }
 
 pub fn hosts_active_server(state: &StoredState, device_id: &DeviceId) -> bool {
-    let member = state.server_group.find_member_of_device(device_id);
-    member.is_some_and(|member| {
-        Some(&member.membership.server_id)
-            == state.server_group.active_server_id()
-    })
+    state.server_group.is_led_by(device_id)
 }
 
 pub fn refuse_active_host(
@@ -184,7 +180,8 @@ pub fn refuse_active_host(
 ) -> Result<(), Refusal> {
     if hosts_active_server(state, device_id) {
         return Err(Refusal::Conflict(
-            "this device runs the app server; move the app server first"
+            "this device runs the app server; revoke it on a computer that \
+             keeps a backup"
                 .to_owned(),
         ));
     }

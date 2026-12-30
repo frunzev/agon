@@ -3,7 +3,7 @@ use agon_shared::encryption::device_id_for;
 use crate::devices::shared::{NodeError, PairingTranscript, TrustRecord};
 
 pub fn write_introduction(record: &TrustRecord) -> Result<Vec<u8>, NodeError> {
-    Ok(serde_json::to_vec(&record.without_own_keys())?)
+    Ok(serde_json::to_vec(&record.without_own_notes())?)
 }
 
 pub fn read_introduction(

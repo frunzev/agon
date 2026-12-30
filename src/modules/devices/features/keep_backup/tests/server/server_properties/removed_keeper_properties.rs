@@ -27,8 +27,8 @@ const FAREWELL_SECONDS: i64 = 600;
 const LONGEST_WAIT_SECONDS: i64 = 1200;
 const FIRST_TAKEOVER_NUMBER: u64 = 2;
 const LATEST_TAKEOVER_NUMBER: u64 = 1000;
-pub const ACTIVE_HOST_STAYS: &str =
-    "this device runs the app server; move the app server first";
+pub const ACTIVE_HOST_STAYS: &str = "this device runs the app server; revoke it on a computer that keeps a \
+     backup";
 
 fn knows(test: &TestServer, address: Option<&PeerAddress>) -> bool {
     let known = list_known_callers(&read_state(test), test.now()).addresses;

@@ -142,6 +142,7 @@ pub fn example_task() -> Task {
         schedule: None,
         status: TaskStatus::ToDo,
         created_at: DateTime::UNIX_EPOCH,
+        saved_by: None,
     }
 }
 

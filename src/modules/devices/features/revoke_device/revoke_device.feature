@@ -18,6 +18,29 @@ Feature: Revoke device
       And the user presses "Keep device"
       Then "gpu-box" is still paired
 
+  Rule: Work of a revoked device stops
+
+    @server
+    Scenario: A job of a revoked device starts no more runs
+      Given "tablet" created the job "Nightly check" repeating every day at 02:00
+      When the user revokes "tablet"
+      And the time reaches 02:00 tomorrow
+      Then no run of "Nightly check" starts
+
+    @server
+    Scenario: A job goes on after the user saved it again
+      Given "tablet" created the job "Nightly check" repeating every day at 02:00
+      And the user revokes "tablet"
+      When the user saves the job "Nightly check" again
+      And the time reaches 02:00 tomorrow
+      Then a run of "Nightly check" starts
+
+    @server
+    Scenario: The running work of a revoked device is cancelled
+      Given "tablet" started the job "Nightly check" by hand
+      When the user revokes "tablet"
+      Then the run of "Nightly check" is cancelled
+
   Rule: A device that goes reads nothing that is written afterwards
 
     @server

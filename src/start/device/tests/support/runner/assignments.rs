@@ -56,6 +56,7 @@ pub fn task_for(number: u128, title: &str, doer: TaskDoer) -> Task {
         schedule: None,
         status: TaskStatus::ToDo,
         created_at: DateTime::UNIX_EPOCH,
+        saved_by: None,
     }
 }
 

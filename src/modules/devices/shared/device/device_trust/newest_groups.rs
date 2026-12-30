@@ -1,6 +1,7 @@
 use super::proven_groups::keep_proven_group;
 use crate::devices::shared::{
     ServerGroup, ServerGroupView, ServerStanding, ServerTerm, TrustRecord,
+    may_follow_term,
 };
 
 #[must_use]
@@ -9,9 +10,13 @@ pub fn choose_newer_group(
     saved_term: Option<&ServerTerm>,
     answers: Vec<ServerGroupView>,
 ) -> Option<ServerGroup> {
+    let saved_number = saved_term.map(|term| term.number);
     let proven_answers = answers.into_iter().filter_map(|view| {
         let group = keep_proven_group(record, view.group).ok()?;
-        Some((group, view.standing == ServerStanding::Active))
+        let is_possible = saved_number.is_none_or(|saved_number| {
+            may_follow_term(saved_number, group.term_number())
+        });
+        is_possible.then_some((group, view.standing == ServerStanding::Active))
     });
     let newest_answer =
         proven_answers.max_by_key(|(group, is_from_active_server)| {

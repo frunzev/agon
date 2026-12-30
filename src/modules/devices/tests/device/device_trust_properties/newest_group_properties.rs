@@ -1,8 +1,8 @@
 use std::collections::BTreeSet;
 
 use agon_modules::devices::{
-    DeviceRole, PeerAddress, ServerGroup, ServerGroupView, ServerStanding,
-    ServerTerm, TrustRecord, choose_newer_group,
+    DeviceRole, MOST_MISSED_TERMS, PeerAddress, ServerGroup, ServerGroupView,
+    ServerStanding, ServerTerm, TrustRecord, choose_newer_group,
 };
 use agon_shared::encryption::DeviceIdentity;
 use proptest::collection::vec;
@@ -155,6 +155,33 @@ proptest! {
             choose_newer_group(&record, saved_term.as_ref(), vec![view]);
 
         prop_assert_eq!(chosen, None);
+    }
+
+    #[test]
+    fn test_choose_newer_group_property_an_impossible_term_never_wins(
+        saved in any_answer(),
+        answer in any_answer(),
+        terms_missed in prop_oneof![
+            1..=MOST_MISSED_TERMS,
+            MOST_MISSED_TERMS + 1..u64::MAX / 2,
+        ],
+    ) {
+        let founder = Host::generate()?;
+        let other = Host::generate()?;
+        let record =
+            begin_record_with(&founder, std::slice::from_ref(&other))?;
+        let saved_term = founder.lead_group(&saved).term;
+        let later = Answer {
+            term_number: saved.term_number + terms_missed,
+            ..answer
+        };
+        let view = view_of(other.lead_group(&later), later.is_active);
+
+        let chosen =
+            choose_newer_group(&record, saved_term.as_ref(), vec![view]);
+
+        let is_possible = terms_missed <= MOST_MISSED_TERMS;
+        prop_assert_eq!(chosen.is_some(), is_possible);
     }
 
     #[test]

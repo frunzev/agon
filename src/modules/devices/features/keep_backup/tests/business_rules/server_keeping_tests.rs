@@ -99,6 +99,7 @@ fn observe(
         standing,
         known_term: None,
         probes,
+        is_refused: false,
         last_contact: last_contact.as_ref(),
         takeover_after: Duration::from_secs(TAKEOVER_SECONDS),
     })

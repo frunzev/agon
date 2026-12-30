@@ -41,6 +41,13 @@ impl TrustedDevices {
         self.change(|record| Ok(record.keep_proven(listed)))
     }
 
+    pub fn revoke_here(&self, device_id: &DeviceId) -> Result<(), NodeError> {
+        self.change(|record| {
+            record.revoke_here(device_id);
+            Ok(())
+        })
+    }
+
     pub fn learn(
         &self,
         listed: Vec<Device>,

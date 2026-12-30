@@ -1,5 +1,7 @@
 use agon_shared::ids::DeviceId;
 
+#[cfg(feature = "server")]
+use super::server_replacing::replace_app_server_on;
 use crate::devices::shared::{
     DeviceSession, Node, NodeError, approve_revocation,
 };
@@ -10,9 +12,12 @@ pub async fn revoke_device(
     session: &DeviceSession,
     device_id: &DeviceId,
 ) -> Result<(), NodeError> {
+    #[cfg(feature = "server")]
+    replace_app_server_on(node, &session.identity, device_id)?;
+    let session = node.open_session()?;
     let request = approve_revocation(&session.identity, device_id);
     session.client().revoke_device(device_id, &request).await?;
-    session.trusted_devices.remove(device_id)?;
+    session.trusted_devices.revoke_here(device_id)?;
     node.leave_removed_servers()?;
 
     let workspace_ids = session.keyring.workspace_ids();

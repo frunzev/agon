@@ -1,9 +1,14 @@
-use agon_modules::devices::{AuditEntry, StoredState};
+use agon_modules::devices::{
+    AuditEntry, MOST_MISSED_TERMS, StoredState, sign_server_term,
+};
 use agon_shared::answering::ServerError;
 use proptest::prelude::*;
 
 use crate::keep_backup::server::server_properties::replica_tests::{
     fetch_active_state, install_state,
+};
+use crate::support::server_properties::fixtures::{
+    OWNER_SEED, identity_from_seed,
 };
 use crate::support::server_properties::server_group_fixtures::{
     copy_to_backup, start_group,
@@ -12,6 +17,7 @@ use crate::support::server_properties::test_client::block_on;
 
 const REPLICA_CASES: u32 = 6;
 const MOST_NEWER_REVISIONS: u64 = 1_000;
+const MOST_TERMS_TOO_FAR: u64 = 1_000_000;
 const REFUSED_COPY: &str = "the copy was refused: ";
 
 fn install_changed_copy(
@@ -65,6 +71,28 @@ proptest! {
 
         let expected = ServerError::Invalid(
             "the term's server is not a member".to_owned(),
+        );
+        prop_assert_eq!(refusal, expected);
+    }
+
+    #[test]
+    fn test_verify_replica_property_an_impossible_term_is_refused(
+        newer_revisions in 1..=MOST_NEWER_REVISIONS,
+        terms_too_far in 1..=MOST_TERMS_TOO_FAR,
+    ) {
+        let owner = identity_from_seed(OWNER_SEED);
+        let refusal = install_changed_copy(newer_revisions, |offered| {
+            let group = &mut offered.server_group;
+            let number =
+                group.term_number() + MOST_MISSED_TERMS + terms_too_far;
+            group.term = group.active_server_id().map(|server_id| {
+                sign_server_term(&owner, number, server_id.clone())
+            });
+        })?;
+
+        let expected = ServerError::Conflict(
+            "the copy was refused: the copy claims an impossible term"
+                .to_owned(),
         );
         prop_assert_eq!(refusal, expected);
     }

@@ -4,7 +4,7 @@ use agon_shared::ids::DeviceId;
 use super::copy_trust::learn_from_copy;
 use crate::devices::shared::{
     ServerTerm, StoredState, TrustRecord, check_group, has_only_sealed_since,
-    verify_chain_suffix,
+    may_follow_term, verify_chain_suffix,
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -24,6 +24,11 @@ pub fn verify_replica(
     let offered_term = check_group(offered)?;
     if &offered_term.server_id != source_server_id {
         return Err(refuse("the copy does not come from its term's server"));
+    }
+    if let Some(current_term) = &current.server_group.term
+        && !may_follow_term(current_term.number, offered_term.number)
+    {
+        return Err(refuse("the copy claims an impossible term"));
     }
     let learned = learn_from_copy(current, offered, trust)?;
     let comparison =

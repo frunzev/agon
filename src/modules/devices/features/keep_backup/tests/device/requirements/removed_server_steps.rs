@@ -66,12 +66,18 @@ fn revoke_known_app_server(
 ) -> Result<(), String> {
     let removed_name = captured(captures, 0)?;
     let next_name = captured(captures, 1)?;
+    let removed_id = world.machine(&removed_name)?.read_device_id()?;
+    let next_id = world.machine(&next_name)?.read_device_id()?;
+    let mut staying_names = world.machine_names();
+    staying_names.retain(|name| *name != removed_name);
+    for machine_name in &staying_names {
+        wait_for_servers(world, machine_name, &[&removed_id, &next_id])?;
+    }
+
     replace_and_revoke(world, &removed_name, &next_name)?;
-    let next_id = world.host()?.read_device_id()?;
-    for machine_name in world.machine_names() {
-        if machine_name != removed_name {
-            wait_for_servers(world, &machine_name, &[&next_id])?;
-        }
+
+    for machine_name in &staying_names {
+        wait_for_servers(world, machine_name, &[&next_id])?;
     }
     Ok(())
 }
@@ -140,7 +146,7 @@ fn start_with_claim(
     machine.start_again()
 }
 
-fn read_term(server_data: &Value) -> Result<ServerTerm, String> {
+pub fn read_term(server_data: &Value) -> Result<ServerTerm, String> {
     let term = server_data["server_group"]["term"].clone();
     serde_json::from_value(term).map_err(describe)
 }

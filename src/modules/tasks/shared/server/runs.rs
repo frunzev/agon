@@ -15,7 +15,8 @@ use super::message_choices::find_new_agent;
 use super::run_changes::{cancel_run_record, retry_run_record};
 use super::run_starts::{
     describe_run, describe_run_detail, refuse_retrying_older_run,
-    refuse_second_active_run, settle_run_record, start_run, sync_task_status,
+    refuse_second_active_run, refuse_unsigned_workflow, settle_run_record,
+    start_run, sync_task_status,
 };
 use super::run_tokens::withdraw_ended_tokens;
 use super::run_workspaces::works_on_run;
@@ -244,6 +245,7 @@ fn retry_stored_run(
         .ok_or(ServerError::NotFound("the task"))?;
     refuse_second_active_run(state, task)?;
     refuse_retrying_older_run(state, task, &retried.run)?;
+    refuse_unsigned_workflow(state, &retried)?;
     let settled = settle_run_record(state, retried, now);
     Ok(store_changed_run(state, settled, "Retried"))
 }

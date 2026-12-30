@@ -102,6 +102,26 @@ fn deny_change(
     decide_change(world, DENIED)
 }
 
+fn revoke_proposing_runner(
+    world: &mut SkillsWorld,
+    _captures: &StepCaptures,
+    _table: &DataTable,
+) -> Result<(), String> {
+    world.wait_for_waiting_change()?;
+    world.revoke_runner()
+}
+
+fn check_change_waits_no_longer(
+    world: &mut SkillsWorld,
+    _captures: &StepCaptures,
+    _table: &DataTable,
+) -> Result<(), String> {
+    match world.find_waiting_change()? {
+        Some(_) => Err("the change still waits for approval".to_owned()),
+        None => Ok(()),
+    }
+}
+
 fn check_old_instructions_kept(
     world: &mut SkillsWorld,
     captures: &StepCaptures,
@@ -193,6 +213,14 @@ pub const SKILL_IMPROVEMENT_STEPS: &[StepDefinition<SkillsWorld>] = &[
     StepDefinition {
         pattern: "{string} keeps its old instructions until approved",
         handler: check_saved_only_once_approved,
+    },
+    StepDefinition {
+        pattern: "the user revokes the runner of that agent",
+        handler: revoke_proposing_runner,
+    },
+    StepDefinition {
+        pattern: "the change no longer waits for approval",
+        handler: check_change_waits_no_longer,
     },
     StepDefinition {
         pattern: "the user denies it",

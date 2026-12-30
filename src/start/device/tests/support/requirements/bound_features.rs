@@ -159,6 +159,11 @@ pub const BOUND_RULES: &[(&str, &str, &str)] = &[
         "An agent in a container reaches only the allowed hosts",
     ),
     (
+        JOBS_FEATURE,
+        REVOKE_DEVICE_FEATURE,
+        "Work of a revoked device stops",
+    ),
+    (
         SECURE_BY_DEFAULT_FEATURE,
         REVOKE_DEVICE_FEATURE,
         "A device that goes reads nothing that is written afterwards",

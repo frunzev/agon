@@ -24,6 +24,7 @@ pub struct Situation {
     pub standing: ServerStanding,
     pub known_term: Option<ServerTerm>,
     pub probes: Vec<ProbeAnswer>,
+    pub is_refused: bool,
     pub last_contact: Option<LeaderContact>,
     pub takeover_after: Duration,
 }
@@ -48,6 +49,7 @@ fn observe<'situation>(
         standing: situation.standing,
         known_term: situation.known_term.as_ref(),
         probes: &situation.probes,
+        is_refused: situation.is_refused,
         last_contact: situation.last_contact.as_ref(),
         takeover_after: situation.takeover_after,
     }
@@ -116,6 +118,7 @@ pub fn situation() -> impl Strategy<Value = Situation> {
                 standing,
                 known_term,
                 probes,
+                is_refused: false,
                 last_contact,
                 takeover_after,
             },

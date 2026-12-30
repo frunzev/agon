@@ -205,6 +205,7 @@ fn build_task(arguments: TaskArguments, schedule: Option<Schedule>) -> Task {
         schedule,
         status: TaskStatus::ToDo,
         created_at: Utc::now(),
+        saved_by: None,
     }
 }
 

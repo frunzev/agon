@@ -10,7 +10,9 @@ use super::scheduler_logging::{
 use crate::devices::{
     Server, ServerStanding, SharedServer, StoredState, report_machine_outages,
 };
-use crate::tasks::shared::{Task, next_run_after, start_run};
+use crate::tasks::shared::{
+    Task, is_saved_by_revoked, next_run_after, start_run,
+};
 use crate::tasks::{
     fail_stranded_steps, remove_old_attached_files, requeue_abandoned_steps,
 };
@@ -80,6 +82,9 @@ fn is_job_due(state: &StoredState, task: &Task, now: DateTime<Utc>) -> bool {
     let Some(schedule) = &task.schedule else {
         return false;
     };
+    if is_saved_by_revoked(state, task) {
+        return false;
+    }
     let checked_since = state
         .job_marks
         .get(&task.id)

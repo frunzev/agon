@@ -83,20 +83,21 @@ pub use runner_types::{Runner, RunnerTarget};
 pub use schedule_rules::{ScheduleProblem, describe_schedule, next_run_after};
 #[cfg(feature = "server")]
 pub use server::{
-    WorkReport, announce_removed_work, answer_run_requests,
+    StoppedWork, WorkReport, announce_removed_work, answer_run_requests,
     append_chat_message, asks_to_sign, describe_run, describe_run_detail,
     describe_task_kind, drop_signing_requests, find_run, find_run_workflow,
     find_run_workspace, find_steps_held_by, find_task_project,
     find_task_workspace, forget_conversations_of_earlier_rounds,
     go_on_with_unread_messages, has_running_task_in, has_unfinished_run,
-    holds_step, is_forsaken, is_run_runner, issue_run_token,
-    keep_heard_messages, keep_own_session, list_project_tasks,
-    refresh_signing_request, release_steps, remove_projects_with_work,
-    remove_tasks_with_runs, remove_work_of_deleted_workspace,
-    requeue_steps_missing_in, require_task_access,
-    require_workflow_in_task_workspace, show_own_session, start_run,
-    store_changed_run, sync_task_status, withdraw_earlier_requests,
-    withdraw_ended_tokens, withdraw_forsaken_requests, works_on_run,
+    holds_step, is_forsaken, is_run_runner, is_saved_by_revoked,
+    issue_run_token, keep_heard_messages, keep_own_session,
+    list_project_tasks, refresh_signing_request, release_steps,
+    remove_projects_with_work, remove_tasks_with_runs,
+    remove_work_of_deleted_workspace, requeue_steps_missing_in,
+    require_task_access, require_workflow_in_task_workspace, show_own_session,
+    start_run, stop_work_of, store_changed_run, sync_task_status,
+    withdraw_earlier_requests, withdraw_ended_tokens,
+    withdraw_forsaken_requests, works_on_run,
 };
 pub use task::{Schedule, Task, TaskDoer, TaskPlace, TaskStatus, TimeOfDay};
 #[cfg(feature = "server")]

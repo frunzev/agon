@@ -4,6 +4,7 @@ pub mod device_grant_properties;
 pub mod fuzz_parser_properties;
 pub mod fuzz_verifier_properties;
 pub mod local_removal_properties;
+pub mod lost_revocation_properties;
 pub mod machine_fingerprint_properties;
 pub mod pairing_approval_properties;
 pub mod pairing_exchange_properties;

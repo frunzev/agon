@@ -1,11 +1,12 @@
 import 'package:agent_orchestration/shared/data/models/device.dart';
+import 'package:agent_orchestration/shared/presentation/joined_names.dart';
 import 'package:agent_orchestration/shared/widgets/app_button.dart';
 import 'package:agent_orchestration/shared/widgets/app_dialog.dart';
 import 'package:agent_orchestration/shared/widgets/fact_list.dart';
 import 'package:agent_orchestration/shared/widgets/mixed_text.dart';
 import 'package:flutter/material.dart';
 
-enum RevokeChoice { keep, revoke }
+enum RevokeChoice { keep, revoke, revokeWithLetIn }
 
 class RevokeDeviceDialog extends StatelessWidget {
   const RevokeDeviceDialog({
@@ -15,6 +16,9 @@ class RevokeDeviceDialog extends StatelessWidget {
     required this.lastSeen,
     required this.pairing,
     required this.workspaceLoss,
+    required this.serverChange,
+    required this.stoppedJobs,
+    required this.letIn,
     super.key,
   });
 
@@ -24,6 +28,9 @@ class RevokeDeviceDialog extends StatelessWidget {
   final String lastSeen;
   final String pairing;
   final String? workspaceLoss;
+  final String? serverChange;
+  final List<String> stoppedJobs;
+  final List<String> letIn;
 
   @override
   Widget build(BuildContext context) {
@@ -33,10 +40,11 @@ class RevokeDeviceDialog extends StatelessWidget {
       title: 'Revoke ${device.name}?',
       content: <Widget>[
         const Text(
-          'Its key stops working in every workspace at once. To come back, '
-          'it has to be paired again.',
+          'Its key stops working in every workspace at once, and the work it '
+          'started stops. To come back, it has to be paired again.',
         ),
         if (workspaceLoss case final String loss) Text(loss),
+        if (serverChange case final String change) Text(change),
         FactList(
           facts: <Fact>[
             Fact(term: 'Role', description: <TextSegment>[TextSegment(role)]),
@@ -52,6 +60,18 @@ class RevokeDeviceDialog extends StatelessWidget {
               term: 'Paired',
               description: <TextSegment>[TextSegment(pairing)],
             ),
+            if (stoppedJobs.isNotEmpty)
+              Fact(
+                term: 'Jobs that stop',
+                description: <TextSegment>[
+                  TextSegment(joinNames(stoppedJobs)),
+                ],
+              ),
+            if (letIn.isNotEmpty)
+              Fact(
+                term: 'It also let in',
+                description: <TextSegment>[TextSegment(joinNames(letIn))],
+              ),
           ],
         ),
       ],
@@ -64,6 +84,11 @@ class RevokeDeviceDialog extends StatelessWidget {
           label: 'Revoke device',
           onPressed: () => navigator.pop(RevokeChoice.revoke),
         ),
+        if (letIn.isNotEmpty)
+          AppButton.danger(
+            label: 'Revoke it and all it let in',
+            onPressed: () => navigator.pop(RevokeChoice.revokeWithLetIn),
+          ),
       ],
     );
   }

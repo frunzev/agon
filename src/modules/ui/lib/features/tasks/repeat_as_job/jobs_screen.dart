@@ -1,12 +1,16 @@
 import 'package:agent_orchestration/features/agents/api.dart';
+import 'package:agent_orchestration/features/tasks/repeat_as_job/stopped_job.dart';
 import 'package:agent_orchestration/features/tasks/start_task/api.dart';
 import 'package:agent_orchestration/shared/data/clock.dart';
+import 'package:agent_orchestration/shared/data/models/device.dart';
 import 'package:agent_orchestration/shared/data/models/identifiers.dart';
 import 'package:agent_orchestration/shared/data/models/schedule.dart';
 import 'package:agent_orchestration/shared/data/models/task.dart';
+import 'package:agent_orchestration/shared/data/repository/device_repository.dart';
 import 'package:agent_orchestration/shared/data/repository/job_repository.dart';
 import 'package:agent_orchestration/shared/data/repository/project_repository.dart';
 import 'package:agent_orchestration/shared/data/repository/workflow_repository.dart';
+import 'package:agent_orchestration/shared/data/rules/revoked_work.dart';
 import 'package:agent_orchestration/shared/data/rules/schedule_rules.dart';
 import 'package:agent_orchestration/shared/navigation/app_navigation.dart';
 import 'package:agent_orchestration/shared/navigation/app_route.dart';
@@ -37,6 +41,7 @@ class JobsScreen extends StatelessWidget {
     required this.jobRepository,
     required this.workflowRepository,
     required this.projectRepository,
+    required this.deviceRepository,
     required this.clock,
     required this.navigation,
     super.key,
@@ -45,6 +50,7 @@ class JobsScreen extends StatelessWidget {
   final JobRepository jobRepository;
   final WorkflowRepository workflowRepository;
   final ProjectRepository projectRepository;
+  final DeviceRepository deviceRepository;
   final Clock clock;
   final AppNavigation navigation;
 
@@ -55,6 +61,7 @@ class JobsScreen extends StatelessWidget {
         jobRepository,
         workflowRepository,
         projectRepository,
+        deviceRepository,
       ]),
       builder: _buildPage,
     );
@@ -106,6 +113,10 @@ class JobsScreen extends StatelessWidget {
       workflowRepository.listWorkflows(),
     );
 
+    final Device? revokedSaver = findRevokedSaver(
+      job,
+      deviceRepository.listDevices(),
+    );
     final StatusLabel lastRun = buildJobLastRunLabel(job.status);
     return ListRowData(
       key: ValueKey<TaskId>(job.id),
@@ -116,7 +127,11 @@ class JobsScreen extends StatelessWidget {
       ),
       meta: <Widget>[
         Text(describeSchedule(schedule)),
-        Text(describeUpcomingTime(findNextRunAfter(schedule, now), now)),
+        Text(
+          revokedSaver == null
+              ? describeUpcomingTime(findNextRunAfter(schedule, now), now)
+              : describeStoppedJob(revokedSaver),
+        ),
       ],
       end: StatusLabel(text: lastRun.text, tone: lastRun.tone),
       onTap: () => navigation.openRoute(JobDetailRoute(job.id)),

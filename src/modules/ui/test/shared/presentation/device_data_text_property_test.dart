@@ -134,6 +134,28 @@ void main() {
     }
   });
 
+  test('test_describe_server_change_property_only_an_active_server_tells', () {
+    final Random random = seededRandom(97231);
+
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final AppServerMember? member = _randomOptionalMember(random);
+      final AppServerMember? ownMember = _randomOptionalMember(random);
+
+      final String? change = describeServerChange(
+        serverMember: member,
+        ownMember: ownMember,
+      );
+
+      if (member?.standing != ServerStanding.active) {
+        expect(change, isNull);
+        continue;
+      }
+      _expectPlainText(change!);
+      expect(change.contains('takes over'), ownMember != null);
+      expect(change.contains('Revoke it on a computer'), ownMember == null);
+    }
+  });
+
   test('test_describe_device_role_property_plain_text_for_every_state', () {
     final Random random = seededRandom(97224);
 

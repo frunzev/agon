@@ -18,6 +18,7 @@ import 'machine_roles_ui_world.dart';
 import 'machine_roles_workspace_ui_steps.dart';
 import 'page_ui_steps.dart';
 import 'random_runner_literals.dart';
+import 'revoked_device_ui_steps.dart';
 import 'ui_scenarios.dart';
 
 const String _machineLiteral = 'home-pc';
@@ -45,6 +46,7 @@ Future<void> _runMachineRolesUiScenario(
       steps: <MachineRolesUiStep>[
         ...listMachineRolesUiSteps(),
         ...machineRolesWorkspaceSteps,
+        ...revokedDeviceSteps,
         ...listPageSteps<MachineRolesUiWorld>(),
       ],
       world: MachineRolesUiWorld(tester: tester),

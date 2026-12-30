@@ -32,6 +32,7 @@ Widget buildSectionScreen({
         jobRepository: dependencies.jobRepository,
         workflowRepository: dependencies.workflowRepository,
         projectRepository: dependencies.projectRepository,
+        deviceRepository: dependencies.deviceRepository,
         clock: dependencies.clock,
         navigation: navigation,
       );

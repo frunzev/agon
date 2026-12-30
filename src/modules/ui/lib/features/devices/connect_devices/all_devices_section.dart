@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:agent_orchestration/features/devices/change_role/api.dart';
 import 'package:agent_orchestration/features/devices/connect_devices/device_row.dart';
-import 'package:agent_orchestration/features/devices/connect_devices/last_clients.dart';
 import 'package:agent_orchestration/features/devices/revoke_device/api.dart';
 import 'package:agent_orchestration/shared/data/clock.dart';
 import 'package:agent_orchestration/shared/data/models/app_server_group.dart';
@@ -11,6 +10,7 @@ import 'package:agent_orchestration/shared/data/models/identifiers.dart';
 import 'package:agent_orchestration/shared/data/models/runner.dart';
 import 'package:agent_orchestration/shared/data/models/workspace.dart';
 import 'package:agent_orchestration/shared/data/repository/device_repository.dart';
+import 'package:agent_orchestration/shared/data/repository/job_repository.dart';
 import 'package:agent_orchestration/shared/data/repository/pairing_repository.dart';
 import 'package:agent_orchestration/shared/data/repository/runner_repository.dart';
 import 'package:agent_orchestration/shared/data/repository/workspace_repository.dart';
@@ -22,7 +22,6 @@ import 'package:agent_orchestration/shared/navigation/app_route.dart';
 import 'package:agent_orchestration/shared/navigation/app_section.dart';
 import 'package:agent_orchestration/shared/parts/action_refusal.dart';
 import 'package:agent_orchestration/shared/presentation/device_data_text.dart';
-import 'package:agent_orchestration/shared/presentation/device_names.dart';
 import 'package:agent_orchestration/shared/presentation/device_text.dart';
 import 'package:agent_orchestration/shared/presentation/name_order.dart';
 import 'package:agent_orchestration/shared/presentation/pairing_text.dart';
@@ -47,14 +46,13 @@ const List<String> _columnLabels = <String>[
   '',
 ];
 
-const String _revokeLabel = 'Revoke';
-
 class AllDevicesSection extends StatelessWidget {
   const AllDevicesSection({
     required this.deviceRepository,
     required this.runnerRepository,
     required this.pairingRepository,
     required this.workspaceRepository,
+    required this.jobRepository,
     required this.catalog,
     required this.clock,
     required this.navigation,
@@ -65,9 +63,20 @@ class AllDevicesSection extends StatelessWidget {
   final RunnerRepository runnerRepository;
   final PairingRepository pairingRepository;
   final WorkspaceRepository workspaceRepository;
+  final JobRepository jobRepository;
   final ScopeCatalog catalog;
   final Clock clock;
   final AppNavigation navigation;
+
+  DeviceRevocation get _revocation {
+    return DeviceRevocation(
+      deviceRepository: deviceRepository,
+      jobRepository: jobRepository,
+      workspaceRepository: workspaceRepository,
+      catalog: catalog,
+      clock: clock,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -141,9 +150,8 @@ class AllDevicesSection extends StatelessWidget {
     );
     final bool offersRoleChange = device.kind == DeviceKind.computer;
     final ItemAction revocation = ItemAction(
-      label: _revokeLabel,
-      onSelected: () =>
-          unawaited(_reviewRevoke(context, device, serverMember)),
+      label: revokeLabel,
+      onSelected: () => unawaited(_revocation.review(context, device)),
     );
 
     return buildDeviceRow(
@@ -221,46 +229,6 @@ class AllDevicesSection extends StatelessWidget {
       title: device.name,
       actionLabel: changeDeviceRoleLabel,
       action: () => deviceRepository.changeDeviceRole(device.id, role),
-    );
-  }
-
-  Future<void> _reviewRevoke(
-    BuildContext context,
-    Device device,
-    AppServerMember? serverMember,
-  ) async {
-    final BuildContext rootContext = Navigator.of(
-      context,
-      rootNavigator: true,
-    ).context;
-    final List<Device> devices = deviceRepository.listDevices();
-    final List<WorkspaceId> lostWorkspaces = listWorkspacesOnlyOpenedBy(
-      device: device,
-      devices: devices,
-    );
-    final RevokeChoice? choice = await showAppDialog<RevokeChoice>(
-      context: context,
-      builder: (BuildContext _) => RevokeDeviceDialog(
-        device: device,
-        role: describeDeviceRole(
-          role: device.role,
-          serverMember: serverMember,
-        ),
-        workspaceNames: describeWorkspaceNames(device.workspaces, catalog),
-        lastSeen: describeLastSeen(device.lastSeen, clock.now()),
-        pairing: describeDevicePairing(device, DeviceNames(devices)),
-        workspaceLoss: describeWorkspaceLoss(lostWorkspaces.length),
-      ),
-    );
-    if (choice != RevokeChoice.revoke || !rootContext.mounted) {
-      return;
-    }
-
-    await runShowingRefusal(
-      context: rootContext,
-      title: device.name,
-      actionLabel: _revokeLabel,
-      action: () => deviceRepository.revokeDevice(device.id),
     );
   }
 }

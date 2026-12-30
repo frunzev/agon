@@ -106,6 +106,11 @@ const List<(String, String, String)> boundRules = <(String, String, String)>[
     'A device is revoked only after the user confirms it',
   ),
   (
+    machineRolesFeatureFile,
+    revokeDeviceFeatureFile,
+    'Devices that a revoked device let in can go with it',
+  ),
+  (
     mainAgentFeatureFile,
     addProjectFeatureFile,
     'Agon can create, edit and delete anything in the app',

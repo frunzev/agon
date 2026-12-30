@@ -1,5 +1,6 @@
 import 'package:agent_orchestration/shared/bridge/codecs/schedule_values.dart';
 import 'package:agent_orchestration/shared/data/models/agent_place.dart';
+import 'package:agent_orchestration/shared/data/models/device.dart';
 import 'package:agent_orchestration/shared/data/models/run.dart';
 import 'package:agent_orchestration/shared/data/models/task.dart';
 import 'package:agent_orchestration/shared/data/repository/task_repository.dart';
@@ -48,6 +49,10 @@ final List<StepDefinition<JobsUiWorld>> jobsRunSteps =
       const StepDefinition<JobsUiWorld>(
         pattern: 'the job {string} has never run',
         handler: _saveNewJob,
+      ),
+      const StepDefinition<JobsUiWorld>(
+        pattern: 'the job {string} was saved by the revoked device {string}',
+        handler: _saveStoppedJob,
       ),
       const StepDefinition<JobsUiWorld>(
         pattern: 'the user opens the page of the job',
@@ -126,4 +131,15 @@ Future<void> startJobAgain(JobsUiWorld world) async {
 
 List<Run> listJobRuns(JobsUiWorld world) {
   return world.app.dependencies.taskRepository.listRuns(world.job.id);
+}
+
+Future<void> _saveStoppedJob(
+  JobsUiWorld world,
+  StepCaptures captures,
+  DataTable table,
+) async {
+  final [String title, String deviceName] = captures.texts;
+  final Device saver = findNamedDevice(world.app.dependencies, deviceName);
+  world.saveDailyJob(title, _anyTime, savedBy: saver.id);
+  await world.app.dependencies.deviceRepository.revokeDevice(saver.id);
 }

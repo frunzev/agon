@@ -167,6 +167,7 @@ final class Task {
     required this.schedule,
     required this.status,
     required this.createdAt,
+    this.savedBy,
   }) : title = draft.title,
        details = draft.details,
        projectId = draft.projectId,
@@ -190,6 +191,7 @@ final class Task {
   final Schedule? schedule;
   final TaskStatus status;
   final DateTime createdAt;
+  final DeviceId? savedBy;
 
   TaskDraft toDraft() {
     return TaskDraft(

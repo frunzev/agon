@@ -1,9 +1,11 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/features/devices/connect_devices/last_clients.dart';
+import 'package:agent_orchestration/features/devices/revoke_device/last_clients.dart';
+import 'package:agent_orchestration/features/devices/revoke_device/let_in_devices.dart';
 import 'package:agent_orchestration/features/devices/revoke_device/revoke_device_dialog.dart';
 import 'package:agent_orchestration/shared/data/app_dependencies.dart';
 import 'package:agent_orchestration/shared/data/models/device.dart';
+import 'package:agent_orchestration/shared/data/models/identifiers.dart';
 import 'package:agent_orchestration/shared/data/models/pairing.dart';
 import 'package:agent_orchestration/shared/navigation/app_navigation.dart';
 import 'package:agent_orchestration/shared/navigation/app_route.dart';
@@ -25,6 +27,7 @@ const String _pairLabel = 'Pair a device';
 const String _revokeLabel = 'Revoke';
 const String _keepLabel = 'Keep device';
 const String _confirmRevokeLabel = 'Revoke device';
+const String _revokeWithLetInLabel = 'Revoke it and all it let in';
 const int _mostMinutesAway = 30;
 
 AppDependencies _withPairingSession(
@@ -181,6 +184,37 @@ Future<void> _expectRevokedDeviceLeavesBothLists(
   expect(findSectionRow(workspaceSectionTitle, device.id), findsNothing);
 }
 
+Future<void> _expectWholeDescentIsRevoked(
+  WidgetTester tester,
+  AppDependencies dependencies,
+  Device device,
+) async {
+  final List<Device> before = dependencies.deviceRepository.listDevices();
+  final List<Device> letIn = listDevicesLetInBy(
+    deviceId: device.id,
+    thisDeviceId: dependencies.deviceRepository.currentDevice().id,
+    devices: before,
+  );
+  if (letIn.isEmpty) {
+    expect(find.text(_revokeWithLetInLabel), findsNothing);
+    return;
+  }
+
+  await tapButtonLabelled(tester, _revokeWithLetInLabel);
+
+  final Set<DeviceId> expected = <DeviceId>{
+    device.id,
+    for (final Device other in letIn) other.id,
+    for (final Device other in before)
+      if (other.revoked) other.id,
+  };
+  final Set<DeviceId> revoked = <DeviceId>{
+    for (final Device other in dependencies.deviceRepository.listDevices())
+      if (other.revoked) other.id,
+  };
+  expect(revoked, expected);
+}
+
 void main() {
   testWidgets('test_show_pairing_code_property_starts_a_code_if_none_shows', (
     WidgetTester tester,
@@ -279,6 +313,16 @@ void main() {
       tester,
       seed: 73406,
       check: _expectRevokedDeviceLeavesBothLists,
+    );
+  });
+
+  testWidgets('test_review_revoke_property_all_it_let_in_go_with_it', (
+    WidgetTester tester,
+  ) async {
+    await _checkEachRevokeDialog(
+      tester,
+      seed: 73407,
+      check: _expectWholeDescentIsRevoked,
     );
   });
 }

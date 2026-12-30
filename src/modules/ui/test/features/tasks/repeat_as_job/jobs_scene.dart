@@ -26,7 +26,7 @@ const List<int> _daylightChangeMonths = <int>[
 ];
 const int _hoursAroundChange = 30;
 
-Task randomJob(Random random, int index) {
+Task randomJob(Random random, int index, {DeviceId? savedBy}) {
   final TaskDraft sample = randomTaskDraft(random);
   final TaskDraft draft = TaskDraft(
     title: 'Job $index ${randomWordPhrase(random)}'.trim(),
@@ -45,6 +45,7 @@ Task randomJob(Random random, int index) {
     schedule: randomJobSchedule(random),
     status: pickOne(random, TaskStatus.values),
     createdAt: galleryNow,
+    savedBy: savedBy,
   );
 }
 
@@ -64,6 +65,7 @@ JobsScreen buildJobsScreen({
     jobRepository: dependencies.jobRepository,
     workflowRepository: dependencies.workflowRepository,
     projectRepository: dependencies.projectRepository,
+    deviceRepository: dependencies.deviceRepository,
     clock: clock,
     navigation: navigation,
   );

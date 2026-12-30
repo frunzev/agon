@@ -1,1 +1,1 @@
-export 'revoke_device_dialog.dart';
+export 'device_revocation.dart';

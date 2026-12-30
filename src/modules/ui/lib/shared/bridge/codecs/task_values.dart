@@ -96,6 +96,7 @@ Task decodeTask(Object? json) {
     schedule: work.schedule,
     status: readField(fields, 'status', TaskStatus.decode),
     createdAt: readField(fields, 'created_at', decodeMoment),
+    savedBy: readOptionalField(fields, 'saved_by', decodeDeviceId),
   );
 }
 
@@ -115,6 +116,7 @@ JsonObject encodeTask(Task task) {
     'schedule': schedule == null ? null : encodeSchedule(schedule),
     'status': task.status.wireName,
     'created_at': encodeMoment(task.createdAt),
+    'saved_by': ?task.savedBy?.value,
   };
 }
 

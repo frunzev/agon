@@ -160,6 +160,7 @@ final class NodeBackedJobRepository extends ChangeNotifier
       schedule: localSchedule,
       status: utcJob.status,
       createdAt: utcJob.createdAt,
+      savedBy: utcJob.savedBy,
     );
   }
 }

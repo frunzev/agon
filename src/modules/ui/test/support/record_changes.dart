@@ -85,6 +85,28 @@ extension DeviceChanges on Device {
     );
   }
 
+  Device asLetInBy(
+    DeviceId approverId, {
+    required DeviceId id,
+    required String name,
+  }) {
+    return Device(
+      id: id,
+      name: name,
+      role: role,
+      kind: kind,
+      keyKind: keyKind,
+      signingPublicKey: signingPublicKey,
+      sealingPublicKey: sealingPublicKey,
+      workspaces: workspaces,
+      workspacesNamedByServer: workspacesNamedByServer,
+      pairedAt: pairedAt,
+      approvedBy: approverId,
+      lastSeen: lastSeen,
+      revoked: revoked,
+    );
+  }
+
   Device asRevoked() {
     return Device(
       id: id,

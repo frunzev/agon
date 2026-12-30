@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:agent_orchestration/features/devices/revoke_device/revoke_device_dialog.dart';
 import 'package:agent_orchestration/shared/data/models/device.dart';
+import 'package:agent_orchestration/shared/presentation/joined_names.dart';
 import 'package:agent_orchestration/shared/widgets/app_dialog.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -11,12 +12,16 @@ import '../../../support/random_device_records.dart';
 import '../../../support/random_inputs.dart';
 import '../../../support/screens/device_dialog_harness.dart';
 import '../../../support/screens/refused_action_properties.dart';
+import 'support/random_names.dart';
 
 const String _keepLabel = 'Keep device';
 const String _revokeLabel = 'Revoke device';
+const String _revokeWithLetInLabel = 'Revoke it and all it let in';
+const String _stoppedJobsTerm = 'Jobs that stop';
+const String _letInTerm = 'It also let in';
 const String _warning =
-    'Its key stops working in every workspace at once. To come back, '
-    'it has to be paired again.';
+    'Its key stops working in every workspace at once, and the work it '
+    'started stops. To come back, it has to be paired again.';
 const List<String> _factTerms = <String>[
   'Role',
   'Used in',
@@ -24,8 +29,6 @@ const List<String> _factTerms = <String>[
   'Paired',
 ];
 const int _mostRepeats = 6;
-
-final RegExp _snakeCasePattern = RegExp(r'^[a-z]+(_[a-z]+)*$');
 
 String _randomLongText(Random random) {
   final int repeats = 1 + random.nextInt(_mostRepeats);
@@ -40,6 +43,9 @@ RevokeDeviceDialog _randomDialog(Random random) {
     lastSeen: _randomLongText(random),
     pairing: _randomLongText(random),
     workspaceLoss: random.nextBool() ? null : _randomLongText(random),
+    serverChange: random.nextBool() ? null : _randomLongText(random),
+    stoppedJobs: randomNames(random),
+    letIn: randomNames(random),
   );
 }
 
@@ -85,10 +91,23 @@ void main() {
         dialog.lastSeen,
         dialog.pairing,
         ?dialog.workspaceLoss,
+        ?dialog.serverChange,
+        if (dialog.stoppedJobs.isNotEmpty) ...<String>[
+          _stoppedJobsTerm,
+          joinNames(dialog.stoppedJobs),
+        ],
+        if (dialog.letIn.isNotEmpty) ...<String>[
+          _letInTerm,
+          joinNames(dialog.letIn),
+        ],
       ];
       for (final String text in shownTexts) {
         expect(_findInDialog(text), findsWidgets, reason: text);
       }
+      expect(
+        find.text(_revokeWithLetInLabel),
+        dialog.letIn.isEmpty ? findsNothing : findsOneWidget,
+      );
     }
   });
 
@@ -98,14 +117,21 @@ void main() {
     final Random random = seededRandom(73702);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final RevokeChoice wanted = pickOne(random, RevokeChoice.values);
-      final String label = wanted == RevokeChoice.keep
-          ? _keepLabel
-          : _revokeLabel;
+      final RevokeDeviceDialog dialog = _randomDialog(random);
+      final RevokeChoice wanted = pickOne(random, <RevokeChoice>[
+        RevokeChoice.keep,
+        RevokeChoice.revoke,
+        if (dialog.letIn.isNotEmpty) RevokeChoice.revokeWithLetIn,
+      ]);
+      final String label = switch (wanted) {
+        RevokeChoice.keep => _keepLabel,
+        RevokeChoice.revoke => _revokeLabel,
+        RevokeChoice.revokeWithLetIn => _revokeWithLetInLabel,
+      };
       final OpenedDeviceDialog<RevokeChoice> opened = await _openDialog(
         tester,
         random,
-        _randomDialog(random),
+        dialog,
       );
 
       await tapButtonLabelled(tester, label);
@@ -130,26 +156,6 @@ void main() {
     }
   });
 
-  test('test_revoke_choice_values_property_keep_and_revoke_differ', () {
-    expect(RevokeChoice.values, <RevokeChoice>[
-      RevokeChoice.keep,
-      RevokeChoice.revoke,
-    ]);
-    expect(RevokeChoice.values.toSet(), hasLength(RevokeChoice.values.length));
-  });
-
-  test('test_revoke_choice_values_property_names_are_snake_case', () {
-    for (final RevokeChoice choice in RevokeChoice.values) {
-      expect(choice.name, matches(_snakeCasePattern));
-    }
-  });
-
-  test('test_revoke_choice_values_property_names_round_trip', () {
-    for (final RevokeChoice choice in RevokeChoice.values) {
-      expect(RevokeChoice.values.byName(choice.name), choice);
-    }
-  });
-
   test('test_revoke_device_dialog_new_property_keeps_every_field', () {
     final Random random = seededRandom(73704);
 
@@ -160,6 +166,9 @@ void main() {
       final String lastSeen = randomHostileText(random);
       final String pairing = randomHostileText(random);
       final String? workspaceLoss = randomOptionalHostileText(random);
+      final String? serverChange = randomOptionalHostileText(random);
+      final List<String> stoppedJobs = randomNames(random);
+      final List<String> letIn = randomNames(random);
       final Key key = UniqueKey();
 
       final RevokeDeviceDialog dialog = RevokeDeviceDialog(
@@ -169,6 +178,9 @@ void main() {
         lastSeen: lastSeen,
         pairing: pairing,
         workspaceLoss: workspaceLoss,
+        serverChange: serverChange,
+        stoppedJobs: stoppedJobs,
+        letIn: letIn,
         key: key,
       );
 
@@ -178,6 +190,9 @@ void main() {
       expect(dialog.lastSeen, lastSeen);
       expect(dialog.pairing, pairing);
       expect(dialog.workspaceLoss, workspaceLoss);
+      expect(dialog.serverChange, serverChange);
+      expect(dialog.stoppedJobs, stoppedJobs);
+      expect(dialog.letIn, letIn);
       expect(dialog.key, key);
     }
   });

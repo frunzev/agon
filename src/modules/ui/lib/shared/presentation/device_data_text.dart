@@ -41,6 +41,20 @@ String describeDeviceRole({
   };
 }
 
+String? describeServerChange({
+  required AppServerMember? serverMember,
+  required AppServerMember? ownMember,
+}) {
+  if (serverMember?.standing != ServerStanding.active) {
+    return null;
+  }
+  if (ownMember == null) {
+    return 'It runs the app server. Revoke it on a computer that keeps a '
+        'backup.';
+  }
+  return 'It runs the app server. This computer takes over from it.';
+}
+
 String describeBackupCopy({
   required BackupCopy? copy,
   required AppServerState serverState,

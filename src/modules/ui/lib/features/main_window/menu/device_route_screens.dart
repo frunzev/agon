@@ -63,6 +63,7 @@ Widget buildDevicesScreen({
     pairingRepository: dependencies.pairingRepository,
     workspaceRepository: dependencies.workspaceRepository,
     projectRepository: dependencies.projectRepository,
+    jobRepository: dependencies.jobRepository,
     clock: dependencies.clock,
     navigation: navigation,
   );

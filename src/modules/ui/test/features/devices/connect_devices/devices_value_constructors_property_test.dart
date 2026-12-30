@@ -10,6 +10,8 @@ import 'package:agent_orchestration/shared/data/models/workspace.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../revoke_device/support/random_names.dart';
+
 import '../../../shared/bridge/support/hostile_texts.dart';
 import '../../../support/random_device_records.dart';
 import '../../../support/random_inputs.dart';
@@ -75,6 +77,9 @@ Widget _randomRevokeDialog(Random random) {
     lastSeen: randomHostileText(random),
     pairing: randomHostileText(random),
     workspaceLoss: randomOptionalHostileText(random),
+    serverChange: randomOptionalHostileText(random),
+    stoppedJobs: randomNames(random),
+    letIn: randomNames(random),
   );
 }
 

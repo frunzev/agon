@@ -39,6 +39,7 @@ final class JobsUiWorld implements PageUiWorld {
     ScheduleTime localTime, {
     TaskStatus status = TaskStatus.toDo,
     AgentPlace agentPlace = AgentPlace.localProcess,
+    DeviceId? savedBy,
   }) {
     _localTime = localTime;
     final Task savedJob = Task.fromDraft(
@@ -51,6 +52,7 @@ final class JobsUiWorld implements PageUiWorld {
       schedule: DailySchedule(at: localTime),
       status: status,
       createdAt: galleryNow,
+      savedBy: savedBy,
     );
     app.replaceDependencies(
       replaceRepositories(

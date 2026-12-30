@@ -105,3 +105,19 @@ Feature: Jobs
       Given the job "Nightly check" runs its agents without Docker
       When the user opens the page of the job
       Then the page says "On its own computer" beside "Agents run in"
+
+  Rule: A job stops when the device that saved it is revoked
+
+    @ui
+    Scenario: The list says why a job stopped
+      Given the job "Nightly tests" was saved by the revoked device "old-macbook"
+      When the user opens the jobs screen
+      Then "Nightly tests" shows "Stopped, because old-macbook was revoked"
+
+    @ui
+    Scenario: The user lets a stopped job run again
+      Given the job "Nightly tests" was saved by the revoked device "old-macbook"
+      When the user opens the page of the job
+      And the user presses "Let it run again"
+      And the user opens the jobs screen
+      Then it shows when it runs next in local time

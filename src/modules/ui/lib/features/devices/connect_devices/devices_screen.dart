@@ -9,6 +9,7 @@ import 'package:agent_orchestration/shared/data/models/identifiers.dart';
 import 'package:agent_orchestration/shared/data/models/runner.dart';
 import 'package:agent_orchestration/shared/data/models/workspace.dart';
 import 'package:agent_orchestration/shared/data/repository/device_repository.dart';
+import 'package:agent_orchestration/shared/data/repository/job_repository.dart';
 import 'package:agent_orchestration/shared/data/repository/pairing_repository.dart';
 import 'package:agent_orchestration/shared/data/repository/project_repository.dart';
 import 'package:agent_orchestration/shared/data/repository/runner_repository.dart';
@@ -29,6 +30,7 @@ class DevicesScreen extends StatelessWidget {
     required this.pairingRepository,
     required this.workspaceRepository,
     required this.projectRepository,
+    required this.jobRepository,
     required this.clock,
     required this.navigation,
     super.key,
@@ -39,6 +41,7 @@ class DevicesScreen extends StatelessWidget {
   final PairingRepository pairingRepository;
   final WorkspaceRepository workspaceRepository;
   final ProjectRepository projectRepository;
+  final JobRepository jobRepository;
   final Clock clock;
   final AppNavigation navigation;
 
@@ -97,6 +100,7 @@ class DevicesScreen extends StatelessWidget {
           deviceRepository: deviceRepository,
           runnerRepository: runnerRepository,
           pairingRepository: pairingRepository,
+          jobRepository: jobRepository,
           workspaceRepository: workspaceRepository,
           catalog: collectScopeCatalog(
             workspaceRepository: workspaceRepository,

@@ -13,6 +13,8 @@ Widget buildJobDetailScreen({
   return JobDetailScreen(
     jobId: jobId,
     taskRepository: dependencies.taskRepository,
+    jobRepository: dependencies.jobRepository,
+    deviceRepository: dependencies.deviceRepository,
     workFieldWriter: WorkFieldWriter(
       projectRepository: dependencies.projectRepository,
       workflowRepository: dependencies.workflowRepository,

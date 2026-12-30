@@ -18,6 +18,33 @@ Feature: Revoke device
       And the user presses "Keep device"
       Then "gpu-box" is still paired
 
+  Rule: Devices that a revoked device let in can go with it
+
+    @ui
+    Scenario: The user sees what a device let in
+      Given "gpu-box" let in "borrowed-pc"
+      When the user opens the section "Devices"
+      And the user presses "Revoke" for "gpu-box"
+      Then the page says "borrowed-pc" beside "It also let in"
+
+    @ui
+    Scenario: The user revokes a device and all it let in
+      Given "gpu-box" let in "borrowed-pc"
+      When the user opens the section "Devices"
+      And the user presses "Revoke" for "gpu-box"
+      And the user presses "Revoke it and all it let in"
+      Then "gpu-box" is no longer paired
+      And "borrowed-pc" is no longer paired
+
+    @ui
+    Scenario: The user revokes only the device
+      Given "gpu-box" let in "borrowed-pc"
+      When the user opens the section "Devices"
+      And the user presses "Revoke" for "gpu-box"
+      And the user presses "Revoke device"
+      Then "gpu-box" is no longer paired
+      And "borrowed-pc" is still paired
+
   Rule: Work of a revoked device stops
 
     @server

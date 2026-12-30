@@ -1,7 +1,12 @@
+import 'package:agent_orchestration/features/tasks/repeat_as_job/stopped_job.dart';
+import 'package:agent_orchestration/shared/data/models/device.dart';
 import 'package:agent_orchestration/shared/data/models/identifiers.dart';
 import 'package:agent_orchestration/shared/data/models/run.dart';
 import 'package:agent_orchestration/shared/data/models/task.dart';
+import 'package:agent_orchestration/shared/data/repository/device_repository.dart';
+import 'package:agent_orchestration/shared/data/repository/job_repository.dart';
 import 'package:agent_orchestration/shared/data/repository/task_repository.dart';
+import 'package:agent_orchestration/shared/data/rules/revoked_work.dart';
 import 'package:agent_orchestration/shared/navigation/app_navigation.dart';
 import 'package:agent_orchestration/shared/navigation/app_route.dart';
 import 'package:agent_orchestration/shared/navigation/app_section.dart';
@@ -20,6 +25,8 @@ class JobDetailScreen extends StatelessWidget {
   const JobDetailScreen({
     required this.jobId,
     required this.taskRepository,
+    required this.jobRepository,
+    required this.deviceRepository,
     required this.workFieldWriter,
     required this.navigation,
     super.key,
@@ -27,16 +34,29 @@ class JobDetailScreen extends StatelessWidget {
 
   final TaskId jobId;
   final TaskRepository taskRepository;
+  final JobRepository jobRepository;
+  final DeviceRepository deviceRepository;
   final WorkFieldWriter workFieldWriter;
   final AppNavigation navigation;
 
   @override
   Widget build(BuildContext context) {
-    return ListenableBuilder(listenable: taskRepository, builder: _buildPage);
+    return ListenableBuilder(
+      listenable: Listenable.merge(<Listenable>[
+        taskRepository,
+        jobRepository,
+        deviceRepository,
+      ]),
+      builder: _buildPage,
+    );
   }
 
   Widget _buildPage(BuildContext context, Widget? _) {
     final Task task = taskRepository.findTask(jobId);
+    final Device? revokedSaver = findRevokedSaver(
+      task,
+      deviceRepository.listDevices(),
+    );
     final List<Run> runs = taskRepository.listRuns(jobId);
     final List<ItemField> fields = workFieldWriter.describeWork(
       projectId: task.projectId,
@@ -64,6 +84,12 @@ class JobDetailScreen extends StatelessWidget {
               ),
           ],
         ),
+        if (revokedSaver != null)
+          StoppedJobBanner(
+            job: task,
+            revokedSaver: revokedSaver,
+            jobRepository: jobRepository,
+          ),
         if (task.details.isNotEmpty) LeadText(task.details),
         FactList(
           facts: <Fact>[

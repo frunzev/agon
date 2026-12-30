@@ -1,6 +1,6 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/features/devices/connect_devices/last_clients.dart';
+import 'package:agent_orchestration/features/devices/revoke_device/last_clients.dart';
 import 'package:agent_orchestration/shared/data/models/device.dart';
 import 'package:agent_orchestration/shared/data/models/identifiers.dart';
 import 'package:flutter_test/flutter_test.dart';

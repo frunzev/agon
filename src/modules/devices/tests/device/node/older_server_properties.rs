@@ -1,4 +1,4 @@
-use agon_modules::devices::{DeviceFiles, ServerGroup};
+use agon_modules::devices::{DeviceFiles, MOST_MISSED_TERMS, ServerGroup};
 use agon_modules::tasks::{ForgottenWork, HeartbeatRequest, RunnerServer};
 use agon_shared::ids::TaskId;
 use proptest::collection::vec;
@@ -42,8 +42,16 @@ fn delete_new_task(prepared: &PreparedWorkspace) -> Result<TaskId, String> {
     Ok(TaskId(Uuid::parse_str(&task_id).map_err(describe)?))
 }
 
+fn term_near_or_far() -> impl Strategy<Value = u64> {
+    prop_oneof![
+        0..=MOST_MISSED_TERMS,
+        0..=MOST_MISSED_TERMS * 3,
+        any::<u64>(),
+    ]
+}
+
 fn group_in_any_term() -> impl Strategy<Value = ServerGroup> {
-    (group_strategy(), any::<u64>()).prop_map(|(mut group, number)| {
+    (group_strategy(), term_near_or_far()).prop_map(|(mut group, number)| {
         if let Some(term) = group.term.as_mut() {
             term.number = number;
         }
@@ -105,25 +113,7 @@ proptest! {
     }
 
     #[test]
-    fn test_remember_server_group_property_the_highest_term_stays_known(
-        groups in vec(group_in_any_term(), 1..MOST_TERMS),
-    ) {
-        let data_directory = TempDir::new().map_err(fail)?;
-        let node = open_node(&data_directory).map_err(fail)?;
-        let mut highest_term = 0;
-
-        for group in &groups {
-            node.remember_server_group(group).map_err(fail)?;
-            highest_term = highest_term.max(group.term_number());
-        }
-
-        let kept_term =
-            node.device_files().load_highest_term().map_err(fail)?;
-        prop_assert_eq!(kept_term, highest_term);
-    }
-
-    #[test]
-    fn test_remember_server_group_property_never_returns_to_a_lower_term(
+    fn test_remember_server_group_property_follows_only_possible_terms(
         groups in vec(group_in_any_term(), 1..MOST_TERMS),
     ) {
         let data_directory = TempDir::new().map_err(fail)?;
@@ -131,15 +121,25 @@ proptest! {
         let mut newest: Option<ServerGroup> = None;
 
         for group in groups {
-            node.remember_server_group(&group).map_err(fail)?;
+            let outcome = node.remember_server_group(&group);
+
             let known_term =
                 newest.as_ref().map_or(0, ServerGroup::term_number);
-            if group.term_number() >= known_term {
+            let offered_term = group.term_number();
+            let is_possible = newest.is_none()
+                || offered_term <= known_term.saturating_add(MOST_MISSED_TERMS);
+            prop_assert_eq!(outcome.is_ok(), is_possible);
+            if is_possible && offered_term >= known_term {
                 newest = Some(group);
             }
             let saved =
                 node.device_files().load_server_group().map_err(fail)?;
+            let kept_term =
+                node.device_files().load_highest_term().map_err(fail)?;
+            let newest_term =
+                newest.as_ref().map_or(0, ServerGroup::term_number);
             prop_assert_eq!(&saved, &newest);
+            prop_assert_eq!(kept_term, newest_term);
         }
     }
 

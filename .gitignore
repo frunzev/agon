@@ -24,6 +24,7 @@ src/modules/ui/macos/Runner/Configs/LocalSigning.xcconfig
 
 **/xcuserdata/
 .idea/
+.claude/
 *.iml
 AGENTS.md
 docs/architecture.md

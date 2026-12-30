@@ -5,6 +5,7 @@ use chrono::Utc;
 use tokio::task::JoinError;
 use tokio::time::timeout;
 
+use super::visitor_stay::VisitorStay;
 use crate::devices::shared::{
     CALLERS_NOT_KNOWN_FAILURE, EndpointKeys, HostedEndpoint,
     NOT_ANNOUNCED_FAILURE, NodeError, PairingCode, PeerAddress,
@@ -13,13 +14,12 @@ use crate::devices::shared::{
 };
 
 const RECHECK_INTERVAL: Duration = Duration::from_secs(1);
-const FAREWELL: Duration = Duration::from_secs(2);
 
 #[derive(Debug)]
 struct Visitor {
     code: PairingCode,
     address: PeerAddress,
-    last_welcome: Instant,
+    stay: VisitorStay,
 }
 
 #[derive(Debug, Default)]
@@ -78,23 +78,21 @@ impl CallerBook {
         server_address: &PeerAddress,
     ) -> Result<(), JoinError> {
         let now = Instant::now();
+        self.visitors.retain_mut(|visitor| {
+            let is_invited = open_codes.contains(&visitor.code);
+            !visitor.stay.is_over(is_invited, now)
+        });
         for code in open_codes {
-            let known_visitor =
-                self.visitors.iter_mut().find(|known| known.code == code);
-            if let Some(visitor) = known_visitor {
-                visitor.last_welcome = now;
+            if self.visitors.iter().any(|known| known.code == code) {
                 continue;
             }
             let address = find_visitor_address(&code, server_address).await?;
             self.visitors.push(Visitor {
                 code,
                 address,
-                last_welcome: now,
+                stay: VisitorStay::default(),
             });
         }
-        self.visitors.retain(|visitor| {
-            now.duration_since(visitor.last_welcome) < FAREWELL
-        });
         Ok(())
     }
 }

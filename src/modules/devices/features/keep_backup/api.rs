@@ -12,7 +12,8 @@ pub use device::{
 pub use device::{
     KeeperAction, KeeperObservation, LONGEST_COPY_PAUSE, LONGEST_WATCH_GAP,
     LeaderContact, LeaderWatch, ProbeAnswer, SHORTEST_TURN, TakeoverQuestion,
-    decide_keeper_action, offer_takeover, pause_after_copy,
+    VISITOR_FAREWELL, VisitorStay, decide_keeper_action, offer_takeover,
+    pause_after_copy,
 };
 #[cfg(all(feature = "device", feature = "server"))]
 pub use device::{

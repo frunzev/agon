@@ -22,6 +22,7 @@ mod server_backup;
 mod server_backup_commands;
 mod server_keeping;
 mod takeover_question;
+mod visitor_stay;
 
 #[cfg(feature = "device")]
 pub use app_servers::{
@@ -53,3 +54,4 @@ pub use server_keeping::{
     SHORTEST_TURN, decide_keeper_action, offer_takeover,
 };
 pub use takeover_question::TakeoverQuestion;
+pub use visitor_stay::{VISITOR_FAREWELL, VisitorStay};

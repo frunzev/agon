@@ -4,6 +4,7 @@ import 'package:agent_orchestration/shared/agon/agon_item.dart';
 import 'package:agent_orchestration/shared/bridge/codecs/json_values.dart';
 import 'package:agent_orchestration/shared/data/models/workspace.dart';
 import 'package:agent_orchestration/shared/data/repository/workspace_repository.dart';
+import 'package:agent_orchestration/shared/widgets/app_button.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/app_harness.dart';
@@ -40,6 +41,10 @@ List<MainAgentUiStep> listMainAgentWorkspaceSteps() {
     const MainAgentUiStep(
       pattern: 'the app shows the workspace {string}',
       handler: _checkShownWorkspace,
+    ),
+    const MainAgentUiStep(
+      pattern: 'the list has only the buttons {string} and {string}',
+      handler: _checkButtonsOfList,
     ),
     const MainAgentUiStep(
       pattern: 'the user wrote {string} to Agon in {string}',
@@ -169,6 +174,21 @@ Future<void> _tellAgonToRename(MainAgentUiWorld world, String request) async {
 
   await world.writeToAgon(request);
   await world.letAgonFinish();
+}
+
+Future<void> _checkButtonsOfList(
+  MainAgentUiWorld world,
+  StepCaptures captures,
+  DataTable table,
+) async {
+  final Finder buttons = find.descendant(
+    of: find.byType(WorkspaceSwitcherDialog),
+    matching: find.byType(AppButton),
+  );
+  expect(
+    world.tester.widgetList<AppButton>(buttons).map((button) => button.label),
+    unorderedEquals(captures.texts),
+  );
 }
 
 Future<void> _checkShownWorkspace(

@@ -27,6 +27,12 @@ Feature: Create workspace
       Then the workspace above the projects is "personal"
 
     @ui
+    Scenario: The list of workspaces leads only to workspaces
+      Given the workspaces "acme" and "personal" exist
+      When the user opens the list of workspaces
+      Then the list has only the buttons "Close" and "Create workspace"
+
+    @ui
     Scenario: Creating a workspace starts in the message box of Agon
       Given the user opens the list of workspaces
       When the user presses "Create workspace"

@@ -75,6 +75,7 @@ proptest! {
     #[test]
     fn test_accept_account_property_only_a_newer_key_replaces_the_known_one(
         role in any_role(),
+        is_own_copy in any::<bool>(),
         known_generation in 0..=MOST_CHANGES,
         offered_generation in 0..=MOST_CHANGES,
     ) {
@@ -82,8 +83,8 @@ proptest! {
         let chains = change_key_often(MOST_CHANGES).map_err(fail)?;
         let founder = &joined.founder;
         let known = hand_from(&joined, founder, &chains[known_generation])?;
-        let offered =
-            hand_from(&joined, founder, &chains[offered_generation])?;
+        let sender = if is_own_copy { &joined.identity } else { founder };
+        let offered = hand_from(&joined, sender, &chains[offered_generation])?;
 
         let kept =
             keep_after_offer(&joined, from_ref(&known), from_ref(&offered))?;
@@ -100,7 +101,8 @@ proptest! {
         let joined = JoinedDevice::join(DeviceRole::Client)?;
         let founder = &joined.founder;
         let known_chains = change_key_often(known_generation).map_err(fail)?;
-        let made_up_chains = change_key_often(offered_generation).map_err(fail)?;
+        let made_up_chains =
+            change_key_often(offered_generation).map_err(fail)?;
         let known =
             hand_from(&joined, founder, &known_chains[known_generation])?;
         let offered =
@@ -132,6 +134,7 @@ proptest! {
     #[test]
     fn test_accept_account_property_hiding_a_workspace_brings_no_old_key_back(
         role in any_role(),
+        is_own_copy in any::<bool>(),
         known_generation in 0..=MOST_CHANGES,
         offered_generation in 0..=MOST_CHANGES,
     ) {
@@ -139,8 +142,8 @@ proptest! {
         let chains = change_key_often(MOST_CHANGES).map_err(fail)?;
         let founder = &joined.founder;
         let known = hand_from(&joined, founder, &chains[known_generation])?;
-        let offered =
-            hand_from(&joined, founder, &chains[offered_generation])?;
+        let sender = if is_own_copy { &joined.identity } else { founder };
+        let offered = hand_from(&joined, sender, &chains[offered_generation])?;
 
         let first = keep_after_offer(&joined, &[], from_ref(&known))?;
         let while_hidden = keep_after_offer(&joined, &first, &[])?;

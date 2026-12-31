@@ -12,7 +12,9 @@ use proptest::strategy::LazyJust;
 use tokio::runtime::Runtime;
 use tokio::time::Instant;
 
-use crate::support::node_error_strategies::{refused_request, server_error};
+use crate::support::node_error_strategies::{
+    refused_request, server_error, try_again_answer,
+};
 use crate::support::property_failure::fail;
 
 const MOST_FAILURES: usize = 12;
@@ -31,6 +33,7 @@ fn transient_failure() -> impl Strategy<Value = NodeError> {
     prop_oneof![
         "[a-z ]{1,20}".prop_map(NodeError::ServerUnreachable),
         server_error(),
+        try_again_answer(),
     ]
 }
 

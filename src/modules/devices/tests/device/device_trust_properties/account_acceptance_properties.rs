@@ -2,7 +2,6 @@ use std::slice::from_ref;
 
 use agon_modules::devices::{
     AccountView, Device, DeviceRole, NodeError, accept_account,
-    ignore_own_removal,
 };
 use agon_modules::workspaces::SealedWorkspaceKey;
 use agon_shared::encryption::{DeviceIdentity, encode_canonical_message};
@@ -70,7 +69,7 @@ fn build_flawed_key(
             };
             joined
                 .trusted_devices
-                .keep_proven(vec![removed])
+                .keep_proven(&joined.identity.device_id(), vec![removed])
                 .map_err(fail)?;
             hand_new_key(&client, own, workspace_id)?
         }
@@ -147,17 +146,21 @@ proptest! {
     #[test]
     fn test_accept_account_property_no_server_revokes_the_own_device(
         own_role in client_role(),
+        was_told_before in any::<bool>(),
         lists_the_own_device in any::<bool>(),
     ) {
         let joined = JoinedDevice::join(own_role)?;
         let own_id = joined.identity.device_id();
+        if was_told_before {
+            joined.trusted_devices.remove(&own_id).map_err(fail)?;
+        }
         let mut account = joined.account_with(&[]);
         account.device.revoked = true;
 
         if lists_the_own_device {
-            let listed =
-                ignore_own_removal(&own_id, vec![account.device.clone()]);
-            joined.trusted_devices.learn(listed).map_err(fail)?;
+            let listed = vec![account.device.clone()];
+            let learned = joined.trusted_devices.learn(&own_id, listed);
+            prop_assert!(learned.map_err(fail)?.is_trusted_client(&own_id));
         }
         let accepted = accept(&joined, &[], account).map_err(fail)?;
 

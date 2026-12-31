@@ -1,7 +1,7 @@
 use std::collections::BTreeSet;
-use std::io::{self, Write};
 use std::mem;
 
+use agon_shared::content::measure_saved;
 use agon_shared::refusals::Refusal;
 use serde::Serialize;
 
@@ -10,29 +10,6 @@ use crate::tasks::shared::LogLine;
 pub const LONGEST_LOG_LINE: usize = 1024 * 1024;
 pub const LONGEST_LOG: usize = 4 * 1024 * 1024;
 pub const LARGEST_RUN: usize = 48 * 1024 * 1024;
-
-#[derive(Debug, Default)]
-struct ByteCount(usize);
-
-impl Write for ByteCount {
-    fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
-        self.0 += bytes.len();
-        Ok(bytes.len())
-    }
-
-    fn flush(&mut self) -> io::Result<()> {
-        Ok(())
-    }
-}
-
-#[must_use]
-pub fn measure_saved(content: &impl Serialize) -> usize {
-    let mut count = ByteCount::default();
-    match serde_json::to_writer(&mut count, content) {
-        Ok(()) => count.0,
-        Err(_) => usize::MAX,
-    }
-}
 
 pub fn fit_log_line(line: &LogLine) -> Result<LogLine, Refusal> {
     if measure_saved(line) <= LONGEST_LOG_LINE {

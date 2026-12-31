@@ -18,6 +18,10 @@ impl TrustRecord {
         }
     }
 
+    pub fn forget_own_removal(&mut self, own_id: &DeviceId) {
+        self.removed.remove(own_id);
+    }
+
     #[must_use]
     pub fn list_kept_devices(
         &self,

@@ -41,18 +41,19 @@ fn open_trusted_offer(
     senders: &impl TrustedSenders,
     offered: &SealedWorkspaceKey,
 ) -> Option<WorkspaceKeyChain> {
+    let own = identity.public_identity();
     let sender_key = &offered.sender_signing_public_key;
-    let is_from_client = senders.is_trusted_client(&device_id_for(sender_key));
+    let is_from_trusted = *sender_key == own.signing_public_key
+        || senders.is_trusted_client(&device_id_for(sender_key));
     let is_outdated =
         senders.is_outdated_key(offered.workspace_id, offered.generation);
-    if !is_from_client || is_outdated {
+    if !is_from_trusted || is_outdated {
         return None;
     }
-    let own_sealing_key = identity.public_identity().sealing_public_key;
     let handover = KeyHandover {
         workspace_id: offered.workspace_id,
         generation: offered.generation,
-        recipient_sealing_key: &own_sealing_key,
+        recipient_sealing_key: &own.sealing_public_key,
         sealed_key: &offered.sealed_key,
     };
     verify_key_handover(sender_key, &handover, &offered.signature).ok()?;

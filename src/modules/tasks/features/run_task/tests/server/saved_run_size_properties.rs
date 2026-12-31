@@ -3,8 +3,8 @@ use std::collections::BTreeSet;
 use agon_modules::agents::{ToolCall, ToolOutput};
 use agon_modules::tasks::{
     LONGEST_LOG, LONGEST_LOG_LINE, LogLine, drop_oldest_lines, fit_log_line,
-    measure_saved,
 };
+use agon_shared::content::measure_saved;
 use chrono::DateTime;
 use proptest::collection::vec;
 use proptest::option;
@@ -58,10 +58,6 @@ fn numbered(lines: Vec<LogLine>) -> Vec<LogLine> {
     numbered_lines
 }
 
-fn measure_lines(lines: &[LogLine]) -> usize {
-    lines.iter().map(measure_saved).sum()
-}
-
 fn read_number(line: &LogLine) -> usize {
     let number = line.text.split(' ').next().unwrap_or_default();
     number.parse().expect("each line starts with its number")
@@ -80,11 +76,12 @@ proptest! {
         drop_oldest_lines(&mut log);
 
         let mut newest_of_steps = BTreeSet::new();
+        let mut later_bytes = 0;
         let mut expected_numbers = Vec::new();
         for (position, line) in whole_log.iter().enumerate().rev() {
             let is_newest = newest_of_steps.insert(&line.step_name);
-            let fits = measure_lines(&whole_log[position..]) <= LONGEST_LOG;
-            if fits || is_newest {
+            later_bytes += measure_saved(line);
+            if later_bytes <= LONGEST_LOG || is_newest {
                 expected_numbers.push(position);
             }
         }
@@ -92,7 +89,8 @@ proptest! {
         let kept_numbers: Vec<usize> = log.iter().map(read_number).collect();
         prop_assert_eq!(kept_numbers, expected_numbers);
         let largest_rest = STEP_COUNT * (LONGEST_TEXT + LONGEST_TEXT / 2);
-        prop_assert!(measure_lines(&log) <= LONGEST_LOG + largest_rest);
+        let kept_bytes: usize = log.iter().map(measure_saved).sum();
+        prop_assert!(kept_bytes <= LONGEST_LOG + largest_rest);
     }
 
     #[test]
@@ -103,7 +101,8 @@ proptest! {
     ) {
         let line = LogLine {
             tool_call: call_length.map(call_tool),
-            tool_output: output_length.map(|length| answer("o".repeat(length))),
+            tool_output: output_length
+                .map(|length| answer("o".repeat(length))),
             ..write_line(0, text_length)
         };
         let bare_line = write_line(0, text_length);

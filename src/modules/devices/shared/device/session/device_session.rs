@@ -4,7 +4,7 @@ use agon_shared::encryption::DeviceIdentity;
 
 use crate::devices::shared::{
     AccountView, Device, NodeError, ServerClient, SignedServerClient,
-    TrustedDevices, describe_device, ignore_own_removal,
+    TrustedDevices, describe_device,
 };
 use crate::projects::{Project, open_projects, open_runner};
 use crate::tasks::Runner;
@@ -60,9 +60,10 @@ impl DeviceSession {
         listed_devices: Vec<Device>,
     ) -> Result<Vec<Device>, NodeError> {
         let own_id = self.identity.device_id();
-        let listed_devices = ignore_own_removal(&own_id, listed_devices);
         let mut proven_devices = Vec::new();
-        for device in self.trusted_devices.keep_proven(listed_devices)? {
+        for device in
+            self.trusted_devices.keep_proven(&own_id, listed_devices)?
+        {
             let described = describe_device(&device);
             let proven = keep_proven_workspaces(&self.keyring, described);
             proven_devices.push(Device {

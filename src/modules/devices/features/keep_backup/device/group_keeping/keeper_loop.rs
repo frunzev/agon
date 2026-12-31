@@ -22,7 +22,7 @@ use crate::devices::features::keep_backup::{KeeperObservation, LeaderWatch};
 use crate::devices::shared::{
     HostedEndpoint, NodeError, PeerDialer, ServerClient, ServerGroupView,
     ServerStanding, ServerTerm, SharedServer, TrustedDevices,
-    ignore_own_removal, log_keeper_problem,
+    log_keeper_problem,
 };
 
 const GROUP_CHECK_INTERVAL: Duration = Duration::from_secs(5);
@@ -186,12 +186,11 @@ fn install_copy(
     replica_bytes: &[u8],
     leader: &DeviceId,
 ) -> Result<(), NodeError> {
-    context.trusted_devices.change(|record| {
-        *record =
-            context
-                .server
-                .install_replica(replica_bytes, leader, record)?;
-        Ok(())
+    let own_id = context.identity.device_id();
+    context.trusted_devices.learn_from_copy(&own_id, |record| {
+        Ok(context
+            .server
+            .install_replica(replica_bytes, leader, record)?)
     })
 }
 
@@ -223,8 +222,7 @@ async fn decide_and_act(
             .server
             .read(|state| Ok(state.devices.values().cloned().collect()))?;
         let own_id = context.identity.device_id();
-        let own_list = ignore_own_removal(&own_id, own_list);
-        let record = context.trusted_devices.learn(own_list)?;
+        let record = context.trusted_devices.learn(&own_id, own_list)?;
         memory
             .links
             .probe_members(&view.group, &own_server_id, &record)

@@ -55,7 +55,7 @@ impl JoinedDevice {
             granted_after(HANDED_OVER_AT),
         );
         self.trusted_devices
-            .keep_proven(vec![device.clone()])
+            .keep_proven(&self.identity.device_id(), vec![device.clone()])
             .map_err(fail)?;
         Ok((identity, device))
     }

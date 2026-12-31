@@ -93,7 +93,7 @@ pub use rules::{
 #[cfg(feature = "server")]
 pub use rules::{
     LARGEST_RUN, LONGEST_LOG, LONGEST_LOG_LINE, drop_oldest_lines,
-    fit_log_line, measure_saved, refuse_too_large_run,
+    fit_log_line, refuse_too_large_run,
 };
 #[cfg(feature = "server")]
 pub use server::{AttachedFileStorage, answer_policy_requests, find_agent};

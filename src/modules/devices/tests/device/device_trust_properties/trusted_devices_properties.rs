@@ -55,7 +55,8 @@ impl TrustFolder {
         let chain = build_chain(&self.founder, &[role])?;
         let member = chain[1].clone();
         let trusted_devices = self.begin()?;
-        trusted_devices.keep_proven(chain).map_err(fail)?;
+        let own_id = self.founder.device_id();
+        trusted_devices.keep_proven(&own_id, chain).map_err(fail)?;
         Ok((trusted_devices, member))
     }
 
@@ -68,7 +69,9 @@ impl TrustFolder {
         member: &Device,
     ) -> Result<(Vec<Device>, TrustRecord), TestCaseError> {
         let listed = vec![member.clone()];
-        let later = self.open().keep_proven(listed).map_err(fail)?;
+        let own_id = self.founder.device_id();
+        let kept = self.open().keep_proven(&own_id, listed);
+        let later = kept.map_err(fail)?;
         let record = self.open().read().map_err(fail)?;
         Ok((later, record))
     }
@@ -110,10 +113,12 @@ proptest! {
         let chain = build_chain(&folder.founder, &roles)?;
         let last_device = chain[chain.len() - 1].clone();
 
-        let kept = folder.begin()?.keep_proven(chain.clone()).map_err(fail)?;
+        let own_id = folder.founder.device_id();
+        let kept = folder.begin()?.keep_proven(&own_id, chain.clone());
+        let kept = kept.map_err(fail)?;
         let kept_after_restart = folder
             .open()
-            .keep_proven(vec![last_device.clone()])
+            .keep_proven(&own_id, vec![last_device.clone()])
             .map_err(fail)?;
 
         prop_assert_eq!(kept, chain);
@@ -135,12 +140,12 @@ proptest! {
             unproven
         };
 
-        let kept = trusted_devices
-            .keep_proven(vec![describe_founder(&folder.founder), listed])
-            .map_err(fail)?;
+        let founder_id = folder.founder.device_id();
+        let listed = vec![describe_founder(&folder.founder), listed];
+        let kept =
+            trusted_devices.keep_proven(&founder_id, listed).map_err(fail)?;
         let record = folder.open().read().map_err(fail)?;
 
-        let founder_id = folder.founder.device_id();
         prop_assert_eq!(list_identifiers(&kept), vec![founder_id.clone()]);
         prop_assert!(record.is_trusted_client(&founder_id));
         prop_assert!(!record.is_trusted_client(&stranger.device_id()));
@@ -154,7 +159,8 @@ proptest! {
         let (trusted_devices, member) = folder.begin_with_member(role)?;
         let removed = Device { revoked: true, ..member.clone() };
 
-        trusted_devices.keep_proven(vec![removed]).map_err(fail)?;
+        let own_id = folder.founder.device_id();
+        trusted_devices.keep_proven(&own_id, vec![removed]).map_err(fail)?;
         let (later, record) = folder.list_after_restart(&member)?;
 
         prop_assert!(later.iter().all(|device| device.revoked));
@@ -204,7 +210,9 @@ proptest! {
         let trusted_devices = folder.open();
 
         prop_assert!(asks_to_pair_again(&trusted_devices.read()));
-        prop_assert!(asks_to_pair_again(&trusted_devices.keep_proven(chain)));
+        let own_id = folder.founder.device_id();
+        let kept = trusted_devices.keep_proven(&own_id, chain);
+        prop_assert!(asks_to_pair_again(&kept));
         prop_assert!(!folder.path.exists());
     }
 
@@ -219,7 +227,8 @@ proptest! {
         fs::write(&folder.path, &half).map_err(fail)?;
 
         let listed = vec![describe_founder(&folder.founder)];
-        let kept = trusted_devices.keep_proven(listed);
+        let own_id = folder.founder.device_id();
+        let kept = trusted_devices.keep_proven(&own_id, listed);
 
         let is_named_damage =
             matches!(kept, Err(NodeError::DamagedRecord(_)));
@@ -243,11 +252,12 @@ proptest! {
             );
         }
 
+        let own_id = &folder.founder.device_id();
         thread::scope(|threads| {
             for newcomer in &newcomers {
                 let trusted_devices = &trusted_devices;
                 threads.spawn(move || {
-                    trusted_devices.keep_proven(vec![newcomer.clone()])
+                    trusted_devices.keep_proven(own_id, vec![newcomer.clone()])
                 });
             }
         });

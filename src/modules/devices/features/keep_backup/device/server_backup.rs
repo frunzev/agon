@@ -101,14 +101,14 @@ async fn join_and_copy(
         .fetch_replica(WHOLE_STATE_REVISION, longest_wait)
         .await?
         .ok_or(NodeError::NoServerCopy)?;
-    session.trusted_devices.change(|record| {
-        *record = Server::seed_replica(
+    let own_id = session.identity.device_id();
+    session.trusted_devices.learn_from_copy(&own_id, |record| {
+        Ok(Server::seed_replica(
             server_directory,
             &replica_bytes,
             leader_id,
             record,
-        )?;
-        Ok(())
+        )?)
     })
 }
 

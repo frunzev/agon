@@ -5,7 +5,7 @@ use reqwest::Method;
 
 use super::account_conversions::describe_device;
 use crate::agents::{Skill, open_skill, share_skill};
-use crate::devices::shared::{Device, DeviceSession, ignore_own_removal};
+use crate::devices::shared::{Device, DeviceSession};
 use crate::workspaces::{
     AccountDevices, AccountServer, DeviceProblem, OwnKeys, ProjectPlaces,
     RequestMethod, ServerRequest, SharedSkills, WorkspaceDevice,
@@ -37,8 +37,7 @@ impl AccountDevices for DeviceSession {
         listed: Vec<Device>,
     ) -> Result<Vec<Device>, DeviceProblem> {
         let own_id = self.identity.device_id();
-        let listed = ignore_own_removal(&own_id, listed);
-        Ok(self.trusted_devices.keep_proven(listed)?)
+        Ok(self.trusted_devices.keep_proven(&own_id, listed)?)
     }
 
     fn describe(&self, device: &Device) -> WorkspaceDevice {

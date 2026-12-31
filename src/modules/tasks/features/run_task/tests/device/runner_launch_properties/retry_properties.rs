@@ -12,7 +12,7 @@ use proptest::strategy::LazyJust;
 use tokio::time::Instant;
 
 use crate::support::node_error_strategies::{
-    NOT_ACTIVE_STATUS, refused_request, server_error,
+    NOT_ACTIVE_STATUS, refused_request, server_error, try_again_answer,
 };
 use crate::support::property_failure::fail;
 
@@ -23,19 +23,12 @@ const ANSWER: u32 = 7;
 
 type ScriptedAnswer = Result<u32, NodeError>;
 
-fn not_active_answer() -> NodeError {
-    NodeError::ServerRejected {
-        status: NOT_ACTIVE_STATUS,
-        message: "this app server is a backup".to_owned(),
-    }
-}
-
 fn transient_failure() -> impl Strategy<Value = NodeError> {
     prop_oneof![
         "\\PC{0,20}".prop_map(NodeError::ServerUnreachable),
         LazyJust::new(|| NodeError::OutsideOwnNetwork),
         server_error(),
-        LazyJust::new(not_active_answer),
+        try_again_answer(),
     ]
 }
 

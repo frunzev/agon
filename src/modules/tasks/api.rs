@@ -66,8 +66,7 @@ pub use crate::tasks::features::run_task::{
 #[cfg(feature = "server")]
 pub use crate::tasks::features::run_task::{
     AttachedFileStorage, LARGEST_RUN, LONGEST_LOG, LONGEST_LOG_LINE,
-    drop_oldest_lines, find_agent, fit_log_line, measure_saved,
-    refuse_too_large_run,
+    drop_oldest_lines, find_agent, fit_log_line, refuse_too_large_run,
 };
 #[cfg(all(feature = "device", feature = "runner"))]
 pub use crate::tasks::features::run_task::{

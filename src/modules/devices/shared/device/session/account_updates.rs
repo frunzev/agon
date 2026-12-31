@@ -4,8 +4,7 @@ use tokio::sync::MutexGuard;
 use super::device_session::DeviceSession;
 use crate::devices::shared::{
     AccountView, KEY_NOT_CHANGED, Node, NodeError, TrustRecord,
-    accept_account, describe_account, describe_device, ignore_own_removal,
-    log_link_failure,
+    accept_account, describe_account, describe_device, log_link_failure,
 };
 use crate::workspaces::{answer_key_requests, catch_up_server};
 
@@ -34,8 +33,7 @@ impl Node {
         self.repeat_lost_revocations(session, &listed_devices)
             .await?;
         let own_id = session.identity.device_id();
-        let listed_devices = ignore_own_removal(&own_id, listed_devices);
-        self.trusted_devices.learn(listed_devices)?;
+        self.trusted_devices.learn(&own_id, listed_devices)?;
         self.leave_removed_servers()?;
         let saved_account = self.load_saved_account()?;
         let answered = session.client().read_account().await?;

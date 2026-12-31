@@ -3,6 +3,7 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use agon_shared::ids::DeviceId;
 
+use super::own_removal::ignore_own_removal;
 use crate::devices::shared::{
     Device, NodeError, TrustRecord, read_device_record, write_json_file,
 };
@@ -36,9 +37,14 @@ impl TrustedDevices {
 
     pub fn keep_proven(
         &self,
+        own_id: &DeviceId,
         listed: Vec<Device>,
     ) -> Result<Vec<Device>, NodeError> {
-        self.change(|record| Ok(record.keep_proven(listed)))
+        let listed = ignore_own_removal(own_id, listed);
+        self.change(|record| {
+            record.forget_own_removal(own_id);
+            Ok(record.keep_proven(listed))
+        })
     }
 
     pub fn revoke_here(&self, device_id: &DeviceId) -> Result<(), NodeError> {
@@ -50,11 +56,23 @@ impl TrustedDevices {
 
     pub fn learn(
         &self,
+        own_id: &DeviceId,
         listed: Vec<Device>,
     ) -> Result<TrustRecord, NodeError> {
+        self.keep_proven(own_id, listed)?;
+        self.read()
+    }
+
+    pub fn learn_from_copy(
+        &self,
+        own_id: &DeviceId,
+        take_copy: impl FnOnce(&TrustRecord) -> Result<TrustRecord, NodeError>,
+    ) -> Result<(), NodeError> {
         self.change(|record| {
-            record.keep_proven(listed);
-            Ok(record.clone())
+            record.forget_own_removal(own_id);
+            *record = take_copy(record)?;
+            record.forget_own_removal(own_id);
+            Ok(())
         })
     }
 

@@ -7,6 +7,7 @@ pub mod joined_account;
 pub mod newer_grant_properties;
 pub mod newer_key_properties;
 pub mod newest_group_properties;
+pub mod own_removal_properties;
 pub mod proven_group_properties;
 pub mod revoked_approver_properties;
 pub mod signed_revocation_properties;

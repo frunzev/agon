@@ -1,8 +1,9 @@
 use agon_modules::devices::StoredState;
 use agon_modules::tasks::{
     ChatAuthor, ChatMessage, LONGEST_LOG, LONGEST_LOG_LINE, LogLine,
-    MOST_EVENTS_AT_ONCE, Run, RunEvent, measure_saved,
+    MOST_EVENTS_AT_ONCE, Run, RunEvent,
 };
+use agon_shared::content::measure_saved;
 use axum::http::StatusCode;
 use proptest::collection::vec;
 use proptest::prelude::*;

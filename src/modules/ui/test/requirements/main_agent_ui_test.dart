@@ -28,6 +28,7 @@ import 'main_agent_restart_ui_steps.dart';
 import 'main_agent_sight_ui_steps.dart';
 import 'main_agent_switch_ui_steps.dart';
 import 'main_agent_talk_ui_steps.dart';
+import 'main_agent_task_state_ui_steps.dart';
 import 'main_agent_ui_world.dart';
 import 'main_agent_unsent_ui_steps.dart';
 import 'main_agent_work_ui_steps.dart';
@@ -65,6 +66,7 @@ void main() {
           ...mainAgentUnsentSteps,
           ...mainAgentSwitchSteps,
           ...mainAgentOnceSteps,
+          ...mainAgentTaskStateSteps,
           ...mainAgentRestartSteps,
         ],
         world: MainAgentUiWorld(tester: tester),

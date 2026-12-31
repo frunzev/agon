@@ -1,13 +1,13 @@
 import 'package:agent_orchestration/shared/data/models/identifiers.dart';
 import 'package:agent_orchestration/shared/data/models/run.dart';
 import 'package:agent_orchestration/shared/data/models/runner.dart';
+import 'package:agent_orchestration/shared/parts/status_labels.dart';
 import 'package:agent_orchestration/shared/presentation/device_names.dart';
 import 'package:agent_orchestration/shared/presentation/runner_target_text.dart';
 import 'package:agent_orchestration/shared/presentation/time_phrases.dart';
 import 'package:agent_orchestration/shared/widgets/mixed_text.dart';
 
 const String _separator = ' · ';
-const String waitingForRunnerText = 'Waiting for a runner';
 
 Duration _measureStep(RunStep step, DateTime until) {
   final DateTime? startedAt = step.startedAt;

@@ -23,6 +23,10 @@ bool isWaitingForNextStep(Run run) {
   );
 }
 
+bool isWaitingForRunner(Run run) {
+  return isWaitingForNextStep(run) && findCurrentStep(run).runner == null;
+}
+
 RunStep findCurrentStep(Run run) {
   if (run.steps.isEmpty) {
     throw StateError('Run ${run.number} has no steps');

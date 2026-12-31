@@ -25,6 +25,12 @@ Feature: Agon, the main agent
       Then the app opens the task "Fix login"
 
     @ui
+    Scenario: The chat says that a started task waits for a runner
+      Given no runner took the task "Fix login" that Agon started
+      When the user looks at "Fix login" in the chat with Agon
+      Then it says "Waiting for a runner"
+
+    @ui
     Scenario Outline: The user writes to Agon from every section
       Given the chat with Agon is closed
       When the user opens the section "<section>"

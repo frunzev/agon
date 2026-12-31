@@ -6,6 +6,8 @@ import 'package:agent_orchestration/shared/data/app_dependencies.dart';
 import 'package:agent_orchestration/shared/data/listed_tasks.dart';
 import 'package:agent_orchestration/shared/data/models/run.dart';
 import 'package:agent_orchestration/shared/data/models/task.dart';
+import 'package:agent_orchestration/shared/data/repository/task_repository.dart';
+import 'package:agent_orchestration/shared/data/rules/run_lifecycle.dart';
 import 'package:agent_orchestration/shared/data/rules/task_groups.dart';
 import 'package:agent_orchestration/shared/icons/app_icon.dart';
 import 'package:agent_orchestration/shared/icons/app_icon_kind.dart';
@@ -68,6 +70,48 @@ void main() {
         state.text == 'Not started',
         !isAsking && listed.task.status == TaskStatus.toDo,
       );
+    }
+  });
+
+  test(
+    'test_describe_item_state_property_a_started_task_waits_first',
+    () async {
+      final AppDependencies dependencies = buildGalleryDependencies();
+      final TaskRepository tasks = dependencies.taskRepository;
+      final List<Task> startable = <Task>[
+        for (final Task task in tasks.listTasks())
+          if (task.status == TaskStatus.toDo) task,
+      ];
+
+      expect(startable, isNotEmpty);
+      for (final Task task in startable) {
+        await tasks.startTask(task.id);
+
+        final StatusLabel state = describeItemState(
+          _describeTask(task),
+          dependencies,
+        )!;
+        expect(state.text, 'Waiting for a runner', reason: task.title);
+        expect(state.icon, AppIconKind.clock);
+      }
+    },
+  );
+
+  test('test_describe_item_state_property_running_needs_a_runner', () {
+    final AppDependencies dependencies = buildGalleryDependencies();
+
+    for (final Task task in dependencies.taskRepository.listTasks()) {
+      final Run? latestRun = dependencies.taskRepository
+          .listRuns(task.id)
+          .firstOrNull;
+      final StatusLabel state = describeItemState(
+        _describeTask(task),
+        dependencies,
+      )!;
+
+      if (state.text == 'Running') {
+        expect(findCurrentStep(latestRun!).runner, isNotNull);
+      }
     }
   });
 

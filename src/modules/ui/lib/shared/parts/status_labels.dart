@@ -3,6 +3,8 @@ import 'package:agent_orchestration/shared/data/models/task.dart';
 import 'package:agent_orchestration/shared/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/shared/widgets/status_label.dart';
 
+const String waitingForRunnerText = 'Waiting for a runner';
+
 StatusLabel buildTaskStatusLabel(TaskStatus status) {
   switch (status) {
     case TaskStatus.toDo:

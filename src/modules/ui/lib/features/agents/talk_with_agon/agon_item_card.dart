@@ -5,6 +5,7 @@ import 'package:agent_orchestration/shared/data/models/identifiers.dart';
 import 'package:agent_orchestration/shared/data/models/person_step.dart';
 import 'package:agent_orchestration/shared/data/models/run.dart';
 import 'package:agent_orchestration/shared/data/models/task.dart';
+import 'package:agent_orchestration/shared/data/rules/run_lifecycle.dart';
 import 'package:agent_orchestration/shared/data/rules/task_groups.dart';
 import 'package:agent_orchestration/shared/icons/app_icon.dart';
 import 'package:agent_orchestration/shared/icons/app_icon_kind.dart';
@@ -37,7 +38,10 @@ StatusLabel? describeItemState(AgonItem item, AppDependencies dependencies) {
 }
 
 StatusLabel _describeTaskState(Task task, AppDependencies dependencies) {
-  if (_hasOpenQuestion(task, dependencies)) {
+  final Run? latestRun = dependencies.taskRepository
+      .listRuns(task.id)
+      .firstOrNull;
+  if (_hasOpenQuestion(latestRun, dependencies)) {
     return const StatusLabel(
       text: _questionText,
       tone: StatusTone.attention,
@@ -51,13 +55,21 @@ StatusLabel _describeTaskState(Task task, AppDependencies dependencies) {
       icon: AppIconKind.clock,
     );
   }
+  if (task.status == TaskStatus.running && _waitsForRunner(latestRun)) {
+    return const StatusLabel(
+      text: waitingForRunnerText,
+      tone: StatusTone.attention,
+      icon: AppIconKind.clock,
+    );
+  }
   return buildTaskStatusLabel(task.status);
 }
 
-bool _hasOpenQuestion(Task task, AppDependencies dependencies) {
-  final Run? latestRun = dependencies.taskRepository
-      .listRuns(task.id)
-      .firstOrNull;
+bool _waitsForRunner(Run? latestRun) {
+  return latestRun == null || isWaitingForRunner(latestRun);
+}
+
+bool _hasOpenQuestion(Run? latestRun, AppDependencies dependencies) {
   if (latestRun == null) {
     return false;
   }

@@ -91,11 +91,11 @@ Feature: Backups
       And it asks before "desktop" becomes the app server
 
     @ui
-    Scenario: Without a copy the user can only try again
+    Scenario: Without a copy the user can only try again or pair again
       Given "desktop" keeps no copy of the app server, which is off
       When the user opens the app on "desktop"
       Then the app says that the app server does not answer
-      And trying again is all it offers
+      And trying again and entering a pairing code are all it offers
 
     @ui
     Scenario: The app opens when the app server answers again

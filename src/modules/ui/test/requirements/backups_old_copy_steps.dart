@@ -1,4 +1,5 @@
 import 'package:agent_orchestration/features/main_window/startup/old_copy.dart';
+import 'package:agent_orchestration/features/main_window/startup/set_up_again_button.dart';
 import 'package:agent_orchestration/features/main_window/startup/startup_pages.dart';
 import 'package:agent_orchestration/features/main_window/startup/use_old_copy_dialog.dart';
 import 'package:agent_orchestration/shared/bridge/node/node_command_failure.dart';
@@ -19,6 +20,10 @@ import 'gherkin/step_pattern.dart';
 
 const String _unreachableMessage = 'could not reach the app server';
 const Duration _copyAge = Duration(hours: 3);
+const List<String> _choicesWithoutCopy = <String>[
+  retryStartupLabel,
+  enterPairingCodeLabel,
+];
 
 const List<StepDefinition<BackupsUiWorld>> backupsOldCopySteps =
     <StepDefinition<BackupsUiWorld>>[
@@ -47,8 +52,8 @@ const List<StepDefinition<BackupsUiWorld>> backupsOldCopySteps =
         handler: _checkSilentServer,
       ),
       StepDefinition<BackupsUiWorld>(
-        pattern: 'trying again is all it offers',
-        handler: _checkOnlyRetry,
+        pattern: 'trying again and entering a pairing code are all it offers',
+        handler: _checkOnlyChoices,
       ),
       StepDefinition<BackupsUiWorld>(
         pattern: 'the user presses {string} once the app server is back',
@@ -145,13 +150,18 @@ Future<void> _checkSilentServer(
   expect(find.text(silentServerTitle), findsOneWidget);
 }
 
-Future<void> _checkOnlyRetry(
+Future<void> _checkOnlyChoices(
   BackupsUiWorld world,
   StepCaptures captures,
   DataTable table,
 ) async {
-  final AppButton onlyChoice = world.tester.widget(find.byType(AppButton));
-  expect(onlyChoice.label, retryStartupLabel);
+  final List<String> offered = <String>[
+    for (final AppButton choice in world.tester.widgetList<AppButton>(
+      find.byType(AppButton),
+    ))
+      choice.label,
+  ];
+  expect(offered, unorderedEquals(_choicesWithoutCopy));
 }
 
 Future<void> _pressWithServerBack(

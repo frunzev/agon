@@ -17,6 +17,7 @@ pub const TASK_LIST_PATH: &str = "/tasks";
 pub const NEXT_RUN_PATH: &str = "/runners/claim";
 pub const READING_METHOD: &str = "GET";
 pub const CLAIMING_METHOD: &str = "POST";
+pub const CHANGING_METHOD: &str = "PUT";
 const ADDRESS_SCHEME: &str = "http://";
 const ANSWER_SEPARATOR: &str = "\r\n\r\n";
 const SUCCESS_STATUSES: std::ops::Range<u16> = 200..300;
@@ -24,7 +25,8 @@ const SUCCESS_STATUSES: std::ops::Range<u16> = 200..300;
 #[derive(Clone, Debug)]
 pub struct SignedCall {
     pub method: &'static str,
-    pub path: &'static str,
+    pub path: String,
+    pub body: String,
     pub headers: RequestHeaderValues,
 }
 
@@ -43,7 +45,17 @@ impl CallAnswer {
 pub fn sign_call(
     identity: &DeviceIdentity,
     method: &'static str,
-    path: &'static str,
+    path: &str,
+    signed_at: DateTime<Utc>,
+) -> Result<SignedCall, String> {
+    sign_call_with_body(identity, method, path, String::new(), signed_at)
+}
+
+pub fn sign_call_with_body(
+    identity: &DeviceIdentity,
+    method: &'static str,
+    path: &str,
+    body: String,
     signed_at: DateTime<Utc>,
 ) -> Result<SignedCall, String> {
     let signature = sign_request(
@@ -52,12 +64,13 @@ pub fn sign_call(
         method,
         path,
         signed_at,
-        &[],
+        body.as_bytes(),
     )
     .map_err(describe)?;
     Ok(SignedCall {
         method,
-        path,
+        path: path.to_owned(),
+        body,
         headers: signature.to_header_values(),
     })
 }
@@ -68,7 +81,7 @@ fn render_request(host: &str, call: &SignedCall) -> String {
         "{} {} HTTP/1.1\r\nhost: {host}\r\n{DEVICE_HEADER}: {}\r\n\
          {TIMESTAMP_HEADER}: {}\r\n{NONCE_HEADER}: {}\r\n\
          {BODY_HASH_HEADER}: {}\r\n{SIGNATURE_HEADER}: {}\r\n\
-         content-length: 0\r\nconnection: close\r\n\r\n",
+         content-length: {}\r\nconnection: close\r\n\r\n{}",
         call.method,
         call.path,
         headers.device_id,
@@ -76,6 +89,8 @@ fn render_request(host: &str, call: &SignedCall) -> String {
         headers.nonce,
         headers.body_hash,
         headers.signature,
+        call.body.len(),
+        call.body,
     )
 }
 

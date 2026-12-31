@@ -116,6 +116,12 @@ Feature: Machine communication
       When the app server lists "laptop" as a runner
       Then "laptop" refuses to work as a runner
 
+    @server
+    Scenario: An approval dated far ahead is refused
+      Given the runner "office-pc" is paired
+      When "laptop" approves "office-pc" again with a date 30 days ahead
+      Then the request is refused with "the approval of the device is dated in the future"
+
   Rule: A device that cannot prove who let it in is paired again
 
     @ui

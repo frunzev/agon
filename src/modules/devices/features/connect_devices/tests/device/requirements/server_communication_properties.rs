@@ -10,6 +10,8 @@ const ADDRESS_PATTERN: &str = "http://[a-z]{3,10}\\.example\\.(com|org|net)";
 const OLDEST_ALLOWED_MINUTES: u32 = 5;
 const OLDEST_TRIED_MINUTES: u32 = 60;
 const ONE_MACHINE: &[&str] = &[MACHINE_PATTERN];
+const NEAREST_FAR_DAYS: u32 = 1;
+const FARTHEST_DAYS: u32 = 50_000;
 const TWO_MACHINES: &[&str] = &[MACHINE_PATTERN, MACHINE_PATTERN];
 const MACHINE_TITLE_SECRET: &[&str] =
     &[MACHINE_PATTERN, TITLE_PATTERN, SECRET_TEXT_PATTERN];
@@ -100,6 +102,20 @@ proptest! {
             "An unencrypted server address is refused",
             &["http://work.example.com", "office"],
             &[address, network],
+        );
+        prop_assert_eq!(outcome, Ok(()));
+    }
+
+    #[test]
+    fn test_far_approval_scenario_property_no_date_far_ahead_is_taken(
+        values in distinct_values(ONE_MACHINE),
+        days in NEAREST_FAR_DAYS..=FARTHEST_DAYS,
+    ) {
+        let replacements = vec![values[0].clone(), days.to_string()];
+        let outcome = run_varied_server_scenario(
+            "An approval dated far ahead is refused",
+            &["office-pc", "30"],
+            &replacements,
         );
         prop_assert_eq!(outcome, Ok(()));
     }

@@ -212,7 +212,7 @@ fn admit_joined_device(
     let approver_key = &approver_keys.signing_public_key;
     let device = Device {
         approved_by: Some(approver.clone()),
-        ..let_in_by(approver_key, registered, &approval.grant)?
+        ..let_in_by(approver_key, registered, &approval.grant, now)?
     };
     let device_id = device.id.clone();
     if state.devices.contains_key(&device_id) {

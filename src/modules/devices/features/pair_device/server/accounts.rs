@@ -101,7 +101,7 @@ fn open_account(
     let registered = register_device(&request.device, now)?;
     let own_key = registered.signing_public_key.clone();
     let sealed_key = &request.sealed_workspace_key;
-    let device = let_in_by(&own_key, registered, &request.grant)?;
+    let device = let_in_by(&own_key, registered, &request.grant, now)?;
 
     let device_id = device.id.clone();
     state.devices.insert(device_id.clone(), device);

@@ -48,6 +48,8 @@ pub mod conversing_agent;
 pub mod device_registration_steps;
 #[path = "../../support/requirements/false_server_steps.rs"]
 pub mod false_server_steps;
+#[path = "../../support/requirements/far_approval_steps.rs"]
+pub mod far_approval_steps;
 #[path = "../../support/requirements/fleet.rs"]
 pub mod fleet;
 #[path = "../../support/requirements/fleet_machines.rs"]

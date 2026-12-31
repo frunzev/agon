@@ -1,5 +1,6 @@
 use agon_modules::devices::{Device, sign_newer_grant};
 use agon_shared::encryption::DeviceIdentity;
+use chrono::{DateTime, Utc};
 use proptest::prelude::*;
 
 use crate::support::granted_devices::{
@@ -11,6 +12,19 @@ use crate::support::property_failure::fail;
 const GRANT_CASES: u32 = 24;
 const CLOCK_SPREAD: std::ops::Range<i64> = -100_000..100_000;
 const MOST_CHANGES: usize = 5;
+
+fn any_moment() -> impl Strategy<Value = DateTime<Utc>> {
+    let earliest = DateTime::<Utc>::MIN_UTC.timestamp();
+    let latest = DateTime::<Utc>::MAX_UTC.timestamp();
+    let moment = (earliest..=latest, 0_u32..1_000_000_000);
+    prop_oneof![
+        Just(DateTime::<Utc>::MIN_UTC),
+        Just(DateTime::<Utc>::MAX_UTC),
+        moment.prop_filter_map("a moment", |(seconds, nanoseconds)| {
+            DateTime::from_timestamp(seconds, nanoseconds)
+        }),
+    ]
+}
 
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(GRANT_CASES))]
@@ -62,6 +76,23 @@ proptest! {
         let kept = record.keep_proven(vec![earlier]);
 
         prop_assert_eq!(kept, Vec::<Device>::new());
+    }
+
+    #[test]
+    fn test_sign_newer_grant_property_no_earlier_date_stops_a_change(
+        role in any_role(),
+        earlier in any_moment(),
+        now in any_moment(),
+    ) {
+        let founder = DeviceIdentity::generate().map_err(fail)?;
+        let member = DeviceIdentity::generate().map_err(fail)?;
+        let device = let_in(describe_device(&member, role), &founder, earlier);
+
+        let grant = sign_newer_grant(&founder, &device, now);
+
+        let is_newer = grant.granted_at > earlier;
+        prop_assert!(is_newer || grant.granted_at == DateTime::<Utc>::MAX_UTC);
+        prop_assert!(grant.granted_at >= now);
     }
 
     #[test]

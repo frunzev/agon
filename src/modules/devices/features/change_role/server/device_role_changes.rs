@@ -5,6 +5,7 @@ use agon_shared::changes::{Change, ChangeTopic};
 use agon_shared::ids::DeviceId;
 use axum::Json;
 use axum::extract::State;
+use chrono::{DateTime, Utc};
 
 use crate::devices::shared::{
     ChangeDeviceRoleRequest, Device, DeviceGrant, DeviceKind, DeviceRole,
@@ -23,8 +24,8 @@ pub async fn change_device_role(
         parse_json_body(&request.body)?;
     let device_id = DeviceId(device_text);
     let caller_id = &request.caller.device_id;
-    let changed = server.apply(caller_id, |state, _now| {
-        change_role(state, caller_id, &device_id, &role_request)
+    let changed = server.apply(caller_id, |state, now| {
+        change_role(state, caller_id, &device_id, &role_request, now)
     })?;
     Ok(Json(changed))
 }
@@ -34,6 +35,7 @@ fn change_role(
     changer_id: &DeviceId,
     device_id: &DeviceId,
     role_request: &ChangeDeviceRoleRequest,
+    now: DateTime<Utc>,
 ) -> Result<Change<Device>, ServerError> {
     let role = role_request.role;
     let changer_key = signing_key_of(state, changer_id)
@@ -54,6 +56,7 @@ fn change_role(
         &changer_key,
         Device { role, ..device },
         &role_request.grant,
+        now,
     )?;
     state.devices.insert(device_id.clone(), changed.clone());
     if role == DeviceRole::Client {

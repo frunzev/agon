@@ -8,6 +8,7 @@ use super::bound_features::{RUNNER_TAG, SERVER_TAG, load_bound_rules};
 use super::checked_link_steps::CHECKED_LINK_STEPS;
 use super::communication_world::CommunicationWorld;
 use super::false_server_steps::FALSE_SERVER_STEPS;
+use super::far_approval_steps::FAR_APPROVAL_STEPS;
 use super::link_listener_steps::LISTENER_STEPS;
 use super::link_steps::LINK_STEPS;
 use super::link_tamper_steps::TAMPER_STEPS;
@@ -48,6 +49,7 @@ pub fn list_server_steps() -> Vec<StepDefinition<CommunicationWorld>> {
         NETWORK_TASK_STEPS,
         AGENT_TRUST_STEPS,
         PAIRING_CODE_STEPS,
+        FAR_APPROVAL_STEPS,
     ])
 }
 

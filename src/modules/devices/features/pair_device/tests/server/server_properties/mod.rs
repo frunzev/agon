@@ -1,3 +1,4 @@
+pub mod approval_date_properties;
 pub mod granted_device_properties;
 pub mod machine_registration_properties;
 pub mod pairing_cancel_tests;

@@ -89,10 +89,16 @@ impl ScriptedDesk {
         &self,
         expected_count: usize,
     ) -> Result<Vec<RunEvent>, String> {
-        let deadline = Instant::now() + LINK_LIMIT;
+        let mut last_arrival = Instant::now();
         let mut collected = Vec::new();
-        while collected.len() < expected_count && Instant::now() < deadline {
-            collected.extend(read_events(&self.watch()?)?);
+        while collected.len() < expected_count
+            && last_arrival.elapsed() < LINK_LIMIT
+        {
+            let arrived = read_events(&self.watch()?)?;
+            if !arrived.is_empty() {
+                last_arrival = Instant::now();
+            }
+            collected.extend(arrived);
             thread::sleep(POLL_PAUSE);
         }
         thread::sleep(QUIET_PAUSE);

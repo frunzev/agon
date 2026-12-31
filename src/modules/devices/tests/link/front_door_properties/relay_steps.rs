@@ -5,12 +5,16 @@ use orchestration_requirements::step_pattern::StepCaptures;
 use proptest::prelude::any;
 
 use crate::link::any_secret::any_secret;
+use crate::link::front_door_properties::broken_calls::{
+    LONGEST_REFUSAL, any_broken_calls,
+};
 use crate::link::front_door_properties::false_courier::Trick;
 use crate::link::front_door_properties::link_world::LinkWorld;
 use crate::link::front_door_properties::meeting_steps::name_pair;
 use crate::link::front_door_properties::privacy_steps::require_absent;
 use crate::link::front_door_properties::relay_talks::{
-    is_answered_through_relay, talk_until_revoked, talk_while_moving,
+    is_answered_through_relay, send_broken_calls, talk_until_revoked,
+    talk_while_moving,
 };
 use crate::link::front_door_properties::town::build_runtime;
 use crate::link::machine_scenarios::{describe, draw};
@@ -62,6 +66,42 @@ fn call_through_relay(
     let runtime = build_runtime().map_err(describe)?;
     let is_answered = runtime.block_on(is_answered_through_relay(secrets));
     world.is_stranger_answered = Some(is_answered.map_err(describe)?);
+    Ok(())
+}
+
+fn send_broken_calls_through_relay(
+    world: &mut LinkWorld,
+    _captures: &StepCaptures,
+    _table: &DataTable,
+) -> Result<(), String> {
+    let secrets = [
+        draw(any_secret())?,
+        draw(any_secret())?,
+        draw(any_secret())?,
+    ];
+    let calls = draw(any_broken_calls())?;
+    let runtime = build_runtime().map_err(describe)?;
+    let talked = runtime.block_on(send_broken_calls(secrets, &calls));
+    let broken_talk = talked.map_err(describe)?;
+    world.words_told = Some(broken_talk.words_told);
+    world.broken_talk = Some(broken_talk);
+    Ok(())
+}
+
+fn check_nothing_learned(
+    world: &mut LinkWorld,
+    _captures: &StepCaptures,
+    _table: &DataTable,
+) -> Result<(), String> {
+    let talk = world.broken_talk.as_ref().ok_or("no stranger called")?;
+    for refusal in &talk.refusals {
+        if refusal.len() > LONGEST_REFUSAL {
+            return Err(format!("{} bytes came back", refusal.len()));
+        }
+        for key in &talk.hidden_keys {
+            require_absent(refusal, key)?;
+        }
+    }
     Ok(())
 }
 
@@ -196,6 +236,15 @@ pub const RELAY_STEPS: &[StepDefinition<LinkWorld>] = &[
     StepDefinition {
         pattern: "the machine {string} calls {string} through the relay",
         handler: call_through_relay,
+    },
+    StepDefinition {
+        pattern: "the machine {string} sends broken calls to {string} \
+                  through the relay",
+        handler: send_broken_calls_through_relay,
+    },
+    StepDefinition {
+        pattern: "{string} learns at most that something is there",
+        handler: check_nothing_learned,
     },
     StepDefinition {
         pattern: "words still pass between {string} and {string}",

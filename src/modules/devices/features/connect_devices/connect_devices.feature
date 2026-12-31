@@ -415,7 +415,7 @@ Feature: Machine communication
       Then "phone" and "home-pc" are linked
       And the user entered no new code
 
-  Rule: The link of a machine never answers a stranger
+  Rule: The link of a machine tells a stranger nothing about itself
 
     @link
     Scenario: A stranger's message gets no answer
@@ -428,6 +428,13 @@ Feature: Machine communication
       Given the runner "home-pc" waits for its machines
       When the machine "stranger" calls "home-pc" through the relay
       Then "stranger" gets no answer
+
+    @link
+    Scenario: Broken calls through the relay show only that something is there
+      Given "laptop" and "home-pc" are linked across two networks
+      When the machine "stranger" sends broken calls to "home-pc" through the relay
+      Then "stranger" learns at most that something is there
+      And words still pass between "laptop" and "home-pc"
 
     @doorkeeper
     Scenario: A recorded message sent again later gets no answer

@@ -6,6 +6,7 @@ use agon_modules::devices::{
 };
 use tokio::time::timeout;
 
+use crate::link::front_door_properties::broken_calls::collect_refusals;
 use crate::link::front_door_properties::false_courier::{
     call_courier, open_iroh, read_courier_key,
 };
@@ -86,6 +87,37 @@ pub async fn talk_until_kept_home(
     front_door.set_reach(NetworkReach::SameNetworkOnly);
     let after = tell_both_ways(&mut linked.talk).await;
     Ok([before, after])
+}
+
+#[derive(Debug)]
+pub struct BrokenTalk {
+    pub refusals: Vec<Vec<u8>>,
+    pub hidden_keys: [Vec<u8>; 2],
+    pub words_told: [[bool; 2]; 2],
+}
+
+pub async fn send_broken_calls(
+    secrets: [EndpointSecret; 3],
+    calls: &[Vec<u8>],
+) -> Result<BrokenTalk, PeerError> {
+    let [laptop_secret, home_secret, stranger_secret] = secrets;
+    let known = [laptop_secret, home_secret];
+    let mut linked = link_through_post(&known, on_another_network()).await?;
+    let before = tell_both_ways(&mut linked.talk).await;
+    let home = &linked.home.address;
+    let relays = &linked.post.relays;
+    let refusals =
+        collect_refusals(*stranger_secret, relays, home, calls).await?;
+    let hidden_keys = [
+        home.endpoint_public_key.to_vec(),
+        home.door_public_key.to_vec(),
+    ];
+    let after = tell_both_ways(&mut linked.talk).await;
+    Ok(BrokenTalk {
+        refusals,
+        hidden_keys,
+        words_told: [before, after],
+    })
 }
 
 pub async fn is_answered_through_relay(

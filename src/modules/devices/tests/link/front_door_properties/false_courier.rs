@@ -207,6 +207,8 @@ fn lock(notebook: &Mutex<Notebook>) -> MutexGuard<'_, Notebook> {
     notebook.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-fn fail(problem: impl std::error::Error + Send + Sync + 'static) -> PeerError {
+pub fn fail(
+    problem: impl std::error::Error + Send + Sync + 'static,
+) -> PeerError {
     PeerError::Socket(io::Error::other(problem))
 }

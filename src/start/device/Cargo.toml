@@ -100,6 +100,7 @@ axum = "0.8.9"
 base64 = "0.22.1"
 chrono = { version = "0.4.45", features = ["serde"] }
 ed25519-dalek = { version = "3.0.0", features = ["zeroize"] }
+futures-util = { version = "0.3.32", default-features = false, features = ["sink", "std"] }
 hex = "0.4.3"
 http-body = "1.1.0"
 hyper = { version = "1.12.0", features = ["client", "http1"] }

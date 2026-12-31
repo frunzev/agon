@@ -6,6 +6,7 @@ use crate::link::any_secret::any_secret;
 use crate::link::front_door_properties::meeting::{
     Meeting, MeetingPlan, hold_meeting,
 };
+use crate::link::front_door_properties::relay_talks::BrokenTalk;
 use crate::link::front_door_properties::shared_address::SharedAddress;
 use crate::link::machine_scenarios::{describe, draw};
 
@@ -22,6 +23,7 @@ pub struct LinkWorld {
     pub moved_link_kind: Option<RunnerLink>,
     pub shared_address: Option<SharedAddress>,
     pub is_stranger_answered: Option<bool>,
+    pub broken_talk: Option<BrokenTalk>,
     pub silent_secrets: Vec<EndpointSecret>,
     pub is_heard_in_crowd: Option<bool>,
 }

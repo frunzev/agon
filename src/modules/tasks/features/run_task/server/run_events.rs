@@ -2,6 +2,7 @@ use agon_shared::answering::{
     PathValue, ServerError, SignedRequest, parse_json_body,
 };
 use agon_shared::changes::{Change, ChangeTopic};
+use agon_shared::content::measure_saved;
 use agon_shared::ids::{DeviceId, RunId};
 use axum::Json;
 use axum::extract::State;
@@ -73,7 +74,7 @@ fn record_run_events(
         changed = apply_run_event(reporting, changed, event)?;
     }
     drop_oldest_lines(&mut changed.run.log);
-    refuse_too_large_run(&changed)?;
+    refuse_too_large_run(measure_saved(&changed))?;
     forget_conversations_of_earlier_rounds(&record.run, &mut changed);
     changed = go_on_with_unread_messages(&record.run, changed);
     withdraw_ended_tokens(&mut changed);

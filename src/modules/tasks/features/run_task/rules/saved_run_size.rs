@@ -3,7 +3,6 @@ use std::mem;
 
 use agon_shared::content::measure_saved;
 use agon_shared::refusals::Refusal;
-use serde::Serialize;
 
 use crate::tasks::shared::LogLine;
 
@@ -41,8 +40,8 @@ pub fn drop_oldest_lines(log: &mut Vec<LogLine>) {
     *log = kept_lines;
 }
 
-pub fn refuse_too_large_run(run: &impl Serialize) -> Result<(), Refusal> {
-    if measure_saved(run) <= LARGEST_RUN {
+pub fn refuse_too_large_run(run_size: usize) -> Result<(), Refusal> {
+    if run_size <= LARGEST_RUN {
         return Ok(());
     }
     Err(Refusal::Conflict(

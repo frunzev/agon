@@ -4,10 +4,14 @@ use orchestration_requirements::scenario_running::{
 };
 
 use super::agent_choice_refusal_steps::REFUSAL_STEPS;
+use super::sandbox_place_steps::SANDBOX_PLACE_STEPS;
 use crate::connect_agent::device::requirements::agent_cancelled_login_steps::CANCELLED_LOGIN_STEPS;
 use crate::connect_agent::device::requirements::agent_login_state_steps::LOGIN_STATE_STEPS;
 use crate::connect_agent::device::requirements::agent_removal_steps::REMOVAL_STEPS;
 use crate::connect_agent::device::requirements::agent_subscription_steps::SUBSCRIPTION_STEPS;
+use crate::connect_agent::device::requirements::sandbox_keeping_steps::SANDBOX_KEEPING_STEPS;
+use crate::connect_agent::device::requirements::sandbox_login_steps::SANDBOX_LOGIN_STEPS;
+use crate::connect_agent::device::requirements::sandbox_task_steps::SANDBOX_TASK_STEPS;
 use crate::device::requirements::agent_choice_world::AgentChoiceWorld;
 use crate::run_agent::device::requirements::agent_choice_run_steps::CHOSEN_RUN_STEPS;
 use crate::support::error_description::describe;
@@ -25,6 +29,10 @@ pub fn list_agent_choice_steps() -> Vec<StepDefinition<AgentChoiceWorld>> {
         SUBSCRIPTION_STEPS,
         CANCELLED_LOGIN_STEPS,
         REMOVAL_STEPS,
+        SANDBOX_PLACE_STEPS,
+        SANDBOX_LOGIN_STEPS,
+        SANDBOX_KEEPING_STEPS,
+        SANDBOX_TASK_STEPS,
     ])
 }
 

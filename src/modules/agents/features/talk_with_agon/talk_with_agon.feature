@@ -657,6 +657,34 @@ Feature: Agon, the main agent
       When the user asks Agon to build the image
       Then the runner of this computer has no problem any more
 
+  Rule: Agon sees and uses nothing of the computer while the sandbox is on
+
+    @ui
+    Scenario Outline: Agon is kept away from the computer
+      Given agents on this computer work only in the sandbox
+      When Agon asks to <use the computer>
+      Then the app refuses it because the sandbox is on
+      And nothing on this computer was looked at or used
+
+      Examples:
+        | use the computer          |
+        | look at the screen        |
+        | open an application       |
+        | move the pointer          |
+        | click                     |
+        | scroll                    |
+        | type text                 |
+        | press keys                |
+        | check a folder            |
+        | create a folder           |
+
+    @ui
+    Scenario: Agon cannot turn the sandbox off
+      Given agents on this computer work only in the sandbox
+      When Agon asks to turn the sandbox off
+      Then the app does not know this command
+      And agents on this computer still work only in the sandbox
+
   Rule: The user starts and stops Agon with one press
 
     @ui

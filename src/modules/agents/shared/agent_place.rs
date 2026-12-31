@@ -12,14 +12,19 @@ pub enum AgentPlace {
 }
 
 #[must_use]
-pub fn can_take_place(
+pub fn choose_place(
     offers: &[AgentPlace],
     wanted: Option<AgentPlace>,
-) -> bool {
-    match wanted {
-        Some(place) => offers.contains(&place),
-        None => !offers.is_empty(),
+) -> Option<AgentPlace> {
+    let Some(wanted_place) = wanted else {
+        return offers.first().copied();
+    };
+    if offers.contains(&wanted_place) {
+        return Some(wanted_place);
     }
+    offers
+        .contains(&AgentPlace::Container)
+        .then_some(AgentPlace::Container)
 }
 
 #[must_use]

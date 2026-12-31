@@ -8,7 +8,7 @@ use axum::extract::State;
 use super::runners::{PresenceWatch, present_runners};
 use super::waiting_runs::list_waiting_runs;
 use crate::agents::{
-    Rule, Skill, can_take_place, find_step_subscription,
+    Rule, Skill, choose_place, find_step_subscription,
     keep_runners_with_subscription,
 };
 use crate::devices::name_device;
@@ -134,8 +134,11 @@ fn find_claimable_step(
         let target = target_for_step(record, step, task, workflow);
         let target = leave_lost_runner(record, step, target, runners);
         let subscription = find_step_subscription(task, workflow, step);
-        let able_runners =
-            keep_runners_with_subscription(&eligible_runners, subscription);
+        let able_runners = keep_runners_with_subscription(
+            &eligible_runners,
+            subscription,
+            task.agent_place,
+        );
         let mut chosen_runner = choose_runner(&target, &able_runners);
         if chosen_runner.is_none() && is_chat {
             chosen_runner = choose_runner(&target, &free_slots(able_runners));
@@ -171,7 +174,8 @@ fn eligible_runners(
         let holds_folders = folder_device
             .as_ref()
             .is_none_or(|folder_device_id| folder_device_id == runner_id);
-        let offers_place = can_take_place(&runner.offers, task.agent_place);
+        let offers_place =
+            choose_place(&runner.offers, task.agent_place).is_some();
         if is_member && holds_folders && offers_place {
             eligible.push(runner.clone());
         }

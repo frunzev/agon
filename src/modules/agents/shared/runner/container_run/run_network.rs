@@ -5,6 +5,7 @@ use agon_shared::ids::generate_uuid;
 use tokio::task::JoinSet;
 
 use super::engine_commands::run_engine_command;
+use super::kept_logins::{keep_renewed_account, remove_home};
 use super::network_claim::NetworkClaim;
 use super::network_removals::NetworkRemovals;
 use crate::agents::shared::{
@@ -12,7 +13,9 @@ use crate::agents::shared::{
     describe_network_creations, describe_network_removal,
     describe_network_search, describe_run_search,
 };
-use crate::tasks::{RunnerConfiguration, log_network_removal_failure};
+use crate::tasks::{
+    RunnerConfiguration, log_login_not_renewed, log_network_removal_failure,
+};
 
 const NAME_START: &str = "agents-orchestration";
 
@@ -57,6 +60,11 @@ impl Drop for RunNetwork {
         let sandbox = self.sandbox.clone();
         let name = self.name.clone();
         self.removals.begin(async move {
+            report_failed_removal(remove_containers(&sandbox, &name).await);
+            let keeping = keep_renewed_account(&sandbox, &name).await;
+            if let Err(problem) = keeping {
+                log_login_not_renewed(&problem);
+            }
             report_failed_removal(remove_network(&sandbox, &name).await);
         });
     }
@@ -109,7 +117,7 @@ fn report_failed_removal(removal: Result<(), Error>) {
     }
 }
 
-async fn remove_network(
+async fn remove_containers(
     sandbox: &AgentSandbox,
     network: &str,
 ) -> Result<(), Error> {
@@ -121,7 +129,16 @@ async fn remove_network(
         let removal = describe_container_removal(engine, &containers);
         run_engine_command(sandbox, &removal).await?;
     }
+    Ok(())
+}
 
+async fn remove_network(
+    sandbox: &AgentSandbox,
+    network: &str,
+) -> Result<(), Error> {
+    remove_containers(sandbox, network).await?;
+    remove_home(sandbox, network).await?;
+    let engine = sandbox.container.engine;
     let removal = describe_network_removal(engine, network);
     run_engine_command(sandbox, &removal).await?;
     Ok(())

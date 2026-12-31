@@ -57,7 +57,7 @@ fn install_engines(home: &Path, script: &str) -> Result<(), String> {
     Ok(())
 }
 
-fn wait_for_only_offer(
+pub fn wait_for_only_offer(
     fleet: &Fleet,
     device_id: &str,
     place: &str,
@@ -80,8 +80,11 @@ pub fn choose_only_offer(
 ) -> Result<(), String> {
     let device_id = fleet.runner(runner_name)?.device_id.clone();
     wait_for_runner_online(fleet, &device_id)?;
-    let choice =
-        json!({ "command": "choose_agent_offers", "offers": [place] });
+    let choice = json!({
+        "command": "choose_agent_offers",
+        "offers": [place],
+        "accepts_danger": true,
+    });
     fleet.run_on_machine(runner_name, &choice)?;
     wait_for_only_offer(fleet, &device_id, place)
 }
@@ -127,6 +130,7 @@ fn offer_two_places(
     let choice = json!({
         "command": "choose_agent_offers",
         "offers": [first_place, second_place],
+        "accepts_danger": true,
     });
     fleet.run_on_machine(&runner_name, &choice)?;
 

@@ -23,7 +23,7 @@ use crate::support::requirements::watched_runs::WatchedRun;
 use crate::support::simulated_engine::SimulatedEngine;
 use crate::support::waiting::wait_for;
 
-const ENGINE_PROGRAMS: [&str; 2] = ["docker", "podman"];
+pub const ENGINE_PROGRAMS: [&str; 2] = ["docker", "podman"];
 const CLOSED_NETWORK_OPTION: &str = "--internal";
 const FAILED_STATUS: &str = "failed";
 const OPEN_NETWORK_REASON: &str =

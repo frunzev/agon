@@ -12,7 +12,11 @@ pub const AGENT_PLACE_COMMAND_NAMES: [&str; 2] =
 #[derive(Clone, Debug, Deserialize)]
 #[serde(tag = "command", rename_all = "snake_case", deny_unknown_fields)]
 pub enum AgentPlaceCommand {
-    ChooseAgentOffers { offers: Vec<AgentPlace> },
+    ChooseAgentOffers {
+        offers: Vec<AgentPlace>,
+        #[serde(default)]
+        accepts_danger: bool,
+    },
     BuildRunnerImage {},
 }
 
@@ -21,8 +25,11 @@ pub async fn handle_agent_place_command(
     command: &AgentPlaceCommand,
 ) -> Result<Value, NodeError> {
     match command {
-        AgentPlaceCommand::ChooseAgentOffers { offers } => {
-            node.choose_agent_offers(offers)?;
+        AgentPlaceCommand::ChooseAgentOffers {
+            offers,
+            accepts_danger,
+        } => {
+            node.choose_agent_offers(offers, *accepts_danger)?;
             Ok(Value::Null)
         }
         AgentPlaceCommand::BuildRunnerImage {} => {

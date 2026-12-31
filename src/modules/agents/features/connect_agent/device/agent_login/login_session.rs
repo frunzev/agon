@@ -6,6 +6,7 @@ use tokio::sync::mpsc::Receiver;
 
 use super::agent_programs::AgentEnvironment;
 use super::gemini_login_ending::stop_once_logged_in;
+use super::login_container::LoginContainer;
 use super::login_logging::log_unsettled_login;
 use super::login_outcome::{LoginOutcome, decide_login_outcome};
 use super::login_progress::{
@@ -22,12 +23,12 @@ use agon_shared::processes::{
 
 use crate::devices::NodeError;
 
-use crate::agents::features::connect_agent::AgentCredentials;
 use crate::agents::shared::{AgentKind, AgentPlace, ExtraSubscriptionNumber};
 
 const WAITING_OUTPUT_LIMIT: usize = 64 * 1024;
 const WORD_SEPARATOR: &str = " ";
 const STOPPED_PROBLEM: &str = "the login was stopped";
+const NO_PLACE_PROBLEM: &str = "the login has no place to be kept";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
@@ -53,7 +54,7 @@ pub struct AgentLoginView {
 struct LoginFollower {
     target: LoginTarget,
     progress: Arc<Mutex<LoginProgress>>,
-    credentials: Arc<AgentCredentials>,
+    container: Option<LoginContainer>,
 }
 
 #[derive(Debug)]
@@ -68,11 +69,15 @@ pub struct LoginSession {
 impl LoginSession {
     pub(crate) fn start(
         target: LoginTarget,
-        credentials: Arc<AgentCredentials>,
+        container: Option<LoginContainer>,
     ) -> Result<Self, NodeError> {
         let words = choose_login_words(target.agent, target.place)?;
+        let command = match &container {
+            Some(container) => container.describe_login(words),
+            None => describe_login_command(words, &target.environment),
+        };
         let terminal = start_interactive_terminal(
-            &describe_login_command(words, &target.environment),
+            &command,
             LOGIN_TERMINAL_SIZE,
             WAITING_OUTPUT_LIMIT,
         )?;
@@ -80,7 +85,7 @@ impl LoginSession {
         let follower = LoginFollower {
             target: target.clone(),
             progress: Arc::clone(&progress),
-            credentials,
+            container,
         };
         let output = terminal.output;
         let process = terminal.process;
@@ -218,13 +223,15 @@ impl LoginFollower {
     }
 
     fn settle(&self, outcome: LoginOutcome) -> LoginEnding {
+        if let Some(container) = &self.container {
+            let kept = container.keep(self.target.owner(), outcome);
+            return kept
+                .map_or_else(LoginEnding::Failed, |()| LoginEnding::Finished);
+        }
         match outcome {
             LoginOutcome::LoggedIn => LoginEnding::Finished,
-            LoginOutcome::Connected(credential) => {
-                match self.credentials.keep(credential) {
-                    Ok(()) => LoginEnding::Finished,
-                    Err(problem) => LoginEnding::Failed(problem.to_string()),
-                }
+            LoginOutcome::Connected(_) => {
+                LoginEnding::Failed(NO_PLACE_PROBLEM.to_owned())
             }
             LoginOutcome::Failed(problem) => LoginEnding::Failed(problem),
         }

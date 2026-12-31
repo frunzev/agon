@@ -205,3 +205,83 @@ Feature: Connect agent
       And the user presses "Disconnect"
       Then agents in Docker can no longer use Claude Code
       And the page shows "Not connected"
+
+  Rule: With the sandbox on, agents and their logins exist only in containers
+
+    @runner
+    Scenario Outline: The user logs in inside a container
+      Given agents on "office-pc" work only in the sandbox
+      When the user logs in to "<agent>" on "office-pc"
+      Then "<agent>" is logged in inside the sandbox of "office-pc"
+      And no program of an agent ran on "office-pc" itself
+      And "office-pc" itself keeps nothing of the login
+
+      Examples:
+        | agent         |
+        | Claude Code   |
+        | Codex         |
+        | Codex 2       |
+        | Claude Code 2 |
+
+    @runner
+    Scenario: Agent programs on the computer itself are left alone
+      Given "Claude Code" and "Codex" are logged in on "office-pc" itself
+      And agents on "office-pc" work only in the sandbox
+      When "office-pc" looks which agents are logged in
+      Then no program of an agent ran on "office-pc" itself
+      And "Claude Code" and "Codex" are not added on "office-pc"
+
+    @runner
+    Scenario: A login that an older app kept on the computer moves into the sandbox
+      Given an older app kept the login of "Claude Code" on "office-pc" itself
+      When agents on "office-pc" work only in the sandbox
+      Then "Claude Code" is logged in inside the sandbox of "office-pc"
+      And "office-pc" itself keeps nothing of the login
+
+    @runner
+    Scenario Outline: A task uses the login of its agent in the sandbox
+      Given "Codex" and "Codex 2" are logged in inside the sandbox with different accounts
+      When a task for "<agent>" runs in the sandbox
+      Then the task uses only the account of "<agent>"
+
+      Examples:
+        | agent   |
+        | Codex   |
+        | Codex 2 |
+
+    @runner
+    Scenario: A login that Codex renewed is kept for the next task
+      Given "Codex" is logged in inside the sandbox
+      When "Codex" renews its login during a task
+      Then the next task uses the renewed login
+
+    @runner
+    Scenario: An agent cannot swap the login of the agents after it
+      Given "Codex" is logged in inside the sandbox
+      When an agent puts the login of a stranger in its container
+      Then the next task still uses the account of the user
+
+    @runner
+    Scenario: An agent leaves nothing behind for the agents after it
+      Given "Codex" is logged in inside the sandbox
+      When an agent plants a setting for later agents in its container
+      Then the next task finds nothing of that setting
+
+    @runner
+    Scenario: Removing an agent deletes its login from the sandbox
+      Given "Codex" and "Codex 2" are logged in inside the sandbox with different accounts
+      When the user removes "Codex 2" from the sandbox
+      Then nothing of the login of "Codex 2" is left
+      And "Codex" is still logged in inside the sandbox
+
+    @runner
+    Scenario: A cancelled login leaves nothing in the sandbox
+      Given agents on "office-pc" work only in the sandbox
+      When the user starts to log in to "Codex" there and cancels it
+      Then nothing of the login of "Codex" is left
+
+    @ui
+    Scenario: The app says that a login stays in the sandbox
+      Given agents on this computer work only in the sandbox
+      When the user starts to add "Codex" on this computer
+      Then the page says that the login stays in the sandbox

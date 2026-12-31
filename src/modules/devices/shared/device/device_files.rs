@@ -16,7 +16,7 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use super::node_error::NodeError;
-use crate::agents::{AgentPlace, StoredOffers};
+use crate::agents::{AgentPlace, ChosenOffers, StoredOffers};
 use crate::devices::shared::{
     AccountView, DeviceRegistration, PairingPublicKeys, ServerGroup,
 };
@@ -242,10 +242,10 @@ impl DeviceFiles {
 
     pub fn save_agent_offers(
         &self,
-        offers: &[AgentPlace],
+        chosen_offers: &ChosenOffers,
     ) -> Result<(), NodeError> {
         let path = self.data_directory.join(AGENT_PLACE_FILE_NAME);
-        write_json_file(&path, &offers)
+        write_json_file(&path, chosen_offers)
     }
 
     pub fn remove_device_records(&self) -> Result<(), NodeError> {

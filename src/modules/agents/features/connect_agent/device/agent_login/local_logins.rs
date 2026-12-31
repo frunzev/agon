@@ -9,7 +9,9 @@ use super::agent_programs::AgentEnvironment;
 use super::extra_logins::check_extra_logins;
 use super::login_states::read_login_state;
 use super::subscription_folders::SubscriptionFolders;
-use crate::agents::shared::{AgentKind, AgentLoginState, RunnerAgent};
+use crate::agents::shared::{
+    AgentKind, AgentLoginState, LoginVolume, RunnerAgent,
+};
 use crate::devices::NodeError;
 
 const STATUS_LIMIT: Duration = Duration::from_secs(20);
@@ -27,11 +29,12 @@ pub struct LocalLogins {
     pub gemini_cli: AgentLoginState,
 }
 
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct CheckedLogins {
+    pub logins: LocalLogins,
+    pub extra_logins: Vec<RunnerAgent>,
+    pub kept_logins: Option<Vec<LoginVolume>>,
     checked_at: Instant,
-    logins: LocalLogins,
-    extra_logins: Vec<RunnerAgent>,
 }
 
 #[derive(Debug)]
@@ -69,45 +72,49 @@ impl KnownLogins {
         &self.subscription_folders
     }
 
-    pub(crate) fn list_extra_logins(&self) -> Vec<RunnerAgent> {
-        match &*self.lock_latest() {
-            Some(checked) => checked.extra_logins.clone(),
-            None => Vec::new(),
-        }
-    }
-
-    pub(crate) fn read_latest(&self) -> LocalLogins {
-        match &*self.lock_latest() {
-            Some(checked) => checked.logins,
-            None => UNCHECKED_LOGINS,
-        }
-    }
-
-    pub(crate) async fn refresh_when_stale(&self) -> Result<(), NodeError> {
-        let Ok(_only_check) = self.refreshing.try_lock() else {
-            return Ok(());
-        };
-        let is_fresh = self
-            .lock_latest()
-            .as_ref()
-            .is_some_and(|checked| checked.checked_at.elapsed() < FRESH_FOR);
-        if !is_fresh {
-            self.check_again().await?;
-        }
-        Ok(())
-    }
-
-    pub(crate) async fn check_again(&self) -> Result<LocalLogins, NodeError> {
-        let extra_logins =
-            check_extra_logins(&self.subscription_folders).await?;
-        let logins = check_logins(&self.subscription_folders).await;
-        *self.lock_latest() = Some(CheckedLogins {
+    pub(crate) fn read_latest(&self) -> CheckedLogins {
+        self.lock_latest().clone().unwrap_or_else(|| CheckedLogins {
+            logins: UNCHECKED_LOGINS,
+            extra_logins: Vec::new(),
+            kept_logins: None,
             checked_at: Instant::now(),
+        })
+    }
+
+    pub(crate) fn needs_check(&self) -> bool {
+        self.lock_latest()
+            .as_ref()
+            .is_none_or(|checked| checked.checked_at.elapsed() >= FRESH_FOR)
+    }
+
+    pub(crate) fn begin_refresh(
+        &self,
+    ) -> Option<tokio::sync::MutexGuard<'_, ()>> {
+        self.refreshing.try_lock().ok()
+    }
+
+    pub(crate) async fn check_again(
+        &self,
+        asks_this_computer: bool,
+        kept_logins: Option<Vec<LoginVolume>>,
+    ) -> Result<(), NodeError> {
+        let folders = &self.subscription_folders;
+        let (extra_logins, logins) = if asks_this_computer {
+            (
+                check_extra_logins(folders).await?,
+                check_logins(folders).await,
+            )
+        } else {
+            (Vec::new(), UNCHECKED_LOGINS)
+        };
+        *self.lock_latest() = Some(CheckedLogins {
             logins,
             extra_logins,
+            kept_logins,
+            checked_at: Instant::now(),
         });
         self.just_checked.notify_one();
-        Ok(logins)
+        Ok(())
     }
 
     pub(crate) async fn wait_for_check(&self) {

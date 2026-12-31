@@ -31,5 +31,6 @@ pub use image_check::{
 #[cfg(feature = "runner")]
 pub use offer_checks::check_offers;
 pub use place_offers::{
-    PlaceOffer, StoredOffers, find_blocking_problem, normalize_offers,
+    ChosenOffers, PlaceOffer, StoredOffers, find_blocking_problem,
+    normalize_offers,
 };

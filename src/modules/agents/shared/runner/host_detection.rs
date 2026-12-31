@@ -18,7 +18,7 @@ const PROCESSOR_LABELS: [(&str, &str); 2] =
     [("aarch64", "arm64"), ("x86_64", "x64")];
 const PROCESSORS_PER_SLOT: usize = 2;
 const FEWEST_SLOTS: u32 = 1;
-const DEFAULT_CONTAINER_IMAGE: &str = "agents-orchestration-runner:latest";
+const DEFAULT_CONTAINER_IMAGE: &str = "agents-orchestration-runner:sandbox-2";
 #[cfg(unix)]
 const ANY_EXECUTE_BITS: u32 = 0o111;
 pub const DEFAULT_ALLOWED_HOSTS: [&str; 8] = [
@@ -67,7 +67,7 @@ pub fn detect_runner_settings(facts: &HostFacts) -> RunnerSettings {
     RunnerSettings {
         labels: describe_labels(facts),
         slot_capacity,
-        sandbox: SandboxSettings::LocalProcess,
+        sandbox: detect_container_sandbox(facts),
         clone_url_template: None,
         passed_environment: Vec::new(),
     }

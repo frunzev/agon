@@ -202,6 +202,7 @@ fn remove_subscription(
 ) -> Result<(), String> {
     let mut removal = read_name(&captured(captures, 0)?)?.describe();
     removal["command"] = json!("remove_agent_subscription");
+    removal["place"] = json!(THIS_COMPUTER);
     let fleet = world.fleet()?;
     world.left_login = fleet.run_on_machine(OWN_RUNNER_NAME, &removal)?;
     Ok(())

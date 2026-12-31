@@ -50,6 +50,10 @@ pub fn log_network_removal_failure(problem: &std::io::Error) {
     warn!(%problem, "could not remove the network of an ended run");
 }
 
+pub fn log_login_not_renewed(problem: &std::io::Error) {
+    warn!(%problem, "a login that changed during a run was not kept");
+}
+
 pub fn log_network_claim_removal_failure(problem: &std::io::Error) {
     warn!(%problem, "could not remove the lock of a run's network");
 }

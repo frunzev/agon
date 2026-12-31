@@ -20,16 +20,25 @@ pub fn decide_login_outcome(
     seen_token: Option<&str>,
 ) -> LoginOutcome {
     match (place, seen_token) {
-        (AgentPlace::Container, Some(token)) => connect_with(token),
-        (AgentPlace::LocalProcess, _)
-            if agent != AgentKind::GeminiCli
-                && *exit == ProcessExit::Succeeded =>
+        (AgentPlace::Container, Some(token))
+            if agent == AgentKind::ClaudeCode =>
+        {
+            connect_with(token)
+        }
+        _ if tells_login_by_exit(agent, place)
+            && *exit == ProcessExit::Succeeded =>
         {
             LoginOutcome::LoggedIn
         }
-        (AgentPlace::Container, None) | (AgentPlace::LocalProcess, _) => {
-            LoginOutcome::Failed(describe_loginless_exit(agent, exit))
-        }
+        _ => LoginOutcome::Failed(describe_loginless_exit(agent, exit)),
+    }
+}
+
+fn tells_login_by_exit(agent: AgentKind, place: AgentPlace) -> bool {
+    match agent {
+        AgentKind::Codex => true,
+        AgentKind::ClaudeCode => place == AgentPlace::LocalProcess,
+        AgentKind::GeminiCli => false,
     }
 }
 

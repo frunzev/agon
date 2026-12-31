@@ -34,7 +34,7 @@ case "$prompt" in
     ;;
 esac
 reply="finished $name"
-. "$(dirname "$0")/../named_outcome.sh"
+. "$(dirname "$0")/named_outcome.sh"
 outcome=$(name_outcome "$prompt")
 if [ -n "$outcome" ]; then
   reply="$reply\\nOUTCOME: $outcome"

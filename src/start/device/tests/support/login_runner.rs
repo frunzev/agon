@@ -61,7 +61,7 @@ pub fn container_sandbox() -> Value {
     json!({
         "kind": "container",
         "engine": "docker",
-        "image": "agents-orchestration-runner:latest",
+        "image": "agents-orchestration-runner:sandbox-2",
         "allowed_hosts": [],
     })
 }

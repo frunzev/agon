@@ -18,7 +18,7 @@ const EXECUTABLE_MODE: u32 = 0o755;
 const HEARTBEAT_PATH: &str = "/runners/heartbeat";
 const CLAIM_PATH: &str = "/runners/claim";
 const OLDER_PLACE_FILE_NAME: &str = "agent-place.json";
-const DEFAULT_IMAGE: &str = "agents-orchestration-runner:latest";
+const DEFAULT_IMAGE: &str = "agents-orchestration-runner:sandbox-2";
 
 #[derive(Clone, Copy, Debug)]
 pub struct EngineAnswers {
@@ -164,6 +164,7 @@ impl EngineRunner {
         self.runner.run(&json!({
             "command": "choose_agent_offers",
             "offers": offers,
+            "accepts_danger": true,
         }))
     }
 

@@ -13,6 +13,5 @@ pub use scope_cleanup::{
     remove_library_seen_in_no_workspace,
 };
 pub use subscription_rules::{
-    check_subscription_place, find_step_subscription,
-    keep_runners_with_subscription,
+    find_step_subscription, keep_runners_with_subscription,
 };

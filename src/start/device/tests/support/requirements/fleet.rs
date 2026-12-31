@@ -18,7 +18,8 @@ use crate::support::requirements::approvals_world::NEVER_ASKING_POLICY;
 use crate::support::requirements::fleet_machines::FleetRunner;
 use crate::support::requirements::fleet_server::FleetServer;
 use crate::support::requirements::runner_process::{
-    RUNNER_CLAIM_SECONDS, RunnerFolders, RunnerProcess, STANDARD_SLOT_CAPACITY,
+    RUNNER_CLAIM_SECONDS, RunnerFolders, RunnerProcess,
+    STANDARD_SLOT_CAPACITY, StartingPlace,
 };
 use crate::support::requirements::starting_turns::StartingTurn;
 
@@ -38,6 +39,8 @@ pub struct Fleet {
     pub approval_policy: &'static str,
     pub slot_capacity: u32,
     pub claim_seconds: u64,
+    pub starting_place: StartingPlace,
+    pub engine_script: Option<String>,
     client: NodeRuntime,
     client_data: TempDir,
     origin_root: TempDir,
@@ -110,6 +113,8 @@ impl Fleet {
             approval_policy: NEVER_ASKING_POLICY,
             slot_capacity: STANDARD_SLOT_CAPACITY,
             claim_seconds: RUNNER_CLAIM_SECONDS,
+            starting_place: StartingPlace::default(),
+            engine_script: None,
             client,
             client_data,
             origin_root,
@@ -131,6 +136,7 @@ impl Fleet {
             home,
             origin_root: self.origin_root.path(),
             records: self.records.path(),
+            starting_place: self.starting_place,
         }
     }
 

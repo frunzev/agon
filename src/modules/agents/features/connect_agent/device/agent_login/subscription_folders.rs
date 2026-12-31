@@ -146,6 +146,7 @@ impl SubscriptionFolders {
     pub fn remove(
         &self,
         subscription: ExtraSubscription,
+        logs_out: bool,
     ) -> Result<RemovedLogin, NodeError> {
         let folder = self.locate(subscription);
         if !folder.is_dir() {
@@ -154,12 +155,13 @@ impl SubscriptionFolders {
                 identifier: subscription.label(),
             });
         }
-        let logged_out = self.log_out(subscription);
+        let has_logged_out = logs_out && self.log_out(subscription).is_ok();
         fs::remove_dir_all(folder)?;
-        Ok(match logged_out {
-            Ok(()) => RemovedLogin::Ended,
-            Err(_not_logged_out) => RemovedLogin::MayStayValid,
-        })
+        self.keep_finished_login(subscription)?;
+        if has_logged_out {
+            return Ok(RemovedLogin::Ended);
+        }
+        Ok(RemovedLogin::MayStayValid)
     }
 
     fn log_out(

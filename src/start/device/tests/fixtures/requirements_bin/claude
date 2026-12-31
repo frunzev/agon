@@ -1,7 +1,9 @@
 #!/bin/sh
 agent_program=claude
+[ -n "$IN_CONTAINER" ] || : > "$AGENT_RECORDS/ran-outside-a-container"
 
 login_mark="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/claude-logged-in"
+token_start=sk-ant-oat01-
 
 case "$1 $2" in
   "auth status")
@@ -23,7 +25,22 @@ case "$1 $2" in
     rm -f "$login_mark"
     exit 0
     ;;
+  "setup-token ")
+    read -r code
+    [ -n "$code" ] || exit 1
+    printf 'Your OAuth token (valid for 1 year):\n\n%s%s\n\n' \
+      "$token_start" "$code"
+    exit 0
+    ;;
 esac
+
+tell_account() {
+  if [ -n "$CLAUDE_CODE_OAUTH_TOKEN" ]; then
+    printf '%s\n' "${CLAUDE_CODE_OAUTH_TOKEN#"$token_start"}"
+    return
+  fi
+  cat "$login_mark"
+}
 
 announce_session() {
   printf '{"type":"system","subtype":"init","session_id":"agent-%s"}\n' "$agent_process"

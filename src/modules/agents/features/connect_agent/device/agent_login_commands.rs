@@ -2,9 +2,13 @@ use serde::Deserialize;
 use serde_json::Value;
 use tokio::task::spawn_blocking;
 
+use super::agent_login::choose_form;
 use super::agent_login_status::read_agent_login_status;
+use super::login_checks::{
+    check_known_logins, describe_login_sandbox, list_login_places,
+};
 use crate::agents::features::connect_agent::{
-    AgentEnvironment, LoginState, LoginTarget, RemovedLogin,
+    AgentEnvironment, LoginContainer, LoginState, LoginTarget, RemovedLogin,
 };
 
 use crate::devices::{Node, NodeError, encode_reply};
@@ -12,7 +16,7 @@ use crate::devices::{Node, NodeError, encode_reply};
 use super::agent_credentials::{AgentCredential, AgentCredentialKind};
 use crate::agents::shared::{
     AgentKind, AgentPlace, ExtraSubscription, ExtraSubscriptionNumber,
-    describe_agent_kind,
+    LoginOwner, forget_logins, keep_secret,
 };
 
 #[derive(Debug, Deserialize)]
@@ -34,11 +38,11 @@ pub enum AgentLoginCommand {
         agent: AgentKind,
         #[serde(default)]
         subscription: Option<ExtraSubscriptionNumber>,
+        place: AgentPlace,
     },
     SaveAgentApiKey {
         api_key: String,
     },
-    ForgetAgentCredential {},
 }
 
 pub async fn handle_agent_login_command(
@@ -58,9 +62,11 @@ pub async fn handle_agent_login_command(
             subscription,
             place,
         } => {
-            let target =
-                prepare_login_target(node, agent, subscription, place)?;
-            desk.open(&target, node.shared_agent_credentials())?;
+            let owner = LoginOwner {
+                agent,
+                subscription,
+            };
+            open_login(node, owner, place).await?;
             Ok(Value::Null)
         }
         AgentLoginCommand::ReadAgentLogin {} => encode_reply(&desk.read()),
@@ -75,63 +81,89 @@ pub async fn handle_agent_login_command(
         AgentLoginCommand::RemoveAgentSubscription {
             agent,
             subscription,
-        } => encode_reply(
-            &remove_subscription(node, agent, subscription).await?,
-        ),
-        AgentLoginCommand::SaveAgentApiKey { api_key } => {
-            let kind = AgentCredentialKind::ApiKey;
-            let credential = AgentCredential::new(kind, &api_key)?;
-            node.agent_credentials().keep(credential)?;
-            let folders = node.known_logins().subscription_folders();
-            folders.use_again(AgentKind::ClaudeCode)?;
-            Ok(Value::Null)
+            place,
+        } => {
+            let owner = LoginOwner {
+                agent,
+                subscription,
+            };
+            encode_reply(&remove_subscription(node, owner, place).await?)
         }
-        AgentLoginCommand::ForgetAgentCredential {} => {
-            node.agent_credentials().forget()?;
+        AgentLoginCommand::SaveAgentApiKey { api_key } => {
+            keep_api_key(node, &api_key).await?;
             Ok(Value::Null)
         }
     }
+}
+
+async fn open_login(
+    node: &Node,
+    owner: LoginOwner,
+    place: AgentPlace,
+) -> Result<(), NodeError> {
+    let desk = node.agent_login_desk();
+    if desk.is_busy() {
+        return Err(NodeError::AgentLoginOpen);
+    }
+    let target = prepare_login_target(node, owner, place)?;
+    let container = match place {
+        AgentPlace::LocalProcess => None,
+        AgentPlace::Container => {
+            let sandbox = describe_login_sandbox(node)?;
+            let runner_data = node.data_directory();
+            let removals = desk.removals();
+            Some(LoginContainer::open(sandbox, runner_data, removals).await?)
+        }
+    };
+    desk.open(&target, container)
+}
+
+async fn keep_api_key(node: &Node, api_key: &str) -> Result<(), NodeError> {
+    let kind = AgentCredentialKind::ApiKey;
+    let credential = AgentCredential::new(kind, api_key)?;
+    let owner = LoginOwner {
+        agent: AgentKind::ClaudeCode,
+        subscription: None,
+    };
+    let sandbox = describe_login_sandbox(node)?;
+    let runner_data = node.data_directory();
+    let secret = credential.secret();
+    let form = choose_form(kind);
+    keep_secret(&sandbox, runner_data, owner, form, secret)
+        .await
+        .map_err(|problem| NodeError::SandboxUnreachable(problem.to_string()))
 }
 
 fn prepare_login_target(
     node: &Node,
-    agent: AgentKind,
-    subscription: Option<ExtraSubscriptionNumber>,
+    owner: LoginOwner,
     place: AgentPlace,
 ) -> Result<LoginTarget, NodeError> {
-    let environment = match subscription {
-        Some(number) => {
-            let subscription = ExtraSubscription { agent, number };
-            prepare_subscription(node, subscription, place)?
-        }
-        None => AgentEnvironment::new(),
-    };
+    let is_on_this_computer = place == AgentPlace::LocalProcess;
+    if is_on_this_computer && !list_login_places(node)?.contains(&place) {
+        return Err(NodeError::SandboxStaysOn);
+    }
+    let folders = node.known_logins().subscription_folders().clone();
+    let agent = owner.agent;
+    let environment = owner
+        .subscription
+        .filter(|_number| is_on_this_computer)
+        .map_or_else(AgentEnvironment::new, |number| {
+            folders.build_environment(ExtraSubscription { agent, number })
+        });
     Ok(LoginTarget {
         agent,
-        subscription,
+        subscription: owner.subscription,
         place,
         environment,
-        folders: node.known_logins().subscription_folders().clone(),
+        folders,
     })
-}
-
-fn prepare_subscription(
-    node: &Node,
-    subscription: ExtraSubscription,
-    place: AgentPlace,
-) -> Result<AgentEnvironment, NodeError> {
-    if place == AgentPlace::Container {
-        let agent_name = describe_agent_kind(subscription.agent);
-        return Err(NodeError::NoContainerLogin(agent_name));
-    }
-    let folders = node.known_logins().subscription_folders();
-    Ok(folders.build_environment(subscription))
 }
 
 async fn remove_subscription(
     node: &Node,
-    agent: AgentKind,
-    subscription: Option<ExtraSubscriptionNumber>,
+    owner: LoginOwner,
+    place: AgentPlace,
 ) -> Result<RemovedLogin, NodeError> {
     let is_login_open = node
         .agent_login_desk()
@@ -141,27 +173,39 @@ async fn remove_subscription(
         return Err(NodeError::AgentLoginOpen);
     }
 
-    let folders = node.known_logins().subscription_folders().clone();
-    let removal = match subscription {
-        Some(number) => {
-            let removed = ExtraSubscription { agent, number };
-            spawn_blocking(move || folders.remove(removed)).await?
-        }
-        None => stop_using_agent(node, agent),
+    let removal = match place {
+        AgentPlace::LocalProcess => remove_from_computer(node, owner).await,
+        AgentPlace::Container => remove_from_sandbox(node, owner).await,
     };
-    node.known_logins().check_again().await?;
+    check_known_logins(node).await?;
     removal
 }
 
-fn stop_using_agent(
+async fn remove_from_sandbox(
     node: &Node,
-    agent: AgentKind,
+    owner: LoginOwner,
 ) -> Result<RemovedLogin, NodeError> {
-    node.known_logins()
-        .subscription_folders()
-        .stop_using(agent)?;
-    if agent == AgentKind::ClaudeCode {
-        node.agent_credentials().forget()?;
-    }
-    Ok(RemovedLogin::Ended)
+    let sandbox = describe_login_sandbox(node)?;
+    forget_logins(&sandbox, node.data_directory(), owner)
+        .await
+        .map_err(|problem| {
+            NodeError::SandboxUnreachable(problem.to_string())
+        })?;
+    Ok(RemovedLogin::MayStayValid)
+}
+
+async fn remove_from_computer(
+    node: &Node,
+    owner: LoginOwner,
+) -> Result<RemovedLogin, NodeError> {
+    let folders = node.known_logins().subscription_folders().clone();
+    let agent = owner.agent;
+    let Some(number) = owner.subscription else {
+        folders.stop_using(agent)?;
+        return Ok(RemovedLogin::Ended);
+    };
+    let logs_out =
+        list_login_places(node)?.contains(&AgentPlace::LocalProcess);
+    let removed = ExtraSubscription { agent, number };
+    spawn_blocking(move || folders.remove(removed, logs_out)).await?
 }

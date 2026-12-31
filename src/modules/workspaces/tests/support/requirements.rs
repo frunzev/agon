@@ -22,6 +22,8 @@ pub mod concurrent_task_steps;
 pub mod confirming_work;
 #[path = "../../../../start/device/tests/support/requirements/container_network_steps.rs"]
 pub mod container_network_steps;
+#[path = "../../../../start/device/tests/support/requirements/container_view_steps.rs"]
+pub mod container_view_steps;
 #[path = "../../../../start/device/tests/support/requirements/conversing_agent.rs"]
 pub mod conversing_agent;
 #[path = "../../../../start/device/tests/support/requirements/fleet.rs"]

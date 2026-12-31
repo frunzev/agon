@@ -4,7 +4,7 @@ set -eu
 SCRIPTS_DIRECTORY=$(cd -- "$(dirname -- "$0")" && pwd)
 PROJECT_DIRECTORY=$(dirname -- "$SCRIPTS_DIRECTORY")
 IMAGE_DIRECTORY="$PROJECT_DIRECTORY/runner-image"
-IMAGE_TAG=agents-orchestration-runner:latest
+IMAGE_TAG=agents-orchestration-runner:sandbox-2
 
 if command -v docker >/dev/null 2>&1; then
   CONTAINER_ENGINE=docker

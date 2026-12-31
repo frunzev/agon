@@ -1,13 +1,15 @@
 use std::collections::BTreeMap;
 use std::net::SocketAddr;
 
-const PROXY_VARIABLES: [&str; 6] = [
+const PROXY_VARIABLES: [&str; 8] = [
     "HTTPS_PROXY",
     "https_proxy",
     "HTTP_PROXY",
     "http_proxy",
     "ALL_PROXY",
     "all_proxy",
+    "FTP_PROXY",
+    "ftp_proxy",
 ];
 
 #[must_use]

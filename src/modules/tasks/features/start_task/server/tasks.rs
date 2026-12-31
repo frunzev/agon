@@ -8,9 +8,7 @@ use axum::extract::State;
 use chrono::{DateTime, Utc};
 use uuid::Uuid;
 
-use crate::agents::{
-    check_agent_choice, check_subscription_place, read_step_choice,
-};
+use crate::agents::check_agent_choice;
 use crate::devices::{SharedServer, StoredState};
 use crate::tasks::shared::{
     SaveTaskRequest, Task, TaskDoer, TaskSaved, TaskStart, TaskStatus,
@@ -166,10 +164,7 @@ fn check_task(
         next_run_after(schedule, now)?;
     }
     match &task.doer {
-        TaskDoer::OneAgent(choice) => {
-            check_agent_choice(choice)?;
-            check_subscription_place(task, choice)
-        }
+        TaskDoer::OneAgent(choice) => Ok(check_agent_choice(choice)?),
         TaskDoer::Workflow { workflow_id } => {
             check_task_workflow(state, task, *workflow_id)
         }
@@ -185,9 +180,5 @@ fn check_task_workflow(
         .workflows
         .get(&workflow_id)
         .ok_or(ServerError::NotFound("the workflow"))?;
-    require_workflow_in_task_workspace(state, task, &record.current)?;
-    for choice in record.current.agents.iter().filter_map(read_step_choice) {
-        check_subscription_place(task, &choice)?;
-    }
-    Ok(())
+    require_workflow_in_task_workspace(state, task, &record.current)
 }

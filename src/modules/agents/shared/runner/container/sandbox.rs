@@ -1,13 +1,16 @@
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use agon_shared::files::is_plain_absolute_path;
-use agon_shared::git::{GIT_DIRECTORY_NAME, PROTECTED_GIT_SETTINGS};
 use agon_shared::processes::CommandSpecification;
 use thiserror::Error;
 
+use super::container_mounts::describe_mounts;
 use super::container_network::{ContainerNetwork, list_network_options};
+use super::container_options::{
+    LOCKED_DOWN, list_hardware_covers, list_home_options, list_start_words,
+};
 use super::container_shells::describe_task_folder_label;
-use super::placeholder_mount_options::describe_placeholder_mounts;
+use super::login_volumes::LoginVolume;
 use crate::agents::shared::{
     CONTAINER_WORKSPACE_DIRECTORY, SandboxKind, WorkspaceMounts,
 };
@@ -19,10 +22,8 @@ const KEEP_INPUT_OPEN_OPTIONS: &[&str] = &["--interactive"];
 const CLOSED_INPUT_OPTIONS: &[&str] = &[];
 const LABEL_OPTION: &str = "--label";
 const MOUNT_OPTION: &str = "--mount";
-const READ_ONLY_OPTION: &str = "readonly";
 const WORKING_DIRECTORY_OPTION: &str = "--workdir";
 const ENVIRONMENT_OPTION: &str = "--env";
-const MOUNT_BREAKING_CHARACTERS: [char; 4] = [',', '"', '\n', '\r'];
 const OPTION_PREFIX: char = '-';
 const ENVIRONMENT_NAME_CONNECTOR: char = '_';
 
@@ -36,6 +37,7 @@ pub enum ContainerEngine {
 pub struct ContainerSettings {
     pub engine: ContainerEngine,
     pub image: String,
+    pub login: Option<LoginVolume>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Error)]
@@ -44,7 +46,7 @@ pub enum SandboxError {
     MicroVirtualMachineNotSupported,
     #[error("the workspace {0:?} is not a plain absolute folder path")]
     UnsafeWorkspaceDirectory(PathBuf),
-    #[error("the git folder {0:?} is not a mountable .git folder")]
+    #[error("the git folder {0:?} cannot be mounted")]
     UnsafeGitDirectory(PathBuf),
     #[error("the container image {0:?} is not valid")]
     InvalidImage(String),
@@ -128,21 +130,19 @@ fn wrap_in_container(
     network: &ContainerNetwork,
     input_options: &[&str],
 ) -> Result<CommandSpecification, SandboxError> {
-    ensure_mountable_task_folder(&mounts.task_folder)?;
-    ensure_mountable_git_directories(&mounts.git_directories)?;
     ensure_valid_image(&container.image)?;
     ensure_valid_environment_names(command)?;
 
     let mut arguments: Vec<String> =
         RUN_OPTIONS.iter().map(ToString::to_string).collect();
+    arguments.extend(LOCKED_DOWN.map(str::to_owned));
     arguments.push(LABEL_OPTION.to_string());
     arguments.push(describe_task_folder_label(&mounts.task_folder));
-    let mut mount_descriptions = describe_mounts(mounts);
-    mount_descriptions.extend(describe_placeholder_mounts(mounts)?);
-    for mount in mount_descriptions {
+    for mount in describe_mounts(mounts)? {
         arguments.push(MOUNT_OPTION.to_string());
         arguments.push(mount);
     }
+    arguments.extend(list_hardware_covers());
 
     arguments.extend([
         WORKING_DIRECTORY_OPTION.to_string(),
@@ -154,7 +154,14 @@ fn wrap_in_container(
     }
     arguments.extend(list_network_options(network));
     arguments.extend(input_options.iter().map(ToString::to_string));
-    arguments.push(container.image.clone());
+    if let ContainerNetwork::Gated { name, .. } = network {
+        let login = container.login.as_ref();
+        arguments.extend(list_home_options(name, login));
+        arguments.push(container.image.clone());
+        arguments.extend(list_start_words());
+    } else {
+        arguments.push(container.image.clone());
+    }
     arguments.push(command.program.clone());
     arguments.extend(command.arguments.iter().cloned());
 
@@ -164,66 +171,6 @@ fn wrap_in_container(
         environment: command.environment.clone(),
         working_directory: None,
     })
-}
-
-fn describe_mounts(mounts: &WorkspaceMounts) -> Vec<String> {
-    let task_folder = mounts.task_folder.display().to_string();
-    let mut descriptions =
-        vec![bind_mount(&task_folder, CONTAINER_WORKSPACE_DIRECTORY)];
-    for git_directory in &mounts.git_directories {
-        let shown = git_directory.display().to_string();
-        descriptions.push(bind_mount(&shown, &shown));
-    }
-    for git_directory in &mounts.git_directories {
-        for settings_name in PROTECTED_GIT_SETTINGS {
-            let settings = git_directory.join(settings_name);
-            let shown = settings.display().to_string();
-            descriptions.push(read_only_bind_mount(&shown, &shown));
-        }
-    }
-    descriptions
-}
-
-pub(crate) fn read_only_bind_mount(source: &str, target: &str) -> String {
-    format!("{},{READ_ONLY_OPTION}", bind_mount(source, target))
-}
-
-fn bind_mount(source: &str, target: &str) -> String {
-    format!("type=bind,source={source},target={target}")
-}
-
-pub(crate) fn breaks_mount_syntax(path: &Path) -> bool {
-    path.display()
-        .to_string()
-        .contains(MOUNT_BREAKING_CHARACTERS)
-}
-
-fn ensure_mountable_task_folder(
-    task_folder: &Path,
-) -> Result<(), SandboxError> {
-    if breaks_mount_syntax(task_folder) {
-        let task_folder = task_folder.to_path_buf();
-        return Err(SandboxError::UnsafeWorkspaceDirectory(task_folder));
-    }
-    Ok(())
-}
-
-fn ensure_mountable_git_directories(
-    git_directories: &[PathBuf],
-) -> Result<(), SandboxError> {
-    for git_directory in git_directories {
-        let is_git_folder = git_directory
-            .file_name()
-            .is_some_and(|name| name == GIT_DIRECTORY_NAME);
-        let is_mountable = is_plain_absolute_path(git_directory)
-            && is_git_folder
-            && !breaks_mount_syntax(git_directory);
-        if !is_mountable {
-            let git_directory = git_directory.clone();
-            return Err(SandboxError::UnsafeGitDirectory(git_directory));
-        }
-    }
-    Ok(())
 }
 
 #[must_use]

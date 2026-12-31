@@ -7,9 +7,9 @@ use tokio::time::timeout;
 
 use super::runner_handle::{RunnerHandle, RunnerTurn};
 use crate::agents::{
-    AgentCredential, PlaceOffer, SandboxKind, SandboxSettings, check_offers,
-    choose_container_credential, detect_runner_settings, find_settings_place,
-    probe_local_image, read_host_facts,
+    PlaceOffer, SandboxKind, SandboxSettings, check_offers,
+    detect_runner_settings, find_settings_place, probe_local_image,
+    read_host_facts,
 };
 use crate::devices::{Node, NodeConfiguration, NodeError, can_run_tasks};
 use crate::tasks::features::run_task::{
@@ -27,7 +27,6 @@ const RUNNER_END_LIMIT: Duration = Duration::from_secs(3);
 pub struct RunnerPlan {
     device_id: DeviceId,
     sandboxes: Vec<SandboxSettings>,
-    container_credential: Option<AgentCredential>,
 }
 
 #[derive(Debug)]
@@ -74,6 +73,15 @@ impl RunnerLauncher {
             open_engine_question: tokio::sync::Mutex::new(()),
             last_image_check: Mutex::new(None),
             container_configuration: Mutex::new(None),
+        })
+    }
+
+    #[must_use]
+    pub fn offers_this_computer(&self, runner_state: &RunnerState) -> bool {
+        self.prepared.as_ref().is_some_and(|prepared| {
+            prepared
+                .choose_offered_sandboxes(runner_state)
+                .contains(&SandboxSettings::LocalProcess)
         })
     }
 
@@ -137,11 +145,8 @@ impl RunnerLauncher {
             return Ok(());
         }
 
-        let configuration = prepared.configure_for_device(
-            &plan.sandboxes,
-            plan.container_credential.as_ref(),
-            plan.device_id.clone(),
-        );
+        let configuration = prepared
+            .configure_for_device(&plan.sandboxes, plan.device_id.clone());
         self.remember_containers(&configuration);
         let endpoint = node.peer_side()?.link_point().endpoint();
         let server = NodeRunnerServer::new(Arc::clone(node));
@@ -195,12 +200,7 @@ impl RunnerLauncher {
     ) -> bool {
         let running_runner = self.lock_runner();
         let running = running_runner.as_ref();
-        let has_new_credential = running.is_some_and(|running| {
-            running.plan.container_credential != wanted.container_credential
-        });
-        let has_new_offers =
-            have_offers_changed(runner_state, &wanted.sandboxes);
-        if has_new_credential || has_new_offers {
+        if have_offers_changed(runner_state, &wanted.sandboxes) {
             return true;
         }
 
@@ -243,15 +243,9 @@ fn plan_runner(
         return Ok(None);
     };
 
-    let sandboxes = prepared.choose_offered_sandboxes(node.runner_state());
-    let container_credential = choose_container_credential(
-        &sandboxes,
-        node.agent_credentials().current(),
-    );
     Ok(Some(RunnerPlan {
         device_id: account.device.id,
-        sandboxes,
-        container_credential,
+        sandboxes: prepared.choose_offered_sandboxes(node.runner_state()),
     }))
 }
 

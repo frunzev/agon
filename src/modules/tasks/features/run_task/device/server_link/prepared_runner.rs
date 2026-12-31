@@ -5,10 +5,9 @@ use std::time::Duration;
 use agon_shared::ids::DeviceId;
 
 use crate::agents::{
-    AgentCredential, SandboxSettings, build_runner_configuration,
-    describe_sandbox, detect_container_sandbox, list_offered_places,
-    offer_sandboxes, pass_agent_credential, pick_passed_environment,
-    read_host_facts,
+    SandboxSettings, build_runner_configuration, describe_sandbox,
+    detect_container_sandbox, list_offered_places, offer_sandboxes,
+    pick_passed_environment, read_host_facts,
 };
 use crate::devices::NodeError;
 use crate::tasks::features::run_task::RunnerConfiguration;
@@ -60,19 +59,16 @@ impl PreparedRunner {
     pub(crate) fn configure_for_device(
         &self,
         working_sandboxes: &[SandboxSettings],
-        container_credential: Option<&AgentCredential>,
         device_id: DeviceId,
     ) -> RunnerConfiguration {
         let configuration = self.starting_configuration.clone();
         let clone_source = configuration.clone_source.on_device(device_id);
         let mut sandboxes = Vec::new();
         for working_sandbox in working_sandboxes {
-            let sandbox = describe_sandbox(
+            sandboxes.push(describe_sandbox(
                 working_sandbox,
                 self.agent_environment.clone(),
-            );
-            sandboxes
-                .push(pass_agent_credential(&sandbox, container_credential));
+            ));
         }
         RunnerConfiguration {
             sandboxes,

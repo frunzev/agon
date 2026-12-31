@@ -1,4 +1,6 @@
-use crate::agents::shared::{AgentPlace, AgentSandbox, find_sandbox_place};
+use crate::agents::shared::{
+    AgentPlace, AgentSandbox, choose_place, find_sandbox_place,
+};
 use crate::workflows::StepLimits;
 
 #[must_use]
@@ -6,12 +8,14 @@ pub fn choose_sandbox(
     sandboxes: &[AgentSandbox],
     wanted: Option<AgentPlace>,
 ) -> Option<&AgentSandbox> {
-    let Some(wanted_place) = wanted else {
-        return sandboxes.first();
-    };
+    let offers: Vec<AgentPlace> = sandboxes
+        .iter()
+        .filter_map(|sandbox| find_sandbox_place(sandbox.kind))
+        .collect();
+    let chosen_place = choose_place(&offers, wanted)?;
     sandboxes
         .iter()
-        .find(|sandbox| find_sandbox_place(sandbox.kind) == Some(wanted_place))
+        .find(|sandbox| find_sandbox_place(sandbox.kind) == Some(chosen_place))
 }
 
 #[must_use]

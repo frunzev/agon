@@ -1,6 +1,8 @@
 use serde_json::{Value, json};
 
 use crate::support::json_text::read_text;
+use crate::support::requirements::agent_programs::install_program;
+use crate::support::requirements::container_network_steps::ENGINE_PROGRAMS;
 use crate::support::requirements::fleet::Fleet;
 use crate::support::requirements::fleet_machines::{
     FleetRunner, MachineFolders, PendingJoin, StartedMachine,
@@ -111,6 +113,11 @@ impl Fleet {
     ) -> Result<StartedMachine, String> {
         let _turn = StartingTurn::wait_for_one();
         let folders = MachineFolders::create()?;
+        if let Some(script) = &self.engine_script {
+            for engine in ENGINE_PROGRAMS {
+                install_program(folders.home.path(), engine, script)?;
+            }
+        }
         let process = RunnerProcess::start(
             self.describe_folders(folders.data.path(), folders.home.path()),
             labels,

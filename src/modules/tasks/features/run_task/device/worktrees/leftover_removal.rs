@@ -8,6 +8,7 @@ use agon_shared::git::{
 };
 use agon_shared::ids::TaskId;
 
+use crate::agents::forget_disguises;
 use crate::tasks::shared::{
     HeldWork, WorktreeRoots, delete_branch_command, forget_task_place,
     list_real_clones, list_task_branches, list_worktrees_command,
@@ -52,11 +53,11 @@ pub fn remove_forgotten_tasks(
 
 pub fn remove_task_folder(task_folder: &Path) -> Result<(), WorktreeError> {
     remove_folder(task_folder)?;
-    forget_task_place(task_folder).map_err(|source| {
-        WorktreeError::ChangeFolder {
-            path: task_folder.to_path_buf(),
-            source,
-        }
+    let forgetting = forget_disguises(task_folder)
+        .and_then(|()| forget_task_place(task_folder));
+    forgetting.map_err(|source| WorktreeError::ChangeFolder {
+        path: task_folder.to_path_buf(),
+        source,
     })
 }
 

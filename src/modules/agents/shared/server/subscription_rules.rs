@@ -1,25 +1,9 @@
-use agon_shared::answering::ServerError;
-
 use crate::agents::shared::{
-    AgentChoice, AgentLoginState, AgentPlace, ExtraSubscription,
-    describe_subscription, read_step_choice,
+    AgentLoginState, AgentPlace, ExtraSubscription, choose_place,
+    read_step_choice,
 };
 use crate::tasks::{RunStep, Runner, Task, TaskDoer, find_agent};
 use crate::workflows::Workflow;
-
-pub fn check_subscription_place(
-    task: &Task,
-    choice: &AgentChoice,
-) -> Result<(), ServerError> {
-    let is_in_container = task.agent_place == Some(AgentPlace::Container);
-    if is_in_container && choice.subscription.is_some() {
-        let name = describe_subscription(choice.agent, choice.subscription);
-        return Err(ServerError::Invalid(format!(
-            "{name} runs only as a local process"
-        )));
-    }
-    Ok(())
-}
 
 #[must_use]
 pub fn find_step_subscription(
@@ -40,24 +24,30 @@ pub fn find_step_subscription(
 pub fn keep_runners_with_subscription(
     runners: &[Runner],
     subscription: Option<ExtraSubscription>,
+    wanted_place: Option<AgentPlace>,
 ) -> Vec<Runner> {
     let Some(subscription) = subscription else {
         return runners.to_vec();
     };
     let mut able_runners = Vec::new();
     for runner in runners {
-        if is_logged_in_to(runner, subscription) {
+        let place = choose_place(&runner.offers, wanted_place);
+        if is_logged_in_to(runner, subscription, place) {
             able_runners.push(runner.clone());
         }
     }
     able_runners
 }
 
-fn is_logged_in_to(runner: &Runner, subscription: ExtraSubscription) -> bool {
+fn is_logged_in_to(
+    runner: &Runner,
+    subscription: ExtraSubscription,
+    place: Option<AgentPlace>,
+) -> bool {
     runner.agents.iter().any(|reported| {
         reported.agent == subscription.agent
             && reported.subscription == Some(subscription.number)
-            && reported.place == AgentPlace::LocalProcess
+            && Some(reported.place) == place
             && reported.state == AgentLoginState::LoggedIn
     })
 }

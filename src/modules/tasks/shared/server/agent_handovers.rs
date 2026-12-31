@@ -6,8 +6,8 @@ use chrono::{DateTime, Utc};
 use super::follow_ups::{find_last_agent_step, wake_run};
 use super::run_changes::cancel_run_record;
 use crate::agents::{
-    AgentChoice, check_subscription_place, describe_subscription,
-    keep_runners_with_subscription, label_agent_kind,
+    AgentChoice, describe_subscription, keep_runners_with_subscription,
+    label_agent_kind,
 };
 use crate::devices::{RunRecord, StoredState};
 use crate::tasks::shared::{
@@ -25,7 +25,6 @@ pub fn check_handover(
     if !is_project_task || !has_one_agent {
         return Err(refuse_other_agent(choice));
     }
-    check_subscription_place(task, choice)?;
 
     let holder = find_last_agent_step(&record.run.steps)
         .and_then(|step| step.runner.as_ref())
@@ -36,6 +35,7 @@ pub fn check_handover(
     let able_runners = keep_runners_with_subscription(
         std::slice::from_ref(holder),
         choice.extra_subscription(),
+        task.agent_place,
     );
     if able_runners.is_empty() {
         let agent_name =

@@ -3,6 +3,7 @@ use std::path::PathBuf;
 use crate::agents::shared::SandboxKind;
 
 pub const CONTAINER_WORKSPACE_DIRECTORY: &str = "/workspace";
+pub const CONTAINER_REPOSITORIES_DIRECTORY: &str = "/agon/repositories";
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct WorkspaceMounts {
@@ -10,6 +11,20 @@ pub struct WorkspaceMounts {
     pub project_folders: Vec<String>,
     pub git_directories: Vec<PathBuf>,
     pub placeholder_mounts: Vec<PlaceholderMount>,
+    pub container_mounts: Vec<ContainerMount>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ContainerMount {
+    pub thing: MountedThing,
+    pub seen_as: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum MountedThing {
+    Changeable(PathBuf),
+    ReadOnly(PathBuf),
+    Memory,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

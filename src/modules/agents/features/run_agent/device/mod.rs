@@ -3,7 +3,6 @@ mod agent_event;
 mod command;
 #[cfg(feature = "device")]
 mod configuration_building;
-mod container;
 mod guard;
 mod hiding;
 mod output;
@@ -14,17 +13,12 @@ pub use command::{
     PermissionAnswerer, StepCommand, StepCommandError, SubscriptionProblem,
     add_project_folders, build_agent_command, build_claude_control_command,
     build_step_command, choose_permission_answerer, choose_sandbox,
-    enter_subscription, find_wanted_place, hide_protected_files,
-    open_sandbox_for_step,
+    enter_subscription, hide_protected_files, open_sandbox_for_step,
 };
 #[cfg(feature = "device")]
 pub use configuration_building::{
     build_runner_configuration, choose_engine, describe_sandbox,
     hide_from_agents, pick_passed_environment,
-};
-pub use container::{
-    ContainerGate, NetworkRemovals, limit_container_network,
-    remove_leftover_networks,
 };
 pub use guard::{
     EgressProxy, GUARDS_LOCAL_PROCESSES, HiddenFolders, LocalProcessGuard,
@@ -36,7 +30,8 @@ pub use hiding::find_covers_in_place;
 pub use hiding::{
     HOOKED_TOOLS_MATCHER, PLACEHOLDER_FOLDER_NAME, REFUSAL_REASON,
     SETTINGS_OPTION, add_protected_files_settings, container_home_directory,
-    cover_protected_files, describe_protected_paths, seatbelt_hides_all,
+    cover_protected_files, describe_protected_paths, disguise_configuration,
+    disguise_git_folders, forget_disguises, seatbelt_hides_all,
     write_protected_files_hook,
 };
 pub use output::{

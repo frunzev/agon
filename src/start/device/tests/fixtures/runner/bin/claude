@@ -89,7 +89,7 @@ esac
 printf '%s %s %s\n' "$name" "$model" "$effort" >> "$AGENT_RECORDS/choices.txt"
 pwd -P >> "$AGENT_RECORDS/folders.txt"
 printf '%s' "$prompt" > "$AGENT_RECORDS/prompt-$name.txt"
-fixtures="$(dirname "$0")/.."
+fixtures=$(dirname "$0")
 case "$prompt" in
   *please-edit*)
     for repository in */; do

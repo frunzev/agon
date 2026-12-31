@@ -20,6 +20,15 @@ const NO_PROMPT: &str = "";
 pub const STANDARD_RUNNER_LABEL: &str = "mac";
 pub const STANDARD_SLOT_CAPACITY: u32 = 1;
 pub const RUNNER_CLAIM_SECONDS: u64 = 1;
+pub const RUNNER_IMAGE: &str = "agents-orchestration-runner:sandbox-2";
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum StartingPlace {
+    #[default]
+    ThisComputer,
+    Container,
+    NeverChosen,
+}
 
 #[derive(Clone, Copy, Debug)]
 pub struct RunnerFolders<'folders> {
@@ -28,6 +37,7 @@ pub struct RunnerFolders<'folders> {
     pub home: &'folders Path,
     pub origin_root: &'folders Path,
     pub records: &'folders Path,
+    pub starting_place: StartingPlace,
 }
 
 #[derive(Debug)]
@@ -117,17 +127,28 @@ fn describe_runner_start(
 ) -> Value {
     let clone_template =
         format!("file://{}/{{address}}", folders.origin_root.display());
-    json!({
+    let mut configuration = json!({
         "data_directory": folders.runner_data,
         "machine_identity": { "named": folders.identity },
         "identity_store": "hardware_or_file",
         "link_network": "this_computer",
         "runner_claim_seconds": claim_seconds,
-        "runner": {
-            "labels": labels,
-            "slot_capacity": slot_capacity,
-            "sandbox": { "kind": "local_process" },
-            "clone_url_template": clone_template,
-        },
-    })
+    });
+    let sandbox = match folders.starting_place {
+        StartingPlace::NeverChosen => return configuration,
+        StartingPlace::ThisComputer => json!({ "kind": "local_process" }),
+        StartingPlace::Container => json!({
+            "kind": "container",
+            "engine": "docker",
+            "image": RUNNER_IMAGE,
+            "allowed_hosts": [],
+        }),
+    };
+    configuration["runner"] = json!({
+        "labels": labels,
+        "slot_capacity": slot_capacity,
+        "sandbox": sandbox,
+        "clone_url_template": clone_template,
+    });
+    configuration
 }

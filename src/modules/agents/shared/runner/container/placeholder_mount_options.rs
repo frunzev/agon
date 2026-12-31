@@ -2,9 +2,8 @@ use std::path::Path;
 
 use agon_shared::files::is_plain_absolute_path;
 
-use super::sandbox::{
-    SandboxError, breaks_mount_syntax, read_only_bind_mount,
-};
+use super::container_mounts::{breaks_mount_syntax, read_only_bind_mount};
+use super::sandbox::SandboxError;
 use crate::agents::shared::{
     CONTAINER_WORKSPACE_DIRECTORY, PlaceholderMount, WorkspaceMounts,
 };

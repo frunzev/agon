@@ -1,4 +1,3 @@
-use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use agon_shared::encryption::{
@@ -7,7 +6,7 @@ use agon_shared::encryption::{
 use agon_shared::ids::{AttachedFileId, RunId, SkillId, WorkspaceId};
 use tokio::sync::mpsc::{Receiver, Sender, channel};
 
-use super::claimed_runs::ClaimedRun;
+use super::claimed_runs::{ClaimedRun, ClaimedRuns};
 use super::sealed_heartbeat::send_sealed_heartbeat;
 use super::transient_retry::retry_in_new_sessions;
 use super::unreadable_steps::open_or_report;
@@ -23,7 +22,6 @@ use crate::tasks::shared::{
     RunEventsRequest, seal_run_event,
 };
 
-type ClaimedRuns = BTreeMap<RunId, ClaimedRun>;
 type LiveWatchers = Option<Vec<LiveWatcher>>;
 
 const WAITING_UPDATE_LIMIT: usize = 64;
@@ -55,7 +53,7 @@ impl NodeRunnerServer {
     pub fn new(node: Arc<Node>) -> Self {
         Self {
             node,
-            claimed_runs: Mutex::new(ClaimedRuns::new()),
+            claimed_runs: Mutex::new(ClaimedRuns::default()),
             live_watchers: Mutex::new(Some(Vec::new())),
         }
     }
@@ -145,9 +143,7 @@ impl NodeRunnerServer {
         let assignment =
             open_or_report(&self.node, &sealed_assignment).await?;
         self.lock_claimed_runs()
-            .entry(assignment.run.id)
-            .or_insert_with(|| ClaimedRun::new(&assignment))
-            .note_stored_addresses(&sealed_assignment, &assignment);
+            .remember(&sealed_assignment, &assignment)?;
         Ok(ClaimResponse {
             assignment: Some(assignment),
         })
@@ -255,7 +251,7 @@ impl NodeRunnerServer {
         &self,
         run_id: RunId,
     ) -> Result<ClaimedRun, NodeError> {
-        let claimed_run = self.lock_claimed_runs().get(&run_id).cloned();
+        let claimed_run = self.lock_claimed_runs().find(run_id).cloned();
         claimed_run.ok_or_else(|| NodeError::NotFound {
             kind: "claimed run",
             identifier: run_id.0.to_string(),

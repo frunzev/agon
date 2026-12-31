@@ -9,6 +9,7 @@ mod transient_retry;
 mod unreadable_steps;
 mod watched_events;
 
+pub use claimed_runs::ClaimedRuns;
 pub use node_runner_server::NodeRunnerServer;
 pub use prepared_runner::PreparedRunner;
 pub use transient_retry::{

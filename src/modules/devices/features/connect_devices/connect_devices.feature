@@ -564,6 +564,13 @@ Feature: Machine communication
       When "guest-laptop" asks to watch the run of "Fix login"
       Then the request is refused
 
+    @runner
+    Scenario: The app server cannot hand out a task for another workspace
+      Given the task "Fix login" is saved in the workspace "acme"
+      And the runner "office-pc" is in the workspaces "acme" and "home"
+      When the app server hands out "Fix login" as a task of "home"
+      Then "office-pc" refuses the task and starts no agent
+
   Rule: A user is told when the app server cannot be reached
 
     @ui

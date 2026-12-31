@@ -136,6 +136,8 @@ pub mod protection_steps;
 pub mod push_steps;
 #[path = "../../../../start/device/tests/support/requirements/refusals.rs"]
 pub mod refusals;
+#[path = "../../../../start/device/tests/support/requirements/relabelled_task_steps.rs"]
+pub mod relabelled_task_steps;
 #[path = "../../../../start/device/tests/support/requirements/repository_access_steps.rs"]
 pub mod repository_access_steps;
 #[path = "../../../../start/device/tests/support/requirements/run_reading_steps.rs"]

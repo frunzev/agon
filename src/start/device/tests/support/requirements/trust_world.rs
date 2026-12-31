@@ -8,6 +8,7 @@ use crate::support::requirements::checked_links::{
 use crate::support::requirements::chip_machines::ChipMachine;
 use crate::support::requirements::fleet_machines::PendingJoin;
 use crate::support::requirements::moved_data_steps::MovedData;
+use crate::support::requirements::relabelled_task_steps::RelabelledTask;
 use crate::support::requirements::watched_runs::{WatchOutcome, WatchedRun};
 
 #[derive(Debug, Default)]
@@ -24,6 +25,8 @@ pub struct TrustState {
     pub start_refusal: Option<String>,
     pub pending_join: Option<PendingJoin>,
     pub made_up_workspace: Option<WorkspaceId>,
+    pub other_workspace: Option<WorkspaceId>,
+    pub relabelled_task: Option<RelabelledTask>,
     pub account_status: Option<Value>,
     pub guest: Option<BackupMachine>,
     pub impostor_name: Option<String>,

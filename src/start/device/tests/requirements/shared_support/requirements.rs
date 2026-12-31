@@ -154,6 +154,8 @@ pub mod project_folder_steps;
 pub mod protection_steps;
 #[path = "../../support/requirements/push_steps.rs"]
 pub mod push_steps;
+#[path = "../../support/requirements/relabelled_task_steps.rs"]
+pub mod relabelled_task_steps;
 #[path = "../../support/requirements/role_change_steps.rs"]
 pub mod role_change_steps;
 #[path = "../../support/requirements/run_reading_steps.rs"]

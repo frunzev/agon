@@ -232,6 +232,7 @@ pub fn open_run_assignment(
     keyring: &WorkspaceKeyring,
     assignment: &RunAssignment,
 ) -> Result<RunAssignment, NodeError> {
+    let own_keyring = &keyring.narrowed_to(assignment.workspace_id)?;
     let mut opened_workflow = None;
     if let Some(workflow) = &assignment.workflow {
         let opening = open_workflow(keyring, workflow);
@@ -253,13 +254,13 @@ pub fn open_run_assignment(
         opened_rules.push(name_unreadable("rule", &rule.title, opening)?);
     }
     let opened_project = match &assignment.project {
-        Some(project) => Some(open_project(keyring, project)?),
+        Some(project) => Some(open_project(own_keyring, project)?),
         None => None,
     };
     Ok(RunAssignment {
         step_name: assignment.step_name.clone(),
-        run: open_run(keyring, &assignment.run)?,
-        task: open_task(keyring, &assignment.task)?,
+        run: open_run(own_keyring, &assignment.run)?,
+        task: open_task(own_keyring, &assignment.task)?,
         workspace_id: assignment.workspace_id,
         workspace_approval_policy: assignment.workspace_approval_policy,
         project: opened_project,
@@ -268,7 +269,10 @@ pub fn open_run_assignment(
         rules: opened_rules,
         follow_up: assignment.follow_up,
         protected_files: assignment.protected_files.clone(),
-        unfinished_work: open_patches(keyring, &assignment.unfinished_work)?,
+        unfinished_work: open_patches(
+            own_keyring,
+            &assignment.unfinished_work,
+        )?,
         run_token: assignment.run_token.clone(),
     })
 }

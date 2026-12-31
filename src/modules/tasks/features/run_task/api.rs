@@ -60,10 +60,10 @@ pub use device::{
 };
 #[cfg(all(feature = "device", feature = "runner"))]
 pub use device::{
-    FIRST_RETRY_DELAY, LONGEST_RETRY_DELAY, NodeRunnerServer, PreparedRunner,
-    RunWatchers, find_chat_starter, is_transient_failure, keep_watched_events,
-    may_watch_chat, next_retry_delay, retry_transient, tell_link_changes,
-    wait_for_other_link,
+    ClaimedRuns, FIRST_RETRY_DELAY, LONGEST_RETRY_DELAY, NodeRunnerServer,
+    PreparedRunner, RunWatchers, find_chat_starter, is_transient_failure,
+    keep_watched_events, may_watch_chat, next_retry_delay, retry_transient,
+    tell_link_changes, wait_for_other_link,
 };
 pub use rules::choose_runner;
 #[cfg(feature = "server")]

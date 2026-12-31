@@ -54,6 +54,16 @@ impl WorkspaceKeyring {
             .ok_or(DeviceProblem::MissingWorkspaceKey(workspace_id))
     }
 
+    pub fn narrowed_to(
+        &self,
+        workspace_id: WorkspaceId,
+    ) -> Result<Self, DeviceProblem> {
+        let chain_bytes = self.chain_for(workspace_id)?.to_bytes();
+        let chain = WorkspaceKeyChain::from_bytes(&chain_bytes)?;
+        let chains = BTreeMap::from([(workspace_id, chain)]);
+        Ok(Self { chains })
+    }
+
     pub fn key_for(
         &self,
         workspace_id: WorkspaceId,

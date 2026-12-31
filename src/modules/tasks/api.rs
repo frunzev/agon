@@ -67,8 +67,8 @@ pub use crate::tasks::features::run_task::{
 pub use crate::tasks::features::run_task::{AttachedFileStorage, find_agent};
 #[cfg(all(feature = "device", feature = "runner"))]
 pub use crate::tasks::features::run_task::{
-    FIRST_RETRY_DELAY, LONGEST_RETRY_DELAY, NodeRunnerServer, RunnerLauncher,
-    is_transient_failure, keep_watched_events, may_watch_chat,
+    ClaimedRuns, FIRST_RETRY_DELAY, LONGEST_RETRY_DELAY, NodeRunnerServer,
+    RunnerLauncher, is_transient_failure, keep_watched_events, may_watch_chat,
     next_retry_delay, retry_transient, start_live_host, wait_for_other_link,
 };
 #[cfg(feature = "server")]

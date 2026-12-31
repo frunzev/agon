@@ -21,6 +21,7 @@ use super::moved_data_steps::MOVED_DATA_STEPS;
 use super::network_reach_steps::NETWORK_REACH_STEPS;
 use super::network_task_steps::NETWORK_TASK_STEPS;
 use super::pairing_code_steps::PAIRING_CODE_STEPS;
+use super::relabelled_task_steps::RELABELLED_TASK_STEPS;
 use super::run_reading_steps::RUN_READING_STEPS;
 use super::runner_network_steps::RUNNER_NETWORK_STEPS;
 use super::secure_request_steps::SECURE_REQUEST_STEPS;
@@ -63,6 +64,7 @@ pub fn list_runner_steps() -> Vec<StepDefinition<LinkWorld>> {
         WATCH_TRUST_STEPS,
         MACHINE_KEY_STEPS,
         RUN_READING_STEPS,
+        RELABELLED_TASK_STEPS,
         FALSE_SERVER_STEPS,
         LYING_SERVER_STEPS,
         MADE_UP_DEVICE_STEPS,

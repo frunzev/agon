@@ -12,7 +12,9 @@ use proptest::collection::vec;
 use proptest::prelude::*;
 use proptest::sample::{Index, subsequence};
 
-use crate::made_up_device::{chain_at, fail, workspace_number};
+use crate::made_up_device::{
+    chain_at, fail, hand_chain, new_identity, workspace_number,
+};
 
 const MOST_KEYS: usize = 4;
 const MOST_CHANGES: usize = 5;
@@ -135,6 +137,48 @@ proptest! {
                 }
             }
         }
+    }
+
+    #[test]
+    fn test_narrowed_to_property_keeps_only_the_named_workspace(
+        held in some_positions(),
+        named in 0..MOST_KEYS,
+        text in any_text(),
+    ) {
+        let keys = generate_keys(MOST_KEYS)?;
+        let keyring = hold(&keys, &held)?;
+        let named_id = workspace_number(named);
+
+        let narrowed = keyring.narrowed_to(named_id);
+
+        prop_assert_eq!(narrowed.is_ok(), held.contains(&named));
+        if let Ok(narrowed) = narrowed {
+            let kept: Vec<_> = narrowed.workspace_ids().collect();
+            prop_assert_eq!(kept, vec![named_id]);
+            for (position, key) in keys.iter().enumerate() {
+                let sealed = seal_text(key, &text).map_err(fail)?;
+                let opened = narrowed.open_text(&sealed);
+                prop_assert_eq!(opened.is_ok(), position == named);
+            }
+        }
+    }
+
+    #[test]
+    fn test_narrowed_to_property_opens_what_older_keys_sealed(
+        generation in 0..=MOST_CHANGES,
+        text in any_text(),
+    ) {
+        let owner = new_identity()?;
+        let chain = chain_at(generation)?;
+        let sealed = seal_text(chain.first(), &text).map_err(fail)?;
+        let named_id = workspace_number(0);
+        let handed = hand_chain(&owner, &owner, named_id, &chain)?;
+        let keyring = WorkspaceKeyring::open_sealed_keys(&owner, &[handed])
+            .map_err(fail)?;
+
+        let narrowed = keyring.narrowed_to(named_id).map_err(fail)?;
+
+        prop_assert_eq!(narrowed.open_text(&sealed), Ok(text));
     }
 
     #[test]

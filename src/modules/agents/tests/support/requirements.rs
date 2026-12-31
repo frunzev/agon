@@ -122,6 +122,8 @@ pub mod place_change_steps;
 pub mod project_files_world;
 #[path = "../../../../start/device/tests/support/requirements/protection_steps.rs"]
 pub mod protection_steps;
+#[path = "../../../../start/device/tests/support/requirements/relabelled_task_steps.rs"]
+pub mod relabelled_task_steps;
 #[path = "../../../../start/device/tests/support/requirements/run_reading_steps.rs"]
 pub mod run_reading_steps;
 #[path = "../../../../start/device/tests/support/requirements/runner_death_steps.rs"]

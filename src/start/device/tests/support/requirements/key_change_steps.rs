@@ -14,9 +14,10 @@ const FIRST_KEY: u64 = 0;
 
 #[derive(Debug)]
 pub struct KeyChange {
-    group: ChangingGroup,
+    pub group: ChangingGroup,
     switched_off: Option<SwitchedOff>,
     other_workspace_id: Option<String>,
+    pub refused_with: Option<String>,
 }
 
 #[derive(Debug)]
@@ -33,7 +34,7 @@ pub fn group_of(
     Ok(&mut change_of(world)?.group)
 }
 
-fn change_of(world: &mut SecureWorld) -> Result<&mut KeyChange, String> {
+pub fn change_of(world: &mut SecureWorld) -> Result<&mut KeyChange, String> {
     let key_change = world.key_change.as_mut();
     key_change.ok_or_else(|| "no devices share a workspace".to_owned())
 }
@@ -56,6 +57,7 @@ fn share_a_task(
         group,
         switched_off: None,
         other_workspace_id: None,
+        refused_with: None,
     });
     Ok(())
 }

@@ -43,6 +43,14 @@ pub struct ChangingGroup {
     pub written: Vec<String>,
 }
 
+pub fn revoke_on(device: &TestDevice, target_id: &str) -> Result<(), String> {
+    device.run(&json!({
+        "command": "revoke_device",
+        "device_id": target_id,
+    }))?;
+    Ok(())
+}
+
 impl ChangingGroup {
     pub fn start() -> Result<Self, String> {
         Ok(Self {
@@ -116,11 +124,21 @@ impl ChangingGroup {
 
     pub fn revoke(&mut self, position: usize) -> Result<(), String> {
         let member = self.let_go(position)?;
-        self.prepared.device.run(&json!({
-            "command": "revoke_device",
-            "device_id": member.device_id,
-        }))?;
-        Ok(())
+        revoke_on(&self.prepared.device, &member.device_id)
+    }
+
+    pub fn take_out_on(
+        &mut self,
+        position: usize,
+        caller_name: &str,
+    ) -> Result<(), String> {
+        let member = self.let_go(position)?;
+        let caller = &self.members[self.find_member(caller_name)?];
+        caller
+            .device
+            .run(&self.membership_command(TAKE_OUT, &member))?;
+        self.keep_waiting(member);
+        self.wait_for_new_key()
     }
 
     pub fn take_out(&mut self, position: usize) -> Result<(), String> {

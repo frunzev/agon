@@ -16,6 +16,7 @@ use crate::support::requirements::container_network_steps::CONTAINER_NETWORK_STE
 use crate::support::requirements::key_change_steps::KEY_CHANGE_STEPS;
 use crate::support::requirements::key_keeping_steps::KEY_KEEPING_STEPS;
 use crate::support::requirements::protection_steps::PROTECTION_STEPS;
+use crate::support::requirements::revoking_right_steps::REVOKING_RIGHT_STEPS;
 use crate::support::requirements::run_token_steps::RUN_TOKEN_STEPS;
 use crate::support::requirements::secure_world::SecureWorld;
 use crate::support::requirements::setup_code_steps::SETUP_CODE_STEPS;
@@ -25,6 +26,7 @@ pub fn list_secure_steps() -> Vec<StepDefinition<SecureWorld>> {
         AGENT_SITE_STEPS,
         CONTAINER_NETWORK_STEPS,
         KEY_CHANGE_STEPS,
+        REVOKING_RIGHT_STEPS,
         KEY_KEEPING_STEPS,
         KEY_SHARE_STEPS,
         OUTDATED_KEY_STEPS,

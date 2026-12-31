@@ -144,6 +144,8 @@ pub mod refusals;
 pub mod relabelled_task_steps;
 #[path = "../../../../start/device/tests/support/requirements/repository_access_steps.rs"]
 pub mod repository_access_steps;
+#[path = "../../../../start/device/tests/support/requirements/revoking_right_steps.rs"]
+pub mod revoking_right_steps;
 #[path = "../../../../start/device/tests/support/requirements/run_reading_steps.rs"]
 pub mod run_reading_steps;
 #[path = "../../../../start/device/tests/support/requirements/runner_death_steps.rs"]

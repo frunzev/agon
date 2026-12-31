@@ -18,6 +18,32 @@ Feature: Revoke device
       And the user presses "Keep device"
       Then "gpu-box" is still paired
 
+  Rule: A device revokes no device that opens more workspaces than itself
+
+    @server
+    Scenario: A device of one workspace cannot revoke a device of two
+      Given "laptop" and "tablet" can read the task "Old plan"
+      And "laptop" also uses the workspace "personal"
+      When the user revokes "laptop" on "tablet"
+      Then the revocation is refused with "not in every workspace"
+      And "laptop" is still let in
+
+    @server
+    Scenario: A device of one workspace takes the other out of that one
+      Given "laptop" and "tablet" can read the task "Old plan"
+      And "laptop" also uses the workspace "personal"
+      When the user takes "laptop" out of the shared workspace on "tablet"
+      And the user writes the task "New plan"
+      Then with all it kept "laptop" can read "Old plan" but not "New plan"
+
+    @server
+    Scenario: No workspace of its own protects a device from the one that let it in
+      Given "laptop" and "tablet" can read the task "Old plan"
+      And "tablet" creates the workspace "hobby" for itself alone
+      When the user revokes "tablet"
+      And the user writes the task "New plan"
+      Then with all it kept "tablet" can read "Old plan" but not "New plan"
+
   Rule: Devices that a revoked device let in can go with it
 
     @ui

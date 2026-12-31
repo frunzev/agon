@@ -160,6 +160,8 @@ pub mod protection_steps;
 pub mod push_steps;
 #[path = "../../support/requirements/relabelled_task_steps.rs"]
 pub mod relabelled_task_steps;
+#[path = "../../support/requirements/revoking_right_steps.rs"]
+pub mod revoking_right_steps;
 #[path = "../../support/requirements/role_change_steps.rs"]
 pub mod role_change_steps;
 #[path = "../../support/requirements/run_reading_steps.rs"]

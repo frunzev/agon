@@ -169,6 +169,11 @@ pub const BOUND_RULES: &[(&str, &str, &str)] = &[
         "A device that goes reads nothing that is written afterwards",
     ),
     (
+        SECURE_BY_DEFAULT_FEATURE,
+        REVOKE_DEVICE_FEATURE,
+        "A device revokes no device that opens more workspaces than itself",
+    ),
+    (
         WORKFLOWS_FEATURE,
         SIGN_WORKFLOW_FEATURE,
         "A changed workflow runs as it was last signed",

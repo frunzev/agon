@@ -7,6 +7,7 @@ use axum::Json;
 use axum::extract::State;
 use chrono::{DateTime, Utc};
 
+use super::revoking_right::require_revoking_right;
 use crate::devices::shared::{
     Device, RevokeDeviceRequest, SharedServer, SignedRevocation, StoredState,
     refuse_active_host, signing_key_of, withdraw_trust,
@@ -55,6 +56,7 @@ fn revoke(
             "the device is already revoked".to_owned(),
         ));
     }
+    require_revoking_right(state, revoker_id, target_id)?;
     refuse_active_host(state, target_id)?;
     if !signed_revocation.is_signed_with(&revoker_key) {
         return Err(ServerError::Forbidden(

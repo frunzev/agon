@@ -121,10 +121,10 @@ Feature: Agent choice
 
     @runner
     Scenario: No agent falls back to the computer without Docker
-      Given Docker is missing on "office-pc"
+      Given Docker is stopped on "office-pc"
       When "office-pc" gets ready to run agents
       Then no agent can work on "office-pc"
-      And "office-pc" says that Docker is missing
+      And "office-pc" says that Docker is not running
 
     @runner
     Scenario: A task never runs less safely than its computer allows

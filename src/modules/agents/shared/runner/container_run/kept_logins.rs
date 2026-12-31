@@ -36,7 +36,11 @@ pub async fn keep_secret(
     secret: &str,
 ) -> Result<(), Error> {
     let keeping = LoginKeeping::GivenText;
-    let new_login = NewLogin { owner, form, keeping };
+    let new_login = NewLogin {
+        owner,
+        form,
+        keeping,
+    };
     keep_login(sandbox, runner_data, new_login, secret).await
 }
 
@@ -95,8 +99,7 @@ pub(super) async fn remove_home(
     sandbox: &AgentSandbox,
     home_volume: &str,
 ) -> Result<(), Error> {
-    let search =
-        describe_volume_search(sandbox.container.engine, home_volume);
+    let search = describe_volume_search(sandbox.container.engine, home_volume);
     let found = run_engine_command(sandbox, &search).await?;
     if found.lines().any(|volume| volume == home_volume) {
         remove_volume(sandbox, home_volume).await?;

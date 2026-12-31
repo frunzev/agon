@@ -12,11 +12,11 @@ mod sandbox;
 
 pub use agent_sandbox::AgentSandbox;
 pub use container_login::describe_container_login;
+pub use container_network::{ContainerNetwork, list_network_options};
 pub use container_options::{
     CONTAINER_HOME_DIRECTORY, CONTAINER_LOGIN_DIRECTORY, LOCKED_DOWN,
     list_start_words,
 };
-pub use container_network::{ContainerNetwork, list_network_options};
 pub use container_shells::{
     describe_container_search, describe_container_shell,
 };

@@ -4,10 +4,9 @@ mod device;
 #[cfg(all(feature = "device", feature = "runner"))]
 pub use device::{
     AgentEnvironment, AgentLoginDesk, CheckedLogins, KnownLogins, LocalLogins,
-    LoginContainer, LoginOutcome,
-    LoginProgress, LoginState, LoginTarget, RemovedLogin, SubscriptionFolders,
-    decide_login_outcome, find_long_lived_token,
-    handle_agent_login_command, hide_long_lived_tokens,
+    LoginContainer, LoginOutcome, LoginProgress, LoginState, LoginTarget,
+    RemovedLogin, SubscriptionFolders, decide_login_outcome,
+    find_long_lived_token, handle_agent_login_command, hide_long_lived_tokens,
     interpret_login_answer, list_key_variables, list_runner_agents,
     log_unread_logins, read_login_state, refresh_known_logins,
     settle_left_logins,

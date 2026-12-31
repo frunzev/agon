@@ -55,11 +55,9 @@ pub fn remove_task_folder(task_folder: &Path) -> Result<(), WorktreeError> {
     remove_folder(task_folder)?;
     let forgetting = forget_disguises(task_folder)
         .and_then(|()| forget_task_place(task_folder));
-    forgetting.map_err(|source| {
-        WorktreeError::ChangeFolder {
-            path: task_folder.to_path_buf(),
-            source,
-        }
+    forgetting.map_err(|source| WorktreeError::ChangeFolder {
+        path: task_folder.to_path_buf(),
+        source,
     })
 }
 

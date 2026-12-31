@@ -3,9 +3,10 @@ mod device;
 
 #[cfg(feature = "device")]
 pub use device::{
-    AGENT_CATALOG_COMMAND_NAMES, AGENT_PLACE_COMMAND_NAMES, PlaceOffer,
-    ChosenOffers, StoredOffers, find_blocking_problem, handle_agent_catalog_command,
-    handle_agent_place_command, normalize_offers,
+    AGENT_CATALOG_COMMAND_NAMES, AGENT_PLACE_COMMAND_NAMES, ChosenOffers,
+    PlaceOffer, StoredOffers, find_blocking_problem,
+    handle_agent_catalog_command, handle_agent_place_command,
+    normalize_offers,
 };
 #[cfg(all(feature = "device", feature = "runner"))]
 pub use device::{

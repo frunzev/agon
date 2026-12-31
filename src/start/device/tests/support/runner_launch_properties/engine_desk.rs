@@ -35,7 +35,7 @@ pub const STOPPED_ENGINE: EngineAnswers = EngineAnswers {
     image_exit_code: 1,
 };
 pub const API_KEY: &str = "sk-ant-launch-properties-key";
-pub const IMAGE: &str = "agents-orchestration-runner:latest";
+pub const IMAGE: &str = "agents-orchestration-runner:sandbox-2";
 const ENGINE_PROGRAM: &str = "docker";
 
 #[derive(Debug)]

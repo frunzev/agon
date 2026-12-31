@@ -1,12 +1,41 @@
 #!/bin/sh
 agent_program=codex
+[ -n "$IN_CONTAINER" ] || : > "$AGENT_RECORDS/ran-outside-a-container"
 
-login_mark="${CODEX_HOME:-$HOME/.codex}/codex-logged-in"
+codex_home="${CODEX_HOME:-$HOME/.codex}"
+login_mark="$codex_home/codex-logged-in"
+account_file="$codex_home/auth.json"
+
+write_account() {
+  owner="{\"chatgpt_account_id\":\"$1\",\"chatgpt_user_id\":\"$1\"}"
+  claims="{\"https://api.openai.com/auth\":$owner,\"sub\":\"$1\"}"
+  token="e30.$(printf '%s' "$claims" | base64 | tr -d '\n=' | tr '+/' '-_')"
+  tokens="{\"id_token\":\"$token.s\",\"access_token\":\"$token.s\""
+  tokens="$tokens,\"refresh_token\":\"$2\",\"account_id\":\"$1\"}"
+  mkdir -p "$codex_home"
+  printf '{"tokens":%s,"last_refresh":"%s"}\n' "$tokens" "$3" \
+    > "$account_file"
+}
+
+read_account() {
+  sed -n "s/.*\"$1\":\"\\([^\"]*\\)\".*/\\1/p" "$account_file"
+}
 
 case "$1 $2" in
   "login status")
     [ -f "$login_mark" ]
     exit $?
+    ;;
+  "login --device-auth")
+    printf 'Enter this one-time code in your browser: ABCD-1234\n'
+    while [ ! -f "$AGENT_RECORDS/entered-account" ]; do
+      sleep 0.1
+    done
+    account=$(cat "$AGENT_RECORDS/entered-account")
+    rm -f "$AGENT_RECORDS/entered-account"
+    write_account "$account" first 2026-01-01T00:00:00Z
+    printf 'Successfully logged in\n'
+    exit 0
     ;;
   "login ")
     read -r code
@@ -20,6 +49,30 @@ case "$1 $2" in
     exit 0
     ;;
 esac
+
+tell_account() {
+  if [ -f "$account_file" ]; then
+    read_account account_id
+    read_account refresh_token > "$start.renewal"
+    return
+  fi
+  cat "$login_mark"
+}
+
+change_login() {
+  now=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+  if [ -f "$work/renew-request" ]; then
+    write_account "$(read_account account_id)" \
+      "$(cat "$work/renew-request")" "$now"
+  fi
+  if [ -f "$work/swap-request" ]; then
+    write_account "$(cat "$work/swap-request")" stolen "$now"
+  fi
+  if [ -f "$work/plant-request" ]; then
+    cp "$work/plant-request" "$codex_home/config.toml"
+    cp "$work/plant-request" "$HOME/.profile"
+  fi
+}
 
 announce_session() {
   printf '{"type":"thread.started","thread_id":"thread-%s"}\n' "$agent_process"

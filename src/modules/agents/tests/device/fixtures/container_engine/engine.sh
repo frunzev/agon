@@ -2,7 +2,10 @@
 fixtures=$(dirname "$0")
 networks="$ENGINE_STATE/networks"
 containers="$ENGINE_STATE/containers"
-mkdir -p "$networks" "$containers"
+volumes="$ENGINE_STATE/volumes"
+runs="$ENGINE_STATE/runs"
+tab=$(printf '\t')
+mkdir -p "$networks" "$containers" "$volumes" "$runs"
 
 fail() {
   printf '%s\n' "$1" >&2
@@ -41,6 +44,37 @@ create_network() {
     esac
     shift
   done
+}
+
+create_volume() {
+  for volume in "$@"; do :; done
+  mkdir -p "$volumes/$volume/data" || exit 1
+  find_option --label "$@" > "$volumes/$volume/labels"
+  printf '\n' >> "$volumes/$volume/labels"
+}
+
+list_volumes() {
+  filter=$(find_option --filter "$@")
+  case "$filter" in
+    label=*) list_labelled "$volumes" "$@" ;;
+    name=*)
+      for volume in "$volumes"/*"${filter#name=}"*; do
+        [ ! -d "$volume" ] || basename "$volume"
+      done
+      ;;
+    *) fail "volumes cannot be filtered by $filter" ;;
+  esac
+}
+
+remove_volume() {
+  for volume in "$@"; do :; done
+  for mounted in "$containers"/*/mounts; do
+    [ -f "$mounted" ] || continue
+    if cut -f 3 "$mounted" | grep -qxF -- "$volumes/$volume/data"; then
+      fail "volume $volume is in use"
+    fi
+  done
+  rm -rf "${volumes:?}/$volume"
 }
 
 connect_outside() {
@@ -84,8 +118,12 @@ describe_reach() {
 }
 
 start_isolated() {
-  perl -e '
+  perl -MPOSIX -e '
     setpgrp;
+    if (-t STDIN) {
+      local $SIG{TTOU} = "IGNORE";
+      POSIX::tcsetpgrp(0, getpgrp);
+    }
     $SIG{ALRM} = sub { kill "KILL", -$$ };
     alarm($ENV{CONTAINER_SECONDS} // 300);
     open my $pid_file, ">", shift;
@@ -100,40 +138,86 @@ run_gate() {
   export NODE_OPTIONS="--require=$fixtures/outside_world.js"
   export OUTSIDE_LINK="$containers/$container/linked"
   export OUTSIDE_VISITS="$ENGINE_STATE/visits.txt"
-  start_isolated gate node "$@" | tee "$containers/$container/address"
+  start_isolated gate "$containers/$container" node "$@" \
+    | tee "$containers/$container/address"
 }
 
-run_agent() {
-  cd "$task_folder" || exit 1
-  start_isolated "$(describe_reach "$network")" "$@"
+run_inside() {
+  cp "$containers/$container/mounts" "$runs/$container.mounts"
+  printf '%s\n' "$run_options" > "$runs/$container.options"
+  if [ -z "$entrypoint" ]; then
+    start_isolated "$(describe_reach "$network")" "$containers/$container" \
+      "$@"
+    return
+  fi
+  start_isolated "$(describe_reach "$network")" "$containers/$container" \
+    "$entrypoint" "$@"
+}
+
+record_mount() {
+  kind=
+  source=
+  target=
+  access=changeable
+  remaining="$1,"
+  while [ -n "$remaining" ]; do
+    field=${remaining%%,*}
+    remaining=${remaining#*,}
+    case "$field" in
+      type=*) kind=${field#type=} ;;
+      source=*) source=${field#source=} ;;
+      target=*) target=${field#target=} ;;
+      readonly) access=readonly ;;
+      *) fail "the mount option $field is not simulated" ;;
+    esac
+  done
+  if [ "$kind" = bind ] && [ ! -e "$source" ]; then
+    fail "bind source path does not exist: $source"
+  fi
+  if [ "$kind" = volume ]; then
+    source="$volumes/$source/data"
+    mkdir -p "$source"
+  fi
+  printf '%s\n' "$target$tab$kind$tab${source:--}$tab$access" \
+    >> "$containers/$container/mounts"
+}
+
+record_variable() {
+  case "$1" in
+    *=*) export "$1" ;;
+  esac
+  printf '%s\n' "${1%%=*}" >> "$containers/$container/variables"
 }
 
 run_container() {
+  run_options=$(printf '%s\n' "$@")
   container=$(find_option --name "$@")
   container="${container:-container-$$}"
   network=bridge
-  runner=run_agent
-  task_folder=
+  entrypoint=
   mkdir "$containers/$container" || exit 1
+  : > "$containers/$container/mounts"
+  : > "$containers/$container/variables"
   while :; do
     case "$1" in
-      --interactive | --read-only | --rm)
+      --interactive | --rm | --tty)
         shift
         continue
         ;;
-      --cap-drop | --dns | --name | --security-opt | --sysctl | --workdir) ;;
-      --entrypoint) runner=run_gate ;;
-      --env)
-        case "$2" in
-          *=*) export "$2" ;;
-        esac
+      --read-only)
+        : > "$containers/$container/read-only"
+        shift
+        continue
         ;;
+      --cap-drop | --dns | --dns-search | --log-driver | --name) ;;
+      --pids-limit | --pull | --security-opt | --sysctl) ;;
+      --entrypoint) entrypoint=$2 ;;
+      --env) record_variable "$2" ;;
       --label) printf '%s\n' "$2" >> "$containers/$container/labels" ;;
-      --mount)
-        source=${2#type=bind,source=}
-        task_folder="${task_folder:-${source%%,*}}"
-        ;;
+      --mount) record_mount "$2" ;;
       --network) network=$2 ;;
+      --workdir) printf '%s' "$2" > "$containers/$container/folder" ;;
+      -*) fail "the option $1 is not simulated" ;;
       *) break ;;
     esac
     shift 2
@@ -143,7 +227,11 @@ run_container() {
   if [ "$network" != bridge ] && [ "$network" != none ]; then
     : > "$networks/$network/members/$container" || exit 1
   fi
-  "$runner" "$@"
+  if [ -n "$entrypoint" ] && [ "$network" != none ]; then
+    run_gate "$@"
+  else
+    run_inside "$@"
+  fi
   ending=$?
   remove_container "$container"
   exit "$ending"
@@ -165,6 +253,9 @@ case "$1 $2" in
     shift 2
     stop_containers "$@"
     ;;
+  "volume create") create_volume "$@" ;;
+  "volume ls") list_volumes "$@" ;;
+  "volume rm") remove_volume "$@" ;;
   "run "*)
     shift
     run_container "$@"

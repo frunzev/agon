@@ -12,8 +12,8 @@ use super::container_shells::describe_engine_command;
 use super::run_network_commands::describe_runner_label;
 use super::sandbox::{ContainerEngine, ContainerSettings};
 use crate::agents::shared::{
-    AgentKind, ExtraSubscription, ExtraSubscriptionNumber, find_labelled_agent,
-    label_agent_kind,
+    AgentKind, ExtraSubscription, ExtraSubscriptionNumber,
+    find_labelled_agent, label_agent_kind,
 };
 
 const NAME_START: &str = "agents-orchestration-login";
@@ -132,14 +132,8 @@ pub fn describe_login_search(
     runner_data: &Path,
 ) -> CommandSpecification {
     let filter = format!("label={}", describe_runner_label(runner_data));
-    let arguments = [
-        "volume",
-        "ls",
-        "--filter",
-        &filter,
-        "--format",
-        "{{.Name}}",
-    ];
+    let arguments =
+        ["volume", "ls", "--filter", &filter, "--format", "{{.Name}}"];
     describe_engine_command(engine, &arguments)
 }
 

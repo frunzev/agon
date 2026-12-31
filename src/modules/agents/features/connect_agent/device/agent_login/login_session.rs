@@ -225,9 +225,8 @@ impl LoginFollower {
     fn settle(&self, outcome: LoginOutcome) -> LoginEnding {
         if let Some(container) = &self.container {
             let kept = container.keep(self.target.owner(), outcome);
-            return kept.map_or_else(LoginEnding::Failed, |()| {
-                LoginEnding::Finished
-            });
+            return kept
+                .map_or_else(LoginEnding::Failed, |()| LoginEnding::Finished);
         }
         match outcome {
             LoginOutcome::LoggedIn => LoginEnding::Finished,

@@ -87,7 +87,9 @@ impl KnownLogins {
             .is_none_or(|checked| checked.checked_at.elapsed() >= FRESH_FOR)
     }
 
-    pub(crate) fn begin_refresh(&self) -> Option<tokio::sync::MutexGuard<'_, ()>> {
+    pub(crate) fn begin_refresh(
+        &self,
+    ) -> Option<tokio::sync::MutexGuard<'_, ()>> {
         self.refreshing.try_lock().ok()
     }
 
@@ -98,7 +100,10 @@ impl KnownLogins {
     ) -> Result<(), NodeError> {
         let folders = &self.subscription_folders;
         let (extra_logins, logins) = if asks_this_computer {
-            (check_extra_logins(folders).await?, check_logins(folders).await)
+            (
+                check_extra_logins(folders).await?,
+                check_logins(folders).await,
+            )
         } else {
             (Vec::new(), UNCHECKED_LOGINS)
         };

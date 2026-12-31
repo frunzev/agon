@@ -17,7 +17,11 @@ pub fn offer_places(
     runner_name: &str,
     places: &[&str],
 ) -> Result<(), String> {
-    let choice = json!({ "command": "choose_agent_offers", "offers": places });
+    let choice = json!({
+        "command": "choose_agent_offers",
+        "offers": places,
+        "accepts_danger": true,
+    });
     fleet.run_on_machine(runner_name, &choice).map(|_reply| ())
 }
 

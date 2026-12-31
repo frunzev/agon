@@ -45,14 +45,14 @@ pub use crate::tasks::features::run_task::{
     create_worktrees, describe_earlier_rounds, describe_heartbeat,
     describe_keep_awake_command, describe_worktree_request, exclude_path,
     finish_in_time, join_saved_patch, log_login_not_renewed,
-    log_network_claim_removal_failure,
-    log_network_removal_failure, plan_assigned_step, plan_worktree,
-    read_patch_text, read_reported_outcome, read_repository_patch,
-    relay_agent_output, remove_forgotten_tasks, remove_left_containers,
-    remove_task_folder, remove_unused_clones, report_step_failure,
-    retell_conversation, run_git_as_committer, run_runner, run_runner_loop,
-    send_run_events, split_open_requests, start_time_limit,
-    validate_configuration, wait_until_cancelled, write_patch_text,
+    log_network_claim_removal_failure, log_network_removal_failure,
+    plan_assigned_step, plan_worktree, read_patch_text, read_reported_outcome,
+    read_repository_patch, relay_agent_output, remove_forgotten_tasks,
+    remove_left_containers, remove_task_folder, remove_unused_clones,
+    report_step_failure, retell_conversation, run_git_as_committer,
+    run_runner, run_runner_loop, send_run_events, split_open_requests,
+    start_time_limit, validate_configuration, wait_until_cancelled,
+    write_patch_text,
 };
 #[cfg(feature = "device")]
 pub use crate::tasks::features::run_task::{

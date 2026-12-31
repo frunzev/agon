@@ -145,10 +145,8 @@ impl RunnerLauncher {
             return Ok(());
         }
 
-        let configuration = prepared.configure_for_device(
-            &plan.sandboxes,
-            plan.device_id.clone(),
-        );
+        let configuration = prepared
+            .configure_for_device(&plan.sandboxes, plan.device_id.clone());
         self.remember_containers(&configuration);
         let endpoint = node.peer_side()?.link_point().endpoint();
         let server = NodeRunnerServer::new(Arc::clone(node));

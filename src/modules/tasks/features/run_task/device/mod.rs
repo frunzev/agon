@@ -48,14 +48,14 @@ pub use runner::{
     describe_keep_awake_command, log_file_comparison_failure,
     log_heartbeat_failure, log_leftover_listing_failure,
     log_leftover_removal_failure, log_login_not_renewed,
-    log_network_claim_removal_failure,
-    log_network_removal_failure, log_skill_proposal_failure,
-    log_task_folder_removal_failure, log_unfinished_work_failure,
-    log_unjoined_work, log_unreadable_clone, log_user_message_check_failure,
-    message_delivered, messages_read, post_delivery, post_run_events,
-    remove_left_containers, report_step_failure, run_runner, run_runner_loop,
-    send_heartbeat, steady_interval, step_status_changed,
-    validate_configuration, wait_until_cancelled,
+    log_network_claim_removal_failure, log_network_removal_failure,
+    log_skill_proposal_failure, log_task_folder_removal_failure,
+    log_unfinished_work_failure, log_unjoined_work, log_unreadable_clone,
+    log_user_message_check_failure, message_delivered, messages_read,
+    post_delivery, post_run_events, remove_left_containers,
+    report_step_failure, run_runner, run_runner_loop, send_heartbeat,
+    steady_interval, step_status_changed, validate_configuration,
+    wait_until_cancelled,
 };
 #[cfg(all(feature = "device", feature = "runner"))]
 pub use server_link::{

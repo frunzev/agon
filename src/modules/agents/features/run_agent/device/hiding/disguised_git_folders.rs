@@ -73,7 +73,8 @@ impl GitDisguise<'_> {
         }
 
         let configuration = self.git_folder.join(CONFIGURATION);
-        let shown = disguise_configuration(&fs::read_to_string(configuration)?);
+        let shown =
+            disguise_configuration(&fs::read_to_string(configuration)?);
         let seen_as = format!("{}/{CONFIGURATION}", self.seen_as);
         self.cover(CONFIGURATION, &shown, seen_as)?;
         let hooks = self.git_folder.join(HOOKS);

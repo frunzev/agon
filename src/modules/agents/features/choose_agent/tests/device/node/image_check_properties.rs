@@ -128,7 +128,7 @@ proptest! {
         reason in "[a-z ]{1,30}",
     ) {
         let problem = describe_image_problem(
-            &container(engine, "agents-orchestration-runner:latest"),
+            &container(engine, "agents-orchestration-runner:sandbox-2"),
             &|_engine: &str, _image: &str| {
                 ImageProbeOutcome::EngineFailed(reason.clone())
             },

@@ -13,6 +13,7 @@ use crate::support::requirements::bound_features::{
     RUNNER_TAG, SERVER_TAG, load_bound_rules,
 };
 use crate::support::requirements::container_network_steps::CONTAINER_NETWORK_STEPS;
+use crate::support::requirements::container_view_steps::CONTAINER_VIEW_STEPS;
 use crate::support::requirements::key_change_steps::KEY_CHANGE_STEPS;
 use crate::support::requirements::key_keeping_steps::KEY_KEEPING_STEPS;
 use crate::support::requirements::protection_steps::PROTECTION_STEPS;
@@ -25,6 +26,7 @@ pub fn list_secure_steps() -> Vec<StepDefinition<SecureWorld>> {
     let step_tables = [
         AGENT_SITE_STEPS,
         CONTAINER_NETWORK_STEPS,
+        CONTAINER_VIEW_STEPS,
         KEY_CHANGE_STEPS,
         REVOKING_RIGHT_STEPS,
         KEY_KEEPING_STEPS,

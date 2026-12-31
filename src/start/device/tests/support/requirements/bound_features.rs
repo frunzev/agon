@@ -106,6 +106,12 @@ pub const BOUND_RULES: &[(&str, &str, &str)] = &[
         "A user can add several subscriptions of the same agent",
     ),
     (
+        AGENT_CHOICE_FEATURE,
+        CONNECT_AGENT_FEATURE,
+        "With the sandbox on, agents and their logins exist only in \
+         containers",
+    ),
+    (
         APPROVALS_FEATURE,
         PUSH_CHANGES_FEATURE,
         "Agents push only to the repos they may push to",
@@ -159,6 +165,11 @@ pub const BOUND_RULES: &[(&str, &str, &str)] = &[
         SECURE_BY_DEFAULT_FEATURE,
         RUN_AGENT_FEATURE,
         "An agent in a container reaches only the allowed hosts",
+    ),
+    (
+        SECURE_BY_DEFAULT_FEATURE,
+        RUN_AGENT_FEATURE,
+        "An agent in a container sees nothing of the computer",
     ),
     (
         JOBS_FEATURE,

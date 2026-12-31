@@ -79,6 +79,7 @@ fn list_program_arguments(allowed_hosts: &[String]) -> Vec<String> {
     let container = ContainerSettings {
         engine: ContainerEngine::Docker,
         image: GATE_IMAGE.to_owned(),
+        login: None,
     };
     let start = describe_gate_start(&container, "run-network", allowed_hosts);
     let mut after_options = start

@@ -28,7 +28,7 @@ const SAMPLE_TEXT: &str = "sample";
 const SAMPLE_COUNT: u16 = 80;
 const MISTYPED_NUMBER: i64 = 7;
 
-pub const AGENT_LOGIN_SHAPES: [CommandShape; 8] = [
+pub const AGENT_LOGIN_SHAPES: [CommandShape; 7] = [
     CommandShape {
         name: "agent_login_status",
         fields: &[],
@@ -51,15 +51,11 @@ pub const AGENT_LOGIN_SHAPES: [CommandShape; 8] = [
     },
     CommandShape {
         name: "remove_agent_subscription",
-        fields: &[("agent", FieldValue::Agent)],
+        fields: &[("agent", FieldValue::Agent), ("place", FieldValue::Place)],
     },
     CommandShape {
         name: "save_agent_api_key",
         fields: &[("api_key", FieldValue::Text)],
-    },
-    CommandShape {
-        name: "forget_agent_credential",
-        fields: &[],
     },
 ];
 

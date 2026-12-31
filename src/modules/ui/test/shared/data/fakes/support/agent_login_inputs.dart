@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:agent_orchestration/shared/data/models/agent_login.dart';
 import 'package:agent_orchestration/shared/data/models/runner.dart';
 
+import '../../../../support/container_logins.dart';
 import '../../../../support/random_inputs.dart';
 
 const String enterKey = '\r';
@@ -28,9 +29,13 @@ AgentLoginStatus randomKnownAgentLoginStatus(Random random) {
     null,
     ...AgentCredentialKind.values,
   ];
+  final AgentCredentialKind? credential = pickOne(random, credentials);
   return AgentLoginStatus(
     claudeLogin: pickOne(random, AgentLoginState.values),
-    containerCredential: pickOne(random, credentials),
+    containerCredential: credential,
+    containerLogins: listFirstContainerLogins(
+      claude: findStateOfCredential(credential),
+    ),
   );
 }
 

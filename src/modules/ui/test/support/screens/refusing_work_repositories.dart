@@ -151,9 +151,10 @@ final class RefusingRunnerRepository implements RunnerRepository {
   String? findThisRunnerProblem() => stored.findThisRunnerProblem();
 
   @override
-  Future<void> chooseAgentOffers(List<AgentPlace> offers) {
-    return refusal.refuseOr(() => stored.chooseAgentOffers(offers));
-  }
+  Future<void> turnSandboxOn() => refusal.refuseOr(stored.turnSandboxOn);
+
+  @override
+  Future<void> turnSandboxOff() => refusal.refuseOr(stored.turnSandboxOff);
 
   @override
   Future<void> buildRunnerImage() {

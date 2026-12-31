@@ -46,5 +46,14 @@ case "$1 $2" in
     exit 0
     ;;
 esac
+if [ "$IN_CONTAINER" = yes ]; then
+  {
+    printf -- '--- run\n'
+    env | grep -e '^CLAUDE_CODE_OAUTH_TOKEN=' -e '^ANTHROPIC_API_KEY='
+  } >> "$AGENT_RECORDS/container-environment"
+  printf '{"type":"system","subtype":"init","session_id":"container-1"}\n'
+  printf '{"type":"result","subtype":"success","is_error":false}\n'
+  exit 0
+fi
 echo "the fake claude does not know $*"
 exit 9

@@ -1,8 +1,10 @@
 use agon_modules::agents::{
-    SandboxKind, wrap_in_sandbox, wrap_in_sandbox_keeping_input_open,
+    LOCKED_DOWN, SandboxKind, wrap_in_sandbox,
+    wrap_in_sandbox_keeping_input_open,
 };
 use proptest::prelude::*;
 
+use crate::run_agent::device::sandbox_and_screen_properties::hostile_mounts::container_options;
 use crate::run_agent::device::sandbox_support::{
     any_inner_command, any_mounts, any_network, any_settings,
     wrap_in_container,
@@ -20,13 +22,6 @@ proptest! {
     ) {
         let closed = wrap_in_container(&settings, &command, &mounts, &network)
             .map_err(|problem| TestCaseError::fail(problem.to_string()))?;
-        let image_position =
-            closed.arguments.len() - command.arguments.len() - 2;
-        let mut expected = closed.clone();
-        expected
-            .arguments
-            .insert(image_position, KEEP_INPUT_OPEN_OPTION.to_string());
-
         let kept_open = wrap_in_sandbox_keeping_input_open(
             SandboxKind::Container,
             &settings,
@@ -35,7 +30,17 @@ proptest! {
             &network,
         );
 
-        prop_assert_eq!(kept_open, Ok(expected));
+        let mut kept_open = kept_open
+            .map_err(|problem| TestCaseError::fail(problem.to_string()))?;
+        let options = container_options(&kept_open, &command);
+        let position = options
+            .iter()
+            .position(|option| option == KEEP_INPUT_OPEN_OPTION);
+        prop_assert!(position > Some(LOCKED_DOWN.len()));
+        if let Some(position) = position {
+            kept_open.arguments.remove(position);
+        }
+        prop_assert_eq!(kept_open, closed);
     }
 
     #[test]

@@ -1,9 +1,12 @@
 export 'choose_agent/agent_field_selects.dart';
-export 'choose_agent/agent_offers_section.dart';
+export 'choose_agent/sandbox_dialogs.dart';
+export 'choose_agent/sandbox_section.dart';
+export 'choose_agent/set_up_sandbox_button.dart';
 export 'connect_agent/add_agent_dialog.dart';
 export 'connect_agent/agent_login_pointer.dart';
 export 'connect_agent/agent_login_section.dart';
 export 'connect_agent/agents_section.dart';
+export 'connect_agent/left_logins_section.dart';
 export 'connect_agent/remove_subscription_dialog.dart';
 export 'edit_rules/project_rules.dart';
 export 'edit_rules/project_rules_screen.dart';

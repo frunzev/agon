@@ -4,6 +4,7 @@ import 'package:agent_orchestration/shared/data/models/runner.dart';
 import 'package:agent_orchestration/shared/data/repository/agent_login_repository.dart';
 import 'package:flutter/foundation.dart';
 
+import 'container_logins.dart';
 import 'fakes.dart';
 
 const String _noRunningLoginProblem = 'no login terminal is running';
@@ -51,8 +52,9 @@ final class ScriptedAgentLoginRepository extends ChangeNotifier
   @override
   Future<RemovedLogin> removeSubscription(
     AgentSubscription subscription,
+    AgentPlace place,
   ) async {
-    _status = withoutSubscription(_status, subscription);
+    _status = withoutSubscription(_status, subscription, place);
     notifyListeners();
     return removedLogin;
   }
@@ -74,17 +76,12 @@ final class ScriptedAgentLoginRepository extends ChangeNotifier
     _keepContainerCredential(AgentCredentialKind.apiKey);
   }
 
-  @override
-  Future<void> forgetCredential() async {
-    _keepContainerCredential(null);
-  }
-
   Future<void> finishLogin() async {
     final LoginTerminal runningTerminal = _requireRunningTerminal();
     await _terminalRepository.closeTerminal();
 
     if (runningTerminal.place == AgentPlace.container) {
-      _keepContainerCredential(AgentCredentialKind.longLivedToken);
+      _keepContainerLogin(runningTerminal.subscription);
       return;
     }
     _markLoggedIn(runningTerminal.subscription);
@@ -119,6 +116,30 @@ final class ScriptedAgentLoginRepository extends ChangeNotifier
     notifyListeners();
   }
 
+  void _keepContainerLogin(AgentSubscription loggedIn) {
+    if (loggedIn == const AgentSubscription(AgentKind.claudeCode)) {
+      _keepContainerCredential(AgentCredentialKind.longLivedToken);
+      return;
+    }
+    final AgentLoginStatus? known = _status;
+    if (known != null) {
+      _status = AgentLoginStatus(
+        claudeLogin: known.claudeLogin,
+        codexLogin: known.codexLogin,
+        geminiLogin: known.geminiLogin,
+        containerCredential: known.containerCredential,
+        containerLogins: withContainerLogin(
+          known.containerLogins,
+          loggedIn,
+          AgentLoginState.loggedIn,
+        ),
+        extraLogins: known.extraLogins,
+        leftLogins: known.leftLogins,
+      );
+    }
+    notifyListeners();
+  }
+
   AgentLoginState _findStateAfterLogin(
     AgentLoginStatus known,
     AgentKind agent,
@@ -149,6 +170,8 @@ final class ScriptedAgentLoginRepository extends ChangeNotifier
           loggedIn,
         ),
         containerCredential: knownStatus.containerCredential,
+        containerLogins: knownStatus.containerLogins,
+        leftLogins: knownStatus.leftLogins,
         extraLogins: <RunnerAgent>[
           for (final RunnerAgent extra in knownStatus.extraLogins)
             if (extra.subscription != loggedIn) extra,

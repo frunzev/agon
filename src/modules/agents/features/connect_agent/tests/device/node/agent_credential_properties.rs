@@ -2,8 +2,7 @@ use std::fs;
 use std::sync::Arc;
 
 use agon_modules::agents::{
-    API_KEY_VARIABLE, AgentCredential, AgentCredentialKind, AgentCredentials,
-    LONG_LIVED_TOKEN_VARIABLE,
+    AgentCredential, AgentCredentialKind, AgentCredentials,
 };
 use agon_modules::devices::{
     EncryptedFileIdentityStore, FileIdentityStore, IdentityStore,
@@ -43,13 +42,21 @@ fn open_file_store(directory: &TempDir) -> Arc<dyn IdentityStore> {
     Arc::new(FileIdentityStore::new(identity_path))
 }
 
+fn save_like_an_older_app(
+    store: &dyn IdentityStore,
+    credential: &AgentCredential,
+) -> Result<(), TestCaseError> {
+    let encoded = credential.encode().map_err(fail)?;
+    store.save_agent_credential(&encoded).map_err(fail)
+}
+
 fn keep_in_new_folder(
-    credential: AgentCredential,
+    credential: &AgentCredential,
 ) -> Result<(TempDir, AgentCredentials), TestCaseError> {
     let directory = TempDir::new().map_err(fail)?;
-    let credentials =
-        AgentCredentials::open(open_file_store(&directory)).map_err(fail)?;
-    credentials.keep(credential).map_err(fail)?;
+    let store = open_file_store(&directory);
+    save_like_an_older_app(store.as_ref(), credential)?;
+    let credentials = AgentCredentials::open(store).map_err(fail)?;
     Ok((directory, credentials))
 }
 
@@ -108,18 +115,6 @@ proptest! {
     }
 
     #[test]
-    fn test_environment_variable_property_follows_the_kind(
-        credential in any_credential(),
-    ) {
-        let expected = match credential.kind() {
-            AgentCredentialKind::LongLivedToken => LONG_LIVED_TOKEN_VARIABLE,
-            AgentCredentialKind::ApiKey => API_KEY_VARIABLE,
-        };
-
-        prop_assert_eq!(credential.environment_variable(), expected);
-    }
-
-    #[test]
     fn test_debug_property_never_shows_the_secret(
         credential in any_credential(),
     ) {
@@ -132,7 +127,7 @@ proptest! {
     fn test_keep_property_a_kept_credential_survives_reopening(
         credential in any_credential(),
     ) {
-        let (directory, credentials) = keep_in_new_folder(credential.clone())?;
+        let (directory, credentials) = keep_in_new_folder(&credential)?;
 
         let reopened = AgentCredentials::open(open_file_store(&directory))
             .map_err(fail)?;
@@ -145,7 +140,7 @@ proptest! {
     fn test_forget_property_a_forgotten_credential_stays_gone(
         credential in any_credential(),
     ) {
-        let (directory, credentials) = keep_in_new_folder(credential)?;
+        let (directory, credentials) = keep_in_new_folder(&credential)?;
 
         credentials.forget().map_err(fail)?;
         let reopened = AgentCredentials::open(open_file_store(&directory))
@@ -159,7 +154,7 @@ proptest! {
     fn test_keep_property_only_the_owner_can_read_the_file(
         credential in any_credential(),
     ) {
-        let (directory, _credentials) = keep_in_new_folder(credential)?;
+        let (directory, _credentials) = keep_in_new_folder(&credential)?;
 
         #[cfg(unix)]
         {
@@ -176,11 +171,9 @@ proptest! {
         credential in any_credential(),
     ) {
         let directory = TempDir::new().map_err(fail)?;
-        let credentials =
-            AgentCredentials::open(open_sealed_store(&directory)?)
-                .map_err(fail)?;
+        let store = open_sealed_store(&directory)?;
 
-        credentials.keep(credential.clone()).map_err(fail)?;
+        save_like_an_older_app(store.as_ref(), &credential)?;
         let reopened =
             AgentCredentials::open(open_sealed_store(&directory)?)
                 .map_err(fail)?;

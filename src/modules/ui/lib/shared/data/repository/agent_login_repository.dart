@@ -22,7 +22,8 @@ abstract interface class AgentLoginRepository implements Listenable {
 
   Future<void> saveApiKey(String apiKey);
 
-  Future<void> forgetCredential();
-
-  Future<RemovedLogin> removeSubscription(AgentSubscription subscription);
+  Future<RemovedLogin> removeSubscription(
+    AgentSubscription subscription,
+    AgentPlace place,
+  );
 }

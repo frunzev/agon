@@ -120,12 +120,16 @@ class AgentsSection extends StatelessWidget {
   List<Runner> _listHolders(AgentSubscription subscription) {
     return <Runner>[
       for (final Runner runner in dependencies.runnerRepository.listRunners())
-        if (runner.agents.any(
-          (RunnerAgent reported) =>
-              reported.subscription == subscription &&
-              (!subscription.isFirst || _mayBeLoggedIn(reported.state)),
-        ))
-          runner,
+        if (_listPlaces(runner, subscription).isNotEmpty) runner,
+    ];
+  }
+
+  List<AgentPlace> _listPlaces(Runner runner, AgentSubscription subscription) {
+    return <AgentPlace>[
+      for (final RunnerAgent reported in runner.agents)
+        if (reported.subscription == subscription &&
+            (!subscription.isFirst || _mayBeLoggedIn(reported.state)))
+          reported.place,
     ];
   }
 
@@ -193,7 +197,9 @@ class AgentsSection extends StatelessWidget {
         dependencies.runnerRepository.listRunners(),
       ),
       if (status != null)
-        for (final RunnerAgent extra in status.extraLogins) extra.subscription,
+        for (final AgentPlace place in AgentPlace.values)
+          for (final RunnerAgent extra in status.listExtraLogins(place))
+            extra.subscription,
     ];
   }
 
@@ -212,12 +218,15 @@ class AgentsSection extends StatelessWidget {
     );
   }
 
-  bool _canRemoveHere(AgentSubscription subscription) {
-    final Runner? thisHolder = findDeviceRunner(
-      runners: _listHolders(subscription),
+  List<AgentPlace> _listPlacesHere(AgentSubscription subscription) {
+    final Runner? thisRunner = findDeviceRunner(
+      runners: dependencies.runnerRepository.listRunners(),
       deviceId: dependencies.deviceRepository.currentDevice().id,
     );
-    return thisHolder != null;
+    if (thisRunner == null) {
+      return const <AgentPlace>[];
+    }
+    return _listPlaces(thisRunner, subscription);
   }
 
   Widget _buildLead(BuildContext context, AgentKind agent) {
@@ -264,29 +273,35 @@ class AgentsSection extends StatelessWidget {
       context,
       rootNavigator: true,
     ).context;
+    final List<AgentPlace> places = _listPlacesHere(subscription);
     final RemovalChoice? choice = await showAppDialog<RemovalChoice>(
       context: context,
       builder: (BuildContext _) => RemoveSubscriptionDialog(
         subscription: subscription,
-        otherComputers: _canRemoveHere(subscription)
-            ? null
-            : _nameComputersOf(subscription),
+        otherComputers: places.isEmpty ? _nameComputersOf(subscription) : null,
       ),
     );
     if (choice != RemovalChoice.remove || !rootContext.mounted) {
       return;
     }
 
-    RemovedLogin removedLogin = RemovedLogin.ended;
+    bool mayStayValid = false;
     await runShowingRefusal(
       context: rootContext,
       title: describeRemovalTitle(subscription),
       actionLabel: removeSubscriptionLabel,
-      action: () async => removedLogin = await dependencies
-          .agentLoginRepository
-          .removeSubscription(subscription),
+      action: () async {
+        for (final AgentPlace place in places) {
+          final RemovedLogin removedLogin = await dependencies
+              .agentLoginRepository
+              .removeSubscription(subscription, place);
+          if (removedLogin == RemovedLogin.mayStayValid) {
+            mayStayValid = true;
+          }
+        }
+      },
     );
-    if (removedLogin == RemovedLogin.mayStayValid && rootContext.mounted) {
+    if (mayStayValid && rootContext.mounted) {
       await showAppDialog<void>(
         context: rootContext,
         builder: (BuildContext _) =>

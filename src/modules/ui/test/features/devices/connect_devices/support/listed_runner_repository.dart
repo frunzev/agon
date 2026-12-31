@@ -43,8 +43,13 @@ final class ListedRunnerRepository extends ChangeNotifier
   String? findThisRunnerProblem() => null;
 
   @override
-  Future<void> chooseAgentOffers(List<AgentPlace> offers) {
-    throw UnsupportedError('This listing cannot choose offers');
+  Future<void> turnSandboxOn() {
+    throw UnsupportedError('This listing cannot turn the sandbox on');
+  }
+
+  @override
+  Future<void> turnSandboxOff() {
+    throw UnsupportedError('This listing cannot turn the sandbox off');
   }
 
   @override

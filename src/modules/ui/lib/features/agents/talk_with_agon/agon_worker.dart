@@ -6,6 +6,7 @@ import 'package:agent_orchestration/features/agents/talk_with_agon/agon_local_ti
 import 'package:agent_orchestration/features/agents/talk_with_agon/agon_note.dart';
 import 'package:agent_orchestration/features/agents/talk_with_agon/agon_work_reading.dart';
 import 'package:agent_orchestration/features/agents/talk_with_agon/agon_workspace_opening.dart';
+import 'package:agent_orchestration/features/agents/talk_with_agon/sandboxed_agon.dart';
 import 'package:agent_orchestration/shared/agon/agon_item.dart';
 import 'package:agent_orchestration/shared/agon/agon_stage.dart';
 import 'package:agent_orchestration/shared/agon/agon_task_view.dart';
@@ -19,6 +20,7 @@ import 'package:agent_orchestration/shared/data/models/identifiers.dart';
 import 'package:agent_orchestration/shared/data/models/run.dart';
 import 'package:agent_orchestration/shared/data/models/task.dart';
 import 'package:agent_orchestration/shared/data/rules/agon_messages.dart';
+import 'package:agent_orchestration/shared/data/rules/sandbox_rules.dart';
 import 'package:agent_orchestration/shared/desktop/desktop_gate.dart';
 import 'package:agent_orchestration/shared/desktop/desktop_refusal.dart';
 import 'package:agent_orchestration/shared/desktop/desktop_step.dart';
@@ -91,11 +93,18 @@ final class AgonWorker {
   }
 
   Future<AgonResult> _carryOut(AgonAction action, AgonCommand command) async {
+    final bool isKeptAway = !isSandboxOff(
+      dependencies.runnerRepository.findThisDeviceOffers(),
+    );
+    if (isKeptAway && reachesComputer(command, action.arguments)) {
+      throw DesktopRefusal(sandboxOnProblem);
+    }
+
     switch (command) {
       case LookUpCommand():
         final Object? reply = await dependencies.agonRepository.lookUp(action);
         final Object? localReply = showTimesInLocalTime(
-          reply,
+          isKeptAway ? hideComputerFacts(reply) : reply,
           utcOffset: dependencies.clock.now().timeZoneOffset,
         );
         return _report(action, reply: localReply);

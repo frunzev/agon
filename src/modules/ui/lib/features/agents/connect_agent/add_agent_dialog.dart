@@ -9,6 +9,7 @@ import 'package:agent_orchestration/shared/data/models/runner.dart';
 import 'package:agent_orchestration/shared/data/node_backed/background_node_work.dart';
 import 'package:agent_orchestration/shared/data/repository/agent_login_repository.dart';
 import 'package:agent_orchestration/shared/parts/action_refusal.dart';
+import 'package:agent_orchestration/shared/presentation/agent_place_text.dart';
 import 'package:agent_orchestration/shared/theme/theme_context.dart';
 import 'package:agent_orchestration/shared/widgets/app_button.dart';
 import 'package:agent_orchestration/shared/widgets/app_dialog.dart';
@@ -115,6 +116,8 @@ class _AddAgentDialogState extends State<AddAgentDialog> {
       ),
       if (elsewhereHint != null)
         Text(elsewhereHint, style: context.textStyles.bodyMuted),
+      if (chosen.loginPlace == AgentPlace.container)
+        Text(loginStaysInSandboxText, style: context.textStyles.bodyMuted),
     ];
   }
 

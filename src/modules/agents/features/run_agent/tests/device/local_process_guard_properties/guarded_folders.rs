@@ -92,6 +92,7 @@ pub fn prepare_folders(
             task_folder,
             git_directories,
             placeholder_mounts: Vec::new(),
+            container_mounts: Vec::new(),
         },
     })
 }

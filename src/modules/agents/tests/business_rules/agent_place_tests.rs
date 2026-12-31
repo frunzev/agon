@@ -1,5 +1,5 @@
 use agon_modules::agents::{
-    AgentPlace, SandboxKind, can_take_place, find_sandbox_place,
+    AgentPlace, SandboxKind, choose_place, find_sandbox_place,
 };
 use agon_modules::tasks::Task;
 use proptest::collection::vec;
@@ -28,22 +28,37 @@ fn fail_with(error: &serde_json::Error) -> TestCaseError {
 
 proptest! {
     #[test]
-    fn test_can_take_place_property_a_named_place_needs_that_offer(
+    fn test_choose_place_property_only_the_sandbox_replaces_a_wish(
         offers in vec(agent_place(), 0..MAXIMUM_OFFERS),
         wanted in agent_place(),
     ) {
-        let can_take = can_take_place(&offers, Some(wanted));
+        let chosen = choose_place(&offers, Some(wanted));
 
-        prop_assert_eq!(can_take, offers.contains(&wanted));
+        let expected = if offers.contains(&wanted) {
+            Some(wanted)
+        } else {
+            let has_sandbox = offers.contains(&AgentPlace::Container);
+            has_sandbox.then_some(AgentPlace::Container)
+        };
+        prop_assert_eq!(chosen, expected);
     }
 
     #[test]
-    fn test_can_take_place_property_no_wanted_place_takes_any_offer(
+    fn test_choose_place_property_a_sandbox_wish_never_leaves_it(
         offers in vec(agent_place(), 0..MAXIMUM_OFFERS),
     ) {
-        let can_take = can_take_place(&offers, None);
+        let chosen = choose_place(&offers, Some(AgentPlace::Container));
 
-        prop_assert_eq!(can_take, !offers.is_empty());
+        prop_assert_ne!(chosen, Some(AgentPlace::LocalProcess));
+    }
+
+    #[test]
+    fn test_choose_place_property_no_wish_takes_the_first_offer(
+        offers in vec(agent_place(), 0..MAXIMUM_OFFERS),
+    ) {
+        let chosen = choose_place(&offers, None);
+
+        prop_assert_eq!(chosen, offers.first().copied());
     }
 
     #[test]

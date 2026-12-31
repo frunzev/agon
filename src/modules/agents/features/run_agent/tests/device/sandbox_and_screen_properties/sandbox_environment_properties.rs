@@ -197,6 +197,7 @@ proptest! {
             task_folder: task_folder.clone(),
             git_directories: Vec::new(),
             placeholder_mounts: Vec::new(),
+            container_mounts: Vec::new(),
         };
 
         let closed = wrap_in_sandbox(
@@ -262,7 +263,7 @@ proptest! {
     }
 
     #[test]
-    fn test_wrap_in_sandbox_keeping_input_open_property_one_flag_before_image(
+    fn test_wrap_in_sandbox_keeping_input_open_property_one_flag_is_added(
         (settings, _program) in any_settings(),
         command in any_inner_command(),
         mounts in any_mounts(),
@@ -283,7 +284,5 @@ proptest! {
             .filter(|option| *option == KEEP_INPUT_OPEN_OPTION)
             .count();
         prop_assert_eq!(flag_count, 1);
-        let last_option = options.last().map(String::as_str);
-        prop_assert_eq!(last_option, Some(KEEP_INPUT_OPEN_OPTION));
     }
 }

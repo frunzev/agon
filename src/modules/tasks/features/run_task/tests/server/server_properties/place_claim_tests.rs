@@ -1,4 +1,4 @@
-use agon_modules::agents::{AgentPlace, can_take_place};
+use agon_modules::agents::{AgentPlace, choose_place};
 use agon_modules::devices::DeviceRole;
 use agon_modules::tasks::{HeartbeatRequest, RunnerTarget, Task, TaskStart};
 use agon_shared::encryption::DeviceIdentity;
@@ -65,7 +65,7 @@ proptest! {
     #![proptest_config(ProptestConfig::with_cases(PLACE_CLAIM_CASES))]
 
     #[test]
-    fn test_claim_next_run_property_a_runner_takes_only_places_it_offers(
+    fn test_claim_next_run_property_a_runner_takes_what_it_can_place(
         offers in vec(agent_place(), 0..MAXIMUM_OFFERS),
         wanted in proptest::option::of(agent_place()),
     ) {
@@ -79,7 +79,7 @@ proptest! {
             claim(&test, &runners[0]).await
         });
 
-        let can_take = can_take_place(&offers, wanted);
+        let can_take = choose_place(&offers, wanted).is_some();
         prop_assert_eq!(response.assignment.is_some(), can_take);
     }
 

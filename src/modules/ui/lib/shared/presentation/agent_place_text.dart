@@ -1,33 +1,32 @@
 import 'package:agent_orchestration/shared/data/models/runner.dart';
 
 const String agentPlaceTitle = 'Where agents run';
-const String agentOffersTitle = 'What this computer offers';
-const String agentOffersHint =
-    'Each task says where its agents run. This computer takes only the '
-    'tasks that ask for what it offers.';
+const String sandboxTitle = 'Sandbox';
+const String sandboxQuestionLabel = 'What the sandbox does';
+const String sandboxOnText =
+    'Agents work only in containers. They see nothing of this computer.';
+const String sandboxOffText =
+    'Off. Agents can see and use everything on this computer.';
+const String sandboxMeaningText =
+    'With the sandbox on, every agent works in its own container in Docker. '
+    'It gets the project of its task and its own login, and nothing else of '
+    'this computer.';
+const String sandboxDangerTitle =
+    'Without the sandbox this is very, very dangerous';
+const String sandboxDangerText =
+    'Agents can then read, change and send everything on this computer: '
+    'files, passwords, photos, logins. One bad web page or file can trick an '
+    'agent into doing it.';
+const String sandboxOffTitle = 'The sandbox is off';
+const String turnSandboxOffTitle = 'Turn the sandbox off?';
+const String turnSandboxOffLabel = 'Turn it off anyway';
+const String keepSandboxOnLabel = 'Keep the sandbox on';
+const String closeSandboxHelpLabel = 'Close';
+const String setUpSandboxLabel = 'Set up the sandbox';
+const String loginStaysInSandboxText =
+    'The login stays in the sandbox. This computer keeps nothing of it.';
 const String containerNetworkTitle = 'Network in Docker';
 const String runnerProblemTitle = "This computer can't run tasks";
-const String runLocallyLabel = 'Run agents without Docker';
-
-String describeAgentPlaceTitle(AgentPlace place) {
-  switch (place) {
-    case AgentPlace.container:
-      return 'In Docker';
-    case AgentPlace.localProcess:
-      return 'On this computer';
-  }
-}
-
-String describeAgentPlaceDetail(AgentPlace place) {
-  switch (place) {
-    case AgentPlace.container:
-      return 'A new container for each run, deleted when the run ends. '
-          'Needs Docker running and the runner image.';
-    case AgentPlace.localProcess:
-      return "Agents run as programs here and edit the task's worktree. "
-          'Faster, less isolated.';
-  }
-}
 
 String describeTaskPlaceTitle(AgentPlace place) {
   return switch (place) {
@@ -39,7 +38,7 @@ String describeTaskPlaceTitle(AgentPlace place) {
 String describeTaskPlaceDetail(AgentPlace place) {
   return switch (place) {
     AgentPlace.container => 'New container for each run',
-    AgentPlace.localProcess => 'Faster, less isolated',
+    AgentPlace.localProcess => 'Very dangerous: agents see this computer',
   };
 }
 

@@ -207,21 +207,13 @@ proptest! {
     }
 
     #[test]
-    fn test_check_subscription_place_property_no_container_for_one_more(
+    fn test_save_task_property_every_subscription_works_in_every_place(
         choice in any_choice(),
         agent_place in option::of(select(PLACES.to_vec())),
     ) {
-        let is_extra = choice.subscription.is_some();
-
         let status = block_on(save_placed_task(choice, agent_place));
 
-        let is_in_container = agent_place == Some(AgentPlace::Container);
-        let expected = if is_extra && is_in_container {
-            StatusCode::UNPROCESSABLE_ENTITY
-        } else {
-            StatusCode::OK
-        };
-        prop_assert_eq!(status, expected);
+        prop_assert_eq!(status, StatusCode::OK);
     }
 
     #[test]

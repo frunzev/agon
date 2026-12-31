@@ -13,6 +13,7 @@ use proptest::prelude::*;
 use crate::run_agent::device::sandbox_support::any_folder;
 
 const MOUNT_OPTION: &str = "--mount";
+const BIND_MOUNT_START: &str = "type=bind,";
 const READ_ONLY_ENDING: &str = ",readonly";
 const PLACEHOLDER_FILE: &str =
     "/runner/protected-file-placeholders/empty-file";
@@ -74,6 +75,7 @@ fn covering(task_folder: &Path, covered_paths: &[PathBuf]) -> WorkspaceMounts {
         task_folder: task_folder.to_path_buf(),
         git_directories: Vec::new(),
         placeholder_mounts,
+        container_mounts: Vec::new(),
     }
 }
 
@@ -83,6 +85,7 @@ fn wrap_in_container(
     let settings = ContainerSettings {
         engine: ContainerEngine::Docker,
         image: "agon-runner".to_owned(),
+        login: None,
     };
     let command = CommandSpecification {
         program: "claude".to_owned(),
@@ -102,7 +105,7 @@ fn wrap_in_container(
 fn list_mount_values(wrapped: &CommandSpecification) -> Vec<String> {
     let mut mount_values = Vec::new();
     for pair in wrapped.arguments.windows(2) {
-        if pair[0] == MOUNT_OPTION {
+        if pair[0] == MOUNT_OPTION && pair[1].starts_with(BIND_MOUNT_START) {
             mount_values.push(pair[1].clone());
         }
     }

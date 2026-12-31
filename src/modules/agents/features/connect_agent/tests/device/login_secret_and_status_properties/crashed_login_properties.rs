@@ -12,6 +12,8 @@ use crate::support::agent_login_properties::login_steps::{
 use crate::support::property_failure::fail;
 
 const SIGNAL_WORD: &str = "signal";
+const CONTAINER_PLACE: &str = "container";
+const SMALLEST_CRASH_CODE: i32 = 129;
 
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(LOGIN_RUNNER_CASES))]
@@ -31,7 +33,13 @@ proptest! {
         prop_assert_eq!(&ending["state"], FAILED_STATE, "{}", ending);
         let problem = ending["problem"].as_str().unwrap_or_default();
         prop_assert_ne!(problem, STOPPED_PROBLEM);
-        prop_assert!(problem.contains(SIGNAL_WORD), "{problem}");
+        let code = problem.rsplit(' ').next().unwrap_or_default();
+        let names_the_crash = if place == CONTAINER_PLACE {
+            code.parse().is_ok_and(|code: i32| code >= SMALLEST_CRASH_CODE)
+        } else {
+            problem.contains(SIGNAL_WORD)
+        };
+        prop_assert!(names_the_crash, "{problem}");
     }
 
     #[test]

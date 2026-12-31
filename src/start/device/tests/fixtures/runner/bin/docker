@@ -9,6 +9,10 @@ case "$*" in
       shift
     done
     shift
+    while [ "$1" != agon ]; do
+      shift
+    done
+    shift
     exec "$@"
     ;;
 esac

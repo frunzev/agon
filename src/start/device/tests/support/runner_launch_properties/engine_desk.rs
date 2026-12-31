@@ -180,6 +180,7 @@ impl EngineDesk {
         self.runner.run(&json!({
             "command": "choose_agent_offers",
             "offers": offers,
+            "accepts_danger": true,
         }))
     }
 

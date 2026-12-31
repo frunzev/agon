@@ -15,7 +15,7 @@ use crate::device::requirements::agent_choice_world::{
     AgentChoiceWorld, CONTAINER_PLACE, OWN_RUNNER_NAME,
 };
 use crate::support::error_description::describe;
-use crate::support::login_runner::find_text_in_folder;
+use crate::support::kept_credential::find_text_in_folder;
 use crate::support::requirements::fleet_work::CLAIM_LIMIT;
 use crate::support::requirements::runners_steps::captured;
 use crate::support::waiting::wait_for;

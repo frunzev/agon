@@ -53,14 +53,18 @@ final class AgentLoginStatus {
     required this.containerCredential,
     this.codexLogin = AgentLoginState.unknown,
     this.geminiLogin = AgentLoginState.unknown,
+    this.containerLogins = const <RunnerAgent>[],
     this.extraLogins = const <RunnerAgent>[],
+    this.leftLogins = const <RunnerAgent>[],
   });
 
   final AgentLoginState claudeLogin;
   final AgentLoginState codexLogin;
   final AgentLoginState geminiLogin;
   final AgentCredentialKind? containerCredential;
+  final List<RunnerAgent> containerLogins;
   final List<RunnerAgent> extraLogins;
+  final List<RunnerAgent> leftLogins;
 
   AgentLoginState findLocalLogin(AgentKind agent) {
     return switch (agent) {
@@ -70,14 +74,36 @@ final class AgentLoginStatus {
     };
   }
 
-  AgentLoginState findLogin(AgentSubscription subscription) {
+  AgentLoginState findLogin(
+    AgentSubscription subscription,
+    AgentPlace place,
+  ) {
+    if (place == AgentPlace.container) {
+      return _findState(containerLogins, subscription);
+    }
     if (subscription.isFirst) {
       return findLocalLogin(subscription.agent);
     }
+    return _findState(extraLogins, subscription);
+  }
 
-    for (final RunnerAgent extra in extraLogins) {
-      if (extra.subscription == subscription) {
-        return extra.state;
+  List<RunnerAgent> listExtraLogins(AgentPlace place) {
+    if (place == AgentPlace.localProcess) {
+      return extraLogins;
+    }
+    return <RunnerAgent>[
+      for (final RunnerAgent kept in containerLogins)
+        if (!kept.subscription.isFirst) kept,
+    ];
+  }
+
+  AgentLoginState _findState(
+    List<RunnerAgent> logins,
+    AgentSubscription subscription,
+  ) {
+    for (final RunnerAgent login in logins) {
+      if (login.subscription == subscription) {
+        return login.state;
       }
     }
     return AgentLoginState.unknown;

@@ -1,3 +1,5 @@
+use std::fs;
+
 use agon_modules::agents::{AgentCredential, AgentCredentialKind};
 use proptest::prelude::*;
 use serde_json::{Value, json};
@@ -10,12 +12,13 @@ use crate::support::agent_login_properties::login_steps::{
     start_login_to_prompt, start_nodes, stop_login,
 };
 use crate::support::entity_strategies::secret_text_strategy;
-use crate::support::kept_credential::read_kept_secret;
+use crate::support::kept_credential::list_kept_secrets;
 use crate::support::node_access_properties::access_node::{
     ACCESS_CASES, open_node,
 };
 use crate::support::property_failure::fail;
 
+const OLDER_CREDENTIAL_FILE_NAME: &str = "agent-credential.key";
 const LONG_LIVED_TOKEN_NAME: &str = "long_lived_token";
 
 fn credential_strategy() -> impl Strategy<Value = AgentCredential> {
@@ -29,6 +32,18 @@ fn credential_strategy() -> impl Strategy<Value = AgentCredential> {
         })
 }
 
+fn keep_like_an_older_app(
+    data_directory: &TempDir,
+    credential: &AgentCredential,
+) -> Result<(), TestCaseError> {
+    let stored = json!({
+        "kind": credential.kind(),
+        "secret": credential.secret(),
+    });
+    let file = data_directory.path().join(OLDER_CREDENTIAL_FILE_NAME);
+    fs::write(file, stored.to_string()).map_err(fail)
+}
+
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(ACCESS_CASES))]
 
@@ -37,31 +52,13 @@ proptest! {
         credential in credential_strategy(),
     ) {
         let data_directory = TempDir::new().map_err(fail)?;
+        keep_like_an_older_app(&data_directory, &credential)?;
         let node = open_node(&data_directory).map_err(fail)?;
         let first = node.agent_credentials();
         let second = node.agent_credentials();
 
-        first.keep(credential.clone()).map_err(fail)?;
-
         prop_assert!(std::ptr::eq(first, second));
         prop_assert_eq!(second.current(), Some(credential));
-    }
-
-    #[test]
-    fn test_agent_credentials_property_a_kept_credential_survives_reopening(
-        credential in credential_strategy(),
-    ) {
-        let data_directory = TempDir::new().map_err(fail)?;
-        let node = open_node(&data_directory).map_err(fail)?;
-        node.agent_credentials()
-            .keep(credential.clone())
-            .map_err(fail)?;
-        drop(node);
-
-        let reopened = open_node(&data_directory).map_err(fail)?;
-
-        let kept = reopened.agent_credentials().current();
-        prop_assert_eq!(kept, Some(credential));
     }
 
     #[test]
@@ -69,8 +66,8 @@ proptest! {
         credential in credential_strategy(),
     ) {
         let data_directory = TempDir::new().map_err(fail)?;
+        keep_like_an_older_app(&data_directory, &credential)?;
         let node = open_node(&data_directory).map_err(fail)?;
-        node.agent_credentials().keep(credential).map_err(fail)?;
 
         node.agent_credentials().forget().map_err(fail)?;
 
@@ -94,8 +91,8 @@ proptest! {
 
         let credential = read_status_field(&nodes, CREDENTIAL_KIND_FIELD)?;
         prop_assert_eq!(credential, LONG_LIVED_TOKEN_NAME);
-        let kept_secret = read_kept_secret(nodes.data.path()).map_err(fail)?;
-        prop_assert!(kept_secret.starts_with(TOKEN_START), "{kept_secret}");
+        let kept_secrets = list_kept_secrets(&nodes.engine).map_err(fail)?;
+        prop_assert_eq!(kept_secrets, vec![format!("{TOKEN_START}{code}")]);
     }
 
     #[test]
@@ -112,8 +109,8 @@ proptest! {
         prop_assert_eq!(saved_kind, API_KEY_NAME);
         let credential = read_status_field(&nodes, CREDENTIAL_KIND_FIELD)?;
         prop_assert_eq!(credential, LONG_LIVED_TOKEN_NAME);
-        let kept_secret = read_kept_secret(nodes.data.path()).map_err(fail)?;
-        prop_assert_ne!(kept_secret, api_key);
+        let kept_secrets = list_kept_secrets(&nodes.engine).map_err(fail)?;
+        prop_assert!(!kept_secrets.contains(&api_key));
     }
 
     #[test]
@@ -124,11 +121,17 @@ proptest! {
         finish_login(&nodes, CONTAINER_PLACE, &code)?;
 
         nodes
-            .run(&json!({ "command": "forget_agent_credential" }))
+            .run(&json!({
+                "command": "remove_agent_subscription",
+                "agent": "claude_code",
+                "place": CONTAINER_PLACE,
+            }))
             .map_err(fail)?;
 
         let credential = read_status_field(&nodes, CREDENTIAL_KIND_FIELD)?;
         prop_assert_eq!(credential, Value::Null);
+        let kept_secrets = list_kept_secrets(&nodes.engine).map_err(fail)?;
+        prop_assert_eq!(kept_secrets, Vec::<String>::new());
     }
 
     #[test]

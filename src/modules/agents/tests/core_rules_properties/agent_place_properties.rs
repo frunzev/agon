@@ -1,5 +1,5 @@
 use agon_modules::agents::{
-    AgentPlace, SandboxKind, can_take_place, find_sandbox_place,
+    AgentPlace, SandboxKind, choose_place, find_sandbox_place,
 };
 use proptest::collection::vec;
 use proptest::prelude::*;
@@ -24,22 +24,22 @@ fn encode(encodable: &impl serde::Serialize) -> Result<Value, TestCaseError> {
 
 proptest! {
     #[test]
-    fn test_can_take_place_property_ignores_offer_order_and_repeats(
+    fn test_choose_place_property_a_wish_ignores_order_and_repeats(
         offers in vec(agent_place(), 0..MAXIMUM_OFFERS),
-        wanted in proptest::option::of(agent_place()),
+        wanted in agent_place(),
     ) {
         let mut reordered_offers = offers.clone();
         reordered_offers.reverse();
         reordered_offers.extend(offers.iter().copied());
 
-        let original_answer = can_take_place(&offers, wanted);
-        let reordered_answer = can_take_place(&reordered_offers, wanted);
+        let original_answer = choose_place(&offers, Some(wanted));
+        let reordered_answer = choose_place(&reordered_offers, Some(wanted));
 
         prop_assert_eq!(original_answer, reordered_answer);
     }
 
     #[test]
-    fn test_can_take_place_property_one_more_offer_never_refuses(
+    fn test_choose_place_property_one_more_offer_never_refuses(
         offers in vec(agent_place(), 0..MAXIMUM_OFFERS),
         extra_offer in agent_place(),
         wanted in proptest::option::of(agent_place()),
@@ -47,8 +47,8 @@ proptest! {
         let mut wider_offers = offers.clone();
         wider_offers.push(extra_offer);
 
-        if can_take_place(&offers, wanted) {
-            prop_assert!(can_take_place(&wider_offers, wanted));
+        if choose_place(&offers, wanted).is_some() {
+            prop_assert!(choose_place(&wider_offers, wanted).is_some());
         }
     }
 
@@ -71,8 +71,8 @@ proptest! {
             return Ok(());
         };
 
-        prop_assert!(can_take_place(&[place], Some(place)));
-        prop_assert!(can_take_place(&[place], None));
+        prop_assert_eq!(choose_place(&[place], Some(place)), Some(place));
+        prop_assert_eq!(choose_place(&[place], None), Some(place));
     }
 
     #[test]

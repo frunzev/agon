@@ -1,6 +1,9 @@
 import 'package:agent_orchestration/shared/data/repository/people_facing_refusal.dart';
 
 const String noComputerProblem = 'Agon cannot control this device';
+const String sandboxOnProblem =
+    'The sandbox is on, so agents see and use nothing of this computer. '
+    'Only the user can turn it off, on the page of this computer in Devices';
 const String controlOffProblem =
     'The user has not allowed Agon to control this computer. Only the user '
     'can allow it, in Settings';

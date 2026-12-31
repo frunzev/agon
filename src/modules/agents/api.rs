@@ -28,12 +28,12 @@ pub use crate::agents::features::connect_agent::{
 };
 #[cfg(all(feature = "device", feature = "runner"))]
 pub use crate::agents::features::connect_agent::{
-    AgentEnvironment, AgentLoginDesk, KnownLogins, LocalLogins, LoginOutcome,
-    LoginProgress, RemovedLogin, SubscriptionFolders, decide_login_outcome,
-    find_long_lived_token, handle_agent_login_command, hide_long_lived_tokens,
-    interpret_login_answer, list_key_variables, list_runner_agents,
-    log_unread_logins, read_login_state, refresh_known_logins,
-    settle_left_logins,
+    AgentEnvironment, AgentLoginDesk, CheckedLogins, KnownLogins, LocalLogins,
+    LoginOutcome, LoginProgress, RemovedLogin, SubscriptionFolders,
+    decide_login_outcome, find_long_lived_token, handle_agent_login_command,
+    hide_long_lived_tokens, interpret_login_answer, list_key_variables,
+    list_runner_agents, log_unread_logins, read_login_state,
+    refresh_known_logins, settle_left_logins,
 };
 #[cfg(feature = "runner")]
 pub use crate::agents::features::edit_rules::{

@@ -1,11 +1,12 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/features/agents/choose_agent/check_choice_list_field.dart';
+import 'package:agent_orchestration/features/agents/choose_agent/sandbox_section.dart';
 import 'package:agent_orchestration/shared/data/models/identifiers.dart';
 import 'package:agent_orchestration/shared/data/models/runner.dart';
 import 'package:agent_orchestration/shared/data/repository/runner_repository.dart';
 import 'package:agent_orchestration/shared/navigation/app_route.dart';
 import 'package:agent_orchestration/shared/navigation/app_section.dart';
+import 'package:agent_orchestration/shared/widgets/forms/switch_field.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -63,12 +64,16 @@ Set<AgentPlace> findOfferedPlaces(List<PlaceOffer> offers) {
   return <AgentPlace>{for (final PlaceOffer offer in offers) offer.place};
 }
 
-Set<AgentPlace>? findTickedPlaces(WidgetTester tester) {
-  final Finder field = find.byType(CheckChoiceListField<AgentPlace>);
-  if (field.evaluate().isEmpty) {
+bool? findSandboxSwitch(WidgetTester tester) {
+  final Finder section = find.byType(SandboxSection);
+  if (section.evaluate().isEmpty) {
     return null;
   }
-  return tester.widget<CheckChoiceListField<AgentPlace>>(field).selected;
+  final Finder toggle = find.descendant(
+    of: section,
+    matching: find.byType(SwitchToggle),
+  );
+  return tester.widget<SwitchToggle>(toggle).value;
 }
 
 Future<void> openRunnerPage(

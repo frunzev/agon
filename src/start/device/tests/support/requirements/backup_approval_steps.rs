@@ -28,7 +28,7 @@ use crate::support::requirements::push_steps::{
 };
 use crate::support::requirements::runner_process::{
     RUNNER_CLAIM_SECONDS, RunnerFolders, RunnerProcess, STANDARD_RUNNER_LABEL,
-    STANDARD_SLOT_CAPACITY,
+    STANDARD_SLOT_CAPACITY, StartingPlace,
 };
 use crate::support::requirements::runners_steps::captured;
 use crate::support::requirements::starting_turns::StartingTurn;
@@ -69,6 +69,7 @@ impl WorkingRunner {
             home: folders.home.path(),
             origin_root: origin_root.path(),
             records: records.path(),
+            starting_place: StartingPlace::default(),
         };
         let labels = [STANDARD_RUNNER_LABEL.to_owned()];
         let process = RunnerProcess::start(

@@ -35,33 +35,38 @@ fn any_place() -> impl Strategy<Value = AgentPlace> {
     prop_oneof![Just(AgentPlace::Container), Just(AgentPlace::LocalProcess)]
 }
 
-fn offers_place(sandboxes: &[AgentSandbox], wanted: AgentPlace) -> bool {
+fn find_first_in(
+    sandboxes: &[AgentSandbox],
+    place: AgentPlace,
+) -> Option<&AgentSandbox> {
     sandboxes
         .iter()
-        .any(|sandbox| find_sandbox_place(sandbox.kind) == Some(wanted))
+        .find(|sandbox| find_sandbox_place(sandbox.kind) == Some(place))
 }
 
 proptest! {
     #[test]
-    fn test_choose_sandbox_property_a_wanted_place_gets_that_place_or_none(
+    fn test_choose_sandbox_property_only_the_container_replaces_a_wish(
         sandboxes in vec(any_sandbox(), 0..MAXIMUM_SANDBOXES),
         wanted in any_place(),
     ) {
         let chosen = choose_sandbox(&sandboxes, Some(wanted));
 
-        prop_assert_eq!(chosen.is_some(), offers_place(&sandboxes, wanted));
-        if let Some(sandbox) = chosen {
-            prop_assert_eq!(find_sandbox_place(sandbox.kind), Some(wanted));
-        }
+        let expected = find_first_in(&sandboxes, wanted)
+            .or_else(|| find_first_in(&sandboxes, AgentPlace::Container));
+        prop_assert_eq!(chosen, expected);
     }
 
     #[test]
-    fn test_choose_sandbox_property_no_wanted_place_takes_the_first(
+    fn test_choose_sandbox_property_no_wish_takes_the_first_offered_place(
         sandboxes in vec(any_sandbox(), 0..MAXIMUM_SANDBOXES),
     ) {
         let chosen = choose_sandbox(&sandboxes, None);
 
-        prop_assert_eq!(chosen, sandboxes.first());
+        let first_offered = sandboxes
+            .iter()
+            .find(|sandbox| find_sandbox_place(sandbox.kind).is_some());
+        prop_assert_eq!(chosen, first_offered);
     }
 
     #[test]

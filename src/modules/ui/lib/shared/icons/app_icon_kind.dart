@@ -74,6 +74,11 @@ enum AppIconKind {
     IconPathShape('M12 4 3 19.5h18z'),
     IconPathShape('M12 10v4M12 16.8v.01'),
   ]),
+  question(<IconShape>[
+    IconCircleShape(centerHorizontal: 12, centerVertical: 12, radius: 8.5),
+    IconPathShape('M9.6 9.8a2.4 2.4 0 1 1 3.6 2.1c-.8.5-1.2.9-1.2 1.8'),
+    IconPathShape('M12 16.4v.01'),
+  ]),
   offline(<IconShape>[
     IconCircleShape(centerHorizontal: 12, centerVertical: 12, radius: 8),
     IconPathShape('m6.5 6.5 11 11'),

@@ -102,11 +102,14 @@ final class NodeBackedRunnerRepository extends ChangeNotifier
   }
 
   @override
-  Future<void> chooseAgentOffers(List<AgentPlace> offers) async {
-    await executeNodeCommand(
-      _channel,
-      ChooseAgentOffersCommand(offers: offers),
-    );
+  Future<void> turnSandboxOn() async {
+    await executeNodeCommand(_channel, const TurnSandboxOnCommand());
+    await load();
+  }
+
+  @override
+  Future<void> turnSandboxOff() async {
+    await executeNodeCommand(_channel, const TurnSandboxOffCommand());
     await load();
   }
 

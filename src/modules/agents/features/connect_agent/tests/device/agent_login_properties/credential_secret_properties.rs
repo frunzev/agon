@@ -214,39 +214,6 @@ proptest! {
     }
 
     #[test]
-    fn test_agent_credential_environment_variable_property_follows_the_kind(
-        credential in any_credential(),
-    ) {
-        let expected = match credential.kind() {
-            AgentCredentialKind::LongLivedToken => LONG_LIVED_TOKEN_VARIABLE,
-            AgentCredentialKind::ApiKey => API_KEY_VARIABLE,
-        };
-
-        prop_assert_eq!(credential.environment_variable(), expected);
-    }
-
-    #[test]
-    fn test_agent_credential_environment_variable_property_ignores_secrets(
-        secrets in same_kind_secrets_strategy(),
-    ) {
-        let (first, second) = build_same_kind_pair(&secrets)?;
-
-        prop_assert_eq!(
-            first.environment_variable(),
-            second.environment_variable()
-        );
-    }
-
-    #[test]
-    fn test_agent_credential_environment_variable_property_is_a_shell_name(
-        credential in any_credential(),
-    ) {
-        let variable = credential.environment_variable();
-
-        prop_assert!(is_shell_variable_name(variable), "{variable}");
-    }
-
-    #[test]
     fn test_agent_credential_fmt_property_is_the_same_for_any_secret(
         secrets in same_kind_secrets_strategy(),
     ) {

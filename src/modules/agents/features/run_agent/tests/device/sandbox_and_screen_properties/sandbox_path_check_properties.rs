@@ -1,16 +1,17 @@
 use std::path::PathBuf;
 
 use agon_modules::agents::{
-    ContainerEngine, ContainerNetwork, ContainerSettings, PlaceholderMount,
-    SandboxError, SandboxKind, WorkspaceMounts, wrap_in_sandbox,
+    ContainerEngine, ContainerMount, ContainerNetwork, ContainerSettings,
+    MountedThing, PlaceholderMount, SandboxError, SandboxKind,
+    WorkspaceMounts, wrap_in_sandbox,
 };
 use proptest::prelude::*;
 use proptest::sample::select;
 
 use super::container_environment::run_in_task_folder;
 use super::hostile_mounts::{
-    BREAKING_CHARACTERS, HostileMounts, any_mounts_named_by, any_safe_name,
-    has_breaking_character, path_from_names,
+    BREAKING_CHARACTERS, HostileMounts, REPOSITORIES, any_mounts_named_by,
+    any_safe_name, has_breaking_character, path_from_names,
 };
 use super::sandbox_mount_properties::{agent_command, agent_settings};
 use crate::run_agent::device::sandbox_support::{
@@ -19,8 +20,6 @@ use crate::run_agent::device::sandbox_support::{
 
 const PLAIN_HOSTILE_NAME_PATTERN: &str =
     r#"[a-z0-9 ,"'=:;$\\\t\n\réA中😀_-]{1,8}"#;
-const WRONG_GIT_NAMES: [&str; 6] =
-    [".gitx", "git", ".GIT", ".git ", " .git", "x.git"];
 
 #[derive(Clone, Copy, Debug)]
 enum InjectedPath {
@@ -58,7 +57,9 @@ fn inject(
         }
         InjectedPath::GitDirectory => {
             let broken = path_from_names(&[name.to_owned()]).join(".git");
-            mounts.git_directories.insert(0, broken.clone());
+            mounts
+                .container_mounts
+                .insert(0, show_git_folder(broken.clone()));
             (mounts, SandboxError::UnsafeGitDirectory(broken))
         }
         InjectedPath::CoveredPath | InjectedPath::Placeholder => {
@@ -81,12 +82,10 @@ fn inject(
     }
 }
 
-fn mounts_with_git(git_directory: PathBuf) -> WorkspaceMounts {
-    WorkspaceMounts {
-        project_folders: Vec::new(),
-        task_folder: PathBuf::from("/task"),
-        git_directories: vec![git_directory],
-        placeholder_mounts: Vec::new(),
+fn show_git_folder(git_folder: PathBuf) -> ContainerMount {
+    ContainerMount {
+        thing: MountedThing::Changeable(git_folder),
+        seen_as: format!("{REPOSITORIES}/0/.git"),
     }
 }
 
@@ -145,8 +144,7 @@ proptest! {
             inject(&hostile, InjectedPath::TaskFolder, &name);
         let settings = ContainerSettings {
             engine: ContainerEngine::Podman,
-            image,
-        };
+            image, login: None, };
 
         let wrapped = wrap_in_container(
             &settings,
@@ -192,8 +190,7 @@ proptest! {
             project_folders: Vec::new(),
             task_folder: task_folder.clone(),
             git_directories: Vec::new(),
-            placeholder_mounts: Vec::new(),
-        };
+            placeholder_mounts: Vec::new(), container_mounts: Vec::new(), };
         prop_assume!(has_breaking_character(&mounts));
 
         let expected = SandboxError::UnsafeWorkspaceDirectory(task_folder);
@@ -203,36 +200,37 @@ proptest! {
     #[test]
     fn test_ensure_mountable_git_directories_property_first_bad_is_named(
         hostile in any_mounts_named_by(any_safe_name()),
-        first_wrong in select(WRONG_GIT_NAMES.to_vec()),
-        second_wrong in select(WRONG_GIT_NAMES.to_vec()),
+        first_breaking in select(BREAKING_CHARACTERS.to_vec()),
+        second_breaking in select(BREAKING_CHARACTERS.to_vec()),
     ) {
         let mut mounts = hostile.mounts.clone();
-        let first = PathBuf::from("/first").join(first_wrong);
-        let second = PathBuf::from("/second").join(second_wrong);
-        mounts.git_directories.push(first.clone());
-        mounts.git_directories.push(second);
+        let first = PathBuf::from(broken_name("/first", first_breaking, ""));
+        let second =
+            PathBuf::from(broken_name("/second", second_breaking, ""));
+        mounts.container_mounts.push(show_git_folder(first.clone()));
+        mounts.container_mounts.push(show_git_folder(second));
 
         let expected = SandboxError::UnsafeGitDirectory(first);
         prop_assert_eq!(wrap_for_docker(&mounts), Err(expected));
     }
 
     #[test]
-    fn test_ensure_mountable_git_directories_property_only_dot_git_is_used(
-        clone_names in proptest::collection::vec(any_safe_name(), 1..3),
-        wrong_name in select(WRONG_GIT_NAMES.to_vec()),
+    fn test_ensure_mountable_property_only_plain_absolute_paths_are_shown(
+        hostile in any_mounts_named_by(any_safe_name()),
+        unsafe_path in select(vec!["", "/", "clone/.git", "/clone/../.git"]),
     ) {
-        let clone = path_from_names(&clone_names);
-        let wrong = clone.join(wrong_name);
+        let mut mounts = hostile.mounts.clone();
+        let unsafe_path = PathBuf::from(unsafe_path);
+        mounts
+            .container_mounts
+            .insert(0, show_git_folder(unsafe_path.clone()));
 
-        let right = wrap_for_docker(&mounts_with_git(clone.join(".git")));
-        let refused = wrap_for_docker(&mounts_with_git(wrong.clone()));
-
-        prop_assert_eq!(right, Ok(()));
-        prop_assert_eq!(refused, Err(SandboxError::UnsafeGitDirectory(wrong)));
+        let expected = SandboxError::UnsafeGitDirectory(unsafe_path);
+        prop_assert_eq!(wrap_for_docker(&mounts), Err(expected));
     }
 
     #[test]
-    fn test_ensure_mountable_git_directories_property_checked_before_image(
+    fn test_ensure_valid_image_property_is_checked_before_the_mounts(
         hostile in any_mounts_named_by(any_safe_name()),
         breaking in select(BREAKING_CHARACTERS.to_vec()),
     ) {
@@ -242,6 +240,7 @@ proptest! {
         let settings = ContainerSettings {
             engine: ContainerEngine::Docker,
             image: " ".to_owned(),
+            login: None,
         };
 
         let wrapped = wrap_in_container(

@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../../../support/fakes.dart';
 import '../../../../support/random_inputs.dart';
 import '../../../../support/runner_memberships.dart';
+import '../../../../support/sandbox_choices.dart';
 import '../../../../support/screens/planned_refusal.dart';
 import '../../../../support/screens/refusing_work_repositories.dart';
 import '../../node_backed/support/runner_repository_rig.dart';
@@ -114,13 +115,6 @@ DeviceId? pickListedRunnerId(Random random, RunnerContractWorld world) {
   return pickOne(random, listed).deviceId;
 }
 
-List<AgentPlace> randomChosenPlaces(Random random) {
-  return <AgentPlace>[
-    for (final AgentPlace place in AgentPlace.values)
-      if (random.nextBool()) place,
-  ];
-}
-
 Future<List<RunnerStepOutcome>> runOnRunnerRepositories(
   RunnerContractWorld world,
   RunnerStep step,
@@ -135,7 +129,7 @@ Future<void> runRandomRunnerStep(
   RunnerContractWorld world,
 ) async {
   final DeviceId deviceId = pickRunnerId(random, world);
-  final List<AgentPlace> places = randomChosenPlaces(random);
+  final bool isOn = random.nextBool();
   final List<({String label, RunnerStep step})> steps =
       <({String label, RunnerStep step})>[
         (
@@ -147,9 +141,9 @@ Future<void> runRandomRunnerStep(
           step: (RunnerRepository runners) => runners.resumeRunner(deviceId),
         ),
         (
-          label: 'choose $places',
+          label: 'sandbox on: $isOn',
           step: (RunnerRepository runners) =>
-              runners.chooseAgentOffers(places),
+              switchSandbox(runners, isOn: isOn),
         ),
       ];
   final ({String label, RunnerStep step}) chosen = pickOne(random, steps);

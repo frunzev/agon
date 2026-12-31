@@ -64,6 +64,7 @@ impl HeldDesk {
         self.launch.device.run(&json!({
             "command": "choose_agent_offers",
             "offers": places,
+            "accepts_danger": true,
         }))
     }
 

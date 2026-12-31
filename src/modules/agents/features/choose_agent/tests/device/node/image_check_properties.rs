@@ -83,8 +83,8 @@ proptest! {
 
         let name = engine_name(engine);
         let expected = format!(
-            "{name} is missing the image agents run in. Ask Agon to build \
-             it, or let agents run without {name}."
+            "The sandbox of the agents is not set up yet. Set up the \
+             sandbox once, then agents can work in {name}."
         );
         prop_assert_eq!(problem, Some(expected));
         let expected_probe =

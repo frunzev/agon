@@ -59,6 +59,7 @@ fn local_wrapping(
     let container = ContainerSettings {
         engine: ContainerEngine::Docker,
         image: "agent".to_owned(),
+        login: None,
     };
     let command = CommandSpecification {
         program: "true".to_owned(),
@@ -71,6 +72,7 @@ fn local_wrapping(
         task_folder,
         git_directories: Vec::new(),
         placeholder_mounts: Vec::new(),
+        container_mounts: Vec::new(),
     };
     wrap_in_sandbox(
         SandboxKind::LocalProcess,

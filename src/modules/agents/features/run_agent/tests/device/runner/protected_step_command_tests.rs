@@ -33,6 +33,7 @@ fn task_mounts() -> WorkspaceMounts {
         task_folder: PathBuf::from(TASK_FOLDER),
         git_directories: Vec::new(),
         placeholder_mounts: Vec::new(),
+        container_mounts: Vec::new(),
     }
 }
 

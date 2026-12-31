@@ -12,4 +12,4 @@ enum AgentPlace implements WireNamed {
   static AgentPlace decode(Object? json) => decodeWireName(values, json);
 }
 
-const AgentPlace defaultAgentPlace = AgentPlace.localProcess;
+const AgentPlace defaultAgentPlace = AgentPlace.container;

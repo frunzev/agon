@@ -62,6 +62,7 @@ pub fn test_container() -> ContainerSettings {
     ContainerSettings {
         engine: ContainerEngine::Docker,
         image: "agents/runner".to_string(),
+        login: None,
     }
 }
 

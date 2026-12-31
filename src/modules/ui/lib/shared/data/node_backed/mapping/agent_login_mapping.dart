@@ -8,7 +8,9 @@ AgentLoginStatus mapAgentLoginStatusFromNode(node.AgentLoginStatusView view) {
     codexLogin: view.codexLogin,
     geminiLogin: view.geminiLogin,
     containerCredential: view.containerCredential,
+    containerLogins: view.containerLogins,
     extraLogins: view.extraLogins,
+    leftLogins: view.leftLogins,
   );
 }
 

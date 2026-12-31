@@ -137,7 +137,7 @@ fn the_offers_survive_a_restart() {
 }
 
 #[test]
-fn an_older_single_choice_becomes_that_one_offer() {
+fn an_older_choice_never_turns_the_sandbox_off() {
     let started = start_engine_runner(&container_sandbox(), MISSING_IMAGE);
     let Ok(()) = started.write_older_place_choice("local_process") else {
         panic!("the older choice is written");
@@ -148,7 +148,8 @@ fn an_older_single_choice_becomes_that_one_offer() {
     };
     let offers = list_offers(&restarted);
 
-    assert_eq!(offers, json!([{"place": "local_process", "problem": null}]));
+    assert_eq!(offers[0]["place"], "container", "{offers}");
+    assert_eq!(offers[1], Value::Null, "{offers}");
 }
 
 #[test]

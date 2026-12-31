@@ -1,12 +1,16 @@
 use std::path::PathBuf;
 
-use agon_modules::agents::{PlaceholderMount, WorkspaceMounts};
+use agon_modules::agents::{
+    ContainerMount, MountedThing, PlaceholderMount, WorkspaceMounts,
+    list_start_words,
+};
 use agon_shared::processes::CommandSpecification;
 use proptest::collection::vec;
 use proptest::prelude::*;
 
 pub const WORKSPACE: &str = "/workspace";
 pub const MOUNT_OPTION: &str = "--mount";
+pub const REPOSITORIES: &str = "/agon/repositories";
 pub const GIT_SETTINGS: [&str; 2] = ["hooks", "config"];
 pub const BREAKING_CHARACTERS: [char; 4] = [',', '"', '\n', '\r'];
 const SAFE_NAME_PATTERN: &str =
@@ -15,6 +19,7 @@ const HOSTILE_NAME_PATTERN: &str = r#"[a-z0-9 ,"'=:;$\\\t\n\réA中😀_.-]{1,8}
 const CURRENT_FOLDER: &str = ".";
 const READ_ONLY_FIELD: &str = "readonly";
 const BIND_TYPE: &str = "bind";
+const BIND_MOUNT_START: &str = "type=bind,";
 
 #[derive(Clone, Debug)]
 pub struct HostileMounts {
@@ -72,8 +77,23 @@ fn build_mounts(
 ) -> HostileMounts {
     let task_folder = path_from_names(task_names);
     let mut git_directories = Vec::new();
-    for clone_names in git_names {
-        git_directories.push(path_from_names(clone_names).join(".git"));
+    let mut container_mounts = Vec::new();
+    for (index, clone_names) in git_names.iter().enumerate() {
+        let git_directory = path_from_names(clone_names).join(".git");
+        let seen_as = format!("{REPOSITORIES}/{index}/.git");
+        for settings_name in GIT_SETTINGS {
+            container_mounts.push(ContainerMount {
+                thing: MountedThing::ReadOnly(
+                    git_directory.join(settings_name),
+                ),
+                seen_as: format!("{seen_as}/{settings_name}"),
+            });
+        }
+        container_mounts.push(ContainerMount {
+            thing: MountedThing::Changeable(git_directory.clone()),
+            seen_as,
+        });
+        git_directories.push(git_directory);
     }
     let placeholder = path_from_names(placeholder_names);
     let mut placeholder_mounts = Vec::new();
@@ -92,6 +112,7 @@ fn build_mounts(
         task_folder,
         git_directories,
         placeholder_mounts,
+        container_mounts,
     };
     HostileMounts {
         mounts,
@@ -146,24 +167,17 @@ pub fn intended_mounts(hostile: &HostileMounts) -> Vec<DockerMount> {
         target: WORKSPACE.to_owned(),
         is_read_only: false,
     }];
-    for git_directory in &mounts.git_directories {
-        let shown = git_directory.display().to_string();
+    for container_mount in &mounts.container_mounts {
+        let (source, is_read_only) = match &container_mount.thing {
+            MountedThing::Changeable(source) => (source, false),
+            MountedThing::ReadOnly(source) => (source, true),
+            MountedThing::Memory => continue,
+        };
         intended.push(DockerMount {
-            source: shown.clone(),
-            target: shown,
-            is_read_only: false,
+            source: source.display().to_string(),
+            target: container_mount.seen_as.clone(),
+            is_read_only,
         });
-    }
-    for git_directory in &mounts.git_directories {
-        for settings_name in GIT_SETTINGS {
-            let shown =
-                git_directory.join(settings_name).display().to_string();
-            intended.push(DockerMount {
-                source: shown.clone(),
-                target: shown,
-                is_read_only: true,
-            });
-        }
     }
     let covers = mounts.placeholder_mounts.iter().zip(&hostile.covered_names);
     for (placeholder_mount, names) in covers {
@@ -180,8 +194,20 @@ pub fn container_options<'wrapped>(
     wrapped: &'wrapped CommandSpecification,
     command: &CommandSpecification,
 ) -> &'wrapped [String] {
-    let options_length = wrapped.arguments.len() - command.arguments.len() - 2;
-    &wrapped.arguments[..options_length]
+    let program_position =
+        wrapped.arguments.len() - command.arguments.len() - 1;
+    let before_program = &wrapped.arguments[..program_position];
+    let start_words = list_start_words();
+    let with_image = before_program
+        .strip_suffix(start_words.as_slice())
+        .unwrap_or(before_program);
+    &with_image[..with_image.len() - 1]
+}
+
+pub fn bind_mounts(options: &[String]) -> Vec<String> {
+    let mut values = mount_values(options);
+    values.retain(|value| value.starts_with(BIND_MOUNT_START));
+    values
 }
 
 pub fn mount_values(options: &[String]) -> Vec<String> {

@@ -53,7 +53,8 @@ pub fn remove_extra_login(
     nodes.run(&json!({
         "command": "remove_agent_subscription",
         "agent": CODEX,
-        "subscription": number
+        "subscription": number,
+        "place": LOCAL_PLACE
     }))
 }
 

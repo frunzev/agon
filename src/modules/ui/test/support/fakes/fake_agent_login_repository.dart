@@ -5,6 +5,8 @@ import 'package:agent_orchestration/shared/data/repository/agent_login_repositor
 import 'package:agent_orchestration/shared/data/repository/people_facing_refusal.dart';
 import 'package:flutter/foundation.dart';
 
+import '../container_logins.dart';
+
 const String _openLoginProblem = 'a login is already open';
 const String _noLoginProblem = 'no login is open';
 const String _blankKeyProblem =
@@ -104,15 +106,11 @@ final class FakeAgentLoginRepository extends ChangeNotifier
   }
 
   @override
-  Future<void> forgetCredential() async {
-    _keepContainerCredential(null);
-  }
-
-  @override
   Future<RemovedLogin> removeSubscription(
     AgentSubscription subscription,
+    AgentPlace place,
   ) async {
-    _status = withoutSubscription(_status, subscription);
+    _status = withoutSubscription(_status, subscription, place);
     notifyListeners();
     return RemovedLogin.ended;
   }
@@ -135,7 +133,35 @@ AgentLoginStatus? withContainerCredential(
     codexLogin: status.codexLogin,
     geminiLogin: status.geminiLogin,
     containerCredential: credential,
+    containerLogins: withContainerLogin(
+      status.containerLogins,
+      const AgentSubscription(AgentKind.claudeCode),
+      findStateOfCredential(credential),
+    ),
     extraLogins: status.extraLogins,
+    leftLogins: status.leftLogins,
+  );
+}
+
+AgentLoginStatus? _withoutContainerLogin(
+  AgentLoginStatus status,
+  AgentSubscription removed,
+) {
+  if (removed == const AgentSubscription(AgentKind.claudeCode)) {
+    return withContainerCredential(status, null);
+  }
+  return AgentLoginStatus(
+    claudeLogin: status.claudeLogin,
+    codexLogin: status.codexLogin,
+    geminiLogin: status.geminiLogin,
+    containerCredential: status.containerCredential,
+    containerLogins: withContainerLogin(
+      status.containerLogins,
+      removed,
+      AgentLoginState.notLoggedIn,
+    ),
+    extraLogins: status.extraLogins,
+    leftLogins: status.leftLogins,
   );
 }
 
@@ -153,18 +179,27 @@ AgentLoginState _loginAfterRemoval(
 AgentLoginStatus? withoutSubscription(
   AgentLoginStatus? status,
   AgentSubscription removed,
+  AgentPlace place,
 ) {
   if (status == null) {
     return null;
+  }
+  if (place == AgentPlace.container) {
+    return _withoutContainerLogin(status, removed);
   }
   return AgentLoginStatus(
     claudeLogin: _loginAfterRemoval(status, removed, AgentKind.claudeCode),
     codexLogin: _loginAfterRemoval(status, removed, AgentKind.codex),
     geminiLogin: _loginAfterRemoval(status, removed, AgentKind.geminiCli),
     containerCredential: status.containerCredential,
+    containerLogins: status.containerLogins,
     extraLogins: <RunnerAgent>[
       for (final RunnerAgent extra in status.extraLogins)
         if (extra.subscription != removed) extra,
+    ],
+    leftLogins: <RunnerAgent>[
+      for (final RunnerAgent left in status.leftLogins)
+        if (left.subscription != removed) left,
     ],
   );
 }
@@ -183,7 +218,8 @@ String _describeLoginCommand(AgentKind agent, AgentPlace place) {
     (AgentKind.claudeCode, AgentPlace.localProcess) => 'claude auth login',
     (AgentKind.codex, AgentPlace.localProcess) => 'codex login',
     (AgentKind.geminiCli, AgentPlace.localProcess) => 'gemini',
-    (_, AgentPlace.container) => throw PeopleFacingRefusal(
+    (AgentKind.codex, AgentPlace.container) => 'codex login --device-auth',
+    (AgentKind.geminiCli, AgentPlace.container) => throw PeopleFacingRefusal(
       '${agent.label} can log in only on this computer',
     ),
   };

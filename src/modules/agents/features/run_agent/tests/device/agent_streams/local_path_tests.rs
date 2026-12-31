@@ -171,8 +171,7 @@ proptest! {
             project_folders: Vec::new(),
             task_folder: PathBuf::from(&task_folder),
             git_directories: Vec::new(),
-            placeholder_mounts: Vec::new(),
-        };
+            placeholder_mounts: Vec::new(), container_mounts: Vec::new(), };
 
         let seen_folder = locate_task_folder_seen_by_agent(sandbox, &mounts);
 

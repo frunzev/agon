@@ -15,7 +15,9 @@ final class AgentLoginStatusView implements JsonEncodable {
     required this.codexLogin,
     required this.geminiLogin,
     required this.containerCredential,
+    this.containerLogins = const <RunnerAgent>[],
     this.extraLogins = const <RunnerAgent>[],
+    this.leftLogins = const <RunnerAgent>[],
   });
 
   factory AgentLoginStatusView.fromJson(Object? json) {
@@ -29,7 +31,13 @@ final class AgentLoginStatusView implements JsonEncodable {
         'container_credential',
         AgentCredentialKind.decode,
       ),
+      containerLogins: readListField(
+        fields,
+        'container_logins',
+        decodeRunnerAgent,
+      ),
       extraLogins: readListField(fields, 'extra_logins', decodeRunnerAgent),
+      leftLogins: readListField(fields, 'left_logins', decodeRunnerAgent),
     );
   }
 
@@ -37,7 +45,9 @@ final class AgentLoginStatusView implements JsonEncodable {
   final AgentLoginState codexLogin;
   final AgentLoginState geminiLogin;
   final AgentCredentialKind? containerCredential;
+  final List<RunnerAgent> containerLogins;
   final List<RunnerAgent> extraLogins;
+  final List<RunnerAgent> leftLogins;
 
   @override
   JsonObject toJson() {
@@ -46,7 +56,9 @@ final class AgentLoginStatusView implements JsonEncodable {
       'codex_login': codexLogin.wireName,
       'gemini_login': geminiLogin.wireName,
       'container_credential': containerCredential?.wireName,
+      'container_logins': encodeEach(containerLogins, encodeRunnerAgent),
       'extra_logins': encodeEach(extraLogins, encodeRunnerAgent),
+      'left_logins': encodeEach(leftLogins, encodeRunnerAgent),
     };
   }
 }

@@ -45,8 +45,13 @@ abstract class PlannedRefusalAgentLoginRepository
   }
 
   @override
-  Future<RemovedLogin> removeSubscription(AgentSubscription subscription) {
-    return refusal.refuseOr(() => stored.removeSubscription(subscription));
+  Future<RemovedLogin> removeSubscription(
+    AgentSubscription subscription,
+    AgentPlace place,
+  ) {
+    return refusal.refuseOr(
+      () => stored.removeSubscription(subscription, place),
+    );
   }
 
   @override
@@ -62,10 +67,5 @@ abstract class PlannedRefusalAgentLoginRepository
   @override
   Future<void> saveApiKey(String apiKey) {
     return refusal.refuseOr(() => stored.saveApiKey(apiKey));
-  }
-
-  @override
-  Future<void> forgetCredential() {
-    return refusal.refuseOr(stored.forgetCredential);
   }
 }

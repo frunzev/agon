@@ -2,10 +2,11 @@ use std::fs;
 
 use serde_json::{Value, json};
 
-use crate::support::kept_credential::read_kept_secret;
+use crate::support::kept_credential::{
+    find_text_in_folder, list_kept_secrets,
+};
 use crate::support::login_runner::{
-    ClaudePresence, LoginRunner, container_sandbox, find_text_in_folder,
-    local_sandbox,
+    ClaudePresence, LoginRunner, container_sandbox, local_sandbox,
 };
 use crate::support::test_device::TestDevice;
 
@@ -20,6 +21,15 @@ fn start_or_panic(sandbox: &Value, presence: ClaudePresence) -> LoginRunner {
         Ok(started) => started,
         Err(problem) => panic!("the runner starts: {problem}"),
     }
+}
+
+fn remove_container_login(nodes: &LoginRunner) -> Result<Value, String> {
+    let removed = nodes.run(&json!({
+        "command": "remove_agent_subscription",
+        "agent": "claude_code",
+        "place": "container",
+    }))?;
+    Ok(removed)
 }
 
 fn token_assignment() -> String {
@@ -77,19 +87,15 @@ fn a_connected_token_reaches_the_container_and_nothing_else() {
     assert!(!recorded_bodies_contain(&nodes, LONG_LIVED_TOKEN));
     let worktrees = nodes.data.path().join(WORKTREES_FOLDER_NAME);
     assert_eq!(find_text_in_folder(&worktrees, LONG_LIVED_TOKEN), Ok(false));
-    let kept_secret = read_kept_secret(nodes.data.path());
-    assert_eq!(kept_secret, Ok(LONG_LIVED_TOKEN.to_owned()));
+    assert_eq!(
+        find_text_in_folder(nodes.data.path(), SETUP_CODE),
+        Ok(false)
+    );
+    let kept_secrets = list_kept_secrets(&nodes.engine);
+    assert_eq!(kept_secrets, Ok(vec![LONG_LIVED_TOKEN.to_owned()]));
 
-    let forgotten =
-        nodes.run(&json!({ "command": "forget_agent_credential" }));
-    assert_eq!(forgotten, Ok(Value::Null));
-    assert_eq!(nodes.run_a_task_to_done("Run without the token"), Ok(()));
-    let runs = nodes.read_container_runs();
-    let Ok(runs) = runs else {
-        panic!("the fake container recorded its runs: {runs:?}");
-    };
-    assert_eq!(runs.len(), 2, "{runs:?}");
-    assert!(!runs[1].contains(TOKEN_VARIABLE), "{runs:?}");
+    assert_eq!(remove_container_login(&nodes), Ok(json!("may_stay_valid")));
+    assert_eq!(list_kept_secrets(&nodes.engine), Ok(Vec::new()));
 }
 
 #[test]
@@ -142,8 +148,7 @@ fn an_api_key_is_kept_until_it_is_forgotten() {
         "api_key": " sk-ant-api03-key \n",
     }));
     let with_key = nodes.read_login_status();
-    let forgotten =
-        nodes.run(&json!({ "command": "forget_agent_credential" }));
+    let forgotten = remove_container_login(&nodes);
     let without_key = nodes.read_login_status();
 
     assert!(refused.is_err(), "{refused:?}");
@@ -152,7 +157,7 @@ fn an_api_key_is_kept_until_it_is_forgotten() {
         with_key.map(|status| status["container_credential"].clone()),
         Ok(json!("api_key"))
     );
-    assert_eq!(forgotten, Ok(Value::Null));
+    assert_eq!(forgotten, Ok(json!("may_stay_valid")));
     assert_eq!(
         without_key.map(|status| status["container_credential"].clone()),
         Ok(Value::Null)
@@ -198,7 +203,11 @@ fn a_device_that_runs_no_tasks_refuses_the_login_commands() {
         json!({ "command": "type_agent_login", "keys": "x" }),
         json!({ "command": "stop_agent_login" }),
         json!({ "command": "save_agent_api_key", "api_key": "sk-ant-x" }),
-        json!({ "command": "forget_agent_credential" }),
+        json!({
+            "command": "remove_agent_subscription",
+            "agent": "claude_code",
+            "place": "container"
+        }),
     ];
 
     for command in commands {

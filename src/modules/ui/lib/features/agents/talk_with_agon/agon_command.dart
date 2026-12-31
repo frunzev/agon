@@ -95,10 +95,14 @@ final class ChangeRunCommand extends AgonCommand {
 }
 
 final class ChangeCommand extends AgonCommand {
-  const ChangeCommand(this.section, this.change);
+  const ChangeCommand(this.section, this.change) : touchesComputer = false;
+
+  const ChangeCommand.onComputer(this.section, this.change)
+    : touchesComputer = true;
 
   final AppSection section;
   final AgonChanging change;
+  final bool touchesComputer;
 }
 
 final class MessageTaskAgentCommand extends AgonCommand {

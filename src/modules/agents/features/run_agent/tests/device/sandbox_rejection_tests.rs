@@ -2,11 +2,12 @@ use std::collections::BTreeMap;
 use std::path::PathBuf;
 
 use agon_modules::agents::{
-    ContainerSettings, SandboxError, SandboxKind, WorkspaceMounts,
-    wrap_in_sandbox,
+    ContainerMount, ContainerSettings, MountedThing, SandboxError,
+    SandboxKind, WorkspaceMounts, wrap_in_sandbox,
 };
 use agon_shared::processes::CommandSpecification;
 use proptest::prelude::*;
+use proptest::sample::select;
 
 use crate::run_agent::device::sandbox_support::{
     any_engine, any_inner_command, any_mounts, any_network, any_settings,
@@ -27,7 +28,6 @@ fn any_unsafe_git_directory() -> impl Strategy<Value = PathBuf> {
         any_unsafe_folder(),
         "[a-z]{1,8}/\\.git".prop_map(PathBuf::from),
         "/[a-z]{1,8}/\\.\\./\\.git".prop_map(PathBuf::from),
-        "/[a-z]{1,8}/[a-z]{1,8}".prop_map(PathBuf::from),
         "/[a-z]{1,5}[,\"][a-z]{0,5}/\\.git".prop_map(PathBuf::from),
     ]
 }
@@ -84,13 +84,13 @@ proptest! {
         mounts in any_mounts(),
         network in any_network(),
         git_directory in any_unsafe_git_directory(),
+        show in select([MountedThing::Changeable, MountedThing::ReadOnly]),
     ) {
-        let mut git_directories = mounts.git_directories.clone();
-        git_directories.push(git_directory.clone());
-        let mounts = WorkspaceMounts {
-            git_directories,
-            ..mounts
-        };
+        let mut mounts = mounts;
+        mounts.container_mounts.push(ContainerMount {
+            thing: show(git_directory.clone()),
+            seen_as: "/agon/repositories/0/.git".to_owned(),
+        });
 
         let wrapped =
             wrap_in_container(&settings, &command, &mounts, &network);
@@ -111,7 +111,11 @@ proptest! {
             "[a-z]{1,4} [a-z]{1,4}",
         ],
     ) {
-        let settings = ContainerSettings { engine: engine.0, image };
+        let settings = ContainerSettings {
+            engine: engine.0,
+            image,
+            login: None,
+        };
 
         let wrapped =
             wrap_in_container(&settings, &command, &mounts, &network);

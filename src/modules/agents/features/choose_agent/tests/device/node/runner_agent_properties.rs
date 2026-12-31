@@ -1,8 +1,12 @@
+use std::collections::BTreeSet;
+
 use agon_modules::agents::{
-    AgentKind, AgentLoginState, AgentPlace, LocalLogins, list_key_variables,
-    list_runner_agents,
+    AgentKind, AgentLoginState, AgentPlace, CheckedLogins,
+    ExtraSubscriptionNumber, LocalLogins, LoginForm, LoginOwner, LoginVolume,
+    list_key_variables, list_runner_agents,
 };
-use proptest::collection::vec;
+use proptest::collection::{btree_set, vec};
+use proptest::option;
 use proptest::prelude::*;
 use proptest::sample::{select, subsequence};
 
@@ -14,6 +18,8 @@ const AGENTS: [AgentKind; 3] = [
 const PLACES: [AgentPlace; 2] =
     [AgentPlace::LocalProcess, AgentPlace::Container];
 
+const KEPT_AT: u64 = 1_900_000_000;
+
 fn any_state() -> impl Strategy<Value = AgentLoginState> {
     select(vec![
         AgentLoginState::LoggedIn,
@@ -23,14 +29,32 @@ fn any_state() -> impl Strategy<Value = AgentLoginState> {
     ])
 }
 
-fn any_logins() -> impl Strategy<Value = LocalLogins> {
+fn any_logins() -> impl Strategy<Value = CheckedLogins> {
     (any_state(), any_state(), any_state()).prop_map(
-        |(claude_code, codex, gemini_cli)| LocalLogins {
-            claude_code,
-            codex,
-            gemini_cli,
+        |(claude_code, codex, gemini_cli)| CheckedLogins {
+            logins: LocalLogins {
+                claude_code,
+                codex,
+                gemini_cli,
+            },
+            extra_logins: Vec::new(),
+            kept_logins: None,
         },
     )
+}
+
+fn any_owners() -> impl Strategy<Value = BTreeSet<(usize, Option<u32>)>> {
+    btree_set((0..AGENTS.len(), option::of(2_u32..5)), 0..6)
+}
+
+fn keep_login(owner: (usize, Option<u32>)) -> LoginVolume {
+    let (agent_index, number) = owner;
+    let owner = LoginOwner {
+        agent: AGENTS[agent_index],
+        subscription: number
+            .and_then(|number| ExtraSubscriptionNumber::try_from(number).ok()),
+    };
+    LoginVolume::name_new(owner, LoginForm::Account, KEPT_AT)
 }
 
 fn any_offers() -> impl Strategy<Value = Vec<AgentPlace>> {
@@ -43,7 +67,7 @@ proptest! {
         offers in any_offers(),
         logins in any_logins(),
     ) {
-        let listed = list_runner_agents(&offers, logins, &[]);
+        let listed = list_runner_agents(&offers, &logins, &[]);
 
         prop_assert_eq!(listed.len(), offers.len() * AGENTS.len());
         for place in &offers {
@@ -65,8 +89,9 @@ proptest! {
     ) {
         let offers = [AgentPlace::LocalProcess];
 
-        for entry in list_runner_agents(&offers, logins, &variables) {
-            prop_assert_eq!(entry.state, logins.state_of(entry.agent));
+        for entry in list_runner_agents(&offers, &logins, &variables) {
+            let expected = logins.logins.state_of(entry.agent);
+            prop_assert_eq!(entry.state, expected);
         }
     }
 
@@ -80,11 +105,60 @@ proptest! {
         let variables = [key.to_owned()];
 
         let listed =
-            list_runner_agents(&[AgentPlace::Container], logins, &variables);
+            list_runner_agents(&[AgentPlace::Container], &logins, &variables);
 
         for entry in listed {
             let is_logged_in = entry.state == AgentLoginState::LoggedIn;
             prop_assert_eq!(is_logged_in, entry.agent == agent);
+        }
+    }
+
+    #[test]
+    fn test_find_container_login_property_shows_only_logins_in_the_sandbox(
+        logins in any_logins(),
+        owners in any_owners(),
+    ) {
+        let mut kept_logins = Vec::new();
+        for owner in owners {
+            kept_logins.push(keep_login(owner));
+        }
+        let mut checked = logins;
+        checked.kept_logins = Some(kept_logins.clone());
+
+        let listed =
+            list_runner_agents(&[AgentPlace::Container], &checked, &[]);
+
+        for entry in &listed {
+            let is_kept = kept_logins.iter().any(|kept| {
+                kept.owner.agent == entry.agent
+                    && kept.owner.subscription == entry.subscription
+            });
+            let expected = if is_kept {
+                AgentLoginState::LoggedIn
+            } else {
+                AgentLoginState::NotLoggedIn
+            };
+            prop_assert_eq!(entry.state, expected);
+            prop_assert_eq!(entry.place, AgentPlace::Container);
+        }
+        for kept in kept_logins {
+            let shown = listed.iter().filter(|entry| {
+                kept.owner.agent == entry.agent
+                    && kept.owner.subscription == entry.subscription
+            });
+            prop_assert_eq!(shown.count(), 1);
+        }
+    }
+
+    #[test]
+    fn test_find_container_login_property_an_unread_sandbox_is_unknown(
+        logins in any_logins(),
+    ) {
+        let listed =
+            list_runner_agents(&[AgentPlace::Container], &logins, &[]);
+
+        for entry in listed {
+            prop_assert_eq!(entry.state, AgentLoginState::Unknown);
         }
     }
 }

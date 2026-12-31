@@ -8,7 +8,7 @@ use crate::featureless_node::{
 use crate::support::property_failure::fail;
 
 const SAVE_KEY_COMMAND: &str = "save_agent_api_key";
-const AGENT_LOGIN_COMMANDS: [&str; 8] = [
+const AGENT_LOGIN_COMMANDS: [&str; 7] = [
     "agent_login_status",
     "start_agent_login",
     "read_agent_login",
@@ -16,7 +16,6 @@ const AGENT_LOGIN_COMMANDS: [&str; 8] = [
     "stop_agent_login",
     "remove_agent_subscription",
     SAVE_KEY_COMMAND,
-    "forget_agent_credential",
 ];
 const CREDENTIAL_FILE_NAME: &str = "agent-credential.key";
 const SECRET_PATTERN: &str = "[A-Za-z0-9_-]{1,24}";
@@ -32,6 +31,7 @@ fn build_login_command(name: &str, secret: &str) -> Value {
         "remove_agent_subscription" => {
             command["agent"] = json!("codex");
             command["subscription"] = json!(2);
+            command["place"] = json!("container");
         }
         "type_agent_login" => command["keys"] = json!(secret),
         SAVE_KEY_COMMAND => command["api_key"] = json!(secret),

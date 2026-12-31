@@ -90,19 +90,17 @@ final class NodeBackedAgentLoginRepository extends ChangeNotifier
   }
 
   @override
-  Future<void> forgetCredential() async {
-    await executeNodeCommand(_channel, const ForgetAgentCredentialCommand());
-    await checkStatus();
-  }
-
-  @override
   Future<RemovedLogin> removeSubscription(
     AgentSubscription subscription,
+    AgentPlace place,
   ) async {
     try {
       return await executeNodeCommand(
         _channel,
-        RemoveAgentSubscriptionCommand(subscription: subscription),
+        RemoveAgentSubscriptionCommand(
+          subscription: subscription,
+          place: place,
+        ),
       );
     } finally {
       await checkStatus();

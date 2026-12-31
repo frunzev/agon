@@ -69,7 +69,8 @@ fn read_record(
         .join("starts")
         .join(&start.process_id)
         .with_extension(record_name);
-    fs::read_to_string(record).map_err(describe)
+    let record = fs::read(record).map_err(describe)?;
+    Ok(String::from_utf8_lossy(&record).into_owned())
 }
 
 fn require_account(

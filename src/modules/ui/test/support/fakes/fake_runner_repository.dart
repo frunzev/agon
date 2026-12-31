@@ -8,14 +8,13 @@ import 'package:agent_orchestration/shared/data/repository/record_not_found.dart
 import 'package:agent_orchestration/shared/data/repository/runner_repository.dart';
 import 'package:agent_orchestration/shared/data/repository/workspace_repository.dart';
 import 'package:agent_orchestration/shared/data/rules/record_lists.dart';
+import 'package:agent_orchestration/shared/data/rules/sandbox_rules.dart';
 import 'package:flutter/foundation.dart';
 
 import '../record_changes.dart';
 
 const String _runnerKind = 'runner';
 const String _notARunnerProblem = 'this device cannot run tasks';
-const String _noOffersProblem =
-    'a runner offers at least one place for agents to run';
 const List<AgentPlace> _placesInNodeOrder = <AgentPlace>[
   AgentPlace.localProcess,
   AgentPlace.container,
@@ -88,13 +87,15 @@ final class FakeRunnerRepository extends ChangeNotifier
   String? findThisRunnerProblem() => _thisRunnerProblem;
 
   @override
-  Future<void> chooseAgentOffers(List<AgentPlace> offers) async {
+  Future<void> turnSandboxOn() => _offerPlaces(sandboxOnlyPlaces);
+
+  @override
+  Future<void> turnSandboxOff() => _offerPlaces(everyPlace);
+
+  Future<void> _offerPlaces(List<AgentPlace> offers) async {
     final List<PlaceOffer>? previousOffers = _thisDeviceOffers;
     if (previousOffers == null) {
       throw PeopleFacingRefusal(_notARunnerProblem);
-    }
-    if (offers.isEmpty) {
-      throw PeopleFacingRefusal(_noOffersProblem);
     }
 
     final List<PlaceOffer> chosenOffers = <PlaceOffer>[

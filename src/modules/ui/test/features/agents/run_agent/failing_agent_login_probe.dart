@@ -65,8 +65,10 @@ final class FailingAgentLoginRepository extends ChangeNotifier
   );
 
   @override
-  Future<RemovedLogin> removeSubscription(AgentSubscription subscription) =>
-      stored.removeSubscription(subscription);
+  Future<RemovedLogin> removeSubscription(
+    AgentSubscription subscription,
+    AgentPlace place,
+  ) => stored.removeSubscription(subscription, place);
 
   @override
   Future<void> typeIntoTerminal(String keys) {
@@ -84,9 +86,6 @@ final class FailingAgentLoginRepository extends ChangeNotifier
 
   @override
   Future<void> saveApiKey(String apiKey) => stored.saveApiKey(apiKey);
-
-  @override
-  Future<void> forgetCredential() => stored.forgetCredential();
 }
 
 PeopleFacingRefusal randomPeopleFacingRefusal(Random random) {

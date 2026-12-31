@@ -6,6 +6,7 @@ use agon_modules::agents::{
 use proptest::prelude::*;
 use tempfile::TempDir;
 
+use crate::connect_agent::device::agent_login_properties::kept_credentials::save_credential;
 use crate::support::node_access_properties::access_node::open_node;
 use crate::support::property_failure::fail;
 
@@ -121,14 +122,15 @@ proptest! {
         secret in any_secret(),
     ) {
         let data_directory = TempDir::new().map_err(fail)?;
-        let node = open_node(&data_directory).map_err(fail)?;
         let token = format!("{TOKEN_START}{secret}");
         let credential =
             AgentCredential::new(AgentCredentialKind::LongLivedToken, &token)
                 .map_err(fail)?;
+        save_credential(data_directory.path(), &credential)?;
 
-        node.agent_credentials().keep(credential).map_err(fail)?;
+        let node = open_node(&data_directory).map_err(fail)?;
 
+        prop_assert_eq!(node.agent_credentials().current(), Some(credential));
         let debug_output = format!("{node:#?}");
         prop_assert!(!shows_text(&debug_output, &secret), "{debug_output}");
     }

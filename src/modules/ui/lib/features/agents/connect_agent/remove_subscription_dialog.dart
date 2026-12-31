@@ -9,8 +9,9 @@ const String keepSubscriptionLabel = 'Keep';
 const String removeSubscriptionLabel = 'Remove';
 const String closeRemovalLabel = 'Close';
 const String _firstLoginText =
-    'Agon stops using it on this computer. Your own login outside Agon '
-    'stays. Tasks that use it cannot run here until you add it again.';
+    'Agon deletes its login and stops using it on this computer. Your own '
+    'login outside Agon stays. Tasks that use it cannot run here until you '
+    'add it again.';
 const String _extraLoginText =
     'Its login and its own settings are deleted from this computer. '
     'Work that uses it waits until you choose another agent.';

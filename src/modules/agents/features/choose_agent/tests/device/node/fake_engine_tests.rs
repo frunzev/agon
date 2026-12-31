@@ -27,8 +27,8 @@ fn a_missing_image_keeps_the_runner_from_claiming_and_says_why() {
     let status = started.read_status();
     let runners = started.list_runners();
 
-    let expected = "Docker is missing the image agents run in. Ask Agon to build it, \
-         or let agents run without Docker.";
+    let expected = "The sandbox of the agents is not set up yet. Set up the \
+         sandbox once, then agents can work in Docker.";
     assert_eq!(status["runner_problem"], json!(expected), "{status}");
     assert_eq!(status["runner_settings"]["sandbox"]["kind"], "container");
     assert_eq!(started.count_runner_requests(), 0);

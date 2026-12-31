@@ -10,6 +10,7 @@ import 'package:agent_orchestration/shared/data/models/approval.dart';
 import 'package:agent_orchestration/shared/data/models/project.dart';
 import 'package:agent_orchestration/shared/data/models/runner.dart';
 import 'package:agent_orchestration/shared/data/models/task.dart';
+import 'package:agent_orchestration/shared/data/rules/place_offers.dart';
 import 'package:agent_orchestration/shared/parts/action_refusal.dart';
 import 'package:agent_orchestration/shared/parts/setting_saves.dart';
 import 'package:agent_orchestration/shared/presentation/agent_place_text.dart';
@@ -122,10 +123,13 @@ class TaskSettings extends StatelessWidget {
   }
 
   Widget _buildPlaceSelect(BuildContext context) {
+    final List<AgentPlace> places = listTaskPlaces(
+      dependencies.runnerRepository.listRunners(),
+    );
     return SelectField<AgentPlace>(
-      value: _settings.agentPlace,
+      value: findShownPlace(places, _settings.agentPlace),
       entries: <SelectEntry<AgentPlace>>[
-        for (final AgentPlace place in AgentPlace.values)
+        for (final AgentPlace place in places)
           SelectOption<AgentPlace>(
             value: place,
             label: describeTaskPlaceTitle(place),

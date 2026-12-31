@@ -105,14 +105,14 @@ proptest! {
         }
         let removed = added.remove(position.index(added.len()));
 
-        made_up.folders.remove(removed).map_err(fail)?;
+        made_up.folders.remove(removed, true).map_err(fail)?;
 
         prop_assert!(!made_up.locate(removed).exists());
         for kept in added {
             let login = locate_gemini_login(&made_up.locate(kept));
             prop_assert!(login.is_file());
         }
-        let again = made_up.folders.remove(removed);
+        let again = made_up.folders.remove(removed, true);
         let is_not_found = matches!(again, Err(NodeError::NotFound { .. }));
         prop_assert!(is_not_found);
     }

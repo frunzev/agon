@@ -57,6 +57,7 @@ async fn streams_events_from_a_fake_claude_agent_in_its_workspace()
     let settings = ContainerSettings {
         engine: ContainerEngine::Docker,
         image: "agents/runner".to_string(),
+        login: None,
     };
     let agent_command = build_agent_command(
         &AgentChoice::plain(AgentKind::ClaudeCode),
@@ -69,6 +70,7 @@ async fn streams_events_from_a_fake_claude_agent_in_its_workspace()
         task_folder: workspace.path().to_path_buf(),
         git_directories: Vec::new(),
         placeholder_mounts: Vec::new(),
+        container_mounts: Vec::new(),
     };
     let mut command = wrap_in_sandbox(
         SandboxKind::LocalProcess,

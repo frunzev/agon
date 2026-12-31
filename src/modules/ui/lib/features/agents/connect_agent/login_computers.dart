@@ -54,16 +54,15 @@ LoginComputer _describeThisComputer({
   required String name,
   required List<PlaceOffer> offers,
 }) {
-  final AgentPlace? loginPlace = findLoginPlace(subscription, offers);
+  final AgentPlace? loginPlace = findLoginPlace(offers);
   return LoginComputer(
     deviceId: deviceId,
     name: name,
     standing: thisComputerText,
     loginPlace: loginPlace,
     elsewhereHint: loginPlace == null
-        ? '${subscription.label} logs in only when agents run on this '
-              "computer without Docker. Turn that on on this computer's page "
-              'in Devices.'
+        ? '${subscription.label} cannot log in here, because no agent can '
+              "work on this computer. See this computer's page in Devices."
         : null,
   );
 }

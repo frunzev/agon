@@ -37,12 +37,10 @@ proptest! {
     ) {
         let docker = ContainerSettings {
             engine: ContainerEngine::Docker,
-            image: image.clone(),
-        };
+            image: image.clone(), login: None, };
         let podman = ContainerSettings {
             engine: ContainerEngine::Podman,
-            image,
-        };
+            image, login: None, };
 
         let by_docker =
             wrap_in_container(&docker, &command, &mounts, &network);
@@ -82,8 +80,7 @@ proptest! {
         let image = format!("{start}{white_space}{end}");
         let settings = ContainerSettings {
             engine: ContainerEngine::Docker,
-            image: image.clone(),
-        };
+            image: image.clone(), login: None, };
 
         let wrapped = wrap_in_container(
             &settings,
@@ -118,8 +115,7 @@ proptest! {
     ) {
         let settings = ContainerSettings {
             engine: ContainerEngine::Podman,
-            image: option.clone(),
-        };
+            image: option.clone(), login: None, };
 
         let wrapped = wrap_in_container(
             &settings,

@@ -43,6 +43,7 @@ fn container_settings() -> ContainerSettings {
     ContainerSettings {
         engine: ContainerEngine::Docker,
         image: "agents/runner".to_string(),
+        login: None,
     }
 }
 

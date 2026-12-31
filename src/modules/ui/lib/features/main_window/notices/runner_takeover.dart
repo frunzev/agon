@@ -5,6 +5,7 @@ import 'package:agent_orchestration/shared/data/models/runner.dart';
 import 'package:agent_orchestration/shared/data/models/task.dart';
 import 'package:agent_orchestration/shared/data/models/workflow.dart';
 import 'package:agent_orchestration/shared/data/rules/local_folder_address.dart';
+import 'package:agent_orchestration/shared/data/rules/place_offers.dart';
 import 'package:agent_orchestration/shared/data/rules/run_lifecycle.dart';
 import 'package:agent_orchestration/shared/data/rules/run_step_agents.dart';
 import 'package:agent_orchestration/shared/data/rules/task_groups.dart';
@@ -86,7 +87,7 @@ bool canTakeStep({
   final bool isReady =
       runner.online &&
       runner.acceptingNewRuns &&
-      runner.offers.contains(place);
+      choosePlace(runner.offers, place) != null;
   if (!isReady) {
     return false;
   }

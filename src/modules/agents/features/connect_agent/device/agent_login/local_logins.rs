@@ -34,13 +34,18 @@ pub struct CheckedLogins {
     pub logins: LocalLogins,
     pub extra_logins: Vec<RunnerAgent>,
     pub kept_logins: Option<Vec<LoginVolume>>,
+}
+
+#[derive(Debug)]
+struct LatestCheck {
+    found: CheckedLogins,
     checked_at: Instant,
 }
 
 #[derive(Debug)]
 pub struct KnownLogins {
     subscription_folders: SubscriptionFolders,
-    latest: Mutex<Option<CheckedLogins>>,
+    latest: Mutex<Option<LatestCheck>>,
     refreshing: tokio::sync::Mutex<()>,
     just_checked: Notify,
 }
@@ -73,18 +78,19 @@ impl KnownLogins {
     }
 
     pub(crate) fn read_latest(&self) -> CheckedLogins {
-        self.lock_latest().clone().unwrap_or_else(|| CheckedLogins {
+        let latest = self.lock_latest();
+        let found = latest.as_ref().map(|check| check.found.clone());
+        found.unwrap_or(CheckedLogins {
             logins: UNCHECKED_LOGINS,
             extra_logins: Vec::new(),
             kept_logins: None,
-            checked_at: Instant::now(),
         })
     }
 
     pub(crate) fn needs_check(&self) -> bool {
         self.lock_latest()
             .as_ref()
-            .is_none_or(|checked| checked.checked_at.elapsed() >= FRESH_FOR)
+            .is_none_or(|check| check.checked_at.elapsed() >= FRESH_FOR)
     }
 
     pub(crate) fn begin_refresh(
@@ -107,10 +113,13 @@ impl KnownLogins {
         } else {
             (Vec::new(), UNCHECKED_LOGINS)
         };
-        *self.lock_latest() = Some(CheckedLogins {
+        let found = CheckedLogins {
             logins,
             extra_logins,
             kept_logins,
+        };
+        *self.lock_latest() = Some(LatestCheck {
+            found,
             checked_at: Instant::now(),
         });
         self.just_checked.notify_one();
@@ -121,7 +130,7 @@ impl KnownLogins {
         self.just_checked.notified().await;
     }
 
-    fn lock_latest(&self) -> MutexGuard<'_, Option<CheckedLogins>> {
+    fn lock_latest(&self) -> MutexGuard<'_, Option<LatestCheck>> {
         self.latest.lock().unwrap_or_else(PoisonError::into_inner)
     }
 }

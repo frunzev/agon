@@ -2,9 +2,9 @@ use std::collections::BTreeSet;
 use std::fs;
 
 use agon_modules::agents::{
-    AgentPlace, ContainerEngineChoice, ImageProbeOutcome, PlaceOffer,
-    SandboxSettings, check_offers, find_blocking_problem, find_settings_place,
-    normalize_offers, offer_sandboxes,
+    AgentPlace, ChosenOffers, ContainerEngineChoice, ImageProbeOutcome,
+    PlaceOffer, SandboxSettings, check_offers, find_blocking_problem,
+    find_settings_place, normalize_offers, offer_sandboxes,
 };
 use agon_modules::devices::DeviceFiles;
 use agon_modules::tasks::RunnerSettings;
@@ -194,22 +194,68 @@ proptest! {
         let files = DeviceFiles::open(directory.path()).map_err(fail)?;
 
         for offers in &choices {
-            files.save_agent_offers(offers).map_err(fail)?;
+            let chosen = ChosenOffers::choose(offers, true)
+                .ok_or_else(|| TestCaseError::fail("a yes is refused"))?;
+            files.save_agent_offers(&chosen).map_err(fail)?;
         }
         let reopened = DeviceFiles::open(directory.path()).map_err(fail)?;
 
         prop_assert_eq!(
             reopened.load_agent_offers().map_err(fail)?,
-            choices.last().cloned()
+            choices.last().map(|offers| normalize_offers(offers))
         );
     }
 
     #[test]
-    fn test_load_agent_offers_property_an_older_single_place_is_one_offer(
-        place in any_place(),
+    fn test_chosen_offers_choose_property_leaving_needs_a_clear_yes(
+        offers in any_offers(),
+        accepts_danger in any::<bool>(),
+    ) {
+        let chosen = ChosenOffers::choose(&offers, accepts_danger);
+
+        let leaves_sandbox = offers.contains(&AgentPlace::LocalProcess);
+        prop_assert_eq!(chosen.is_none(), leaves_sandbox && !accepts_danger);
+        if let Some(chosen) = chosen {
+            prop_assert_eq!(chosen.places(), normalize_offers(&offers));
+        }
+    }
+
+    #[test]
+    fn test_load_agent_offers_property_no_file_leaves_without_a_clear_yes(
+        offers in any_offers(),
+        accepts_danger in any::<bool>(),
     ) {
         let directory = TempDir::new().map_err(fail)?;
-        let older_choice = serde_json::to_string(&place).map_err(fail)?;
+        let names: Vec<serde_json::Value> =
+            offers.iter().map(|place| serde_json::json!(place)).collect();
+        let stored = serde_json::json!({
+            "offers": names,
+            "accepts_danger": accepts_danger,
+        });
+        let file = directory.path().join(OLDER_PLACE_FILE_NAME);
+        fs::write(file, stored.to_string()).map_err(fail)?;
+        let files = DeviceFiles::open(directory.path()).map_err(fail)?;
+
+        let loaded = files.load_agent_offers().map_err(fail)?;
+
+        let loaded = loaded.unwrap_or_default();
+        let is_local = loaded.contains(&AgentPlace::LocalProcess);
+        let was_local = offers.contains(&AgentPlace::LocalProcess);
+        prop_assert_eq!(is_local, was_local && accepts_danger);
+        prop_assert!(!loaded.is_empty());
+    }
+
+    #[test]
+    fn test_load_agent_offers_property_older_choices_enter_the_sandbox(
+        places in any_offers(),
+        is_single in any::<bool>(),
+    ) {
+        let directory = TempDir::new().map_err(fail)?;
+        let older_choice = if is_single {
+            serde_json::to_string(&places[0]).map_err(fail)?
+        } else {
+            serde_json::to_string(&places).map_err(fail)?
+        };
         let older_file = directory.path().join(OLDER_PLACE_FILE_NAME);
         fs::write(older_file, older_choice).map_err(fail)?;
 
@@ -217,7 +263,7 @@ proptest! {
 
         prop_assert_eq!(
             files.load_agent_offers().map_err(fail)?,
-            Some(vec![place])
+            Some(vec![AgentPlace::Container])
         );
     }
 }

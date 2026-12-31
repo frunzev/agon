@@ -94,9 +94,13 @@ final class StopAgentLoginCommand implements NodeCommand<void> {
 
 final class RemoveAgentSubscriptionCommand
     implements NodeCommand<RemovedLogin> {
-  const RemoveAgentSubscriptionCommand({required this.subscription});
+  const RemoveAgentSubscriptionCommand({
+    required this.subscription,
+    required this.place,
+  });
 
   final AgentSubscription subscription;
+  final AgentPlace place;
 
   @override
   String get name => 'remove_agent_subscription';
@@ -106,6 +110,7 @@ final class RemoveAgentSubscriptionCommand
     return <String, Object?>{
       'agent': subscription.agent.wireName,
       ...writeSubscriptionNumber(subscription.number),
+      'place': place.wireName,
     };
   }
 
@@ -123,19 +128,6 @@ final class SaveAgentApiKeyCommand implements NodeCommand<void> {
 
   @override
   JsonObject get arguments => <String, Object?>{'api_key': apiKey};
-
-  @override
-  void decodeReply(Object? okValue) => decodeNothing(okValue);
-}
-
-final class ForgetAgentCredentialCommand implements NodeCommand<void> {
-  const ForgetAgentCredentialCommand();
-
-  @override
-  String get name => 'forget_agent_credential';
-
-  @override
-  JsonObject get arguments => noArguments;
 
   @override
   void decodeReply(Object? okValue) => decodeNothing(okValue);

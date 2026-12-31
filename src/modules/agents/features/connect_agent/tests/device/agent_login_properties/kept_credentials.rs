@@ -9,6 +9,7 @@ use serde_json::Value;
 
 use crate::connect_agent::device::agent_login_properties::credential_folders::{
     NodeFolder, create_node_folder, find_credential_file, open_credentials,
+    open_store,
 };
 use crate::support::property_failure::fail;
 
@@ -17,12 +18,22 @@ pub struct KeptCredentialFolder {
     pub credentials: AgentCredentials,
 }
 
+pub fn save_credential(
+    folder: &Path,
+    credential: &AgentCredential,
+) -> Result<(), TestCaseError> {
+    let encoded = credential.encode().map_err(fail)?;
+    open_store(folder)
+        .save_agent_credential(&encoded)
+        .map_err(fail)
+}
+
 pub fn keep_in_new_folder(
     credential: AgentCredential,
 ) -> Result<KeptCredentialFolder, TestCaseError> {
     let folder = create_node_folder()?;
+    save_credential(&folder.path, &credential)?;
     let credentials = open_credentials(&folder.path)?;
-    credentials.keep(credential).map_err(fail)?;
     Ok(KeptCredentialFolder {
         folder,
         credentials,

@@ -19,11 +19,8 @@ for port in $reach; do
   relays="$relays $!"
 done
 
-find_stand_in() {
-  stand_in=$(command -v "$1") || return 0
-  if [ "$(head -n 1 "$stand_in" | tr -d '\0')" = "#!/bin/sh" ]; then
-    dirname "$(readlink -f "$stand_in")"
-  fi
+is_stand_in() {
+  [ -f "$1" ] && [ "$(head -n 1 "$1" | tr -d '\0')" = "#!/bin/sh" ]
 }
 
 list_backwards() {
@@ -70,15 +67,22 @@ while IFS="$(printf '\t')" read -r target kind source access; do
 done < "$mounts"
 rm -f "$mounts"
 
-programs=/image/node
+programs=
 set -- --ro-bind "$(readlink -f "$(command -v node)")" /image/node/node "$@"
-for agent in claude codex gemini; do
-  folder=$(find_stand_in "$agent")
-  if [ -n "$folder" ]; then
-    set -- --ro-bind "$folder" "/image/$agent" "$@"
-    programs="/image/$agent:$programs"
-  fi
+usual_separators=$IFS
+IFS=:
+for folder in $PATH; do
+  for agent in claude codex gemini; do
+    if is_stand_in "$folder/$agent"; then
+      image_folder="/image/$agent-${#programs}"
+      stand_in_folder=$(dirname "$(readlink -f "$folder/$agent")")
+      set -- --ro-bind "$stand_in_folder" "$image_folder" "$@"
+      programs="$programs$image_folder:"
+    fi
+  done
 done
+IFS=$usual_separators
+programs="${programs}/image/node"
 if [ -n "$AGENT_RECORDS" ]; then
   set -- --bind "$AGENT_RECORDS" "$AGENT_RECORDS" \
     --setenv AGENT_RECORDS "$AGENT_RECORDS" "$@"
@@ -92,7 +96,7 @@ fi
 printf 'agent:x:%s:%s::/home/agent:/bin/sh\n' "$(id -u)" "$(id -g)" \
   > "$container/passwd"
 
-bwrap --die-with-parent --unshare-pid --unshare-ipc --unshare-uts \
+/usr/bin/bwrap --die-with-parent --unshare-pid --unshare-ipc --unshare-uts \
   --hostname sandbox --clearenv --setenv HOME /home/agent \
   --setenv PATH "$programs:/usr/bin:/bin" --setenv AGENT_PROCESS "$$" \
   --setenv IN_CONTAINER yes \

@@ -57,7 +57,8 @@ fn remove_logged_in(
     let folder = made_up.locate(subscription);
     write_gemini_login(&folder)?;
 
-    let left_login = made_up.folders.remove(subscription).map_err(fail)?;
+    let left_login =
+        made_up.folders.remove(subscription, true).map_err(fail)?;
 
     prop_assert_eq!(left_login, RemovedLogin::Ended);
     prop_assert!(!folder.exists());
@@ -72,7 +73,7 @@ fn remove_without_logout(
     let removed = made_up.finish_login(agent, number)?;
     let kept = made_up.finish_login(agent, number + 1)?;
 
-    let left_login = made_up.folders.remove(removed).map_err(fail)?;
+    let left_login = made_up.folders.remove(removed, true).map_err(fail)?;
 
     prop_assert_eq!(left_login, RemovedLogin::MayStayValid);
     prop_assert!(!made_up.locate(removed).exists());

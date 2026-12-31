@@ -6,9 +6,9 @@ import 'package:agent_orchestration/shared/data/models/workspace.dart';
 import 'package:agent_orchestration/shared/data/repository/device_repository.dart';
 import 'package:agent_orchestration/shared/data/repository/runner_repository.dart';
 import 'package:agent_orchestration/shared/data/repository/workspace_repository.dart';
+import 'package:agent_orchestration/shared/data/rules/sandbox_rules.dart';
 import 'package:agent_orchestration/shared/icons/app_icon_kind.dart';
 import 'package:agent_orchestration/shared/parts/action_refusal.dart';
-import 'package:agent_orchestration/shared/presentation/agent_place_text.dart';
 import 'package:agent_orchestration/shared/presentation/device_names.dart';
 import 'package:agent_orchestration/shared/presentation/runner_text.dart';
 import 'package:agent_orchestration/shared/theme/theme_context.dart';
@@ -55,40 +55,21 @@ class RunnerNotices {
 
     return <Widget>[
       if (thisRunnerProblem != null)
-        _buildThisRunnerProblem(context, thisRunnerProblem),
+        _buildThisRunnerProblem(thisRunnerProblem),
       if (isServerDown) _buildServerDownBanner(context, server, runners),
     ];
   }
 
-  Widget _buildThisRunnerProblem(BuildContext context, String problem) {
+  Widget _buildThisRunnerProblem(String problem) {
     final List<PlaceOffer>? offers = runnerRepository.findThisDeviceOffers();
-    final bool canAddLocal =
-        offers != null &&
-        !offers.any(
-          (PlaceOffer offer) => offer.place == AgentPlace.localProcess,
-        );
+    final bool lacksSandbox =
+        offers != null && findSandboxProblem(offers) != null;
 
     return RunnerProblemBanner(
       problem: problem,
-      onRunLocally: canAddLocal
-          ? () => unawaited(_runAgentsLocally(context, offers))
+      repair: lacksSandbox
+          ? SetUpSandboxButton(runnerRepository: runnerRepository)
           : null,
-    );
-  }
-
-  Future<void> _runAgentsLocally(
-    BuildContext context,
-    List<PlaceOffer> offers,
-  ) {
-    final List<AgentPlace> nextOffers = <AgentPlace>[
-      for (final PlaceOffer offer in offers) offer.place,
-      AgentPlace.localProcess,
-    ];
-    return runShowingRefusal(
-      context: context,
-      title: runnerProblemTitle,
-      actionLabel: runLocallyLabel,
-      action: () => runnerRepository.chooseAgentOffers(nextOffers),
     );
   }
 

@@ -1,6 +1,7 @@
 import 'package:agent_orchestration/shared/data/models/agent_login.dart';
 import 'package:agent_orchestration/shared/data/models/agent_subscription.dart';
 import 'package:agent_orchestration/shared/data/models/runner.dart';
+import 'package:agent_orchestration/shared/presentation/agent_place_text.dart';
 
 const String loggedInText = 'Logged in';
 const String notLoggedInText = 'Not logged in';
@@ -19,7 +20,7 @@ const String saveKeyLabel = 'Save key';
 const String cancelLabel = 'Cancel';
 const String apiKeyFieldLabel = 'Anthropic API key';
 const String apiKeyHint =
-    'Each container gets it as ANTHROPIC_API_KEY. It stays on this computer.';
+    'Each container gets it as ANTHROPIC_API_KEY. It stays in the sandbox.';
 const String terminalPlaceholder = 'Type here, then press Enter';
 const String commandPrompt = r'$ ';
 const String thisComputerLoginHint =
@@ -44,18 +45,28 @@ final class AgentLoginDescription {
   final bool isReady;
 }
 
+String describeConnectLabel(AgentKind agent) => 'Connect ${agent.label}';
+
 AgentLoginDescription describeAgentLogin({
   required AgentSubscription subscription,
   required AgentPlace place,
   required AgentLoginStatus status,
 }) {
+  final AgentLoginState login = status.findLogin(subscription, place);
   return switch (place) {
-    AgentPlace.localProcess => _describeLocalLogin(
+    AgentPlace.localProcess => _describeLocalLogin(subscription, login),
+    AgentPlace.container => _describeContainerLogin(
       subscription,
-      status.findLogin(subscription),
+      login,
+      credential: _isMainClaude(subscription)
+          ? status.containerCredential
+          : null,
     ),
-    AgentPlace.container => _describeContainerLogin(status),
   };
+}
+
+bool _isMainClaude(AgentSubscription subscription) {
+  return subscription.isFirst && subscription.agent == AgentKind.claudeCode;
 }
 
 List<AgentLoginAction> chooseAgentLoginActions({
@@ -63,22 +74,19 @@ List<AgentLoginAction> chooseAgentLoginActions({
   required AgentPlace place,
   required AgentLoginStatus status,
 }) {
+  final AgentLoginState login = status.findLogin(subscription, place);
   if (place == AgentPlace.localProcess) {
-    if (status.findLogin(subscription) == AgentLoginState.notLoggedIn) {
-      return const <AgentLoginAction>[AgentLoginAction.logIn];
-    }
-    return const <AgentLoginAction>[];
+    return <AgentLoginAction>[
+      if (login == AgentLoginState.notLoggedIn) AgentLoginAction.logIn,
+    ];
   }
 
-  if (status.containerCredential != null) {
+  if (login == AgentLoginState.loggedIn) {
     return const <AgentLoginAction>[AgentLoginAction.disconnect];
   }
-  if (status.claudeLogin == AgentLoginState.notInstalled) {
-    return const <AgentLoginAction>[AgentLoginAction.useApiKey];
-  }
-  return const <AgentLoginAction>[
+  return <AgentLoginAction>[
     AgentLoginAction.connect,
-    AgentLoginAction.useApiKey,
+    if (_isMainClaude(subscription)) AgentLoginAction.useApiKey,
   ];
 }
 
@@ -101,10 +109,10 @@ String describeTerminalHint(AgentKind agent) {
       'for it.';
 }
 
-String describeAgentLoginAction(AgentLoginAction action) {
+String describeAgentLoginAction(AgentLoginAction action, AgentKind agent) {
   return switch (action) {
     AgentLoginAction.logIn => logInLabel,
-    AgentLoginAction.connect => connectClaudeCodeLabel,
+    AgentLoginAction.connect => describeConnectLabel(agent),
     AgentLoginAction.useApiKey => useApiKeyLabel,
     AgentLoginAction.disconnect => disconnectLabel,
   };
@@ -159,38 +167,44 @@ AgentLoginDescription _describeLocalLogin(
   };
 }
 
-AgentLoginDescription _describeContainerLogin(AgentLoginStatus status) {
-  final AgentCredentialKind? credential = status.containerCredential;
-  if (credential == AgentCredentialKind.longLivedToken) {
+AgentLoginDescription _describeContainerLogin(
+  AgentSubscription subscription,
+  AgentLoginState login, {
+  required AgentCredentialKind? credential,
+}) {
+  final String subscriptionName = subscription.label;
+  if (login == AgentLoginState.unknown) {
     return const AgentLoginDescription(
-      statusText: connectedText,
+      statusText: unknownLoginText,
       detail:
-          'Each container gets your Claude Code token. It stays on this '
-          'computer.',
-      isReady: true,
+          'The sandbox did not say which logins it keeps. Open this page '
+          'again to check.',
+      isReady: false,
+    );
+  }
+  if (login != AgentLoginState.loggedIn) {
+    return AgentLoginDescription(
+      statusText: notConnectedText,
+      detail:
+          'Connect $subscriptionName once for the agents in Docker. '
+          '$loginStaysInSandboxText',
+      isReady: false,
     );
   }
   if (credential == AgentCredentialKind.apiKey) {
     return const AgentLoginDescription(
       statusText: connectedWithApiKeyText,
-      detail: 'Each container gets your API key. It stays on this computer.',
+      detail:
+          'Only the containers of its tasks get your API key. '
+          '$loginStaysInSandboxText',
       isReady: true,
     );
   }
-  if (status.claudeLogin == AgentLoginState.notInstalled) {
-    return const AgentLoginDescription(
-      statusText: notConnectedText,
-      detail:
-          'Install Claude Code on this computer to connect it, or use an '
-          'API key.',
-      isReady: false,
-    );
-  }
-  return const AgentLoginDescription(
-    statusText: notConnectedText,
+  return AgentLoginDescription(
+    statusText: connectedText,
     detail:
-        "Containers can't use your Claude Code login. Connect it once; the "
-        'token stays on this computer.',
-    isReady: false,
+        'Only the containers of its tasks get your $subscriptionName login. '
+        '$loginStaysInSandboxText',
+    isReady: true,
   );
 }

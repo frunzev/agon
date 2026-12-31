@@ -9,6 +9,7 @@ import 'package:agent_orchestration/features/agents/run_agent/running_steps_list
 import 'package:agent_orchestration/features/agents/shared/agent_login_places.dart';
 import 'package:agent_orchestration/features/tasks/api.dart';
 import 'package:agent_orchestration/shared/data/clock.dart';
+import 'package:agent_orchestration/shared/data/models/agent_login.dart';
 import 'package:agent_orchestration/shared/data/models/agent_subscription.dart';
 import 'package:agent_orchestration/shared/data/models/device.dart';
 import 'package:agent_orchestration/shared/data/models/identifiers.dart';
@@ -155,10 +156,9 @@ class RunnerDetailScreen extends StatelessWidget {
           ),
         ),
         if (thisDeviceOffers != null) ...<Widget>[
-          AgentOffersSection(
+          SandboxSection(
             offers: thisDeviceOffers,
-            onChanged: (List<AgentPlace> offers) =>
-                unawaited(_chooseAgentOffers(context, offers)),
+            runnerRepository: runnerRepository,
           ),
           ..._buildLoginSections(thisDeviceOffers),
         ],
@@ -168,12 +168,20 @@ class RunnerDetailScreen extends StatelessWidget {
   }
 
   List<Widget> _buildLoginSections(List<PlaceOffer> offers) {
-    final List<RunnerAgent> extraLogins =
-        agentLoginRepository.findStatus()?.extraLogins ??
-        const <RunnerAgent>[];
-    final List<Widget> sections = <Widget>[];
+    final AgentLoginStatus? status = agentLoginRepository.findStatus();
+    final List<RunnerAgent> leftLogins =
+        status?.leftLogins ?? const <RunnerAgent>[];
+    final List<Widget> sections = <Widget>[
+      if (leftLogins.isNotEmpty)
+        LeftLoginsSection(
+          leftLogins: leftLogins,
+          repository: agentLoginRepository,
+        ),
+    ];
     for (final PlaceOffer offer in offers) {
       final AgentPlace place = offer.place;
+      final List<RunnerAgent> extraLogins =
+          status?.listExtraLogins(place) ?? const <RunnerAgent>[];
       for (final AgentSubscription subscription in listSubscriptionsWithLogin(
         place,
         extraLogins,
@@ -227,18 +235,6 @@ class RunnerDetailScreen extends StatelessWidget {
       title: deviceName,
       actionLabel: _resumeLabel,
       action: () => runnerRepository.resumeRunner(deviceId),
-    );
-  }
-
-  Future<void> _chooseAgentOffers(
-    BuildContext context,
-    List<AgentPlace> offers,
-  ) {
-    return runShowingRefusal(
-      context: context,
-      title: agentOffersTitle,
-      actionLabel: changeSettingLabel,
-      action: () => runnerRepository.chooseAgentOffers(offers),
     );
   }
 

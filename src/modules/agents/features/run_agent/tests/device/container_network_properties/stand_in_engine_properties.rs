@@ -22,7 +22,10 @@ fn run_in_stand_in(
 ) -> Result<Option<i32>, TestCaseError> {
     let state = TempDir::new()?;
     let task = TempDir::new()?;
-    let mount = format!("type=bind,source={}", task.path().display());
+    let mount = format!(
+        "type=bind,source={},target=/workspace",
+        task.path().display()
+    );
     let ending = Command::new("sh")
         .arg(ENGINE_SCRIPT)
         .args(RUN_ARGUMENTS)

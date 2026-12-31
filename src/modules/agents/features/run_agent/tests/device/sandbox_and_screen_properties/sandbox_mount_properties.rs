@@ -2,14 +2,15 @@ use std::collections::BTreeMap;
 
 use agon_modules::agents::{
     ContainerEngine, ContainerNetwork, ContainerSettings, SandboxError,
+    list_start_words,
 };
 use agon_shared::processes::CommandSpecification;
 use proptest::prelude::*;
 
 use crate::run_agent::device::sandbox_and_screen_properties::hostile_mounts::{
-    DockerMount, GIT_SETTINGS, HostileMounts, WORKSPACE, any_hostile_name,
-    any_mounts_named_by, any_safe_name, container_options, intended_mounts,
-    mount_values, read_mount_like_docker,
+    DockerMount, HostileMounts, REPOSITORIES, WORKSPACE, any_hostile_name,
+    any_mounts_named_by, any_safe_name, bind_mounts, container_options,
+    intended_mounts, mount_values, read_mount_like_docker,
 };
 use crate::run_agent::device::sandbox_support::{
     any_engine, any_inner_command, any_network, any_settings,
@@ -18,6 +19,14 @@ use crate::run_agent::device::sandbox_support::{
 
 const AGENT_PROGRAM: &str = "claude";
 const AGENT_IMAGE: &str = "agent-image";
+const HIDDEN_HARDWARE: [&str; 6] = [
+    "type=tmpfs,target=/sys/block",
+    "type=tmpfs,target=/sys/bus",
+    "type=tmpfs,target=/sys/class",
+    "type=tmpfs,target=/sys/dev",
+    "type=tmpfs,target=/sys/devices",
+    "type=tmpfs,target=/sys/module",
+];
 const EQUALS_NAME_PATTERN: &str = "[a-z]{0,3}=[a-z=]{0,3}";
 
 pub fn agent_command(arguments: &[&str]) -> CommandSpecification {
@@ -33,6 +42,7 @@ pub fn agent_settings(engine: ContainerEngine) -> ContainerSettings {
     ContainerSettings {
         engine,
         image: AGENT_IMAGE.to_owned(),
+        login: None,
     }
 }
 
@@ -48,7 +58,7 @@ pub fn read_wrapped_mounts(
         &ContainerNetwork::Closed,
     )?;
     let mut docker_mounts = Vec::new();
-    for value in mount_values(container_options(&wrapped, &command)) {
+    for value in bind_mounts(container_options(&wrapped, &command)) {
         docker_mounts.push(read_mount_like_docker(&value));
     }
     Ok(docker_mounts)
@@ -59,12 +69,6 @@ fn read_or_fail(
 ) -> Result<Vec<Option<DockerMount>>, TestCaseError> {
     read_wrapped_mounts(hostile)
         .map_err(|problem| TestCaseError::fail(problem.to_string()))
-}
-
-fn count_read_only(hostile: &HostileMounts) -> usize {
-    let settings_count =
-        hostile.mounts.git_directories.len() * GIT_SETTINGS.len();
-    settings_count + hostile.mounts.placeholder_mounts.len()
 }
 
 fn intended(hostile: &HostileMounts) -> Vec<Option<DockerMount>> {
@@ -104,11 +108,14 @@ proptest! {
                 .map_err(|problem| TestCaseError::fail(problem.to_string()))?;
 
         let options = container_options(&wrapped, &command);
-        let rest = &wrapped.arguments[options.len()..];
+        let mut expected = vec![settings.image];
+        if network != ContainerNetwork::Closed {
+            expected.extend(list_start_words());
+        }
+        expected.push(command.program);
+        expected.extend(command.arguments);
         prop_assert_eq!(&wrapped.program, program);
-        prop_assert_eq!(&rest[0], &settings.image);
-        prop_assert_eq!(&rest[1], &command.program);
-        prop_assert_eq!(&rest[2..], command.arguments.as_slice());
+        prop_assert_eq!(&wrapped.arguments[options.len()..], expected);
         prop_assert_eq!(wrapped.working_directory, None);
     }
 
@@ -127,23 +134,30 @@ proptest! {
     }
 
     #[test]
-    fn test_describe_mounts_property_git_directories_keep_their_paths(
+    fn test_describe_mounts_property_no_place_names_a_folder_of_the_computer(
         hostile in any_mounts_named_by(any_safe_name()),
     ) {
         let docker_mounts = read_or_fail(&hostile)?;
 
-        let git_directories = &hostile.mounts.git_directories;
-        let git_mounts = &docker_mounts[1..=git_directories.len()];
-        let pairs = git_mounts.iter().zip(git_directories);
-        for (git_mount, git_directory) in pairs {
-            let shown = git_directory.display().to_string();
-            let expected = DockerMount {
-                source: shown.clone(),
-                target: shown,
-                is_read_only: false,
-            };
-            prop_assert_eq!(git_mount, &Some(expected));
+        for docker_mount in docker_mounts.iter().flatten() {
+            let target = &docker_mount.target;
+            let is_neutral = target.starts_with(WORKSPACE)
+                || target.starts_with(REPOSITORIES);
+            prop_assert!(is_neutral, "{target}");
         }
+    }
+
+    #[test]
+    fn test_describe_mounts_property_bare_git_folders_are_never_mounted(
+        hostile in any_mounts_named_by(any_safe_name()),
+    ) {
+        let mut undisguised = hostile.clone();
+        undisguised.mounts.container_mounts.clear();
+        undisguised.mounts.placeholder_mounts.clear();
+
+        let docker_mounts = read_or_fail(&undisguised)?;
+
+        prop_assert_eq!(docker_mounts.len(), 1);
     }
 
     #[test]
@@ -152,12 +166,10 @@ proptest! {
     ) {
         let docker_mounts = read_or_fail(&hostile)?;
 
-        let mut read_only_count = 0;
+        let mut writable_count = 0;
         for docker_mount in docker_mounts.iter().flatten() {
-            read_only_count += usize::from(docker_mount.is_read_only);
+            writable_count += usize::from(!docker_mount.is_read_only);
         }
-        let writable_count = docker_mounts.len() - read_only_count;
-        prop_assert_eq!(read_only_count, count_read_only(&hostile));
         prop_assert_eq!(
             writable_count,
             1 + hostile.mounts.git_directories.len(),
@@ -206,12 +218,31 @@ proptest! {
         )
         .map_err(|problem| TestCaseError::fail(problem.to_string()))?;
 
-        let values = mount_values(container_options(&wrapped, &command));
-        let first_read_only = values.len() - count_read_only(&hostile);
-        for (position, value) in values.iter().enumerate() {
-            let is_read_only = position >= first_read_only;
-            prop_assert_eq!(value.ends_with(",readonly"), is_read_only);
+        let values = bind_mounts(container_options(&wrapped, &command));
+        let intended = intended_mounts(&hostile);
+        prop_assert_eq!(values.len(), intended.len());
+        for (value, mount) in values.iter().zip(intended) {
+            prop_assert_eq!(value.ends_with(",readonly"), mount.is_read_only);
             prop_assert!(value.starts_with("type=bind,source="));
         }
+    }
+
+    #[test]
+    fn test_wrap_in_container_property_nothing_but_hardware_is_blanked(
+        hostile in any_mounts_named_by(any_safe_name()),
+    ) {
+        let command = agent_command(&[]);
+        let wrapped = wrap_in_container(
+            &agent_settings(ContainerEngine::Docker),
+            &command,
+            &hostile.mounts,
+            &ContainerNetwork::Closed,
+        )
+        .map_err(|problem| TestCaseError::fail(problem.to_string()))?;
+
+        let options = container_options(&wrapped, &command);
+        let mut blanked = mount_values(options);
+        blanked.retain(|value| value.starts_with("type=tmpfs,"));
+        prop_assert_eq!(blanked, HIDDEN_HARDWARE.to_vec());
     }
 }

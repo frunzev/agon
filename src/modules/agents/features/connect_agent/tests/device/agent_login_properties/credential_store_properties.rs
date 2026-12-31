@@ -8,6 +8,7 @@ use crate::connect_agent::device::agent_login_properties::credential_folders::{
 };
 use crate::connect_agent::device::agent_login_properties::kept_credentials::{
     keep_in_new_folder, keep_secret_in_new_folder, read_stored_credential,
+    save_credential,
 };
 use crate::connect_agent::device::agent_login_properties::secret_rules::{
     any_credential, any_hostile_text, any_kind, any_valid_secret,
@@ -158,9 +159,7 @@ proptest! {
         credential in any_credential(),
     ) {
         let folder = create_node_folder()?;
-        open_credentials(&folder.path)?
-            .keep(credential.clone())
-            .map_err(fail)?;
+        save_credential(&folder.path, &credential)?;
 
         let reopened = open_credentials(&folder.path)?;
 
@@ -168,56 +167,21 @@ proptest! {
     }
 
     #[test]
-    fn test_agent_credentials_current_property_shows_a_kept_credential(
-        credentials_to_keep in
-            proptest::collection::vec(any_credential(), 1..5),
-    ) {
-        let folder = create_node_folder()?;
-        let credentials = open_credentials(&folder.path)?;
-
-        for credential in &credentials_to_keep {
-            credentials.keep(credential.clone()).map_err(fail)?;
-            prop_assert_eq!(credentials.current(), Some(credential.clone()));
-        }
-
-        let reopened = open_credentials(&folder.path)?;
-        let last_kept = credentials_to_keep.last().cloned();
-        prop_assert_eq!(reopened.current(), last_kept);
-    }
-
-    #[test]
     fn test_agent_credentials_current_property_is_a_snapshot(
-        first in any_credential(),
-        second in any_credential(),
+        credential in any_credential(),
     ) {
-        let kept = keep_in_new_folder(first.clone())?;
+        let kept = keep_in_new_folder(credential.clone())?;
         let credentials = &kept.credentials;
 
         let snapshot = credentials.current();
-        credentials.keep(second).map_err(fail)?;
         credentials.forget().map_err(fail)?;
 
-        prop_assert_eq!(snapshot, Some(first));
+        prop_assert_eq!(snapshot, Some(credential));
         prop_assert_eq!(credentials.current(), None);
     }
 
     #[test]
-    fn test_agent_credentials_keep_property_a_failed_save_changes_nothing(
-        first in any_credential(),
-        second in any_credential(),
-    ) {
-        let kept = keep_in_new_folder(first.clone())?;
-        let credentials = &kept.credentials;
-        replace_folder_with_a_file(&kept.folder.path)?;
-
-        let kept = credentials.keep(second);
-
-        prop_assert!(kept.is_err());
-        prop_assert_eq!(credentials.current(), Some(first));
-    }
-
-    #[test]
-    fn test_agent_credentials_keep_property_the_secret_stays_in_one_file(
+    fn test_encode_property_the_secret_stays_in_one_file(
         kind in any_kind(),
         secret in LONG_RANDOM_SECRET,
     ) {

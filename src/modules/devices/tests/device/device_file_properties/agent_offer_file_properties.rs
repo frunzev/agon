@@ -1,6 +1,6 @@
 use std::fs;
 
-use agon_modules::agents::AgentPlace;
+use agon_modules::agents::{AgentPlace, ChosenOffers};
 use proptest::collection::vec;
 use proptest::prelude::*;
 use proptest::sample::Index;
@@ -39,42 +39,46 @@ fn unknown_offers_strategy() -> impl Strategy<Value = Value> {
     ]
 }
 
+fn choose(offers: &[AgentPlace]) -> Result<ChosenOffers, TestCaseError> {
+    ChosenOffers::choose(offers, true)
+        .ok_or_else(|| TestCaseError::fail("a clear yes was refused"))
+}
+
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(CASE_COUNT))]
 
     #[test]
-    fn test_save_agent_offers_property_keeps_order_and_repeats(
+    fn test_save_agent_offers_property_reopening_shows_the_same_places(
         offers in offers_strategy(),
     ) {
         let folder = create_device_folder()?;
         let files = open_device_files(&folder)?;
+        let chosen = choose(&offers)?;
 
-        files.save_agent_offers(&offers).map_err(fail)?;
+        files.save_agent_offers(&chosen).map_err(fail)?;
         let reopened = open_device_files(&folder)?;
 
         let loaded = reopened.load_agent_offers().map_err(fail)?;
-        prop_assert_eq!(loaded, Some(offers));
+        prop_assert_eq!(loaded.as_deref(), Some(chosen.places()));
     }
 
     #[test]
-    fn test_save_agent_offers_property_writes_a_list_of_place_names(
+    fn test_save_agent_offers_property_writes_one_file_with_the_yes(
         offers in offers_strategy(),
     ) {
         let folder = create_device_folder()?;
         let files = open_device_files(&folder)?;
 
-        files.save_agent_offers(&offers).map_err(fail)?;
+        files.save_agent_offers(&choose(&offers)?).map_err(fail)?;
 
         let names = list_file_names(&folder.data_path)?;
         prop_assert_eq!(names, vec![AGENT_PLACE_FILE_NAME.to_owned()]);
         let stored_path = folder.data_path.join(AGENT_PLACE_FILE_NAME);
         let stored_bytes = fs::read(stored_path).map_err(fail)?;
-        let stored: Vec<String> =
+        let stored: Value =
             serde_json::from_slice(&stored_bytes).map_err(fail)?;
-        prop_assert_eq!(stored.len(), offers.len());
-        for stored_name in &stored {
-            prop_assert!(PLACE_NAMES.contains(&stored_name.as_str()));
-        }
+        let leaves_sandbox = offers.contains(&AgentPlace::LocalProcess);
+        prop_assert_eq!(&stored["accepts_danger"], &json!(leaves_sandbox));
     }
 
     #[test]
@@ -84,9 +88,11 @@ proptest! {
         let folder = create_device_folder()?;
         let files = open_device_files(&folder)?;
         let nothing_saved = files.load_agent_offers().map_err(fail)?;
-        files.save_agent_offers(&offers_before).map_err(fail)?;
+        files
+            .save_agent_offers(&choose(&offers_before)?)
+            .map_err(fail)?;
 
-        files.save_agent_offers(&[]).map_err(fail)?;
+        files.save_agent_offers(&choose(&[])?).map_err(fail)?;
 
         prop_assert_eq!(nothing_saved, None);
         let loaded = files.load_agent_offers().map_err(fail)?;

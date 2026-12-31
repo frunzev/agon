@@ -1,4 +1,5 @@
 use std::fs;
+use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 use std::time::Duration;
 
@@ -14,6 +15,7 @@ use crate::support::local_app_server::create_account_command;
 use crate::support::node_process::{
     EnvironmentVariable, NodeProcess, ProcessSetup,
 };
+use crate::support::simulated_engine::SimulatedEngine;
 use crate::support::task_runs::read_done_run;
 use crate::support::test_device::RUNNER_CLAIM_SECONDS;
 use crate::support::test_server::TestServer;
@@ -30,8 +32,10 @@ const SEARCH_PATH_VARIABLE: &str = "PATH";
 const RECORDS_VARIABLE: &str = "AGENT_RECORDS";
 const CONTAINER_RUNS_FILE_NAME: &str = "container-environment";
 const RUN_SEPARATOR: &str = "--- run\n";
+const ENGINE_PROGRAMS: [&str; 2] = ["docker", "podman"];
 const LOGIN_LIMIT: Duration = Duration::from_secs(20);
 const RUN_LIMIT: Duration = Duration::from_secs(120);
+const EXECUTABLE_MODE: u32 = 0o755;
 const RUNNING_STATE: &str = "running";
 const PROJECT_NAME: &str = "travel-app";
 
@@ -49,11 +53,13 @@ pub struct LoginRunner {
     pub workspace_id: String,
     pub records: TempDir,
     pub data: TempDir,
+    pub engine: SimulatedEngine,
     agent_place: Value,
     project_id: Option<String>,
     configuration: Value,
     environment: Vec<EnvironmentVariable>,
     _origin_root: TempDir,
+    _programs: TempDir,
 }
 
 #[must_use]
@@ -71,18 +77,38 @@ pub fn local_sandbox() -> Value {
     json!({ "kind": "local_process" })
 }
 
-fn choose_search_path(presence: ClaudePresence) -> Result<String, String> {
+fn choose_search_path(
+    presence: ClaudePresence,
+    programs: &Path,
+) -> Result<String, String> {
+    let programs = programs.display();
     match presence {
         ClaudePresence::Installed => {
             let inherited =
                 std::env::var(SEARCH_PATH_VARIABLE).map_err(describe)?;
-            Ok(format!("{LOGIN_FIXTURES}:{inherited}"))
+            Ok(format!("{programs}:{LOGIN_FIXTURES}:{inherited}"))
         }
-        ClaudePresence::Missing => Ok(SYSTEM_SEARCH_PATH.to_owned()),
-        ClaudePresence::NotExecutable => {
-            Ok(format!("{UNEXECUTABLE_FIXTURES}:{SYSTEM_SEARCH_PATH}"))
+        ClaudePresence::Missing => {
+            Ok(format!("{programs}:{SYSTEM_SEARCH_PATH}"))
         }
+        ClaudePresence::NotExecutable => Ok(format!(
+            "{programs}:{UNEXECUTABLE_FIXTURES}:{SYSTEM_SEARCH_PATH}"
+        )),
     }
+}
+
+fn install_engine(
+    engine: &SimulatedEngine,
+    programs: &Path,
+) -> Result<(), String> {
+    for program in ENGINE_PROGRAMS {
+        let program_path = programs.join(program);
+        fs::write(&program_path, engine.describe_program())
+            .map_err(describe)?;
+        let executable = fs::Permissions::from_mode(EXECUTABLE_MODE);
+        fs::set_permissions(program_path, executable).map_err(describe)?;
+    }
+    Ok(())
 }
 
 fn start_runner(
@@ -104,6 +130,9 @@ impl LoginRunner {
         let records = TempDir::new().map_err(describe)?;
         let data = TempDir::new().map_err(describe)?;
         let origin_root = TempDir::new().map_err(describe)?;
+        let programs = TempDir::new().map_err(describe)?;
+        let engine = SimulatedEngine::new().map_err(describe)?;
+        install_engine(&engine, programs.path())?;
         create_local_origin(origin_root.path())?;
         let clone_template =
             format!("file://{}/{{address}}", origin_root.path().display());
@@ -121,7 +150,10 @@ impl LoginRunner {
             },
         });
         let environment = vec![
-            (SEARCH_PATH_VARIABLE, choose_search_path(presence)?),
+            (
+                SEARCH_PATH_VARIABLE,
+                choose_search_path(presence, programs.path())?,
+            ),
             (RECORDS_VARIABLE, records.path().display().to_string()),
         ];
         let runner = start_runner(&configuration, &environment)?;
@@ -129,17 +161,24 @@ impl LoginRunner {
         let account = runner
             .run(&create_account_command(&server.address, &setup_code))?;
         let workspace_id = read_text(&account, "/workspaces/0/id")?;
+        runner.run(&json!({
+            "command": "choose_agent_offers",
+            "offers": ["container", "local_process"],
+            "accepts_danger": true,
+        }))?;
         Ok(Self {
             server,
             runner,
             workspace_id,
             records,
             data,
+            engine,
             agent_place: sandbox["kind"].clone(),
             project_id: None,
             configuration,
             environment,
             _origin_root: origin_root,
+            _programs: programs,
         })
     }
 
@@ -257,27 +296,4 @@ impl LoginRunner {
         self.project_id = Some(project_id.clone());
         Ok(project_id)
     }
-}
-
-pub fn find_text_in_folder(
-    folder: &Path,
-    needle: &str,
-) -> Result<bool, String> {
-    for entry in fs::read_dir(folder).map_err(describe)? {
-        let entry_path = entry.map_err(describe)?.path();
-        if entry_path.is_symlink() {
-            continue;
-        }
-        if entry_path.is_dir() {
-            if find_text_in_folder(&entry_path, needle)? {
-                return Ok(true);
-            }
-            continue;
-        }
-        let file_bytes = fs::read(&entry_path).map_err(describe)?;
-        if String::from_utf8_lossy(&file_bytes).contains(needle) {
-            return Ok(true);
-        }
-    }
-    Ok(false)
 }

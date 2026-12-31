@@ -82,6 +82,7 @@ fn container_mount_values(
     let settings = ContainerSettings {
         engine: ContainerEngine::Docker,
         image: "agon-runner".to_owned(),
+        login: None,
     };
     let wrapped = wrap_in_sandbox(
         SandboxKind::Container,
@@ -92,8 +93,12 @@ fn container_mount_values(
     )?;
     let mut mount_values = Vec::new();
     for (position, argument) in wrapped.arguments.iter().enumerate() {
-        if argument == "--mount" {
-            mount_values.push(wrapped.arguments[position + 1].clone());
+        if argument != "--mount" {
+            continue;
+        }
+        let value = &wrapped.arguments[position + 1];
+        if value.starts_with("type=bind,") {
+            mount_values.push(value.clone());
         }
     }
     Ok(mount_values)
@@ -198,6 +203,7 @@ fn test_wrap_in_sandbox_property_local_process_ignores_placeholders()
     let settings = ContainerSettings {
         engine: ContainerEngine::Docker,
         image: String::new(),
+        login: None,
     };
 
     let wrapped = wrap_in_sandbox(

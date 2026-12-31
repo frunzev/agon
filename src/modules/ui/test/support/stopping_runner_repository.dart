@@ -60,7 +60,10 @@ final class StoppingRunnerRepository extends ChangeNotifier
   String? findThisRunnerProblem() => null;
 
   @override
-  Future<void> chooseAgentOffers(List<AgentPlace> offers) async {}
+  Future<void> turnSandboxOn() async {}
+
+  @override
+  Future<void> turnSandboxOff() async {}
 
   @override
   Future<void> buildRunnerImage() async {}

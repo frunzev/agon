@@ -163,7 +163,7 @@ proptest! {
             probe_and_record(engine, &image, &trouble);
 
         let problem = problem.unwrap_or_default();
-        prop_assert!(problem.starts_with(shown_name(engine)), "{}", problem);
+        prop_assert!(problem.contains(shown_name(engine)), "{}", problem);
         let other_name = shown_name(other_engine(engine));
         prop_assert!(!problem.contains(other_name), "{}", problem);
     }

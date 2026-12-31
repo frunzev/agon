@@ -32,6 +32,7 @@ fn any_mounts() -> impl Strategy<Value = WorkspaceMounts> {
                 task_folder,
                 git_directories,
                 placeholder_mounts,
+                container_mounts: Vec::new(),
             }
         })
 }

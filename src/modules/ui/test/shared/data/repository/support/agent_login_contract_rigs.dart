@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/shared/data/models/agent_login.dart';
+import 'package:agent_orchestration/shared/data/models/agent_subscription.dart';
 import 'package:agent_orchestration/shared/data/models/runner.dart';
 import 'package:agent_orchestration/shared/data/repository/agent_login_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -16,6 +17,9 @@ import '../../node_backed/support/simulated_agent_login_node.dart';
 import 'contract_step_failures.dart';
 
 const int _longestStepSequence = 8;
+const AgentSubscription firstClaudeCode = AgentSubscription(
+  AgentKind.claudeCode,
+);
 
 typedef NamedAgentLoginRepository = ({
   String name,
@@ -26,6 +30,7 @@ typedef NamedAgentLoginRepository = ({
 typedef StatusProjection = ({
   AgentLoginState claudeLogin,
   AgentCredentialKind? containerCredential,
+  AgentLoginState containerLogin,
 });
 
 typedef TerminalProjection = ({
@@ -35,7 +40,7 @@ typedef TerminalProjection = ({
   String? firstLine,
 });
 
-enum LoginStep { open, type, close, saveKey, forget, check }
+enum LoginStep { open, type, close, saveKey, remove, check }
 
 Future<List<NamedAgentLoginRepository>> buildEveryAgentLoginRepository(
   AgentLoginStatus status,
@@ -72,6 +77,7 @@ StatusProjection? projectStatus(AgentLoginStatus? status) {
   return (
     claudeLogin: status.claudeLogin,
     containerCredential: status.containerCredential,
+    containerLogin: status.findLogin(firstClaudeCode, AgentPlace.container),
   );
 }
 
@@ -120,8 +126,8 @@ Future<Object?> runLoginStep(
       await repository.closeTerminal();
     case LoginStep.saveKey:
       await repository.saveApiKey(text);
-    case LoginStep.forget:
-      await repository.forgetCredential();
+    case LoginStep.remove:
+      await repository.removeSubscription(firstClaudeCode, place);
     case LoginStep.check:
       await repository.checkStatus();
   }

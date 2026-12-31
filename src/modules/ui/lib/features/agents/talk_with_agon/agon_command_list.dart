@@ -35,8 +35,14 @@ const Map<String, AgonCommand> agonCommands = <String, AgonCommand>{
   'build_runner_image': ChangeCommand(AppSection.devices, buildRunnerImage),
   'list_devices': _lookUp,
   'agent_catalog': _lookUp,
-  'check_local_folder': ChangeCommand(AppSection.projects, checkLocalFolder),
-  'create_local_folder': ChangeCommand(AppSection.projects, createLocalFolder),
+  'check_local_folder': ChangeCommand.onComputer(
+    AppSection.projects,
+    checkLocalFolder,
+  ),
+  'create_local_folder': ChangeCommand.onComputer(
+    AppSection.projects,
+    createLocalFolder,
+  ),
   'create_workspace': ChangeCommand(AppSection.settings, createWorkspace),
   'rename_workspace': ChangeCommand(AppSection.settings, renameWorkspace),
   'change_workspace_approval_policy': ChangeCommand(

@@ -8,6 +8,9 @@ use crate::support::agent_login_properties::login_steps::LOGIN_CASES;
 use crate::support::login_runner::{LOGIN_FIXTURES, SYSTEM_SEARCH_PATH};
 use crate::support::node_process::{NodeProcess, ProcessSetup};
 use crate::support::property_failure::fail;
+use crate::support::runner_launch_properties::engine_desk::{
+    local_sandbox, runner_settings,
+};
 use crate::support::runtime_configuration::configure_runtime_node;
 
 const SEARCH_PATH_VARIABLE: &str = "PATH";
@@ -15,8 +18,10 @@ const MARK_ENDING: &str = "login-unfinished";
 
 fn start_and_stop_node(made_up: &MadeUpFolders) -> Result<bool, String> {
     let search_path = format!("{LOGIN_FIXTURES}:{SYSTEM_SEARCH_PATH}");
+    let mut configuration = configure_runtime_node(made_up.data_path());
+    configuration["runner"] = runner_settings(&local_sandbox(), &[]);
     let node = NodeProcess::start(&ProcessSetup {
-        configuration: &configure_runtime_node(made_up.data_path()),
+        configuration: &configuration,
         environment: &[(SEARCH_PATH_VARIABLE, search_path)],
     })?;
     node.stop()

@@ -7,11 +7,13 @@ use proptest::prelude::*;
 
 use crate::run_agent::device::sandbox_support::any_network;
 
-const PROXY_VARIABLES: [&str; 6] = [
+const PROXY_VARIABLES: [&str; 8] = [
     "ALL_PROXY",
+    "FTP_PROXY",
     "HTTPS_PROXY",
     "HTTP_PROXY",
     "all_proxy",
+    "ftp_proxy",
     "http_proxy",
     "https_proxy",
 ];

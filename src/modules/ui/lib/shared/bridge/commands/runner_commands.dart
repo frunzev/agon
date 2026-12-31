@@ -5,6 +5,19 @@ import 'package:agent_orchestration/shared/bridge/node/runner_settings.dart';
 import 'package:agent_orchestration/shared/data/models/identifiers.dart';
 import 'package:agent_orchestration/shared/data/models/runner.dart'
     show RunnerLink;
+import 'package:agent_orchestration/shared/data/rules/sandbox_rules.dart';
+
+const String _chooseAgentOffersName = 'choose_agent_offers';
+
+JsonObject _describeOffers(
+  List<AgentPlace> places, {
+  required bool acceptsDanger,
+}) {
+  return <String, Object?>{
+    'offers': <String>[for (final AgentPlace place in places) place.wireName],
+    'accepts_danger': acceptsDanger,
+  };
+}
 
 final class ListRunnersCommand implements NodeCommand<RunnersView> {
   const ListRunnersCommand({required this.workspaceId});
@@ -53,22 +66,30 @@ final class PauseRunnerCommand implements NodeCommand<void> {
   void decodeReply(Object? okValue) => decodeNothing(okValue);
 }
 
-final class ChooseAgentOffersCommand implements NodeCommand<void> {
-  ChooseAgentOffersCommand({required List<AgentPlace> offers})
-    : offers = List<AgentPlace>.unmodifiable(offers);
-
-  final List<AgentPlace> offers;
+final class TurnSandboxOnCommand implements NodeCommand<void> {
+  const TurnSandboxOnCommand();
 
   @override
-  String get name => 'choose_agent_offers';
+  String get name => _chooseAgentOffersName;
 
   @override
   JsonObject get arguments {
-    return <String, Object?>{
-      'offers': <String>[
-        for (final AgentPlace offer in offers) offer.wireName,
-      ],
-    };
+    return _describeOffers(sandboxOnlyPlaces, acceptsDanger: false);
+  }
+
+  @override
+  void decodeReply(Object? okValue) => decodeNothing(okValue);
+}
+
+final class TurnSandboxOffCommand implements NodeCommand<void> {
+  const TurnSandboxOffCommand();
+
+  @override
+  String get name => _chooseAgentOffersName;
+
+  @override
+  JsonObject get arguments {
+    return _describeOffers(everyPlace, acceptsDanger: true);
   }
 
   @override

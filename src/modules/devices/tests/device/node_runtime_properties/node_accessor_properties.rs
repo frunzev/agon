@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use agon_modules::agents::{AgentPlace, normalize_offers};
+use agon_modules::agents::{AgentPlace, ChosenOffers, normalize_offers};
 use agon_modules::devices::{Node, NodeError};
 use agon_start_device::commands::dispatch_command;
 use proptest::collection::vec;
@@ -55,6 +55,15 @@ fn read_status_on_bare_node(node: &Node) -> Result<Value, TestCaseError> {
     run_on_bare_node(node, &json!({ "command": "status" })).map_err(fail)
 }
 
+fn save_offers(
+    node: &Node,
+    offers: &[AgentPlace],
+) -> Result<(), TestCaseError> {
+    let chosen = ChosenOffers::choose(offers, true)
+        .ok_or_else(|| TestCaseError::fail("a clear yes was refused"))?;
+    node.device_files().save_agent_offers(&chosen).map_err(fail)
+}
+
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(ACCESS_CASES))]
 
@@ -80,29 +89,29 @@ proptest! {
     ) {
         let data_directory = TempDir::new().map_err(fail)?;
         let first = open_node(&data_directory).map_err(fail)?;
-        let normalized = normalize_offers(&offers);
-        first.device_files().save_agent_offers(&normalized).map_err(fail)?;
+        save_offers(&first, &offers)?;
         drop(first);
 
         let reopened = open_node(&data_directory).map_err(fail)?;
 
         let chosen = reopened.runner_state().chosen_offers();
-        prop_assert_eq!(chosen, Some(normalized));
+        prop_assert_eq!(chosen, Some(normalize_offers(&offers)));
     }
 
     #[test]
     fn test_runner_state_property_a_refused_choice_changes_nothing(
         saved in vec(agent_place_strategy(), 1..MOST_OFFERS),
         offered in vec(agent_place_strategy(), 0..MOST_OFFERS),
+        accepts_danger in any::<bool>(),
     ) {
         let data_directory = TempDir::new().map_err(fail)?;
         let first = open_node(&data_directory).map_err(fail)?;
         let normalized = normalize_offers(&saved);
-        first.device_files().save_agent_offers(&normalized).map_err(fail)?;
+        save_offers(&first, &saved)?;
         drop(first);
         let node = open_node(&data_directory).map_err(fail)?;
 
-        let refused = node.choose_agent_offers(&offered);
+        let refused = node.choose_agent_offers(&offered, accepts_danger);
 
         prop_assert!(refused.is_err());
         let chosen = node.runner_state().chosen_offers();
@@ -118,7 +127,7 @@ proptest! {
         let data_directory = TempDir::new().map_err(fail)?;
         let node = open_node(&data_directory).map_err(fail)?;
 
-        let refused = node.choose_agent_offers(&offers);
+        let refused = node.choose_agent_offers(&offers, true);
 
         prop_assert!(matches!(refused, Err(NodeError::RunnerUnavailable)));
         let stored = node.device_files().load_agent_offers().map_err(fail)?;

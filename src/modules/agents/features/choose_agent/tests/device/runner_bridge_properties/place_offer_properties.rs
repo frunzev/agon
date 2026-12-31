@@ -138,7 +138,7 @@ proptest! {
     }
 
     #[test]
-    fn test_into_offers_property_an_older_single_place_is_one_offer(
+    fn test_into_offers_property_an_older_place_stays_in_the_sandbox(
         place in place_strategy(),
     ) {
         let (data_directory, files) = open_files()?;
@@ -147,7 +147,7 @@ proptest! {
 
         let loaded = files.load_agent_offers().map_err(fail)?;
 
-        prop_assert_eq!(loaded, Some(vec![place]));
+        prop_assert_eq!(loaded, Some(vec![AgentPlace::Container]));
     }
 
     #[test]

@@ -16,12 +16,14 @@ const LOGIN_CASES: u32 = 2;
 const RUNNERLESS_CASES: u32 = 2;
 const API_KEY_PATTERN: &str = "[A-Za-z0-9_-]{8,40}";
 const CREDENTIAL_FILE_NAME: &str = "agent-credential.key";
-const STATUS_FIELDS: [&str; 5] = [
+const STATUS_FIELDS: [&str; 7] = [
     "claude_login",
     "codex_login",
     "gemini_login",
     "container_credential",
+    "container_logins",
     "extra_logins",
+    "left_logins",
 ];
 
 fn start_login_runner() -> Result<LoginRunner, TestCaseError> {

@@ -1,4 +1,3 @@
-use agon_modules::devices::detect_secure_hardware;
 use proptest::prelude::*;
 
 use crate::connect_agent::device::agent_login_properties::credential_folders::list_files_containing;
@@ -6,10 +5,9 @@ use crate::support::agent_login_properties::login_steps::{
     API_KEY_NAME, CONTAINER_PLACE, CREDENTIAL_KIND_FIELD, LOGIN_CASES,
     TOKEN_START, finish_login, read_status_field, save_api_key, start_nodes,
 };
-use crate::support::kept_credential::{
-    PLAIN_CREDENTIAL_FILE_NAME, read_kept_secret,
-};
-use crate::support::login_runner::{LoginRunner, find_text_in_folder};
+use crate::support::kept_credential::find_text_in_folder;
+use crate::support::kept_credential::list_kept_secrets;
+use crate::support::login_runner::LoginRunner;
 use crate::support::property_failure::fail;
 
 const LONG_LOGIN_CODE: &str = "[A-Za-z0-9]{24,40}";
@@ -25,19 +23,15 @@ fn is_sent_to_the_server(nodes: &LoginRunner, secret: &str) -> bool {
     false
 }
 
-fn check_secret_kept_only_locally(
+fn check_kept_only_in_the_sandbox(
     nodes: &LoginRunner,
     secret: &str,
 ) -> Result<(), TestCaseError> {
     let holding_files =
         list_files_containing(nodes.data.path(), secret).map_err(fail)?;
-    let mut allowed_files = Vec::new();
-    if detect_secure_hardware().is_none() {
-        allowed_files.push(nodes.data.path().join(PLAIN_CREDENTIAL_FILE_NAME));
-    }
-    prop_assert_eq!(holding_files, allowed_files);
-    let kept_secret = read_kept_secret(nodes.data.path()).map_err(fail)?;
-    prop_assert_eq!(kept_secret, secret);
+    prop_assert!(holding_files.is_empty(), "{holding_files:?}");
+    let kept_secrets = list_kept_secrets(&nodes.engine).map_err(fail)?;
+    prop_assert_eq!(kept_secrets, vec![secret.to_owned()]);
     let is_in_records =
         find_text_in_folder(nodes.records.path(), secret).map_err(fail)?;
     prop_assert!(!is_in_records);
@@ -51,7 +45,7 @@ proptest! {
     #![proptest_config(ProptestConfig::with_cases(LOGIN_CASES))]
 
     #[test]
-    fn test_settle_property_the_token_is_kept_only_in_the_data_folder(
+    fn test_settle_property_the_token_is_kept_only_in_the_sandbox(
         code in LONG_LOGIN_CODE,
     ) {
         let nodes = start_nodes()?;
@@ -59,12 +53,12 @@ proptest! {
         finish_login(&nodes, CONTAINER_PLACE, &code)?;
 
         let token = format!("{TOKEN_START}{code}");
-        check_secret_kept_only_locally(&nodes, &token)?;
+        check_kept_only_in_the_sandbox(&nodes, &token)?;
         prop_assert!(!is_sent_to_the_server(&nodes, &code));
     }
 
     #[test]
-    fn test_agent_credentials_keep_property_a_key_is_kept_only_locally(
+    fn test_keep_api_key_property_a_key_is_kept_only_in_the_sandbox(
         api_key in LONG_API_KEY,
     ) {
         let nodes = start_nodes()?;
@@ -73,7 +67,7 @@ proptest! {
 
         let credential = read_status_field(&nodes, CREDENTIAL_KIND_FIELD)?;
         prop_assert_eq!(credential, API_KEY_NAME);
-        check_secret_kept_only_locally(&nodes, &api_key)?;
+        check_kept_only_in_the_sandbox(&nodes, &api_key)?;
     }
 
     #[test]

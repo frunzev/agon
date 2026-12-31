@@ -12,12 +12,8 @@ use crate::support::test_device::TestDevice;
 use crate::support::test_server::TestServer;
 
 pub const UNIT_COMMAND_CASES: u32 = 2;
-pub const AGENT_LOGIN_UNIT_COMMANDS: [&str; 4] = [
-    "agent_login_status",
-    "read_agent_login",
-    "stop_agent_login",
-    "forget_agent_credential",
-];
+pub const AGENT_LOGIN_UNIT_COMMANDS: [&str; 3] =
+    ["agent_login_status", "read_agent_login", "stop_agent_login"];
 pub const APPROVAL_UNIT_COMMANDS: [&str; 1] = ["list_approvals"];
 pub const DEVICE_UNIT_COMMANDS: [&str; 3] =
     ["list_devices", "list_workspaces", "list_audit"];

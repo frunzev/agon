@@ -149,7 +149,10 @@ class _AgentLoginSectionState extends State<AgentLoginSection> {
   }
 
   Widget _buildActionButton(BuildContext context, AgentLoginAction action) {
-    final String label = describeAgentLoginAction(action);
+    final String label = describeAgentLoginAction(
+      action,
+      widget.subscription.agent,
+    );
     return switch (action) {
       AgentLoginAction.logIn => AppButton.primary(
         label: label,
@@ -166,7 +169,7 @@ class _AgentLoginSectionState extends State<AgentLoginSection> {
       ),
       AgentLoginAction.disconnect => AppButton.secondary(
         label: label,
-        onPressed: () => unawaited(_forgetCredential(context, label)),
+        onPressed: () => unawaited(_disconnect(context, label)),
       ),
     };
   }
@@ -199,11 +202,14 @@ class _AgentLoginSectionState extends State<AgentLoginSection> {
     );
   }
 
-  Future<void> _forgetCredential(BuildContext context, String label) {
+  Future<void> _disconnect(BuildContext context, String label) {
     return _runLoginAction(
       context,
       actionLabel: label,
-      action: widget.repository.forgetCredential,
+      action: () => widget.repository.removeSubscription(
+        widget.subscription,
+        widget.place,
+      ),
     );
   }
 

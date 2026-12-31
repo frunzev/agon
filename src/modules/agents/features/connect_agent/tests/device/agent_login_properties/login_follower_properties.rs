@@ -10,7 +10,7 @@ use crate::support::agent_login_properties::login_steps::{
     read_status_field, save_api_key, start_login_to_prompt, start_nodes,
     stop_login, type_keys,
 };
-use crate::support::kept_credential::read_kept_secret;
+use crate::support::kept_credential::list_kept_secrets;
 use crate::support::login_runner::LoginRunner;
 use crate::support::property_failure::fail;
 
@@ -112,8 +112,8 @@ proptest! {
 
         finish_login(&nodes, CONTAINER_PLACE, &code)?;
 
-        let kept_secret = read_kept_secret(nodes.data.path()).map_err(fail)?;
-        prop_assert_eq!(kept_secret, format!("{TOKEN_START}{code}"));
+        let kept_secrets = list_kept_secrets(&nodes.engine).map_err(fail)?;
+        prop_assert_eq!(kept_secrets, vec![format!("{TOKEN_START}{code}")]);
     }
 
     #[test]
@@ -167,7 +167,8 @@ proptest! {
 
         let credential = read_status_field(&nodes, CREDENTIAL_KIND_FIELD)?;
         prop_assert_eq!(credential, API_KEY_NAME);
-        prop_assert_eq!(read_kept_secret(nodes.data.path()).map_err(fail)?, API_KEY);
+        let kept_secrets = list_kept_secrets(&nodes.engine).map_err(fail)?;
+        prop_assert_eq!(kept_secrets, vec![API_KEY.to_owned()]);
     }
 
     #[test]

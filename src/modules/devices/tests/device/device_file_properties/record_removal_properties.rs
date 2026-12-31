@@ -1,6 +1,6 @@
 use std::fs;
 
-use agon_modules::agents::AgentPlace;
+use agon_modules::agents::{AgentPlace, ChosenOffers};
 use agon_modules::devices::{
     AccountView, AppServerRecord, DeviceFiles, HostedServerRecord, PendingJoin,
 };
@@ -106,7 +106,9 @@ proptest! {
         let hosted_server = HostedServerRecord { port };
         files.save_hosted_server(&hosted_server).map_err(fail)?;
         let offers = vec![AgentPlace::LocalProcess];
-        files.save_agent_offers(&offers).map_err(fail)?;
+        let chosen = ChosenOffers::choose(&offers, true)
+            .ok_or_else(|| TestCaseError::fail("a yes was refused"))?;
+        files.save_agent_offers(&chosen).map_err(fail)?;
         fs::write(files.identity_path(), &identity_bytes).map_err(fail)?;
         fs::write(files.sealed_identity_path(), &identity_bytes)
             .map_err(fail)?;

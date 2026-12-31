@@ -2,7 +2,9 @@ use std::fs;
 use std::io::{self, ErrorKind};
 use std::path::{Path, PathBuf};
 
-use agon_shared::files::{is_real_folder, replace_file_atomically};
+use agon_shared::files::{
+    is_real_folder, new_file_options, replace_file_atomically,
+};
 use agon_shared::git::{
     CloneWorktree, GIT_DIRECTORY_NAME, WORKTREE_RECORDS_FOLDER,
 };
@@ -101,7 +103,7 @@ impl GitDisguise<'_> {
             return Ok(());
         }
 
-        let record_name = read_name(&record)?;
+        let record_name = read_name(&record)?.to_owned();
         let worktree_name = read_name(folder)?;
         let seen_record = format!(
             "{}/{WORKTREE_RECORDS_FOLDER}/{record_name}",
@@ -137,7 +139,11 @@ impl GitDisguise<'_> {
     ) -> io::Result<()> {
         fs::create_dir_all(&self.kept_in)?;
         let disguise = self.kept_in.join(name);
-        replace_file_atomically(&disguise, text.as_bytes())?;
+        replace_file_atomically(
+            &disguise,
+            text.as_bytes(),
+            &new_file_options(),
+        )?;
         self.mount(MountedThing::ReadOnly(disguise), seen_as);
         Ok(())
     }

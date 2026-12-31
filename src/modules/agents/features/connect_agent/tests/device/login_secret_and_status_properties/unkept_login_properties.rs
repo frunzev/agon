@@ -23,6 +23,7 @@ use crate::support::server_hosting_backup_properties::folder_locks::{
 
 const UNKEPT_CASES: u32 = 1;
 const LONG_CODE_PATTERN: &str = "[A-Za-z0-9_-]{20,40}";
+const KEEPING_ACTION: &str = "keep-text";
 const CLAUDE_CODE: &str = "claude_code";
 
 fn start_with_unexecutable_claude() -> Result<LoginRunner, TestCaseError> {
@@ -45,13 +46,10 @@ proptest! {
         code in LONG_CODE_PATTERN,
     ) {
         let nodes = start_nodes()?;
-        let data_folder = nodes.data.path();
+        nodes.engine.refuse(KEEPING_ACTION).map_err(fail)?;
 
-        set_folder_mode(data_folder, READ_ONLY_FOLDER_MODE).map_err(fail)?;
-        let ending = finish_login(&nodes, CONTAINER_PLACE, &code);
-        set_folder_mode(data_folder, OPEN_FOLDER_MODE).map_err(fail)?;
+        let ending = finish_login(&nodes, CONTAINER_PLACE, &code)?;
 
-        let ending = ending?;
         let problem = read_failed_login_problem(&ending)?;
         prop_assert!(!problem.contains(&code), "{problem}");
         let status = read_status(&nodes)?;

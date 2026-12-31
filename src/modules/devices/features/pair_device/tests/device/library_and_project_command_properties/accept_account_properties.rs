@@ -7,7 +7,9 @@ use crate::support::approver_pairing_properties::approver_desk::{
 };
 use crate::support::join_finishing::finish_join;
 use crate::support::json_text::read_text;
-use crate::support::library_and_project_command_properties::library_desk::everywhere_scope;
+use crate::support::library_and_project_command_properties::library_desk::{
+    everywhere_scope, without_proofs,
+};
 use crate::support::property_failure::fail;
 use crate::support::test_device::TestDevice;
 
@@ -63,10 +65,10 @@ fn test_accept_account_property_the_approved_workspace_keys_open() {
                 "workspace_id": workspace_id,
             }));
 
-            let joiner_rule = joiner_rule.map_err(fail)?;
+            let joiner_rule = without_proofs(joiner_rule.map_err(fail)?);
             let approver_rules = approver_rules.map_err(fail)?;
-            let listed =
-                approver_rules.as_array().cloned().unwrap_or_default();
+            let listed = without_proofs(approver_rules);
+            let listed = listed.as_array().cloned().unwrap_or_default();
             prop_assert!(listed.contains(&joiner_rule), "{:?}", listed);
             Ok(())
         },

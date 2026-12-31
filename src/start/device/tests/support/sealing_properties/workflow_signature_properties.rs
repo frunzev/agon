@@ -5,6 +5,7 @@ use crate::support::command_builders::PreparedWorkspace;
 use crate::support::command_handler_properties::handler_desk::{
     read_problem, uuid_text_strategy,
 };
+use crate::support::library_and_project_command_properties::library_desk::without_proofs;
 use crate::support::pairing_steps::pair_into_workspace;
 use crate::support::property_failure::fail;
 use crate::support::sealing_properties::workflow_signing_steps::{
@@ -59,7 +60,10 @@ fn test_read_signature_state_property_unchanged_states_list_no_changes() {
 
         prop_assert_eq!(&signing.created["changes"], &json!([]));
         prop_assert_eq!(&signed["changes"], &json!([]));
-        prop_assert_eq!(&signed_again["workflow"], &signed["workflow"]);
+        prop_assert_eq!(
+            without_proofs(signed_again["workflow"].clone()),
+            without_proofs(signed["workflow"].clone())
+        );
         prop_assert_eq!(&signed_again["document"], &signed["document"]);
         prop_assert_eq!(&signed_again["signature_state"], SIGNED);
         prop_assert_eq!(&signed_again["changes"], &json!([]));

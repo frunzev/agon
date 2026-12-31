@@ -34,7 +34,7 @@ NodeCommand<Object?> _buildListUnconfirmed(Random random) {
 NodeCommand<Object?> _buildConfirmItem(Random random) {
   return ConfirmItemCommand(
     kind: pickOne(random, UnconfirmedKind.values),
-    itemId: randomText(random),
+    itemId: randomUuidText(random),
     fingerprint: randomText(random),
   );
 }

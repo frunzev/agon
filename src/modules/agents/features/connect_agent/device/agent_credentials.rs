@@ -73,15 +73,7 @@ impl AgentCredential {
         &self.secret
     }
 
-    #[must_use]
-    pub fn environment_variable(&self) -> &'static str {
-        match self.kind {
-            AgentCredentialKind::LongLivedToken => LONG_LIVED_TOKEN_VARIABLE,
-            AgentCredentialKind::ApiKey => API_KEY_VARIABLE,
-        }
-    }
-
-    fn encode(&self) -> Result<Zeroizing<Vec<u8>>, NodeError> {
+    pub fn encode(&self) -> Result<Zeroizing<Vec<u8>>, NodeError> {
         let stored = StoredCredential {
             kind: self.kind,
             secret: Cow::Borrowed(self.secret()),
@@ -125,14 +117,6 @@ impl AgentCredentials {
     #[must_use]
     pub fn current(&self) -> CurrentCredential {
         self.lock_current().clone()
-    }
-
-    pub fn keep(&self, credential: AgentCredential) -> Result<(), NodeError> {
-        let mut current = self.lock_current();
-        let encoded = credential.encode()?;
-        self.store.save_agent_credential(&encoded)?;
-        *current = Some(credential);
-        Ok(())
     }
 
     pub fn forget(&self) -> Result<(), NodeError> {

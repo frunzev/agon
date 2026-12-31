@@ -7,12 +7,12 @@ RUN apt-get update \
 RUN npm install --global \
         @anthropic-ai/claude-code \
         @openai/codex \
-        @google/gemini-cli \
     && npm cache clean --force
 
 RUN useradd --create-home --shell /bin/sh agent \
-    && mkdir /workspace \
-    && chown agent:agent /workspace
+    && install --directory --owner agent --group agent --mode 0700 \
+        /agon /agon/home /agon/login /agon/repositories \
+    && install --directory --owner agent --group agent /workspace
 
 USER agent
 WORKDIR /workspace

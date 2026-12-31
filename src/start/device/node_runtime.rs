@@ -67,9 +67,11 @@ impl NodeRuntime {
             .map_err(NodeError::RuntimeNotStarted)?;
         let node = Arc::new(Node::open_on_hardware(configuration, hardware)?);
         #[cfg(feature = "runner")]
-        runtime.block_on(settle_left_logins(
-            node.known_logins().subscription_folders(),
-        ));
+        if runner_launcher.offers_this_computer(node.runner_state()) {
+            runtime.block_on(settle_left_logins(
+                node.known_logins().subscription_folders(),
+            ));
+        }
         let _entered_runtime = runtime.enter();
         let link_network = configuration.link_network;
         let front_door = reopen_front_door(

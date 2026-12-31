@@ -176,6 +176,13 @@ pub enum NodeError {
     ImageNotBuilt(String),
     #[error("a runner offers at least one place for agents to run")]
     NoAgentOffers,
+    #[error(
+        "the sandbox stays on: without it agents can read, change and send \
+         everything on this computer"
+    )]
+    SandboxStaysOn,
+    #[error("the sandbox could not be reached: {0}")]
+    SandboxUnreachable(String),
     #[error("the token or API key cannot have spaces or line breaks")]
     InvalidAgentSecret,
     #[error("{0} can log in only on this computer")]

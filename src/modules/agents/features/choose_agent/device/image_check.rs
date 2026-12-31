@@ -40,8 +40,8 @@ pub fn describe_image_problem(
     match probe(name_engine_program(*engine), image) {
         ImageProbeOutcome::Present => None,
         ImageProbeOutcome::Missing => Some(format!(
-            "{engine_name} is missing the image agents run in. Ask Agon to \
-             build it, or let agents run without {engine_name}."
+            "The sandbox of the agents is not set up yet. Set up the sandbox \
+             once, then agents can work in {engine_name}."
         )),
         ImageProbeOutcome::EngineStopped => Some(format!(
             "{engine_name} is not running — start {engine_name} and wait \

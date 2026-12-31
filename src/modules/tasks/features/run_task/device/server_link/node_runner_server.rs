@@ -13,6 +13,7 @@ use super::unreadable_steps::open_or_report;
 use super::watched_events::keep_watched_events;
 use crate::agents::{
     ImproveSkillRequest, SkillInstructions, log_unread_logins,
+    refresh_known_logins,
 };
 use crate::devices::{Node, NodeError, find_devices_with_peer_key};
 use crate::projects::is_trusted_client;
@@ -113,7 +114,7 @@ impl NodeRunnerServer {
         heartbeat: &HeartbeatRequest,
     ) -> Result<ForgottenWork, NodeError> {
         let agents = self.node.list_agents(&heartbeat.offers);
-        tokio::spawn(refresh_known_logins(Arc::clone(&self.node)));
+        tokio::spawn(look_for_logins(Arc::clone(&self.node)));
         let heartbeat = &HeartbeatRequest {
             agents,
             ..heartbeat.clone()
@@ -279,8 +280,8 @@ impl NodeRunnerServer {
     }
 }
 
-async fn refresh_known_logins(node: Arc<Node>) {
-    if let Err(problem) = node.known_logins().refresh_when_stale().await {
+async fn look_for_logins(node: Arc<Node>) {
+    if let Err(problem) = refresh_known_logins(&node).await {
         log_unread_logins(&problem);
     }
 }

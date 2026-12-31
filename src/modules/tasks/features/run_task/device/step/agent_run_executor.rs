@@ -12,7 +12,7 @@ use super::step_plan::{StepPlan, plan_assigned_step};
 use super::time_limit::start_time_limit;
 use crate::agents::{
     AgentSandbox, HiddenFolders, NetworkRemovals, WorkspaceMounts,
-    choose_sandbox, enter_subscription, find_sandbox_place, find_wanted_place,
+    choose_sandbox, enter_subscription, find_sandbox_place,
     hide_protected_files, is_guarded, limit_container_network,
     open_sandbox_for_step, start_run_guard,
 };
@@ -82,15 +82,16 @@ impl<S: RunnerServer, P: BranchPusher> AgentRunExecutor<S, P> {
         assignment: &RunAssignment,
     ) -> Result<PreparedRun<S, P>, RunError> {
         let step = plan_assigned_step(assignment)?;
-        let wanted_place =
-            find_wanted_place(assignment.task.agent_place, &step.choice);
+        let wanted_place = assignment.task.agent_place;
         let offered_sandbox = choose_sandbox(&self.sandboxes, wanted_place)
             .ok_or(RunError::PlaceNotOffered)?;
+        self.network_removals.wait_until_done().await;
         let sandbox = enter_subscription(
             open_sandbox_for_step(offered_sandbox, &step.limits),
             &step.choice,
             &self.hidden_folders.runner_data,
-        )?;
+        )
+        .await?;
         let repository_access = RepositoryAccess::of_assignment(assignment);
         if let Some(project) = &assignment.project {
             for repository in &project.repositories {

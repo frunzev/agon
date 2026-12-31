@@ -1,3 +1,5 @@
+#[cfg(feature = "runner")]
+use std::path::Path;
 use std::sync::{Arc, Mutex, OnceLock, RwLock};
 #[cfg(feature = "server")]
 use std::sync::{MutexGuard, PoisonError};
@@ -19,7 +21,7 @@ use super::node_error::NodeError;
 use super::other_device_data::{is_data_of_another_device, set_aside_if_told};
 #[cfg(feature = "server")]
 use super::server_address::ServerAddress;
-use crate::agents::{AgentCredentials, AgentPlace, normalize_offers};
+use crate::agents::{AgentCredentials, AgentPlace, ChosenOffers};
 #[cfg(feature = "runner")]
 use crate::agents::{AgentLoginDesk, KnownLogins, SubscriptionFolders};
 #[cfg(feature = "server")]
@@ -38,7 +40,7 @@ pub type CachedIdentity = Option<Arc<DeviceIdentity>>;
 pub struct Node {
     pub(crate) identity_store: Arc<dyn IdentityStore>,
     pub(crate) key_protection: KeyProtection,
-    pub(crate) agent_credentials: Arc<AgentCredentials>,
+    pub(crate) agent_credentials: AgentCredentials,
     #[cfg(feature = "runner")]
     pub(crate) agent_login_desk: AgentLoginDesk,
     #[cfg(feature = "runner")]
@@ -95,7 +97,7 @@ impl Node {
             return Self::open_on_hardware(configuration, hardware);
         }
         let agent_credentials =
-            Arc::new(AgentCredentials::open(Arc::clone(&identity_store))?);
+            AgentCredentials::open(Arc::clone(&identity_store))?;
         let trusted_devices =
             TrustedDevices::kept_in(device_files.trusted_devices_path());
         let server_dialer = Arc::new(PeerDialer::default());
@@ -153,6 +155,11 @@ impl Node {
     #[must_use]
     pub fn device_files(&self) -> &DeviceFiles {
         &self.device_files
+    }
+
+    #[cfg(feature = "runner")]
+    pub(crate) fn data_directory(&self) -> &Path {
+        &self.device_files.data_directory
     }
 
     pub fn forget_device_records(&self) -> Result<(), NodeError> {
@@ -218,6 +225,7 @@ impl Node {
     pub fn choose_agent_offers(
         &self,
         offers: &[AgentPlace],
+        accepts_danger: bool,
     ) -> Result<(), NodeError> {
         if self.runner_state.settings_in_effect().is_none() {
             return Err(NodeError::RunnerUnavailable);
@@ -225,9 +233,11 @@ impl Node {
         if offers.is_empty() {
             return Err(NodeError::NoAgentOffers);
         }
-        let normalized_offers = normalize_offers(offers);
-        self.device_files.save_agent_offers(&normalized_offers)?;
-        self.runner_state.remember_chosen_offers(normalized_offers);
+        let chosen_offers = ChosenOffers::choose(offers, accepts_danger)
+            .ok_or(NodeError::SandboxStaysOn)?;
+        self.device_files.save_agent_offers(&chosen_offers)?;
+        self.runner_state
+            .remember_chosen_offers(chosen_offers.places().to_vec());
         Ok(())
     }
 

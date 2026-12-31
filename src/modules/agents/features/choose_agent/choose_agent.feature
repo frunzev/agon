@@ -97,3 +97,82 @@ Feature: Agent choice
       Given the runner "office-pc" is online and the runner "mac-mini" is paused
       When the user opens the runner choice of Agon's message box
       Then the user cannot choose "mac-mini"
+
+  Rule: Agents work only in the sandbox until the user turns it off
+
+    @runner
+    Scenario: A new computer keeps its agents in containers
+      Given the user never chose where agents work on "office-pc"
+      When "office-pc" gets ready to run agents
+      Then "office-pc" lets agents work only "In Docker"
+
+    @runner
+    Scenario: An older choice does not leave the sandbox off
+      Given an older app let agents on "office-pc" work "On this computer"
+      When "office-pc" gets ready to run agents
+      Then "office-pc" lets agents work only "In Docker"
+
+    @runner
+    Scenario: The sandbox stays on without a clear yes
+      Given the user never chose where agents work on "office-pc"
+      When "office-pc" is asked to run agents "On this computer" without a clear yes
+      Then the app refuses it because the sandbox stays on
+      And "office-pc" lets agents work only "In Docker"
+
+    @runner
+    Scenario: No agent falls back to the computer without Docker
+      Given Docker is missing on "office-pc"
+      When "office-pc" gets ready to run agents
+      Then no agent can work on "office-pc"
+      And "office-pc" says that Docker is missing
+
+    @runner
+    Scenario: A task never runs less safely than its computer allows
+      Given "office-pc" lets agents work only "In Docker"
+      When it gets a task that asks for "On this computer"
+      Then the agent of the task works "In Docker"
+
+    @ui
+    Scenario: The app shows that the sandbox is on
+      Given agents on this computer work only in the sandbox
+      When the user opens the page of this computer
+      Then the switch "Sandbox" is on
+
+    @ui
+    Scenario: The question mark tells how dangerous it is without the sandbox
+      Given agents on this computer work only in the sandbox
+      When the user opens the page of this computer
+      And the user presses the question mark beside "Sandbox"
+      Then the app says "Without the sandbox this is very, very dangerous"
+      And the app says that agents can then read, change and send everything on this computer
+
+    @ui
+    Scenario: The sandbox stays on when the user does not confirm
+      Given agents on this computer work only in the sandbox
+      When the user opens the page of this computer
+      And the user turns the switch "Sandbox" off
+      And the user keeps the sandbox on
+      Then agents on this computer still work only in the sandbox
+
+    @ui
+    Scenario: The user turns the sandbox off
+      Given agents on this computer work only in the sandbox
+      When the user opens the page of this computer
+      And the user turns the switch "Sandbox" off
+      And the user confirms the danger
+      Then agents may work on this computer without the sandbox
+      And the page warns that the sandbox is off
+
+    @ui
+    Scenario: The user turns the sandbox on again with one press
+      Given the sandbox is off on this computer
+      When the user opens the page of this computer
+      And the user turns the switch "Sandbox" on
+      Then agents on this computer still work only in the sandbox
+
+    @ui
+    Scenario: The user sets up the sandbox in the app
+      Given Docker on this computer is missing the image agents run in
+      When the user opens the page of this computer
+      And the user presses "Set up the sandbox"
+      Then the image agents run in is built on this computer

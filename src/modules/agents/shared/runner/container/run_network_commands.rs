@@ -2,19 +2,16 @@ use std::path::Path;
 
 use agon_shared::processes::CommandSpecification;
 
+use super::container_options::LOCKED_DOWN;
 use super::container_shells::describe_engine_command;
 use super::sandbox::{ContainerEngine, ContainerSettings};
 
 const RUN_LABEL: &str = "agents-orchestration.run";
 const RUNNER_LABEL: &str = "agents-orchestration.runner";
 const GATE_SCRIPT: &str = include_str!("container_gate.js");
-const GATE_OPTIONS: [&str; 10] = [
+const GATE_OPTIONS: [&str; 6] = [
     "--rm",
     "--read-only",
-    "--cap-drop",
-    "ALL",
-    "--security-opt",
-    "no-new-privileges",
     "--sysctl",
     "net.ipv4.ip_forward=0",
     "--entrypoint",
@@ -34,7 +31,7 @@ pub(crate) fn describe_run_label(network: &str) -> String {
     format!("{RUN_LABEL}={network}")
 }
 
-fn describe_runner_label(runner_data: &Path) -> String {
+pub(super) fn describe_runner_label(runner_data: &Path) -> String {
     format!("{RUNNER_LABEL}={}", runner_data.display())
 }
 
@@ -76,6 +73,7 @@ pub fn describe_gate_start(
         "--label",
         &label,
     ];
+    arguments.extend(LOCKED_DOWN);
     arguments.extend(GATE_OPTIONS);
     arguments.extend([container.image.as_str(), "-e", GATE_SCRIPT, "--"]);
     for allowed_host in allowed_hosts {

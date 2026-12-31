@@ -117,6 +117,28 @@ Feature: Run agent
       Then the agent never starts
       And the task says that the reachable sites cannot be limited
 
+  Rule: An agent in a container sees nothing of the computer
+
+    @runner
+    Scenario: The container gets only the code of its task
+      Given the runner "office-pc" runs agents only "In Docker"
+      When it runs the task "Fix login"
+      Then the container of "Fix login" gets no other folder of "office-pc"
+      And the agent of "Fix login" can still commit its work
+
+    @runner
+    Scenario: Nothing in the container names a folder of the computer
+      Given the runner "office-pc" runs agents only "In Docker"
+      When it runs the task "Fix login"
+      Then no file, variable or folder name in the container names a folder of "office-pc"
+
+    @runner
+    Scenario: The container gets no rights over the computer
+      Given the runner "office-pc" runs agents only "In Docker"
+      When it runs the task "Fix login"
+      Then the container of "Fix login" runs without any extra right
+      And the container of "Fix login" comes only from the image built on "office-pc"
+
   Rule: The programs of an agent never reach the screen or the keyboard
 
     @guard

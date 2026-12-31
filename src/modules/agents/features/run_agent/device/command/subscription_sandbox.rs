@@ -1,33 +1,52 @@
+use std::io;
 use std::path::Path;
 
 use thiserror::Error;
 
 use crate::agents::shared::{
-    AgentChoice, AgentPlace, AgentSandbox, SandboxKind,
+    AgentChoice, AgentSandbox, ContainerSettings, LoginOwner, SandboxKind,
     build_subscription_environment, describe_subscription, is_agent_removed,
-    locate_subscription_folder,
+    list_kept_logins, locate_subscription_folder,
 };
 
-#[derive(Clone, Debug, PartialEq, Eq, Error)]
+#[derive(Debug, Error)]
 pub enum SubscriptionProblem {
-    #[error("{0} runs only as a local process")]
-    OutsideLocalProcess(String),
     #[error("{0} is not logged in on this runner")]
     NotLoggedIn(String),
+    #[error("the logins in the sandbox could not be read: {0}")]
+    UnreadLogins(#[from] io::Error),
 }
 
-#[must_use]
-pub fn find_wanted_place(
-    task_place: Option<AgentPlace>,
+pub async fn enter_subscription(
+    sandbox: AgentSandbox,
     choice: &AgentChoice,
-) -> Option<AgentPlace> {
-    if task_place.is_none() && choice.subscription.is_some() {
-        return Some(AgentPlace::LocalProcess);
+    runner_data: &Path,
+) -> Result<AgentSandbox, SubscriptionProblem> {
+    if sandbox.kind == SandboxKind::LocalProcess {
+        return enter_on_this_computer(sandbox, choice, runner_data);
     }
-    task_place
+
+    let owner = LoginOwner {
+        agent: choice.agent,
+        subscription: choice.subscription,
+    };
+    let kept_logins = list_kept_logins(&sandbox, runner_data).await?;
+    let login = kept_logins.into_iter().find(|login| login.owner == owner);
+    if login.is_none() && choice.subscription.is_some() {
+        let name = describe_subscription(choice.agent, choice.subscription);
+        return Err(SubscriptionProblem::NotLoggedIn(name));
+    }
+    let container = ContainerSettings {
+        login,
+        ..sandbox.container
+    };
+    Ok(AgentSandbox {
+        container,
+        ..sandbox
+    })
 }
 
-pub fn enter_subscription(
+fn enter_on_this_computer(
     sandbox: AgentSandbox,
     choice: &AgentChoice,
     runner_data: &Path,
@@ -39,9 +58,6 @@ pub fn enter_subscription(
         }
         return Ok(sandbox);
     };
-    if sandbox.kind != SandboxKind::LocalProcess {
-        return Err(SubscriptionProblem::OutsideLocalProcess(name));
-    }
     let folder = locate_subscription_folder(runner_data, subscription);
     if !folder.is_dir() {
         return Err(SubscriptionProblem::NotLoggedIn(name));

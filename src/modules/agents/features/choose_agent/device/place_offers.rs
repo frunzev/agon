@@ -10,19 +10,51 @@ pub struct PlaceOffer {
     pub problem: Option<String>,
 }
 
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ChosenOffers {
+    offers: Vec<AgentPlace>,
+    accepts_danger: bool,
+}
+
 #[derive(Debug, Deserialize)]
 #[serde(untagged)]
 pub enum StoredOffers {
-    Offers(Vec<AgentPlace>),
-    OlderSingleChoice(AgentPlace),
+    Chosen(ChosenOffers),
+    BeforeTheSandbox(Vec<AgentPlace>),
+    BeforeSeveralPlaces(AgentPlace),
+}
+
+impl ChosenOffers {
+    #[must_use]
+    pub fn choose(
+        offers: &[AgentPlace],
+        accepts_danger: bool,
+    ) -> Option<Self> {
+        let leaves_sandbox = offers.contains(&AgentPlace::LocalProcess);
+        let is_refused = leaves_sandbox && !accepts_danger;
+        (!is_refused).then(|| Self {
+            offers: normalize_offers(offers),
+            accepts_danger: leaves_sandbox,
+        })
+    }
+
+    #[must_use]
+    pub fn places(&self) -> &[AgentPlace] {
+        &self.offers
+    }
 }
 
 impl StoredOffers {
     pub(crate) fn into_offers(self) -> Vec<AgentPlace> {
-        match self {
-            Self::Offers(offers) => offers,
-            Self::OlderSingleChoice(place) => vec![place],
-        }
+        let accepted_offers = match self {
+            Self::Chosen(chosen) => {
+                ChosenOffers::choose(&chosen.offers, chosen.accepts_danger)
+            }
+            Self::BeforeTheSandbox(_) | Self::BeforeSeveralPlaces(_) => None,
+        };
+        accepted_offers
+            .map_or_else(|| vec![AgentPlace::Container], |kept| kept.offers)
     }
 }
 

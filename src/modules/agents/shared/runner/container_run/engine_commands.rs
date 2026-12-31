@@ -4,7 +4,7 @@ use std::process::{Output, Stdio};
 use std::time::Duration;
 
 use agon_shared::processes::CommandSpecification;
-use tokio::io::{AsyncBufReadExt, BufReader};
+use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 use tokio::process::{Child, Command};
 use tokio::time::timeout;
 
@@ -17,14 +17,30 @@ pub(crate) async fn run_engine_command(
     command: &CommandSpecification,
 ) -> Result<String, Error> {
     let running = prepare_engine(sandbox, command).output();
-    let output = timeout(ENGINE_LIMIT, running).await??;
-    if !output.status.success() {
-        return Err(describe_refusal(&output));
-    }
-    Ok(String::from_utf8_lossy(&output.stdout).into_owned())
+    read_answer(&timeout(ENGINE_LIMIT, running).await??)
 }
 
-pub(crate) async fn start_gate_container(
+pub(crate) async fn run_engine_with_input(
+    sandbox: &AgentSandbox,
+    command: &CommandSpecification,
+    input: &[u8],
+) -> Result<String, Error> {
+    let mut engine = prepare_engine(sandbox, command)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()?;
+    let mut engine_input = engine.stdin.take().ok_or(ErrorKind::BrokenPipe)?;
+    let running = async {
+        let written = engine_input.write_all(input).await;
+        drop(engine_input);
+        let answer = read_answer(&engine.wait_with_output().await?)?;
+        written.map(|()| answer)
+    };
+    timeout(ENGINE_LIMIT, running).await?
+}
+
+pub(super) async fn start_gate_container(
     sandbox: &AgentSandbox,
     command: &CommandSpecification,
 ) -> Result<(Child, SocketAddr), Error> {
@@ -58,6 +74,13 @@ fn prepare_engine(
         .envs(&sandbox.environment)
         .kill_on_drop(true);
     engine
+}
+
+fn read_answer(output: &Output) -> Result<String, Error> {
+    if !output.status.success() {
+        return Err(describe_refusal(output));
+    }
+    Ok(String::from_utf8_lossy(&output.stdout).into_owned())
 }
 
 fn describe_refusal(output: &Output) -> Error {

@@ -1,7 +1,4 @@
 #[cfg(feature = "runner")]
-use std::sync::Arc;
-
-#[cfg(feature = "runner")]
 use super::agent_reporting::list_runner_agents;
 #[cfg(feature = "runner")]
 use crate::agents::features::connect_agent::{AgentLoginDesk, KnownLogins};
@@ -16,11 +13,6 @@ impl Node {
     #[must_use]
     pub fn agent_credentials(&self) -> &AgentCredentials {
         &self.agent_credentials
-    }
-
-    #[cfg(feature = "runner")]
-    pub(crate) fn shared_agent_credentials(&self) -> Arc<AgentCredentials> {
-        Arc::clone(&self.agent_credentials)
     }
 
     #[cfg(feature = "runner")]
@@ -39,24 +31,19 @@ impl Node {
         offers: &[AgentPlace],
     ) -> Vec<RunnerAgent> {
         let settings = self.runner_state.settings_in_effect();
-        let mut container_variables = settings
+        let container_variables = settings
             .map(|settings| settings.passed_environment)
             .unwrap_or_default();
-        if let Some(credential) = self.agent_credentials.current() {
-            container_variables
-                .push(credential.environment_variable().to_owned());
-        }
-        let local_logins = self.known_logins.read_latest();
+        let checked = self.known_logins.read_latest();
         let mut agents =
-            list_runner_agents(offers, local_logins, &container_variables);
+            list_runner_agents(offers, &checked, &container_variables);
         let folders = self.known_logins.subscription_folders();
         for listed in &mut agents {
-            if folders.is_removed(listed.agent) {
+            let is_first_here = listed.place == AgentPlace::LocalProcess
+                && listed.subscription.is_none();
+            if is_first_here && folders.is_removed(listed.agent) {
                 listed.state = AgentLoginState::NotLoggedIn;
             }
-        }
-        if offers.contains(&AgentPlace::LocalProcess) {
-            agents.extend(self.known_logins.list_extra_logins());
         }
         agents
     }

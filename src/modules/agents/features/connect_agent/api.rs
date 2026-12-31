@@ -3,12 +3,13 @@ mod device;
 
 #[cfg(all(feature = "device", feature = "runner"))]
 pub use device::{
-    AgentEnvironment, AgentLoginDesk, KnownLogins, LocalLogins, LoginOutcome,
+    AgentEnvironment, AgentLoginDesk, CheckedLogins, KnownLogins, LocalLogins,
+    LoginContainer, LoginOutcome,
     LoginProgress, LoginState, LoginTarget, RemovedLogin, SubscriptionFolders,
-    choose_container_credential, decide_login_outcome, find_long_lived_token,
+    decide_login_outcome, find_long_lived_token,
     handle_agent_login_command, hide_long_lived_tokens,
     interpret_login_answer, list_key_variables, list_runner_agents,
-    log_unread_logins, pass_agent_credential, read_login_state,
+    log_unread_logins, read_login_state, refresh_known_logins,
     settle_left_logins,
 };
 
@@ -19,7 +20,7 @@ pub use device::{
 };
 
 #[cfg(feature = "device")]
-pub const AGENT_LOGIN_COMMAND_NAMES: [&str; 8] = [
+pub const AGENT_LOGIN_COMMAND_NAMES: [&str; 7] = [
     "agent_login_status",
     "start_agent_login",
     "read_agent_login",
@@ -27,5 +28,4 @@ pub const AGENT_LOGIN_COMMAND_NAMES: [&str; 8] = [
     "stop_agent_login",
     "remove_agent_subscription",
     "save_agent_api_key",
-    "forget_agent_credential",
 ];

@@ -37,7 +37,8 @@ pub use runner_configuration::{
 pub use runner_log::{
     log_file_comparison_failure, log_heartbeat_failure,
     log_leftover_listing_failure, log_leftover_removal_failure,
-    log_network_claim_removal_failure, log_network_removal_failure,
+    log_login_not_renewed, log_network_claim_removal_failure,
+    log_network_removal_failure,
     log_skill_proposal_failure, log_task_folder_removal_failure,
     log_unfinished_work_failure, log_unjoined_work, log_unreadable_clone,
     log_user_message_check_failure,

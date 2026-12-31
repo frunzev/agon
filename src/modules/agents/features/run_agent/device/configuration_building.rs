@@ -113,6 +113,7 @@ pub fn describe_sandbox(
             container: ContainerSettings {
                 engine: choose_engine(*engine),
                 image: image.clone(),
+                login: None,
             },
             allowed_hosts: allowed_hosts.clone(),
             environment: agent_environment,
@@ -131,6 +132,7 @@ fn unused_container() -> ContainerSettings {
     ContainerSettings {
         engine: ContainerEngine::Docker,
         image: String::new(),
+        login: None,
     }
 }
 

@@ -159,6 +159,7 @@ async fn send_message_choosing(choice: AgentChoice) -> StatusCode {
     let claimed = start_claimed_workspace_run(&test).await;
     let request = SendChatMessageRequest {
         message: choosing_message(&test, choice),
+        task_proof: None,
     };
     let messages_path = format!("{}/messages", run_path(&claimed.run));
     let owner = &claimed.account.owner;

@@ -20,8 +20,8 @@ use agon_modules::projects::{
 };
 use agon_modules::tasks::{
     handle_approval_command, handle_attached_file_command,
-    handle_live_command, handle_run_command, handle_runner_command,
-    handle_task_command, handle_terminal_command,
+    handle_confirm_command, handle_live_command, handle_run_command,
+    handle_runner_command, handle_task_command, handle_terminal_command,
 };
 use agon_modules::workflows::{
     handle_sign_workflow_command, handle_workflow_command,
@@ -129,6 +129,9 @@ async fn run_area_command(
         }
         CommandArea::Approval => {
             handle_approval_command(node, parse_command(name, command)?).await
+        }
+        CommandArea::Confirm => {
+            handle_confirm_command(node, parse_command(name, command)?).await
         }
         CommandArea::Runner => {
             handle_runner_command(node, parse_command(name, command)?).await

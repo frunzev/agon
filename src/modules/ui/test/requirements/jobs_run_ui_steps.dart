@@ -8,6 +8,7 @@ import 'package:agent_orchestration/shared/navigation/app_route.dart';
 import 'package:agent_orchestration/shared/widgets/fact_list.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/stopped_job_confirming.dart';
 import 'gherkin/feature_model.dart';
 import 'gherkin/scenario_running.dart';
 import 'gherkin/step_pattern.dart';
@@ -141,5 +142,8 @@ Future<void> _saveStoppedJob(
   final [String title, String deviceName] = captures.texts;
   final Device saver = findNamedDevice(world.app.dependencies, deviceName);
   world.saveDailyJob(title, _anyTime, savedBy: saver.id);
+  world.app.replaceDependencies(
+    withUnconfirmedJob(world.app.dependencies, world.job),
+  );
   await world.app.dependencies.deviceRepository.revokeDevice(saver.id);
 }

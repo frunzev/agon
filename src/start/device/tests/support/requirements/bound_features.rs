@@ -6,6 +6,7 @@ use crate::support::error_description::describe;
 pub const AGENT_CHOICE_FEATURE: &str = "choose_agent.feature";
 pub const APPROVALS_FEATURE: &str = "approve_request.feature";
 pub const BACKUPS_FEATURE: &str = "keep_backup.feature";
+pub const CONFIRM_WORK_FEATURE: &str = "confirm_work.feature";
 pub const JOBS_FEATURE: &str = "repeat_as_job.feature";
 pub const MACHINE_COMMUNICATION_FEATURE: &str = "connect_devices.feature";
 pub const MACHINE_ROLES_FEATURE: &str = "change_role.feature";
@@ -56,6 +57,7 @@ pub const BOUND_FEATURE_TAGS: &[(&str, &str)] = &[
     (BACKUPS_FEATURE, SERVER_TAG),
     (APPROVALS_FEATURE, SERVER_TAG),
     (APPROVALS_FEATURE, RUNNER_TAG),
+    (CONFIRM_WORK_FEATURE, RUNNER_TAG),
     (TASK_WINDOW_FEATURE, SERVER_TAG),
     (TASK_WINDOW_FEATURE, RUNNER_TAG),
     (NOTIFICATIONS_FEATURE, SERVER_TAG),

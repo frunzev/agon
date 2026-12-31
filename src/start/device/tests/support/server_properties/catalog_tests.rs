@@ -55,7 +55,10 @@ proptest! {
             assert_eq!(created.status, StatusCode::OK);
             let enabled_path = format!("/rules/{}/enabled", rule.id.0);
             for enabled in &choices {
-                let toggle = SetRuleEnabledRequest { enabled: *enabled };
+                let toggle = SetRuleEnabledRequest {
+                    enabled: *enabled,
+                    proof: None,
+                };
                 let response =
                     test.put(&account.owner, &enabled_path, &toggle).await;
                 assert_eq!(response.status, StatusCode::OK);
@@ -81,6 +84,7 @@ fn repositories_are_added_once_in_canonical_form() {
                 default_branch: "main".to_owned(),
                 agent_access: AgentAccess::PushAfterApproval,
             },
+            proof: None,
         };
         let added: Project =
             test.post(&account.owner, &path, &request).await.json();

@@ -1,6 +1,7 @@
 use agon_modules::devices::{
     ACCOUNTS, CreateAccountRequest, DeviceRole, StoredState,
 };
+use agon_modules::workspaces::WorkspaceProofs;
 use agon_shared::encryption::KEY_LENGTH;
 use agon_shared::ids::WorkspaceId;
 use axum::http::{Method, StatusCode};
@@ -83,8 +84,7 @@ proptest! {
             device,
             workspace_name: WORKSPACE_NAME.to_owned(),
             sealed_workspace_key: sealed_key_for(WorkspaceId(Uuid::new_v4())),
-            setup_code: test.read_setup_code(),
-        };
+            setup_code: test.read_setup_code(), workspace_proofs: WorkspaceProofs::default(), };
 
         let response = block_on(send_account_request(&test, &request));
 

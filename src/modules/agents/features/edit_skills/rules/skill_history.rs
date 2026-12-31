@@ -24,6 +24,7 @@ pub fn record_skill_change(
         origin,
         saved_at,
         replaced_instructions: skill.instructions.clone(),
+        replaced_proof: skill.instructions_proof.clone(),
     };
     let mut history = skill.history.clone();
     history.push(change);
@@ -32,6 +33,7 @@ pub fn record_skill_change(
 
     Skill {
         instructions: new_instructions.to_owned(),
+        instructions_proof: None,
         history,
         ..skill.clone()
     }
@@ -50,6 +52,7 @@ pub fn undo_latest_agent_change(
 
     Ok(Skill {
         instructions: latest_change.replaced_instructions,
+        instructions_proof: latest_change.replaced_proof,
         history,
         ..skill.clone()
     })

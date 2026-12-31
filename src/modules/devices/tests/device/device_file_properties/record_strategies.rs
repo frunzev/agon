@@ -2,7 +2,9 @@ use agon_modules::devices::{
     AccountView, AppServerRecord, DeviceRegistration, HostedServerRecord,
     PairingPublicKeys, PendingJoin,
 };
-use agon_modules::workspaces::{SealedWorkspaceKey, Workspace};
+use agon_modules::workspaces::{
+    SealedWorkspaceKey, Workspace, WorkspaceProofs,
+};
 use agon_shared::ids::WorkspaceId;
 use agon_shared::policies::{ApprovalPolicy, ProtectedFiles};
 use proptest::collection::vec;
@@ -109,6 +111,7 @@ fn workspace_strategy() -> impl Strategy<Value = Workspace> {
             app_server_address,
             approval_policy: ApprovalPolicy::default(),
             protected_files: ProtectedFiles::default(),
+            proofs: WorkspaceProofs::default(),
         })
 }
 

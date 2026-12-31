@@ -21,6 +21,7 @@ export 'fakes/fake_runner_repository.dart';
 export 'fakes/fake_skill_repository.dart';
 export 'fakes/fake_task_repository.dart';
 export 'fakes/fake_terminal_repository.dart';
+export 'fakes/fake_unconfirmed_work_repository.dart';
 export 'fakes/fake_workflow_repository.dart';
 export 'fakes/fake_workspace_repository.dart';
 export 'fakes/gallery_dependencies.dart';

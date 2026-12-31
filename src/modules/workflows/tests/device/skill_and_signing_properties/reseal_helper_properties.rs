@@ -1,8 +1,9 @@
 use agon_modules::workflows::{
-    StepKind, Workflow, open_workflow, render_workflow_document, sign_document,
+    StepKind, Workflow, open_workflow, render_workflow_document, sign_workflow,
 };
 use agon_shared::encryption::DeviceIdentity;
 use agon_shared::ids::WorkflowAgentId;
+use chrono::Utc;
 use proptest::prelude::*;
 use proptest::sample::Index;
 use uuid::Uuid;
@@ -102,9 +103,10 @@ proptest! {
     ) {
         let sample = seal_sample(KEY_NUMBER, &agent_tasks)?;
         let identity = DeviceIdentity::generate().map_err(fail)?;
-        let plain_document = render_workflow_document(&sample.plain);
+        let signature = sign_workflow(&identity, &sample.plain, Utc::now())
+            .map_err(fail)?;
         let stored = Workflow {
-            signature: Some(sign_document(&identity, &plain_document)),
+            signature: Some(signature),
             ..sample.stored
         };
 

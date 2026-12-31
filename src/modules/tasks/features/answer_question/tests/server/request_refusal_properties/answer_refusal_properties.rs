@@ -101,8 +101,7 @@ proptest! {
                 message: ChatMessage {
                     author,
                     ..person_message(&desk.test, position)
-                },
-            };
+                }, task_proof: None, };
             let path = format!("{}/messages", run_path(&run));
             let owner = &desk.account.owner;
             let response = desk.test.post(owner, &path, &request).await;

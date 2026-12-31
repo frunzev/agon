@@ -206,6 +206,7 @@ fn build_task(arguments: TaskArguments, schedule: Option<Schedule>) -> Task {
         status: TaskStatus::ToDo,
         created_at: Utc::now(),
         saved_by: None,
+        proof: None,
     }
 }
 
@@ -233,6 +234,21 @@ async fn replace_task(
     workspace_id: WorkspaceId,
     task: &Task,
 ) -> Result<Task, NodeError> {
+    let stored_tasks = client.list_tasks().await?;
+    let earlier = stored_tasks
+        .into_iter()
+        .find(|known| known.id == task.id)
+        .ok_or_else(|| NodeError::NotFound {
+        kind: "task",
+        identifier: task.id.0.to_string(),
+    })?;
+    session
+        .require_confirmed(&earlier, workspace_id, "task", &earlier.title)
+        .await?;
+    let task = &Task {
+        proof: earlier.proof,
+        ..task.clone()
+    };
     let request = UpdateTaskRequest {
         task: prepare_task_upload(session, client, workspace_id, task).await?,
     };
@@ -260,5 +276,9 @@ async fn prepare_task_upload(
     }
 
     let workspace_key = session.keyring.key_for(workspace_id)?;
-    seal_task(workspace_key, task)
+    let sealed = seal_task(workspace_key, task)?;
+    Ok(Task {
+        proof: Some(session.prove(&sealed)?),
+        ..sealed
+    })
 }

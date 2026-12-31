@@ -24,6 +24,8 @@ pub fn skill_named(
         source: SkillSource::Created,
         improvement,
         history: Vec::new(),
+        instructions_proof: None,
+        proof: None,
     }
 }
 

@@ -30,6 +30,7 @@ import 'package:agent_orchestration/shared/data/repository/runner_repository.dar
 import 'package:agent_orchestration/shared/data/repository/skill_repository.dart';
 import 'package:agent_orchestration/shared/data/repository/task_repository.dart';
 import 'package:agent_orchestration/shared/data/repository/terminal_repository.dart';
+import 'package:agent_orchestration/shared/data/repository/unconfirmed_work_repository.dart';
 import 'package:agent_orchestration/shared/data/repository/workflow_repository.dart';
 import 'package:agent_orchestration/shared/data/repository/workspace_repository.dart';
 import 'package:agent_orchestration/shared/desktop/desktop_gate.dart';
@@ -88,6 +89,7 @@ AppDependencies replaceRepositories(
   ChatRepository? chatRepository,
   ApprovalRepository? approvalRepository,
   PersonStepRepository? personStepRepository,
+  UnconfirmedWorkRepository? unconfirmedWorkRepository,
   ProjectRepository? projectRepository,
   WorkspaceRepository? workspaceRepository,
   WorkflowRepository? workflowRepository,
@@ -121,6 +123,8 @@ AppDependencies replaceRepositories(
     ),
     approvalRepository: approvalRepository ?? base.approvalRepository,
     personStepRepository: personStepRepository ?? base.personStepRepository,
+    unconfirmedWorkRepository:
+        unconfirmedWorkRepository ?? base.unconfirmedWorkRepository,
     projectRepository: projectRepository ?? base.projectRepository,
     workspaceRepository: workspaceRepository ?? base.workspaceRepository,
     workflowRepository: workflowRepository ?? base.workflowRepository,

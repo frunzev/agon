@@ -13,6 +13,7 @@ const String projectFilesFeatureFile = 'browse_files.feature';
 const String hiddenFilesFeatureFile = 'hide_files.feature';
 const String terminalFeatureFile = 'use_terminal.feature';
 const String approvalsFeatureFile = 'approve_request.feature';
+const String confirmWorkFeatureFile = 'confirm_work.feature';
 const String backupsFeatureFile = 'keep_backup.feature';
 const String jobsFeatureFile = 'repeat_as_job.feature';
 const String skillsFeatureFile = 'edit_skills.feature';
@@ -51,6 +52,7 @@ const List<(String, String)> boundFeatureTags = <(String, String)>[
   (hiddenFilesFeatureFile, uiTag),
   (terminalFeatureFile, uiTag),
   (approvalsFeatureFile, uiTag),
+  (confirmWorkFeatureFile, uiTag),
   (backupsFeatureFile, uiTag),
   (jobsFeatureFile, uiTag),
   (skillsFeatureFile, uiTag),

@@ -46,6 +46,7 @@ pub fn project() -> Project {
             agent_access: AgentAccess::ReadOnly,
         }],
         approval_policy: None,
+        proof: None,
     }
 }
 

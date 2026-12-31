@@ -70,6 +70,7 @@ pub fn chat_appended(
             waiting_to_send: false,
             choice: None,
             read_at: None,
+            proof: None,
         },
     }
 }

@@ -30,6 +30,7 @@ fn remove_after_restart(
         let account = &restarted.account;
         let request = RemoveRepositoryRequest {
             address: requested_address.to_owned(),
+            proof: None,
         };
         let path = repositories_path(restarted.project_id);
 

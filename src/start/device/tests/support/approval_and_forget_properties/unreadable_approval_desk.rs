@@ -107,6 +107,7 @@ fn improvement_request(
         run_id: claimed.assignment.run.id,
         summary: summary.to_owned(),
         instructions: instructions.to_owned(),
+        proof: None,
     }
 }
 

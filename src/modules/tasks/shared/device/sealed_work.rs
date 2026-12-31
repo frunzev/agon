@@ -274,5 +274,6 @@ pub fn open_run_assignment(
             &assignment.unfinished_work,
         )?,
         run_token: assignment.run_token.clone(),
+        workspace_proofs: assignment.workspace_proofs.clone(),
     })
 }

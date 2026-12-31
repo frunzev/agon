@@ -6,6 +6,7 @@ import 'attached_file_command_shapes.dart';
 import 'backup_request_command_shapes.dart';
 import 'catalog_command_shapes.dart';
 import 'command_shape.dart';
+import 'confirm_command_shapes.dart';
 import 'deletion_command_shapes.dart';
 import 'device_role_command_shapes.dart';
 import 'edit_command_shapes.dart';
@@ -41,6 +42,7 @@ const List<CommandShape> allCommandShapes = <CommandShape>[
   ...backupRequestCommandShapes,
   ...deviceRoleCommandShapes,
   ...linkCommandShapes,
+  ...confirmCommandShapes,
 ];
 
 const List<String> nodeCommandNames = <String>[
@@ -157,4 +159,6 @@ const List<String> nodeCommandNames = <String>[
   'request_server_backup',
   'withdraw_server_backup',
   'change_device_role',
+  'list_unconfirmed',
+  'confirm_item',
 ];

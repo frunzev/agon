@@ -9,7 +9,7 @@ use uuid::Uuid;
 use super::device_grant::{DeviceGrant, GrantedDevice};
 use super::device_record::{Device, DeviceKind, DeviceRole, HardwareKeyKind};
 use super::peer_address::SignedPeerAddress;
-use crate::workspaces::{SealedWorkspaceKey, Workspace};
+use crate::workspaces::{SealedWorkspaceKey, Workspace, WorkspaceProofs};
 
 pub const PAIR_AGAIN_REFUSAL: &str =
     "the device must be paired with the account again";
@@ -48,6 +48,8 @@ pub struct CreateAccountRequest {
     pub grant: DeviceGrant,
     pub workspace_name: String,
     pub sealed_workspace_key: SealedWorkspaceKey,
+    #[serde(default)]
+    pub workspace_proofs: WorkspaceProofs,
     pub setup_code: String,
 }
 

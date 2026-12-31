@@ -1,3 +1,4 @@
+use agon_shared::encryption::ItemProof;
 use chrono::{DateTime, Utc};
 
 use super::run::{AgentQuestion, ChatAuthor, ChatMessage, Run, StepStatus};
@@ -23,18 +24,20 @@ pub fn answer_question(
     run: &Run,
     step_name: &str,
     answer: &str,
+    proof: Option<&ItemProof>,
     at: DateTime<Utc>,
 ) -> Result<Run, RunProblem> {
     let status = StepStatus::Running;
     let mut answered_run = apply_step_status(run, step_name, status, at)?;
     answered_run.chat.push(ChatMessage {
-        at,
+        at: proof.map_or(at, |proof| proof.signed_at),
         author: ChatAuthor::You,
         text: answer.to_owned(),
         is_error: false,
         waiting_to_send: false,
         choice: None,
         read_at: None,
+        proof: proof.cloned(),
     });
     Ok(answered_run)
 }

@@ -26,6 +26,7 @@ import 'package:agent_orchestration/shared/data/repository/runner_repository.dar
 import 'package:agent_orchestration/shared/data/repository/skill_repository.dart';
 import 'package:agent_orchestration/shared/data/repository/task_repository.dart';
 import 'package:agent_orchestration/shared/data/repository/terminal_repository.dart';
+import 'package:agent_orchestration/shared/data/repository/unconfirmed_work_repository.dart';
 import 'package:agent_orchestration/shared/data/repository/workflow_repository.dart';
 import 'package:agent_orchestration/shared/data/repository/workspace_repository.dart';
 import 'package:agent_orchestration/shared/desktop/desktop_gate.dart';
@@ -39,6 +40,7 @@ final class AppDependencies {
     required this.chatRepository,
     required this.approvalRepository,
     required this.personStepRepository,
+    required this.unconfirmedWorkRepository,
     required this.projectRepository,
     required this.workspaceRepository,
     required this.workflowRepository,
@@ -73,6 +75,7 @@ final class AppDependencies {
   final ChatRepository chatRepository;
   final ApprovalRepository approvalRepository;
   final PersonStepRepository personStepRepository;
+  final UnconfirmedWorkRepository unconfirmedWorkRepository;
   final ProjectRepository projectRepository;
   final WorkspaceRepository workspaceRepository;
   final WorkflowRepository workflowRepository;

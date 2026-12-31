@@ -110,6 +110,7 @@ fn open_account(
         &device_id,
         &request.workspace_name,
         sealed_key,
+        &request.workspace_proofs,
         public_address,
     )?;
 

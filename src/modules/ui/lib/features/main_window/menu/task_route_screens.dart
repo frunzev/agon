@@ -15,6 +15,7 @@ Widget buildJobDetailScreen({
     taskRepository: dependencies.taskRepository,
     jobRepository: dependencies.jobRepository,
     deviceRepository: dependencies.deviceRepository,
+    unconfirmedWorkRepository: dependencies.unconfirmedWorkRepository,
     workFieldWriter: WorkFieldWriter(
       projectRepository: dependencies.projectRepository,
       workflowRepository: dependencies.workflowRepository,

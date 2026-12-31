@@ -1,10 +1,12 @@
 mod former_servers;
 mod highest_term;
+mod newest_work;
 mod runner_directories;
 
 use std::fs;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
 
 use agon_shared::files::{
     new_file_options, remove_file_if_present, replace_file_atomically,
@@ -21,6 +23,8 @@ use crate::devices::shared::{
 
 pub use former_servers::FORMER_SERVERS_FILE_NAME;
 pub use highest_term::HIGHEST_TERM_FILE_NAME;
+use newest_work::NEWEST_WORK_FILE_NAME;
+pub use newest_work::SignedWork;
 
 pub(crate) const ACCOUNT_FILE_NAME: &str = "account.json";
 const PENDING_JOIN_FILE_NAME: &str = "pending-join.json";
@@ -44,7 +48,7 @@ const SERVER_GROUP_RECORD_NAME: &str = "server group";
 const AGENT_PLACE_RECORD_NAME: &str = "agent places";
 pub const REPOSITORY_CACHE_DIRECTORY_NAME: &str = "repository-cache";
 pub const WORKTREES_DIRECTORY_NAME: &str = "worktrees";
-const DEVICE_RECORD_FILE_NAMES: [&str; 7] = [
+const DEVICE_RECORD_FILE_NAMES: [&str; 8] = [
     FORMER_SERVERS_FILE_NAME,
     SERVER_GROUP_FILE_NAME,
     ACCOUNT_FILE_NAME,
@@ -52,6 +56,7 @@ const DEVICE_RECORD_FILE_NAMES: [&str; 7] = [
     PENDING_JOIN_FILE_NAME,
     SERVER_FILE_NAME,
     HIGHEST_TERM_FILE_NAME,
+    NEWEST_WORK_FILE_NAME,
 ];
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -99,6 +104,7 @@ pub struct HostedServerRecord {
 #[derive(Debug)]
 pub struct DeviceFiles {
     pub(crate) data_directory: PathBuf,
+    newest_work_turn: Mutex<()>,
 }
 
 impl DeviceFiles {
@@ -106,6 +112,7 @@ impl DeviceFiles {
         fs::create_dir_all(data_directory)?;
         Ok(Self {
             data_directory: data_directory.to_path_buf(),
+            newest_work_turn: Mutex::new(()),
         })
     }
 

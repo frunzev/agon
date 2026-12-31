@@ -4,6 +4,7 @@ mod memberships;
 mod neighbours;
 mod problem;
 mod requests;
+mod settings_proofs;
 
 pub use key_handover::{
     KeyHandover, KeyRecipient, hand_over_key, hand_over_new_key,
@@ -26,3 +27,4 @@ pub use requests::{
     RequestMethod, ServerRequest, ask_for, name_member_path,
     name_workspace_path,
 };
+pub use settings_proofs::{prove_approvals, prove_protection};

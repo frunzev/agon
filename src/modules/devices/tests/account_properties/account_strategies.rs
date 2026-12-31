@@ -5,7 +5,9 @@ use agon_modules::devices::{
     DeviceRole, HardwareKeyKind, JoiningDevice, PeerAddress,
     SignedPeerAddress,
 };
-use agon_modules::workspaces::{SealedWorkspaceKey, Workspace};
+use agon_modules::workspaces::{
+    SealedWorkspaceKey, Workspace, WorkspaceProofs,
+};
 use agon_shared::ids::{DeviceId, WorkspaceId};
 use agon_shared::policies::{ApprovalPolicy, ProtectedFiles};
 use chrono::{DateTime, Utc};
@@ -246,6 +248,7 @@ fn workspace() -> impl Strategy<Value = Workspace> {
                 ApprovalPolicy::NeverAsk
             },
             protected_files: ProtectedFiles { patterns },
+            proofs: WorkspaceProofs::default(),
         })
 }
 

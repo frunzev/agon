@@ -6,6 +6,7 @@ use agon_modules::devices::ACCOUNTS;
 use agon_modules::tasks::{RunnerTarget, SetAcceptingRunsRequest, TaskStart};
 use agon_shared::scope::{ProjectScope, Scope, WorkspaceScope};
 use axum::http::StatusCode;
+use chrono::Utc;
 
 use crate::support::server_properties::claim_fixtures::{
     claim, pair_runners, queue_runs,
@@ -191,10 +192,12 @@ fn workflow_steps_wait_for_their_upstream_step_and_their_runner() {
             &test, &account, workflow,
         )
         .await;
-        let document =
-            agon_modules::workflows::render_workflow_document(&created);
-        let signature =
-            agon_modules::workflows::sign_document(&account.owner, &document);
+        let signature = agon_modules::workflows::sign_workflow(
+            &account.owner,
+            &created,
+            Utc::now(),
+        )
+        .expect("signs");
         let sign_path = format!("/workflows/{}/signature", created.id.0);
         let sign_request =
             agon_modules::workflows::SignWorkflowRequest { signature };

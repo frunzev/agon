@@ -28,6 +28,7 @@ mod server_group_check;
 mod server_order;
 mod server_rejection;
 mod session;
+mod signed_work_problem;
 mod visitor_key;
 
 pub use account_summary::{AccountSummary, summarize_account};
@@ -38,7 +39,7 @@ pub use command_reply::{
 };
 pub use device_files::{
     AppServerRecord, DeviceFiles, HostedServerRecord, PendingJoin,
-    PendingJoinView, REPOSITORY_CACHE_DIRECTORY_NAME,
+    PendingJoinView, REPOSITORY_CACHE_DIRECTORY_NAME, SignedWork,
     WORKTREES_DIRECTORY_NAME, read_device_record, read_json_file,
     write_json_file,
 };
@@ -47,7 +48,8 @@ pub use device_roles::can_decide_approvals;
 pub use device_roles::can_run_tasks;
 pub use device_trust::{
     TrustedDevices, accept_account, approve_revocation, choose_newer_group,
-    keep_proven_group, renew_founder_grant, sign_newer_grant,
+    find_client_proof, find_member_proof, keep_proven_group,
+    renew_founder_grant, sign_newer_grant,
 };
 pub use device_views::{build_device_views, find_device};
 pub use former_servers::{MOST_FORMER_SERVERS, note_former_servers};
@@ -119,6 +121,7 @@ pub use session::{
     DeviceSession, connect_recorded_server, describe_account, describe_device,
     keep_comparing_server_groups, put_workspaces_into,
 };
+pub use signed_work_problem::SignedWorkProblem;
 pub use visitor_key::find_visitor_secret;
 
 #[cfg(feature = "server")]

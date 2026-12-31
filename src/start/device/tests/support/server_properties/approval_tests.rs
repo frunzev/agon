@@ -85,7 +85,10 @@ proptest! {
             )
             .expect("the decision signs");
             signed.signature = signature_bytes;
-            let request = DecideApprovalRequest { decision: signed };
+            let request = DecideApprovalRequest {
+                decision: signed,
+                instructions_proof: None,
+            };
             let response = test
                 .post(&account.owner, &decision_path(&approval), &request)
                 .await;
@@ -121,7 +124,10 @@ proptest! {
                     test.now(),
                 )
                 .expect("the decision signs");
-                let request = DecideApprovalRequest { decision: signed };
+                let request = DecideApprovalRequest {
+                    decision: signed,
+                    instructions_proof: None,
+                };
                 let response = test
                     .post(&account.owner, &decision_path(&approval), &request)
                     .await;
@@ -165,7 +171,10 @@ fn clients_cannot_ask_for_approvals_and_runners_cannot_decide() {
             decided_at,
         )
         .expect("the decision signs");
-        let decide_request = DecideApprovalRequest { decision: signed };
+        let decide_request = DecideApprovalRequest {
+            decision: signed,
+            instructions_proof: None,
+        };
         let runner_response = test
             .post(&runner, &decision_path(&approval), &decide_request)
             .await;

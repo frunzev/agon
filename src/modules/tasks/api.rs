@@ -16,6 +16,11 @@ pub use crate::tasks::features::approve_request::{
 pub use crate::tasks::features::approve_request::{
     open_approval as store_new_approval, require_step_holder,
 };
+#[cfg(feature = "device")]
+pub use crate::tasks::features::confirm_work::{
+    CONFIRM_COMMAND_NAMES, ConfirmCommand, Fact, describe_facts,
+    handle_confirm_command,
+};
 pub use crate::tasks::features::run_task::choose_runner;
 #[cfg(feature = "runner")]
 pub use crate::tasks::features::run_task::{
@@ -71,7 +76,8 @@ pub use crate::tasks::features::run_task::{
 #[cfg(all(feature = "device", feature = "runner"))]
 pub use crate::tasks::features::run_task::{
     ClaimedRuns, FIRST_RETRY_DELAY, LONGEST_RETRY_DELAY, NodeRunnerServer,
-    RunnerLauncher, is_transient_failure, keep_watched_events, may_watch_chat,
+    RunnerLauncher, check_signed_work, is_transient_failure,
+    keep_watched_events, leave_out_unconfirmed, may_watch_chat,
     next_retry_delay, retry_transient, start_live_host, wait_for_other_link,
 };
 #[cfg(feature = "server")]
@@ -111,7 +117,7 @@ pub use crate::tasks::shared::{
     RUNNERS, RUNS, RepositoryAccessRequest, RepositoryPatch, Run,
     RunAssignment, RunEvent, RunEventsRequest, RunFailure, RunNote,
     RunProblem, RunStatus, RunStep, Runner, RunnerTarget, SaveTaskRequest,
-    Schedule, ScheduleProblem, SendChatMessageRequest,
+    Schedule, ScheduleProblem, SendChatMessageRequest, SentMessage,
     SetAcceptingRunsRequest, SignedDecision, StepInWork, StepStatus, TASK,
     TASK_RUNS, TASKS, Task, TaskDoer, TaskPlace, TaskSaved, TaskStart,
     TaskStatus, TimeOfDay, UNLABELLED_COMMAND_SUMMARY, UpdateTaskRequest,

@@ -3,11 +3,9 @@ use reqwest::Method;
 
 use crate::agents::features::edit_skills::{
     ImproveSkillRequest, SKILL, SKILL_IMPROVEMENTS, SKILL_UNDO, SKILLS,
-    SaveSkillRequest, Skill,
+    SaveSkillRequest, Skill, UndoSkillChangeRequest,
 };
-use crate::devices::{
-    NodeError, SignedServerClient, decode_answer, fill_identifier_route,
-};
+use crate::devices::{NodeError, SignedServerClient, fill_identifier_route};
 
 const SKILL_PLACEHOLDER: &str = "skill_id";
 
@@ -44,10 +42,10 @@ impl SignedServerClient<'_> {
     pub async fn undo_skill_change(
         &self,
         skill_id: SkillId,
+        request: &UndoSkillChangeRequest,
     ) -> Result<Skill, NodeError> {
         let path = fill_skill_route(SKILL_UNDO, skill_id);
-        let answer = self.submit_without_body(Method::POST, &path).await?;
-        decode_answer(&answer)
+        self.exchange(Method::POST, &path, request).await
     }
 
     pub async fn delete_skill(

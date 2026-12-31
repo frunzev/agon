@@ -5,6 +5,7 @@ use agon_modules::workflows::{
 };
 use agon_shared::encryption::DeviceIdentity;
 use axum::http::StatusCode;
+use chrono::Utc;
 use proptest::prelude::*;
 
 use crate::support::server_properties::fixtures::{
@@ -31,10 +32,13 @@ async fn sign_workflow(
     account: &Account,
     workflow: &Workflow,
 ) -> Workflow {
-    let document = render_workflow_document(workflow);
-    let request = SignWorkflowRequest {
-        signature: sign_document(&account.owner, &document),
-    };
+    let signature = agon_modules::workflows::sign_workflow(
+        &account.owner,
+        workflow,
+        Utc::now(),
+    )
+    .expect("signs");
+    let request = SignWorkflowRequest { signature };
     let path = format!("{}/signature", workflow_path(workflow));
     let response = test.post(&account.owner, &path, &request).await;
     assert_eq!(response.status, StatusCode::OK, "{response:?}");

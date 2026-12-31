@@ -51,6 +51,7 @@ fn propose(improvable: &ImprovableRun) -> Result<(), String> {
         run_id: improvable.claimed.assignment.run.id,
         summary: SUMMARY.to_owned(),
         instructions: PROPOSED_INSTRUCTIONS.to_owned(),
+        proof: None,
     };
     let claimed = &improvable.claimed;
     let proposing = claimed

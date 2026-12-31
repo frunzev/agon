@@ -190,6 +190,7 @@ pub fn project_with(repositories: Vec<Repository>) -> Project {
         name: PROJECT_NAME.to_owned(),
         repositories,
         approval_policy: None,
+        proof: None,
     }
 }
 

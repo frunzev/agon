@@ -51,6 +51,7 @@ pub async fn propose(
         run_id: improvable.claimed.run.id,
         summary: PROPOSAL_SUMMARY.to_owned(),
         instructions: PROPOSED_INSTRUCTIONS.to_owned(),
+        proof: None,
     };
     let path = improvement_path(&improvable.skill);
     test.post(runner, &path, &request).await.status

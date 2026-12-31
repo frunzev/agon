@@ -140,8 +140,7 @@ proptest! {
                 save_project_in(&test, guest, guest.workspace_id).await;
             let path = format!("{}/repositories", project_path(project.id));
             let request = AddRepositoryRequest {
-                repository: folder_on(&computer_id, &folder),
-            };
+                repository: folder_on(&computer_id, &folder), proof: None, };
             test.post(&guest.owner, &path, &request).await.status
         });
 

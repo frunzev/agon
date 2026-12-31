@@ -11,7 +11,9 @@ use super::sealed_heartbeat::send_sealed_heartbeat;
 use super::transient_retry::retry_in_new_sessions;
 use super::unreadable_steps::open_or_report;
 use super::watched_events::keep_watched_events;
-use crate::agents::{ImproveSkillRequest, log_unread_logins};
+use crate::agents::{
+    ImproveSkillRequest, SkillInstructions, log_unread_logins,
+};
 use crate::devices::{Node, NodeError, find_devices_with_peer_key};
 use crate::projects::is_trusted_client;
 use crate::tasks::features::run_task::may_watch_chat;
@@ -188,8 +190,14 @@ impl NodeRunnerServer {
         let sending = self.node.ask_with_current_keys(|session| async move {
             let workspace_key = session.keyring.key_for(workspace_id)?;
             let instructions = &proposal.instructions;
+            let improved = SkillInstructions {
+                skill_id,
+                text: seal_text(workspace_key, instructions)?,
+                proof: proposal.proof.clone(),
+            };
             let sealed_proposal = ImproveSkillRequest {
-                instructions: seal_text(workspace_key, instructions)?,
+                proof: Some(session.prove(&improved)?),
+                instructions: improved.text,
                 summary: seal_name(&[workspace_key], &proposal.summary)?,
                 ..proposal.clone()
             };

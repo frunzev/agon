@@ -8,5 +8,6 @@ mod sealed_name_properties;
 mod sealing_properties;
 pub(crate) mod secret_strategies;
 mod serialization_error_properties;
+mod signed_item_properties;
 mod signer_support;
 mod workspace_key_chain_properties;

@@ -1,11 +1,12 @@
 use agon_modules::tasks::{SaveTaskRequest, TASKS, TaskStart};
 use agon_modules::workflows::{
     SaveWorkflowRequest, SignWorkflowRequest, WORKFLOWS, Workflow,
-    WorkflowListing, render_workflow_document, sign_document,
+    WorkflowListing, sign_workflow,
 };
 use agon_shared::ids::WorkflowId;
 use agon_shared::scope::WorkspaceScope;
 use axum::http::StatusCode;
+use chrono::Utc;
 use proptest::prelude::*;
 use uuid::Uuid;
 
@@ -123,10 +124,9 @@ proptest! {
             } else {
                 (&other, &account.owner)
             };
-            let document = render_workflow_document(&created);
-            let request = SignWorkflowRequest {
-                signature: sign_document(signer, &document),
-            };
+            let signature =
+                sign_workflow(signer, &created, Utc::now()).expect("signs");
+            let request = SignWorkflowRequest { signature };
             let path = format!("{}/signature", workflow_path(created.id));
             let response = test.post(sender, &path, &request).await;
             (response, list_workflows(&test, &account).await)

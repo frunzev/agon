@@ -26,6 +26,7 @@ pub async fn hand_over_skill_improvements<S: RunnerServer, P: BranchPusher>(
             run_id: context.run_id,
             summary,
             instructions: proposal.instructions,
+            proof: skill.instructions_proof.clone(),
         };
 
         let handed_over = context

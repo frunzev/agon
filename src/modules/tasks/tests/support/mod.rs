@@ -32,6 +32,8 @@ pub mod folder_contents;
 pub mod free_port;
 #[path = "../../../../start/device/tests/support/git_origin.rs"]
 pub mod git_origin;
+#[path = "../../../../start/device/tests/support/granted_devices.rs"]
+pub mod granted_devices;
 #[path = "../../../../start/device/tests/support/hardware_node.rs"]
 pub mod hardware_node;
 #[path = "../../../../start/device/tests/support/host_process.rs"]

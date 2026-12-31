@@ -39,6 +39,7 @@ fn chat_message() -> impl Strategy<Value = ChatMessage> {
             waiting_to_send: false,
             choice: None,
             read_at,
+            proof: None,
         },
     )
 }
@@ -101,7 +102,7 @@ proptest! {
         let asking = succeed(ask_question(&run, &step_name, &question, at))?;
 
         let answered =
-            succeed(answer_question(&asking, &step_name, &answer, at))?;
+            succeed(answer_question(&asking, &step_name, &answer, None, at))?;
 
         prop_assert_eq!(read_question(&answered, &step_name), None);
         let status = read_status(&answered, &step_name);
@@ -132,7 +133,8 @@ proptest! {
         });
 
         let asked = ask_question(&run, &step_name, &question, at);
-        let answered = answer_question(&run, &step_name, &answer, at);
+        let answered =
+            answer_question(&run, &step_name, &answer, None, at);
 
         prop_assert_eq!(asked, refusal.clone());
         prop_assert_eq!(answered, refusal);

@@ -262,6 +262,7 @@ pub async fn try_every_change(desk: &ChatDesk) -> Vec<StatusCode> {
     } = desk;
     let sending = SendChatMessageRequest {
         message: person_message(test, 0),
+        task_proof: None,
     };
     let updating = UpdateTaskRequest { task: chat.clone() };
     let saving = SaveTaskRequest {

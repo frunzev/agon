@@ -7,8 +7,8 @@ use agon_shared::policies::{ApprovalPolicy, ProtectedFiles};
 use agon_shared::refusals::Refusal;
 
 use crate::workspaces::shared::{
-    SealedWorkspaceKey, Workspace, WorkspaceState, find_member_workspace_mut,
-    is_workspace_member, require_workspace_member,
+    SealedWorkspaceKey, Workspace, WorkspaceProofs, WorkspaceState,
+    find_member_workspace_mut, is_workspace_member, require_workspace_member,
 };
 
 const LAST_WORKSPACE_COUNT: usize = 1;
@@ -46,6 +46,7 @@ pub fn open_first_workspace(
     founder_id: &DeviceId,
     name: &str,
     sealed_key: &SealedWorkspaceKey,
+    proofs: &WorkspaceProofs,
     server_address: &str,
 ) -> Result<(), Refusal> {
     if state.workspace_book().list().next().is_some() {
@@ -61,7 +62,14 @@ pub fn open_first_workspace(
             "only a client device opens the first workspace",
         ));
     }
-    open_workspace(state, founder_id, name, sealed_key, server_address)?;
+    open_workspace(
+        state,
+        founder_id,
+        name,
+        sealed_key,
+        proofs,
+        server_address,
+    )?;
     Ok(())
 }
 
@@ -70,6 +78,7 @@ pub fn open_workspace(
     creator_id: &DeviceId,
     name: &str,
     sealed_key: &SealedWorkspaceKey,
+    proofs: &WorkspaceProofs,
     server_address: &str,
 ) -> Result<Change<Workspace>, Refusal> {
     let workspace_id = sealed_key.workspace_id;
@@ -80,6 +89,7 @@ pub fn open_workspace(
         app_server_address: server_address.to_owned(),
         approval_policy: ApprovalPolicy::default(),
         protected_files: ProtectedFiles::default(),
+        proofs: proofs.clone(),
     };
     let proof = &sealed_key.membership_proof;
     state.let_in(creator_id, workspace_id, proof)?;

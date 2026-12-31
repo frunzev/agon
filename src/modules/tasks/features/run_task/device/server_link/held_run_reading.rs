@@ -1,9 +1,11 @@
+use agon_shared::ids::WorkspaceId;
 use hyper::StatusCode;
 
+use super::confirmed_messages::leave_out_unconfirmed;
 use crate::devices::{DeviceSession, NodeError};
 use crate::tasks::features::run_task::HeldStepMessages;
 use crate::tasks::shared::{
-    ChatAuthor, Run, StepInWork, is_step_taken_back, open_chat_message,
+    ChatAuthor, Run, StepInWork, is_step_taken_back, open_run,
 };
 
 pub(super) async fn read_held_run(
@@ -24,17 +26,18 @@ pub(super) async fn read_held_run(
 pub(super) async fn read_held_messages(
     session: &DeviceSession,
     step: &StepInWork,
+    workspace_id: WorkspaceId,
 ) -> Result<HeldStepMessages, NodeError> {
     let Some(run) = read_held_run(session, step).await? else {
         return Ok(None);
     };
 
-    let mut user_messages = Vec::new();
-    for message in &run.chat {
-        if message.author == ChatAuthor::You {
-            let opened = open_chat_message(&session.keyring, message)?;
-            user_messages.push(opened);
-        }
+    let mut chat = open_run(&session.keyring, &run)?.chat;
+    if chat.iter().all(|message| message.author != ChatAuthor::You) {
+        return Ok(Some(Vec::new()));
     }
-    Ok(Some(user_messages))
+    let devices = session.list_devices().await?;
+    leave_out_unconfirmed(&mut chat, &run, &devices, workspace_id);
+    chat.retain(|message| message.author == ChatAuthor::You);
+    Ok(Some(chat))
 }

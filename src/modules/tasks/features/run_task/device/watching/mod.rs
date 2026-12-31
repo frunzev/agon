@@ -5,6 +5,7 @@ mod chat_watching;
 mod live_commands;
 mod live_connect;
 mod live_watches;
+mod message_sending;
 mod run_commands;
 #[cfg(feature = "runner")]
 mod run_watchers;

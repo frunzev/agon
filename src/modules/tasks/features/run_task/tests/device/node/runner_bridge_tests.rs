@@ -76,6 +76,7 @@ fn agent_chat_event(text: &str) -> RunEvent {
             waiting_to_send: false,
             choice: None,
             read_at: None,
+            proof: None,
         },
     }
 }

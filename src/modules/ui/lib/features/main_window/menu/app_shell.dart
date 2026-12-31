@@ -7,6 +7,7 @@ import 'package:agent_orchestration/features/main_window/notices/api.dart';
 import 'package:agent_orchestration/features/main_window/windows/api.dart';
 import 'package:agent_orchestration/shared/data/app_dependencies.dart';
 import 'package:agent_orchestration/shared/data/models/device.dart';
+import 'package:agent_orchestration/shared/data/models/unconfirmed_item.dart';
 import 'package:agent_orchestration/shared/data/repository/device_repository.dart';
 import 'package:agent_orchestration/shared/data/rules/device_roles.dart';
 import 'package:agent_orchestration/shared/navigation/app_navigation.dart';
@@ -76,6 +77,7 @@ class _AppShellState extends State<AppShell> {
         widget.navigation,
         dependencies.approvalRepository,
         dependencies.personStepRepository,
+        dependencies.unconfirmedWorkRepository,
         dependencies.workspaceRepository,
         dependencies.deviceRepository,
       ]),
@@ -113,7 +115,12 @@ class _AppShellState extends State<AppShell> {
     final int openQuestionCount = dependencies.personStepRepository
         .listOpenPersonSteps()
         .length;
-    final int pendingCount = pendingApprovalCount + openQuestionCount;
+    final int unconfirmedCount = dependencies.unconfirmedWorkRepository
+        .listUnconfirmed()
+        .where((UnconfirmedItem item) => !item.isFinished)
+        .length;
+    final int pendingCount =
+        pendingApprovalCount + openQuestionCount + unconfirmedCount;
 
     if (LayoutSize.of(context).isCompact) {
       return Scaffold(

@@ -102,6 +102,7 @@ fn removing_a_repository_leaves_the_others() {
         let path = format!("/projects/{}/repositories", project.id.0);
         let request = RemoveRepositoryRequest {
             address: "github.com/acme/app".to_owned(),
+            proof: None,
         };
         let removed =
             test.delete_with_body(&account.owner, &path, &request).await;

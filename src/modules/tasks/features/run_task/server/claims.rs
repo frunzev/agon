@@ -21,7 +21,9 @@ use crate::workspaces::is_workspace_member;
 use crate::devices::{SharedServer, StoredState};
 
 use super::step_targets::{leave_lost_runner, target_for_step};
-use super::workspace_approvals::find_workspace_approval_policy;
+use super::workspace_approvals::{
+    find_workspace_approval_policy, find_workspace_proofs,
+};
 use crate::tasks::shared::{
     ClaimRequest, ClaimResponse, RunAssignment, Runner, Task, TaskPlace,
     WorkReport, describe_run, describe_run_detail, find_run,
@@ -258,6 +260,7 @@ fn build_assignment(
             .cloned()
             .unwrap_or_default(),
         run_token: None,
+        workspace_proofs: find_workspace_proofs(state, workspace_id)?,
     })
 }
 

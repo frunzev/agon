@@ -63,7 +63,7 @@ proptest! {
         answer in "\\PC{0,80}",
         choice in proptest::option::of("[a-z][a-z0-9 -]{0,20}"),
     ) {
-        let request = AnswerPersonStepRequest { answer, choice };
+        let request = AnswerPersonStepRequest { answer, choice, proof: None, };
 
         let encoded = serde_json::to_string(&request)?;
         let decoded: AnswerPersonStepRequest = serde_json::from_str(&encoded)?;

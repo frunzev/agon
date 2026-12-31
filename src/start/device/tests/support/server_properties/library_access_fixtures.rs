@@ -5,11 +5,12 @@ use agon_modules::agents::{
 use agon_modules::tasks::RunnerTarget;
 use agon_modules::workflows::{
     SaveWorkflowRequest, SignWorkflowRequest, WORKFLOWS, Workflow,
-    WorkflowListing, render_workflow_document, sign_document,
+    WorkflowListing, sign_workflow,
 };
 use agon_shared::ids::{ProjectId, RuleId, SkillId, WorkflowId, WorkspaceId};
 use agon_shared::scope::{ProjectScope, Scope, WorkspaceScope};
 use axum::http::StatusCode;
+use chrono::Utc;
 use proptest::option;
 use proptest::prelude::*;
 use uuid::Uuid;
@@ -249,11 +250,14 @@ pub async fn change_library(
     let workflow = SaveWorkflowRequest {
         workflow: everywhere.workflow,
     };
-    let document = render_workflow_document(&library.workflow);
     let signature = SignWorkflowRequest {
-        signature: sign_document(device, &document),
+        signature: sign_workflow(device, &library.workflow, Utc::now())
+            .expect("signs"),
     };
-    let switch = SetRuleEnabledRequest { enabled: false };
+    let switch = SetRuleEnabledRequest {
+        enabled: false,
+        proof: None,
+    };
     let skill_at = skill_path(library.skill.id);
     let rule_at = rule_path(library.rule.id);
     let workflow_at = format!("{WORKFLOWS}/{}", library.workflow.id.0);

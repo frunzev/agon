@@ -13,7 +13,9 @@ use agon_modules::tasks::{
     Schedule, TASKS, Task, TaskDoer, TaskPlace, TaskSaved, TaskStart,
     TaskStatus,
 };
-use agon_modules::workspaces::{SealedWorkspaceKey, Workspace};
+use agon_modules::workspaces::{
+    SealedWorkspaceKey, Workspace, WorkspaceProofs,
+};
 use agon_shared::encryption::{DeviceIdentity, IDENTITY_SECRET_LENGTH};
 use agon_shared::ids::{ProjectId, TaskId, WorkspaceId};
 use agon_shared::policies::ApprovalPolicy;
@@ -118,6 +120,7 @@ pub fn account_request_for(
         workspace_name: WORKSPACE_NAME.to_owned(),
         sealed_workspace_key: sealed_key_for(workspace_id),
         setup_code,
+        workspace_proofs: WorkspaceProofs::default(),
     }
 }
 
@@ -170,6 +173,7 @@ pub fn sample_project(workspace_id: WorkspaceId) -> Project {
             agent_access: AgentAccess::ReadOnly,
         }],
         approval_policy: None,
+        proof: None,
     }
 }
 
@@ -219,6 +223,7 @@ pub fn one_agent_task(
         )
         .expect("creation time is valid"),
         saved_by: None,
+        proof: None,
     }
 }
 

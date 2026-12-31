@@ -9,6 +9,8 @@ mod approve_request;
 mod branching_format;
 #[path = "../business_rules/mod.rs"]
 mod business_rules;
+#[path = "../../features/confirm_work/tests/mod.rs"]
+mod confirm_work;
 #[path = "../core_rules_properties/mod.rs"]
 mod core_rules_properties;
 #[path = "../device/mod.rs"]

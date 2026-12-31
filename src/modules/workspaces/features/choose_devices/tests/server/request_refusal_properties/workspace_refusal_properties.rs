@@ -2,7 +2,7 @@ use agon_modules::agents::Skill;
 use agon_modules::devices::{ACCOUNTS, AccountView};
 use agon_modules::workspaces::{
     AddWorkspaceDeviceRequest, CreateWorkspaceRequest, SealedWorkspaceKey,
-    WORKSPACES,
+    WORKSPACES, WorkspaceProofs,
 };
 use axum::http::StatusCode;
 use proptest::collection::vec;
@@ -44,8 +44,7 @@ proptest! {
                     sealed_key,
                     ..sealed_key_for(stored.id)
                 },
-                shared_skills: Vec::<Skill>::new(),
-            };
+                shared_skills: Vec::<Skill>::new(), proofs: WorkspaceProofs::default(), };
             let response =
                 test.post(&account.owner, WORKSPACES, &request).await;
             let after: AccountView =

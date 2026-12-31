@@ -88,8 +88,9 @@ impl RunnerServer for NodeRunnerServer {
         &self,
         step: &StepInWork,
     ) -> Result<HeldStepMessages, ServerError> {
+        let workspace_id = self.find_claimed_workspace(step.run_id)?;
         retry_in_new_sessions(self.node(), |session| async move {
-            read_held_messages(&session, step).await
+            read_held_messages(&session, step, workspace_id).await
         })
         .await
         .map_err(ServerError::from)

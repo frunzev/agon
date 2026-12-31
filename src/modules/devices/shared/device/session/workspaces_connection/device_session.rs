@@ -1,11 +1,14 @@
-use agon_shared::encryption::{DeviceIdentity, WorkspaceKey};
+use agon_shared::encryption::{DeviceIdentity, ItemProof, WorkspaceKey};
 use agon_shared::ids::WorkspaceId;
 use agon_shared::scope::Scope;
 use reqwest::Method;
 
 use super::account_conversions::describe_device;
-use crate::agents::{Skill, open_skill, share_skill};
-use crate::devices::shared::{Device, DeviceSession};
+use crate::agents::{
+    Skill, SkillInstructions, has_confirmed_instructions, open_skill,
+    share_skill,
+};
+use crate::devices::shared::{Device, DeviceSession, NodeError};
 use crate::workspaces::{
     AccountDevices, AccountServer, DeviceProblem, OwnKeys, ProjectPlaces,
     RequestMethod, ServerRequest, SharedSkills, WorkspaceDevice,
@@ -62,16 +65,18 @@ impl SharedSkills for DeviceSession {
         &self,
         workspace_key: &WorkspaceKey,
     ) -> Result<Vec<Skill>, DeviceProblem> {
+        let devices = self.list_devices().await?;
         let mut shared_skills = Vec::new();
         for skill in self.client().list_skills().await? {
             if skill.scope == Scope::everywhere()
                 && let Ok(opened) = open_skill(&self.keyring, &skill)
             {
-                shared_skills.push(share_skill(
-                    workspace_key,
-                    &skill,
-                    &opened,
-                )?);
+                let shared = share_skill(workspace_key, &skill, &opened)?;
+                shared_skills.push(Skill {
+                    instructions_proof: self
+                        .prove_shared(&skill, &shared, &devices)?,
+                    ..shared
+                });
             }
         }
         Ok(shared_skills)
@@ -87,6 +92,25 @@ impl ProjectPlaces for DeviceSession {
             .iter()
             .map(|project| project.workspace_id)
             .collect())
+    }
+}
+
+impl DeviceSession {
+    fn prove_shared(
+        &self,
+        stored: &Skill,
+        shared: &Skill,
+        devices: &[Device],
+    ) -> Result<Option<ItemProof>, NodeError> {
+        let earlier = SkillInstructions::from(stored);
+        if !has_confirmed_instructions(self, stored, &earlier, devices) {
+            return Ok(None);
+        }
+        let widened = SkillInstructions {
+            proof: earlier.proof,
+            ..SkillInstructions::from(shared)
+        };
+        Ok(Some(self.prove(&widened)?))
     }
 }
 

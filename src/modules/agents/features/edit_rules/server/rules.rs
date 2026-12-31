@@ -56,7 +56,7 @@ pub async fn set_rule_enabled(
     let caller_id = &request.caller.device_id;
     let rule = server.apply(caller_id, |state, _now| {
         require_rule_change(state, caller_id, rule_id)?;
-        switch_rule(state, rule_id, toggle.enabled)
+        switch_rule(state, rule_id, &toggle)
     })?;
     Ok(Json(rule))
 }
@@ -112,13 +112,15 @@ fn store_rule(state: &mut StoredState, rule: &Rule) -> Change<Rule> {
 fn switch_rule(
     state: &mut StoredState,
     rule_id: RuleId,
-    enabled: bool,
+    toggle: &SetRuleEnabledRequest,
 ) -> Result<Change<Rule>, ServerError> {
+    let enabled = toggle.enabled;
     let rule = state
         .rules
         .get_mut(&rule_id)
         .ok_or(ServerError::NotFound("the rule"))?;
     rule.enabled = enabled;
+    rule.proof.clone_from(&toggle.proof);
     let switched = rule.clone();
     let verb = if enabled { "Turned on" } else { "Turned off" };
     let event_text = format!("{verb} rule {}", switched.title);

@@ -26,6 +26,7 @@ fn signature() -> impl Strategy<Value = WorkflowSignature> {
                 signed_by: DeviceId(signer),
                 signature,
                 signed_document,
+                proof: None,
             }
         })
 }

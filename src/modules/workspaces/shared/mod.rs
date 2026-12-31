@@ -14,8 +14,8 @@ pub use device::{
     WorkspaceKeyring, WorkspaceSession, ask_for, hand_over_key,
     hand_over_new_key, has_outdated_key, is_proven_member,
     keep_proven_workspaces, list_current_keys, list_proven_devices,
-    name_member_path, name_workspace_path, open_key_chain, prove_devices,
-    verify_key_handover,
+    name_member_path, name_workspace_path, open_key_chain, prove_approvals,
+    prove_devices, prove_protection, verify_key_handover,
 };
 pub use sealed_workspace_key::SealedWorkspaceKey;
 #[cfg(feature = "server")]
@@ -26,4 +26,7 @@ pub use server::{
     require_device_access, require_every_workspace, require_whole_account,
     require_workspace_member,
 };
-pub use workspace::Workspace;
+pub use workspace::{
+    Workspace, WorkspaceApprovals, WorkspaceProofs, WorkspaceProtection,
+    sign_first_settings,
+};

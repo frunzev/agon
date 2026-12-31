@@ -1,6 +1,7 @@
 use agon_modules::devices::{AccountView, Device, DeviceRole, TrustedDevices};
 use agon_modules::workspaces::{
-    KeyRecipient, SealedWorkspaceKey, Workspace, hand_over_key,
+    KeyRecipient, SealedWorkspaceKey, Workspace, WorkspaceProofs,
+    hand_over_key,
 };
 use agon_shared::encryption::{DeviceIdentity, WorkspaceKeyChain};
 use agon_shared::ids::WorkspaceId;
@@ -106,5 +107,6 @@ fn describe_workspace(id: WorkspaceId) -> Workspace {
         app_server_address: String::new(),
         approval_policy: ApprovalPolicy::default(),
         protected_files: ProtectedFiles::default(),
+        proofs: WorkspaceProofs::default(),
     }
 }

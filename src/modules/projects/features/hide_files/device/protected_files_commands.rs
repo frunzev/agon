@@ -4,6 +4,7 @@ use serde::Deserialize;
 use serde_json::Value;
 
 use crate::devices::{Node, NodeError, encode_reply};
+use crate::workspaces::prove_protection;
 
 use crate::projects::features::hide_files::validate_protected_files;
 use crate::projects::shared::SetProtectedFilesRequest;
@@ -39,7 +40,11 @@ pub async fn handle_protected_files_command(
     validate_protected_files(&protected_files)?;
 
     let session = node.open_session()?;
-    let request = SetProtectedFilesRequest { protected_files };
+    let proving = prove_protection(&session, workspace_id, &protected_files);
+    let request = SetProtectedFilesRequest {
+        proof: Some(proving.await?),
+        protected_files,
+    };
     let workspace = session
         .client()
         .set_protected_files(workspace_id, &request)

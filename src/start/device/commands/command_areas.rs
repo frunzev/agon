@@ -14,9 +14,9 @@ use agon_modules::projects::{
     REQUIREMENT_REVIEW_COMMAND_NAMES,
 };
 use agon_modules::tasks::{
-    APPROVAL_COMMAND_NAMES, ATTACHED_FILE_COMMAND_NAMES, LIVE_COMMAND_NAMES,
-    RUN_COMMAND_NAMES, RUNNER_COMMAND_NAMES, TASK_COMMAND_NAMES,
-    TERMINAL_COMMAND_NAMES,
+    APPROVAL_COMMAND_NAMES, ATTACHED_FILE_COMMAND_NAMES,
+    CONFIRM_COMMAND_NAMES, LIVE_COMMAND_NAMES, RUN_COMMAND_NAMES,
+    RUNNER_COMMAND_NAMES, TASK_COMMAND_NAMES, TERMINAL_COMMAND_NAMES,
 };
 use agon_modules::workflows::{
     SIGN_WORKFLOW_COMMAND_NAMES, WORKFLOW_COMMAND_NAMES,
@@ -58,6 +58,7 @@ pub(super) enum CommandArea {
     File,
     Terminal,
     Approval,
+    Confirm,
     Runner,
     AgentPlace,
     ProtectedFiles,
@@ -68,7 +69,7 @@ pub(super) enum CommandArea {
     ComputerPermission,
 }
 
-const COMMAND_AREAS: [(CommandArea, &[&str]); 29] = [
+const COMMAND_AREAS: [(CommandArea, &[&str]); 30] = [
     (
         CommandArea::ComputerPermission,
         &COMPUTER_PERMISSION_COMMAND_NAMES,
@@ -105,6 +106,7 @@ const COMMAND_AREAS: [(CommandArea, &[&str]); 29] = [
     (CommandArea::File, &FILE_COMMAND_NAMES),
     (CommandArea::Terminal, &TERMINAL_COMMAND_NAMES),
     (CommandArea::Approval, &APPROVAL_COMMAND_NAMES),
+    (CommandArea::Confirm, &CONFIRM_COMMAND_NAMES),
     (CommandArea::Runner, &RUNNER_COMMAND_NAMES),
     (CommandArea::AgentPlace, &AGENT_PLACE_COMMAND_NAMES),
     (

@@ -14,7 +14,7 @@ use crate::devices::shared::{
     summarize_account,
 };
 use crate::devices::{forget_this_device, register_this_device};
-use crate::workspaces::hand_over_new_key;
+use crate::workspaces::{hand_over_new_key, sign_first_settings};
 
 const GROUP_CHANGE_TOPICS: [ChangeTopic; 2] =
     [ChangeTopic::ServerGroup, ChangeTopic::Devices];
@@ -146,6 +146,11 @@ pub(super) async fn create_account(
         device,
         workspace_name: setup.workspace_name,
         sealed_workspace_key,
+        workspace_proofs: sign_first_settings(
+            &identity,
+            workspace_id,
+            Utc::now(),
+        )?,
         setup_code: setup.setup_code,
     };
 

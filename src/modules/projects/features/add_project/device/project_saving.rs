@@ -9,6 +9,8 @@ use crate::projects::shared::{
     seal_project, seal_repository,
 };
 
+const PROJECT_KIND: &str = "project";
+
 pub(super) async fn save_new_project(
     session: &DeviceSession,
     project: &Project,
@@ -43,12 +45,15 @@ pub(super) async fn add_repository(
     project_id: ProjectId,
     repository: &Repository,
 ) -> Result<(), NodeError> {
-    let stored = read_stored_project(session, project_id).await?;
+    let mut stored = read_stored_project(session, project_id).await?;
     let opened = open_project(&session.keyring, &stored)?;
     refuse_listed(&opened.repositories, repository)?;
     let workspace_key = session.keyring.key_for(stored.workspace_id)?;
+    let sealed_repository = seal_repository(workspace_key, repository)?;
+    stored.repositories.push(sealed_repository.clone());
     let request = AddRepositoryRequest {
-        repository: seal_repository(workspace_key, repository)?,
+        repository: sealed_repository,
+        proof: Some(session.prove(&stored)?),
     };
     session.client().add_repository(project_id, &request).await
 }
@@ -77,8 +82,13 @@ pub(super) async fn remove_repository(
     let mut stored = read_stored_project(session, project_id).await?;
     let listed =
         find_stored_repository(&session.keyring, &mut stored, address)?;
+    let sealed_address = listed.address.clone();
+    stored
+        .repositories
+        .retain(|kept| kept.address != sealed_address);
     let request = RemoveRepositoryRequest {
-        address: listed.address.clone(),
+        address: sealed_address,
+        proof: Some(session.prove(&stored)?),
     };
     let client = session.client();
     let left = client.remove_repository(project_id, &request).await?;
@@ -90,14 +100,22 @@ async fn read_stored_project(
     project_id: ProjectId,
 ) -> Result<Project, NodeError> {
     let stored_projects = session.client().list_projects().await?;
-    find_project(&stored_projects, project_id).cloned()
+    let stored = find_project(&stored_projects, project_id)?;
+    let (workspace_id, name) = (stored.workspace_id, &stored.name);
+    session
+        .require_confirmed(stored, workspace_id, PROJECT_KIND, name)
+        .await?;
+    Ok(stored.clone())
 }
 
 async fn save_stored(
     session: &DeviceSession,
     project: Project,
 ) -> Result<Project, NodeError> {
-    let request = SaveProjectRequest { project };
+    let proof = Some(session.prove(&project)?);
+    let request = SaveProjectRequest {
+        project: Project { proof, ..project },
+    };
     session.client().save_project(&request).await?;
     Ok(open_project(&session.keyring, &request.project)?)
 }

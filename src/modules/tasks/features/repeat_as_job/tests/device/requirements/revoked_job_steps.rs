@@ -54,12 +54,12 @@ fn revoke_machine(
     world.revoke_machine(&captured(captures, 0)?)
 }
 
-fn save_job_again(
+fn confirm_job(
     world: &mut JobsWorld,
-    _captures: &StepCaptures,
+    captures: &StepCaptures,
     _table: &DataTable,
 ) -> Result<(), String> {
-    world.save_job_again()
+    world.confirm_job(&captured(captures, 0)?)
 }
 
 fn check_no_run(
@@ -103,8 +103,8 @@ pub const REVOKED_JOB_STEPS: &[StepDefinition<JobsWorld>] = &[
         handler: revoke_machine,
     },
     StepDefinition {
-        pattern: "the user saves the job {string} again",
-        handler: save_job_again,
+        pattern: "the user confirms the job {string}",
+        handler: confirm_job,
     },
     StepDefinition {
         pattern: "no run of {string} starts",

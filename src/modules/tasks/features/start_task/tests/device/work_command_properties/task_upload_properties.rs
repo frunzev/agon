@@ -8,7 +8,7 @@ use crate::start_task::device::work_command_properties::task_samples::{
     TaskSample, schedule_sample, task_sample,
 };
 use crate::support::command_handler_properties::handler_desk::{
-    NOT_FOUND_START, POST_METHOD, count_requests_to, read_problem,
+    POST_METHOD, count_requests_to, read_problem,
     uuid_text_strategy,
 };
 use crate::support::property_failure::fail;
@@ -181,8 +181,8 @@ fn test_replace_task_property_an_unknown_task_is_not_found() {
             &sample,
         ));
 
-        prop_assert!(problem.starts_with(NOT_FOUND_START), "{}", problem);
-        prop_assert!(problem.contains("the task"), "{}", problem);
+        let expected = format!("task {unknown_task} was not found");
+        prop_assert_eq!(problem, expected);
         prop_assert!(listed_tasks(device, &place).map_err(fail)?.is_empty());
         Ok(())
     });

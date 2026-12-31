@@ -98,14 +98,19 @@ fn replace_skill(
     let kept = Skill {
         source: existing.source,
         instructions: existing.instructions.clone(),
+        instructions_proof: existing.instructions_proof.clone(),
         history: existing.history.clone(),
         ..skill.clone()
     };
-    let replaced = if skill.instructions == existing.instructions {
+    let changed = if skill.instructions == existing.instructions {
         kept
     } else {
         let origin = SkillChangeOrigin::PersonEdit;
         record_skill_change(&kept, &skill.instructions, origin, now)
+    };
+    let replaced = Skill {
+        instructions_proof: skill.instructions_proof.clone(),
+        ..changed
     };
     state.skills.insert(skill_id, replaced.clone());
     let event_text = format!("Changed skill {}", replaced.name);

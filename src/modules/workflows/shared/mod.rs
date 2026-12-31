@@ -20,7 +20,10 @@ pub use device::{
     read_signature_state as read_shown_signature_state,
     read_step_sealed_texts, read_stored_workflow, show_workflow,
 };
-pub use document_signature::{sign_document, signature_state};
+pub use document_signature::{
+    WorkflowDocument, read_document_state, sign_document, sign_workflow,
+    signature_state,
+};
 pub use routes::WORKFLOWS;
 pub use step_limits::{StepLimits, describe_time_limit};
 pub use step_outcomes::{list_step_choices, match_choice};

@@ -27,6 +27,7 @@ fn skill_with_history(instructions: &str, replaced_texts: &[String]) -> Skill {
             },
             saved_at: sample_time(),
             replaced_instructions: replaced_text.clone(),
+            replaced_proof: None,
         });
     }
     skill

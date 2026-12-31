@@ -111,7 +111,7 @@ proptest! {
                 address,
                 ..project.repositories[0].clone()
             };
-            let request = AddRepositoryRequest { repository };
+            let request = AddRepositoryRequest { repository, proof: None, };
             let path = repositories_path(project.id);
             let response = test.post(&account.owner, &path, &request).await;
             let projects = list_projects(&test, &account).await;

@@ -4,10 +4,12 @@ mod rules;
 #[cfg(feature = "server")]
 mod server;
 
+use agon_shared::encryption::{ItemProof, SignedItem};
 use agon_shared::ids::RuleId;
 use agon_shared::scope::Scope;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
+use uuid::Uuid;
 
 #[cfg(feature = "runner")]
 pub use device::{
@@ -36,6 +38,8 @@ pub struct Rule {
     pub scope: Scope,
     pub enabled: bool,
     pub added_at: DateTime<Utc>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub proof: Option<ItemProof>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -43,7 +47,31 @@ pub struct SaveRuleRequest {
     pub rule: Rule,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+impl SignedItem for Rule {
+    type Statement = Self;
+
+    const DOMAIN: &'static str = "orchestration-rule-v1";
+
+    fn id(&self) -> Uuid {
+        self.id.0
+    }
+
+    fn statement(&self) -> Self {
+        Self {
+            added_at: DateTime::UNIX_EPOCH,
+            proof: None,
+            ..self.clone()
+        }
+    }
+
+    fn proof(&self) -> Option<&ItemProof> {
+        self.proof.as_ref()
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SetRuleEnabledRequest {
     pub enabled: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub proof: Option<ItemProof>,
 }

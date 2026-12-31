@@ -153,6 +153,7 @@ AppDependencies buildGalleryDependencies() {
       openSteps: const <OpenPersonStep>[],
       taskRepository: taskRepository,
     ),
+    unconfirmedWorkRepository: FakeUnconfirmedWorkRepository(),
     projectRepository: projectRepository,
     workspaceRepository: workspaceRepository,
     workflowRepository: workflowRepository,

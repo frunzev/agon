@@ -1,8 +1,7 @@
 use agon_modules::agents::SetRuleEnabledRequest;
-use agon_modules::workflows::{
-    SignWorkflowRequest, render_workflow_document, sign_document,
-};
+use agon_modules::workflows::{SignWorkflowRequest, sign_workflow};
 use axum::http::{Method, StatusCode};
+use chrono::Utc;
 use proptest::prelude::*;
 
 use crate::support::server_properties::library_access_fixtures::{
@@ -88,7 +87,10 @@ proptest! {
         let attempts = block_on(async {
             let (neighbours, library) = share_library(&test, pick).await;
             let path = format!("{}/enabled", rule_path(library.rule.id));
-            let body = encode_json(&SetRuleEnabledRequest { enabled });
+            let body = encode_json(&SetRuleEnabledRequest {
+                enabled,
+                proof: None,
+            });
             let bodies = [body.clone(), body];
             attempt_by_both(&test, &neighbours, Method::PUT, &path, bodies)
                 .await
@@ -159,11 +161,15 @@ proptest! {
         let test = TestServer::start();
         let attempts = block_on(async {
             let (neighbours, library) = share_library(&test, pick).await;
-            let document = render_workflow_document(&library.workflow);
             let path = format!("{}/signature", workflow_path(&library));
             let signers = [&neighbours.outsider, &neighbours.owner];
             let bodies = signers.map(|account| {
-                let signature = sign_document(&account.owner, &document);
+                let signature = sign_workflow(
+                    &account.owner,
+                    &library.workflow,
+                    Utc::now(),
+                )
+                .expect("signs");
                 encode_json(&SignWorkflowRequest { signature })
             });
             attempt_by_both(&test, &neighbours, Method::POST, &path, bodies)

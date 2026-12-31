@@ -6,7 +6,7 @@ use agon_modules::workspaces::{
     CreateWorkspaceRequest, DeviceProblem, KeySafe, KeyTrust, OwnKeys,
     ProjectPlaces, RenameWorkspaceRequest, RequestMethod, SealedWorkspaceKey,
     ServerRequest, SharedSkills, TrustedSenders, Workspace, WorkspaceDevice,
-    WorkspaceKeyring,
+    WorkspaceKeyring, WorkspaceProofs,
 };
 use agon_shared::encryption::{DeviceIdentity, WorkspaceKey, seal_text};
 use agon_shared::ids::WorkspaceId;
@@ -106,6 +106,7 @@ pub fn describe_workspace(id: WorkspaceId, name: &str) -> Workspace {
         app_server_address: String::new(),
         approval_policy: ApprovalPolicy::default(),
         protected_files: ProtectedFiles::default(),
+        proofs: WorkspaceProofs::default(),
     }
 }
 

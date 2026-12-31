@@ -19,6 +19,7 @@ Widget buildSectionScreen({
       return ApprovalsScreen(
         approvalRepository: dependencies.approvalRepository,
         personStepRepository: dependencies.personStepRepository,
+        unconfirmedWorkRepository: dependencies.unconfirmedWorkRepository,
         taskRepository: dependencies.taskRepository,
         workflowRepository: dependencies.workflowRepository,
         deviceRepository: dependencies.deviceRepository,

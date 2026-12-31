@@ -77,6 +77,7 @@ AppDependencies _shareClock(AppDependencies base, Clock clock) {
     chatRepository: base.chatRepository,
     approvalRepository: base.approvalRepository,
     personStepRepository: base.personStepRepository,
+    unconfirmedWorkRepository: base.unconfirmedWorkRepository,
     projectRepository: base.projectRepository,
     workspaceRepository: base.workspaceRepository,
     workflowRepository: base.workflowRepository,

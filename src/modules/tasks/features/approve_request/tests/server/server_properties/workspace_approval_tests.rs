@@ -33,7 +33,10 @@ async fn change_policy(
     account: &Account,
     approval_policy: ApprovalPolicy,
 ) -> Workspace {
-    let request = ChangeWorkspaceApprovalPolicyRequest { approval_policy };
+    let request = ChangeWorkspaceApprovalPolicyRequest {
+        approval_policy,
+        proof: None,
+    };
     let path = approval_policy_path(account.workspace_id);
     let response = test.put(&account.owner, &path, &request).await;
     assert_eq!(response.status, StatusCode::OK, "{response:?}");
@@ -61,6 +64,7 @@ fn test_change_workspace_approval_policy_refuses_outsiders() {
         let account = create_account(&test).await;
         let request = ChangeWorkspaceApprovalPolicyRequest {
             approval_policy: ApprovalPolicy::AskBeforeRiskyActions,
+            proof: None,
         };
         let path = approval_policy_path(account.workspace_id);
         test.put(&stranger, &path, &request).await.status

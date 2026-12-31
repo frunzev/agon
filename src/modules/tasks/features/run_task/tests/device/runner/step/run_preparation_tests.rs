@@ -43,6 +43,8 @@ fn skill_named(number: u128, name: &str, usage: SkillUsage) -> Skill {
         source: SkillSource::Created,
         improvement: SkillImprovement::Never,
         history: Vec::new(),
+        instructions_proof: None,
+        proof: None,
     }
 }
 

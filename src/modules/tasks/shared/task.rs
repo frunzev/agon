@@ -1,9 +1,11 @@
+use agon_shared::encryption::{ItemProof, SignedItem};
 use agon_shared::ids::{
     DeviceId, ProjectId, SkillId, TaskId, WorkflowId, WorkspaceId,
 };
 use agon_shared::policies::ApprovalPolicy;
 use chrono::{DateTime, Utc, Weekday};
 use serde::{Deserialize, Serialize};
+use uuid::Uuid;
 
 use super::runner_types::RunnerTarget;
 use crate::agents::{AgentChoice, AgentPlace};
@@ -66,6 +68,8 @@ pub struct Task {
     pub created_at: DateTime<Utc>,
     #[serde(default)]
     pub saved_by: Option<DeviceId>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub proof: Option<ItemProof>,
 }
 
 const PLACE_OF_TASKS_SAVED_BEFORE_PLACES: Option<AgentPlace> =
@@ -73,4 +77,28 @@ const PLACE_OF_TASKS_SAVED_BEFORE_PLACES: Option<AgentPlace> =
 
 const fn place_of_tasks_saved_before_places() -> Option<AgentPlace> {
     PLACE_OF_TASKS_SAVED_BEFORE_PLACES
+}
+
+impl SignedItem for Task {
+    type Statement = Self;
+
+    const DOMAIN: &'static str = "orchestration-task-v1";
+
+    fn id(&self) -> Uuid {
+        self.id.0
+    }
+
+    fn statement(&self) -> Self {
+        Self {
+            status: TaskStatus::ToDo,
+            created_at: DateTime::UNIX_EPOCH,
+            saved_by: None,
+            proof: None,
+            ..self.clone()
+        }
+    }
+
+    fn proof(&self) -> Option<&ItemProof> {
+        self.proof.as_ref()
+    }
 }

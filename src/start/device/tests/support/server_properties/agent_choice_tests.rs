@@ -132,6 +132,7 @@ async fn try_sending_message(choice: AgentChoice) -> (StatusCode, Run) {
     let run_address = run_path(&claimed.run);
     let request = SendChatMessageRequest {
         message: choosing_message(&test, choice),
+        task_proof: None,
     };
     let messages_path = format!("{run_address}/messages");
     let response = test.post(owner, &messages_path, &request).await;

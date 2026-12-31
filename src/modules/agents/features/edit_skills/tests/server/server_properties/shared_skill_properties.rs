@@ -1,5 +1,5 @@
 use agon_modules::agents::{Skill, SkillChange, SkillChangeOrigin};
-use agon_modules::workspaces::CreateWorkspaceRequest;
+use agon_modules::workspaces::{CreateWorkspaceRequest, WorkspaceProofs};
 use agon_shared::ids::WorkspaceId;
 use axum::http::StatusCode;
 use chrono::DateTime;
@@ -25,6 +25,7 @@ fn skill_with_history(change_count: usize) -> Skill {
             origin: SkillChangeOrigin::PersonEdit,
             saved_at: DateTime::UNIX_EPOCH,
             replaced_instructions: format!("{CHANGED_DETAILS}{position}"),
+            replaced_proof: None,
         });
     }
     skill
@@ -48,6 +49,7 @@ async fn create_with_shared(
         name: "personal".to_owned(),
         sealed_workspace_key: sealed_key_for(WorkspaceId(Uuid::new_v4())),
         shared_skills: vec![shared],
+        proofs: WorkspaceProofs::default(),
     };
     test.post(&account.owner, "/workspaces", &request)
         .await

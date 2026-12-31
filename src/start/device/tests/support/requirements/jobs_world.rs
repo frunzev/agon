@@ -8,6 +8,9 @@ use serde_json::{Value, json};
 use crate::support::json_text::read_text;
 use crate::support::kept_keys::copy_kept_keys;
 use crate::support::requirements::agon_talk::AgonTalk;
+use crate::support::requirements::confirming_work::{
+    confirm_shown, find_unconfirmed,
+};
 use crate::support::requirements::fleet::Fleet;
 use crate::support::requirements::fleet_work::{CLAIM_LIMIT, PlannedStep};
 use crate::support::requirements::task_agents::TaskAgents;
@@ -30,7 +33,6 @@ pub struct JobsWorld {
     pub steps: Vec<PlannedStep>,
     pub next_moment: Option<DateTime<Utc>>,
     saved_job: Option<SavedJob>,
-    repeated_command: Option<Value>,
 }
 
 pub fn describe_daily_schedule(hour: u32, minute: u32) -> Value {
@@ -100,18 +102,12 @@ impl JobsWorld {
         let doer = describe_one_agent();
         let command = describe_job(fleet, title, title, &doer, schedule);
         let job = fleet.run_on_machine(machine_name, &command)?;
-        self.repeated_command = Some(command);
         self.remember_job(&job)
     }
 
-    pub fn save_job_again(&mut self) -> Result<(), String> {
-        let job_id = self.saved_job()?.id;
-        let mut command =
-            self.repeated_command.clone().ok_or("no job was created")?;
-        command["command"] = json!("update_job");
-        command["task_id"] = json!(job_id);
-        self.fleet()?.run(&command)?;
-        Ok(())
+    pub fn confirm_job(&mut self, title: &str) -> Result<(), String> {
+        let fleet = self.fleet()?;
+        confirm_shown(fleet, &find_unconfirmed(fleet, title)?)
     }
 
     pub fn revoke_machine(&mut self, name: &str) -> Result<(), String> {

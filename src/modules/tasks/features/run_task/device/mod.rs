@@ -59,8 +59,9 @@ pub use runner::{
 #[cfg(all(feature = "device", feature = "runner"))]
 pub use server_link::{
     ClaimedRuns, FIRST_RETRY_DELAY, LONGEST_RETRY_DELAY, NodeRunnerServer,
-    PreparedRunner, is_transient_failure, keep_watched_events,
-    next_retry_delay, retry_transient,
+    PreparedRunner, check_signed_work, is_transient_failure,
+    keep_watched_events, leave_out_unconfirmed, next_retry_delay,
+    retry_transient,
 };
 #[cfg(feature = "runner")]
 pub use step::{

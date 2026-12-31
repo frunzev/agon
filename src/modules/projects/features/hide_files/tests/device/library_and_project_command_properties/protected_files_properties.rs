@@ -6,6 +6,7 @@ use serde_json::{Value, json};
 
 use crate::support::command_builders::PreparedWorkspace;
 use crate::support::folder_checks::prepared_or_panic;
+use crate::support::library_and_project_command_properties::library_desk::without_proofs;
 use crate::support::property_failure::fail;
 
 const PROTECTED_CASES: u32 = 2;
@@ -63,7 +64,7 @@ fn test_handle_protected_files_command_property_set_patterns_are_kept() {
         prop_assert_eq!(replied, &json!(patterns));
         prop_assert_eq!(&listed, &json!(patterns));
         prop_assert_eq!(&first["id"], &json!(prepared.workspace_id));
-        prop_assert_eq!(first, second);
+        prop_assert_eq!(without_proofs(first), without_proofs(second));
         Ok(())
     });
 

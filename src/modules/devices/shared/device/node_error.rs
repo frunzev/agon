@@ -5,7 +5,7 @@ use uuid::Uuid;
 
 use super::identity_store::IdentityStoreError;
 use crate::agents::RuleTitleProblem;
-use crate::devices::shared::PeerError;
+use crate::devices::shared::{PeerError, SignedWorkProblem};
 use crate::projects::{
     AddressProblem, LocalFolderProblem, ProtectedPatternProblem,
     RepositoryPathProblem, RequirementReviewProblem,
@@ -142,6 +142,8 @@ pub enum NodeError {
          in the app and save it again"
     )]
     UnreadableItem { kind: &'static str, name: String },
+    #[error(transparent)]
+    SignedWork(#[from] SignedWorkProblem),
     #[error("{kind} {identifier} was not found")]
     NotFound {
         kind: &'static str,
@@ -166,9 +168,7 @@ pub enum NodeError {
          you decide"
     )]
     ChangedApproval,
-    #[error(
-        "a skill improvement is proposed through its skill, not as an approval"
-    )]
+    #[error("propose a skill improvement through its skill, not an approval")]
     SkillProposalAsApproval,
     #[error("this device cannot run tasks")]
     RunnerUnavailable,

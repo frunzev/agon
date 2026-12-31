@@ -24,7 +24,10 @@ pub async fn send_decision(
 ) -> TestResponse {
     let signed = sign_decision(owner, approval, decision, test.now())
         .expect("the decision signs");
-    let request = DecideApprovalRequest { decision: signed };
+    let request = DecideApprovalRequest {
+        decision: signed,
+        instructions_proof: None,
+    };
     let path = format!("/approvals/{}/decision", approval.id.0);
     test.post(owner, &path, &request).await
 }

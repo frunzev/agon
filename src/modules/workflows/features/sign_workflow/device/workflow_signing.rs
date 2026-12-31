@@ -1,4 +1,5 @@
 use agon_shared::ids::WorkflowId;
+use chrono::Utc;
 use reqwest::Method;
 use serde::Deserialize;
 use serde_json::Value;
@@ -11,8 +12,7 @@ use crate::workflows::features::sign_workflow::{
 };
 use crate::workflows::shared::{
     Workflow, fill_workflow_route, fingerprint_workflow, open_workflow,
-    read_stored_workflow, render_workflow_document, show_workflow,
-    sign_document, validate_workflow,
+    read_stored_workflow, show_workflow, sign_workflow, validate_workflow,
 };
 
 pub const SIGN_WORKFLOW_COMMAND_NAMES: [&str; 1] = ["sign_workflow"];
@@ -52,9 +52,12 @@ pub async fn send_workflow_signature(
     let opened_workflow = open_workflow(&session.keyring, sealed_workflow)?;
     validate_workflow(&opened_workflow)?;
 
-    let sealed_document = render_workflow_document(sealed_workflow);
     let request = SignWorkflowRequest {
-        signature: sign_document(&session.identity, &sealed_document),
+        signature: sign_workflow(
+            &session.identity,
+            sealed_workflow,
+            Utc::now(),
+        )?,
     };
     let path = fill_workflow_route(WORKFLOW_SIGNATURE, sealed_workflow.id);
     client.submit(Method::POST, &path, &request).await

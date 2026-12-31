@@ -1,10 +1,11 @@
 import 'dart:async';
 
+import 'package:agent_orchestration/features/tasks/confirm_work/api.dart';
 import 'package:agent_orchestration/shared/data/models/device.dart';
-import 'package:agent_orchestration/shared/data/models/task.dart';
-import 'package:agent_orchestration/shared/data/repository/job_repository.dart';
+import 'package:agent_orchestration/shared/data/models/identifiers.dart';
+import 'package:agent_orchestration/shared/data/models/unconfirmed_item.dart';
+import 'package:agent_orchestration/shared/data/repository/unconfirmed_work_repository.dart';
 import 'package:agent_orchestration/shared/icons/app_icon_kind.dart';
-import 'package:agent_orchestration/shared/parts/action_refusal.dart';
 import 'package:agent_orchestration/shared/widgets/app_button.dart';
 import 'package:agent_orchestration/shared/widgets/notice_banner.dart';
 import 'package:flutter/widgets.dart';
@@ -17,15 +18,15 @@ String describeStoppedJob(Device revokedSaver) {
 
 class StoppedJobBanner extends StatelessWidget {
   const StoppedJobBanner({
-    required this.job,
+    required this.jobId,
     required this.revokedSaver,
-    required this.jobRepository,
+    required this.unconfirmedWorkRepository,
     super.key,
   });
 
-  final Task job;
+  final TaskId jobId;
   final Device revokedSaver;
-  final JobRepository jobRepository;
+  final UnconfirmedWorkRepository unconfirmedWorkRepository;
 
   @override
   Widget build(BuildContext context) {
@@ -37,24 +38,20 @@ class StoppedJobBanner extends StatelessWidget {
         Text('Check what it does before you let it run again.'),
       ],
       actions: <Widget>[
-        AppButton.secondary(
-          label: continueJobLabel,
-          onPressed: () => unawaited(_continueJob(context)),
-        ),
+        for (final UnconfirmedItem item
+            in unconfirmedWorkRepository.listUnconfirmed())
+          if (item.kind == UnconfirmedKind.task && item.itemId == jobId.value)
+            AppButton.secondary(
+              label: continueJobLabel,
+              onPressed: () => unawaited(
+                reviewUnconfirmedItem(
+                  context: context,
+                  item: item,
+                  repository: unconfirmedWorkRepository,
+                ),
+              ),
+            ),
       ],
-    );
-  }
-
-  Future<void> _continueJob(BuildContext context) async {
-    final JobDraft draft = JobDraft(
-      task: job.toDraft(),
-      schedule: job.schedule!,
-    );
-    await runShowingRefusal(
-      context: context,
-      title: job.title,
-      actionLabel: continueJobLabel,
-      action: () => jobRepository.updateJob(job.id, draft),
     );
   }
 }

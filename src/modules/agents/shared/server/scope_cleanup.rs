@@ -1,5 +1,6 @@
 use std::collections::{BTreeMap, BTreeSet};
 
+use agon_shared::encryption::SignedItem;
 use agon_shared::ids::{ProjectId, SkillId, WorkspaceId};
 use agon_shared::scope::{ProjectScope, Scope, WorkspaceScope};
 
@@ -11,10 +12,10 @@ pub fn forget_projects_in_scopes(
     project_ids: &BTreeSet<ProjectId>,
 ) {
     let projects = &state.projects;
-    for skill in state.skills.values_mut() {
+    for skill in list_unsigned(state.skills.values_mut()) {
         skill.scope = without_projects(&skill.scope, project_ids, projects);
     }
-    for rule in state.rules.values_mut() {
+    for rule in list_unsigned(state.rules.values_mut()) {
         rule.scope = without_projects(&rule.scope, project_ids, projects);
     }
 }
@@ -23,10 +24,10 @@ pub fn forget_workspace_in_scopes(
     state: &mut StoredState,
     workspace_id: WorkspaceId,
 ) {
-    for skill in state.skills.values_mut() {
+    for skill in list_unsigned(state.skills.values_mut()) {
         skill.scope = without_workspace(&skill.scope, workspace_id);
     }
-    for rule in state.rules.values_mut() {
+    for rule in list_unsigned(state.rules.values_mut()) {
         rule.scope = without_workspace(&rule.scope, workspace_id);
     }
 }
@@ -60,9 +61,15 @@ pub fn forget_skills_in_tasks(
     state: &mut StoredState,
     skill_ids: &BTreeSet<SkillId>,
 ) {
-    for task in state.tasks.values_mut() {
+    for task in list_unsigned(state.tasks.values_mut()) {
         task.skills.retain(|skill_id| !skill_ids.contains(skill_id));
     }
+}
+
+fn list_unsigned<'items, Item: SignedItem + 'items>(
+    items: impl Iterator<Item = &'items mut Item>,
+) -> impl Iterator<Item = &'items mut Item> {
+    items.filter(|item| item.proof().is_none())
 }
 
 #[must_use]

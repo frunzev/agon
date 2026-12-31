@@ -1,11 +1,10 @@
 use agon_modules::devices::StoredState;
 use agon_modules::tasks::RunnerTarget;
-use agon_modules::workflows::{
-    Workflow, render_workflow_document, sign_document,
-};
+use agon_modules::workflows::{Workflow, sign_workflow};
 use agon_shared::encryption::DeviceIdentity;
 use agon_shared::ids::WorkflowId;
 use axum::http::StatusCode;
+use chrono::Utc;
 use proptest::prelude::*;
 
 use crate::support::server_properties::claim_fixtures::{
@@ -42,9 +41,10 @@ fn repeat_first_step_name(
     let last_index = repeated.agents.len() - 1;
     let first_name = repeated.agents[0].name.clone();
     repeated.agents[last_index].name = first_name;
-    let document = render_workflow_document(&repeated);
+    let signature =
+        sign_workflow(signer, &repeated, Utc::now()).expect("signs");
     let resigned_workflow = Workflow {
-        signature: Some(sign_document(signer, &document)),
+        signature: Some(signature),
         ..repeated
     };
     record.current = resigned_workflow.clone();

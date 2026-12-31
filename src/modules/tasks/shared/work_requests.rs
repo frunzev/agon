@@ -1,3 +1,4 @@
+use agon_shared::encryption::ItemProof;
 use agon_shared::ids::{ApprovalId, DeviceId, RunId, TaskId, WorkspaceId};
 use agon_shared::policies::{ApprovalPolicy, ProtectedFiles};
 use chrono::{DateTime, Utc};
@@ -15,6 +16,7 @@ use crate::agents::{AgentPlace, Rule, RunnerAgent, Skill};
 use crate::devices::RunnerLink;
 use crate::projects::Project;
 use crate::workflows::Workflow;
+use crate::workspaces::WorkspaceProofs;
 
 pub const MOST_EVENTS_AT_ONCE: usize = 512;
 
@@ -39,6 +41,8 @@ pub struct UpdateTaskRequest {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SendChatMessageRequest {
     pub message: ChatMessage,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub task_proof: Option<ItemProof>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -169,6 +173,8 @@ pub struct RunAssignment {
     pub unfinished_work: Vec<RepositoryPatch>,
     #[serde(default)]
     pub run_token: Option<String>,
+    #[serde(default)]
+    pub workspace_proofs: WorkspaceProofs,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -220,6 +226,8 @@ pub struct CreateApprovalRequest {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DecideApprovalRequest {
     pub decision: SignedDecision,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub instructions_proof: Option<ItemProof>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -227,6 +235,8 @@ pub struct AnswerPersonStepRequest {
     pub answer: String,
     #[serde(default)]
     pub choice: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub proof: Option<ItemProof>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

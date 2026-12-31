@@ -5,6 +5,8 @@ mod skill_change_view;
 #[cfg(feature = "device")]
 mod skill_commands;
 #[cfg(feature = "device")]
+mod skill_proofs;
+#[cfg(feature = "device")]
 mod skill_routes;
 #[cfg(feature = "runner")]
 mod skill_selection;
@@ -17,5 +19,7 @@ pub use skill_change_view::{
 };
 #[cfg(feature = "device")]
 pub use skill_commands::{SKILL_COMMAND_NAMES, handle_skill_command};
+#[cfg(feature = "device")]
+pub use skill_proofs::{has_confirmed_instructions, sign_skill};
 #[cfg(feature = "runner")]
 pub use skill_selection::select_step_skills;

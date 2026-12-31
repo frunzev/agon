@@ -170,8 +170,9 @@ fn record_person_answer(
     let event_prefix = format!("Answered step {} in", answer.step_name);
     if step.question.is_some() {
         let answer_text = &answer.request.answer;
+        let proof = answer.request.proof.as_ref();
         let answered =
-            answer_question(&record.run, &step.name, answer_text, now)?;
+            answer_question(&record.run, &step.name, answer_text, proof, now)?;
         let changed = RunRecord {
             run: answered,
             ..record.clone()

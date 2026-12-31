@@ -9,6 +9,7 @@ mod sealed_names;
 mod sealed_text;
 mod security_error;
 mod shown_content;
+mod signed_item;
 mod workspace_key;
 mod workspace_key_chain;
 
@@ -36,5 +37,6 @@ pub use sealed_text::{
 };
 pub use security_error::{AuditChainProblem, SecurityError};
 pub use shown_content::fingerprint_shown_content;
+pub use signed_item::{ItemProof, SignedItem, prove_item, verify_item};
 pub use workspace_key::WorkspaceKey;
 pub use workspace_key_chain::{LONGEST_KEY_CHAIN, WorkspaceKeyChain};

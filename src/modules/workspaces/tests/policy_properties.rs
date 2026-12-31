@@ -1,7 +1,9 @@
 use agon_modules::workspaces::{
-    Workspace, change_approval_policy, change_protected_files,
+    Workspace, WorkspaceProofs, change_approval_policy,
+    change_protected_files, sign_first_settings,
 };
 use agon_shared::policies::{ApprovalPolicy, ProtectedFiles};
+use chrono::DateTime;
 use proptest::collection::vec;
 use proptest::prelude::*;
 
@@ -28,6 +30,12 @@ proptest! {
         let caller_id = identities[0].device_id();
         let workspace_id = workspace_number(place);
         let protected_files = ProtectedFiles { patterns };
+        let proofs = sign_first_settings(
+            &identities[0],
+            workspace_id,
+            DateTime::UNIX_EPOCH,
+        );
+        let proofs = proofs.expect("the settings are signed");
         let before = account.clone();
 
         let asked = change_approval_policy(
@@ -35,12 +43,14 @@ proptest! {
             &caller_id,
             workspace_id,
             approval_policy,
+            proofs.approval_policy.clone(),
         );
         let hidden = change_protected_files(
             &mut account,
             &caller_id,
             workspace_id,
             &protected_files,
+            proofs.protected_files.clone(),
         );
 
         let Some(earlier) = before
@@ -54,9 +64,20 @@ proptest! {
         };
         let asked = asked.expect("a member may change it");
         let hidden = hidden.expect("a member may change it");
-        let expected = Workspace { approval_policy, ..earlier.clone() };
+        let expected = Workspace {
+            approval_policy,
+            proofs: WorkspaceProofs {
+                approval_policy: proofs.approval_policy.clone(),
+                ..earlier.proofs.clone()
+            },
+            ..earlier.clone()
+        };
         prop_assert_eq!(&asked, &expected);
-        let expected = Workspace { protected_files, ..expected };
+        let expected = Workspace {
+            protected_files,
+            proofs,
+            ..expected
+        };
         prop_assert_eq!(&hidden, &expected);
         for workspace in before.book.list() {
             let stored = account.book.find(workspace.id);

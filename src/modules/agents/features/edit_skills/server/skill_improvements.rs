@@ -2,7 +2,7 @@ use agon_shared::answering::{
     PathValue, ServerError, SignedRequest, parse_json_body,
 };
 use agon_shared::changes::{Change, ChangeTopic};
-use agon_shared::encryption::SEALED_TEXT_PREFIX;
+use agon_shared::encryption::{ItemProof, SEALED_TEXT_PREFIX};
 use agon_shared::ids::{DeviceId, RunId, SkillId};
 use agon_shared::scope::applies_to;
 use axum::Json;
@@ -14,6 +14,7 @@ use uuid::Uuid;
 use super::skill_access::{require_skill_access, require_skill_change};
 use crate::agents::features::edit_skills::{
     ImproveSkillRequest, Skill, SkillChangeOrigin, SkillImprovement,
+    UndoSkillChangeRequest,
 };
 use crate::agents::features::edit_skills::{
     record_skill_change, undo_latest_agent_change,
@@ -51,11 +52,16 @@ pub async fn undo_skill_change(
     request: SignedRequest,
 ) -> Result<Json<Skill>, ServerError> {
     request.caller.require_client()?;
+    let undo_request: UndoSkillChangeRequest = if request.body.is_empty() {
+        UndoSkillChangeRequest::default()
+    } else {
+        parse_json_body(&request.body)?
+    };
     let skill_id = SkillId(skill_uuid);
     let caller_id = &request.caller.device_id;
     let skill = server.apply(caller_id, |state, _now| {
         require_skill_change(state, caller_id, skill_id)?;
-        restore_previous_version(state, skill_id)
+        restore_previous_version(state, skill_id, &undo_request)
     })?;
     Ok(Json(skill))
 }
@@ -63,6 +69,7 @@ pub async fn undo_skill_change(
 pub fn save_approved_improvement(
     state: &mut StoredState,
     approval: &ApprovalRequest,
+    proof: Option<&ItemProof>,
     now: DateTime<Utc>,
 ) {
     let ApprovalAction::ImproveSkill {
@@ -80,7 +87,9 @@ pub fn save_approved_improvement(
     };
 
     let origin = SkillChangeOrigin::ApprovedAgentRun { run_id };
-    save_improvement(state, &skill, proposed_instructions, origin, now);
+    let improved =
+        record_skill_change(&skill, proposed_instructions, origin, now);
+    save_improvement(state, improved, proof);
     append_notification(state, ChangeTopic::Skills);
 }
 
@@ -111,7 +120,9 @@ fn take_improvement(
                 run_id: improvement.run_id,
             };
             let instructions = &improvement.instructions;
-            save_improvement(state, &skill, instructions, origin, now);
+            let improved =
+                record_skill_change(&skill, instructions, origin, now);
+            save_improvement(state, improved, improvement.proof.as_ref());
             let event_text = format!("An agent improved skill {}", skill.name);
             Ok(Change::recorded((), ChangeTopic::Skills, event_text))
         }
@@ -161,25 +172,32 @@ fn ask_to_improve(
 
 fn save_improvement(
     state: &mut StoredState,
-    skill: &Skill,
-    instructions: &str,
-    origin: SkillChangeOrigin,
-    now: DateTime<Utc>,
+    improved: Skill,
+    proof: Option<&ItemProof>,
 ) {
-    let improved = record_skill_change(skill, instructions, origin, now);
-    state.skills.insert(skill.id, improved);
+    let skill_id = improved.id;
+    let signed = Skill {
+        instructions_proof: proof.cloned(),
+        ..improved
+    };
+    state.skills.insert(skill_id, signed);
 }
 
 fn restore_previous_version(
     state: &mut StoredState,
     skill_id: SkillId,
+    request: &UndoSkillChangeRequest,
 ) -> Result<Change<Skill>, ServerError> {
     let skill = state
         .skills
         .get(&skill_id)
         .ok_or(ServerError::NotFound(UNKNOWN_SKILL))?;
-    let restored = undo_latest_agent_change(skill)
+    let undone = undo_latest_agent_change(skill)
         .map_err(|problem| ServerError::Conflict(problem.to_string()))?;
+    let restored = Skill {
+        instructions_proof: request.proof.clone(),
+        ..undone
+    };
 
     state.skills.insert(skill_id, restored.clone());
     let event_text =

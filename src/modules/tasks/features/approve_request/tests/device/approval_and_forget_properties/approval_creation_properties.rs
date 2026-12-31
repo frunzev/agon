@@ -10,7 +10,7 @@ const INSTRUCTIONS_PATTERN: &str =
     "(sealed-v1:[0-9a-f]{0,16})?[a-z .\n]{0,30}";
 const TARGET_PATTERN: &str = "[a-z][a-z0-9-]{0,12}";
 const SKILL_PROPOSAL_REFUSAL: &str =
-    "a skill improvement is proposed through its skill, not as an approval";
+    "propose a skill improvement through its skill, not an approval";
 const APPROVALS_PATH: &str = "/approvals";
 const POST_METHOD: &str = "POST";
 

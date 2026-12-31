@@ -119,5 +119,6 @@ Feature: Jobs
       Given the job "Nightly tests" was saved by the revoked device "old-macbook"
       When the user opens the page of the job
       And the user presses "Let it run again"
+      And the user presses "Confirm"
       And the user opens the jobs screen
       Then it shows when it runs next in local time

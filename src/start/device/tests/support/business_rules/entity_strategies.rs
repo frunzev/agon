@@ -32,6 +32,7 @@ pub fn rule_with_text(
             scope,
             enabled,
             added_at: DateTime::UNIX_EPOCH,
+            proof: None,
         },
     )
 }
@@ -143,6 +144,7 @@ pub fn example_task() -> Task {
         status: TaskStatus::ToDo,
         created_at: DateTime::UNIX_EPOCH,
         saved_by: None,
+        proof: None,
     }
 }
 

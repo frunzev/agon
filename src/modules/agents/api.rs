@@ -54,15 +54,17 @@ pub use crate::agents::features::edit_skills::{
     ImproveSkillRequest, KEPT_SKILL_CHANGES, SKILL, SKILL_IMPROVEMENT_END,
     SKILL_IMPROVEMENT_START, SKILL_IMPROVEMENTS, SKILL_UNDO, SKILLS,
     SaveSkillRequest, Skill, SkillChange, SkillChangeOrigin, SkillImprovement,
-    SkillImprovementProposal, SkillSource, SkillUndoProblem, SkillUsage,
+    SkillImprovementProposal, SkillInstructions, SkillSource,
+    SkillUndoProblem, SkillUsage, UndoSkillChangeRequest,
     describe_instruction_change, parse_skill_improvements,
     record_skill_change, undo_latest_agent_change,
 };
 #[cfg(feature = "device")]
 pub use crate::agents::features::edit_skills::{
     SKILL_COMMAND_NAMES, SkillChangeView, describe_skill_change,
-    fingerprint_shown_approval, handle_skill_command, open_skill, seal_skill,
-    share_skill,
+    fingerprint_shown_approval, handle_skill_command,
+    has_confirmed_instructions, open_skill, seal_skill, share_skill,
+    sign_skill,
 };
 #[cfg(feature = "server")]
 pub use crate::agents::features::edit_skills::{
@@ -124,7 +126,9 @@ pub use crate::agents::shared::{
     wrap_in_sandbox_keeping_input_open,
 };
 #[cfg(feature = "device")]
-pub use crate::agents::shared::{ContainerEngineChoice, SandboxSettings};
+pub use crate::agents::shared::{
+    ContainerEngineChoice, SandboxSettings, log_left_out_item,
+};
 #[cfg(all(feature = "device", feature = "runner"))]
 pub use crate::agents::shared::{
     HostFacts, choose_local_image, detect_container_sandbox,

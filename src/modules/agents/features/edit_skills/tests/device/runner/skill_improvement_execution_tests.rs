@@ -43,6 +43,8 @@ fn release_skill(improvement: SkillImprovement) -> Skill {
         source: SkillSource::Created,
         improvement,
         history: Vec::new(),
+        instructions_proof: None,
+        proof: None,
     }
 }
 
@@ -118,8 +120,7 @@ proptest! {
         let expected_request = ImproveSkillRequest {
             run_id: run.run_id,
             summary: "1 line added, 1 line removed".to_owned(),
-            instructions: "Build twice.".to_owned(),
-        };
+            instructions: "Build twice.".to_owned(), proof: None, };
         let skill_id = SkillId(Uuid::from_u128(SKILL_NUMBER));
         prop_assert_eq!(run.proposals, vec![(skill_id, expected_request)]);
     }

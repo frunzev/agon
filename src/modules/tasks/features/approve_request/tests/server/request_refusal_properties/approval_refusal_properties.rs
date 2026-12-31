@@ -142,7 +142,10 @@ proptest! {
             let signed =
                 sign_decision(signer, &approval, decision, test.now())
                     .expect("the decision signs");
-            let request = DecideApprovalRequest { decision: signed };
+            let request = DecideApprovalRequest {
+                decision: signed,
+                instructions_proof: None,
+            };
             let path = decision_path(&approval);
             let response = test.post(sender, &path, &request).await;
             (response, list_approvals(&test, &account).await)

@@ -87,6 +87,7 @@ pub fn sample_task(details: &str) -> Task {
         status: TaskStatus::ToDo,
         created_at: sample_time(),
         saved_by: None,
+        proof: None,
     }
 }
 
@@ -135,6 +136,8 @@ pub fn sample_skill(instructions: &str) -> Skill {
         source: SkillSource::Created,
         improvement: SkillImprovement::Never,
         history: Vec::new(),
+        instructions_proof: None,
+        proof: None,
     }
 }
 
@@ -146,6 +149,7 @@ pub fn sample_rule(details: &str) -> Rule {
         scope: Scope::everywhere(),
         enabled: true,
         added_at: sample_time(),
+        proof: None,
     }
 }
 
@@ -158,6 +162,7 @@ pub fn sample_chat_message(text: &str) -> ChatMessage {
         waiting_to_send: false,
         choice: None,
         read_at: None,
+        proof: None,
     }
 }
 

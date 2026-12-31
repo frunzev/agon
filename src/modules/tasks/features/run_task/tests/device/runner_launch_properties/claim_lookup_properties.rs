@@ -48,8 +48,7 @@ proptest! {
         let proposal = ImproveSkillRequest {
             run_id,
             summary: "a summary".to_owned(),
-            instructions,
-        };
+            instructions, proof: None, };
         let skill_id = SkillId(Uuid::from_u128(skill_number));
 
         let proposed =

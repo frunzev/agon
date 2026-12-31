@@ -89,6 +89,8 @@ NodeDependencies buildNodeDependencies({
       NodeBackedApprovalRepository(channel: channel);
   final NodeBackedPersonStepRepository personStepRepository =
       NodeBackedPersonStepRepository(channel: channel);
+  final NodeBackedUnconfirmedWorkRepository unconfirmedWorkRepository =
+      NodeBackedUnconfirmedWorkRepository(channel: channel);
 
   final NodeBackedAgentCatalogRepository agentCatalogRepository =
       NodeBackedAgentCatalogRepository(channel: channel);
@@ -110,6 +112,7 @@ NodeDependencies buildNodeDependencies({
     runnerRepository,
     approvalRepository,
     personStepRepository,
+    unconfirmedWorkRepository,
   ];
   final NodeBackedAgonRepository agonRepository = NodeBackedAgonRepository(
     channel: channel,
@@ -125,6 +128,7 @@ NodeDependencies buildNodeDependencies({
     chatRepository: chatRepository,
     approvalRepository: approvalRepository,
     personStepRepository: personStepRepository,
+    unconfirmedWorkRepository: unconfirmedWorkRepository,
     projectRepository: projectRepository,
     workspaceRepository: workspaceRepository,
     workflowRepository: workflowRepository,

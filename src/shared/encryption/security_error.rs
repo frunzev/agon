@@ -26,6 +26,8 @@ pub enum SecurityError {
     TooManyAddresses,
     #[error("the signature is malformed or does not match")]
     InvalidSignature,
+    #[error("the signature is dated in the future")]
+    SignedAhead,
     #[error("the signer key does not belong to the named device")]
     SignerMismatch,
     #[error("the pairing code is malformed")]

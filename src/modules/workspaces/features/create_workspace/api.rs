@@ -7,7 +7,7 @@ mod server;
 
 use serde::{Deserialize, Serialize};
 
-use crate::workspaces::shared::SealedWorkspaceKey;
+use crate::workspaces::shared::{SealedWorkspaceKey, WorkspaceProofs};
 
 #[cfg(feature = "device")]
 pub use device::{
@@ -30,6 +30,8 @@ pub struct CreateWorkspaceRequest<Skills> {
     pub sealed_workspace_key: SealedWorkspaceKey,
     #[serde(default)]
     pub shared_skills: Skills,
+    #[serde(default)]
+    pub proofs: WorkspaceProofs,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

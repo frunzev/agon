@@ -147,8 +147,7 @@ proptest! {
             let outsider = &neighbours.outsider;
             let messages_path = format!("{}/messages", run_path(&run));
             let request = SendChatMessageRequest {
-                message: person_message(&test, message_number),
-            };
+                message: person_message(&test, message_number), task_proof: None, };
             let sent =
                 test.post(&outsider.owner, &messages_path, &request).await;
             let cancelled = cancel_run(&test, outsider, &run).await;

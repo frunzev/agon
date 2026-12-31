@@ -12,6 +12,7 @@ pub fn rule_everywhere(title: String, details: String) -> Rule {
         scope: Scope::everywhere(),
         enabled: true,
         added_at: DateTime::UNIX_EPOCH,
+        proof: None,
     }
 }
 

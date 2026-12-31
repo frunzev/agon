@@ -5,7 +5,7 @@ use agon_modules::tasks::{
     RunnerTarget, TaskStart, is_run_finished,
 };
 use agon_modules::workspaces::{
-    CreateWorkspaceRequest, WORKSPACES, Workspace,
+    CreateWorkspaceRequest, WORKSPACES, Workspace, WorkspaceProofs,
 };
 use agon_shared::ids::{TaskId, WorkspaceId};
 use axum::http::StatusCode;
@@ -82,6 +82,7 @@ fn agent_message_events(
         waiting_to_send: false,
         choice: None,
         read_at: None,
+        proof: None,
     };
     vec![RunEvent::ChatAppended { message }; message_count]
 }
@@ -201,8 +202,7 @@ proptest! {
                 let request = CreateWorkspaceRequest {
                     name: name.clone(),
                     sealed_workspace_key: sealed_key_for(workspace_id),
-                    shared_skills: Vec::<Skill>::new(),
-                };
+                    shared_skills: Vec::<Skill>::new(), proofs: WorkspaceProofs::default(), };
                 let response =
                     test.post(&account.owner, WORKSPACES, &request).await;
                 assert_eq!(response.status, StatusCode::CREATED);

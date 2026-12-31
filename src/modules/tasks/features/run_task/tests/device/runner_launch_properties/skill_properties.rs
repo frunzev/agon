@@ -48,6 +48,7 @@ fn propose(
         run_id: assignment.run.id,
         summary: SUMMARY.to_owned(),
         instructions: instructions.clone(),
+        proof: None,
     };
     let outcome =
         desk.wait(runner.propose_skill_improvement(skill_id, &request));
@@ -120,8 +121,7 @@ proptest! {
         let request = ImproveSkillRequest {
             run_id: proposal.assignment.run.id,
             summary: SUMMARY.to_owned(),
-            instructions: generated,
-        };
+            instructions: generated, proof: None, };
 
         let proposed = desk.wait(
             proposal

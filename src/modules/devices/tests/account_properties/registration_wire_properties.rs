@@ -1,6 +1,7 @@
 use agon_modules::devices::{
     CreateAccountRequest, GrantedDevice, JoinRequest,
 };
+use agon_modules::workspaces::WorkspaceProofs;
 use proptest::prelude::*;
 
 use crate::account_properties::account_strategies::{
@@ -20,6 +21,7 @@ const NEWER_KEY_FIELDS: [&str; 4] = [
     "signature",
     "membership_proof",
 ];
+const WORKSPACE_PROOFS_FIELD: &str = "workspace_proofs";
 const KEY_REVISION_FIELD: &str = "key_revision";
 const NEEDED_KEY_CHANGES_FIELD: &str = "workspaces_needing_new_key";
 
@@ -43,6 +45,7 @@ fn create_account_request() -> impl Strategy<Value = CreateAccountRequest> {
                     workspace_name,
                     sealed_workspace_key,
                     setup_code,
+                    workspace_proofs: WorkspaceProofs::default(),
                 }
             },
         )
@@ -130,10 +133,10 @@ proptest! {
     }
 
     #[test]
-    fn test_create_account_request_serde_property_needs_every_field(
+    fn test_create_account_request_serde_property_only_proofs_may_miss(
         request in create_account_request(),
     ) {
-        check_required_fields(&request, &[])?;
+        check_required_fields(&request, &[WORKSPACE_PROOFS_FIELD])?;
     }
 
     #[test]

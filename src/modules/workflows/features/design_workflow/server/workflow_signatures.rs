@@ -3,7 +3,7 @@ use agon_shared::ids::WorkflowId;
 
 use crate::devices::{StoredState, WorkflowRecord, signing_key_of};
 use crate::workflows::shared::{
-    SignatureState, Workflow, render_workflow_document, signature_state,
+    SignatureState, Workflow, WorkflowDocument, read_document_state,
 };
 
 pub const UNKNOWN_WORKFLOW: &str = "the workflow";
@@ -16,9 +16,9 @@ pub fn read_signature_state(
     let signature = workflow.signature.as_ref();
     let signer_key = signature
         .and_then(|signature| signing_key_of(state, &signature.signed_by));
-    signature_state(
+    read_document_state(
+        &WorkflowDocument::from(workflow),
         signature,
-        &render_workflow_document(workflow),
         signer_key.as_deref(),
     )
 }

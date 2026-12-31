@@ -10,7 +10,7 @@ use uuid::Uuid;
 
 use crate::devices::{SharedServer, StoredState};
 use crate::tasks::shared::ChangeWorkspaceApprovalPolicyRequest;
-use crate::workspaces::{Workspace, change_approval_policy};
+use crate::workspaces::{Workspace, WorkspaceProofs, change_approval_policy};
 
 const AUTO_TEXT: &str = "Auto";
 const ASK_ME_TEXT: &str = "Ask me";
@@ -26,12 +26,7 @@ pub async fn change_workspace_approval_policy(
     let workspace_id = WorkspaceId(workspace_uuid);
     let caller_id = &request.caller.device_id;
     let workspace = server.apply(caller_id, |state, _now| {
-        store_approval_policy(
-            state,
-            caller_id,
-            workspace_id,
-            change_request.approval_policy,
-        )
+        store_approval_policy(state, caller_id, workspace_id, &change_request)
     })?;
     Ok(Json(workspace))
 }
@@ -47,17 +42,30 @@ pub fn find_workspace_approval_policy(
     Ok(workspace.approval_policy)
 }
 
+pub fn find_workspace_proofs(
+    state: &StoredState,
+    workspace_id: WorkspaceId,
+) -> Result<WorkspaceProofs, ServerError> {
+    let workspace = state
+        .workspace_book
+        .find(workspace_id)
+        .ok_or(ServerError::NotFound("the workspace"))?;
+    Ok(workspace.proofs.clone())
+}
+
 fn store_approval_policy(
     state: &mut StoredState,
     caller_id: &DeviceId,
     workspace_id: WorkspaceId,
-    approval_policy: ApprovalPolicy,
+    request: &ChangeWorkspaceApprovalPolicyRequest,
 ) -> Result<Change<Workspace>, ServerError> {
+    let approval_policy = request.approval_policy;
     let workspace = change_approval_policy(
         state,
         caller_id,
         workspace_id,
         approval_policy,
+        request.proof.clone(),
     )?;
 
     let event_text = format!(

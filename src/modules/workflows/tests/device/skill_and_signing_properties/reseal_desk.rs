@@ -1,8 +1,7 @@
-use agon_modules::workflows::{
-    Workflow, render_workflow_document, seal_workflow, sign_document,
-};
+use agon_modules::workflows::{Workflow, seal_workflow, sign_workflow};
 use agon_modules::workspaces::WorkspaceKeyring;
 use agon_shared::encryption::{DeviceIdentity, WorkspaceKey};
+use chrono::Utc;
 use proptest::sample::Index;
 use proptest::test_runner::TestCaseError;
 
@@ -61,9 +60,10 @@ pub fn sign_sample(
         sample_keyring(workspace_number(key_number)).map_err(fail)?;
     let identity = DeviceIdentity::generate().map_err(fail)?;
     let sealed = seal_workflow(&[&workspace_key], &plain).map_err(fail)?;
-    let document = render_workflow_document(&sealed);
+    let signature =
+        sign_workflow(&identity, &sealed, Utc::now()).map_err(fail)?;
     let signed = Workflow {
-        signature: Some(sign_document(&identity, &document)),
+        signature: Some(signature),
         ..sealed
     };
     Ok(SignedSample {

@@ -3,7 +3,7 @@ use agon_modules::projects::{Project, SaveProjectRequest};
 use agon_modules::tasks::{
     Run, RunnerTarget, Schedule, Task, TaskStart, TimeOfDay,
 };
-use agon_modules::workspaces::CreateWorkspaceRequest;
+use agon_modules::workspaces::{CreateWorkspaceRequest, WorkspaceProofs};
 use agon_shared::ids::{ProjectId, RuleId, TaskId, WorkspaceId};
 use agon_shared::scope::Scope;
 use axum::http::StatusCode;
@@ -87,6 +87,7 @@ pub async fn create_workspace(
         name: name.to_owned(),
         sealed_workspace_key: sealed_key_for(workspace_id),
         shared_skills: Vec::<Skill>::new(),
+        proofs: WorkspaceProofs::default(),
     };
     let response = test.post(&account.owner, "/workspaces", &request).await;
     assert_eq!(response.status, StatusCode::CREATED, "{response:?}");
@@ -105,6 +106,7 @@ pub async fn save_rule_with_scope(
         scope,
         enabled: true,
         added_at: test.now(),
+        proof: None,
     };
     let request = SaveRuleRequest { rule: rule.clone() };
     let response = test.post(&account.owner, "/rules", &request).await;

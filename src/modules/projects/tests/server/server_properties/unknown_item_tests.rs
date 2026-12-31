@@ -45,7 +45,10 @@ proptest! {
 
         let statuses = block_on(async {
             let rule_path = format!("/rules/{unknown}/enabled");
-            let rule = SetRuleEnabledRequest { enabled: is_switched_on };
+            let rule = SetRuleEnabledRequest {
+                enabled: is_switched_on,
+                proof: None,
+            };
             let runner_path = format!("/runners/{unknown}/accepting");
             let accepting = SetAcceptingRunsRequest {
                 accepting_new_runs: is_switched_on,

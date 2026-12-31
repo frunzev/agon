@@ -102,6 +102,7 @@ async fn propose_change(test: &TestServer, desk: &ProposalDesk) -> StatusCode {
         run_id: desk.run_id,
         summary: PROPOSAL_SUMMARY.to_owned(),
         instructions: PROPOSED_INSTRUCTIONS.to_owned(),
+        proof: None,
     };
     let path = improvement_path(&desk.skill);
     test.post(&desk.runner, &path, &request).await.status

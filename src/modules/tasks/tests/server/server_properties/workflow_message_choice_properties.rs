@@ -53,6 +53,7 @@ async fn send_choosing_message(
 
     let request = SendChatMessageRequest {
         message: choosing_message(&test, choice.clone()),
+        task_proof: None,
     };
     let messages_path = format!("{}/messages", run_path(&started.run));
     let owner = &started.account.owner;

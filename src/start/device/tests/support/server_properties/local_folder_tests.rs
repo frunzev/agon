@@ -128,7 +128,10 @@ proptest! {
                 project_with(sample_project(account.workspace_id), first);
             let project_id = save_project(&test, &account, project).await;
             let path = format!("/projects/{}/repositories", project_id.0);
-            let request = AddRepositoryRequest { repository: second };
+            let request = AddRepositoryRequest {
+                repository: second,
+                proof: None,
+            };
             test.post(&account.owner, &path, &request).await.status
         });
 

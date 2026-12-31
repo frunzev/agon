@@ -55,6 +55,7 @@ pub fn person_message(test: &TestServer, position: usize) -> ChatMessage {
         waiting_to_send: false,
         choice: None,
         read_at: None,
+        proof: None,
     }
 }
 
@@ -74,6 +75,7 @@ pub async fn send_person_message(
     let messages_path = format!("{}/messages", run_path(run));
     let request = SendChatMessageRequest {
         message: person_message(test, position),
+        task_proof: None,
     };
     let response = test.post(sender, &messages_path, &request).await;
     assert_eq!(response.status, StatusCode::OK, "{response:?}");

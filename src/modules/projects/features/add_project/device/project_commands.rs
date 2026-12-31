@@ -122,6 +122,7 @@ pub async fn handle_project_command(
                 name,
                 repositories: checked_repositories,
                 approval_policy,
+                proof: None,
             };
             encode_reply(&save_new_project(&session, &project).await?)
         }

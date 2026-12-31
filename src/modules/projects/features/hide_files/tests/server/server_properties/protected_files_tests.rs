@@ -35,7 +35,10 @@ async fn set_protected_files(
     account: &Account,
     protected_files: ProtectedFiles,
 ) -> Workspace {
-    let request = SetProtectedFilesRequest { protected_files };
+    let request = SetProtectedFilesRequest {
+        protected_files,
+        proof: None,
+    };
     let path = protected_files_path(account.workspace_id);
     let response = test.put(&account.owner, &path, &request).await;
     assert_eq!(response.status, StatusCode::OK, "{response:?}");
@@ -65,6 +68,7 @@ fn test_set_protected_files_refuses_outsiders() {
             protected_files: ProtectedFiles {
                 patterns: Vec::new(),
             },
+            proof: None,
         };
         let path = protected_files_path(account.workspace_id);
         test.put(&stranger, &path, &request).await.status
@@ -83,6 +87,7 @@ fn test_set_protected_files_refuses_an_invalid_pattern() {
             protected_files: ProtectedFiles {
                 patterns: vec!["~/../secret".to_owned()],
             },
+            proof: None,
         };
         let path = protected_files_path(account.workspace_id);
         let status = test.put(&account.owner, &path, &request).await.status;

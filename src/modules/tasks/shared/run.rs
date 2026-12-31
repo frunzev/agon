@@ -1,3 +1,4 @@
+use agon_shared::encryption::ItemProof;
 use agon_shared::ids::{DeviceId, RunId, TaskId, WorkflowAgentId};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
@@ -109,6 +110,8 @@ pub struct ChatMessage {
     pub choice: Option<AgentChoice>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub read_at: Option<DateTime<Utc>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub proof: Option<ItemProof>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

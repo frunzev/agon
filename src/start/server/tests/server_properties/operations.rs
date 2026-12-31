@@ -4,7 +4,7 @@ use agon_modules::agents::{
 use agon_modules::projects::Project;
 use agon_modules::tasks::{RunnerTarget, SaveTaskRequest, TaskStart};
 use agon_modules::workflows::SaveWorkflowRequest;
-use agon_modules::workspaces::CreateWorkspaceRequest;
+use agon_modules::workspaces::{CreateWorkspaceRequest, WorkspaceProofs};
 use agon_shared::ids::WorkspaceId;
 use axum::http::StatusCode;
 use proptest::prelude::*;
@@ -105,6 +105,7 @@ pub async fn perform_operation(
                 name: "personal".to_owned(),
                 sealed_workspace_key: sealed_key_for(workspace_id),
                 shared_skills: Vec::<Skill>::new(),
+                proofs: WorkspaceProofs::default(),
             };
             test.post(owner, "/workspaces", &request).await
         }

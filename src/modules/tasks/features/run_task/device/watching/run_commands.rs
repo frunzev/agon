@@ -6,12 +6,12 @@ use serde_json::Value;
 use crate::agents::AgentChoice;
 use crate::devices::{Node, NodeError, RunnerLink, encode_reply};
 
+use super::message_sending::send_message;
 use crate::tasks::features::run_task::{
     AskedQuestion, answer_person_step, list_open_person_steps,
 };
 use crate::tasks::shared::{
-    ChatAuthor, ChatMessage, Run, RunProgress, SendChatMessageRequest,
-    describe_run_progress, open_run, seal_chat_message,
+    Run, RunProgress, describe_run_progress, open_run, write_message,
 };
 
 pub const RUN_COMMAND_NAMES: [&str; 7] = [
@@ -109,20 +109,9 @@ pub async fn handle_run_command(
             if text.trim().is_empty() {
                 return Err(NodeError::EmptyText { field: "message" });
             }
-            let message = ChatMessage {
-                at: Utc::now(),
-                author: ChatAuthor::You,
-                text,
-                is_error: false,
-                waiting_to_send: false,
-                choice,
-                read_at: None,
-            };
-            let workspace_key = session.keyring.key_for(workspace_id)?;
-            let request = SendChatMessageRequest {
-                message: seal_chat_message(workspace_key, &message)?,
-            };
-            client.send_chat_message(run_id, &request).await?;
+            let message = write_message(text, choice);
+            let sent = send_message(&session, workspace_id, run_id, &message);
+            sent.await?;
             encode_reply(&message)
         }
         RunCommand::ListPersonSteps {} => {

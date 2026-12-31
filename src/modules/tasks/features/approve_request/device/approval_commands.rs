@@ -1,5 +1,6 @@
 use std::collections::BTreeMap;
 
+use agon_shared::encryption::ItemProof;
 use agon_shared::ids::{ApprovalId, RunId, WorkflowId, WorkspaceId};
 use agon_shared::policies::ApprovalPolicy;
 use chrono::Utc;
@@ -9,15 +10,16 @@ use serde_json::Value;
 use super::approval_description::describe_approval_action;
 use super::approval_logging::log_left_out_approval;
 use crate::agents::{
-    Skill, SkillChangeView, describe_skill_change, fingerprint_shown_approval,
+    Skill, SkillChangeView, SkillInstructions, describe_skill_change,
+    fingerprint_shown_approval,
 };
-use crate::devices::{Node, NodeError, encode_reply};
+use crate::devices::{DeviceSession, Node, NodeError, encode_reply};
 use crate::tasks::shared::{
     ApprovalAction, ApprovalDecision, ApprovalRequest,
     ChangeWorkspaceApprovalPolicyRequest, CreateApprovalRequest,
     DecideApprovalRequest, open_approval, seal_action, sign_decision,
 };
-use crate::workspaces::WorkspaceKeyring;
+use crate::workspaces::{WorkspaceKeyring, prove_approvals};
 
 pub const APPROVAL_COMMAND_NAMES: [&str; 4] = [
     "list_approvals",
@@ -129,6 +131,11 @@ pub async fn handle_approval_command(
             );
             let request = DecideApprovalRequest {
                 decision: signed_decision?,
+                instructions_proof: prove_improvement(
+                    &session,
+                    &approval.action,
+                    &sealed_skills,
+                )?,
             };
             client.decide_approval(approval_id, &request).await?;
             Ok(Value::Null)
@@ -137,14 +144,40 @@ pub async fn handle_approval_command(
             workspace_id,
             approval_policy,
         } => {
-            let request =
-                ChangeWorkspaceApprovalPolicyRequest { approval_policy };
+            let proving =
+                prove_approvals(&session, workspace_id, approval_policy);
+            let request = ChangeWorkspaceApprovalPolicyRequest {
+                proof: Some(proving.await?),
+                approval_policy,
+            };
             let workspace = client
                 .change_workspace_approval_policy(workspace_id, &request)
                 .await?;
             encode_reply(&workspace)
         }
     }
+}
+
+fn prove_improvement(
+    session: &DeviceSession,
+    action: &ApprovalAction,
+    sealed_skills: &[Skill],
+) -> Result<Option<ItemProof>, NodeError> {
+    let ApprovalAction::ImproveSkill {
+        skill_id,
+        proposed_instructions,
+        ..
+    } = action
+    else {
+        return Ok(None);
+    };
+    let improved = sealed_skills.iter().find(|skill| skill.id == *skill_id);
+    let improved_instructions = SkillInstructions {
+        skill_id: *skill_id,
+        text: proposed_instructions.clone(),
+        proof: improved.and_then(|skill| skill.instructions_proof.clone()),
+    };
+    Ok(Some(session.prove(&improved_instructions)?))
 }
 
 fn build_approvals_view(

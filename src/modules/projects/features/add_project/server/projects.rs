@@ -74,7 +74,7 @@ pub async fn remove_repository(
     let project_id = ProjectId(project_uuid);
     let caller_id = &request.caller.device_id;
     let project = server.apply(caller_id, |state, _now| {
-        drop_repository(state, caller_id, project_id, &remove_request.address)
+        drop_repository(state, caller_id, project_id, &remove_request)
     })?;
     Ok(Json(project))
 }
@@ -83,14 +83,14 @@ fn drop_repository(
     state: &mut StoredState,
     caller_id: &DeviceId,
     project_id: ProjectId,
-    address: &str,
+    request: &RemoveRepositoryRequest,
 ) -> Result<Change<Project>, ServerError> {
     let project = state
         .projects
         .get(&project_id)
         .ok_or(ServerError::NotFound("the project"))?;
     require_workspace_member(state, caller_id, project.workspace_id)?;
-    let canonical_address = normalise_address(address)?;
+    let canonical_address = normalise_address(&request.address)?;
     let mut repositories = project.repositories.clone();
     let listed_count = repositories.len();
     repositories.retain(|listed| listed.address != canonical_address);
@@ -100,6 +100,7 @@ fn drop_repository(
 
     let changed_project = Project {
         repositories,
+        proof: request.proof.clone(),
         ..project.clone()
     };
     state.projects.insert(project_id, changed_project.clone());
@@ -189,6 +190,7 @@ fn append_repository(
     require_folder_access(state, caller_id, slice::from_ref(&repository))?;
     let changed_project = Project {
         repositories,
+        proof: request.proof.clone(),
         ..project.clone()
     };
     state.projects.insert(project_id, changed_project.clone());

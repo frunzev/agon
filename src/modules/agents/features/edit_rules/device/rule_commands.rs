@@ -17,6 +17,8 @@ use crate::devices::{
 };
 use crate::workspaces::UnreadableSealedText;
 
+const RULE_KIND: &str = "rule";
+
 pub const RULE_COMMAND_NAMES: [&str; 6] = [
     "list_rules",
     "create_rule",
@@ -90,8 +92,7 @@ pub async fn handle_rule_command(
             .await?,
         ),
         RuleCommand::SetRuleEnabled { rule_id, enabled } => {
-            let request = SetRuleEnabledRequest { enabled };
-            client.set_rule_enabled(rule_id, &request).await?;
+            switch_rule(&session, &client, rule_id, enabled).await?;
             Ok(Value::Null)
         }
         RuleCommand::ShowAgentsMarkdown {
@@ -117,6 +118,7 @@ pub async fn handle_rule_command(
                 scope,
                 enabled: true,
                 added_at: Utc::now(),
+                proof: None,
             };
             let stored =
                 replace_rule(&session, &client, workspace_id, &rule).await?;
@@ -165,12 +167,17 @@ async fn create_rule(
         scope,
         enabled: true,
         added_at: Utc::now(),
+        proof: None,
     };
     let workspaces = &rule.scope.workspaces;
     let workspace_keys =
         session.keyring.keys_for_scope(workspace_id, workspaces)?;
+    let sealed = seal_rule(&workspace_keys, &rule)?;
     let request = SaveRuleRequest {
-        rule: seal_rule(&workspace_keys, &rule)?,
+        rule: Rule {
+            proof: Some(session.prove(&sealed)?),
+            ..sealed
+        },
     };
     client.save_rule(&request).await?;
     Ok(rule)
@@ -186,9 +193,51 @@ async fn replace_rule(
     let workspaces = &rule.scope.workspaces;
     let workspace_keys =
         session.keyring.keys_for_scope(workspace_id, workspaces)?;
+    let earlier = read_confirmed_rule(session, client, rule.id).await?;
+    let sealed = Rule {
+        enabled: earlier.enabled,
+        proof: earlier.proof,
+        ..seal_rule(&workspace_keys, rule)?
+    };
     let request = SaveRuleRequest {
-        rule: seal_rule(&workspace_keys, rule)?,
+        rule: Rule {
+            proof: Some(session.prove(&sealed)?),
+            ..sealed
+        },
     };
     let stored = client.update_rule(rule.id, &request).await?;
     Ok(open_rule(&session.keyring, &stored)?)
+}
+
+async fn switch_rule(
+    session: &DeviceSession,
+    client: &SignedServerClient<'_>,
+    rule_id: RuleId,
+    enabled: bool,
+) -> Result<(), NodeError> {
+    let earlier = read_confirmed_rule(session, client, rule_id).await?;
+    let switched = Rule { enabled, ..earlier };
+    let request = SetRuleEnabledRequest {
+        enabled,
+        proof: Some(session.prove(&switched)?),
+    };
+    client.set_rule_enabled(rule_id, &request).await
+}
+
+async fn read_confirmed_rule(
+    session: &DeviceSession,
+    client: &SignedServerClient<'_>,
+    rule_id: RuleId,
+) -> Result<Rule, NodeError> {
+    let rules = client.list_rules().await?;
+    let stored = rules.into_iter().find(|rule| rule.id == rule_id);
+    let stored = stored.ok_or_else(|| NodeError::NotFound {
+        kind: RULE_KIND,
+        identifier: rule_id.0.to_string(),
+    })?;
+    let (scope, title) = (&stored.scope.workspaces, &stored.title);
+    session
+        .require_confirmed_in_scope(&stored, scope, RULE_KIND, title)
+        .await?;
+    Ok(stored)
 }

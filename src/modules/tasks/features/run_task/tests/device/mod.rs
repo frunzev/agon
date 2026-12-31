@@ -1,4 +1,5 @@
 pub mod clone_source_tests;
+pub mod confirmed_message_properties;
 pub mod hub_files_and_terminal_properties;
 pub mod keep_awake_tests;
 pub mod leftover_removal_tests;
@@ -16,6 +17,8 @@ pub mod runner_host_properties;
 pub mod runner_launch_properties;
 pub mod sandbox_and_screen_properties;
 pub mod sealing_properties;
+pub mod signed_work_desk;
+pub mod signed_work_properties;
 pub mod skill_and_signing_properties;
 pub mod slots_tests;
 pub mod speech_relay_properties;

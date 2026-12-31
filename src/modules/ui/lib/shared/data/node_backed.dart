@@ -22,6 +22,7 @@ export 'package:agent_orchestration/shared/data/node_backed/node_backed_runner_r
 export 'package:agent_orchestration/shared/data/node_backed/node_backed_skill_repository.dart';
 export 'package:agent_orchestration/shared/data/node_backed/node_backed_task_repository.dart';
 export 'package:agent_orchestration/shared/data/node_backed/node_backed_terminal_repository.dart';
+export 'package:agent_orchestration/shared/data/node_backed/node_backed_unconfirmed_work_repository.dart';
 export 'package:agent_orchestration/shared/data/node_backed/node_backed_workflow_repository.dart';
 export 'package:agent_orchestration/shared/data/node_backed/node_backed_workspace_repository.dart';
 export 'package:agent_orchestration/shared/data/node_backed/node_command_execution.dart';

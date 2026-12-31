@@ -24,7 +24,7 @@ use crate::tasks::shared::{
 };
 
 const SKILL_PROPOSAL_OUTSIDE_SKILL: &str =
-    "a skill improvement is proposed through its skill, not as an approval";
+    "propose a skill improvement through its skill, not an approval";
 const SIGNATURE_ASKED_BY_A_RUNNER: &str =
     "only a change of a workflow asks for its signature";
 const ID_OF_ANOTHER_QUESTION: &str = "another approval already has this id";
@@ -77,7 +77,8 @@ pub async fn decide_approval(
             &decide_request.decision,
         )?;
         if decide_request.decision.decision == ApprovalDecision::Approved {
-            save_approved_improvement(state, &decided.outcome, now);
+            let proof = decide_request.instructions_proof.as_ref();
+            save_approved_improvement(state, &decided.outcome, proof, now);
         }
         Ok(decided)
     })?;

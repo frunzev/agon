@@ -17,8 +17,7 @@ use crate::support::requirements::runners_steps::captured;
 use crate::support::requirements::watched_runs::plan_watched_step;
 
 const FAILED_STATUS: &str = "failed";
-const FOREIGN_TASK: &str =
-    "the sealed text cannot be opened with any workspace key";
+const UNCONFIRMED: &str = "is not confirmed by one of your devices";
 
 #[derive(Debug)]
 pub struct RelabelledTask {
@@ -102,7 +101,7 @@ fn check_task_refused(
     let fleet = world.fleet()?;
     let run = wait_for_step_status(fleet, &run_id, &step.name, FAILED_STATUS)?;
     let reason = read_text(&run, "/failure/reason")?;
-    if reason != FOREIGN_TASK {
+    if !reason.contains(UNCONFIRMED) {
         return Err(format!("{runner_name} failed the task: {reason}"));
     }
     if fleet.records_folder().join(&step.agent_key).exists() {

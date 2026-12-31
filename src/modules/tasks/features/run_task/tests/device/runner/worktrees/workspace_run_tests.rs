@@ -45,6 +45,8 @@ fn automatic_skill() -> Skill {
         source: SkillSource::Created,
         improvement: SkillImprovement::Never,
         history: Vec::new(),
+        instructions_proof: None,
+        proof: None,
     }
 }
 

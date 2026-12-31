@@ -6,7 +6,7 @@ use agon_modules::tasks::{
     FollowUp, RepositoryPatch, RunAssignment, open_run_assignment, seal_task,
 };
 use agon_modules::workflows::seal_workflow;
-use agon_modules::workspaces::WorkspaceKeyring;
+use agon_modules::workspaces::{WorkspaceKeyring, WorkspaceProofs};
 use agon_shared::encryption::{WorkspaceKey, seal_text};
 use agon_shared::ids::{DeviceId, WorkspaceId};
 use agon_shared::policies::{ApprovalPolicy, ProtectedFiles};
@@ -54,6 +54,7 @@ pub fn plain_assignment(texts: &[String]) -> RunAssignment {
             saved_by: Some(DeviceId(SAVING_RUNNER.to_owned())),
         }],
         run_token: None,
+        workspace_proofs: WorkspaceProofs::default(),
     }
 }
 

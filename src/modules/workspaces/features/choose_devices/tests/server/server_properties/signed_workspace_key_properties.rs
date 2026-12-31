@@ -2,7 +2,7 @@ use agon_modules::agents::Skill;
 use agon_modules::devices::{ACCOUNTS, AccountView, DeviceRole};
 use agon_modules::workspaces::{
     AddWorkspaceDeviceRequest, CreateWorkspaceRequest, SealedWorkspaceKey,
-    WORKSPACES,
+    WORKSPACES, WorkspaceProofs,
 };
 use agon_shared::encryption::DeviceIdentity;
 use agon_shared::ids::{DeviceId, WorkspaceId};
@@ -120,8 +120,7 @@ proptest! {
         let request = CreateWorkspaceRequest {
             name: "work".to_owned(),
             sealed_workspace_key: sealed.clone(),
-            shared_skills: Vec::<Skill>::new(),
-        };
+            shared_skills: Vec::<Skill>::new(), proofs: WorkspaceProofs::default(), };
         let (status, keys, owner_id) = block_on(async {
             let account = create_account(&test).await;
             let owner = &account.owner;

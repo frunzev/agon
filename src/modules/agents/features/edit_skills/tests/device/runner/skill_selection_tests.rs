@@ -58,6 +58,8 @@ fn build_skill(index: usize, choice: &SkillChoice) -> Skill {
         source: SkillSource::Created,
         improvement: SkillImprovement::Never,
         history: Vec::new(),
+        instructions_proof: None,
+        proof: None,
     }
 }
 

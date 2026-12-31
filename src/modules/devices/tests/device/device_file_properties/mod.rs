@@ -11,6 +11,7 @@ pub mod hosted_folder;
 pub mod join_and_group_record_properties;
 #[cfg(unix)]
 pub mod linked_removal_properties;
+pub mod newest_work_properties;
 pub mod path_checks;
 pub mod pending_join_view_properties;
 pub mod record_checks;

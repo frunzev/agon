@@ -1,5 +1,8 @@
-use agon_modules::workspaces::{WorkspaceBook, open_first_workspace};
+use agon_modules::workspaces::{
+    WorkspaceBook, open_first_workspace, sign_first_settings,
+};
 use agon_shared::names::validate_name;
+use chrono::DateTime;
 use proptest::prelude::*;
 
 use crate::made_up_account::{
@@ -21,6 +24,12 @@ proptest! {
         let founder_id = identities[0].device_id();
         let workspace_id = workspace_number(new_place);
         let sealed_key = key_number(workspace_id, 0);
+        let proofs = sign_first_settings(
+            &identities[0],
+            workspace_id,
+            DateTime::UNIX_EPOCH,
+        );
+        let proofs = proofs.expect("the settings are signed");
         let before = account.clone();
 
         let opened = open_first_workspace(
@@ -28,6 +37,7 @@ proptest! {
             &founder_id,
             &name,
             &sealed_key,
+            &proofs,
             SERVER_ADDRESS,
         );
 
@@ -41,6 +51,11 @@ proptest! {
             prop_assert!(account.opens(&founder_id, workspace_id));
             let stored = account.book.find_key(&founder_id, workspace_id);
             prop_assert_eq!(stored, Some(&sealed_key));
+            let opened = account.book.find(workspace_id);
+            prop_assert_eq!(
+                opened.map(|workspace| &workspace.proofs),
+                Some(&proofs)
+            );
         } else {
             prop_assert_eq!(account, before);
         }

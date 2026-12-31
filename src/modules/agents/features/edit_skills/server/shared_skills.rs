@@ -48,6 +48,7 @@ fn add_sealed_copies(stored: &Skill, shared: &Skill) -> Option<Skill> {
             &shared.instructions,
         )?,
         history,
+        instructions_proof: shared.instructions_proof.clone(),
         ..stored.clone()
     })
 }

@@ -3,6 +3,7 @@ use std::slice::from_ref;
 use agon_shared::encryption::WorkspaceKey;
 use agon_shared::ids::{WorkspaceId, generate_uuid};
 use agon_shared::names::validate_name;
+use chrono::Utc;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -14,6 +15,7 @@ use crate::workspaces::shared::{
     AccountServer, AccountUpdates, DeviceProblem, OwnKeys, RequestMethod,
     ServerRequest, Workspace, WorkspaceKeyring, WorkspaceSession, ask_for,
     hand_over_new_key, list_proven_devices, name_workspace_path,
+    sign_first_settings,
 };
 
 const WORKSPACE_KIND: &str = "workspace";
@@ -147,6 +149,11 @@ where
         name,
         shared_skills: session.share_skills_with(workspace_key).await?,
         sealed_workspace_key,
+        proofs: sign_first_settings(
+            session.identity(),
+            workspace_id,
+            Utc::now(),
+        )?,
     };
 
     let request =

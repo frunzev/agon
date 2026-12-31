@@ -162,11 +162,9 @@ proptest! {
         let statuses = block_on(async {
             let account = create_account(&test).await;
             let policy = ChangeWorkspaceApprovalPolicyRequest {
-                approval_policy: ApprovalPolicy::AskBeforeRiskyActions,
-            };
+                approval_policy: ApprovalPolicy::AskBeforeRiskyActions, proof: None, };
             let files = SetProtectedFilesRequest {
-                protected_files: ProtectedFiles::default(),
-            };
+                protected_files: ProtectedFiles::default(), proof: None, };
             let policy_path = workspace_setting_path(
                 workspace_uuid,
                 APPROVAL_POLICY_SETTING,

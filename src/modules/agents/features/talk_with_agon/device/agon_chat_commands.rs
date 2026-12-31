@@ -114,6 +114,7 @@ fn build_agon_task(
         status: TaskStatus::ToDo,
         created_at: Utc::now(),
         saved_by: None,
+        proof: None,
     }
 }
 

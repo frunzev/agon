@@ -4,6 +4,7 @@ use agon_modules::devices::{
 };
 use agon_modules::workspaces::{
     AddWorkspaceDeviceRequest, CreateWorkspaceRequest, Workspace,
+    WorkspaceProofs,
 };
 use agon_shared::ids::WorkspaceId;
 use axum::http::StatusCode;
@@ -65,8 +66,7 @@ proptest! {
             let request = CreateWorkspaceRequest {
                 name,
                 sealed_workspace_key: sealed_key_for(workspace_id),
-                shared_skills: Vec::<Skill>::new(),
-            };
+                shared_skills: Vec::<Skill>::new(), proofs: WorkspaceProofs::default(), };
             test.post(&account.owner, "/workspaces", &request).await.status
         });
 
@@ -155,6 +155,7 @@ fn workspace_membership_can_be_added_and_removed() {
             name: "personal".to_owned(),
             sealed_workspace_key: sealed_key_for(personal_id),
             shared_skills: Vec::<Skill>::new(),
+            proofs: WorkspaceProofs::default(),
         };
         let created = test
             .post(&account.owner, "/workspaces", &create_request)

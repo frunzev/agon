@@ -1,3 +1,4 @@
+use agon_modules::workspaces::WorkspaceProofs;
 use std::collections::VecDeque;
 
 use agon_modules::agents::{AgentChoice, AgentKind, AgentPlace, Rule};
@@ -57,6 +58,7 @@ pub fn task_for(number: u128, title: &str, doer: TaskDoer) -> Task {
         status: TaskStatus::ToDo,
         created_at: DateTime::UNIX_EPOCH,
         saved_by: None,
+        proof: None,
     }
 }
 
@@ -86,6 +88,7 @@ pub fn assignment_for(
         name: "app".to_string(),
         repositories,
         approval_policy: None,
+        proof: None,
     };
     let step_name = run.steps.first().map(|step| step.name.clone());
     Ok(RunAssignment {
@@ -104,6 +107,7 @@ pub fn assignment_for(
         },
         unfinished_work: Vec::new(),
         run_token: None,
+        workspace_proofs: WorkspaceProofs::default(),
     })
 }
 
@@ -157,6 +161,7 @@ pub fn rule_titled(number: u128, title: &str, enabled: bool) -> Rule {
         scope: Scope::everywhere(),
         enabled,
         added_at: DateTime::UNIX_EPOCH,
+        proof: None,
     }
 }
 

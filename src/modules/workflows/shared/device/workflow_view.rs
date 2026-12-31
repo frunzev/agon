@@ -7,8 +7,9 @@ use serde::Serialize;
 use super::sealed_document::open_sealed_document;
 use super::sealed_workflows::open_workflow;
 use crate::workflows::shared::{
-    SignatureState, Workflow, WorkflowListing, WorkflowSignature,
-    agents_in_order, render_workflow_document, signature_state,
+    SignatureState, Workflow, WorkflowDocument, WorkflowListing,
+    WorkflowSignature, agents_in_order, read_document_state,
+    render_workflow_document,
 };
 use crate::workspaces::{UnreadableSealedText, WorkspaceKeyring};
 
@@ -39,7 +40,8 @@ pub fn build_workflow_view(
     let sealed_document = render_workflow_document(stored_workflow);
     let signature = stored_workflow.signature.as_ref();
     let state = read_signature_state(stored_workflow, devices);
-    let signed_version_runs = does_signed_version_run(signature, devices);
+    let signed_version_runs =
+        does_signed_version_run(stored_workflow, devices);
 
     let mut changes = Vec::new();
     if let Some(signature) = signature
@@ -115,22 +117,26 @@ pub fn read_signature_state(
     stored_workflow: &Workflow,
     devices: &[Device],
 ) -> SignatureState {
-    let sealed_document = render_workflow_document(stored_workflow);
     let signature = stored_workflow.signature.as_ref();
-    signature_state(
+    read_document_state(
+        &WorkflowDocument::from(stored_workflow),
         signature,
-        &sealed_document,
         find_signer_key(signature, devices),
     )
 }
 
 fn does_signed_version_run(
-    signature: Option<&WorkflowSignature>,
+    stored_workflow: &Workflow,
     devices: &[Device],
 ) -> bool {
+    let signature = stored_workflow.signature.as_ref();
     signature.is_some_and(|signed| {
+        let document = WorkflowDocument {
+            text: signed.signed_document.clone(),
+            ..WorkflowDocument::from(stored_workflow)
+        };
         let signer_key = find_signer_key(signature, devices);
-        signature_state(signature, &signed.signed_document, signer_key)
+        read_document_state(&document, signature, signer_key)
             == SignatureState::Signed
     })
 }

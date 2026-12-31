@@ -39,6 +39,7 @@ pub use crate::workspaces::shared::{
     ServerRequest, TrustedSenders, UnreadableSealedText, WorkspaceDevice,
     WorkspaceKeyProblem, WorkspaceKeyring, hand_over_key, hand_over_new_key,
     has_outdated_key, keep_proven_workspaces, list_current_keys,
+    prove_approvals, prove_protection,
 };
 #[cfg(feature = "server")]
 pub use crate::workspaces::shared::{
@@ -47,7 +48,10 @@ pub use crate::workspaces::shared::{
     list_used_workspaces, require_device_access, require_every_workspace,
     require_whole_account, require_workspace_member,
 };
-pub use crate::workspaces::shared::{SealedWorkspaceKey, Workspace};
+pub use crate::workspaces::shared::{
+    SealedWorkspaceKey, Workspace, WorkspaceApprovals, WorkspaceProofs,
+    WorkspaceProtection, sign_first_settings,
+};
 
 #[cfg(feature = "server")]
 pub fn answer_requests<Server: WorkspaceServer>() -> Router<Arc<Server>> {

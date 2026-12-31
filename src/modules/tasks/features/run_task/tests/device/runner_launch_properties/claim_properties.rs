@@ -77,7 +77,7 @@ proptest! {
     }
 
     #[test]
-    fn test_node_runner_server_new_property_reads_need_no_claim(
+    fn test_node_runner_server_new_property_only_messages_need_the_claim(
         details in DETAILS_PATTERN,
     ) {
         let ClaimedDesk { desk, runner: _claiming, assignment } =
@@ -89,7 +89,9 @@ proptest! {
         let messages = desk.wait(stranger.read_user_messages(&step));
 
         prop_assert_eq!(taken_back, Ok(false));
-        prop_assert_eq!(messages, Ok(Some(Vec::new())));
+        let reason = messages.map_err(|problem| problem.reason);
+        let run_id = assignment.run.id;
+        prop_assert_eq!(reason, Err(missing_claim_reason(run_id)));
     }
 
     #[test]

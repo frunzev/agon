@@ -2,7 +2,8 @@ use agon_modules::devices::{
     AccountView, Device, NodeError, describe_account, put_workspaces_into,
 };
 use agon_modules::workspaces::{
-    DeviceProblem, KeySafe, SealedWorkspaceKey, Workspace, WorkspaceKeyProblem,
+    DeviceProblem, KeySafe, SealedWorkspaceKey, Workspace,
+    WorkspaceKeyProblem, WorkspaceProofs,
 };
 use agon_shared::encryption::SecurityError;
 use agon_shared::ids::{DeviceId, WorkspaceId};
@@ -116,6 +117,7 @@ fn workspace_strategy() -> impl Strategy<Value = Workspace> {
                 app_server_address: address,
                 approval_policy,
                 protected_files: ProtectedFiles { patterns },
+                proofs: WorkspaceProofs::default(),
             }
         })
 }

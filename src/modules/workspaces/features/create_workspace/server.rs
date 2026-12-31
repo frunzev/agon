@@ -59,6 +59,7 @@ async fn create_workspace<Server: WorkspaceServer>(
             caller_id,
             &wanted.name,
             sealed_key,
+            &wanted.proofs,
             server.public_address(),
         )?)
     })?;

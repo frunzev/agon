@@ -142,6 +142,7 @@ impl FollowUpDesk {
         let path = format!("{}/messages", run_path(run));
         let request = SendChatMessageRequest {
             message: person_message(&self.test, position),
+            task_proof: None,
         };
         self.test.post(&self.account.owner, &path, &request).await
     }

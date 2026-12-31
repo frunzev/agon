@@ -3,17 +3,20 @@ import 'dart:async';
 import 'package:agent_orchestration/features/tasks/answer_question/api.dart';
 import 'package:agent_orchestration/features/tasks/approve_request/approval_review.dart';
 import 'package:agent_orchestration/features/tasks/approve_request/approval_text.dart';
+import 'package:agent_orchestration/features/tasks/confirm_work/api.dart';
 import 'package:agent_orchestration/features/tasks/run_task/api.dart';
 import 'package:agent_orchestration/shared/data/clock.dart';
 import 'package:agent_orchestration/shared/data/models/approval.dart';
 import 'package:agent_orchestration/shared/data/models/identifiers.dart';
 import 'package:agent_orchestration/shared/data/models/person_step.dart';
+import 'package:agent_orchestration/shared/data/models/unconfirmed_item.dart';
 import 'package:agent_orchestration/shared/data/models/workflow.dart';
 import 'package:agent_orchestration/shared/data/repository/approval_repository.dart';
 import 'package:agent_orchestration/shared/data/repository/device_repository.dart';
 import 'package:agent_orchestration/shared/data/repository/people_facing_refusal.dart';
 import 'package:agent_orchestration/shared/data/repository/person_step_repository.dart';
 import 'package:agent_orchestration/shared/data/repository/task_repository.dart';
+import 'package:agent_orchestration/shared/data/repository/unconfirmed_work_repository.dart';
 import 'package:agent_orchestration/shared/data/repository/workflow_repository.dart';
 import 'package:agent_orchestration/shared/navigation/app_navigation.dart';
 import 'package:agent_orchestration/shared/navigation/app_route.dart';
@@ -51,6 +54,7 @@ class ApprovalsScreen extends StatelessWidget {
   const ApprovalsScreen({
     required this.approvalRepository,
     required this.personStepRepository,
+    required this.unconfirmedWorkRepository,
     required this.taskRepository,
     required this.workflowRepository,
     required this.deviceRepository,
@@ -61,6 +65,7 @@ class ApprovalsScreen extends StatelessWidget {
 
   final ApprovalRepository approvalRepository;
   final PersonStepRepository personStepRepository;
+  final UnconfirmedWorkRepository unconfirmedWorkRepository;
   final TaskRepository taskRepository;
   final WorkflowRepository workflowRepository;
   final DeviceRepository deviceRepository;
@@ -73,6 +78,7 @@ class ApprovalsScreen extends StatelessWidget {
       listenable: Listenable.merge(<Listenable>[
         approvalRepository,
         personStepRepository,
+        unconfirmedWorkRepository,
         taskRepository,
         workflowRepository,
         deviceRepository,
@@ -87,7 +93,9 @@ class ApprovalsScreen extends StatelessWidget {
     )..sort(_compareNewestFirst);
     final List<OpenPersonStep> questions = personStepRepository
         .listOpenPersonSteps();
-    if (pending.isEmpty && questions.isEmpty) {
+    final List<UnconfirmedItem> unconfirmed = unconfirmedWorkRepository
+        .listUnconfirmed();
+    if (pending.isEmpty && questions.isEmpty && unconfirmed.isEmpty) {
       return const AppPage(
         children: <Widget>[
           PageHeader(title: 'Approvals'),
@@ -111,24 +119,30 @@ class ApprovalsScreen extends StatelessWidget {
         PageHeader(
           title: 'Approvals',
           summary: <TextSegment>[
-            TextSegment(
-              describeWaitingWork(
-                approvalCount: pending.length,
-                questionCount: questions.length,
+            if (pending.isNotEmpty || questions.isNotEmpty)
+              TextSegment(
+                describeWaitingWork(
+                  approvalCount: pending.length,
+                  questionCount: questions.length,
+                ),
               ),
-            ),
           ],
         ),
         if (questions.isNotEmpty) _buildQuestions(questions),
-        if (pending.isNotEmpty && questions.isEmpty)
+        if (pending.isNotEmpty && questions.isEmpty && unconfirmed.isEmpty)
           _buildApprovalList(context, pending, deviceNames),
-        if (pending.isNotEmpty && questions.isNotEmpty)
+        if (pending.isNotEmpty &&
+            (questions.isNotEmpty || unconfirmed.isNotEmpty))
           PageSection(
             title: approvalsSectionTitle,
             children: <Widget>[
               _buildApprovalList(context, pending, deviceNames),
             ],
           ),
+        ...buildUnconfirmedSections(
+          items: unconfirmed,
+          repository: unconfirmedWorkRepository,
+        ),
       ],
     );
   }

@@ -8,8 +8,8 @@ use crate::device::runner_launch_properties::claimed_desk::{
     ClaimedDesk, open_claimed_desk, open_desk_with_runner,
 };
 use crate::device::runner_launch_properties::server_desk::{
-    DETAILS_PATTERN, NO_ACCOUNT, SERVER_CASES, ServerDesk, chat_event,
-    open_accountless_runner, server_desk, unknown_step,
+    DETAILS_PATTERN, SERVER_CASES, ServerDesk, chat_event,
+    missing_claim_reason, open_accountless_runner, server_desk, unknown_step,
 };
 use crate::support::error_description::describe;
 use crate::support::property_failure::fail;
@@ -127,7 +127,7 @@ proptest! {
     }
 
     #[test]
-    fn test_read_held_messages_property_needs_an_account(
+    fn test_read_user_messages_property_without_an_account_nothing_is_claimed(
         number in any::<u128>(),
     ) {
         let (_device, runner) = open_accountless_runner().map_err(fail)?;
@@ -137,7 +137,7 @@ proptest! {
         let messages = desk.wait(runner.read_user_messages(&step));
 
         let reason = messages.map_err(|problem| problem.reason);
-        prop_assert_eq!(reason, Err(NO_ACCOUNT.to_owned()));
+        prop_assert_eq!(reason, Err(missing_claim_reason(step.run_id)));
     }
 
     #[test]

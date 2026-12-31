@@ -17,6 +17,8 @@ fn skill_with(name: &str, instructions: &str) -> Skill {
         source: SkillSource::BuiltIn,
         improvement: SkillImprovement::Never,
         history: Vec::new(),
+        instructions_proof: None,
+        proof: None,
     }
 }
 

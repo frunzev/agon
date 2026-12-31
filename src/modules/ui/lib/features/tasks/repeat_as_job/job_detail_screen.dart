@@ -6,6 +6,7 @@ import 'package:agent_orchestration/shared/data/models/task.dart';
 import 'package:agent_orchestration/shared/data/repository/device_repository.dart';
 import 'package:agent_orchestration/shared/data/repository/job_repository.dart';
 import 'package:agent_orchestration/shared/data/repository/task_repository.dart';
+import 'package:agent_orchestration/shared/data/repository/unconfirmed_work_repository.dart';
 import 'package:agent_orchestration/shared/data/rules/revoked_work.dart';
 import 'package:agent_orchestration/shared/navigation/app_navigation.dart';
 import 'package:agent_orchestration/shared/navigation/app_route.dart';
@@ -27,6 +28,7 @@ class JobDetailScreen extends StatelessWidget {
     required this.taskRepository,
     required this.jobRepository,
     required this.deviceRepository,
+    required this.unconfirmedWorkRepository,
     required this.workFieldWriter,
     required this.navigation,
     super.key,
@@ -36,6 +38,7 @@ class JobDetailScreen extends StatelessWidget {
   final TaskRepository taskRepository;
   final JobRepository jobRepository;
   final DeviceRepository deviceRepository;
+  final UnconfirmedWorkRepository unconfirmedWorkRepository;
   final WorkFieldWriter workFieldWriter;
   final AppNavigation navigation;
 
@@ -46,6 +49,7 @@ class JobDetailScreen extends StatelessWidget {
         taskRepository,
         jobRepository,
         deviceRepository,
+        unconfirmedWorkRepository,
       ]),
       builder: _buildPage,
     );
@@ -86,9 +90,9 @@ class JobDetailScreen extends StatelessWidget {
         ),
         if (revokedSaver != null)
           StoppedJobBanner(
-            job: task,
+            jobId: task.id,
             revokedSaver: revokedSaver,
-            jobRepository: jobRepository,
+            unconfirmedWorkRepository: unconfirmedWorkRepository,
           ),
         if (task.details.isNotEmpty) LeadText(task.details),
         FactList(

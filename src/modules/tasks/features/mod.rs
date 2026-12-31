@@ -5,6 +5,8 @@ pub mod repeat_as_job;
 pub mod answer_question;
 #[path = "approve_request/api.rs"]
 pub mod approve_request;
+#[path = "confirm_work/api.rs"]
+pub mod confirm_work;
 #[path = "run_task/api.rs"]
 pub mod run_task;
 #[path = "start_task/api.rs"]

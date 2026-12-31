@@ -40,6 +40,7 @@ pub(crate) fn message_choosing(
         waiting_to_send: false,
         choice,
         read_at: None,
+        proof: None,
     }
 }
 

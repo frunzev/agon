@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use agon_modules::workspaces::{
-    CreateWorkspaceRequest, WORKSPACES, Workspace,
+    CreateWorkspaceRequest, WORKSPACES, Workspace, WorkspaceProofs,
 };
 use agon_shared::ids::WorkspaceId;
 use axum::http::{Method, StatusCode};
@@ -43,6 +43,7 @@ fn wanted(
         name: name.to_owned(),
         sealed_workspace_key: key_number(workspace_id, 0),
         shared_skills,
+        proofs: WorkspaceProofs::default(),
     }
 }
 

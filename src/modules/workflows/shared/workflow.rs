@@ -1,3 +1,4 @@
+use agon_shared::encryption::ItemProof;
 use agon_shared::ids::{DeviceId, SkillId, WorkflowAgentId, WorkflowId};
 use agon_shared::policies::ApprovalPolicy;
 use agon_shared::scope::WorkspaceScope;
@@ -79,6 +80,8 @@ pub struct WorkflowSignature {
     pub signed_by: DeviceId,
     pub signature: Vec<u8>,
     pub signed_document: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub proof: Option<ItemProof>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

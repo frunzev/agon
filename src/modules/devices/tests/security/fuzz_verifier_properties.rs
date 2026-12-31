@@ -99,8 +99,7 @@ proptest! {
         let workflow_signature = WorkflowSignature {
             signed_by: DeviceId(signed_by),
             signature,
-            signed_document: document.clone(),
-        };
+            signed_document: document.clone(), proof: None, };
 
         let state = signature_state(
             Some(&workflow_signature),

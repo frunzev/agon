@@ -42,6 +42,7 @@ impl Action {
             Self::SendMessage(text) => {
                 let request = SendChatMessageRequest {
                     message: write_message(text),
+                    task_proof: None,
                 };
                 client.send_chat_message(run_id, &request).await
             }
@@ -69,6 +70,7 @@ fn write_message(text: &str) -> ChatMessage {
         waiting_to_send: false,
         choice: None,
         read_at: None,
+        proof: None,
     }
 }
 

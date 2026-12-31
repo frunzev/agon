@@ -13,8 +13,8 @@ use crate::devices::{SharedServer, StoredState, signing_key_of};
 use crate::tasks::drop_signing_requests;
 use crate::workflows::features::sign_workflow::SignWorkflowRequest;
 use crate::workflows::shared::{
-    SignatureState, Workflow, WorkflowSignature, render_workflow_document,
-    signature_state,
+    SignatureState, Workflow, WorkflowDocument, WorkflowSignature,
+    read_document_state,
 };
 
 const UNKNOWN_WORKFLOW: &str = "the workflow";
@@ -57,9 +57,12 @@ fn store_signature(
         .workflows
         .get_mut(&workflow_id)
         .ok_or(ServerError::NotFound(UNKNOWN_WORKFLOW))?;
-    let document = render_workflow_document(&record.current);
+    let document = WorkflowDocument {
+        proof: signature.proof.clone(),
+        ..WorkflowDocument::from(&record.current)
+    };
     let offered_state =
-        signature_state(Some(signature), &document, Some(&signer_key));
+        read_document_state(&document, Some(signature), Some(&signer_key));
     if offered_state != SignatureState::Signed {
         return Err(ServerError::Invalid(
             "the signature does not match the workflow document".to_owned(),

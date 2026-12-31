@@ -30,6 +30,8 @@ pub fn sample_skill(name: &str) -> Skill {
         source: SkillSource::Created,
         improvement: SkillImprovement::Never,
         history: Vec::new(),
+        instructions_proof: None,
+        proof: None,
     }
 }
 
@@ -41,6 +43,7 @@ pub fn sample_rule(title: &str, enabled: bool) -> Rule {
         scope: Scope::everywhere(),
         enabled,
         added_at: chrono::DateTime::UNIX_EPOCH,
+        proof: None,
     }
 }
 
@@ -72,7 +75,10 @@ pub async fn switch_rule_off(
     rule_id: RuleId,
 ) -> StatusCode {
     let path = format!("{}/enabled", rule_path(rule_id));
-    let request = SetRuleEnabledRequest { enabled: false };
+    let request = SetRuleEnabledRequest {
+        enabled: false,
+        proof: None,
+    };
     test.put(&account.owner, &path, &request).await.status
 }
 

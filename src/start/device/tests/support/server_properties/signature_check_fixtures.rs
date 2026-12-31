@@ -6,12 +6,13 @@ use agon_modules::tasks::{
 };
 use agon_modules::workflows::{
     SignWorkflowRequest, WORKFLOWS, Workflow, WorkflowAgent, WorkflowListing,
-    render_workflow_document, sign_document,
+    render_workflow_document, sign_document, sign_workflow,
 };
 use agon_shared::encryption::DeviceIdentity;
 use agon_shared::ids::WorkflowId;
 use agon_shared::scope::WorkspaceScope;
 use axum::http::StatusCode;
+use chrono::Utc;
 use serde_json::Value;
 
 use crate::support::server_properties::fixtures::{
@@ -66,10 +67,9 @@ pub async fn sign_as(
     signer: &DeviceIdentity,
     workflow: &Workflow,
 ) -> Workflow {
-    let document = render_workflow_document(workflow);
-    let request = SignWorkflowRequest {
-        signature: sign_document(signer, &document),
-    };
+    let signature =
+        sign_workflow(signer, workflow, Utc::now()).expect("signs");
+    let request = SignWorkflowRequest { signature };
     let path = format!("{}{SIGNATURE_PATH_END}", workflow_path(workflow.id));
     let response = test.post(signer, &path, &request).await;
     assert_eq!(response.status, StatusCode::OK, "{response:?}");

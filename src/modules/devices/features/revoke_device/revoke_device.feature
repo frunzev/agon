@@ -81,10 +81,10 @@ Feature: Revoke device
       Then no run of "Nightly check" starts
 
     @server
-    Scenario: A job goes on after the user saved it again
+    Scenario: A job goes on after the user confirmed it
       Given "tablet" created the job "Nightly check" repeating every day at 02:00
       And the user revokes "tablet"
-      When the user saves the job "Nightly check" again
+      When the user confirms the job "Nightly check"
       And the time reaches 02:00 tomorrow
       Then a run of "Nightly check" starts
 

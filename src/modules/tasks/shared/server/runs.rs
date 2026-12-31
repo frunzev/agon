@@ -285,6 +285,7 @@ fn send_person_message(
     let task = state.tasks.get_mut(&changed.run.task_id);
     if let (Some(choice), Some(task)) = (new_agent, task) {
         task.doer = TaskDoer::OneAgent(choice);
+        task.proof.clone_from(&request.task_proof);
     }
     Ok(store_changed_run(state, changed, "Sent a message to"))
 }

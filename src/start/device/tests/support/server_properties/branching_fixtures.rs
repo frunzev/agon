@@ -148,6 +148,7 @@ pub async fn answer_step(
     let request = AnswerPersonStepRequest {
         answer: answer.to_owned(),
         choice: None,
+        proof: None,
     };
     test.post(identity, &path, &request).await
 }

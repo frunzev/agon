@@ -48,6 +48,7 @@ async fn send_choice(
 ) -> TestResponse {
     let request = SendChatMessageRequest {
         message: choosing_message(test, choice),
+        task_proof: None,
     };
     let messages_path = format!("{}/messages", run_path(&claimed.run));
     let owner = &claimed.account.owner;

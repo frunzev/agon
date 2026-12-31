@@ -24,6 +24,7 @@ fn runner_events_update_session_branch_link_and_chat() {
             waiting_to_send: false,
             choice: None,
             read_at: None,
+            proof: None,
         };
         let events = vec![
             RunEvent::WorktreeCreated {
@@ -160,9 +161,13 @@ fn client_chat_messages_reach_the_runner() {
             waiting_to_send: true,
             choice: None,
             read_at: None,
+            proof: None,
         };
         let messages_path = format!("{}/messages", run_path(&claimed.run));
-        let request = SendChatMessageRequest { message };
+        let request = SendChatMessageRequest {
+            message,
+            task_proof: None,
+        };
         let response = test
             .post(&claimed.account.owner, &messages_path, &request)
             .await;

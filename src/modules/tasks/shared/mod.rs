@@ -17,6 +17,7 @@ mod run_tokens;
 mod runner;
 mod runner_types;
 mod schedule_rules;
+mod sent_message;
 #[cfg(feature = "server")]
 mod server;
 mod task;
@@ -81,6 +82,7 @@ pub use runner::{
 };
 pub use runner_types::{Runner, RunnerTarget};
 pub use schedule_rules::{ScheduleProblem, describe_schedule, next_run_after};
+pub use sent_message::{SentMessage, write_message};
 #[cfg(feature = "server")]
 pub use server::{
     StoppedWork, WorkReport, announce_removed_work, answer_run_requests,

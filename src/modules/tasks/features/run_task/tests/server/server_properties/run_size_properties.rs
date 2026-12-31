@@ -62,6 +62,7 @@ fn write_event(
                 waiting_to_send: false,
                 choice: None,
                 read_at: None,
+                proof: None,
             },
         },
         Report::Read(count) => RunEvent::MessagesRead {

@@ -27,12 +27,7 @@ pub async fn set_protected_files(
     let workspace_id = WorkspaceId(workspace_uuid);
     let caller_id = &request.caller.device_id;
     let workspace = server.apply(caller_id, |state, _now| {
-        store_protected_files(
-            state,
-            caller_id,
-            workspace_id,
-            &set_request.protected_files,
-        )
+        store_protected_files(state, caller_id, workspace_id, &set_request)
     })?;
     Ok(Json(workspace))
 }
@@ -52,13 +47,15 @@ fn store_protected_files(
     state: &mut StoredState,
     caller_id: &DeviceId,
     workspace_id: WorkspaceId,
-    protected_files: &ProtectedFiles,
+    request: &SetProtectedFilesRequest,
 ) -> Result<Change<Workspace>, ServerError> {
+    let protected_files = &request.protected_files;
     let workspace = change_protected_files(
         state,
         caller_id,
         workspace_id,
         protected_files,
+        request.proof.clone(),
     )?;
 
     let event_text = format!(

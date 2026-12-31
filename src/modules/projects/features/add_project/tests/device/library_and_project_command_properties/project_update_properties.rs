@@ -7,7 +7,9 @@ use crate::device::library_and_project_command_properties::project_desk::{
 };
 use crate::support::command_builders::PreparedWorkspace;
 use crate::support::command_handler_properties::handler_desk::uuid_text_strategy;
-use crate::support::library_and_project_command_properties::library_desk::valid_name_strategy;
+use crate::support::library_and_project_command_properties::library_desk::{
+    valid_name_strategy, without_proofs,
+};
 use crate::support::node::approval_setting_command_tests::approval_choice;
 use crate::support::prepared_workspace_checks::check_on_prepared_workspace;
 use crate::support::property_failure::fail;
@@ -85,7 +87,10 @@ fn test_handle_project_command_property_an_update_keeps_all_other_fields() {
                 .map_err(fail)?;
             prop_assert_eq!(&updated["name"], &json!(name));
             prop_assert_eq!(&updated["approval_policy"], &approval_policy);
-            prop_assert_eq!(listed, expected);
+            prop_assert_eq!(
+                without_proofs(json!(listed)),
+                without_proofs(json!(expected))
+            );
             Ok(())
         },
     );

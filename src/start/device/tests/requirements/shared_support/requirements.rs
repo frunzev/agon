@@ -40,6 +40,8 @@ pub mod communication_properties;
 pub mod communication_world;
 #[path = "../../support/requirements/concurrent_task_steps.rs"]
 pub mod concurrent_task_steps;
+#[path = "../../support/requirements/confirming_work.rs"]
+pub mod confirming_work;
 #[path = "../../support/requirements/container_network_steps.rs"]
 pub mod container_network_steps;
 #[path = "../../support/requirements/conversing_agent.rs"]

@@ -1,4 +1,6 @@
-use agon_modules::workspaces::{SealedWorkspaceKey, Workspace};
+use agon_modules::workspaces::{
+    SealedWorkspaceKey, Workspace, WorkspaceProofs,
+};
 use agon_shared::encryption::{
     DeviceIdentity, IDENTITY_SECRET_LENGTH, device_id_for,
 };
@@ -66,6 +68,7 @@ pub fn place_people(people: &[Person]) -> (Account, Vec<DeviceIdentity>) {
             app_server_address: SERVER_ADDRESS.to_owned(),
             approval_policy: ApprovalPolicy::default(),
             protected_files: ProtectedFiles::default(),
+            proofs: WorkspaceProofs::default(),
         };
         rewrite_book(&mut account.book, |saved| {
             saved.workspaces.insert(workspace.id, workspace);

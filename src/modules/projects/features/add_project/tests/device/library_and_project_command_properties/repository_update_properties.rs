@@ -12,6 +12,7 @@ use crate::device::library_and_project_command_properties::project_desk::{
     list_projects, repository_strategy,
 };
 use crate::support::command_builders::PreparedWorkspace;
+use crate::support::library_and_project_command_properties::library_desk::without_proofs;
 use crate::support::node::approval_setting_command_tests::approval_choice;
 use crate::support::prepared_workspace_checks::check_on_prepared_workspace;
 use crate::support::property_failure::fail;
@@ -77,13 +78,14 @@ fn test_handle_project_command_property_a_changed_repository_keeps_its_place()
             }
             let created = create_project(prepared, PROJECT_NAME, &inputs)
                 .map_err(fail)?;
-            let mut expected = update_project(
+            let renamed = update_project(
                 prepared,
                 &created["id"],
                 PROJECT_NAME,
                 &policy,
             )
             .map_err(fail)?;
+            let mut expected = without_proofs(renamed);
 
             for (position, repository) in repositories.iter().enumerate() {
                 let changed = DrawnRepository {
@@ -102,11 +104,11 @@ fn test_handle_project_command_property_a_changed_repository_keeps_its_place()
                     "default_branch": branch,
                     "agent_access": changed.agent_access,
                 });
-                prop_assert_eq!(&updated, &expected);
+                prop_assert_eq!(&without_proofs(updated), &expected);
             }
 
             let listed = read_listed_project(prepared, &created["id"])?;
-            prop_assert_eq!(listed, expected);
+            prop_assert_eq!(without_proofs(listed), expected);
             Ok(())
         },
     );

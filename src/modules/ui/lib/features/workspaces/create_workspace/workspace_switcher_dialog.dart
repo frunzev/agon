@@ -106,7 +106,7 @@ class _WorkspaceSwitcherDialogState extends State<WorkspaceSwitcherDialog> {
   }
 
   void _close() {
-    widget.navigation.returnTo(_projectsRoute);
+    widget.navigation.leaveRoute(whenFirst: _projectsRoute);
   }
 
   void _askForWorkspace() {

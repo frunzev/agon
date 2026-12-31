@@ -128,6 +128,14 @@ final class AppNavigation extends ChangeNotifier {
     notifyListeners();
   }
 
+  void leaveRoute({required AppRoute whenFirst}) {
+    if (_routes.length > 1) {
+      closeRoute();
+    } else {
+      replaceRoute(whenFirst);
+    }
+  }
+
   void _requireOpenable(AppRoute route) {
     if (!canOpen(route)) {
       throw StateError('This window cannot open ${route.runtimeType}');

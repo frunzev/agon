@@ -13,6 +13,7 @@ import 'gherkin/step_pattern.dart';
 import 'main_agent_other_workspace_steps.dart';
 import 'main_agent_talk_steps.dart';
 import 'main_agent_ui_world.dart';
+import 'page_ui_steps.dart';
 import 'pages_ui_steps.dart';
 
 const String _showRequestOpening = 'show ';
@@ -45,6 +46,10 @@ List<MainAgentUiStep> listMainAgentWorkspaceSteps() {
     const MainAgentUiStep(
       pattern: 'the list has only the buttons {string} and {string}',
       handler: _checkButtonsOfList,
+    ),
+    const MainAgentUiStep(
+      pattern: 'the user closes the list of workspaces',
+      handler: _closeList,
     ),
     const MainAgentUiStep(
       pattern: 'the user wrote {string} to Agon in {string}',
@@ -189,6 +194,15 @@ Future<void> _checkButtonsOfList(
     world.tester.widgetList<AppButton>(buttons).map((button) => button.label),
     unorderedEquals(captures.texts),
   );
+}
+
+Future<void> _closeList(
+  MainAgentUiWorld world,
+  StepCaptures captures,
+  DataTable table,
+) async {
+  await pressOn(world.tester, findPressable('Close'));
+  expect(find.byType(WorkspaceSwitcherDialog), findsNothing);
 }
 
 Future<void> _checkShownWorkspace(

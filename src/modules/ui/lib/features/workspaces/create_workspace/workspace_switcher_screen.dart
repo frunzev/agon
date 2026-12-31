@@ -64,8 +64,8 @@ class _WorkspaceSwitcherScreenState extends State<WorkspaceSwitcherScreen> {
         ModalBarrier(
           color: AppColors.scrim,
           semanticsLabel: 'Close',
-          onDismiss: () => widget.navigation.returnTo(
-            const SectionRoute(AppSection.projects),
+          onDismiss: () => widget.navigation.leaveRoute(
+            whenFirst: const SectionRoute(AppSection.projects),
           ),
         ),
         AppDialogPlacement(

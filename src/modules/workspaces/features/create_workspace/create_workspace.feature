@@ -33,6 +33,13 @@ Feature: Create workspace
       Then the list has only the buttons "Close" and "Create workspace"
 
     @ui
+    Scenario: Closing the list of workspaces shows the page from before
+      Given the user is in the section "Settings"
+      And the user opens the list of workspaces
+      When the user closes the list of workspaces
+      Then the app opens the section "Settings"
+
+    @ui
     Scenario: Creating a workspace starts in the message box of Agon
       Given the user opens the list of workspaces
       When the user presses "Create workspace"

@@ -1,4 +1,4 @@
-import 'package:agent_orchestration/shared/data/models/agent_kind.dart';
+import 'package:agent_orchestration/shared/data/models/agent_login.dart';
 import 'package:agent_orchestration/shared/data/models/identifiers.dart';
 import 'package:agent_orchestration/shared/data/models/runner.dart';
 import 'package:agent_orchestration/shared/data/repository/agent_login_repository.dart';
@@ -12,13 +12,16 @@ final class LoginReportingRunners extends Fake
   LoginReportingRunners({
     required DeviceId deviceId,
     required AgentLoginRepository logins,
+    AgentPlace place = AgentPlace.localProcess,
   }) : _deviceId = deviceId,
+       _place = place,
        _logins = logins {
     _logins.addListener(notifyListeners);
   }
 
   final DeviceId _deviceId;
   final AgentLoginRepository _logins;
+  final AgentPlace _place;
 
   @override
   List<Runner> listRunners() {
@@ -31,17 +34,9 @@ final class LoginReportingRunners extends Fake
         link: RunnerLink.localNetwork,
         online: true,
         acceptingNewRuns: true,
-        offers: const <AgentPlace>[AgentPlace.localProcess],
+        offers: <AgentPlace>[_place],
         allowedHosts: const <String>[],
-        agents: <RunnerAgent>[
-          for (final AgentKind agent in AgentKind.values)
-            RunnerAgent(
-              agent: agent,
-              place: AgentPlace.localProcess,
-              state: _logins.findStatus()!.findLocalLogin(agent),
-            ),
-          ..._logins.findStatus()!.extraLogins,
-        ],
+        agents: _listAgents(_logins.findStatus()!),
       ),
     ];
   }
@@ -55,8 +50,21 @@ final class LoginReportingRunners extends Fake
 
   @override
   List<PlaceOffer> findThisDeviceOffers() {
-    return const <PlaceOffer>[
-      PlaceOffer(place: AgentPlace.localProcess, problem: null),
+    return <PlaceOffer>[PlaceOffer(place: _place, problem: null)];
+  }
+
+  List<RunnerAgent> _listAgents(AgentLoginStatus status) {
+    if (_place == AgentPlace.container) {
+      return status.containerLogins;
+    }
+    return <RunnerAgent>[
+      for (final AgentKind agent in AgentKind.values)
+        RunnerAgent(
+          agent: agent,
+          place: AgentPlace.localProcess,
+          state: status.findLocalLogin(agent),
+        ),
+      ...status.extraLogins,
     ];
   }
 }

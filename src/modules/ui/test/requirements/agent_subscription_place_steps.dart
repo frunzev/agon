@@ -207,6 +207,7 @@ Future<void> _openThisComputer(
   final DeviceId thisDeviceId = world.dependencies.deviceRepository
       .currentDevice()
       .id;
+  await world.openAppIfClosed();
   world.navigation.openRoute(RunnerDetailRoute(thisDeviceId));
   await pumpFrames(world.tester);
 }

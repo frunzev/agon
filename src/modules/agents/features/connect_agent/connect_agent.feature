@@ -164,18 +164,18 @@ Feature: Connect agent
       Then "Codex" shows its own login
       And "Codex 2" shows its own login
 
-  Rule: A user connects Claude Code for the agents that run in Docker
+  Rule: A user connects Claude Code for the agents that run in the sandbox
 
     @ui
     Scenario: The user connects it by logging in
-      Given Claude Code is not connected for Docker on this computer
+      Given Claude Code is not connected for the sandbox on this computer
       When the user opens the page of this computer
       And the user presses "Connect Claude Code"
-      Then the login of Claude Code for Docker is open
+      Then the login of Claude Code for the sandbox is open
 
     @ui
     Scenario: The user pastes the code the login asks for
-      Given Claude Code is not connected for Docker on this computer
+      Given Claude Code is not connected for the sandbox on this computer
       And the user opens the page of this computer
       And the user presses "Connect Claude Code"
       When the user sends "made-up-code" to the login
@@ -183,15 +183,15 @@ Feature: Connect agent
 
     @ui
     Scenario: The user connects it with an API key
-      Given Claude Code is not connected for Docker on this computer
+      Given Claude Code is not connected for the sandbox on this computer
       When the user opens the page of this computer
       And the user saves an API key
-      Then agents in Docker use the API key
+      Then agents in the sandbox use the API key
       And the page shows "Connected with an API key"
 
     @ui
     Scenario: The user closes the API key without saving one
-      Given Claude Code is not connected for Docker on this computer
+      Given Claude Code is not connected for the sandbox on this computer
       And the user opens the page of this computer
       And the user presses "Use an API key instead"
       When the user presses "Cancel"
@@ -200,16 +200,16 @@ Feature: Connect agent
 
     @ui
     Scenario: The user disconnects it
-      Given Claude Code is connected for Docker on this computer
+      Given Claude Code is connected for the sandbox on this computer
       When the user opens the page of this computer
       And the user presses "Disconnect"
-      Then agents in Docker can no longer use Claude Code
+      Then agents in the sandbox can no longer use Claude Code
       And the page shows "Not connected"
 
-  Rule: With the sandbox on, agents and their logins exist only in containers
+  Rule: With the sandbox on, agents and their logins exist only inside it
 
     @runner
-    Scenario Outline: The user logs in inside a container
+    Scenario Outline: The user logs in inside the sandbox
       Given agents on "office-pc" work only in the sandbox
       When the user logs in to "<agent>" on "office-pc"
       Then "<agent>" is logged in inside the sandbox of "office-pc"
@@ -258,13 +258,13 @@ Feature: Connect agent
     @runner
     Scenario: An agent cannot swap the login of the agents after it
       Given "Codex" is logged in inside the sandbox
-      When an agent puts the login of a stranger in its container
+      When an agent puts the login of a stranger in its sandbox
       Then the next task still uses the account of the user
 
     @runner
     Scenario: An agent leaves nothing behind for the agents after it
       Given "Codex" is logged in inside the sandbox
-      When an agent plants a setting for later agents in its container
+      When an agent plants a setting for later agents in its sandbox
       Then the next task finds nothing of that setting
 
     @runner

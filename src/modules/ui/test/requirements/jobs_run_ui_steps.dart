@@ -21,8 +21,8 @@ const Map<String, TaskStatus> _statusByOutcome = <String, TaskStatus>{
   'failed': TaskStatus.failed,
 };
 const Map<String, AgentPlace> _placeByChoice = <String, AgentPlace>{
-  'in Docker': AgentPlace.container,
-  'without Docker': AgentPlace.localProcess,
+  'in the sandbox': AgentPlace.container,
+  'without the sandbox': AgentPlace.localProcess,
 };
 
 final List<StepDefinition<JobsUiWorld>> jobsRunSteps =

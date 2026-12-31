@@ -9,14 +9,15 @@ import 'package:agent_orchestration/shared/data/models/runner.dart';
 import 'package:agent_orchestration/shared/data/node_backed/mapping/agent_login_mapping.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../../support/container_logins.dart';
 import '../../../support/random_inputs.dart';
 
 const String _unknownWireName = 'unknown';
 
 AgentLoginStatus _randomUnknownStatus(Random random) {
-  return AgentLoginStatus(
-    claudeLogin: AgentLoginState.unknown,
-    containerCredential: random.nextBool()
+  return buildLoginStatus(
+    claude: AgentLoginState.unknown,
+    credential: random.nextBool()
         ? null
         : pickOne(random, AgentCredentialKind.values),
   );
@@ -55,9 +56,9 @@ void main() {
 
     for (int i = 0; i < propertyIterations; i += 1) {
       final AgentLoginStatus status = _randomUnknownStatus(random);
-      final AgentLoginStatus loggedOutStatus = AgentLoginStatus(
-        claudeLogin: AgentLoginState.notLoggedIn,
-        containerCredential: status.containerCredential,
+      final AgentLoginStatus loggedOutStatus = buildLoginStatus(
+        claude: AgentLoginState.notLoggedIn,
+        credential: status.containerCredential,
       );
 
       final AgentLoginDescription unknownDescription = describeAgentLogin(
@@ -89,7 +90,9 @@ void main() {
         'codex_login': _unknownWireName,
         'gemini_login': _unknownWireName,
         'container_credential': credential?.wireName,
+        'container_logins': <Object?>[],
         'extra_logins': <Object?>[],
+        'left_logins': <Object?>[],
       };
 
       final AgentLoginStatus status = mapAgentLoginStatusFromNode(

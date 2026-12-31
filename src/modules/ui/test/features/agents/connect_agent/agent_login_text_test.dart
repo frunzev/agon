@@ -28,9 +28,6 @@ List<AgentLoginAction> _expectedActions(
   if (status.containerCredential != null) {
     return <AgentLoginAction>[AgentLoginAction.disconnect];
   }
-  if (status.claudeLogin == AgentLoginState.notInstalled) {
-    return <AgentLoginAction>[AgentLoginAction.useApiKey];
-  }
   return <AgentLoginAction>[
     AgentLoginAction.connect,
     AgentLoginAction.useApiKey,

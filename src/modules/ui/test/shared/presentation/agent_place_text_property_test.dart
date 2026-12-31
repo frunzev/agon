@@ -1,22 +1,13 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/features/agents/connect_agent/agent_login_text.dart';
-import 'package:agent_orchestration/shared/data/models/agent_kind.dart';
 import 'package:agent_orchestration/shared/data/models/agent_place.dart';
-import 'package:agent_orchestration/shared/data/models/agent_subscription.dart';
 import 'package:agent_orchestration/shared/presentation/agent_place_text.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../../support/design_folder.dart';
 import '../../support/random_inputs.dart';
 import 'support/plain_shown_text.dart';
 
-const String _offersDesignPage = 'runner-detail-both-offers';
-const String _runnerDesignPage = 'runner-detail';
-const String _devicesDesignPage = 'devices';
-const String _missingPlaceDesignPage = 'next/task-run-no-place';
-const String _dockerWord = 'Docker';
-const String _claudeCodeName = 'Claude Code';
+const String _sandboxWord = 'sandbox';
 const int _largestOfferCount = 6;
 
 typedef _PlaceText = String Function(AgentPlace place);
@@ -48,68 +39,37 @@ void _expectPlainLabelPerPlace(int seed, _PlaceText describePlace) {
 }
 
 void main() {
-  test('test_describe_agent_place_title_property_is_a_plain_label_unique_'
+  test('test_describe_task_place_title_property_is_a_plain_label_unique_'
       'per_place', () {
-    _expectPlainLabelPerPlace(91301, describeAgentPlaceTitle);
+    _expectPlainLabelPerPlace(91301, describeTaskPlaceTitle);
   });
 
-  test('test_describe_agent_place_title_property_matches_the_offer_'
-      'checkboxes_in_the_design', () {
-    final String designText = readDesignPageText(_offersDesignPage);
-
+  test('test_describe_task_place_detail_property_warns_only_outside_the_'
+      'sandbox', () {
     for (final AgentPlace place in AgentPlace.values) {
-      expect(designText, contains(describeAgentPlaceTitle(place)));
-    }
-  }, skip: readDesignFolderSkipReason());
+      final String detail = describeTaskPlaceDetail(place);
 
-  test('test_describe_agent_place_title_property_reads_inside_the_login_'
-      'title', () {
-    for (final AgentPlace place in AgentPlace.values) {
-      final String placeTitle = describeAgentPlaceTitle(place);
-
-      final String loginTitle = describeAgentLoginTitle(
-        subscription: const AgentSubscription(AgentKind.claudeCode),
-        place: place,
+      expectPlainLabel(detail);
+      expect(detail.contains('dangerous'), place == AgentPlace.localProcess);
+      expect(
+        detail.contains('virtual machine'),
+        place == AgentPlace.container,
       );
-
-      expect(loginTitle, '$_claudeCodeName ${lowerFirstLetter(placeTitle)}');
     }
   });
 
-  test('test_describe_agent_place_detail_property_is_plain_sentences_'
-      'apart_from_the_title', () {
-    final Random random = seededRandom(91302);
-
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final AgentPlace place = pickOne(random, AgentPlace.values);
-
-      final String detail = describeAgentPlaceDetail(place);
-
-      expectPlainSentences(detail);
-      expect(detail, isNot(describeAgentPlaceTitle(place)));
-      expect(describeAgentPlaceDetail(place), detail);
+  test('test_sandbox_texts_property_name_the_danger_and_the_machine', () {
+    for (final String text in <String>[
+      sandboxOnText,
+      sandboxOffText,
+      sandboxMeaningText,
+      sandboxDangerText,
+    ]) {
+      expectPlainSentences(text);
+      expect(text, contains('this computer'));
     }
-  });
-
-  test('test_describe_agent_place_detail_property_follows_its_title_in_the_'
-      'design', () {
-    final String designText = readDesignPageText(_offersDesignPage);
-
-    for (final AgentPlace place in AgentPlace.values) {
-      final String title = describeAgentPlaceTitle(place);
-      final String detail = describeAgentPlaceDetail(place);
-
-      expect(designText, contains('$title $detail'));
-    }
-  }, skip: readDesignFolderSkipReason());
-
-  test('test_describe_agent_place_detail_property_names_docker_only_for_'
-      'containers', () {
-    for (final AgentPlace place in AgentPlace.values) {
-      final String detail = describeAgentPlaceDetail(place);
-
-      expect(detail.contains(_dockerWord), place == AgentPlace.container);
-    }
+    expect(sandboxMeaningText, contains('Docker Sandboxes'));
+    expect(sandboxDangerTitle, contains('very, very dangerous'));
   });
 
   test('test_describe_runner_offers_property_ignores_order_and_repeats', () {
@@ -144,41 +104,19 @@ void main() {
     expect(describeRunnerOffers(<AgentPlace>[]), isNot(localOnly));
   });
 
-  test('test_describe_runner_offers_property_matches_the_runner_pages_in_'
-      'the_design', () {
-    final String runnerText = readDesignPageText(_runnerDesignPage);
-    final String devicesText = readDesignPageText(_devicesDesignPage);
-
-    final String bothOffers = describeRunnerOffers(AgentPlace.values);
-    final String localOnly = describeRunnerOffers(<AgentPlace>[
-      AgentPlace.localProcess,
-    ]);
-
-    expect(runnerText, contains(bothOffers));
-    expect(devicesText, contains(localOnly));
-  }, skip: readDesignFolderSkipReason());
-
   test('test_describe_missing_place_title_property_is_a_plain_label_unique_'
       'per_place', () {
     _expectPlainLabelPerPlace(91305, describeMissingPlaceTitle);
   });
 
-  test('test_describe_missing_place_title_property_names_docker_only_for_'
-      'containers', () {
+  test('test_describe_missing_place_title_property_names_the_sandbox_only_'
+      'for_it', () {
     for (final AgentPlace place in AgentPlace.values) {
       final String title = describeMissingPlaceTitle(place);
 
-      expect(title.contains(_dockerWord), place == AgentPlace.container);
+      expect(title.contains(_sandboxWord), place == AgentPlace.container);
     }
   });
-
-  test('test_describe_missing_place_title_property_matches_the_design', () {
-    final String designText = readDesignPageText(_missingPlaceDesignPage);
-
-    final String title = describeMissingPlaceTitle(AgentPlace.container);
-
-    expect(designText, contains(title));
-  }, skip: readDesignFolderSkipReason());
 
   test('test_describe_missing_place_detail_property_is_plain_sentences', () {
     final Random random = seededRandom(91306);
@@ -198,17 +136,7 @@ void main() {
     for (final AgentPlace place in AgentPlace.values) {
       final String detail = describeMissingPlaceDetail(place);
 
-      expect(detail.contains(_dockerWord), place == AgentPlace.container);
+      expect(detail.contains(_sandboxWord), place == AgentPlace.container);
     }
   });
-
-  test('test_describe_missing_place_detail_property_follows_its_title_in_'
-      'the_design', () {
-    final String designText = readDesignPageText(_missingPlaceDesignPage);
-
-    final String title = describeMissingPlaceTitle(AgentPlace.container);
-    final String detail = describeMissingPlaceDetail(AgentPlace.container);
-
-    expect(designText, contains('$title $detail'));
-  }, skip: readDesignFolderSkipReason());
 }

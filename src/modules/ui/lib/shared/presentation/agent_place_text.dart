@@ -4,13 +4,14 @@ const String agentPlaceTitle = 'Where agents run';
 const String sandboxTitle = 'Sandbox';
 const String sandboxQuestionLabel = 'What the sandbox does';
 const String sandboxOnText =
-    'Agents work only in containers. They see nothing of this computer.';
+    'Agents work only in small virtual machines. They see nothing of this '
+    'computer.';
 const String sandboxOffText =
     'Off. Agents can see and use everything on this computer.';
 const String sandboxMeaningText =
-    'With the sandbox on, every agent works in its own container in Docker. '
-    'It gets the project of its task and its own login, and nothing else of '
-    'this computer.';
+    'With the sandbox on, every agent works in its own small virtual machine '
+    'made by Docker Sandboxes. It gets a copy of the project of its task and '
+    'its own login. No folder of this computer is shared with it.';
 const String sandboxDangerTitle =
     'Without the sandbox this is very, very dangerous';
 const String sandboxDangerText =
@@ -25,19 +26,19 @@ const String closeSandboxHelpLabel = 'Close';
 const String setUpSandboxLabel = 'Set up the sandbox';
 const String loginStaysInSandboxText =
     'The login stays in the sandbox. This computer keeps nothing of it.';
-const String containerNetworkTitle = 'Network in Docker';
+const String containerNetworkTitle = 'Network in the sandbox';
 const String runnerProblemTitle = "This computer can't run tasks";
 
 String describeTaskPlaceTitle(AgentPlace place) {
   return switch (place) {
-    AgentPlace.container => 'In Docker',
+    AgentPlace.container => 'In the sandbox',
     AgentPlace.localProcess => 'On the computer',
   };
 }
 
 String describeTaskPlaceDetail(AgentPlace place) {
   return switch (place) {
-    AgentPlace.container => 'New container for each run',
+    AgentPlace.container => 'New small virtual machine for each run',
     AgentPlace.localProcess => 'Very dangerous: agents see this computer',
   };
 }
@@ -46,10 +47,10 @@ String describeRunnerOffers(List<AgentPlace> offers) {
   final bool offersContainer = offers.contains(AgentPlace.container);
   final bool offersLocal = offers.contains(AgentPlace.localProcess);
   if (offersContainer && offersLocal) {
-    return 'In Docker or on its own computer';
+    return 'In the sandbox or on its own computer';
   }
   if (offersContainer) {
-    return 'In Docker';
+    return 'In the sandbox';
   }
   if (offersLocal) {
     return 'On its own computer';
@@ -60,7 +61,7 @@ String describeRunnerOffers(List<AgentPlace> offers) {
 String describeMissingPlaceTitle(AgentPlace place) {
   switch (place) {
     case AgentPlace.container:
-      return 'No runner offers Docker right now';
+      return 'No runner offers the sandbox right now';
     case AgentPlace.localProcess:
       return 'No runner runs agents on its own computer right now';
   }
@@ -69,8 +70,8 @@ String describeMissingPlaceTitle(AgentPlace place) {
 String describeMissingPlaceDetail(AgentPlace place) {
   switch (place) {
     case AgentPlace.container:
-      return "This task's agents run in Docker. It starts by itself once an "
-          'online runner offers it.';
+      return "This task's agents run in the sandbox. It starts by itself once "
+          'an online runner offers it.';
     case AgentPlace.localProcess:
       return "This task's agents run on the runner's computer. It starts by "
           'itself once an online runner offers it.';

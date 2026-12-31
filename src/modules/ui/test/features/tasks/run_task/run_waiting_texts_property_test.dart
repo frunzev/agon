@@ -32,7 +32,7 @@ const String _localDetail =
 const Map<AgentPlace, List<String>> _designedPlaceTexts =
     <AgentPlace, List<String>>{
       AgentPlace.container: <String>[
-        'No runner offers Docker right now',
+        'No runner offers the sandbox right now',
         _dockerDetail,
       ],
       AgentPlace.localProcess: <String>[

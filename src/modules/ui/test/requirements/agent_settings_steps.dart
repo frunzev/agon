@@ -4,6 +4,7 @@ import 'package:agent_orchestration/features/agents/connect_agent/login_terminal
 import 'package:agent_orchestration/shared/data/models/agent_login.dart';
 import 'package:agent_orchestration/shared/data/models/agent_subscription.dart';
 import 'package:agent_orchestration/shared/data/models/identifiers.dart';
+import 'package:agent_orchestration/shared/data/models/runner.dart';
 import 'package:agent_orchestration/shared/navigation/app_route.dart';
 import 'package:agent_orchestration/shared/navigation/app_section.dart';
 import 'package:agent_orchestration/shared/widgets/lists/list_group.dart';
@@ -14,6 +15,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/app_harness.dart';
+import '../support/container_logins.dart';
 import '../support/form_finders.dart';
 import '../support/login_reporting_runners.dart';
 import '../support/scripted_agent_login_repository.dart';
@@ -139,17 +141,19 @@ Future<void> _addAgentHere(
 }
 
 Future<ScriptedAgentLoginRepository> openSettingsWithoutLogins(
-  MainAgentUiWorld world,
-) async {
+  MainAgentUiWorld world, {
+  AgentPlace place = AgentPlace.localProcess,
+}) async {
   final DeviceId thisDeviceId = world.dependencies.deviceRepository
       .currentDevice()
       .id;
   final ScriptedAgentLoginRepository logins = ScriptedAgentLoginRepository(
-    status: const AgentLoginStatus(
+    status: AgentLoginStatus(
       claudeLogin: AgentLoginState.notLoggedIn,
       codexLogin: AgentLoginState.notLoggedIn,
       geminiLogin: AgentLoginState.notLoggedIn,
       containerCredential: null,
+      containerLogins: listFirstContainerLogins(),
     ),
   );
   world.replaceDependencies(
@@ -159,6 +163,7 @@ Future<ScriptedAgentLoginRepository> openSettingsWithoutLogins(
       runnerRepository: LoginReportingRunners(
         deviceId: thisDeviceId,
         logins: logins,
+        place: place,
       ),
     ),
   );

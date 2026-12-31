@@ -11,6 +11,7 @@ import 'package:agent_orchestration/shared/data/repository/workspace_repository.
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../support/random_inputs.dart';
+import '../../../support/sandbox_choices.dart';
 import '../../bridge/support/random_account_json.dart';
 import '../../bridge/support/scripted_node_transport.dart';
 import 'support/node_backed_harness.dart';
@@ -88,17 +89,6 @@ AgentPlace _placeOfWireName(Object? wireName) {
   return AgentPlace.container;
 }
 
-List<AgentPlace> _randomChosenPlaces(Random random) {
-  final List<AgentPlace> places = <AgentPlace>[
-    for (final AgentPlace place in AgentPlace.values)
-      if (random.nextBool()) place,
-  ];
-  if (places.isEmpty) {
-    return <AgentPlace>[pickOne(random, AgentPlace.values)];
-  }
-  return places;
-}
-
 void main() {
   test('test_load_property_reads_what_this_device_offers', () async {
     final Random random = seededRandom(9955);
@@ -130,7 +120,7 @@ void main() {
     }
   });
 
-  test('test_choose_agent_offers_property_shows_the_chosen_offers', () async {
+  test('test_turn_sandbox_property_shows_the_offered_places', () async {
     final Random random = seededRandom(9956);
     for (int i = 0; i < propertyIterations; i += 1) {
       final _Fixture fixture = _buildFixture();
@@ -140,38 +130,34 @@ void main() {
       await fixture.repository.load();
       int notifications = 0;
       fixture.repository.addListener(() => notifications += 1);
-      final List<AgentPlace> chosen = _randomChosenPlaces(random);
+      final bool isOn = random.nextBool();
 
-      await fixture.repository.chooseAgentOffers(chosen);
+      await switchSandbox(fixture.repository, isOn: isOn);
 
       final List<PlaceOffer>? shown = fixture.repository
           .findThisDeviceOffers();
-      expect(<AgentPlace>[
+      expect(<AgentPlace>{
         for (final PlaceOffer offer in shown!) offer.place,
-      ], chosen);
+      }, findSwitchedPlaces(isOn: isOn));
       expect(fixture.node.receivedCommands, contains('choose_agent_offers'));
       expect(notifications, greaterThan(0));
-      if (chosen.contains(AgentPlace.localProcess)) {
+      if (!isOn) {
         expect(fixture.repository.findThisRunnerProblem(), isNull);
       }
     }
   });
 
-  test(
-    'test_choose_agent_offers_property_a_device_without_agents_refuses',
-    () {
-      final Random random = seededRandom(9957);
-      for (int i = 0; i < _sequenceIterations; i += 1) {
-        final _Fixture fixture = _buildFixture();
-        final List<AgentPlace> chosen = _randomChosenPlaces(random);
+  test('test_turn_sandbox_property_a_device_without_agents_refuses', () {
+    final Random random = seededRandom(9957);
+    for (int i = 0; i < _sequenceIterations; i += 1) {
+      final _Fixture fixture = _buildFixture();
 
-        expect(
-          fixture.repository.chooseAgentOffers(chosen),
-          throwsA(isA<StateError>()),
-        );
-      }
-    },
-  );
+      expect(
+        switchSandbox(fixture.repository, isOn: random.nextBool()),
+        throwsA(isA<StateError>()),
+      );
+    }
+  });
 
   test('test_apply_change_property_runners_mirror_the_node', () async {
     final Random random = seededRandom(9951);

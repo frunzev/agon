@@ -10,12 +10,13 @@ import 'package:agent_orchestration/shared/widgets/status_label.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../../support/container_logins.dart';
 import '../../../support/random_inputs.dart';
 import '../run_agent/agent_login_probe.dart';
 
-const AgentLoginStatus _keylessDocker = AgentLoginStatus(
-  claudeLogin: AgentLoginState.loggedIn,
-  containerCredential: null,
+final AgentLoginStatus _keylessDocker = buildLoginStatus(
+  claude: AgentLoginState.loggedIn,
+  credential: null,
 );
 
 Future<RecordingAgentLoginRepository> _pumpOne(

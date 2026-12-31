@@ -1,7 +1,9 @@
 import 'dart:math';
 
 import 'package:agent_orchestration/shared/data/models/agent_login.dart';
+import 'package:agent_orchestration/shared/data/models/agent_subscription.dart';
 import 'package:agent_orchestration/shared/data/models/runner.dart';
+import 'package:agent_orchestration/shared/data/repository/agent_login_repository.dart';
 
 import '../../../../support/container_logins.dart';
 import '../../../../support/random_inputs.dart';
@@ -36,6 +38,13 @@ AgentLoginStatus randomKnownAgentLoginStatus(Random random) {
     containerLogins: listFirstContainerLogins(
       claude: findStateOfCredential(credential),
     ),
+  );
+}
+
+Future<RemovedLogin> removeFirstClaude(AgentLoginRepository repository) {
+  return repository.removeSubscription(
+    const AgentSubscription(AgentKind.claudeCode),
+    AgentPlace.container,
   );
 }
 

@@ -12,6 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'app_harness.dart';
 import 'fakes.dart';
+import 'form_finders.dart';
 import 'gallery/gallery_devices.dart';
 import 'gallery/gallery_identifiers.dart';
 import 'runner_memberships.dart';
@@ -48,7 +49,7 @@ List<PlaceOffer> randomPlaceOffers(Random random) {
         PlaceOffer(
           place: place,
           problem: place == AgentPlace.container && random.nextBool()
-              ? 'Docker is not running ${random.nextInt(1000)}'
+              ? 'The sandbox is not ready ${random.nextInt(1000)}'
               : null,
         ),
   ];
@@ -74,6 +75,17 @@ bool? findSandboxSwitch(WidgetTester tester) {
     matching: find.byType(SwitchToggle),
   );
   return tester.widget<SwitchToggle>(toggle).value;
+}
+
+Future<void> tapSandboxSwitch(WidgetTester tester) async {
+  await tapVisible(
+    tester,
+    find.descendant(
+      of: find.byType(SandboxSection),
+      matching: find.byType(SwitchToggle),
+    ),
+  );
+  await pumpFrames(tester);
 }
 
 Future<void> openRunnerPage(

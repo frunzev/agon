@@ -13,7 +13,7 @@ import '../../support/random_schedules.dart';
 import '../../support/sample_records.dart';
 
 const Map<AgentPlace, String> _placeTexts = <AgentPlace, String>{
-  AgentPlace.container: 'In Docker',
+  AgentPlace.container: 'In the sandbox',
   AgentPlace.localProcess: 'On its own computer',
 };
 

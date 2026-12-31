@@ -21,7 +21,7 @@ String? _randomProblem(Random random) {
   if (random.nextBool()) {
     return null;
   }
-  return 'Docker is not running ${random.nextInt(1000)}';
+  return 'The sandbox is not ready ${random.nextInt(1000)}';
 }
 
 void main() {
@@ -82,21 +82,19 @@ void main() {
         find.text(runnerProblemTitle),
         hasProblem ? findsOneWidget : findsNothing,
       );
-      final bool canAddLocal = hasProblem && !offersLocal;
       expect(
-        find.text(runLocallyLabel),
-        canAddLocal ? findsOneWidget : findsNothing,
+        find.text(setUpSandboxLabel),
+        hasProblem ? findsOneWidget : findsNothing,
       );
     }
   });
 
-  testWidgets('test_runners_tab_property_running_locally_clears_the_problem', (
+  testWidgets('test_runners_tab_property_setting_up_clears_the_problem', (
     WidgetTester tester,
   ) async {
     final Random random = seededRandom(10116);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final String problem =
-          'The runner image is missing ${random.nextInt(1000)}';
+      final String problem = 'The sandbox is missing ${random.nextInt(1000)}';
       final FakeRunnerRepository runners = buildOfferingRunners(
         runners: random.nextBool() ? const <Runner>[] : galleryRunners,
         offers: <PlaceOffer>[
@@ -106,12 +104,11 @@ void main() {
       );
       await openDevicesWithRunners(tester, runners: runners);
 
-      await tapVisible(tester, find.text(runLocallyLabel));
+      await tapVisible(tester, find.text(setUpSandboxLabel));
       await pumpFrames(tester);
 
       expect(findOfferedPlaces(runners.findThisDeviceOffers()!), <AgentPlace>{
         AgentPlace.container,
-        AgentPlace.localProcess,
       });
       expect(find.text(runnerProblemTitle), findsNothing);
     }

@@ -7,15 +7,11 @@ import 'package:agent_orchestration/shared/data/models/runner.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../shared/presentation/support/plain_shown_text.dart';
-import '../../../support/design_folder.dart';
 import '../../../support/random_inputs.dart';
 import '../run_agent/agent_login_probe.dart';
 
-const String _bothOffersDesignPage = 'runner-detail-both-offers';
-const String _loginDesignPage = 'runner-detail-claude-login';
-const String _dockerConnectDesignPage = 'runner-detail-docker-connect';
 const String _claudeCodeName = 'Claude Code';
-const String _dockerWord = 'Docker';
+const String _sandboxWord = 'sandbox';
 const List<AgentLoginAction> _setUpActions = <AgentLoginAction>[
   AgentLoginAction.logIn,
   AgentLoginAction.connect,
@@ -30,7 +26,7 @@ const Map<AgentLoginAction, String> _actionWordsInDetail =
 const Map<AgentLoginAction, String> _exportedActionLabels =
     <AgentLoginAction, String>{
       AgentLoginAction.logIn: logInLabel,
-      AgentLoginAction.connect: connectClaudeCodeLabel,
+      AgentLoginAction.connect: 'Connect Claude Code',
       AgentLoginAction.useApiKey: useApiKeyLabel,
       AgentLoginAction.disconnect: disconnectLabel,
     };
@@ -44,14 +40,6 @@ List<AgentLoginAction> _chooseActions(
     place: place,
     status: status,
   );
-}
-
-String _showActionLabels(List<AgentLoginAction> actions) {
-  final List<String> labels = <String>[];
-  for (final AgentLoginAction action in actions) {
-    labels.add(describeAgentLoginAction(action));
-  }
-  return labels.join(' ');
 }
 
 typedef _ChosenActions = ({
@@ -136,42 +124,6 @@ void main() {
     }
   });
 
-  test('test_choose_agent_login_actions_property_buttons_match_the_'
-      'design', () {
-    final Map<AgentLoginStatus, String> designPages =
-        <AgentLoginStatus, String>{
-          const AgentLoginStatus(
-            claudeLogin: AgentLoginState.loggedIn,
-            containerCredential: null,
-          ): _dockerConnectDesignPage,
-          const AgentLoginStatus(
-            claudeLogin: AgentLoginState.loggedIn,
-            containerCredential: AgentCredentialKind.longLivedToken,
-          ): _bothOffersDesignPage,
-        };
-
-    for (final MapEntry<AgentLoginStatus, String> page
-        in designPages.entries) {
-      final AgentLoginStatus status = page.key;
-      final String detail = describeAgentLogin(
-        subscription: const AgentSubscription(AgentKind.claudeCode),
-        place: AgentPlace.container,
-        status: status,
-      ).detail;
-      final List<AgentLoginAction> actions = _chooseActions(
-        AgentPlace.container,
-        status,
-      );
-
-      final String shownButtons = _showActionLabels(actions);
-
-      expect(
-        readDesignPageText(page.value),
-        contains('$detail $shownButtons'),
-      );
-    }
-  }, skip: readDesignFolderSkipReason());
-
   test('test_describe_agent_login_title_property_is_a_plain_label_unique_'
       'per_place', () {
     final Random random = seededRandom(91604);
@@ -193,31 +145,15 @@ void main() {
     expect(titles.length, AgentPlace.values.length);
   });
 
-  test('test_describe_agent_login_title_property_matches_the_design', () {
-    final String designText = readDesignPageText(_bothOffersDesignPage);
-
-    for (final AgentPlace place in AgentPlace.values) {
-      expect(
-        designText,
-        contains(
-          describeAgentLoginTitle(
-            subscription: const AgentSubscription(AgentKind.claudeCode),
-            place: place,
-          ),
-        ),
-      );
-    }
-  }, skip: readDesignFolderSkipReason());
-
-  test('test_describe_agent_login_title_property_names_docker_only_for_'
-      'containers', () {
+  test('test_describe_agent_login_title_property_names_the_sandbox_only_'
+      'for_it', () {
     for (final AgentPlace place in AgentPlace.values) {
       final String title = describeAgentLoginTitle(
         subscription: const AgentSubscription(AgentKind.claudeCode),
         place: place,
       );
 
-      expect(title.contains(_dockerWord), place == AgentPlace.container);
+      expect(title.contains(_sandboxWord), place == AgentPlace.container);
     }
   });
 
@@ -229,34 +165,35 @@ void main() {
     for (int i = 0; i < propertyIterations; i += 1) {
       final AgentLoginAction action = pickOne(random, AgentLoginAction.values);
 
-      final String label = describeAgentLoginAction(action);
+      final String label = describeClaudeAction(action);
 
       expectPlainLabel(label);
-      expect(describeAgentLoginAction(action), label);
+      expect(describeClaudeAction(action), label);
       labels.add(label);
     }
 
     expect(labels.length, AgentLoginAction.values.length);
   });
 
+  test('test_describe_agent_login_action_property_connecting_names_the_'
+      'agent', () {
+    for (final AgentKind agent in AgentKind.values) {
+      final String label = describeAgentLoginAction(
+        AgentLoginAction.connect,
+        agent,
+      );
+
+      expect(label, endsWith(agent.label));
+      expect(label, describeConnectLabel(agent));
+    }
+  });
+
   test('test_describe_agent_login_action_property_matches_the_labels_used_'
       'elsewhere', () {
     for (final AgentLoginAction action in AgentLoginAction.values) {
-      final String label = describeAgentLoginAction(action);
+      final String label = describeClaudeAction(action);
 
       expect(label, _exportedActionLabels[action]);
     }
   });
-
-  test('test_describe_agent_login_action_property_matches_the_design', () {
-    final String designText = <String>[
-      readDesignPageText(_bothOffersDesignPage),
-      readDesignPageText(_loginDesignPage),
-      readDesignPageText(_dockerConnectDesignPage),
-    ].join(' ');
-
-    for (final AgentLoginAction action in AgentLoginAction.values) {
-      expect(designText, contains(describeAgentLoginAction(action)));
-    }
-  }, skip: readDesignFolderSkipReason());
 }

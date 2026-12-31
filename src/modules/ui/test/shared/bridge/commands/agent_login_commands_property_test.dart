@@ -30,7 +30,6 @@ const Set<String> _nothingReplyCommandNames = <String>{
   'type_agent_login',
   'stop_agent_login',
   'save_agent_api_key',
-  'forget_agent_credential',
 };
 
 final Set<String> _claudeLoginWireNames = <String>{

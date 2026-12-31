@@ -63,7 +63,7 @@ void main() {
 
       expect(describeRunnerOffers(reversed), described);
       expect(
-        described.contains('Docker'),
+        described.contains('sandbox'),
         offers.contains(AgentPlace.container),
       );
       expect(

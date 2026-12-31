@@ -73,32 +73,35 @@ void main() {
     }
   });
 
-  test('${_prefix}_forget_credential_property_agrees_with_fake', () async {
-    final Random random = seededRandom(75412);
-    for (int i = 0; i < propertyIterations; i += 1) {
-      final AgentLoginStatus status = randomKnownAgentLoginStatus(random);
-      final AgentLoginRig rig = await buildCheckedAgentLoginRig(status);
-      final FakeAgentLoginRepository fake = FakeAgentLoginRepository(
-        status: status,
-      );
+  test(
+    '${_prefix}_remove_container_login_property_agrees_with_fake',
+    () async {
+      final Random random = seededRandom(75412);
+      for (int i = 0; i < propertyIterations; i += 1) {
+        final AgentLoginStatus status = randomKnownAgentLoginStatus(random);
+        final AgentLoginRig rig = await buildCheckedAgentLoginRig(status);
+        final FakeAgentLoginRepository fake = FakeAgentLoginRepository(
+          status: status,
+        );
 
-      await rig.repository.forgetCredential();
-      await fake.forgetCredential();
+        await removeFirstClaude(rig.repository);
+        await removeFirstClaude(fake);
 
-      expectSameLoginStatus(rig.repository.findStatus(), fake.findStatus());
-      expect(rig.repository.findStatus()?.containerCredential, isNull);
-    }
-  });
+        expectSameLoginStatus(rig.repository.findStatus(), fake.findStatus());
+        expect(rig.repository.findStatus()?.containerCredential, isNull);
+      }
+    },
+  );
 
-  test('${_prefix}_forget_credential_property_is_idempotent', () async {
+  test('${_prefix}_remove_container_login_property_is_idempotent', () async {
     final Random random = seededRandom(75413);
     for (int i = 0; i < propertyIterations; i += 1) {
       final AgentLoginStatus status = randomKnownAgentLoginStatus(random);
       final AgentLoginRig rig = await buildCheckedAgentLoginRig(status);
 
-      await rig.repository.forgetCredential();
+      await removeFirstClaude(rig.repository);
       final AgentLoginStatus? once = rig.repository.findStatus();
-      await rig.repository.forgetCredential();
+      await removeFirstClaude(rig.repository);
 
       expectSameLoginStatus(rig.repository.findStatus(), once);
       expect(once?.claudeLogin, status.claudeLogin);
@@ -106,17 +109,17 @@ void main() {
   });
 
   test(
-    '${_prefix}_forget_credential_property_forgets_then_rechecks',
+    '${_prefix}_remove_container_login_property_removes_then_rechecks',
     () async {
       for (int i = 0; i < _sequenceIterations; i += 1) {
         final AgentLoginRig rig = buildAgentLoginRig(
           pollInterval: slowLoginPolling,
         );
 
-        await rig.repository.forgetCredential();
+        await removeFirstClaude(rig.repository);
 
         expect(rig.node.receivedCommands, <String>[
-          'forget_agent_credential',
+          'remove_agent_subscription',
           _statusCommand,
         ]);
         expect(rig.notifications.count, 1);

@@ -84,7 +84,7 @@ void main() {
     }
   });
 
-  test('${_typePrefix}_forget_credential_property_forgets_only_the_'
+  test('${_typePrefix}_remove_container_login_property_forgets_only_the_'
       'container_credential', () async {
     final Random random = seededRandom(84510);
     for (int i = 0; i < _statusIterations; i += 1) {
@@ -96,7 +96,7 @@ void main() {
             .findStatus()!
             .claudeLogin;
 
-        await implementation.repository.forgetCredential();
+        await removeFirstClaude(implementation.repository);
 
         expect(projectStatus(implementation.repository.findStatus()), (
           claudeLogin: claudeLogin,
@@ -106,7 +106,7 @@ void main() {
     }
   });
 
-  test('${_typePrefix}_forget_credential_property_forgetting_twice_is_'
+  test('${_typePrefix}_remove_container_login_property_forgetting_twice_is_'
       'idempotent_and_notifies', () async {
     final Random random = seededRandom(84511);
     for (int i = 0; i < _statusIterations; i += 1) {
@@ -114,13 +114,13 @@ void main() {
           await buildRandomAgentLoginRepositories(random);
 
       for (final NamedAgentLoginRepository implementation in implementations) {
-        await implementation.repository.forgetCredential();
+        await removeFirstClaude(implementation.repository);
         final StatusProjection? once = projectStatus(
           implementation.repository.findStatus(),
         );
         final int notificationsBefore = implementation.notifications.count;
 
-        await implementation.repository.forgetCredential();
+        await removeFirstClaude(implementation.repository);
 
         expect(projectStatus(implementation.repository.findStatus()), once);
         expect(
@@ -132,7 +132,7 @@ void main() {
     }
   });
 
-  test('${_typePrefix}_forget_credential_property_a_saved_key_is_'
+  test('${_typePrefix}_remove_container_login_property_a_saved_key_is_'
       'forgotten', () async {
     final Random random = seededRandom(84512);
     for (int i = 0; i < _statusIterations; i += 1) {
@@ -141,7 +141,7 @@ void main() {
 
       for (final NamedAgentLoginRepository implementation in implementations) {
         await implementation.repository.saveApiKey(randomValidApiKey(random));
-        await implementation.repository.forgetCredential();
+        await removeFirstClaude(implementation.repository);
 
         expect(
           implementation.repository.findStatus()!.containerCredential,

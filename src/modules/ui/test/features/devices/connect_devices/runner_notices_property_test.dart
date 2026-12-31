@@ -6,6 +6,7 @@ import 'package:agent_orchestration/features/devices/connect_devices/runner_noti
 import 'package:agent_orchestration/shared/data/app_dependencies.dart';
 import 'package:agent_orchestration/shared/data/models/runner.dart';
 import 'package:agent_orchestration/shared/data/models/workspace.dart';
+import 'package:agent_orchestration/shared/data/repository/runner_repository.dart';
 import 'package:agent_orchestration/shared/presentation/agent_place_text.dart';
 import 'package:agent_orchestration/shared/presentation/runner_text.dart'
     hide describeRunnerSummary;
@@ -14,6 +15,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../support/random_inputs.dart';
+import '../../../support/runner_pages.dart';
 import '../../../support/sample_runners.dart';
 import 'support/random_devices_page.dart';
 
@@ -166,8 +168,8 @@ void main() {
     }
   });
 
-  testWidgets('test_build_this_runner_problem_property_offers_local_only_'
-      'when_missing', (WidgetTester tester) async {
+  testWidgets('test_build_this_runner_problem_property_offers_the_set_up_'
+      'and_never_the_computer', (WidgetTester tester) async {
     final Random random = seededRandom(73507);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
@@ -181,17 +183,12 @@ void main() {
 
       final List<PlaceOffer>? offers = dependencies.runnerRepository
           .findThisDeviceOffers();
-      final bool offersLocal =
-          offers != null &&
-          offers.any(
-            (PlaceOffer offer) => offer.place == AgentPlace.localProcess,
-          );
-      final bool canAddLocal = offers != null && !offersLocal;
       final Finder button = findBannerText(
         runnerProblemTitle,
-        runLocallyLabel,
+        setUpSandboxLabel,
       );
-      expect(button, canAddLocal ? findsOneWidget : findsNothing);
+      expect(button, offers == null ? findsNothing : findsOneWidget);
+      expect(find.textContaining('without the sandbox'), findsNothing);
     }
   });
 
@@ -215,8 +212,8 @@ void main() {
     }
   });
 
-  testWidgets('test_build_this_runner_problem_property_button_adds_local_'
-      'place', (WidgetTester tester) async {
+  testWidgets('test_build_this_runner_problem_property_the_set_up_keeps_'
+      'the_places', (WidgetTester tester) async {
     final Random random = seededRandom(73512);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
@@ -226,31 +223,23 @@ void main() {
       );
       final Finder button = findBannerText(
         runnerProblemTitle,
-        runLocallyLabel,
+        setUpSandboxLabel,
       );
       if (button.evaluate().isEmpty) {
         continue;
       }
-      final Set<AgentPlace> placesBefore = <AgentPlace>{
-        for (final PlaceOffer offer
-            in dependencies.runnerRepository.findThisDeviceOffers()!)
-          offer.place,
-      };
+      final RunnerRepository runners = dependencies.runnerRepository;
+      final Set<AgentPlace> placesBefore = findOfferedPlaces(
+        runners.findThisDeviceOffers()!,
+      );
 
       await tester.ensureVisible(button);
       await tester.tap(button);
       await tester.pump();
       await tester.pump();
 
-      final Set<AgentPlace> placesAfter = <AgentPlace>{
-        for (final PlaceOffer offer
-            in dependencies.runnerRepository.findThisDeviceOffers()!)
-          offer.place,
-      };
-      expect(placesAfter, <AgentPlace>{
-        ...placesBefore,
-        AgentPlace.localProcess,
-      });
+      expect(findOfferedPlaces(runners.findThisDeviceOffers()!), placesBefore);
+      expect(runners.findThisRunnerProblem(), isNull);
     }
   });
 }

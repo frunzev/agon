@@ -1,13 +1,10 @@
 import 'dart:math';
 
+import 'package:agent_orchestration/shared/bridge/commands/node_command.dart';
 import 'package:agent_orchestration/shared/bridge/commands/runner_commands.dart';
-import 'package:agent_orchestration/shared/bridge/node/runner_settings.dart';
 import 'package:agent_orchestration/shared/data/models/identifiers.dart';
 
-import '../../../support/random_inputs.dart';
 import '../support/hostile_texts.dart';
-import '../support/list_copy_properties.dart';
-import '../support/node_wire_names.dart';
 import '../support/random_catalog_json.dart';
 import '../support/simple_command_properties.dart';
 import 'support/command_reply_properties.dart';
@@ -16,9 +13,7 @@ import 'support/single_field_commands.dart';
 
 const int _firstMemberSeed = 7365000;
 const int _firstReplySeed = 7366000;
-const int _offersCopySeed = 7367000;
 const int _seedsPerNothingReply = 10;
-const int _largestOfferCount = 6;
 
 const List<String> _nothingReplyCommandNames = <String>[
   'pause_runner',
@@ -44,9 +39,14 @@ const List<ModelledCommandRow> _runnerCommandRows = <ModelledCommandRow>[
     build: _buildPauseRunner,
   ),
   ModelledCommandRow(
-    typeName: 'choose_agent_offers_command',
+    typeName: 'turn_sandbox_on_command',
     commandName: 'choose_agent_offers',
-    build: _buildChooseAgentOffers,
+    build: _buildTurnSandboxOn,
+  ),
+  ModelledCommandRow(
+    typeName: 'turn_sandbox_off_command',
+    commandName: 'choose_agent_offers',
+    build: _buildTurnSandboxOff,
   ),
   ModelledCommandRow(
     typeName: 'build_runner_image_command',
@@ -80,15 +80,6 @@ void main() {
       buildCommand: findCommandShape(commandName).buildCommand,
     );
   }
-  testListCopyProperties(
-    const ListCopy<ChooseAgentOffersCommand, AgentPlace>(
-      testNamePrefix: 'test_choose_agent_offers_command_constructor_property',
-      seed: _offersCopySeed,
-      buildElement: _randomAgentPlace,
-      construct: _buildChooseAgentOffersWith,
-      readList: _readOffers,
-    ),
-  );
 }
 
 ModelledCommand _buildListRunners(Random random) {
@@ -114,23 +105,35 @@ ModelledCommand _buildPauseRunner(Random random) {
   );
 }
 
-ModelledCommand _buildChooseAgentOffers(Random random) {
-  final int offerCount = random.nextInt(_largestOfferCount);
-  final List<String> offerNames = <String>[];
-  final List<AgentPlace> offers = <AgentPlace>[];
-  for (int i = 0; i < offerCount; i += 1) {
-    final String offerName = pickOne(random, nodeAgentPlaces);
-    offerNames.add(offerName);
-    offers.add(AgentPlace.decode(offerName));
-  }
-  final ChooseAgentOffersCommand command = ChooseAgentOffersCommand(
-    offers: offers,
+ModelledCommand _buildTurnSandboxOn(Random random) {
+  return _modelSandboxSwitch(
+    const TurnSandboxOnCommand(),
+    offers: const <String>['container'],
+    acceptsDanger: false,
   );
+}
+
+ModelledCommand _buildTurnSandboxOff(Random random) {
+  return _modelSandboxSwitch(
+    const TurnSandboxOffCommand(),
+    offers: const <String>['container', 'local_process'],
+    acceptsDanger: true,
+  );
+}
+
+ModelledCommand _modelSandboxSwitch(
+  NodeCommand<Object?> command, {
+  required List<String> offers,
+  required bool acceptsDanger,
+}) {
   return (
     command: command,
-    givenFields: <Object?>[offers],
-    keptFields: <Object?>[command.offers],
-    expectedArguments: <String, Object?>{'offers': offerNames},
+    givenFields: const <Object?>[],
+    keptFields: const <Object?>[],
+    expectedArguments: <String, Object?>{
+      'offers': offers,
+      'accepts_danger': acceptsDanger,
+    },
   );
 }
 
@@ -163,19 +166,4 @@ ModelledCommand _buildResumeRunner(Random random) {
     construct: (DeviceId deviceId) => ResumeRunnerCommand(deviceId: deviceId),
     readField: (ResumeRunnerCommand command) => command.deviceId,
   );
-}
-
-AgentPlace _randomAgentPlace(Random random) {
-  return AgentPlace.decode(pickOne(random, nodeAgentPlaces));
-}
-
-ChooseAgentOffersCommand _buildChooseAgentOffersWith(
-  Random random,
-  List<AgentPlace> offers,
-) {
-  return ChooseAgentOffersCommand(offers: offers);
-}
-
-List<AgentPlace> _readOffers(ChooseAgentOffersCommand command) {
-  return command.offers;
 }

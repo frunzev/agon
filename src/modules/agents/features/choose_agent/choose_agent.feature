@@ -104,23 +104,23 @@ Feature: Agent choice
     Scenario: A new computer keeps its agents in containers
       Given the user never chose where agents work on "office-pc"
       When "office-pc" gets ready to run agents
-      Then "office-pc" lets agents work only "In Docker"
+      Then "office-pc" lets agents work only "In the sandbox"
 
     @runner
     Scenario: An older choice does not leave the sandbox off
       Given an older app let agents on "office-pc" work "On this computer"
       When "office-pc" gets ready to run agents
-      Then "office-pc" lets agents work only "In Docker"
+      Then "office-pc" lets agents work only "In the sandbox"
 
     @runner
     Scenario: The sandbox stays on without a clear yes
       Given the user never chose where agents work on "office-pc"
       When "office-pc" is asked to run agents "On this computer" without a clear yes
       Then the app refuses it because the sandbox stays on
-      And "office-pc" lets agents work only "In Docker"
+      And "office-pc" lets agents work only "In the sandbox"
 
     @runner
-    Scenario: No agent falls back to the computer without Docker
+    Scenario: No agent falls back to the computer without the sandbox
       Given Docker is stopped on "office-pc"
       When "office-pc" gets ready to run agents
       Then no agent can work on "office-pc"
@@ -128,9 +128,9 @@ Feature: Agent choice
 
     @runner
     Scenario: A task never runs less safely than its computer allows
-      Given "office-pc" lets agents work only "In Docker"
+      Given "office-pc" lets agents work only "In the sandbox"
       When it gets a task that asks for "On this computer"
-      Then the agent of the task works "In Docker"
+      Then the agent of the task works "In the sandbox"
 
     @ui
     Scenario: The app shows that the sandbox is on
@@ -172,7 +172,7 @@ Feature: Agent choice
 
     @ui
     Scenario: The user sets up the sandbox in the app
-      Given Docker on this computer is missing the image agents run in
+      Given the sandbox is not set up on this computer
       When the user opens the page of this computer
       And the user presses "Set up the sandbox"
-      Then the image agents run in is built on this computer
+      Then the sandbox is ready on this computer

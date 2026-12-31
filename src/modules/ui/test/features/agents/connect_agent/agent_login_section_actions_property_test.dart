@@ -10,13 +10,14 @@ import 'package:agent_orchestration/shared/widgets/app_button_style.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../support/app_harness.dart';
+import '../../../support/container_logins.dart';
 import '../../../support/random_inputs.dart';
 import '../../../support/screens/planned_refusal.dart';
 import '../run_agent/agent_login_probe.dart';
 
-const AgentLoginStatus _notLoggedIn = AgentLoginStatus(
-  claudeLogin: AgentLoginState.notLoggedIn,
-  containerCredential: null,
+final AgentLoginStatus _notLoggedIn = buildLoginStatus(
+  claude: AgentLoginState.notLoggedIn,
+  credential: null,
 );
 
 List<AgentLoginAction> _listClaudeActions(LoginSectionCase sectionCase) {
@@ -82,7 +83,7 @@ void main() {
           pumped.action == AgentLoginAction.logIn ||
           pumped.action == AgentLoginAction.connect;
 
-      await tapLoginButton(tester, describeAgentLoginAction(pumped.action));
+      await tapLoginButton(tester, describeClaudeAction(pumped.action));
 
       final LoginTerminal? terminal = pumped.repository.findTerminal();
       expect(terminal?.place, opensTerminal ? pumped.actionCase.place : null);
@@ -101,7 +102,7 @@ void main() {
 
       for (final AgentLoginAction action in _listClaudeActions(actionCase)) {
         final AppButton button = tester.widget<AppButton>(
-          find.widgetWithText(AppButton, describeAgentLoginAction(action)),
+          find.widgetWithText(AppButton, describeClaudeAction(action)),
         );
         final bool starts =
             action == AgentLoginAction.logIn ||
@@ -148,7 +149,7 @@ void main() {
       }
       final ExplainedRefusal planned = randomExplainedRefusal(random);
       pumped.repository.refusal.problem = planned.problem;
-      final String label = describeAgentLoginAction(pumped.action);
+      final String label = describeClaudeAction(pumped.action);
 
       await tapLoginButton(tester, label);
 
@@ -172,7 +173,7 @@ void main() {
       pumped.repository.refusal.problem = randomExplainedRefusal(random)
           .problem;
 
-      await tapLoginButton(tester, describeAgentLoginAction(pumped.action));
+      await tapLoginButton(tester, describeClaudeAction(pumped.action));
       pumped.repository.refusal.problem = null;
 
       expect(_describeLoginState(pumped.repository), stateBefore);

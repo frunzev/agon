@@ -65,6 +65,7 @@ void main() {
 
       final RemovedLogin outcome = await rig.repository.removeSubscription(
         removed,
+        AgentPlace.localProcess,
       );
 
       expect(outcome, removed.isFirst ? RemovedLogin.ended : extraOutcome);
@@ -80,6 +81,44 @@ void main() {
             in rig.repository.findStatus()!.extraLogins)
           extra.subscription,
       }, added.difference(<AgentSubscription>{removed}));
+    }
+  });
+
+  test('test_remove_subscription_property_each_place_keeps_its_own', () async {
+    final Random random = seededRandom(1820303);
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final AgentLoginRig rig = buildAgentLoginRig(
+        pollInterval: slowLoginPolling,
+      );
+      final AgentSubscription both = AgentSubscription(
+        pickOne(random, AgentKind.values),
+        2 + random.nextInt(4),
+      );
+      for (final (List<Map<String, Object?>> kept, AgentPlace place)
+          in <(List<Map<String, Object?>>, AgentPlace)>[
+            (rig.node.extraLogins, AgentPlace.localProcess),
+            (rig.node.containerLogins, AgentPlace.container),
+          ]) {
+        kept.add(<String, Object?>{
+          'agent': both.agent.wireName,
+          'subscription': both.number,
+          'place': place.wireName,
+          'state': 'logged_in',
+        });
+      }
+      final AgentPlace emptied = pickOne(random, AgentPlace.values);
+
+      await rig.repository.removeSubscription(both, emptied);
+
+      final AgentLoginStatus status = rig.repository.findStatus()!;
+      for (final AgentPlace place in AgentPlace.values) {
+        expect(
+          status.findLogin(both, place),
+          place == emptied
+              ? AgentLoginState.unknown
+              : AgentLoginState.loggedIn,
+        );
+      }
     }
   });
 }

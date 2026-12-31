@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../../support/fakes.dart';
 import '../../../support/random_inputs.dart';
+import '../../../support/sandbox_choices.dart';
 import '../../../support/record_changes.dart';
 import '../../bridge/support/node_json_primitives.dart';
 import '../../bridge/support/random_account_json.dart';
@@ -197,8 +198,8 @@ void main() {
     },
   );
 
-  test('${_typePrefix}_choose_agent_offers_property_agrees_with_the_fake_'
-      'over_random_choices', () async {
+  test('${_typePrefix}_turn_sandbox_property_agrees_with_the_fake_'
+      'over_random_switches', () async {
     final Random random = seededRandom(81266);
 
     for (int i = 0; i < _iterations; i += 1) {
@@ -208,14 +209,14 @@ void main() {
       final FakeRunnerRepository fake = _buildTwinFake(rig);
 
       for (int step = 0; step < _longestSequence; step += 1) {
-        final List<AgentPlace> choice = randomPlaceChoice(random);
-        await rig.repository.chooseAgentOffers(choice);
-        await fake.chooseAgentOffers(choice);
+        final bool isOn = random.nextBool();
+        await switchSandbox(rig.repository, isOn: isOn);
+        await switchSandbox(fake, isOn: isOn);
 
         expect(
           _describeOffers(rig.repository),
           _describeOffers(fake),
-          reason: '$choice',
+          reason: '$isOn',
         );
       }
       closeRunnerRig(rig);
@@ -223,59 +224,48 @@ void main() {
     }
   });
 
-  test('${_typePrefix}_choose_agent_offers_property_lists_local_process_'
-      'before_container_once_each', () async {
+  test('${_typePrefix}_turn_sandbox_property_lists_each_offered_place_'
+      'once', () async {
     final Random random = seededRandom(81267);
 
     for (int i = 0; i < _iterations; i += 1) {
       final RunnerRig rig = buildRunnerRig(random);
       _seedEveryPlaceOffer(random, rig);
-      final List<AgentPlace> choice = randomPlaceChoice(random);
+      final bool isOn = random.nextBool();
 
-      await rig.repository.chooseAgentOffers(choice);
+      await switchSandbox(rig.repository, isOn: isOn);
 
       final List<AgentPlace> shown = <AgentPlace>[
         for (final PlaceOffer offer in rig.repository.findThisDeviceOffers()!)
           offer.place,
       ];
-      expect(shown, <AgentPlace>[
-        for (final AgentPlace place in <AgentPlace>[
-          AgentPlace.localProcess,
-          AgentPlace.container,
-        ])
-          if (choice.contains(place)) place,
-      ]);
+      final Set<AgentPlace> expected = findSwitchedPlaces(isOn: isOn);
+      expect(shown.toSet(), expected);
+      expect(shown, hasLength(expected.length));
       closeRunnerRig(rig);
     }
   });
 
-  test('${_typePrefix}_choose_agent_offers_property_refusals_match_the_'
+  test('${_typePrefix}_turn_sandbox_property_refusals_match_the_'
       'fake_and_change_nothing', () async {
     final Random random = seededRandom(81268);
 
     for (int i = 0; i < _iterations; i += 1) {
       final RunnerRig rig = buildRunnerRig(random);
-      final bool canRun = random.nextBool();
-      if (canRun) {
-        _seedEveryPlaceOffer(random, rig);
-      } else {
-        _seedADeviceThatCannotRun(rig);
-      }
+      _seedADeviceThatCannotRun(rig);
       await rig.repository.load();
       final FakeRunnerRepository fake = _buildTwinFake(rig);
-      final List<AgentPlace> choice = canRun || random.nextBool()
-          ? const <AgentPlace>[]
-          : randomPlaceChoice(random);
+      final bool isOn = random.nextBool();
       final String before = _describeOffers(rig.repository);
 
       final String nodeRefusal = await _describeRefusal(
-        () => rig.repository.chooseAgentOffers(choice),
+        () => switchSandbox(rig.repository, isOn: isOn),
       );
       final String fakeRefusal = await _describeRefusal(
-        () => fake.chooseAgentOffers(choice),
+        () => switchSandbox(fake, isOn: isOn),
       );
 
-      expect(nodeRefusal, fakeRefusal, reason: '$choice');
+      expect(nodeRefusal, fakeRefusal, reason: '$isOn');
       expect(nodeRefusal, isNot('not refused'));
       expect(_describeOffers(rig.repository), before);
       closeRunnerRig(rig);

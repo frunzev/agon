@@ -14,6 +14,7 @@ import '../features/agents/talk_with_agon/support/desktop_windows.dart';
 import '../shared/desktop/support/desktop_rig.dart';
 import '../support/fakes.dart';
 import '../support/scripted_agon.dart';
+import '../support/unsandboxed_dependencies.dart';
 import 'gherkin/scenario_running.dart';
 
 typedef AgonOnTheDesktopStep = StepDefinition<AgonOnTheDesktopWorld>;
@@ -25,7 +26,7 @@ final class AgonOnTheDesktopWorld {
   AgonOnTheDesktopWorld({required this.tester});
 
   final WidgetTester tester;
-  final AppDependencies _shared = buildGalleryDependencies();
+  final AppDependencies _shared = turnSandboxOffIn(buildGalleryDependencies());
   final Map<String, DesktopRig> _rigs = <String, DesktopRig>{};
   TargetPlatform platform = TargetPlatform.macOS;
   DesktopWindows? _windows;

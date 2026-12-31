@@ -75,17 +75,10 @@ const List<CommandShape> agentLoginCommandShapes = <CommandShape>[
   ),
   CommandShape(
     commandName: 'remove_agent_subscription',
-    argumentFields: <String>{'agent', 'subscription'},
+    argumentFields: <String>{'agent', 'subscription', 'place'},
     buildCommand: _buildRemoval,
     buildReplyJson: _buildRemovedLogin,
     encodeReply: _encodeRemovedLogin,
-  ),
-  CommandShape(
-    commandName: 'forget_agent_credential',
-    argumentFields: <String>{},
-    buildCommand: _buildForget,
-    buildReplyJson: buildNoReply,
-    encodeReply: encodeNoReply,
   ),
 ];
 
@@ -97,7 +90,9 @@ Object? randomAgentLoginStatusJson(Random random) {
     'container_credential': random.nextBool()
         ? null
         : pickOne(random, _credentialWireNames),
+    'container_logins': randomListOf(random, randomRunnerAgentJson),
     'extra_logins': randomListOf(random, randomRunnerAgentJson),
+    'left_logins': randomListOf(random, randomRunnerAgentJson),
   };
 }
 
@@ -152,6 +147,7 @@ NodeCommand<Object?> _buildRemoval(Random random) {
       pickOne(random, AgentKind.values),
       2 + random.nextInt(9),
     ),
+    place: pickOne(random, AgentPlace.values),
   );
 }
 
@@ -169,8 +165,4 @@ NodeCommand<Object?> _buildStop(Random random) {
 
 NodeCommand<Object?> _buildSaveApiKey(Random random) {
   return SaveAgentApiKeyCommand(apiKey: randomText(random));
-}
-
-NodeCommand<Object?> _buildForget(Random random) {
-  return const ForgetAgentCredentialCommand();
 }

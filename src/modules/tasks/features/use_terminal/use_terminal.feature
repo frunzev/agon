@@ -117,23 +117,23 @@ Feature: Terminal
   Rule: A task's terminal opens only where the task works
 
     @runner
-    Scenario: A task in Docker opens no terminal while Docker does not answer
-      Given the task "Fix login" works "In Docker" on the runner "office-pc"
-      And Docker on "office-pc" stopped answering
+    Scenario: A task in the sandbox opens no terminal while the sandbox does not answer
+      Given the task "Fix login" works "In the sandbox" on the runner "office-pc"
+      And the sandbox on "office-pc" stopped answering
       When the user asks for the terminal of the task "Fix login"
-      Then the user is told "Docker does not answer, so try again in a moment"
+      Then the user is told "the sandbox does not answer, so try again in a moment"
 
     @runner
-    Scenario: A task that worked in Docker opens no terminal on the computer itself
-      Given the task "Fix login" works "In Docker" on the runner "office-pc"
+    Scenario: A task that worked in the sandbox opens no terminal on the computer itself
+      Given the task "Fix login" works "In the sandbox" on the runner "office-pc"
       And the runner "office-pc" now runs agents only "On this computer"
       When the user asks for the terminal of the task "Fix login"
-      Then the user is told "a task in Docker opens a terminal only while its agent runs"
+      Then the user is told "a task in the sandbox opens a terminal only while its agent runs"
 
     @runner
-    Scenario: A task on the computer itself opens its terminal without Docker
+    Scenario: A task on the computer itself opens its terminal without the sandbox
       Given the task "Fix login" works "On this computer" on the runner "office-pc"
-      And Docker on "office-pc" stopped answering
+      And the sandbox on "office-pc" stopped answering
       When the user opens a terminal from the task "Fix login"
       And the user types "pwd"
       Then the terminal shows the folder of "Fix login" on "office-pc"

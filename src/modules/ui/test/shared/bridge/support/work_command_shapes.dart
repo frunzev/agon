@@ -8,7 +8,6 @@ import 'package:agent_orchestration/shared/bridge/commands/node_command.dart';
 import 'package:agent_orchestration/shared/bridge/commands/run_commands.dart';
 import 'package:agent_orchestration/shared/bridge/commands/runner_commands.dart';
 import 'package:agent_orchestration/shared/bridge/commands/task_commands.dart';
-import 'package:agent_orchestration/shared/bridge/node/runner_settings.dart';
 import 'package:agent_orchestration/shared/data/models/identifiers.dart';
 
 import '../../../support/random_inputs.dart';
@@ -132,8 +131,8 @@ const List<CommandShape> workCommandShapes = <CommandShape>[
   ),
   CommandShape(
     commandName: 'choose_agent_offers',
-    argumentFields: <String>{'offers'},
-    buildCommand: _buildChooseAgentOffers,
+    argumentFields: <String>{'offers', 'accepts_danger'},
+    buildCommand: _buildSandboxSwitch,
     buildReplyJson: buildNoReply,
     encodeReply: encodeNoReply,
   ),
@@ -232,13 +231,10 @@ NodeCommand<Object?> _buildPauseRunner(Random random) {
   return PauseRunnerCommand(deviceId: randomDeviceId(random));
 }
 
-NodeCommand<Object?> _buildChooseAgentOffers(Random random) {
-  return ChooseAgentOffersCommand(
-    offers: <AgentPlace>[
-      for (final AgentPlace place in AgentPlace.values)
-        if (random.nextBool()) place,
-    ],
-  );
+NodeCommand<Object?> _buildSandboxSwitch(Random random) {
+  return random.nextBool()
+      ? const TurnSandboxOnCommand()
+      : const TurnSandboxOffCommand();
 }
 
 NodeCommand<Object?> _buildBuildRunnerImage(Random random) {

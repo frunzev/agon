@@ -10,6 +10,7 @@ import 'package:agent_orchestration/shared/widgets/app_button.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../support/app_harness.dart';
+import '../../../support/container_logins.dart';
 import '../../../support/form_finders.dart';
 import '../../../support/random_inputs.dart';
 import '../run_agent/agent_login_probe.dart';
@@ -38,9 +39,9 @@ final class _LoginModel {
   }
 
   void keepCredential(AgentCredentialKind? credential) {
-    status = AgentLoginStatus(
-      claudeLogin: status.claudeLogin,
-      containerCredential: credential,
+    status = buildLoginStatus(
+      claude: status.claudeLogin,
+      credential: credential,
     );
   }
 
@@ -50,9 +51,9 @@ final class _LoginModel {
       keepCredential(AgentCredentialKind.longLivedToken);
       return;
     }
-    status = AgentLoginStatus(
-      claudeLogin: AgentLoginState.loggedIn,
-      containerCredential: status.containerCredential,
+    status = buildLoginStatus(
+      claude: AgentLoginState.loggedIn,
+      credential: status.containerCredential,
     );
   }
 }
@@ -76,7 +77,7 @@ Future<void> _takeAction(
   _LoginModel model,
 ) async {
   final AgentLoginAction action = pickOne(random, model.shownActions);
-  await tapLoginButton(tester, describeAgentLoginAction(action));
+  await tapLoginButton(tester, describeClaudeAction(action));
   switch (action) {
     case AgentLoginAction.logIn:
     case AgentLoginAction.connect:
@@ -155,7 +156,7 @@ void _expectShownModel(WidgetTester tester, _LoginModel model) {
   for (final AgentLoginAction action in AgentLoginAction.values) {
     final Finder button = find.widgetWithText(
       AppButton,
-      describeAgentLoginAction(action),
+      describeClaudeAction(action),
     );
     final bool isShown = model.shownActions.contains(action);
     expect(button, isShown ? findsOneWidget : findsNothing);

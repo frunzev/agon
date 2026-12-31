@@ -21,7 +21,7 @@ const int _pickCount = 4;
 const Map<String, List<String>> _choices = <String, List<String>>{
   'Effort': <String>['Low', 'Medium', 'High'],
   'Runs on': <String>['Any runner', 'mac-studio', 'office-server'],
-  'Where': <String>['In Docker', 'On the computer'],
+  'Where': <String>['In the sandbox', 'On the computer'],
   'Commands and pushes': <String>['Same as project', 'Auto', 'Ask me'],
 };
 

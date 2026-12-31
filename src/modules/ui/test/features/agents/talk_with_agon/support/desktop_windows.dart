@@ -30,6 +30,7 @@ import '../../../../support/fakes.dart';
 import '../../../../support/gallery_startup.dart';
 import '../../../../support/recording_native_windows.dart';
 import '../../../../support/scripted_agon.dart';
+import '../../../../support/unsandboxed_dependencies.dart';
 import '../../../../support/widget_harness.dart';
 
 const Size _twoWindowsSize = Size(desktopWidth * 2, desktopHeight);
@@ -58,7 +59,7 @@ final class DesktopWindows {
     required this.tester,
     required this.rig,
     AppDependencies? shared,
-  }) : _shared = shared ?? buildGalleryDependencies();
+  }) : _shared = shared ?? turnSandboxOffIn(buildGalleryDependencies());
 
   final WidgetTester tester;
   final DesktopRig? rig;

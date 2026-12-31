@@ -20,7 +20,7 @@ const String saveKeyLabel = 'Save key';
 const String cancelLabel = 'Cancel';
 const String apiKeyFieldLabel = 'Anthropic API key';
 const String apiKeyHint =
-    'Each container gets it as ANTHROPIC_API_KEY. It stays in the sandbox.';
+    'Agents get it as ANTHROPIC_API_KEY. It stays in the sandbox.';
 const String terminalPlaceholder = 'Type here, then press Enter';
 const String commandPrompt = r'$ ';
 const String thisComputerLoginHint =
@@ -95,7 +95,7 @@ String describeAgentLoginTitle({
   required AgentPlace place,
 }) {
   return switch (place) {
-    AgentPlace.container => '${subscription.label} in Docker',
+    AgentPlace.container => '${subscription.label} in the sandbox',
     AgentPlace.localProcess => '${subscription.label} on this computer',
   };
 }
@@ -186,7 +186,7 @@ AgentLoginDescription _describeContainerLogin(
     return AgentLoginDescription(
       statusText: notConnectedText,
       detail:
-          'Connect $subscriptionName once for the agents in Docker. '
+          'Connect $subscriptionName once for the agents in the sandbox. '
           '$loginStaysInSandboxText',
       isReady: false,
     );
@@ -195,7 +195,7 @@ AgentLoginDescription _describeContainerLogin(
     return const AgentLoginDescription(
       statusText: connectedWithApiKeyText,
       detail:
-          'Only the containers of its tasks get your API key. '
+          'Only its tasks in the sandbox get your API key. '
           '$loginStaysInSandboxText',
       isReady: true,
     );
@@ -203,7 +203,7 @@ AgentLoginDescription _describeContainerLogin(
   return AgentLoginDescription(
     statusText: connectedText,
     detail:
-        'Only the containers of its tasks get your $subscriptionName login. '
+        'Only its tasks in the sandbox get your $subscriptionName login. '
         '$loginStaysInSandboxText',
     isReady: true,
   );

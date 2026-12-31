@@ -95,14 +95,14 @@ Feature: Jobs
   Rule: The page of a job says where its agents run
 
     @ui
-    Scenario: The agents of a job run in Docker
-      Given the job "Nightly check" runs its agents in Docker
+    Scenario: The agents of a job run in the sandbox
+      Given the job "Nightly check" runs its agents in the sandbox
       When the user opens the page of the job
-      Then the page says "In Docker" beside "Agents run in"
+      Then the page says "In the sandbox" beside "Agents run in"
 
     @ui
-    Scenario: The agents of a job run without Docker
-      Given the job "Nightly check" runs its agents without Docker
+    Scenario: The agents of a job run without the sandbox
+      Given the job "Nightly check" runs its agents without the sandbox
       When the user opens the page of the job
       Then the page says "On its own computer" beside "Agents run in"
 

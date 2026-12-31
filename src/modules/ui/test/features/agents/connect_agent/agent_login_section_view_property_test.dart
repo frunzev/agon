@@ -11,12 +11,14 @@ import 'package:agent_orchestration/shared/widgets/app_button.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../../shared/data/fakes/support/agent_login_inputs.dart';
+import '../../../support/container_logins.dart';
 import '../../../support/random_inputs.dart';
 import '../run_agent/agent_login_probe.dart';
 
 final Set<String> _actionLabels = <String>{
   for (final AgentLoginAction action in AgentLoginAction.values)
-    describeAgentLoginAction(action),
+    describeClaudeAction(action),
 };
 
 String _describeLoginCommand(AgentPlace place) {
@@ -55,7 +57,7 @@ List<String> _describeActions(LoginSectionCase sectionCase) {
       place: sectionCase.place,
       status: sectionCase.status,
     ))
-      describeAgentLoginAction(action),
+      describeClaudeAction(action),
   ];
 }
 
@@ -148,7 +150,7 @@ void main() {
             status: randomStatusWithContainerCredential(random),
           ));
 
-      await repository.stored.forgetCredential();
+      await removeFirstClaude(repository.stored);
       await tester.pump();
 
       expect(find.text(notConnectedText), findsOneWidget);
@@ -252,10 +254,7 @@ void main() {
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final RecordingAgentLoginRepository repository = buildLoginRepository(
-        const AgentLoginStatus(
-          claudeLogin: AgentLoginState.loggedIn,
-          containerCredential: null,
-        ),
+        buildLoginStatus(claude: AgentLoginState.loggedIn, credential: null),
       );
       await pumpLoginSections(
         tester,

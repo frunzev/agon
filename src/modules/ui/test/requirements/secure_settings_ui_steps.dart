@@ -1,4 +1,3 @@
-import 'package:agent_orchestration/features/agents/choose_agent/check_choice_list_field.dart';
 import 'package:agent_orchestration/features/workspaces/create_workspace/tab_strip.dart';
 import 'package:agent_orchestration/features/workspaces/create_workspace/workspace_settings_screen.dart';
 import 'package:agent_orchestration/shared/data/app_dependencies.dart';
@@ -39,7 +38,6 @@ const List<String> _turnOffWords = <String>[
 
 bool _isSettingControl(Widget widget) {
   return widget is SwitchToggle ||
-      widget is CheckChoiceListField ||
       widget is ChoiceListField ||
       widget is SelectField ||
       widget is AppButton ||

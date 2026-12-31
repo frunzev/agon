@@ -46,7 +46,7 @@ final List<StepDefinition<TaskWindowUiWorld>> taskWindowEndSteps =
         handler: _checkFinished,
       ),
       const StepDefinition<TaskWindowUiWorld>(
-        pattern: '{string} needs Docker and no runner offers it',
+        pattern: '{string} needs the sandbox and no runner offers it',
         handler: _startWithoutDocker,
       ),
       const StepDefinition<TaskWindowUiWorld>(

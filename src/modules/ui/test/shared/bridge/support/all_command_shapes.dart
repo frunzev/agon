@@ -152,7 +152,6 @@ const List<String> nodeCommandNames = <String>[
   'stop_agent_login',
   'remove_agent_subscription',
   'save_agent_api_key',
-  'forget_agent_credential',
   'list_person_steps',
   'answer_person_step',
   'change_workspace_approval_policy',

@@ -63,6 +63,7 @@ void main() {
         ).arguments;
         final Map<String, Object?> removal = RemoveAgentSubscriptionCommand(
           subscription: subscription,
+          place: pickOne(random, AgentPlace.values),
         ).arguments;
 
         for (final Map<String, Object?> written in <Map<String, Object?>>[

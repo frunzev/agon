@@ -100,7 +100,12 @@ const List<(String, String, String)> boundRules = <(String, String, String)>[
   (
     agentChoiceFeatureFile,
     connectAgentFeatureFile,
-    'A user connects Claude Code for the agents that run in Docker',
+    'A user connects Claude Code for the agents that run in the sandbox',
+  ),
+  (
+    agentChoiceFeatureFile,
+    connectAgentFeatureFile,
+    'With the sandbox on, agents and their logins exist only inside it',
   ),
   (
     machineRolesFeatureFile,

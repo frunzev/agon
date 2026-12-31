@@ -26,8 +26,9 @@ import 'simulated_work_node.dart' show WireRecord;
 const String listRunnersCommand = 'list_runners';
 const String chooseAgentOffersCommand = 'choose_agent_offers';
 const String _buildRunnerImageCommand = 'build_runner_image';
-const String rustNoOffersMessage =
-    'a runner offers at least one place for agents to run';
+const String rustSandboxStaysOnMessage =
+    'the sandbox stays on: without it agents can read, change and send '
+    'everything on this computer';
 const String _localPlaceWireName = 'local_process';
 const String _containerPlaceWireName = 'container';
 const List<String> _wirePlacesInRustOrder = <String>[
@@ -129,8 +130,9 @@ final class ScopedRunnerNode {
       return encodeErrorReply(simulatedNotARunnerMessage);
     }
     final List<Object?> chosen = command['offers']! as List<Object?>;
-    if (chosen.isEmpty) {
-      return encodeErrorReply(rustNoOffersMessage);
+    final bool leavesSandbox = chosen.contains(_localPlaceWireName);
+    if (leavesSandbox && command['accepts_danger'] != true) {
+      return encodeErrorReply(rustSandboxStaysOnMessage);
     }
 
     final List<WireRecord> offers = <WireRecord>[

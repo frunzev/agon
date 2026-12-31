@@ -54,7 +54,10 @@ void main() {
     for (int i = 0; i < propertyIterations; i += 1) {
       final AgentLoginStatus status = randomStatusWithExtraLogins(random);
       final AgentSubscription subscription = randomSubscription(random);
-      final AgentLoginState state = status.findLogin(subscription);
+      final AgentLoginState state = status.findLogin(
+        subscription,
+        _thisComputer,
+      );
 
       final AgentLoginDescription description = describeAgentLogin(
         subscription: subscription,
@@ -77,7 +80,8 @@ void main() {
       final AgentLoginStatus status = randomStatusWithExtraLogins(random);
       final AgentSubscription subscription = randomSubscription(random);
       final bool isLoggedOut =
-          status.findLogin(subscription) == AgentLoginState.notLoggedIn;
+          status.findLogin(subscription, _thisComputer) ==
+          AgentLoginState.notLoggedIn;
 
       final List<AgentLoginAction> actions = chooseAgentLoginActions(
         subscription: subscription,

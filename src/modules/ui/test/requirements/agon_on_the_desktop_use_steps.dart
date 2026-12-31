@@ -12,6 +12,7 @@ import 'gherkin/step_pattern.dart';
 
 const String _searchText = 'flights';
 const Duration _shortTime = Duration(milliseconds: 100);
+const int _mostShortWaits = 200;
 const Duration _touchTime = Duration(seconds: 1);
 
 List<AgonOnTheDesktopStep> listDesktopUseSteps() {
@@ -166,7 +167,11 @@ Future<void> _checkActivity(
     of: world.windows.popup,
     matching: find.text(captures.texts.single),
   );
-  while (world.rig.computer.clickedPlaces.isEmpty) {
+  for (
+    int wait = 0;
+    wait < _mostShortWaits && world.rig.computer.clickedPlaces.isEmpty;
+    wait += 1
+  ) {
     await world.tester.pump(_shortTime);
   }
   expect(activity, findsOneWidget);

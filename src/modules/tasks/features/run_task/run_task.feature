@@ -600,14 +600,14 @@ Feature: Task window
       And the page shows "task/rename-the-billing-module-7b3e on office-server"
 
     @ui
-    Scenario: A task that needs Docker says that no runner offers it
-      Given "Clean up old feature branches" needs Docker and no runner offers it
+    Scenario: A task that needs the sandbox says that no runner offers it
+      Given "Clean up old feature branches" needs the sandbox and no runner offers it
       When the user opens the page of the task "Clean up old feature branches"
-      Then the page shows "No runner offers Docker right now"
+      Then the page shows "No runner offers the sandbox right now"
 
     @ui
-    Scenario: The devices open from a task that waits for Docker
-      Given "Clean up old feature branches" needs Docker and no runner offers it
+    Scenario: The devices open from a task that waits for the sandbox
+      Given "Clean up old feature branches" needs the sandbox and no runner offers it
       When the user opens the page of the task "Clean up old feature branches"
       And the user presses "Open devices"
       Then the page shows "All your devices"
@@ -836,50 +836,27 @@ Feature: Task window
       Then "office-pc" takes no new runs
       And the user can press "Resume new runs" on "office-pc" itself
 
-    @ui
-    Scenario: This computer offers a second place for agents
-      Given this computer runs agents only "In Docker"
-      When the user opens the page of the runner "air-laptop"
-      And the user clicks the choice "On this computer"
-      Then this computer offers "In Docker" and "On this computer"
-
-    @ui
-    Scenario: The last place for agents cannot be turned off
-      Given this computer runs agents only "In Docker"
-      When the user opens the page of the runner "air-laptop"
-      And the user clicks the choice "In Docker"
-      Then this computer offers only "In Docker"
-
-    @ui
-    Scenario: A computer without Docker runs agents without it
-      Given this computer runs agents only "In Docker"
-      And Docker is not running on this computer
-      When the user opens the section "Devices"
-      And the user presses "Run agents without Docker"
-      Then this computer offers "In Docker" and "On this computer"
-      And the page no longer shows "This computer can't run tasks"
-
   Rule: The place a task needs decides which runner takes it
 
     @server @runner
-    Scenario: A task for Docker goes to the runner that offers Docker
+    Scenario: A task for the sandbox goes to the runner that offers it
       Given the runner "office-pc" runs agents only "On this computer"
-      And the runner "home-pc" runs agents only "In Docker"
-      When the user starts the task "Fix login" that runs "In Docker"
+      And the runner "home-pc" runs agents only "In the sandbox"
+      When the user starts the task "Fix login" that runs "In the sandbox"
       Then "home-pc" runs "Fix login"
 
     @server @runner
-    Scenario: A task for Docker waits while no runner offers Docker
+    Scenario: A task for the sandbox waits while no runner offers it
       Given the runner "office-pc" runs agents only "On this computer"
-      When the user starts the task "Fix login" that runs "In Docker"
+      When the user starts the task "Fix login" that runs "In the sandbox"
       And the user starts the task "Write docs" that runs "On this computer"
       Then "office-pc" runs "Write docs"
       And the task "Fix login" still waits for a runner
 
     @server @runner
-    Scenario: Work on this computer goes on while Docker does not answer
-      Given Docker on "office-pc" does not answer
-      And the runner "office-pc" runs agents "In Docker" and "On this computer"
+    Scenario: Work on this computer goes on while the sandbox does not answer
+      Given the sandbox on "office-pc" does not answer
+      And the runner "office-pc" runs agents "In the sandbox" and "On this computer"
       When the user starts the task "Write docs" that runs "On this computer"
       Then "office-pc" runs "Write docs"
 

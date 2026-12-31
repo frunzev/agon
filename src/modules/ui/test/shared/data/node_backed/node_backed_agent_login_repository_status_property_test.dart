@@ -73,7 +73,7 @@ void main() {
       );
 
       await used.repository.saveApiKey(randomValidApiKey(random));
-      await used.repository.forgetCredential();
+      await removeFirstClaude(used.repository);
 
       expect(untouched.repository.findStatus(), isNull);
       expect(untouched.node.receivedCommands, isEmpty);
@@ -141,8 +141,8 @@ void main() {
           await rig.repository.saveApiKey(apiKey);
           await fake.saveApiKey(apiKey);
         } else {
-          await rig.repository.forgetCredential();
-          await fake.forgetCredential();
+          await removeFirstClaude(rig.repository);
+          await removeFirstClaude(fake);
         }
       }
       await rig.repository.checkStatus();

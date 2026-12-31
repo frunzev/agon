@@ -3,6 +3,7 @@ import 'package:agent_orchestration/shared/data/models/runner.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/app_harness.dart';
+import '../support/container_logins.dart';
 import '../support/fakes/fake_agent_login_repository.dart';
 import '../support/form_finders.dart';
 import 'gherkin/feature_model.dart';
@@ -16,11 +17,11 @@ const String _typedApiKey = 'made-up-key';
 final List<MainAgentUiStep> agentConnectionSteps = <MainAgentUiStep>[
   ...listPressSteps<MainAgentUiWorld>(),
   const MainAgentUiStep(
-    pattern: 'Claude Code is not connected for Docker on this computer',
+    pattern: 'Claude Code is not connected for the sandbox on this computer',
     handler: _startWithoutConnection,
   ),
   const MainAgentUiStep(
-    pattern: 'Claude Code is connected for Docker on this computer',
+    pattern: 'Claude Code is connected for the sandbox on this computer',
     handler: _startConnected,
   ),
   const MainAgentUiStep(
@@ -28,15 +29,15 @@ final List<MainAgentUiStep> agentConnectionSteps = <MainAgentUiStep>[
     handler: _saveApiKey,
   ),
   const MainAgentUiStep(
-    pattern: 'the login of Claude Code for Docker is open',
+    pattern: 'the login of Claude Code for the sandbox is open',
     handler: _checkLoginOpen,
   ),
   const MainAgentUiStep(
-    pattern: 'agents in Docker use the API key',
+    pattern: 'agents in the sandbox use the API key',
     handler: _checkApiKeyUsed,
   ),
   const MainAgentUiStep(
-    pattern: 'agents in Docker can no longer use Claude Code',
+    pattern: 'agents in the sandbox can no longer use Claude Code',
     handler: _checkDisconnected,
   ),
 ];
@@ -65,6 +66,9 @@ Future<void> _startWithCredential(
         status: AgentLoginStatus(
           claudeLogin: AgentLoginState.loggedIn,
           containerCredential: credential,
+          containerLogins: listFirstContainerLogins(
+            claude: findStateOfCredential(credential),
+          ),
         ),
       ),
     ),

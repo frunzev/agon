@@ -1,10 +1,10 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/features/agents/choose_agent/agent_offers_section.dart';
+import 'package:agent_orchestration/features/agents/choose_agent/sandbox_section.dart';
 import 'package:agent_orchestration/features/agents/connect_agent/agent_login_section.dart';
 import 'package:agent_orchestration/features/agents/run_agent/runner_detail_screen.dart';
-import 'package:agent_orchestration/features/agents/shared/agent_login_places.dart';
 import 'package:agent_orchestration/shared/data/app_dependencies.dart';
+import 'package:agent_orchestration/shared/data/models/agent_kind.dart';
 import 'package:agent_orchestration/shared/data/models/device.dart';
 import 'package:agent_orchestration/shared/data/models/identifiers.dart';
 import 'package:agent_orchestration/shared/data/models/runner.dart';
@@ -183,7 +183,7 @@ void main() {
     },
   );
 
-  testWidgets('test_build_page_property_offers_only_on_this_device', (
+  testWidgets('test_build_page_property_the_sandbox_only_on_this_device', (
     WidgetTester tester,
   ) async {
     final Random random = seededRandom(108805);
@@ -192,12 +192,9 @@ void main() {
       final RunnerDetailPage page = await openAnyRunnerPage(tester, random);
 
       final bool isThisDevice = page.isThisDevice();
+      expect(find.byType(SandboxSection), findsNWidgets(isThisDevice ? 1 : 0));
       expect(
-        find.byType(AgentOffersSection),
-        findsNWidgets(isThisDevice ? 1 : 0),
-      );
-      expect(
-        find.text(agentOffersTitle),
+        find.text(sandboxTitle),
         isThisDevice ? findsWidgets : findsNothing,
       );
     }
@@ -212,12 +209,9 @@ void main() {
       final RunnerDetailPage page = await openAnyRunnerPage(tester, random);
 
       final List<PlaceOffer>? offers = page.runners.findThisDeviceOffers();
-      int expected = 0;
-      if (page.isThisDevice()) {
-        for (final PlaceOffer offer in offers!) {
-          expected += listAgentsWithLogin(offer.place).length;
-        }
-      }
+      final int expected = page.isThisDevice()
+          ? offers!.length * offeredAgents.length
+          : 0;
       expect(find.byType(AgentLoginSection), findsNWidgets(expected));
     }
   });

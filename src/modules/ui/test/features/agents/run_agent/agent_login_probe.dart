@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:agent_orchestration/features/agents/connect_agent/agent_login_section.dart';
 import 'package:agent_orchestration/features/agents/connect_agent/login_terminal_panel.dart';
+import 'package:agent_orchestration/features/agents/connect_agent/agent_login_text.dart';
 import 'package:agent_orchestration/shared/data/models/agent_login.dart';
 import 'package:agent_orchestration/shared/data/models/agent_subscription.dart';
 import 'package:agent_orchestration/shared/data/models/runner.dart';
@@ -11,6 +12,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../support/app_harness.dart';
+import '../../../support/container_logins.dart';
 import '../../../support/form_finders.dart';
 import '../../../support/random_inputs.dart';
 import '../../../support/screens/planned_refusal.dart';
@@ -62,9 +64,9 @@ final class RecordingAgentLoginRepository
 }
 
 AgentLoginStatus randomLoginStatus(Random random) {
-  return AgentLoginStatus(
-    claudeLogin: pickOne(random, AgentLoginState.values),
-    containerCredential: random.nextBool()
+  return buildLoginStatus(
+    claude: pickOne(random, AgentLoginState.values),
+    credential: random.nextBool()
         ? null
         : pickOne(random, AgentCredentialKind.values),
   );
@@ -79,9 +81,9 @@ RecordingAgentLoginRepository buildLoginRepository(AgentLoginStatus status) {
 typedef LoginSectionCase = ({AgentPlace place, AgentLoginStatus status});
 
 AgentLoginStatus randomStatusWithContainerCredential(Random random) {
-  return AgentLoginStatus(
-    claudeLogin: pickOne(random, AgentLoginState.values),
-    containerCredential: pickOne(random, AgentCredentialKind.values),
+  return buildLoginStatus(
+    claude: pickOne(random, AgentLoginState.values),
+    credential: pickOne(random, AgentCredentialKind.values),
   );
 }
 
@@ -158,4 +160,8 @@ Future<void> enterTerminalText(WidgetTester tester, String text) async {
   await tester.ensureVisible(findTerminalField());
   await tester.enterText(findTerminalField(), text);
   await tester.pump(settleTime);
+}
+
+String describeClaudeAction(AgentLoginAction action) {
+  return describeAgentLoginAction(action, AgentKind.claudeCode);
 }

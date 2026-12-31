@@ -482,8 +482,14 @@ Feature: Agon, the main agent
       Examples:
         | change                                | section  |
         | turns off a rule                      | Rules    |
-        | makes a folder for a new project      | Projects |
         | makes the workspace ask before pushes | Settings |
+
+    @ui
+    Scenario: Agon makes a folder only while the sandbox is off
+      Given the sandbox is off on this computer
+      And the user is in the section "Approvals"
+      When Agon makes a folder for a new project
+      Then the app opens the section "Projects"
 
     @ui
     Scenario: The app opens the run Agon stops
@@ -643,18 +649,18 @@ Feature: Agon, the main agent
       Then the section offers no drafting with an agent
       And the workflow pages show no chat of their own
 
-  Rule: Agon builds the image agents run in when it is missing
+  Rule: Agon sets up the sandbox of the agents when it is missing
 
     @ui
-    Scenario: The app says who can build a missing image
-      Given Docker on this computer is missing the image agents run in
+    Scenario: The app offers to set up a missing sandbox
+      Given the sandbox is not set up on this computer
       When the user opens the runner of this computer
-      Then the page says to ask Agon to build it
+      Then the page offers "Set up the sandbox"
 
     @ui
-    Scenario: Agents can run in Docker once Agon built the image
-      Given Docker on this computer is missing the image agents run in
-      When the user asks Agon to build the image
+    Scenario: Agents can work once Agon set up the sandbox
+      Given the sandbox is not set up on this computer
+      When the user asks Agon to set up the sandbox
       Then the runner of this computer has no problem any more
 
   Rule: Agon sees and uses nothing of the computer while the sandbox is on

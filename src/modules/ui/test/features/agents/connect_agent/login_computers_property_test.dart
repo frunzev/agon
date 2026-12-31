@@ -44,7 +44,7 @@ void main() {
       for (final LoginComputer computer in computers) {
         final bool isThis = computer.deviceId == thisDeviceId;
         final AgentPlace? expectedPlace = isThis
-            ? findLoginPlace(subscription, offers!)
+            ? findLoginPlace(offers!)
             : null;
         expect(computer.loginPlace, expectedPlace);
         expect(computer.elsewhereHint == null, expectedPlace != null);

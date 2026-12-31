@@ -7,12 +7,9 @@ import 'package:agent_orchestration/shared/data/models/runner.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../shared/presentation/support/plain_shown_text.dart';
-import '../../../support/design_folder.dart';
+import '../../../support/container_logins.dart';
 import '../../../support/random_inputs.dart';
 
-const String _bothOffersDesignPage = 'runner-detail-both-offers';
-const String _loginDesignPage = 'runner-detail-claude-login';
-const String _dockerConnectDesignPage = 'runner-detail-docker-connect';
 const String _apiKeyWords = 'API key';
 
 const Map<AgentLoginState, String> _localStatusTexts =
@@ -31,9 +28,9 @@ AgentCredentialKind? _randomCredential(Random random) {
 }
 
 AgentLoginStatus _randomStatus(Random random) {
-  return AgentLoginStatus(
-    claudeLogin: pickOne(random, AgentLoginState.values),
-    containerCredential: _randomCredential(random),
+  return buildLoginStatus(
+    claude: pickOne(random, AgentLoginState.values),
+    credential: _randomCredential(random),
   );
 }
 
@@ -45,15 +42,6 @@ AgentLoginDescription _describe(AgentPlace place, AgentLoginStatus status) {
   );
 }
 
-String _showLoginSection(AgentPlace place, AgentLoginStatus status) {
-  final AgentLoginDescription description = _describe(place, status);
-  final String title = describeAgentLoginTitle(
-    subscription: const AgentSubscription(AgentKind.claudeCode),
-    place: place,
-  );
-  return '$title ${description.statusText} ${description.detail}';
-}
-
 void main() {
   test('test_describe_agent_login_property_equal_statuses_read_the_same', () {
     final Random random = seededRandom(91502);
@@ -61,9 +49,9 @@ void main() {
     for (int i = 0; i < propertyIterations; i += 1) {
       final AgentPlace place = pickOne(random, AgentPlace.values);
       final AgentLoginStatus status = _randomStatus(random);
-      final AgentLoginStatus sameStatus = AgentLoginStatus(
-        claudeLogin: status.claudeLogin,
-        containerCredential: status.containerCredential,
+      final AgentLoginStatus sameStatus = buildLoginStatus(
+        claude: status.claudeLogin,
+        credential: status.containerCredential,
       );
 
       final AgentLoginDescription first = _describe(place, status);
@@ -80,9 +68,9 @@ void main() {
 
     for (int i = 0; i < propertyIterations; i += 1) {
       final AgentLoginStatus status = _randomStatus(random);
-      final AgentLoginStatus statusWithoutCredential = AgentLoginStatus(
-        claudeLogin: status.claudeLogin,
-        containerCredential: null,
+      final AgentLoginStatus statusWithoutCredential = buildLoginStatus(
+        claude: status.claudeLogin,
+        credential: null,
       );
 
       final AgentLoginDescription description = _describe(
@@ -107,9 +95,9 @@ void main() {
     final Set<String> details = <String>{};
 
     for (final AgentLoginState login in AgentLoginState.values) {
-      final AgentLoginStatus status = AgentLoginStatus(
-        claudeLogin: login,
-        containerCredential: null,
+      final AgentLoginStatus status = buildLoginStatus(
+        claude: login,
+        credential: null,
       );
 
       final AgentLoginDescription description = _describe(
@@ -126,27 +114,6 @@ void main() {
     expect(details.length, AgentLoginState.values.length);
   });
 
-  test('test_describe_local_login_property_matches_the_design', () {
-    final Map<AgentLoginState, String> designPages = <AgentLoginState, String>{
-      AgentLoginState.loggedIn: _bothOffersDesignPage,
-      AgentLoginState.notLoggedIn: _loginDesignPage,
-    };
-
-    for (final MapEntry<AgentLoginState, String> page in designPages.entries) {
-      final AgentLoginStatus status = AgentLoginStatus(
-        claudeLogin: page.key,
-        containerCredential: null,
-      );
-
-      final String shownSection = _showLoginSection(
-        AgentPlace.localProcess,
-        status,
-      );
-
-      expect(readDesignPageText(page.value), contains(shownSection));
-    }
-  }, skip: readDesignFolderSkipReason());
-
   test('test_describe_container_login_property_a_credential_decides_'
       'alone', () {
     final Random random = seededRandom(91504);
@@ -154,9 +121,9 @@ void main() {
     for (int i = 0; i < propertyIterations; i += 1) {
       final AgentLoginStatus status = _randomStatus(random);
       final AgentCredentialKind? credential = status.containerCredential;
-      final AgentLoginStatus otherLoginStatus = AgentLoginStatus(
-        claudeLogin: pickOne(random, AgentLoginState.values),
-        containerCredential: credential,
+      final AgentLoginStatus otherLoginStatus = buildLoginStatus(
+        claude: pickOne(random, AgentLoginState.values),
+        credential: credential,
       );
 
       final AgentLoginDescription description = _describe(
@@ -169,10 +136,8 @@ void main() {
       );
 
       expect(description.isReady, credential != null);
-      if (credential != null) {
-        expect(otherLogin.statusText, description.statusText);
-        expect(otherLogin.detail, description.detail);
-      }
+      expect(otherLogin.statusText, description.statusText);
+      expect(otherLogin.detail, description.detail);
     }
   });
 
@@ -185,9 +150,9 @@ void main() {
         null,
         ...AgentCredentialKind.values,
       ]) {
-        final AgentLoginStatus status = AgentLoginStatus(
-          claudeLogin: login,
-          containerCredential: credential,
+        final AgentLoginStatus status = buildLoginStatus(
+          claude: login,
+          credential: credential,
         );
 
         final AgentLoginDescription description = _describe(
@@ -205,30 +170,6 @@ void main() {
       }
     }
 
-    expect(details.length, AgentCredentialKind.values.length + 2);
+    expect(details.length, AgentCredentialKind.values.length + 1);
   });
-
-  test('test_describe_container_login_property_matches_the_design', () {
-    final Map<AgentLoginStatus, String> designPages =
-        <AgentLoginStatus, String>{
-          const AgentLoginStatus(
-            claudeLogin: AgentLoginState.loggedIn,
-            containerCredential: AgentCredentialKind.longLivedToken,
-          ): _bothOffersDesignPage,
-          const AgentLoginStatus(
-            claudeLogin: AgentLoginState.loggedIn,
-            containerCredential: null,
-          ): _dockerConnectDesignPage,
-        };
-
-    for (final MapEntry<AgentLoginStatus, String> page
-        in designPages.entries) {
-      final String shownSection = _showLoginSection(
-        AgentPlace.container,
-        page.key,
-      );
-
-      expect(readDesignPageText(page.value), contains(shownSection));
-    }
-  }, skip: readDesignFolderSkipReason());
 }

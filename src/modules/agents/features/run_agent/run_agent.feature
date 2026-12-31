@@ -28,13 +28,13 @@ Feature: Run agent
     @server @runner
     Scenario: The agent goes on alone when a place is added
       Given "office-pc" runs the step "Test" of the task "Fix login"
-      When the user adds the place "In Docker" on "office-pc"
+      When the user adds the place "In the sandbox" on "office-pc"
       Then "office-pc" continues the step "Test" of the task "Fix login"
       And only one agent works on "office-pc"
 
     @server @runner
     Scenario: No agent stays in a place that was taken back
-      Given an agent on "office-pc" works on "Fix login" in Docker
+      Given an agent on "office-pc" works on "Fix login" in the sandbox
       When the user lets agents on "office-pc" work only "On this computer"
       Then no agent works on "office-pc" any more
       And no container is left on "office-pc"
@@ -77,7 +77,7 @@ Feature: Run agent
 
     @server @runner
     Scenario: No container goes on after the app was quit
-      Given an agent on "office-pc" works on "Fix login" in Docker
+      Given an agent on "office-pc" works on "Fix login" in the sandbox
       When the user quits the app on "office-pc"
       Then no container is left on "office-pc"
 
@@ -104,14 +104,14 @@ Feature: Run agent
 
     @runner
     Scenario: An agent in Docker reaches only the allowed hosts
-      Given the runner "office-pc" runs agents only "In Docker"
+      Given the runner "office-pc" runs agents only "In the sandbox"
       When it runs the task "Fix login"
       Then the agent can reach only the allowed hosts
       And nothing of the container network is left after the task
 
     @runner
     Scenario: No agent starts in a container that reaches the whole network
-      Given the runner "office-pc" runs agents only "In Docker"
+      Given the runner "office-pc" runs agents only "In the sandbox"
       But its containers cannot be cut off from the network
       When the task "Fix login" starts on it
       Then the agent never starts
@@ -121,20 +121,20 @@ Feature: Run agent
 
     @runner
     Scenario: The container gets only the code of its task
-      Given the runner "office-pc" runs agents only "In Docker"
+      Given the runner "office-pc" runs agents only "In the sandbox"
       When it runs the task "Fix login"
       Then the container of "Fix login" gets no other folder of "office-pc"
       And the agent of "Fix login" can still commit its work
 
     @runner
     Scenario: Nothing in the container names a folder of the computer
-      Given the runner "office-pc" runs agents only "In Docker"
+      Given the runner "office-pc" runs agents only "In the sandbox"
       When it runs the task "Fix login"
       Then no file, variable or folder name in the container names a folder of "office-pc"
 
     @runner
     Scenario: The container gets no rights over the computer
-      Given the runner "office-pc" runs agents only "In Docker"
+      Given the runner "office-pc" runs agents only "In the sandbox"
       When it runs the task "Fix login"
       Then the container of "Fix login" runs without any extra right
       And the container of "Fix login" comes only from the image built on "office-pc"

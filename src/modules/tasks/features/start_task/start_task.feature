@@ -106,7 +106,7 @@ Feature: Tasks
         | Model               | Sonnet 5.6    |
         | Effort              | Low           |
         | Runs on             | office-server |
-        | Where               | In Docker     |
+        | Where               | In the sandbox     |
         | Commands and pushes | Ask me        |
 
   Rule: A task starts with the settings its page shows

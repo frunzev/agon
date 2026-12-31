@@ -5,7 +5,6 @@ import 'package:agent_orchestration/shared/data/models/identifiers.dart';
 import 'package:agent_orchestration/shared/data/models/runner.dart';
 import 'package:agent_orchestration/shared/navigation/app_route.dart';
 import 'package:agent_orchestration/shared/navigation/app_section.dart';
-import 'package:agent_orchestration/shared/presentation/agent_place_text.dart';
 import 'package:agent_orchestration/shared/presentation/device_names.dart';
 import 'package:agent_orchestration/shared/presentation/runner_text.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -14,7 +13,6 @@ import '../features/devices/connect_devices/support/random_devices_page.dart';
 import '../support/gallery/gallery_devices.dart';
 import '../support/gallery/gallery_runners.dart';
 import '../support/random_inputs.dart';
-import '../support/runner_pages.dart';
 import 'bound_features.dart';
 import 'gherkin/feature_model.dart';
 import 'gherkin/literal_variation.dart';
@@ -179,30 +177,6 @@ void main() {
           .findRunner(runner.deviceId)
           .acceptingNewRuns;
       expect(takesNewRuns, pressCount.isEven);
-    }
-  });
-
-  testWidgets('test_choose_offers_property_one_choice_always_stays', (
-    WidgetTester tester,
-  ) async {
-    final Random random = seededRandom(1827102);
-    for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final RunnersUiWorld world = RunnersUiWorld(tester: tester);
-      final AgentPlace onlyPlace = pickOne(random, AgentPlace.values);
-      offerPlaces(world, <AgentPlace>[onlyPlace]);
-      await world.app.openApp(const RunnerDetailRoute(thisRunnerDeviceId));
-
-      await clickPlace(world, describeAgentPlaceTitle(onlyPlace));
-      expect(listOfferedPlaces(world), <String>[
-        describeAgentPlaceTitle(onlyPlace),
-      ]);
-
-      for (final AgentPlace place in AgentPlace.values) {
-        if (place != onlyPlace) {
-          await clickPlace(world, describeAgentPlaceTitle(place));
-        }
-      }
-      expect(listOfferedPlaces(world), hasLength(AgentPlace.values.length));
     }
   });
 }

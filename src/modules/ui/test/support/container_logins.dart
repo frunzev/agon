@@ -1,4 +1,3 @@
-import 'package:agent_orchestration/shared/data/models/agent_kind.dart';
 import 'package:agent_orchestration/shared/data/models/agent_login.dart';
 import 'package:agent_orchestration/shared/data/models/agent_subscription.dart';
 import 'package:agent_orchestration/shared/data/models/runner.dart';
@@ -20,10 +19,7 @@ List<RunnerAgent> listFirstContainerLogins({
   AgentLoginState codex = AgentLoginState.notLoggedIn,
 }) {
   return <RunnerAgent>[
-    buildContainerLogin(
-      const AgentSubscription(AgentKind.claudeCode),
-      claude,
-    ),
+    buildContainerLogin(const AgentSubscription(AgentKind.claudeCode), claude),
     buildContainerLogin(const AgentSubscription(AgentKind.codex), codex),
   ];
 }
@@ -46,4 +42,17 @@ List<RunnerAgent> withContainerLogin(
       if (login.subscription != subscription) login,
     if (isKept) buildContainerLogin(subscription, state),
   ];
+}
+
+AgentLoginStatus buildLoginStatus({
+  required AgentLoginState claude,
+  required AgentCredentialKind? credential,
+}) {
+  return AgentLoginStatus(
+    claudeLogin: claude,
+    containerCredential: credential,
+    containerLogins: listFirstContainerLogins(
+      claude: findStateOfCredential(credential),
+    ),
+  );
 }

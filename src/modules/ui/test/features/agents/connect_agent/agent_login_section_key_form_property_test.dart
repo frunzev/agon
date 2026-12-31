@@ -8,6 +8,7 @@ import 'package:agent_orchestration/shared/data/models/runner.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../../support/container_logins.dart';
 import '../../../support/form_finders.dart';
 import '../../../support/random_inputs.dart';
 import '../../../support/rule_title_white_space_table.dart';
@@ -23,9 +24,9 @@ const List<String> _controlCharacters = <String>[
 ];
 
 AgentLoginStatus _randomKeylessStatus(Random random) {
-  return AgentLoginStatus(
-    claudeLogin: pickOne(random, AgentLoginState.values),
-    containerCredential: null,
+  return buildLoginStatus(
+    claude: pickOne(random, AgentLoginState.values),
+    credential: null,
   );
 }
 
@@ -161,7 +162,7 @@ void main() {
         place: AgentPlace.container,
         status: status,
       )) {
-        expect(find.text(describeAgentLoginAction(action)), findsOneWidget);
+        expect(find.text(describeClaudeAction(action)), findsOneWidget);
       }
       expect(repository.refusal.attempts, 0);
     }

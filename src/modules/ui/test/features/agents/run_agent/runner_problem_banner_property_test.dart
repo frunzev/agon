@@ -11,23 +11,27 @@ import '../../../shared/bridge/support/hostile_texts.dart';
 import '../../../support/random_inputs.dart';
 import '../../../support/screens/runner_settings_screen_checks.dart';
 
+const String _repairLabel = 'Repair it';
+
 void main() {
   test('test_runner_problem_banner_constructor_property_keeps_fields', () {
     final Random random = seededRandom(108201);
 
     for (int i = 0; i < propertyIterations; i += 1) {
       final String problem = randomHostileText(random);
-      final VoidCallback? onRunLocally = random.nextBool() ? () {} : null;
+      final Widget? repair = random.nextBool()
+          ? const Text(_repairLabel)
+          : null;
       final Key key = ValueKey<int>(i);
 
       final RunnerProblemBanner banner = RunnerProblemBanner(
         problem: problem,
-        onRunLocally: onRunLocally,
+        repair: repair,
         key: key,
       );
 
       expect(banner.problem, problem);
-      expect(banner.onRunLocally, same(onRunLocally));
+      expect(banner.repair, same(repair));
       expect(banner.key, key);
     }
   });
@@ -44,7 +48,7 @@ void main() {
       ]) {
         final RunnerProblemBanner banner = RunnerProblemBanner(
           problem: hostile,
-          onRunLocally: null,
+          repair: null,
         );
 
         expect(banner.problem.codeUnits, hostile.codeUnits);
@@ -52,16 +56,16 @@ void main() {
     },
   );
 
-  test('test_runner_problem_banner_constructor_property_no_handler_stays', () {
+  test('test_runner_problem_banner_constructor_property_no_repair_stays', () {
     final Random random = seededRandom(108204);
 
     for (int i = 0; i < propertyIterations; i += 1) {
       final RunnerProblemBanner banner = RunnerProblemBanner(
         problem: randomHostileText(random),
-        onRunLocally: null,
+        repair: null,
       );
 
-      expect(banner.onRunLocally, isNull);
+      expect(banner.repair, isNull);
       expect(banner.key, isNull);
     }
   });
@@ -72,16 +76,19 @@ void main() {
     final Random random = seededRandom(108205);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final String problem = 'Docker problem $i ${randomWordPhrase(random)}';
+      final String problem = 'Sandbox problem $i ${randomWordPhrase(random)}';
       await pumpAtRandomWidth(
         tester,
         random,
-        RunnerProblemBanner(problem: problem, onRunLocally: () {}),
+        RunnerProblemBanner(
+          problem: problem,
+          repair: const Text(_repairLabel),
+        ),
       );
 
       final Rect title = tester.getRect(find.text(runnerProblemTitle));
       final Rect shownProblem = tester.getRect(find.text(problem));
-      final Rect button = tester.getRect(find.text(runLocallyLabel));
+      final Rect button = tester.getRect(find.text(_repairLabel));
       expect(title.bottom, lessThanOrEqualTo(shownProblem.top));
       expect(shownProblem.bottom, lessThanOrEqualTo(button.top));
     }
@@ -97,7 +104,7 @@ void main() {
       await pumpAtRandomWidth(
         tester,
         random,
-        RunnerProblemBanner(problem: problem, onRunLocally: null),
+        RunnerProblemBanner(problem: problem, repair: null),
       );
 
       final List<String> shownTexts = readShownTexts(
@@ -111,30 +118,35 @@ void main() {
     }
   });
 
-  testWidgets('test_runner_problem_banner_build_property_button_runs_once', (
+  testWidgets('test_runner_problem_banner_build_property_repair_is_optional', (
     WidgetTester tester,
   ) async {
     final Random random = seededRandom(108203);
 
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
-      final bool hasHandler = random.nextBool();
-      int runLocallyCount = 0;
+      final bool canRepair = random.nextBool();
+      int repairCount = 0;
       await pumpAtRandomWidth(
         tester,
         random,
         RunnerProblemBanner(
           problem: randomHostileText(random),
-          onRunLocally: hasHandler ? () => runLocallyCount += 1 : null,
+          repair: canRepair
+              ? AppButton.secondary(
+                  label: _repairLabel,
+                  onPressed: () => repairCount += 1,
+                )
+              : null,
         ),
       );
 
-      final Finder button = find.widgetWithText(AppButton, runLocallyLabel);
-      expect(button, hasHandler ? findsOneWidget : findsNothing);
-      if (hasHandler) {
+      final Finder button = find.widgetWithText(AppButton, _repairLabel);
+      expect(button, canRepair ? findsOneWidget : findsNothing);
+      if (canRepair) {
         await tester.tap(button);
         await tester.pump();
       }
-      expect(runLocallyCount, hasHandler ? 1 : 0);
+      expect(repairCount, canRepair ? 1 : 0);
     }
   });
 }

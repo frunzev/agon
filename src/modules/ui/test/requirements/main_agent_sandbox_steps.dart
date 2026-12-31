@@ -1,43 +1,31 @@
 import 'package:agent_orchestration/features/agents/run_agent/runner_problem_banner.dart';
 import 'package:agent_orchestration/shared/bridge/codecs/json_values.dart';
-import 'package:agent_orchestration/shared/data/models/runner.dart';
+import 'package:agent_orchestration/shared/data/rules/sandbox_rules.dart';
 import 'package:agent_orchestration/shared/navigation/app_route.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../support/app_harness.dart';
-import '../support/fakes.dart';
-import '../support/gallery/gallery_runners.dart';
 import '../support/runner_pages.dart';
 import 'gherkin/feature_model.dart';
 import 'gherkin/step_pattern.dart';
 import 'main_agent_ui_world.dart';
+import 'page_ui_steps.dart';
+import 'runner_page_ui_steps.dart';
 
-const String _missingImageProblem =
-    'Docker is missing the image agents run in. Ask Agon to build it, or let '
-    'agents run without Docker.';
+const String missingSandboxProblem =
+    'The sandbox of the agents is not set up yet. Set up the sandbox once, '
+    'then agents can work in it.';
+const MainAgentUiStep missingSandboxStep = MainAgentUiStep(
+  pattern: 'the sandbox is not set up on this computer',
+  handler: _missSandbox,
+);
 const AppRoute _thisRunnerPage = RunnerDetailRoute(thisRunnerDeviceId);
 
-Future<void> _missImage(
+Future<void> _missSandbox(
   MainAgentUiWorld world,
   StepCaptures captures,
   DataTable table,
 ) async {
-  world.replaceDependencies(
-    replaceRepositories(
-      buildGalleryDependencies(),
-      deviceRepository: buildRunnerDevices(peerAddressProblem: null),
-      runnerRepository: buildOfferingRunners(
-        runners: galleryRunners,
-        offers: const <PlaceOffer>[
-          PlaceOffer(
-            place: AgentPlace.container,
-            problem: _missingImageProblem,
-          ),
-        ],
-        problem: _missingImageProblem,
-      ),
-    ),
-  );
+  offerPlaces(world, sandboxOnlyPlaces, problem: missingSandboxProblem);
 }
 
 Future<void> _openThisRunner(
@@ -48,21 +36,15 @@ Future<void> _openThisRunner(
   await world.openApp(_thisRunnerPage);
 }
 
-Future<void> _checkSaysAskAgon(
+Future<void> _checkOffersSetUp(
   MainAgentUiWorld world,
   StepCaptures captures,
   DataTable table,
 ) async {
-  expect(
-    find.descendant(
-      of: find.byType(RunnerProblemBanner),
-      matching: find.textContaining('Ask Agon to build it'),
-    ),
-    findsOneWidget,
-  );
+  expect(findPressable(captures.texts.single), findsWidgets);
 }
 
-Future<void> _askForImage(
+Future<void> _askForSandbox(
   MainAgentUiWorld world,
   StepCaptures captures,
   DataTable table,
@@ -72,7 +54,7 @@ Future<void> _askForImage(
   ]);
   await world.openApp(_thisRunnerPage);
   await world.openAgon();
-  await world.writeToAgon('build the image');
+  await world.writeToAgon('set up the sandbox');
   await world.letAgonFinish();
 }
 
@@ -85,23 +67,20 @@ Future<void> _checkNoProblem(
   expect(find.byType(RunnerProblemBanner), findsNothing);
 }
 
-List<MainAgentUiStep> listMainAgentImageSteps() {
+List<MainAgentUiStep> listMainAgentSandboxSteps() {
   return const <MainAgentUiStep>[
-    MainAgentUiStep(
-      pattern: 'Docker on this computer is missing the image agents run in',
-      handler: _missImage,
-    ),
+    missingSandboxStep,
     MainAgentUiStep(
       pattern: 'the user opens the runner of this computer',
       handler: _openThisRunner,
     ),
     MainAgentUiStep(
-      pattern: 'the page says to ask Agon to build it',
-      handler: _checkSaysAskAgon,
+      pattern: 'the page offers {string}',
+      handler: _checkOffersSetUp,
     ),
     MainAgentUiStep(
-      pattern: 'the user asks Agon to build the image',
-      handler: _askForImage,
+      pattern: 'the user asks Agon to set up the sandbox',
+      handler: _askForSandbox,
     ),
     MainAgentUiStep(
       pattern: 'the runner of this computer has no problem any more',

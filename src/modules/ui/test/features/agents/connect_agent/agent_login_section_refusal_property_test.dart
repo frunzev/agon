@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../support/app_harness.dart';
+import '../../../support/container_logins.dart';
 import '../../../support/fakes.dart';
 import '../../../support/gallery/gallery_runners.dart';
 import '../../../support/runner_pages.dart';
@@ -100,23 +101,23 @@ RefusedActionCase _buildLoginCase({
 List<RefusedActionCase> _buildLoginCases() {
   final _LoginPage notLoggedIn = _LoginPage(
     place: AgentPlace.localProcess,
-    status: const AgentLoginStatus(
-      claudeLogin: AgentLoginState.notLoggedIn,
-      containerCredential: null,
+    status: buildLoginStatus(
+      claude: AgentLoginState.notLoggedIn,
+      credential: null,
     ),
   );
   final _LoginPage connectedDocker = _LoginPage(
     place: AgentPlace.container,
-    status: const AgentLoginStatus(
-      claudeLogin: AgentLoginState.loggedIn,
-      containerCredential: AgentCredentialKind.longLivedToken,
+    status: buildLoginStatus(
+      claude: AgentLoginState.loggedIn,
+      credential: AgentCredentialKind.longLivedToken,
     ),
   );
   final _LoginPage keylessDocker = _LoginPage(
     place: AgentPlace.container,
-    status: const AgentLoginStatus(
-      claudeLogin: AgentLoginState.notInstalled,
-      containerCredential: null,
+    status: buildLoginStatus(
+      claude: AgentLoginState.notInstalled,
+      credential: null,
     ),
   );
   final _LoginPage typingTerminal = _LoginPage(

@@ -1,10 +1,9 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/features/agents/connect_agent/agent_login_text.dart';
-import 'package:agent_orchestration/shared/data/models/agent_kind.dart';
-import 'package:agent_orchestration/shared/data/models/agent_subscription.dart';
+import 'package:agent_orchestration/features/agents/choose_agent/sandbox_section.dart';
 import 'package:agent_orchestration/shared/data/models/identifiers.dart';
 import 'package:agent_orchestration/shared/data/models/runner.dart';
+import 'package:agent_orchestration/shared/data/rules/sandbox_rules.dart';
 import 'package:agent_orchestration/shared/presentation/agent_place_text.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -15,6 +14,7 @@ import '../../support/gallery/gallery_runners.dart';
 import '../../support/random_inputs.dart';
 import '../../support/runner_pages.dart';
 import '../../support/sample_runners.dart';
+import '../../support/sandbox_choices.dart';
 
 void main() {
   testWidgets('test_runner_detail_property_this_device_shows_its_offers', (
@@ -42,48 +42,32 @@ void main() {
         ),
       );
 
-      final Set<AgentPlace>? expectedTicks = isThisDevice
-          ? findOfferedPlaces(offers)
-          : null;
-      expect(findTickedPlaces(tester), expectedTicks);
+      final bool? expectedSwitch = isThisDevice ? !isSandboxOff(offers) : null;
+      expect(findSandboxSwitch(tester), expectedSwitch);
       final Matcher onThisDevice = isThisDevice
           ? findsOneWidget
           : findsNothing;
       final Matcher readOnly = isThisDevice ? findsNothing : findsOneWidget;
-      expect(find.text(agentOffersTitle), onThisDevice);
+      expect(find.byType(SandboxSection), onThisDevice);
       expect(find.text(agentPlaceTitle), readOnly);
       if (!isThisDevice) {
         final String offersText = describeRunnerOffers(otherRunner.offers);
         expect(find.text(offersText), findsOneWidget);
       }
-      for (final PlaceOffer offer in offers) {
-        final String? problem = offer.problem;
-        if (problem != null) {
-          expect(find.text(problem), onThisDevice);
-        }
-        final Matcher loginShown = isThisDevice
-            ? findsOneWidget
-            : findsNothing;
-        expect(
-          find.text(
-            describeAgentLoginTitle(
-              subscription: const AgentSubscription(AgentKind.claudeCode),
-              place: offer.place,
-            ),
-          ),
-          loginShown,
-        );
+      final String? problem = findSandboxProblem(offers);
+      if (problem != null) {
+        expect(find.text(problem), onThisDevice);
       }
     }
   });
 
-  testWidgets('test_runner_detail_property_ticking_changes_the_offers', (
+  testWidgets('test_runner_detail_property_the_switch_changes_the_offers', (
     WidgetTester tester,
   ) async {
     final Random random = seededRandom(10113);
     for (int i = 0; i < widgetPropertyIterations; i += 1) {
       final List<PlaceOffer> offers = randomPlaceOffers(random);
-      final AgentPlace toggled = pickOne(random, AgentPlace.values);
+      final bool wasOn = !isSandboxOff(offers);
       final FakeRunnerRepository runners = buildOfferingRunners(
         runners: <Runner>[
           ...galleryRunners,
@@ -98,18 +82,17 @@ void main() {
         runners: runners,
       );
 
-      await tapVisible(tester, find.text(describeAgentPlaceTitle(toggled)));
-      await pumpFrames(tester);
+      await tapSandboxSwitch(tester);
+      if (wasOn) {
+        await tapVisible(tester, find.text(turnSandboxOffLabel));
+        await pumpFrames(tester);
+      }
 
-      final Set<AgentPlace> before = findOfferedPlaces(offers);
-      final Set<AgentPlace> toggledSet = before.contains(toggled)
-          ? before.difference(<AgentPlace>{toggled})
-          : before.union(<AgentPlace>{toggled});
-      final Set<AgentPlace> expected = toggledSet.isEmpty
-          ? before
-          : toggledSet;
-      expect(findOfferedPlaces(runners.findThisDeviceOffers()!), expected);
-      expect(findTickedPlaces(tester), expected);
+      expect(
+        findOfferedPlaces(runners.findThisDeviceOffers()!),
+        findSwitchedPlaces(isOn: !wasOn),
+      );
+      expect(findSandboxSwitch(tester), !wasOn);
     }
   });
 }

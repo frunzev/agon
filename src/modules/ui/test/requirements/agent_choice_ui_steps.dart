@@ -7,6 +7,7 @@ import 'agent_settings_steps.dart';
 import 'agent_subscription_place_steps.dart';
 import 'agent_subscription_steps.dart';
 import 'main_agent_ui_world.dart';
+import 'sandbox_switch_ui_steps.dart';
 
 List<MainAgentUiStep> listAgentChoiceSteps() {
   return <MainAgentUiStep>[
@@ -16,6 +17,7 @@ List<MainAgentUiStep> listAgentChoiceSteps() {
     ...agentChoiceLineSteps,
     ...agentConnectionSteps,
     ...agentLoginSteps,
+    ...sandboxSwitchSteps,
     const MainAgentUiStep(
       pattern: '{string} is added to this workspace',
       handler: addAgent,

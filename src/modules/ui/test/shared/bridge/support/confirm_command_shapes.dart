@@ -6,6 +6,7 @@ import 'package:agent_orchestration/shared/bridge/commands/node_command.dart';
 
 import '../../../support/random_inputs.dart';
 import 'command_shape.dart';
+import 'node_json_primitives.dart';
 import 'random_unconfirmed_json.dart';
 
 const int _largestItemCount = 4;

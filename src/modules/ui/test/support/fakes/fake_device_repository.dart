@@ -49,6 +49,7 @@ final class FakeDeviceRepository extends ChangeNotifier
   final String? _peerAddressProblem;
   Set<String> _gitlessFolderPaths;
   Set<String> _createdFolderPaths = const <String>{};
+  int localFolderUses = 0;
   List<Device> _devices;
 
   @override
@@ -73,6 +74,7 @@ final class FakeDeviceRepository extends ChangeNotifier
 
   @override
   Future<CheckedFolder> checkLocalFolder(String path) async {
+    localFolderUses += 1;
     final String folderPath = _requireFolderPath(path);
     final bool hasStartedGit = _gitlessFolderPaths.contains(folderPath);
     _gitlessFolderPaths = _gitlessFolderPaths.difference(<String>{folderPath});
@@ -94,6 +96,7 @@ final class FakeDeviceRepository extends ChangeNotifier
     required String parent,
     required String name,
   }) async {
+    localFolderUses += 1;
     _requireSafeFolderName(name);
     final String parentPath = _requireFolderPath(parent);
     final String folderPath = '$parentPath$_folderSeparator$name';

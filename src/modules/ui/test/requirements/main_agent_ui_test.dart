@@ -20,11 +20,12 @@ import 'gherkin/scenario_running.dart';
 import 'main_agent_answer_steps.dart';
 import 'main_agent_ask_ui_steps.dart';
 import 'main_agent_change_ui_steps.dart';
-import 'main_agent_image_steps.dart';
+import 'main_agent_kept_away_steps.dart';
 import 'main_agent_mention_steps.dart';
 import 'main_agent_once_ui_steps.dart';
 import 'main_agent_place_ui_steps.dart';
 import 'main_agent_restart_ui_steps.dart';
+import 'main_agent_sandbox_steps.dart';
 import 'main_agent_sight_ui_steps.dart';
 import 'main_agent_switch_ui_steps.dart';
 import 'main_agent_talk_ui_steps.dart';
@@ -55,7 +56,8 @@ void main() {
         steps: <MainAgentUiStep>[
           ...listMainAgentTalkSteps(),
           ...listMainAgentAnswerSteps(),
-          ...listMainAgentImageSteps(),
+          ...listMainAgentSandboxSteps(),
+          ...listMainAgentKeptAwaySteps(),
           ...listMainAgentMentionSteps(),
           ...listMainAgentPlaceSteps(),
           ...listMainAgentWorkSteps(),

@@ -163,19 +163,17 @@ List<RefusedActionCase> _buildDeviceCases() {
       },
     ),
     _buildDeviceCase(
-      functionName: 'run_agents_locally',
-      actionLabel: runLocallyLabel,
-      buildBase: _buildBaseWithDockerProblem,
+      functionName: 'set_up_sandbox',
+      actionLabel: setUpSandboxLabel,
+      buildBase: _buildBaseWithSandboxProblem,
       buildRefusing: _refuseRunnerOffers,
       buildAction: (page) =>
-          (tester) => tapButtonLabelled(tester, runLocallyLabel),
+          (tester) => tapButtonLabelled(tester, setUpSandboxLabel),
       expectSucceeded: (page) {
-        final List<PlaceOffer> offers = page.dependencies.runnerRepository
-            .findThisDeviceOffers()!;
-        final Set<AgentPlace> places = <AgentPlace>{
-          for (final PlaceOffer offer in offers) offer.place,
-        };
-        expect(places, contains(AgentPlace.localProcess));
+        expect(
+          page.dependencies.runnerRepository.findThisRunnerProblem(),
+          isNull,
+        );
       },
     ),
     _buildDeviceCase(
@@ -218,15 +216,18 @@ AppDependencies _refusePairing(AppDependencies base, PlannedRefusal refusal) {
   );
 }
 
-AppDependencies _buildBaseWithDockerProblem() {
+AppDependencies _buildBaseWithSandboxProblem() {
   return replaceRepositories(
     buildGalleryDependencies(),
     runnerRepository: buildMemberRunnerRepository(
       runners: const <Runner>[],
       offers: const <PlaceOffer>[
-        PlaceOffer(place: AgentPlace.container, problem: 'Docker stopped'),
+        PlaceOffer(
+          place: AgentPlace.container,
+          problem: 'The sandbox is missing',
+        ),
       ],
-      problem: 'Docker stopped',
+      problem: 'The sandbox is missing',
     ),
   );
 }

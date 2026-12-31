@@ -48,6 +48,7 @@ pub struct BackupsWorld {
     pub heard_announcements: Vec<WatchedAnnouncement>,
     pub named_folder: NamedFolder,
     pub helper: Option<DeviceIdentity>,
+    pub left_out_hash: Option<String>,
 }
 
 impl BackupsWorld {

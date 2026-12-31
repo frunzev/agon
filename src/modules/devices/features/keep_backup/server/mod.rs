@@ -1,5 +1,6 @@
 mod backup_guard;
 mod copy_trust;
+mod left_out_log;
 mod replica_check;
 mod replica_copies;
 mod requests;

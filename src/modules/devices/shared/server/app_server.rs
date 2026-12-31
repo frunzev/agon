@@ -15,7 +15,7 @@ use chrono::{DateTime, Utc};
 use tokio::sync::watch;
 
 use super::account_setup::{SetupCodeClaim, prepare_setup_code};
-use super::audit_log::{AuditEvent, append_audit_event};
+use super::audit_log::{AuditEvent, append_audit_event, list_left_out};
 use super::devices::keep_last_seen;
 use super::events::append_notification;
 use super::persistence::{StateStorage, encode_state};
@@ -23,7 +23,7 @@ use super::request_ledger::{Presence, RequestLedger};
 use super::saved_growth::SavedGrowth;
 use super::settings::ServerSettings;
 use super::stored_state::StoredState;
-use crate::devices::shared::ServerStanding;
+use crate::devices::shared::{AuditEntryView, ServerStanding};
 use crate::devices::{ReplicaCopyLedger, SetupCode};
 
 pub type SharedServer = Arc<Server>;
@@ -152,6 +152,12 @@ impl Server {
     ) -> Result<Output, ServerError> {
         let state = self.lock_state()?;
         reader(&state)
+    }
+
+    pub fn list_left_out_entries(
+        &self,
+    ) -> Result<Vec<AuditEntryView>, ServerError> {
+        self.read(|state| Ok(list_left_out(state)))
     }
 
     #[must_use]

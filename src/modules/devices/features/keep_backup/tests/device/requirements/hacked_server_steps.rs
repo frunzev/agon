@@ -70,7 +70,7 @@ fn claim_the_last_number(
     })
 }
 
-fn change_server_data(
+pub fn change_server_data(
     world: &mut BackupsWorld,
     machine_name: &str,
     change: impl FnOnce(&mut StoredState, &DeviceIdentity) -> Result<(), String>,

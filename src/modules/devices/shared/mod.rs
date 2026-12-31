@@ -31,8 +31,8 @@ pub use account_requests::{
     keeping_revocation_statement, revocation_statement,
 };
 pub use audit_chain::{
-    AuditEntry, GENESIS_HASH, SignerKeys, append_entry, verify_chain,
-    verify_chain_suffix,
+    AuditEntry, GENESIS_HASH, SignerKeys, append_entry, is_signed_by_known,
+    verify_chain, verify_chain_suffix,
 };
 #[cfg(all(feature = "device", feature = "runner"))]
 pub use device::can_decide_approvals;

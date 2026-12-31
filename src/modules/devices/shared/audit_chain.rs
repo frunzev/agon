@@ -115,6 +115,15 @@ pub fn verify_chain_suffix(
     })
 }
 
+#[must_use]
+pub fn is_signed_by_known(
+    entry: &AuditEntry,
+    signer_keys: &SignerKeys,
+) -> bool {
+    let (position, previous_hash) = (entry.index, &entry.previous_hash);
+    verify_entry(entry, position, previous_hash, signer_keys).is_ok()
+}
+
 fn verify_entry(
     entry: &AuditEntry,
     position: usize,

@@ -1,4 +1,5 @@
 use std::collections::BTreeSet;
+use std::mem;
 use std::ops::Range;
 
 use agon_modules::devices::{DeviceRole, StoredState};
@@ -96,10 +97,10 @@ proptest! {
 
         install_on_the_former(&fixture, &old_copy)?;
 
-        prop_assert_eq!(
-            fixture.active.server.snapshot_state()?,
-            fixture.backup.server.snapshot_state()?
-        );
+        let mut former = fixture.active.server.snapshot_state()?;
+        let left_out = mem::take(&mut former.left_out_entries);
+        prop_assert_eq!(left_out.len(), late_seeds.len());
+        prop_assert_eq!(former, fixture.backup.server.snapshot_state()?);
     }
 
     #[test]

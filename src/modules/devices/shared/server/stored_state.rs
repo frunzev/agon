@@ -42,6 +42,8 @@ pub struct StoredState {
     pub approvals: BTreeMap<ApprovalId, ApprovalRequest>,
     pub job_marks: BTreeMap<TaskId, DateTime<Utc>>,
     pub audit_log: Vec<AuditEntry>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub left_out_entries: Vec<AuditEntry>,
     pub notifications: Vec<ChangeNotification>,
     pub latest_sequence: u64,
     #[serde(default)]

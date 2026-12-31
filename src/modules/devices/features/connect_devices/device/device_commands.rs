@@ -2,6 +2,8 @@ use agon_shared::ids::DeviceId;
 use serde::Deserialize;
 use serde_json::Value;
 
+#[cfg(feature = "server")]
+use super::own_evidence::add_own_evidence;
 use super::sealed_audit::open_audit;
 use crate::devices::shared::{
     DeviceRole, Node, NodeError, build_device_views, encode_reply,
@@ -54,6 +56,8 @@ pub async fn handle_device_command(
         }
         DeviceCommand::ListAudit {} => {
             let audit = client.read_audit().await?;
+            #[cfg(feature = "server")]
+            let audit = add_own_evidence(node, audit)?;
             encode_reply(&open_audit(&session.keyring, audit))
         }
     }

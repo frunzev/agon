@@ -3,6 +3,7 @@ pub mod backup_request_properties;
 pub mod impossible_number_properties;
 pub mod judged_copy_properties;
 pub mod kept_server_place_properties;
+pub mod left_out_log_properties;
 pub mod removed_keeper_properties;
 pub mod replaced_leader_properties;
 pub mod replica_copy_tests;

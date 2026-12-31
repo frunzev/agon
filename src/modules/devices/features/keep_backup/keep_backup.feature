@@ -267,6 +267,15 @@ Feature: Backups
       When the user tries to revoke the running "laptop" on "mini"
       Then the change is refused with "revoke it on a computer that keeps a backup"
 
+  Rule: Nothing that a backup once held disappears from the log
+
+    @server
+    Scenario: A hacked app server cannot hide an event by taking over again
+      Given "laptop" hosts the app server holding the task "Fix login"
+      And "desktop" keeps a backup of it
+      When "laptop" takes over again with a log without its first event
+      Then the log on "desktop" still shows that event as left out
+
   Rule: A user chooses which machines keep backups
 
     @server

@@ -41,7 +41,8 @@ pub fn has_only_sealed_since(
     offered: &StoredState,
 ) -> bool {
     let known_log = &current.audit_log;
-    offered.audit_log.len() >= known_log.len()
+    current.plain_log_entries > 0
+        && offered.audit_log.len() >= known_log.len()
         && known_log.iter().zip(&offered.audit_log).enumerate().all(
             |(position, (known, sealed))| {
                 let was_plain = position < current.plain_log_entries;

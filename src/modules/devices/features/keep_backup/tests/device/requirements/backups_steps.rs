@@ -15,6 +15,7 @@ use super::left_out_backup_steps::LEFT_OUT_BACKUP_STEPS;
 use super::old_copy_steps::OLD_COPY_STEPS;
 use super::removed_server_steps::REMOVED_SERVER_STEPS;
 use super::returning_device_steps::RETURNING_DEVICE_STEPS;
+use super::rewritten_log_steps::REWRITTEN_LOG_STEPS;
 use super::running_server_steps::RUNNING_SERVER_STEPS;
 use crate::support::error_description::describe;
 use crate::support::requirements::backup_approval_steps::BACKUP_APPROVAL_STEPS;
@@ -191,6 +192,7 @@ pub fn list_backup_steps() -> Vec<StepDefinition<BackupsWorld>> {
         OLD_COPY_STEPS,
         REMOVED_SERVER_STEPS,
         RETURNING_DEVICE_STEPS,
+        REWRITTEN_LOG_STEPS,
         HACKED_SERVER_STEPS,
         HELPER_DEVICE_STEPS,
         LEFT_OUT_BACKUP_STEPS,

@@ -4,6 +4,8 @@ mod computer_permissions;
 mod device_commands;
 #[cfg(feature = "server")]
 mod hosted_account;
+#[cfg(feature = "server")]
+mod own_evidence;
 mod sealed_audit;
 
 mod computer_permission_commands;

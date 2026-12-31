@@ -1,6 +1,7 @@
 use agon_shared::answering::ServerError;
 use agon_shared::ids::DeviceId;
 
+use super::left_out_log::collect_left_out_entries;
 use super::replica_check::{refuse, verify_replica};
 use crate::devices::shared::{StoredState, TrustRecord};
 
@@ -17,6 +18,7 @@ pub fn accept_copy(
     trust: &TrustRecord,
 ) -> Result<AcceptedCopy, ServerError> {
     let learned = verify_replica(current, &offered, source_server_id, trust)?;
+    let left_out_entries = collect_left_out_entries(current, &offered);
     let mut copied = Vec::new();
     for (device_id, device) in offered.devices {
         if device_id == device.id {
@@ -28,7 +30,11 @@ pub fn accept_copy(
         .into_iter()
         .map(|device| (device.id.clone(), device))
         .collect();
-    let state = StoredState { devices, ..offered };
+    let state = StoredState {
+        devices,
+        left_out_entries,
+        ..offered
+    };
     Ok(AcceptedCopy {
         state,
         trust: learned,

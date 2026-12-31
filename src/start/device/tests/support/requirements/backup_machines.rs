@@ -28,6 +28,7 @@ use crate::support::saved_peer_secret::load_saved_peer_secret;
 use crate::support::waiting::wait_for;
 
 pub const TAKEOVER_SECONDS: u64 = 3;
+const SERVER_KEY_FILE_NAME: &str = "server-identity.key";
 const SERVER_FOLDER_NAME: &str = "hosted-app-server";
 const TRUSTED_DEVICES_FILE_NAME: &str = "trusted-devices.json";
 const STATE_FILE_NAME: &str = "state.json";
@@ -151,6 +152,12 @@ impl BackupMachine {
 
     pub fn read_identity(&self) -> Result<DeviceIdentity, String> {
         read_device_identity(self.data_folder.path())
+    }
+
+    pub fn read_server_identity(&self) -> Result<DeviceIdentity, String> {
+        let path = self.server_folder().join(SERVER_KEY_FILE_NAME);
+        let secret = fs::read(path).map_err(describe)?;
+        DeviceIdentity::from_secret_bytes(&secret).map_err(describe)
     }
 
     pub fn trusted_devices(&self) -> TrustedDevices {

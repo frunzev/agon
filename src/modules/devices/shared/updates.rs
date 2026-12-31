@@ -21,6 +21,8 @@ pub struct AuditView {
     pub entry_count: u64,
     pub head_hash: String,
     pub intact: bool,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub left_out: Vec<AuditEntryView>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

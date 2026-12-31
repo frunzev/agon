@@ -29,7 +29,7 @@ pub async fn show_audit_log(
             server_identity.device_id.clone(),
             server_identity.signing_public_key.clone(),
         );
-        Ok(build_audit_view(&state.audit_log, &signer_keys))
+        Ok(build_audit_view(state, &signer_keys))
     });
     Ok(Json(audit_view?))
 }
@@ -65,9 +65,10 @@ pub fn split_event(event: &str) -> (Option<&str>, &str) {
 }
 
 fn build_audit_view(
-    chain: &[AuditEntry],
+    state: &StoredState,
     signer_keys: &SignerKeys,
 ) -> AuditView {
+    let chain = &state.audit_log;
     let intact = verify_chain(chain, signer_keys).is_ok();
     let entries = chain.iter().map(view_entry).collect();
     let head_hash = chain
@@ -78,7 +79,12 @@ fn build_audit_view(
         entry_count: chain.len() as u64,
         head_hash: head_hash.to_owned(),
         intact,
+        left_out: list_left_out(state),
     }
+}
+
+pub fn list_left_out(state: &StoredState) -> Vec<AuditEntryView> {
+    state.left_out_entries.iter().map(view_entry).collect()
 }
 
 fn view_entry(entry: &AuditEntry) -> AuditEntryView {

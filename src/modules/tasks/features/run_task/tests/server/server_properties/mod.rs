@@ -11,6 +11,7 @@ pub mod repeated_batch_properties;
 pub mod request_body_properties;
 pub mod requeue_example_tests;
 pub mod requeue_tests;
+pub mod run_size_properties;
 pub mod run_token_properties;
 pub mod runner_death_tests;
 pub mod shown_runner_properties;

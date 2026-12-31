@@ -137,4 +137,31 @@ proptest! {
         );
         prop_assert_eq!(refusal, expected);
     }
+
+    #[test]
+    fn test_verify_replica_property_a_signer_keeps_its_own_name(
+        newer_revisions in 1..=MOST_NEWER_REVISIONS,
+        raises_the_term in any::<bool>(),
+    ) {
+        let owner = identity_from_seed(OWNER_SEED);
+        let taken_name = identity_from_seed(!OWNER_SEED).device_id();
+        let refusal = install_changed_copy(newer_revisions, |offered| {
+            let group = &mut offered.server_group;
+            let stolen = group.audit_signers.values().next().cloned();
+            group.audit_signers.extend(stolen.map(|key| (taken_name, key)));
+            if raises_the_term {
+                let number = group.term_number() + 1;
+                group.term = group.active_server_id().map(|server_id| {
+                    sign_server_term(&owner, number, server_id.clone())
+                });
+            }
+        })?;
+
+        let expected = ServerError::Conflict(
+            "the copy was refused: an audit signer goes by the name of \
+             another"
+                .to_owned(),
+        );
+        prop_assert_eq!(refusal, expected);
+    }
 }

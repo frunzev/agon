@@ -3,7 +3,7 @@ use agon_modules::devices::{
     PublishPeerAddressRequest, RevokeDeviceRequest, revocation_statement,
 };
 use agon_shared::ids::DeviceId;
-use proptest::collection::vec;
+use proptest::collection::{btree_set, vec};
 use proptest::option;
 use proptest::prelude::*;
 use serde_json::Value;
@@ -93,6 +93,16 @@ fn read_state(status: &JoinStatus) -> Result<String, TestCaseError> {
     state
         .map(str::to_owned)
         .ok_or_else(|| TestCaseError::fail("a join status has a state"))
+}
+
+fn revoke_request() -> impl Strategy<Value = RevokeDeviceRequest> {
+    let kept_devices = btree_set("[0-9a-f]{8}".prop_map(DeviceId), 0..4);
+    (bytes(), option::of(kept_devices)).prop_map(
+        |(approval_signature, kept_devices)| RevokeDeviceRequest {
+            approval_signature,
+            kept_devices,
+        },
+    )
 }
 
 proptest! {
@@ -216,25 +226,23 @@ proptest! {
 
     #[test]
     fn test_revoke_device_request_serde_property_survives_round_trip(
-        approval_signature in bytes(),
+        request in revoke_request(),
     ) {
-        check_round_trip(&RevokeDeviceRequest { approval_signature })?;
+        check_round_trip(&request)?;
     }
 
     #[test]
     fn test_revoke_device_request_serde_property_writes_snake_case_keys(
-        approval_signature in bytes(),
+        request in revoke_request(),
     ) {
-        check_snake_case_keys(&RevokeDeviceRequest { approval_signature })?;
+        check_snake_case_keys(&request)?;
     }
 
     #[test]
     fn test_revoke_device_request_serde_property_needs_the_signature(
-        approval_signature in bytes(),
+        request in revoke_request(),
     ) {
-        let request = RevokeDeviceRequest { approval_signature };
-
-        check_required_fields(&request, &[])?;
+        check_required_fields(&request, &["kept_devices"])?;
     }
 
     #[test]

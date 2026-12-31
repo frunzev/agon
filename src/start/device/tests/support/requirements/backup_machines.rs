@@ -6,7 +6,7 @@ use std::time::Duration;
 
 use agon_modules::devices::{
     EndpointSecret, Node, NodeConfiguration, PeerDialer, ServerAddress,
-    ServerClient,
+    ServerClient, TrustedDevices,
 };
 use agon_modules::tasks::AttachedFileStorage;
 use agon_modules::workspaces::WorkspaceKeyring;
@@ -29,6 +29,7 @@ use crate::support::waiting::wait_for;
 
 pub const TAKEOVER_SECONDS: u64 = 3;
 const SERVER_FOLDER_NAME: &str = "hosted-app-server";
+const TRUSTED_DEVICES_FILE_NAME: &str = "trusted-devices.json";
 const STATE_FILE_NAME: &str = "state.json";
 const UNSAVED_STATE_FILE_NAME: &str = "state.tmp";
 const LATEST_COPY_REQUEST: &str = "/app_servers/servers/1/copy/verified_at";
@@ -150,6 +151,11 @@ impl BackupMachine {
 
     pub fn read_identity(&self) -> Result<DeviceIdentity, String> {
         read_device_identity(self.data_folder.path())
+    }
+
+    pub fn trusted_devices(&self) -> TrustedDevices {
+        let folder = self.data_folder.path();
+        TrustedDevices::kept_in(folder.join(TRUSTED_DEVICES_FILE_NAME))
     }
 
     pub fn copy_keys(&self) -> Result<WorkspaceKeyring, String> {

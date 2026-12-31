@@ -95,12 +95,13 @@ fn learn_revocations(
     own_id: &DeviceId,
     answers: &[ServerAnswer],
 ) {
+    let mut listed_devices = Vec::new();
     let mut revocations = Vec::new();
     for answer in answers {
-        record.learn_grants(&answer.listed_devices);
+        listed_devices.extend_from_slice(&answer.listed_devices);
         revocations.extend_from_slice(&answer.view.revocations);
     }
-    record.accept_revocations(own_id, &revocations);
+    record.learn_revocations(own_id, &listed_devices, &revocations);
 }
 
 async fn ask_server(

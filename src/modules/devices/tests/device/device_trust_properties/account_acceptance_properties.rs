@@ -2,6 +2,7 @@ use std::slice::from_ref;
 
 use agon_modules::devices::{
     AccountView, Device, DeviceRole, NodeError, accept_account,
+    ignore_own_removal,
 };
 use agon_modules::workspaces::SealedWorkspaceKey;
 use agon_shared::encryption::{DeviceIdentity, encode_canonical_message};
@@ -141,6 +142,28 @@ proptest! {
         let accepted = accept(&joined, &[], account.clone()).map_err(fail)?;
 
         prop_assert_eq!(accepted, account);
+    }
+
+    #[test]
+    fn test_accept_account_property_no_server_revokes_the_own_device(
+        own_role in client_role(),
+        lists_the_own_device in any::<bool>(),
+    ) {
+        let joined = JoinedDevice::join(own_role)?;
+        let own_id = joined.identity.device_id();
+        let mut account = joined.account_with(&[]);
+        account.device.revoked = true;
+
+        if lists_the_own_device {
+            let listed =
+                ignore_own_removal(&own_id, vec![account.device.clone()]);
+            joined.trusted_devices.learn(listed).map_err(fail)?;
+        }
+        let accepted = accept(&joined, &[], account).map_err(fail)?;
+
+        prop_assert_eq!(accepted, joined.account_with(&[]));
+        let record = joined.trusted_devices.read().map_err(fail)?;
+        prop_assert!(record.is_trusted_client(&own_id));
     }
 
     #[test]

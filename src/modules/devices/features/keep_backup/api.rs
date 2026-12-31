@@ -26,6 +26,6 @@ pub use device::{
 pub use server::REPLICA_WAIT;
 #[cfg(feature = "server")]
 pub use server::{
-    ReplicaCopyLedger, answer_requests, list_returning_devices,
-    refuse_on_backup, remember_revocations, verify_replica,
+    ReplicaCopyLedger, accept_copy, answer_requests, list_returning_devices,
+    refuse_on_backup, remember_revocations,
 };

@@ -18,8 +18,9 @@ use super::account_setup::{SetupCodeClaim, prepare_setup_code};
 use super::audit_log::{AuditEvent, append_audit_event};
 use super::devices::keep_last_seen;
 use super::events::append_notification;
-use super::persistence::StateStorage;
+use super::persistence::{StateStorage, encode_state};
 use super::request_ledger::{Presence, RequestLedger};
+use super::saved_growth::SavedGrowth;
 use super::settings::ServerSettings;
 use super::stored_state::StoredState;
 use crate::devices::shared::ServerStanding;
@@ -36,6 +37,7 @@ pub struct Server {
     state: Mutex<StoredState>,
     request_bodies: RequestBodies,
     request_ledger: Mutex<RequestLedger>,
+    saved_growth: Mutex<SavedGrowth>,
     replica_copies: Mutex<ReplicaCopyLedger>,
     setup_code: Mutex<Option<SetupCode>>,
     newly_issued_setup_code: Option<String>,
@@ -61,12 +63,14 @@ impl Server {
         let latest_revision = watch::Sender::new(stored_state.revision);
         let accepts_writes =
             opens_as_active(&stored_state, &identity.device_id());
+        let saved_bytes = encode_state(&stored_state)?.len();
         let mut request_ledger = RequestLedger::default();
         request_ledger.remember(&stored_state.counted_requests);
         Ok(Self {
             state: Mutex::new(stored_state),
             request_bodies: RequestBodies::default(),
             request_ledger: Mutex::new(request_ledger),
+            saved_growth: Mutex::new(SavedGrowth::starting_at(saved_bytes)),
             replica_copies: Mutex::new(ReplicaCopyLedger::default()),
             setup_code: Mutex::new(prepared_setup.setup_code),
             newly_issued_setup_code: prepared_setup.newly_issued,
@@ -200,7 +204,10 @@ impl Server {
         draft.revision = draft.revision.saturating_add(1);
         draft.counted_requests = self.lock_ledger()?.counted_requests();
         keep_last_seen(&mut draft, &self.presence_snapshot()?);
-        self.replace_state(state, draft)?;
+        let state_bytes = encode_state(&draft)?;
+        self.lock_growth()?
+            .count(acting_device, state_bytes.len(), now)?;
+        self.replace_state(state, draft, &state_bytes)?;
         Ok(applied.outcome)
     }
 
@@ -208,8 +215,10 @@ impl Server {
         &self,
         mut state: MutexGuard<'_, StoredState>,
         replacement: StoredState,
+        state_bytes: &[u8],
     ) -> Result<(), ServerError> {
-        self.storage.save_state(&replacement)?;
+        self.storage.save_encoded_state(state_bytes)?;
+        self.lock_growth()?.note_size(state_bytes.len());
         let latest_sequence = replacement.latest_sequence;
         let latest_revision = replacement.revision;
         *state = replacement;
@@ -257,6 +266,12 @@ impl Server {
         &self,
     ) -> Result<MutexGuard<'_, RequestLedger>, ServerError> {
         self.request_ledger
+            .lock()
+            .map_err(|_| ServerError::Internal(POISONED_LEDGER))
+    }
+
+    fn lock_growth(&self) -> Result<MutexGuard<'_, SavedGrowth>, ServerError> {
+        self.saved_growth
             .lock()
             .map_err(|_| ServerError::Internal(POISONED_LEDGER))
     }

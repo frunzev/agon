@@ -4,7 +4,8 @@ use tokio::sync::MutexGuard;
 use super::device_session::DeviceSession;
 use crate::devices::shared::{
     AccountView, KEY_NOT_CHANGED, Node, NodeError, TrustRecord,
-    accept_account, describe_account, describe_device, log_link_failure,
+    accept_account, describe_account, describe_device, ignore_own_removal,
+    log_link_failure,
 };
 use crate::workspaces::{answer_key_requests, catch_up_server};
 
@@ -32,18 +33,23 @@ impl Node {
         let listed_devices = session.client().list_unproven_devices().await?;
         self.repeat_lost_revocations(session, &listed_devices)
             .await?;
+        let own_id = session.identity.device_id();
+        let listed_devices = ignore_own_removal(&own_id, listed_devices);
         self.trusted_devices.learn(listed_devices)?;
         self.leave_removed_servers()?;
         let saved_account = self.load_saved_account()?;
+        let answered = session.client().read_account().await?;
+        let keys_there = answered.sealed_workspace_keys.clone();
         let fresh_account = accept_account(
             &session.identity,
             &self.trusted_devices,
             &saved_account.sealed_workspace_keys,
-            session.client().read_account().await?,
+            answered,
         )?;
         self.device_files.save_account(&fresh_account)?;
         let own_device = describe_device(&fresh_account.device);
-        if let Err(problem) = catch_up_server(self, &own_device).await {
+        let catching_up = catch_up_server(self, &own_device, &keys_there);
+        if let Err(problem) = catching_up.await {
             log_link_failure(KEY_NOT_CHANGED, &problem);
         }
         Ok(fresh_account)

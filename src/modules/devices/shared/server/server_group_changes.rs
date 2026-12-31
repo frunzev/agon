@@ -5,6 +5,7 @@ use agon_shared::refusals::Refusal;
 use chrono::{DateTime, Utc};
 
 use super::device_registration::name_device;
+use super::restarted_numbers::restart_impossible_number;
 use super::server_group_trust::{check_member, check_term_claim};
 use super::stored_state::StoredState;
 use super::taken_link_keys::refuse_taken_server_keys;
@@ -192,17 +193,22 @@ pub fn record_takeover(
     state: &mut StoredState,
     term: &ServerTerm,
     server_id: &DeviceId,
+    removed_leader: Option<&DeviceId>,
+    now: DateTime<Utc>,
 ) -> Result<Change<ServerGroup>, ServerError> {
     if &term.server_id != server_id {
         return Err(ServerError::Invalid(
             "an app server can only take over for itself".to_owned(),
         ));
     }
-    let outranks_current = match &state.server_group.term {
-        Some(current) => term.outranks(current),
+    let may_replace_current = match &state.server_group.term {
+        Some(current) => {
+            term.outranks(current)
+                || removed_leader == Some(&current.claimed_by)
+        }
         None => false,
     };
-    if !outranks_current {
+    if !may_replace_current {
         return Err(ServerError::Conflict(
             "the new term must be higher than the current one".to_owned(),
         ));
@@ -214,9 +220,10 @@ pub fn record_takeover(
     check_term_claim(state, term, hosting_member)?;
 
     state.server_group.term = Some(term.clone());
-    state.latest_sequence = state
-        .latest_sequence
-        .saturating_add(NUMBERS_SKIPPED_BY_A_TAKEOVER);
+    state.revision = restart_impossible_number(state.revision, now);
+    state.latest_sequence =
+        restart_impossible_number(state.latest_sequence, now)
+            .saturating_add(NUMBERS_SKIPPED_BY_A_TAKEOVER);
     let event_text =
         format!("Took over as the active app server (term {})", term.number);
     Ok(Change::recorded(

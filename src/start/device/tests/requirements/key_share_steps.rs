@@ -1,10 +1,10 @@
 use agon_modules::workspaces::{
     AccountServer, AccountUpdates, AddWorkspaceDeviceRequest,
-    ChangeWorkspaceKeyRequest, KeyRecipient, RequestMethod, ServerRequest,
-    hand_over_key,
+    ChangeWorkspaceKeyRequest, KeyRecipient, RequestMethod,
+    SealedWorkspaceKey, ServerRequest, hand_over_key,
 };
 use agon_shared::encryption::WorkspaceKeyChain;
-use agon_shared::ids::WorkspaceId;
+use agon_shared::ids::{DeviceId, WorkspaceId};
 use orchestration_requirements::feature_model::DataTable;
 use orchestration_requirements::scenario_running::StepDefinition;
 use orchestration_requirements::step_pattern::StepCaptures;
@@ -17,7 +17,9 @@ use crate::support::requirements::key_change_steps::group_of;
 use crate::support::requirements::runners_steps::captured;
 use crate::support::requirements::secure_world::SecureWorld;
 use crate::support::runner_access::test_runtime;
+use crate::support::test_device::read_device_id;
 
+const MADE_UP_KEY: [u8; 3] = [1, 2, 3];
 const REFUSED_WORDS: &str = "changed the key of the workspace too often today";
 
 fn change_key_times(
@@ -88,6 +90,49 @@ fn hand_over_to_all(
     })
 }
 
+fn hand_out_made_up_keys(
+    world: &mut SecureWorld,
+    captures: &StepCaptures,
+    _table: &DataTable,
+) -> Result<(), String> {
+    let member_name = captured(captures, 0)?;
+    let claimed = captures.numbers.first().ok_or("no number of changes")?;
+    let group = group_of(world)?;
+    let hacked = &group.members[group.find_member(&member_name)?];
+    group.read_on(hacked)?;
+    let workspace_uuid =
+        Uuid::parse_str(&group.prepared.workspace_id).map_err(describe)?;
+    let mut holders = vec![hacked.device_id.clone()];
+    holders.push(read_device_id(&group.prepared.device)?);
+    for member in &group.members {
+        if member.device_id != hacked.device_id {
+            holders.push(member.device_id.clone());
+        }
+    }
+    let node = hacked.device.open_node()?;
+    let session = AccountUpdates::open_session(&*node).map_err(describe)?;
+    let runtime = test_runtime()?;
+    for holder in holders {
+        let made_up = AddWorkspaceDeviceRequest {
+            device_id: DeviceId(holder),
+            sealed_workspace_key: SealedWorkspaceKey {
+                workspace_id: WorkspaceId(workspace_uuid),
+                generation: *claimed,
+                sealed_key: MADE_UP_KEY.to_vec(),
+                sender_signing_public_key: MADE_UP_KEY.to_vec(),
+                signature: MADE_UP_KEY.to_vec(),
+                membership_proof: MADE_UP_KEY.to_vec(),
+            },
+        };
+        let path = format!("/workspaces/{workspace_uuid}/devices");
+        let request =
+            ServerRequest::with_body(RequestMethod::Post, &path, &made_up)
+                .map_err(describe)?;
+        runtime.block_on(session.ask(request)).map_err(describe)?;
+    }
+    Ok(())
+}
+
 fn change_key_often(
     world: &mut SecureWorld,
     captures: &StepCaptures,
@@ -118,6 +163,11 @@ fn check_accepted_change(
 }
 
 pub const KEY_SHARE_STEPS: &[StepDefinition<SecureWorld>] = &[
+    StepDefinition {
+        pattern: "{string} hands every device a made-up key that was \
+                  changed {int} times",
+        handler: hand_out_made_up_keys,
+    },
     StepDefinition {
         pattern: "{string} changes the key of the workspace {int} times on \
                   one day",

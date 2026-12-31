@@ -1,3 +1,6 @@
+mod copied_devices;
+mod revocation_learning;
+
 use std::collections::{BTreeMap, BTreeSet};
 
 use agon_shared::encryption::{SecurityError, device_id_for};
@@ -7,7 +10,6 @@ use serde::{Deserialize, Serialize};
 use super::device_grant::{DeviceGrant, GrantedDevice};
 use super::device_grant_signing::verify_device_grant;
 use super::device_record::{Device, DeviceRole};
-use super::signed_revocation::SignedRevocation;
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 struct ProvenDevice {
@@ -139,25 +141,6 @@ impl TrustRecord {
 
     pub fn learn_grants(&mut self, listed: &[Device]) {
         while self.learn_from(listed) {}
-    }
-
-    pub fn accept_revocations(
-        &mut self,
-        own_id: &DeviceId,
-        revocations: &[SignedRevocation],
-    ) {
-        let mut revoked_ids = Vec::new();
-        for revocation in revocations {
-            let revoker_key = self.find_client_key(&revocation.revoked_by);
-            let is_proven =
-                revoker_key.is_some_and(|key| revocation.is_signed_with(key));
-            if is_proven && &revocation.device_id != own_id {
-                revoked_ids.push(revocation.device_id.clone());
-            }
-        }
-        for device_id in &revoked_ids {
-            self.remove(device_id);
-        }
     }
 
     fn learn_from(&mut self, listed: &[Device]) -> bool {

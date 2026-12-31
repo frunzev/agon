@@ -37,8 +37,14 @@ impl StateStorage {
     }
 
     pub fn save_state(&self, state: &StoredState) -> Result<(), ServerError> {
-        let state_bytes = serde_json::to_vec(state).map_err(storage_error)?;
-        self.write_atomically(STATE_FILE_NAME, &state_bytes)
+        self.save_encoded_state(&encode_state(state)?)
+    }
+
+    pub fn save_encoded_state(
+        &self,
+        state_bytes: &[u8],
+    ) -> Result<(), ServerError> {
+        self.write_atomically(STATE_FILE_NAME, state_bytes)
     }
 
     pub fn read_saved_at(&self) -> Result<DateTime<Utc>, ServerError> {
@@ -115,6 +121,10 @@ impl StateStorage {
         let final_path = self.data_directory.join(file_name);
         replace_private_file(&final_path, contents).map_err(storage_error)
     }
+}
+
+pub fn encode_state(state: &StoredState) -> Result<Vec<u8>, ServerError> {
+    serde_json::to_vec(state).map_err(storage_error)
 }
 
 fn damaged_data_error(problem: impl Display) -> ServerError {

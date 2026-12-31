@@ -2,6 +2,7 @@ mod abandoned_steps;
 mod attached_file_storage;
 mod attached_files;
 mod claims;
+mod event_changes;
 mod forgotten_work;
 mod received_batches;
 mod requests;

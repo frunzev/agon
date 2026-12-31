@@ -20,7 +20,8 @@ pub fn note_former_servers(
         }
     }
     noted.retain(|member| {
-        followed.find_member(&member.membership.server_id).is_none()
+        let device_id = &member.membership.device_id;
+        followed.find_member_of_device(device_id).is_none()
     });
     noted.truncate(MOST_FORMER_SERVERS);
     noted

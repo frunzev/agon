@@ -535,6 +535,23 @@ Feature: Machine communication
       When "office-pc" tries to approve a push
       Then the approval is refused
 
+  Rule: One device cannot slow down or fill up the app server
+
+    @server
+    Scenario: A device that sends too many requests has to wait
+      Given the runner "office-pc" is paired
+      And "office-pc" has sent as many requests as one device may
+      When "office-pc" asks the app server for its next run
+      Then the request is refused with "this device sent too many requests, so the app server answers it again in a few minutes"
+      And the app server still answers "laptop"
+
+    @server
+    Scenario: A device that adds too much in one day is stopped
+      Given the client "laptop" is paired
+      When "laptop" saves one task of 15 MB after the other
+      Then the request is refused with "this device added too much to the app server today"
+      And the app server still answers "laptop"
+
   Rule: Only the user's client machines can read what agents do
 
     @server

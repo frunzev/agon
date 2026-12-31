@@ -13,14 +13,16 @@ use super::file_refreshing::refresh_files_from_leaders;
 use super::keeper_actions::{apply_action, choose_action};
 use super::keeper_signals::{is_refusal, is_silence, remember_term};
 use super::member_links::{MemberAnswers, MemberLinks};
-use super::removed_leaders::{describe_group, describe_trusted_group};
-use super::sign_own_member;
+use super::own_address::{find_moved_member, register_own_address};
+use super::removed_leaders::{
+    describe_group, describe_trusted_group, has_changed_since,
+};
 use super::takeover_asking::TakeoverAsking;
 use crate::devices::features::keep_backup::{KeeperObservation, LeaderWatch};
 use crate::devices::shared::{
     HostedEndpoint, NodeError, PeerDialer, ServerClient, ServerGroupView,
-    ServerMember, ServerStanding, ServerTerm, SharedServer, TrustedDevices,
-    log_keeper_problem,
+    ServerStanding, ServerTerm, SharedServer, TrustedDevices,
+    ignore_own_removal, log_keeper_problem,
 };
 
 const GROUP_CHECK_INTERVAL: Duration = Duration::from_secs(5);
@@ -173,8 +175,8 @@ async fn take_copy(
     let missed_revocations = context
         .server
         .find_returning_devices(replica_bytes, &record)?;
-    for device_id in &missed_revocations {
-        memory.links.revoke_device(leader, device_id).await?;
+    for lost_id in &missed_revocations {
+        memory.links.revoke_device(leader, lost_id, &record).await?;
     }
     Err(refusal)
 }
@@ -213,10 +215,15 @@ async fn decide_and_act(
                 })
         }
     };
-    let MemberAnswers { probes, is_refused } = if needs_probes {
+    let MemberAnswers {
+        mut probes,
+        is_refused,
+    } = if needs_probes {
         let own_list = context
             .server
             .read(|state| Ok(state.devices.values().cloned().collect()))?;
+        let own_id = context.identity.device_id();
+        let own_list = ignore_own_removal(&own_id, own_list);
         let record = context.trusted_devices.learn(own_list)?;
         memory
             .links
@@ -229,6 +236,12 @@ async fn decide_and_act(
     for probe in &probes {
         remember_term(&mut memory.known_term, probe.term.as_ref());
     }
+    if has_changed_since(context, &view)? {
+        return Ok(());
+    }
+    let record = context.trusted_devices.read()?;
+    memory.forget_removed_leaders(&view.group, &record);
+    probes.retain(|probe| !probe.is_from_removed_leader(&record));
     if let Some(term) = &memory.known_term {
         let leader = &term.server_id;
         memory
@@ -248,34 +261,6 @@ async fn decide_and_act(
     };
     let action = choose_action(context, &memory.watch, &observation)?;
     apply_action(context, memory, action)
-}
-
-fn register_own_address(context: &KeeperContext) -> Result<(), NodeError> {
-    let view = describe_group(context)?;
-    let Some(member) = find_moved_member(context, &view) else {
-        return Ok(());
-    };
-    context
-        .server
-        .register_member(&context.identity.device_id(), &member)?;
-    Ok(())
-}
-
-fn find_moved_member(
-    context: &KeeperContext,
-    view: &ServerGroupView,
-) -> Option<ServerMember> {
-    let own_member = view.group.find_member(&context.server.device_id())?;
-    if own_member.address == context.endpoint.address() {
-        return None;
-    }
-    let server_key = context.server.public_identity().signing_public_key;
-    Some(sign_own_member(
-        &context.identity,
-        &context.endpoint,
-        server_key,
-        own_member.membership.joined_at,
-    ))
 }
 
 fn choose_other_leader(

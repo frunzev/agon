@@ -1,12 +1,14 @@
 pub mod account_acceptance_properties;
 pub mod asked_device_properties;
 pub mod earlier_account_properties;
+pub mod hidden_device_properties;
 pub mod introduction_properties;
 pub mod joined_account;
 pub mod newer_grant_properties;
 pub mod newer_key_properties;
 pub mod newest_group_properties;
 pub mod proven_group_properties;
+pub mod revoked_approver_properties;
 pub mod signed_revocation_properties;
 pub mod trusted_devices_properties;
 pub mod updated_account_properties;

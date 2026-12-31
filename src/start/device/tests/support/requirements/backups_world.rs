@@ -1,6 +1,7 @@
 use std::collections::BTreeMap;
 use std::time::Duration;
 
+use agon_shared::encryption::DeviceIdentity;
 use serde_json::{Value, json};
 
 use crate::support::announcement_watching::WatchedAnnouncement;
@@ -46,6 +47,7 @@ pub struct BackupsWorld {
     pub shown_pairing: Option<Value>,
     pub heard_announcements: Vec<WatchedAnnouncement>,
     pub named_folder: NamedFolder,
+    pub helper: Option<DeviceIdentity>,
 }
 
 impl BackupsWorld {

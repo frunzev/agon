@@ -696,6 +696,14 @@ Feature: Task window
       When its agent writes "tests pass" to the log
       Then the app server holds the encrypted log line "tests pass"
 
+    @server @runner
+    Scenario: A log that gets too long loses its oldest lines
+      Given the runner "office-pc" runs the task "Fix login"
+      And the log of "Fix login" is as long as a log may get
+      When its agent writes "tests pass" to the log
+      Then the app server holds the encrypted log line "tests pass"
+      And the oldest line of the log of "Fix login" is gone
+
   Rule: When a runner dies, its agent's work continues on another runner
 
     @server @runner

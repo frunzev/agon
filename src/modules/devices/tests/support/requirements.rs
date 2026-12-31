@@ -62,6 +62,8 @@ pub mod fleet_text;
 pub mod fleet_work;
 #[path = "../../../../start/device/tests/support/requirements/fleet_workflows.rs"]
 pub mod fleet_workflows;
+#[path = "../../../../start/device/tests/support/requirements/flooding_device_steps.rs"]
+pub mod flooding_device_steps;
 #[path = "../../../../start/device/tests/support/requirements/gone_computer_steps.rs"]
 pub mod gone_computer_steps;
 #[path = "../../../../start/device/tests/support/requirements/half_copy_steps.rs"]
@@ -90,6 +92,8 @@ pub mod link_world;
 pub mod listed_runners;
 #[path = "../../../../start/device/tests/support/requirements/live_log.rs"]
 pub mod live_log;
+#[path = "../../../../start/device/tests/support/requirements/long_log_steps.rs"]
+pub mod long_log_steps;
 #[path = "../../../../start/device/tests/support/requirements/lying_server_steps.rs"]
 pub mod lying_server_steps;
 #[path = "../../../../start/device/tests/support/requirements/machine_communication_steps.rs"]

@@ -281,7 +281,7 @@ fn send_person_message(
     let record = find_run(state, run_id)?;
     let message = &request.message;
     let new_agent = find_new_agent(state, record, message)?.cloned();
-    let changed = append_chat_message(state, record, message, now)?;
+    let changed = append_chat_message(state, record.clone(), message, now)?;
     let task = state.tasks.get_mut(&changed.run.task_id);
     if let (Some(choice), Some(task)) = (new_agent, task) {
         task.doer = TaskDoer::OneAgent(choice);

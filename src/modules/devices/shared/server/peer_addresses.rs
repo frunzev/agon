@@ -82,7 +82,16 @@ fn store_peer_address(
             "a newer address of this device is already known".to_owned(),
         ));
     }
+    let is_known_address = device
+        .peer_address
+        .as_ref()
+        .is_some_and(|stored| stored.address == signed_address.address);
+    let is_known_machine =
+        fingerprint.is_none() || &device.machine_fingerprint == fingerprint;
     device.peer_address = Some(signed_address.clone());
+    if is_known_address && is_known_machine {
+        return Ok(Change::saved_without_record(device.clone()));
+    }
     if fingerprint.is_some() {
         device.machine_fingerprint.clone_from(fingerprint);
     }

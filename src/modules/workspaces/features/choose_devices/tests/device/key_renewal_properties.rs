@@ -14,24 +14,35 @@ proptest! {
 
     #[test]
     fn test_catch_up_server_property_renews_only_what_the_server_lacks(
-        workspaces in vec((any::<bool>(), 0..=MOST_CHANGES), 0..5),
+        workspaces in vec(
+            (any::<bool>(), 0..=MOST_CHANGES, any::<bool>()), 0..5,
+        ),
     ) {
         let mut held = Vec::new();
-        for (number, (_, generation)) in workspaces.iter().enumerate() {
+        for (number, (_, generation, _)) in workspaces.iter().enumerate() {
             held.push((workspace_number(number), *generation));
         }
         let desk = MadeUpDesk::holding(&held)?;
         let mut own_device = desk.records().saved.device.clone();
+        let mut keys_there = desk.records().saved.sealed_keys.clone();
         let mut lacking = Vec::new();
-        for (number, (is_known_there, _)) in workspaces.iter().enumerate() {
+        for (number, (is_known_there, _, is_from_another)) in
+            workspaces.iter().enumerate()
+        {
+            let id = workspace_number(number);
             if !is_known_there {
-                let id = workspace_number(number);
                 own_device.workspace_proofs.remove(&id);
+            }
+            if *is_from_another {
+                keys_there[number].sender_signing_public_key[0] ^= 1;
+            }
+            if !is_known_there || *is_from_another {
                 lacking.push(id);
             }
         }
 
-        wait_for(catch_up_server(&desk, &own_device))?.map_err(fail)?;
+        wait_for(catch_up_server(&desk, &own_device, &keys_there))?
+            .map_err(fail)?;
 
         let keyring = desk.open_keyring().map_err(fail)?;
         let records = desk.records();

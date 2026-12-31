@@ -2,7 +2,7 @@ use agon_shared::encryption::ENDPOINT_PUBLIC_KEY_LENGTH;
 
 use super::server_address::ServerAddress;
 use crate::devices::shared::{
-    NO_COURIER, ServerGroup, ServerMember, TrustRecord,
+    NO_COURIER, PeerAddress, ServerGroup, ServerMember, TrustRecord,
 };
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -24,8 +24,13 @@ pub fn order_server_addresses(
             push_new_server(&mut ordered, address);
         }
     }
-    if may_still_serve(primary, group) {
-        push_new_server(&mut ordered, primary.clone());
+    if group.is_none_or(|group| group.members.is_empty()) {
+        ordered.push(primary.clone());
+    }
+    for known in &mut ordered {
+        if is_same_server(known, primary) {
+            take_over_courier(known, primary);
+        }
     }
     ordered
 }
@@ -36,34 +41,23 @@ pub fn drop_removed_servers(
     group: &ServerGroup,
     record: &TrustRecord,
 ) -> Vec<ServerAddress> {
-    let removed_keys: Vec<_> = group
+    let (removed, staying): (Vec<_>, Vec<_>) = group
         .members
         .iter()
-        .filter(|member| record.is_removed(&member.membership.device_id))
-        .map(|member| member.address.endpoint_public_key)
-        .collect();
+        .partition(|member| record.is_removed(&member.membership.device_id));
+    let names_server = |members: &[&ServerMember], address: &PeerAddress| {
+        members
+            .iter()
+            .any(|member| is_same_peer(&member.address, address))
+    };
     let mut trusted = ordered;
     trusted.retain(|address| match address {
         ServerAddress::Peer(address) => {
-            !removed_keys.contains(&address.endpoint_public_key)
+            !names_server(&removed, address) || names_server(&staying, address)
         }
         ServerAddress::Web(_) => true,
     });
     trusted
-}
-
-fn may_still_serve(
-    primary: &ServerAddress,
-    group: Option<&ServerGroup>,
-) -> bool {
-    let members = group.map_or(&[][..], |group| group.members.as_slice());
-    let is_member = members.iter().any(|member| match primary {
-        ServerAddress::Peer(primary) => {
-            member.address.endpoint_public_key == primary.endpoint_public_key
-        }
-        ServerAddress::Web(_) => false,
-    });
-    members.is_empty() || is_member
 }
 
 fn choose_member_address(
@@ -93,16 +87,20 @@ fn take_over_courier(known: &mut ServerAddress, other: &ServerAddress) {
     if let (ServerAddress::Peer(known), ServerAddress::Peer(other)) =
         (known, other)
         && known.courier_public_key == NO_COURIER
-        && known.door_public_key == other.door_public_key
     {
         known.courier_public_key = other.courier_public_key;
     }
 }
 
+fn is_same_peer(first: &PeerAddress, second: &PeerAddress) -> bool {
+    first.endpoint_public_key == second.endpoint_public_key
+        && first.door_public_key == second.door_public_key
+}
+
 fn is_same_server(first: &ServerAddress, second: &ServerAddress) -> bool {
     match (first, second) {
         (ServerAddress::Peer(first), ServerAddress::Peer(second)) => {
-            first.endpoint_public_key == second.endpoint_public_key
+            is_same_peer(first, second)
         }
         (ServerAddress::Web(first), ServerAddress::Web(second)) => {
             first == second

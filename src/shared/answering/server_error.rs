@@ -31,6 +31,11 @@ pub enum ServerError {
     NotActive,
     #[error("a workspace has a new key, so read the account again")]
     UnreadWorkspaceKey,
+    #[error(
+        "this device sent too many requests, so the app server answers it \
+         again in a few minutes"
+    )]
+    TooManyRequests,
     #[error("the answer names none of the choices: {}", .0.join(", "))]
     UnmatchedAnswer(Vec<String>),
 }
@@ -45,6 +50,7 @@ impl ServerError {
             Self::Invalid(_) => StatusCode::UNPROCESSABLE_ENTITY,
             Self::NotActive => StatusCode::MISDIRECTED_REQUEST,
             Self::UnreadWorkspaceKey => StatusCode::PRECONDITION_REQUIRED,
+            Self::TooManyRequests => StatusCode::TOO_MANY_REQUESTS,
             Self::UnmatchedAnswer(_) => StatusCode::BAD_REQUEST,
             Self::Storage(_)
             | Self::DamagedSavedData(_)

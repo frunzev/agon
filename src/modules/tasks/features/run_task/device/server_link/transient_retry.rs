@@ -6,6 +6,7 @@ pub const FIRST_RETRY_DELAY: Duration = Duration::from_millis(500);
 pub const LONGEST_RETRY_DELAY: Duration = Duration::from_secs(30);
 const RETRY_GROWTH_FACTOR: u32 = 2;
 const NOT_ACTIVE_SERVER_STATUS: u16 = 421;
+const TOO_MANY_REQUESTS_STATUS: u16 = 429;
 const FIRST_SERVER_ERROR_STATUS: u16 = 500;
 const LAST_SERVER_ERROR_STATUS: u16 = 599;
 
@@ -17,7 +18,9 @@ pub fn is_transient_failure(problem: &NodeError) -> bool {
             let is_server_error = (FIRST_SERVER_ERROR_STATUS
                 ..=LAST_SERVER_ERROR_STATUS)
                 .contains(status);
-            is_server_error || *status == NOT_ACTIVE_SERVER_STATUS
+            is_server_error
+                || *status == NOT_ACTIVE_SERVER_STATUS
+                || *status == TOO_MANY_REQUESTS_STATUS
         }
         _ => false,
     }

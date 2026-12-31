@@ -41,8 +41,8 @@ proptest! {
             )
             .await;
             let request = RevokeDeviceRequest {
-                approval_signature: signature_bytes,
-            };
+                approval_signature: signature_bytes, kept_devices: None,
+};
             let path = revoke_path(&device);
             let response = test.post(&account.owner, &path, &request).await;
             let devices: Vec<Device> =
@@ -86,6 +86,7 @@ fn a_device_cannot_revoke_itself() {
             approval_signature: account
                 .owner
                 .sign(&revocation_statement(&own_device.id)),
+            kept_devices: None,
         };
         test.post(&account.owner, &revoke_path(own_device), &request)
             .await
@@ -113,6 +114,7 @@ fn revoking_marks_the_device_everywhere() {
             approval_signature: account
                 .owner
                 .sign(&revocation_statement(&device.id)),
+            kept_devices: None,
         };
         let response = test
             .post(&account.owner, &revoke_path(&device), &request)

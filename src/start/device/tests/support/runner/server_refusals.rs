@@ -1,7 +1,7 @@
 use std::collections::BTreeMap;
 use std::sync::Mutex;
 
-use agon_modules::tasks::{RunEvent, ServerError};
+use agon_modules::tasks::{MOST_EVENTS_AT_ONCE, RunEvent, ServerError};
 
 use crate::support::runner::support::hold;
 
@@ -58,7 +58,8 @@ impl ServerRefusals {
         &self,
         events: &[RunEvent],
     ) -> Result<(), ServerError> {
-        if events.iter().any(self.is_refused_event) {
+        let is_too_much = events.len() > MOST_EVENTS_AT_ONCE;
+        if is_too_much || events.iter().any(self.is_refused_event) {
             return Err(refuse());
         }
         Ok(())

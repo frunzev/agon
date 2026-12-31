@@ -6,6 +6,7 @@ use agon_modules::devices::{
 use agon_shared::ids::DeviceId;
 use proptest::collection::vec;
 use proptest::prelude::*;
+use proptest::sample::Index;
 use tempfile::TempDir;
 
 use crate::support::group_strategies::group_strategy;
@@ -52,6 +53,40 @@ proptest! {
             .copied()
             .collect();
         prop_assert_eq!(servers_of(&noted), expected);
+    }
+
+    #[test]
+    fn test_note_former_servers_property_a_borrowed_name_hides_no_server(
+        left in group_strategy(),
+        borrowed in any::<Index>(),
+        borrower in "[0-9a-f]{64}",
+    ) {
+        let honest = borrowed.get(&left.members).clone();
+        let mut borrowing = honest.clone();
+        borrowing.membership.device_id = DeviceId(borrower);
+        let followed = ServerGroup {
+            members: vec![borrowing],
+            ..ServerGroup::default()
+        };
+
+        let noted = note_former_servers(Vec::new(), &left, &followed);
+
+        prop_assert_eq!(noted, left.members);
+    }
+
+    #[test]
+    fn test_note_former_servers_property_a_new_name_replaces_the_old_one(
+        left in group_strategy(),
+        renamed in any::<Index>(),
+        new_name in "[0-9a-f]{64}",
+    ) {
+        let mut followed = left.clone();
+        let position = renamed.index(followed.members.len());
+        followed.members[position].membership.server_id = DeviceId(new_name);
+
+        let noted = note_former_servers(Vec::new(), &left, &followed);
+
+        prop_assert!(noted.is_empty());
     }
 
     #[test]

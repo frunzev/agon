@@ -1,5 +1,6 @@
 use agon_shared::encryption::DeviceIdentity;
 
+use super::own_removal::ignore_own_removal;
 use super::trusted_devices::TrustedDevices;
 use crate::devices::shared::{
     AccountView, Device, NodeError, describe_account, put_workspaces_into,
@@ -15,8 +16,10 @@ pub fn accept_account(
     mut account: AccountView,
 ) -> Result<AccountView, NodeError> {
     require_own_device(identity, &account.device)?;
+    let own_device =
+        ignore_own_removal(&identity.device_id(), vec![account.device]);
     account.device = trusted_devices
-        .keep_proven(vec![account.device])?
+        .keep_proven(own_device)?
         .pop()
         .ok_or(NodeError::NotLetIn)?;
     let own_device = account.device.clone();

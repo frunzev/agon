@@ -6,8 +6,9 @@ mod requests;
 mod server_group_routes;
 
 pub use backup_guard::refuse_on_backup;
-pub use copy_trust::{list_returning_devices, remember_revocations};
-pub use replica_check::verify_replica;
+pub use copy_trust::{
+    accept_copy, list_returning_devices, remember_revocations,
+};
 pub use replica_copies::ReplicaCopyLedger;
 pub use requests::answer_requests;
 #[cfg(feature = "device")]

@@ -40,6 +40,14 @@ Feature: Backups
       Then "desktop" keeps its previous copy
 
     @server
+    Scenario: A backup lets in no device that the app server made up
+      Given "laptop" hosts the app server
+      And "desktop" keeps a backup of it
+      And "laptop" lists "ghost" although no device let it in
+      When the user revokes the running "laptop" on "desktop"
+      Then the app server on "desktop" gives "ghost" nothing
+
+    @server
     Scenario: A revoked machine stops keeping a backup
       Given "desktop" keeps a backup of the app server on "laptop"
       When the user revokes "desktop"
@@ -169,6 +177,27 @@ Feature: Backups
       Then the new task "Fix login" from "mini" is saved on "desktop" and not on "laptop"
 
     @server
+    Scenario: A device that was off follows no device that the revoked app server let in
+      Given "laptop" hosts the app server
+      And "mini" is paired with it
+      And "desktop" keeps a backup of it
+      And "mini" is off while the user revokes "laptop" after "desktop" took over
+      And "laptop" lets in "helper" and names it the app server
+      When "laptop" and then "mini" are switched on again
+      Then the new task "Fix login" from "mini" is saved on "desktop" and not on "laptop"
+
+    @server
+    Scenario: A device that the revoked app server let in secretly goes with it
+      Given "laptop" hosts the app server
+      And "mini" is paired with it
+      And "desktop" keeps a backup of it
+      And "mini" is off while the user revokes "laptop" after "desktop" took over
+      And only "mini" knows since before that "laptop" let in "helper"
+      And "laptop" lets in "helper" and names it the app server
+      When "laptop" and then "mini" are switched on again
+      Then the new task "Fix login" from "mini" is saved on "desktop" and not on "laptop"
+
+    @server
     Scenario: A backup that was off copies the new app server and not the higher claim
       Given "laptop" hosts the app server
       And "desktop" keeps a backup of it
@@ -219,6 +248,17 @@ Feature: Backups
       Then "desktop" becomes the active app server
       And the app server on "desktop" holds "Fix login"
       And "mini" keeps its backup of "desktop" without "laptop"
+
+    @server
+    Scenario: An app server that claims the last number can still be revoked
+      Given "laptop" hosts the app server holding the task "Fix login"
+      And "desktop" is paired with it
+      And "laptop" claims the last possible number as the app server
+      And "desktop" keeps a backup of it
+      When the user revokes the running "laptop" on "desktop"
+      Then "desktop" becomes the active app server
+      And "desktop" leads without a break
+      And the app server on "desktop" holds "Fix login"
 
     @server
     Scenario: A machine without a backup says where to revoke it

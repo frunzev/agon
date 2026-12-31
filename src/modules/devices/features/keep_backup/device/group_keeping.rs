@@ -3,6 +3,7 @@ mod keeper_actions;
 mod keeper_loop;
 mod keeper_signals;
 mod member_links;
+mod own_address;
 mod own_turn;
 mod removed_leaders;
 mod takeover_asking;

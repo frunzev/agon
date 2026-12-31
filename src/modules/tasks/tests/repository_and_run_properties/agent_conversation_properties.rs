@@ -146,7 +146,8 @@ proptest! {
     ) {
         let unread_chat = forget_reading(&chat);
 
-        let marked = mark_messages_read(&unread_chat, read_count, at);
+        let mut marked = unread_chat.clone();
+        mark_messages_read(&mut marked, read_count, at);
 
         prop_assert_eq!(forget_reading(&marked), unread_chat);
         let mut expected_user_times = Vec::new();
@@ -170,14 +171,16 @@ proptest! {
         at in ordinary_timestamp(),
         later_at in ordinary_timestamp(),
     ) {
-        let marked = mark_messages_read(&chat, read_count, at);
+        let mut marked = chat.clone();
+        mark_messages_read(&mut marked, read_count, at);
 
         let read_time_pairs =
             read_times(&chat).into_iter().zip(read_times(&marked));
         for (before, after) in read_time_pairs {
             prop_assert!(before.is_none() || before == after);
         }
-        let marked_again = mark_messages_read(&marked, read_count, later_at);
+        let mut marked_again = marked.clone();
+        mark_messages_read(&mut marked_again, read_count, later_at);
         prop_assert_eq!(marked_again, marked);
     }
 

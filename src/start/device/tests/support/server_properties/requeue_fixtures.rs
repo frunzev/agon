@@ -82,6 +82,7 @@ pub async fn revoke_runner(
         approval_signature: account
             .owner
             .sign(&revocation_statement(&runner_id)),
+        kept_devices: None,
     };
     let path = format!("/devices/{}/revoke", runner_id.0);
     test.post(&account.owner, &path, &request).await.status

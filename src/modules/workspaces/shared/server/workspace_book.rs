@@ -1,4 +1,5 @@
 use std::collections::{BTreeMap, BTreeSet};
+use std::iter::repeat_n;
 
 use agon_shared::ids::{DeviceId, WorkspaceId};
 use chrono::{DateTime, Utc};
@@ -12,14 +13,20 @@ struct KeyChange {
     changed_at: DateTime<Utc>,
 }
 
+type SealedKeys = BTreeMap<DeviceId, Vec<SealedWorkspaceKey>>;
+
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct WorkspaceBook {
     workspaces: BTreeMap<WorkspaceId, Workspace>,
-    workspace_keys: BTreeMap<DeviceId, Vec<SealedWorkspaceKey>>,
+    workspace_keys: SealedKeys,
     #[serde(default)]
     workspaces_needing_new_key: BTreeSet<WorkspaceId>,
     #[serde(default)]
     unread_new_keys: BTreeSet<DeviceId>,
+    #[serde(default)]
+    key_givers: BTreeMap<DeviceId, BTreeMap<WorkspaceId, DeviceId>>,
+    #[serde(default)]
+    confirmed_keys: SealedKeys,
     #[serde(default)]
     key_changes: BTreeMap<DeviceId, Vec<KeyChange>>,
     #[serde(default)]
@@ -53,8 +60,12 @@ impl WorkspaceBook {
     }
 
     pub(in crate::workspaces) fn remove(&mut self, workspace_id: WorkspaceId) {
-        for sealed_keys in self.workspace_keys.values_mut() {
+        let stored = self.workspace_keys.values_mut();
+        for sealed_keys in stored.chain(self.confirmed_keys.values_mut()) {
             sealed_keys.retain(|sealed| sealed.workspace_id != workspace_id);
+        }
+        for givers in self.key_givers.values_mut() {
+            givers.remove(&workspace_id);
         }
         self.workspaces.remove(&workspace_id);
         self.workspaces_needing_new_key.remove(&workspace_id);
@@ -81,16 +92,41 @@ impl WorkspaceBook {
             .find(|stored| stored.workspace_id == workspace_id)
     }
 
+    #[must_use]
+    pub(in crate::workspaces) fn find_key_giver(
+        &self,
+        device_id: &DeviceId,
+        workspace_id: WorkspaceId,
+    ) -> Option<&DeviceId> {
+        self.key_givers.get(device_id)?.get(&workspace_id)
+    }
+
     pub(in crate::workspaces) fn store_key(
         &mut self,
         device_id: &DeviceId,
         sealed_key: &SealedWorkspaceKey,
+        giver_id: &DeviceId,
     ) {
-        let sealed_keys =
-            self.workspace_keys.entry(device_id.clone()).or_default();
-        sealed_keys
-            .retain(|kept| kept.workspace_id != sealed_key.workspace_id);
-        sealed_keys.push(sealed_key.clone());
+        self.key_givers
+            .entry(device_id.clone())
+            .or_default()
+            .insert(sealed_key.workspace_id, giver_id.clone());
+        replace_key(&mut self.workspace_keys, device_id, sealed_key);
+        if giver_id == device_id {
+            replace_key(&mut self.confirmed_keys, device_id, sealed_key);
+        }
+    }
+
+    #[must_use]
+    pub(in crate::workspaces) fn find_confirmed_key(
+        &self,
+        device_id: &DeviceId,
+        workspace_id: WorkspaceId,
+    ) -> Option<&SealedWorkspaceKey> {
+        self.confirmed_keys
+            .get(device_id)?
+            .iter()
+            .find(|confirmed| confirmed.workspace_id == workspace_id)
     }
 
     pub(in crate::workspaces) fn forget_key(
@@ -98,13 +134,21 @@ impl WorkspaceBook {
         device_id: &DeviceId,
         workspace_id: WorkspaceId,
     ) {
-        if let Some(sealed_keys) = self.workspace_keys.get_mut(device_id) {
-            sealed_keys.retain(|sealed| sealed.workspace_id != workspace_id);
+        for kept in [&mut self.workspace_keys, &mut self.confirmed_keys] {
+            if let Some(sealed_keys) = kept.get_mut(device_id) {
+                sealed_keys
+                    .retain(|sealed| sealed.workspace_id != workspace_id);
+            }
+        }
+        if let Some(givers) = self.key_givers.get_mut(device_id) {
+            givers.remove(&workspace_id);
         }
     }
 
     pub fn forget_device(&mut self, device_id: &DeviceId) {
         self.workspace_keys.remove(device_id);
+        self.key_givers.remove(device_id);
+        self.confirmed_keys.remove(device_id);
         self.unread_new_keys.remove(device_id);
         self.key_changes.remove(device_id);
         self.key_revisions.remove(device_id);
@@ -126,19 +170,21 @@ impl WorkspaceBook {
         })
     }
 
-    pub(in crate::workspaces) fn note_key_change(
+    pub(in crate::workspaces) fn note_key_changes(
         &mut self,
         device_id: &DeviceId,
         workspace_id: WorkspaceId,
+        change_count: usize,
         changed_at: DateTime<Utc>,
         kept_since: DateTime<Utc>,
     ) {
         let changes = self.key_changes.entry(device_id.clone()).or_default();
         changes.retain(|change| change.changed_at > kept_since);
-        changes.push(KeyChange {
+        let change = KeyChange {
             workspace_id,
             changed_at,
-        });
+        };
+        changes.extend(repeat_n(change, change_count));
     }
 
     pub fn list_needing_new_key(
@@ -187,4 +233,14 @@ impl WorkspaceBook {
     pub fn mark_key_read(&mut self, device_id: &DeviceId) {
         self.unread_new_keys.remove(device_id);
     }
+}
+
+fn replace_key(
+    kept: &mut SealedKeys,
+    device_id: &DeviceId,
+    sealed_key: &SealedWorkspaceKey,
+) {
+    let sealed_keys = kept.entry(device_id.clone()).or_default();
+    sealed_keys.retain(|kept| kept.workspace_id != sealed_key.workspace_id);
+    sealed_keys.push(sealed_key.clone());
 }

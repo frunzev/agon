@@ -47,7 +47,8 @@ pub use device_roles::can_decide_approvals;
 pub use device_roles::can_run_tasks;
 pub use device_trust::{
     TrustedDevices, accept_account, approve_revocation, choose_newer_group,
-    keep_proven_group, renew_founder_grant, sign_newer_grant,
+    ignore_own_removal, keep_proven_group, renew_founder_grant,
+    sign_newer_grant,
 };
 pub use device_views::{build_device_views, find_device};
 pub use former_servers::{MOST_FORMER_SERVERS, note_former_servers};

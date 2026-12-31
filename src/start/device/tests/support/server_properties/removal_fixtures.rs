@@ -20,6 +20,7 @@ pub async fn revoke_device(
     let statement = revocation_statement(&device_id);
     let request = RevokeDeviceRequest {
         approval_signature: account.owner.sign(&statement),
+        kept_devices: None,
     };
     let path = format!("/devices/{}/revoke", device_id.0);
     let response = test.post(&account.owner, &path, &request).await;

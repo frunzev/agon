@@ -56,6 +56,8 @@ pub mod link_steps;
 pub mod link_world;
 #[path = "../../../../start/device/tests/support/requirements/listed_runners.rs"]
 pub mod listed_runners;
+#[path = "../../../../start/device/tests/support/requirements/long_log_steps.rs"]
+pub mod long_log_steps;
 #[path = "../../../../start/device/tests/support/requirements/machine_identities.rs"]
 pub mod machine_identities;
 #[path = "../../../../start/device/tests/support/requirements/machine_key_steps.rs"]
@@ -100,6 +102,8 @@ pub mod shifted_clock;
 pub mod signed_calls;
 #[path = "../../../../start/device/tests/support/requirements/starting_turns.rs"]
 pub mod starting_turns;
+#[path = "../../../../start/device/tests/support/requirements/stored_runs.rs"]
+pub mod stored_runs;
 #[path = "../../../../start/device/tests/support/requirements/task_agents.rs"]
 pub mod task_agents;
 #[path = "../../../../start/device/tests/support/requirements/task_place_steps.rs"]

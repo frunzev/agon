@@ -37,8 +37,8 @@ pub use crate::devices::features::keep_backup::{
 };
 #[cfg(feature = "server")]
 pub use crate::devices::features::keep_backup::{
-    ReplicaCopyLedger, list_returning_devices, refuse_on_backup,
-    remember_revocations, verify_replica,
+    ReplicaCopyLedger, accept_copy, list_returning_devices, refuse_on_backup,
+    remember_revocations,
 };
 #[cfg(all(feature = "device", feature = "server"))]
 pub use crate::devices::features::keep_backup::{
@@ -63,12 +63,14 @@ pub use crate::devices::features::pair_device::{
 pub use crate::devices::shared::can_decide_approvals;
 #[cfg(feature = "server")]
 pub use crate::devices::shared::{
-    ABANDONED_STEP_TIMEOUT, EVENTS_LONG_POLL_TIMEOUT, KnownCallers, Presence,
+    ABANDONED_STEP_TIMEOUT, EVENTS_LONG_POLL_TIMEOUT, FIRST_IMPOSSIBLE_NUMBER,
+    KnownCallers, MOST_ADDED_BYTES_A_DAY, MOST_COUNTED_REQUESTS, Presence,
     RUNNER_PRESENCE_TIMEOUT, RunRecord, SCHEDULER_INTERVAL,
-    STANDARD_SERVER_TIMINGS, Server, ServerSettings, ServerTimings,
-    SharedServer, StateStorage, StepSession, StoredRunToken, StoredState,
-    WorkflowRecord, append_notification, build_router, list_known_callers,
-    name_device, serve_app_server, serve_stream, signing_key_of,
+    STANDARD_SERVER_TIMINGS, SavedGrowth, Server, ServerSettings,
+    ServerTimings, SharedServer, StateStorage, StepSession, StoredRunToken,
+    StoredState, WorkflowRecord, append_notification, build_router,
+    choose_term_after, list_known_callers, name_device,
+    restart_impossible_number, serve_app_server, serve_stream, signing_key_of,
 };
 pub use crate::devices::shared::{
     ACCOUNTS, AUDIT, AccountView, ApprovePairingRequest, AuditEntry,
@@ -127,12 +129,13 @@ pub use crate::devices::shared::{
     detect_secure_hardware, drop_removed_servers, encode_frame_length,
     encode_path_segment, encode_reply, fill_identifier_route, fill_route,
     find_devices_with_peer_key, find_runner_link, finds_room,
-    inner_address_of, is_courier_place, keep_comparing_server_groups,
-    keep_devices_known, keep_proven_group, keep_watching_networks,
-    note_former_servers, open_checked_link, open_datagram, open_front_door,
-    order_server_addresses, put_workspaces_into, read_announced_address,
-    read_certificate_key, read_clock, read_known_server, read_remote_key,
-    read_send_time, render_error_reply, render_node_error_reply, render_reply,
+    ignore_own_removal, inner_address_of, is_courier_place,
+    keep_comparing_server_groups, keep_devices_known, keep_proven_group,
+    keep_watching_networks, note_former_servers, open_checked_link,
+    open_datagram, open_front_door, order_server_addresses,
+    put_workspaces_into, read_announced_address, read_certificate_key,
+    read_clock, read_known_server, read_remote_key, read_send_time,
+    render_error_reply, render_node_error_reply, render_reply,
     render_success_reply, renew_founder_grant, reopen_front_door,
     seal_datagram, settle_network_reach, sign_newer_grant, start_announcer,
     trusted_peer_address, wait_for_answer, watch_networks, write_frame,

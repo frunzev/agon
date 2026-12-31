@@ -105,10 +105,11 @@ pub use work_requests::HeartbeatAnswer;
 pub use work_requests::{
     AnswerPersonStepRequest, ClaimRequest, ClaimResponse,
     CreateApprovalRequest, DecideApprovalRequest, FollowUp, ForgottenWork,
-    HeartbeatRequest, OpenPersonStep, RepositoryAccessRequest,
-    RepositoryPatch, RunAssignment, RunEvent, RunEventsRequest,
-    SaveTaskRequest, SendChatMessageRequest, SetAcceptingRunsRequest,
-    StepInWork, TaskSaved, TaskStart, UpdateTaskRequest,
+    HeartbeatRequest, MOST_EVENTS_AT_ONCE, OpenPersonStep,
+    RepositoryAccessRequest, RepositoryPatch, RunAssignment, RunEvent,
+    RunEventsRequest, SaveTaskRequest, SendChatMessageRequest,
+    SetAcceptingRunsRequest, StepInWork, TaskSaved, TaskStart,
+    UpdateTaskRequest,
 };
 
 #[cfg(feature = "server")]

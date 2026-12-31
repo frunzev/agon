@@ -1,23 +1,28 @@
+mod key_numbers;
+
 use std::collections::BTreeSet;
 
 use agon_shared::changes::{Change, ChangeTopic};
 use agon_shared::ids::{DeviceId, WorkspaceId};
 use agon_shared::refusals::Refusal;
-use chrono::{DateTime, TimeDelta, Utc};
+use chrono::{DateTime, Utc};
 
+use self::key_numbers::{
+    confirms_handed_key, count_key_changes, find_agreed_key_number,
+    find_highest_key_number, is_newer_than_stored, is_possible_key_number,
+    put_confirmed_keys_back, refuse_older_key, require_current_key,
+};
 use super::{AddWorkspaceDeviceRequest, ChangeWorkspaceKeyRequest};
 use crate::workspaces::shared::{
     SealedWorkspaceKey, WorkspaceState, is_workspace_member, name_member,
     name_workspace, require_device_access, require_workspace_member,
 };
 
-pub const MOST_KEY_CHANGES_A_DAY: usize = 32;
-const ONE_DAY: TimeDelta = TimeDelta::days(1);
-const FIRST_GENERATION: u64 = 0;
-const TOO_MANY_CHANGES: &str =
-    "this device changed the key of the workspace too often today";
+pub use self::key_numbers::MOST_KEY_CHANGES_A_DAY;
+
 const FOREIGN_KEY: &str =
     "a new key belongs to another workspace or change of its key";
+const IMPOSSIBLE_KEY: &str = "no workspace key was changed that often";
 const OTHER_GENERATION: &str = "the workspace key was changed meanwhile";
 const OTHER_MEMBERS: &str = "the devices of the workspace changed meanwhile";
 
@@ -26,6 +31,7 @@ pub fn add_device(
     caller_id: &DeviceId,
     workspace_id: WorkspaceId,
     wanted: &AddWorkspaceDeviceRequest,
+    now: DateTime<Utc>,
 ) -> Result<Change<()>, Refusal> {
     require_workspace_member(state, caller_id, workspace_id)?;
     let sealed_key = &wanted.sealed_workspace_key;
@@ -33,6 +39,9 @@ pub fn add_device(
         return Err(Refusal::Invalid(
             "the sealed key belongs to another workspace".to_owned(),
         ));
+    }
+    if !is_possible_key_number(sealed_key.generation) {
+        return Err(Refusal::Invalid(IMPOSSIBLE_KEY.to_owned()));
     }
     let device_id = &wanted.device_id;
     let device = state
@@ -53,20 +62,45 @@ pub fn add_device(
     require_device_access(state, caller_id, device_id)?;
 
     if is_own_renewal {
-        refuse_older_key(state, caller_id, sealed_key)?;
-    } else {
-        require_current_key(state, sealed_key)?;
+        return renew_own_key(state, caller_id, sealed_key, now);
     }
-    grant_workspace(state, device_id, sealed_key)?;
-    if !is_own_renewal {
-        state.workspace_book_mut().mark_key_unread(device_id);
+    require_current_key(state, sealed_key)?;
+    grant_workspace(state, caller_id, device_id, sealed_key)?;
+    state.workspace_book_mut().mark_key_unread(device_id);
+    Ok(record_added_device(state, device_id, workspace_id))
+}
+
+fn renew_own_key(
+    state: &mut impl WorkspaceState,
+    caller_id: &DeviceId,
+    sealed_key: &SealedWorkspaceKey,
+    now: DateTime<Utc>,
+) -> Result<Change<()>, Refusal> {
+    let workspace_id = sealed_key.workspace_id;
+    refuse_older_key(state, caller_id, sealed_key)?;
+    let is_confirmed_only = confirms_handed_key(state, caller_id, sealed_key);
+    let highest = find_highest_key_number(state, workspace_id);
+    let raised_by = sealed_key.generation.saturating_sub(highest);
+    count_key_changes(state, caller_id, workspace_id, raised_by, now)?;
+
+    grant_workspace(state, caller_id, caller_id, sealed_key)?;
+    if is_confirmed_only {
+        return Ok(Change::saved_without_record(()));
     }
+    Ok(record_added_device(state, caller_id, workspace_id))
+}
+
+fn record_added_device(
+    state: &impl WorkspaceState,
+    device_id: &DeviceId,
+    workspace_id: WorkspaceId,
+) -> Change<()> {
     let event_text = format!(
         "Added {} to workspace {}",
         name_member(state, device_id),
         name_workspace(state, workspace_id)
     );
-    Ok(Change::recorded((), ChangeTopic::Workspaces, event_text))
+    Change::recorded((), ChangeTopic::Workspaces, event_text)
 }
 
 pub fn remove_device(
@@ -102,24 +136,21 @@ pub fn change_key(
     now: DateTime<Utc>,
 ) -> Result<Change<()>, Refusal> {
     require_workspace_member(state, caller_id, workspace_id)?;
-    let a_day_ago = now - ONE_DAY;
-    let todays_changes = state.workspace_book().count_key_changes(
-        caller_id,
-        workspace_id,
-        a_day_ago,
-    );
-    if todays_changes >= MOST_KEY_CHANGES_A_DAY {
-        return Err(Refusal::Conflict(TOO_MANY_CHANGES.to_owned()));
+    let next_generation = wanted.expected_generation.saturating_add(1);
+    if !is_possible_key_number(next_generation) {
+        return Err(Refusal::Invalid(IMPOSSIBLE_KEY.to_owned()));
     }
-    let current = find_current_generation(state, workspace_id);
-    if wanted.expected_generation != current {
+    let highest = find_highest_key_number(state, workspace_id);
+    let raised_by = next_generation.saturating_sub(highest).max(1);
+    count_key_changes(state, caller_id, workspace_id, raised_by, now)?;
+    let agreed = find_agreed_key_number(state, workspace_id);
+    if agreed.is_some_and(|agreed| wanted.expected_generation < agreed) {
         return Err(Refusal::Conflict(OTHER_GENERATION.to_owned()));
     }
-    let next_generation = current.checked_add(1);
     let has_foreign_key = wanted.new_keys.iter().any(|new_key| {
         let sealed_key = &new_key.sealed_workspace_key;
         sealed_key.workspace_id != workspace_id
-            || Some(sealed_key.generation) != next_generation
+            || sealed_key.generation != next_generation
     });
     if has_foreign_key {
         return Err(Refusal::Invalid(FOREIGN_KEY.to_owned()));
@@ -128,12 +159,11 @@ pub fn change_key(
 
     for new_key in &wanted.new_keys {
         let device_id = &new_key.device_id;
-        grant_workspace(state, device_id, &new_key.sealed_workspace_key)?;
+        let sealed_key = &new_key.sealed_workspace_key;
+        grant_workspace(state, caller_id, device_id, sealed_key)?;
         state.workspace_book_mut().mark_key_unread(device_id);
     }
-    let book = state.workspace_book_mut();
-    book.stop_asking_for_key(workspace_id);
-    book.note_key_change(caller_id, workspace_id, now, a_day_ago);
+    state.workspace_book_mut().stop_asking_for_key(workspace_id);
     let event_text = format!(
         "Changed the key of workspace {}",
         name_workspace(state, workspace_id)
@@ -166,6 +196,7 @@ pub fn ask_for_new_keys(
     workspace_ids: &[WorkspaceId],
 ) {
     for workspace_id in workspace_ids {
+        put_confirmed_keys_back(state, *workspace_id);
         state.workspace_book_mut().ask_for_new_key(*workspace_id);
     }
 }
@@ -187,11 +218,12 @@ pub fn grant_to_joined_device(
             "only the device that paired it lets it into a workspace",
         ));
     }
-    grant_workspace(state, joined_id, sealed_key)
+    grant_workspace(state, approver_id, joined_id, sealed_key)
 }
 
 fn grant_workspace(
     state: &mut impl WorkspaceState,
+    giver_id: &DeviceId,
     device_id: &DeviceId,
     sealed_key: &SealedWorkspaceKey,
 ) -> Result<(), Refusal> {
@@ -200,58 +232,9 @@ fn grant_workspace(
         return Err(Refusal::NotFound("the workspace"));
     }
     state.let_in(device_id, workspace_id, &sealed_key.membership_proof)?;
-    state.workspace_book_mut().store_key(device_id, sealed_key);
+    let book = state.workspace_book_mut();
+    book.store_key(device_id, sealed_key, giver_id);
     Ok(())
-}
-
-fn require_current_key(
-    state: &impl WorkspaceState,
-    offered: &SealedWorkspaceKey,
-) -> Result<(), Refusal> {
-    let current = find_current_generation(state, offered.workspace_id);
-    if offered.generation == current {
-        return Ok(());
-    }
-    Err(Refusal::UnreadWorkspaceKey)
-}
-
-fn find_current_generation(
-    state: &impl WorkspaceState,
-    workspace_id: WorkspaceId,
-) -> u64 {
-    state
-        .list_members()
-        .into_iter()
-        .filter(|member| member.opens(workspace_id))
-        .filter_map(|client| {
-            state.workspace_book().find_key(client.id, workspace_id)
-        })
-        .map(|stored_key| stored_key.generation)
-        .max()
-        .unwrap_or(FIRST_GENERATION)
-}
-
-fn is_newer_than_stored(
-    state: &impl WorkspaceState,
-    device_id: &DeviceId,
-    offered: &SealedWorkspaceKey,
-) -> bool {
-    let book = state.workspace_book();
-    book.find_key(device_id, offered.workspace_id)
-        .is_none_or(|stored| stored.generation < offered.generation)
-}
-
-fn refuse_older_key(
-    state: &impl WorkspaceState,
-    device_id: &DeviceId,
-    offered: &SealedWorkspaceKey,
-) -> Result<(), Refusal> {
-    let book = state.workspace_book();
-    let stored = book.find_key(device_id, offered.workspace_id);
-    if stored.is_none_or(|stored| stored.generation <= offered.generation) {
-        return Ok(());
-    }
-    Err(Refusal::UnreadWorkspaceKey)
 }
 
 fn require_every_member(

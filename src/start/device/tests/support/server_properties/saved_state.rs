@@ -48,6 +48,8 @@ fn list_only_workspaces(book: &WorkspaceBook) -> WorkspaceBook {
         saved["workspace_keys"] = json!({});
         saved["workspaces_needing_new_key"] = json!([]);
         saved["unread_new_keys"] = json!([]);
+        saved["key_givers"] = json!({});
+        saved["confirmed_keys"] = json!({});
     });
     only_workspaces
 }

@@ -3,8 +3,10 @@ use agon_modules::devices::{
     drop_removed_servers, order_server_addresses,
 };
 use agon_shared::encryption::DeviceIdentity;
+use agon_shared::ids::DeviceId;
 use proptest::collection::vec;
 use proptest::prelude::*;
+use proptest::sample::Index;
 
 use crate::support::address_strategies::server_address_strategy;
 use crate::support::granted_devices::begin_record;
@@ -92,6 +94,42 @@ proptest! {
         expected.retain(|key| kept_keys.contains(key));
         let asked: Vec<String> = trusted.iter().map(identity_of).collect();
         prop_assert_eq!(asked, expected);
+    }
+
+    #[test]
+    fn test_drop_removed_servers_property_a_borrowed_key_hides_no_server(
+        group in group_strategy(),
+        borrowed in any::<Index>(),
+        borrower in "[0-9a-f]{64}",
+        borrows_the_door_too in any::<bool>(),
+        is_borrower_first in any::<bool>(),
+    ) {
+        let founder = DeviceIdentity::generate().map_err(fail)?;
+        let mut record = begin_record(&founder)?;
+        let mut group = group;
+        let honest = borrowed.get(&group.members).clone();
+        let mut borrowing = honest.clone();
+        borrowing.membership.device_id = DeviceId(borrower.clone());
+        borrowing.membership.server_id = DeviceId(borrower);
+        if !borrows_the_door_too {
+            borrowing.address.door_public_key[0] ^= 1;
+            borrowing.address.direct_addresses.clear();
+        }
+        let removed_id = borrowing.membership.device_id.clone();
+        if is_borrower_first {
+            group.members.insert(0, borrowing);
+        } else {
+            group.members.push(borrowing);
+        }
+        let honest_address = ServerAddress::Peer(honest.address);
+
+        let ordered =
+            order_server_addresses(&honest_address, Some(&group), None);
+        record.remove(&removed_id);
+        let trusted = drop_removed_servers(ordered.clone(), &group, &record);
+
+        prop_assert!(ordered.contains(&honest_address));
+        prop_assert!(trusted.contains(&honest_address));
     }
 
     #[test]

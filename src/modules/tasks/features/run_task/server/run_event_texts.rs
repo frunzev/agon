@@ -3,10 +3,15 @@ use crate::tasks::shared::{RunEvent, StepStatus};
 const EVENT_TEXT_SEPARATOR: &str = "; ";
 
 pub fn describe_events(events: &[RunEvent], run_label: &str) -> String {
-    let texts: Vec<String> = events
+    let mut texts: Vec<String> = Vec::new();
+    for text in events
         .iter()
         .filter_map(|event| describe_event(event, run_label))
-        .collect();
+    {
+        if !texts.contains(&text) {
+            texts.push(text);
+        }
+    }
     if texts.is_empty() {
         return format!("Updated {run_label}");
     }

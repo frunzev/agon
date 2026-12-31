@@ -1,3 +1,6 @@
+use std::collections::BTreeSet;
+
+use agon_shared::encryption::encode_canonical_message;
 use agon_shared::ids::{DeviceId, WorkspaceId};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
@@ -166,12 +169,27 @@ pub struct ChangeDeviceRoleRequest {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct RevokeDeviceRequest {
     pub approval_signature: Vec<u8>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub kept_devices: Option<BTreeSet<DeviceId>>,
 }
 
 const REVOCATION_STATEMENT_PREFIX: &str =
     "orchestration-device-revocation-v1:";
+const KEEPING_REVOCATION_DOMAIN: &str = "orchestration-device-revocation-v2";
 
 #[must_use]
 pub fn revocation_statement(device_id: &DeviceId) -> Vec<u8> {
     format!("{REVOCATION_STATEMENT_PREFIX}{}", device_id.0).into_bytes()
+}
+
+#[must_use]
+pub fn keeping_revocation_statement(
+    device_id: &DeviceId,
+    kept_devices: &BTreeSet<DeviceId>,
+) -> Vec<u8> {
+    let mut parts = vec![device_id.0.as_bytes()];
+    for kept_id in kept_devices {
+        parts.push(kept_id.0.as_bytes());
+    }
+    encode_canonical_message(KEEPING_REVOCATION_DOMAIN, &parts)
 }

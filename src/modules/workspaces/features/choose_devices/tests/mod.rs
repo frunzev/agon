@@ -1,6 +1,7 @@
 pub mod server;
 
 mod access_properties;
+mod claimed_key_properties;
 mod device;
 mod joined_device_properties;
 mod key_change_properties;

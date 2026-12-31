@@ -16,6 +16,8 @@ use crate::devices::RunnerLink;
 use crate::projects::Project;
 use crate::workflows::Workflow;
 
+pub const MOST_EVENTS_AT_ONCE: usize = 512;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum TaskStart {

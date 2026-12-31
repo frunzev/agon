@@ -3,7 +3,8 @@ use chrono::{DateTime, Utc};
 
 use super::runner_server::{RunnerServer, ServerError};
 use crate::tasks::shared::{
-    ChatAuthor, ChatMessage, RunEvent, RunEventsRequest, StepStatus,
+    ChatAuthor, ChatMessage, MOST_EVENTS_AT_ONCE, RunEvent, RunEventsRequest,
+    StepStatus,
 };
 
 const MESSAGE_DELIVERED_NOTE: &str = "Message delivered to the agent";
@@ -13,11 +14,14 @@ pub async fn post_run_events<S: RunnerServer>(
     run_id: RunId,
     events: Vec<RunEvent>,
 ) -> Result<(), ServerError> {
-    let request = RunEventsRequest {
-        batch_id: Some(generate_uuid()),
-        events,
-    };
-    server.post_run_events(run_id, &request).await
+    for part in events.chunks(MOST_EVENTS_AT_ONCE) {
+        let request = RunEventsRequest {
+            batch_id: Some(generate_uuid()),
+            events: part.to_vec(),
+        };
+        server.post_run_events(run_id, &request).await?;
+    }
+    Ok(())
 }
 
 pub fn step_status_changed(step_name: &str, status: StepStatus) -> RunEvent {

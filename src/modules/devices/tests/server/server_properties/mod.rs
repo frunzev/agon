@@ -7,4 +7,6 @@ pub mod last_seen_properties;
 pub mod machine_outage_properties;
 pub mod peer_link_tests;
 pub mod published_address_properties;
+pub mod request_limit_properties;
+pub mod saved_growth_properties;
 pub mod taken_link_key_properties;

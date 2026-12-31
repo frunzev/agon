@@ -1,5 +1,5 @@
 use agon_modules::devices::{
-    DeviceRole, SignedRevocation, TrustRecord, approve_revocation,
+    DeviceRole, SignedRevocation, TrustRecord, revocation_statement,
 };
 use agon_shared::encryption::DeviceIdentity;
 use agon_shared::ids::DeviceId;
@@ -20,11 +20,11 @@ pub fn revocation_by(
     revoker: &DeviceIdentity,
     device_id: &DeviceId,
 ) -> SignedRevocation {
-    let approval = approve_revocation(revoker, device_id);
     SignedRevocation {
         device_id: device_id.clone(),
         revoked_by: revoker.device_id(),
-        approval_signature: approval.approval_signature,
+        approval_signature: revoker.sign(&revocation_statement(device_id)),
+        kept_devices: None,
     }
 }
 

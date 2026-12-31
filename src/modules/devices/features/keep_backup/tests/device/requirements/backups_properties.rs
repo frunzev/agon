@@ -29,6 +29,13 @@ const THREE_MACHINES_AND_TITLE: &[&str] = &[
     MACHINE_PATTERN,
     TITLE_PATTERN,
 ];
+const FOUR_MACHINES_AND_TITLE: &[&str] = &[
+    MACHINE_PATTERN,
+    MACHINE_PATTERN,
+    MACHINE_PATTERN,
+    MACHINE_PATTERN,
+    TITLE_PATTERN,
+];
 
 fn run_varied_scenario(
     scenario_name: &str,
@@ -87,6 +94,19 @@ proptest! {
         let outcome = run_varied_scenario(
             "A device that was off follows the new app server",
             &["laptop", "mini", "desktop", "Fix login"],
+            &replacements,
+        );
+        prop_assert_eq!(outcome, Ok(()));
+    }
+
+    #[test]
+    fn test_compare_groups_property_no_helper_of_a_revoked_server_leads(
+        replacements in distinct_values(FOUR_MACHINES_AND_TITLE),
+    ) {
+        let outcome = run_varied_scenario(
+            "A device that was off follows no device that the revoked app \
+             server let in",
+            &["laptop", "mini", "desktop", "helper", "Fix login"],
             &replacements,
         );
         prop_assert_eq!(outcome, Ok(()));

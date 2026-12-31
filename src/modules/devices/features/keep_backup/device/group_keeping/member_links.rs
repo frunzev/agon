@@ -126,9 +126,12 @@ impl MemberLinks {
         &mut self,
         server_id: &DeviceId,
         device_id: &DeviceId,
+        record: &TrustRecord,
     ) -> Result<(), NodeError> {
         let client = self.client_for(server_id)?;
-        let request = approve_revocation(&self.identity, device_id);
+        let kept_devices = record.list_kept_devices(device_id);
+        let request =
+            approve_revocation(&self.identity, device_id, kept_devices);
         client
             .signed(&self.identity)
             .revoke_device(device_id, &request)

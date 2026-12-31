@@ -179,6 +179,7 @@ fn test_revoke_device_property_removes_its_backup() {
     let backup_id = fixture.backup_device.device_id();
     let request = RevokeDeviceRequest {
         approval_signature: owner.sign(&revocation_statement(&backup_id)),
+        kept_devices: None,
     };
 
     let revoked = block_on(fixture.active.post(

@@ -108,8 +108,9 @@ proptest! {
             let is_changed = person.is_client
                 && !person.is_revoked
                 && person.places[place]
-                && expected_one == current
-                && (request.new_keys.is_empty() || offered == current + 1)
+                && expected_one >= current
+                && (request.new_keys.is_empty()
+                    || offered == expected_one + 1)
                 && names_all_once
                 && recipients.contains(&sender_id);
             prop_assert_eq!(

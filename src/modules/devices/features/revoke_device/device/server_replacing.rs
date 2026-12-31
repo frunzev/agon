@@ -2,7 +2,8 @@ use agon_shared::encryption::DeviceIdentity;
 use agon_shared::ids::DeviceId;
 
 use crate::devices::shared::{
-    HostedAppServer, Node, NodeError, ServerStanding, sign_server_term,
+    HostedAppServer, Node, NodeError, ServerStanding, choose_term_after,
+    sign_server_term,
 };
 
 pub(super) fn replace_app_server_on(
@@ -25,8 +26,13 @@ pub(super) fn replace_app_server_on(
     }
 
     let known_term = node.device_files().load_highest_term()?;
-    let next_term = view.group.term_number().max(known_term).saturating_add(1);
+    let seen_terms = [view.group.term_number(), known_term];
+    let next_term = choose_term_after(&seen_terms, server.now());
     let term = sign_server_term(identity, next_term, server.device_id());
-    server.take_over(&term)?;
-    node.remember_server_group(&server.describe_group()?.group)
+    node.shared_trusted_devices().change(|record| {
+        server.replace_leader(&term, revoked_id)?;
+        record.revoke_here(revoked_id);
+        Ok(())
+    })?;
+    node.replace_removed_group(&server.describe_group()?.group)
 }

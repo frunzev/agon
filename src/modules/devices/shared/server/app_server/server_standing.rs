@@ -9,11 +9,11 @@ use super::Server;
 use crate::devices::shared::{
     ReplicaCopy, ServerGroup, ServerGroupView, ServerMember, ServerStanding,
     ServerTerm, StateStorage, StoredState, TrustRecord, admit_member,
-    decode_stored_state, found_group, record_takeover,
+    decode_stored_state, encode_state, found_group, record_takeover,
 };
 use crate::devices::{
-    ReplicaCopyLedger, list_returning_devices, remember_revocations,
-    verify_replica,
+    ReplicaCopyLedger, accept_copy, list_returning_devices,
+    remember_revocations,
 };
 
 const POISONED_REPLICA_COPIES: &str = "the replica copy lock is poisoned";
@@ -29,9 +29,10 @@ impl Server {
         let identity = storage.load_or_create_identity()?;
         let offered = parse_replica(replica_bytes)?;
         let current = StoredState::default();
-        let learned =
-            verify_replica(&current, &offered, source_server_id, trust)?;
-        let lists_this_server = offered
+        let accepted =
+            accept_copy(&current, offered, source_server_id, trust)?;
+        let lists_this_server = accepted
+            .state
             .server_group
             .find_member(&identity.device_id())
             .is_some();
@@ -40,8 +41,8 @@ impl Server {
                 "the copy does not list this app server".to_owned(),
             ));
         }
-        storage.save_state(&offered)?;
-        Ok(learned)
+        storage.save_state(&accepted.state)?;
+        Ok(accepted.trust)
     }
 
     pub fn install_replica(
@@ -57,11 +58,12 @@ impl Server {
                 "an active app server takes no copies".to_owned(),
             ));
         }
-        let learned =
-            verify_replica(&state, &offered, source_server_id, trust)?;
-        self.lock_ledger()?.remember(&offered.counted_requests);
-        self.replace_state(state, offered)?;
-        Ok(learned)
+        let accepted = accept_copy(&state, offered, source_server_id, trust)?;
+        self.lock_ledger()?
+            .remember(&accepted.state.counted_requests);
+        let state_bytes = encode_state(&accepted.state)?;
+        self.replace_state(state, accepted.state, &state_bytes)?;
+        Ok(accepted.trust)
     }
 
     pub fn find_returning_devices(
@@ -76,10 +78,26 @@ impl Server {
     }
 
     pub fn take_over(&self, term: &ServerTerm) -> Result<(), ServerError> {
+        self.lead_with(term, None)
+    }
+
+    pub fn replace_leader(
+        &self,
+        term: &ServerTerm,
+        removed_leader: &DeviceId,
+    ) -> Result<(), ServerError> {
+        self.lead_with(term, Some(removed_leader))
+    }
+
+    fn lead_with(
+        &self,
+        term: &ServerTerm,
+        removed_leader: Option<&DeviceId>,
+    ) -> Result<(), ServerError> {
         let state = self.lock_state()?;
         let server_id = self.device_id();
-        self.apply_locked(state, &term.claimed_by, |draft, _now| {
-            record_takeover(draft, term, &server_id)
+        self.apply_locked(state, &term.claimed_by, |draft, now| {
+            record_takeover(draft, term, &server_id, removed_leader, now)
         })?;
         self.accepts_writes.store(true, Ordering::SeqCst);
         Ok(())

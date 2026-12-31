@@ -48,6 +48,7 @@ async fn ask_to_revoke(
     let revoker = identity_from_seed(revoker_seed);
     let request = RevokeDeviceRequest {
         approval_signature: revoker.sign(&revocation_statement(target_id)),
+        kept_devices: None,
     };
     let path = format!("/devices/{}/revoke", target_id.0);
     test.post(&revoker, &path, &request).await

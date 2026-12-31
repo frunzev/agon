@@ -1,4 +1,5 @@
 use agon_shared::answering::ServerError;
+use agon_shared::encryption::device_id_for;
 use agon_shared::ids::DeviceId;
 
 use super::copy_trust::learn_from_copy;
@@ -109,6 +110,12 @@ fn keeps_audit_signers(
         if !is_kept {
             return Err(refuse("the copy drops an audit signer"));
         }
+    }
+    let has_own_names = offered_signers
+        .iter()
+        .all(|(server_id, key)| &device_id_for(key) == server_id);
+    if !has_own_names {
+        return Err(refuse("an audit signer goes by the name of another"));
     }
     Ok(())
 }

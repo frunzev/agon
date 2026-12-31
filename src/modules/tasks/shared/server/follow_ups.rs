@@ -20,17 +20,17 @@ const NEWER_RUN: &str = "a newer run took over, so write your message there";
 
 pub fn append_chat_message(
     state: &StoredState,
-    record: &RunRecord,
+    record: RunRecord,
     message: &ChatMessage,
     now: DateTime<Utc>,
 ) -> Result<RunRecord, ServerError> {
-    let new_agent = find_new_agent(state, record, message)?;
+    let new_agent = find_new_agent(state, &record, message)?;
     let wakes_the_run = message.author == ChatAuthor::You
         && is_run_finished(record.run.status);
     let mut changed = match new_agent {
-        Some(choice) => hand_run_over(state, record, choice, now)?,
-        None if wakes_the_run => wake_run(state, record, now)?,
-        None => record.clone(),
+        Some(choice) => hand_run_over(state, &record, choice, now)?,
+        None if wakes_the_run => wake_run(state, &record, now)?,
+        None => record,
     };
     changed.run.chat.push(message.clone());
     Ok(changed)

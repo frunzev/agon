@@ -4,6 +4,8 @@ pub mod backup_refusal_steps;
 pub mod backup_workspace_steps;
 pub mod backups_properties;
 pub mod backups_steps;
+pub mod hacked_server_steps;
+pub mod helper_device_steps;
 pub mod left_out_backup_steps;
 pub mod old_copy_steps;
 pub mod removed_server_steps;

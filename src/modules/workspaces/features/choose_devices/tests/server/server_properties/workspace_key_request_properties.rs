@@ -1,6 +1,8 @@
 use agon_modules::devices::DeviceRole;
-use agon_modules::workspaces::ChangeWorkspaceKeyRequest;
-use agon_shared::encryption::DeviceIdentity;
+use agon_modules::workspaces::{
+    ChangeWorkspaceKeyRequest, MOST_KEY_CHANGES_A_DAY,
+};
+use agon_shared::encryption::{DeviceIdentity, LONGEST_KEY_CHAIN};
 use agon_shared::ids::WorkspaceId;
 use axum::http::StatusCode;
 use proptest::prelude::*;
@@ -23,6 +25,8 @@ const RACING_CASES: u32 = 12;
 const RUNNER_SEED: u8 = 31;
 const REVOKED_SEED: u8 = 32;
 const FIRST_GENERATION: u64 = 0;
+const FIRST_LEAP: u64 = MOST_KEY_CHANGES_A_DAY as u64;
+const FIRST_IMPOSSIBLE: u64 = LONGEST_KEY_CHAIN as u64 - 1;
 
 #[derive(Debug)]
 struct SharedWorkspace {
@@ -50,7 +54,11 @@ enum Flaw {
 
 fn any_flaw() -> impl Strategy<Value = Flaw> {
     prop_oneof![
-        (1..=u64::MAX).prop_map(Flaw::OtherGeneration),
+        prop_oneof![
+            FIRST_LEAP..FIRST_IMPOSSIBLE,
+            FIRST_IMPOSSIBLE..=u64::MAX,
+        ]
+        .prop_map(Flaw::OtherGeneration),
         any::<u64>()
             .prop_filter("another generation", |generation| *generation != 1)
             .prop_map(Flaw::KeyOfOtherGeneration),
@@ -132,9 +140,9 @@ fn spoil(
 
 fn expect_refusal(flaw: Flaw) -> StatusCode {
     match flaw {
-        Flaw::KeyOfOtherGeneration(_) | Flaw::KeyOfOtherWorkspace(_) => {
-            StatusCode::UNPROCESSABLE_ENTITY
-        }
+        Flaw::OtherGeneration(FIRST_IMPOSSIBLE..)
+        | Flaw::KeyOfOtherGeneration(_)
+        | Flaw::KeyOfOtherWorkspace(_) => StatusCode::UNPROCESSABLE_ENTITY,
         Flaw::RunnerCaller | Flaw::RevokedCaller | Flaw::OwnerOutside => {
             StatusCode::FORBIDDEN
         }

@@ -2,7 +2,6 @@ use agon_shared::answering::{
     PathValue, ServerError, SignedRequest, parse_json_body,
 };
 use agon_shared::changes::{Change, ChangeTopic};
-use agon_shared::encryption::verify_signature;
 use agon_shared::ids::DeviceId;
 use axum::Json;
 use axum::extract::State;
@@ -10,7 +9,7 @@ use chrono::{DateTime, Utc};
 
 use crate::devices::shared::{
     Device, RevokeDeviceRequest, SharedServer, SignedRevocation, StoredState,
-    refuse_active_host, revocation_statement, signing_key_of, withdraw_trust,
+    refuse_active_host, signing_key_of, withdraw_trust,
 };
 use crate::tasks::stop_work_of;
 
@@ -41,6 +40,12 @@ fn revoke(
     }
     let revoker_key = signing_key_of(state, revoker_id)
         .ok_or(ServerError::Forbidden("the revoking device is not trusted"))?;
+    let signed_revocation = SignedRevocation {
+        device_id: target_id.clone(),
+        revoked_by: revoker_id.clone(),
+        approval_signature: revoke_request.approval_signature.clone(),
+        kept_devices: revoke_request.kept_devices.clone(),
+    };
     let target = state
         .devices
         .get(target_id)
@@ -51,25 +56,17 @@ fn revoke(
         ));
     }
     refuse_active_host(state, target_id)?;
-    verify_signature(
-        &revoker_key,
-        &revocation_statement(target_id),
-        &revoke_request.approval_signature,
-    )
-    .map_err(|_| {
-        ServerError::Forbidden("the revocation approval does not verify")
-    })?;
+    if !signed_revocation.is_signed_with(&revoker_key) {
+        return Err(ServerError::Forbidden(
+            "the revocation approval does not verify",
+        ));
+    }
 
     let revoked = Device {
         revoked: true,
         ..target.clone()
     };
     withdraw_trust(state, target_id, now);
-    let signed_revocation = SignedRevocation {
-        device_id: target_id.clone(),
-        revoked_by: revoker_id.clone(),
-        approval_signature: revoke_request.approval_signature.clone(),
-    };
     state
         .signed_revocations
         .insert(target_id.clone(), signed_revocation);

@@ -92,6 +92,16 @@ Feature: Choose devices
       Then with all it kept "tablet" can read "Old plan" but not "New plan"
 
     @server
+    Scenario: A revoked device cannot stop the next change of the key
+      Given "laptop" and "tablet" can read the task "Old plan"
+      And "tablet" hands every device a made-up key that was changed 30 times
+      When the user revokes "tablet"
+      And the workspace has a new key a moment later
+      And the user writes the task "New plan"
+      Then "laptop" can read "Old plan" and "New plan"
+      And with all it kept "tablet" can read "Old plan" but not "New plan"
+
+    @server
     Scenario: One device cannot keep changing the key of a workspace
       Given "laptop" and "tablet" can read the task "Old plan"
       When "tablet" changes the key of the workspace 32 times on one day

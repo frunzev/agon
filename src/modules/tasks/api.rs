@@ -64,7 +64,11 @@ pub use crate::tasks::features::run_task::{
     resolve_approval_policy, shorten_placed_path, write_attached_file,
 };
 #[cfg(feature = "server")]
-pub use crate::tasks::features::run_task::{AttachedFileStorage, find_agent};
+pub use crate::tasks::features::run_task::{
+    AttachedFileStorage, LARGEST_RUN, LONGEST_LOG, LONGEST_LOG_LINE,
+    drop_oldest_lines, find_agent, fit_log_line, measure_saved,
+    refuse_too_large_run,
+};
 #[cfg(all(feature = "device", feature = "runner"))]
 pub use crate::tasks::features::run_task::{
     ClaimedRuns, FIRST_RETRY_DELAY, LONGEST_RETRY_DELAY, NodeRunnerServer,
@@ -102,22 +106,23 @@ pub use crate::tasks::shared::{
     ChangeWorkspaceApprovalPolicyRequest, ChatAuthor, ChatMessage,
     ClaimRequest, ClaimResponse, CreateApprovalRequest, DecideApprovalRequest,
     EarlierStepRound, FollowUp, ForgottenWork, HeartbeatRequest, LogLine,
-    LoopRounds, OpenPersonStep, PERSON_STEPS, RUN, RUN_CANCEL, RUN_EVENTS,
-    RUN_MESSAGES, RUN_REPOSITORY_ACCESS, RUN_RETRY, RUN_STEP_ANSWER,
-    RUNNER_ACCEPTING, RUNNER_CLAIM, RUNNER_HEARTBEAT, RUNNERS, RUNS,
-    RepositoryAccessRequest, RepositoryPatch, Run, RunAssignment, RunEvent,
-    RunEventsRequest, RunFailure, RunNote, RunProblem, RunStatus, RunStep,
-    Runner, RunnerTarget, SaveTaskRequest, Schedule, ScheduleProblem,
-    SendChatMessageRequest, SetAcceptingRunsRequest, SignedDecision,
-    StepInWork, StepStatus, TASK, TASK_RUNS, TASKS, Task, TaskDoer, TaskPlace,
-    TaskSaved, TaskStart, TaskStatus, TimeOfDay, UNLABELLED_COMMAND_SUMMARY,
-    UpdateTaskRequest, WORKSPACE_APPROVAL_POLICY, WORKSPACE_ATTACHED_FILE,
-    advance_after_step, advance_newly_done_steps, answer_question,
-    apply_step_status, ask_question, create_run, derive_run_status,
-    describe_schedule, digest_run_token, fingerprint_request,
-    generate_run_token, is_run_finished, is_run_stopped, is_step_claimable,
-    is_step_finished, is_step_taken_back, list_chat_workspaces,
-    list_slash_commands, mark_messages_read, needs_approval, next_run_after,
+    LoopRounds, MOST_EVENTS_AT_ONCE, OpenPersonStep, PERSON_STEPS, RUN,
+    RUN_CANCEL, RUN_EVENTS, RUN_MESSAGES, RUN_REPOSITORY_ACCESS, RUN_RETRY,
+    RUN_STEP_ANSWER, RUNNER_ACCEPTING, RUNNER_CLAIM, RUNNER_HEARTBEAT,
+    RUNNERS, RUNS, RepositoryAccessRequest, RepositoryPatch, Run,
+    RunAssignment, RunEvent, RunEventsRequest, RunFailure, RunNote,
+    RunProblem, RunStatus, RunStep, Runner, RunnerTarget, SaveTaskRequest,
+    Schedule, ScheduleProblem, SendChatMessageRequest,
+    SetAcceptingRunsRequest, SignedDecision, StepInWork, StepStatus, TASK,
+    TASK_RUNS, TASKS, Task, TaskDoer, TaskPlace, TaskSaved, TaskStart,
+    TaskStatus, TimeOfDay, UNLABELLED_COMMAND_SUMMARY, UpdateTaskRequest,
+    WORKSPACE_APPROVAL_POLICY, WORKSPACE_ATTACHED_FILE, advance_after_step,
+    advance_newly_done_steps, answer_question, apply_step_status,
+    ask_question, create_run, derive_run_status, describe_schedule,
+    digest_run_token, fingerprint_request, generate_run_token,
+    is_run_finished, is_run_stopped, is_step_claimable, is_step_finished,
+    is_step_taken_back, list_chat_workspaces, list_slash_commands,
+    mark_messages_read, needs_approval, next_run_after,
     require_changeable_step, settle_waiting_steps, sign_decision,
     skip_unfinished_steps, verify_decision, waiting_step,
 };

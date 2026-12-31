@@ -39,27 +39,17 @@ pub fn answer_question(
     Ok(answered_run)
 }
 
-#[must_use]
 pub fn mark_messages_read(
-    chat: &[ChatMessage],
+    chat: &mut [ChatMessage],
     read_count: usize,
     at: DateTime<Utc>,
-) -> Vec<ChatMessage> {
-    let mut marked_chat = Vec::new();
-    let mut user_messages_seen = 0;
-    for message in chat {
-        let is_user_message = message.author == ChatAuthor::You;
-        let is_read = is_user_message && user_messages_seen < read_count;
-        if is_user_message {
-            user_messages_seen += 1;
-        }
-        let read_at = message.read_at.or(is_read.then_some(at));
-        marked_chat.push(ChatMessage {
-            read_at,
-            ..message.clone()
-        });
+) {
+    let user_messages = chat
+        .iter_mut()
+        .filter(|message| message.author == ChatAuthor::You);
+    for message in user_messages.take(read_count) {
+        message.read_at.get_or_insert(at);
     }
-    marked_chat
 }
 
 #[must_use]

@@ -1,4 +1,5 @@
 use super::keeper_loop::{KeeperContext, KeeperMemory};
+use crate::devices::features::keep_backup::ProbeAnswer;
 use crate::devices::shared::{
     NodeError, ServerGroup, ServerGroupView, ServerTerm, TrustRecord,
 };
@@ -17,6 +18,23 @@ impl KeeperMemory {
             })
         });
     }
+}
+
+impl ProbeAnswer {
+    pub(super) fn is_from_removed_leader(&self, record: &TrustRecord) -> bool {
+        self.term
+            .as_ref()
+            .is_some_and(|term| record.is_removed(&term.claimed_by))
+    }
+}
+
+pub(super) fn has_changed_since(
+    context: &KeeperContext,
+    view: &ServerGroupView,
+) -> Result<bool, NodeError> {
+    let current = describe_trusted_group(context)?;
+    Ok(current.standing != view.standing
+        || current.group.term != view.group.term)
 }
 
 pub(super) fn describe_group(

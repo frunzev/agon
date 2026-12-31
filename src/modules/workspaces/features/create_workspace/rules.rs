@@ -85,7 +85,7 @@ pub fn open_workspace(
     state.let_in(creator_id, workspace_id, proof)?;
     let book = state.workspace_book_mut();
     book.add(workspace.clone());
-    book.store_key(creator_id, sealed_key);
+    book.store_key(creator_id, sealed_key, creator_id);
     Ok(record(workspace, format!("Created workspace {name}")))
 }
 

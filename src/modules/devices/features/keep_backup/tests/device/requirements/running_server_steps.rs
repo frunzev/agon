@@ -15,6 +15,7 @@ use crate::support::waiting::wait_for;
 
 const FOLLOWING_LIMIT: Duration = Duration::from_secs(90);
 const NOTICING_PERIOD: Duration = Duration::from_secs(20);
+const LEADING_PERIOD: Duration = Duration::from_secs(8);
 const LOOKING_PAUSE: Duration = Duration::from_millis(500);
 
 fn revoke_on(
@@ -86,6 +87,20 @@ fn check_never_becomes_active(
     Ok(())
 }
 
+fn check_leads_without_a_break(
+    world: &mut BackupsWorld,
+    captures: &StepCaptures,
+    _table: &DataTable,
+) -> Result<(), String> {
+    let name = captured(captures, 0)?;
+    let started_at = Instant::now();
+    while started_at.elapsed() < LEADING_PERIOD {
+        world.require_standing(&name, ACTIVE_STANDING)?;
+        sleep(LOOKING_PAUSE);
+    }
+    Ok(())
+}
+
 pub const RUNNING_SERVER_STEPS: &[StepDefinition<BackupsWorld>] = &[
     StepDefinition {
         pattern: "the user revokes the running {string} on {string}",
@@ -102,5 +117,9 @@ pub const RUNNING_SERVER_STEPS: &[StepDefinition<BackupsWorld>] = &[
     StepDefinition {
         pattern: "{string} does not become the app server",
         handler: check_never_becomes_active,
+    },
+    StepDefinition {
+        pattern: "{string} leads without a break",
+        handler: check_leads_without_a_break,
     },
 ];

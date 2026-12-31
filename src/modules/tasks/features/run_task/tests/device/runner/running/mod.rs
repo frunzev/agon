@@ -1,4 +1,5 @@
 pub mod configuration_tests;
+pub mod event_sending_properties;
 pub mod login_report_properties;
 pub mod run_report_properties;
 pub mod runner_end_properties;

@@ -82,9 +82,9 @@ async fn add_device<Server: WorkspaceServer>(
     if &wanted.device_id != caller_id {
         request.caller.require_client()?;
     }
-    let device = server.apply(caller_id, |state, _now| {
+    let device = server.apply(caller_id, |state, now| {
         let added =
-            rules::add_device(state, caller_id, workspace_id, &wanted)?;
+            rules::add_device(state, caller_id, workspace_id, &wanted, now)?;
         Ok(Change {
             outcome: state.show_device(&wanted.device_id)?,
             effect: added.effect,

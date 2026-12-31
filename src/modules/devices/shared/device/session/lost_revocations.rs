@@ -12,7 +12,12 @@ impl Node {
     ) -> Result<(), NodeError> {
         let record = self.trusted_devices.read()?;
         for device_id in record.find_lost_revocations(listed) {
-            let request = approve_revocation(&session.identity, &device_id);
+            let kept_devices = record.list_kept_devices(&device_id);
+            let request = approve_revocation(
+                &session.identity,
+                &device_id,
+                kept_devices,
+            );
             let repeated =
                 session.client().revoke_device(&device_id, &request).await;
             if let Err(problem) = repeated {

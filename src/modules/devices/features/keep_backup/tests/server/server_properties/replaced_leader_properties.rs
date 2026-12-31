@@ -1,3 +1,5 @@
+use std::collections::BTreeSet;
+
 use agon_modules::devices::{
     DeviceRole, RevokeDeviceRequest, SERVER_GROUP, ServerGroupView,
     StoredState, approve_revocation,
@@ -119,8 +121,11 @@ fn replace_leader(claimed_lead: u64) -> Result<ReplacedLeader, TestCaseError> {
         term_for(&fixture.backup_device, &fixture.backup, next_number);
     fixture.backup.server.take_over(&successor_term)?;
     let removed_id = fixture.account.owner.device_id();
-    let request: RevokeDeviceRequest =
-        approve_revocation(&fixture.backup_device, &removed_id);
+    let request: RevokeDeviceRequest = approve_revocation(
+        &fixture.backup_device,
+        &removed_id,
+        BTreeSet::new(),
+    );
     let path = format!("/devices/{}/revoke", removed_id.0);
     let revoked =
         block_on(fixture.backup.post(&fixture.backup_device, &path, &request));

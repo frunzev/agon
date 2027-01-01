@@ -11,7 +11,7 @@ import '../../bridge/support/list_copy_properties.dart';
 import '../../bridge/support/random_typed_values.dart';
 import 'support/domain_model_properties.dart';
 
-const String _placeOfTasksSavedBeforePlaces = 'local_process';
+const String _placeOfTasksSavedBeforePlaces = 'container';
 const int _largestSlotCount = 64;
 const int _labelsFieldIndex = 1;
 const int _acceptingNewRunsFieldIndex = 6;
@@ -60,9 +60,8 @@ void main() {
     expect(defaultAgentPlace.wireName, _placeOfTasksSavedBeforePlaces);
   });
 
-  test('test_default_agent_place_property_is_a_known_place', () {
-    expect(AgentPlace.values, contains(defaultAgentPlace));
-    expect(defaultAgentPlace, isNot(AgentPlace.container));
+  test('test_default_agent_place_property_never_leaves_the_sandbox', () {
+    expect(defaultAgentPlace, AgentPlace.container);
   });
 
   testModelConstructorProperties(

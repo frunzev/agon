@@ -4,6 +4,7 @@ use orchestration_requirements::scenario_running::{
 };
 
 use super::agent_choice_refusal_steps::REFUSAL_STEPS;
+use super::agon_place_steps::AGON_PLACE_STEPS;
 use super::sandbox_place_steps::SANDBOX_PLACE_STEPS;
 use crate::connect_agent::device::requirements::agent_cancelled_login_steps::CANCELLED_LOGIN_STEPS;
 use crate::connect_agent::device::requirements::agent_login_state_steps::LOGIN_STATE_STEPS;
@@ -30,6 +31,7 @@ pub fn list_agent_choice_steps() -> Vec<StepDefinition<AgentChoiceWorld>> {
         SUBSCRIPTION_STEPS,
         CANCELLED_LOGIN_STEPS,
         REMOVAL_STEPS,
+        AGON_PLACE_STEPS,
         SANDBOX_PLACE_STEPS,
         SANDBOX_LOGIN_STEPS,
         SANDBOX_KEEPING_STEPS,

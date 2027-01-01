@@ -98,6 +98,12 @@ LoginTerminalState _mapLoginStateAlone(node.LoginTerminalState state) {
   return mapLoginTerminalFromNode(terminal).state;
 }
 
+List<Object?> _writeLogins(List<RunnerAgent> logins) {
+  return <Object?>[
+    for (final RunnerAgent login in logins) encodeRunnerAgent(login),
+  ];
+}
+
 Map<String, Object?> _writeStatusAsNodeJson(AgentLoginStatus status) {
   final AgentCredentialKind? credential = status.containerCredential;
   final String? credentialWireName = credential == null
@@ -108,10 +114,9 @@ Map<String, Object?> _writeStatusAsNodeJson(AgentLoginStatus status) {
     'codex_login': status.codexLogin.wireName,
     'gemini_login': status.geminiLogin.wireName,
     'container_credential': credentialWireName,
-    'extra_logins': <Object?>[
-      for (final RunnerAgent extra in status.extraLogins)
-        encodeRunnerAgent(extra),
-    ],
+    'container_logins': _writeLogins(status.containerLogins),
+    'extra_logins': _writeLogins(status.extraLogins),
+    'left_logins': _writeLogins(status.leftLogins),
   };
 }
 

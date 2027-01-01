@@ -48,12 +48,20 @@ pub fn wait_for_only_offer(
     device_id: &str,
     place: &str,
 ) -> Result<(), String> {
-    wait_for(CLAIM_LIMIT, "the runner to offer its place", || {
+    wait_for_offers(fleet, device_id, &[place])
+}
+
+pub fn wait_for_offers(
+    fleet: &Fleet,
+    device_id: &str,
+    places: &[&str],
+) -> Result<(), String> {
+    wait_for(CLAIM_LIMIT, "the runner to offer its places", || {
         let listed = list_runners(fleet)?;
         let is_offered = listed.iter().any(|entry| {
             let runner = &entry["runner"];
-            let offers_place = runner["offers"] == json!([place]);
-            runner["device_id"] == device_id && offers_place
+            let offers_places = runner["offers"] == json!(places);
+            runner["device_id"] == device_id && offers_places
         });
         Ok(is_offered.then_some(()))
     })

@@ -16,15 +16,16 @@ pub fn choose_place(
     offers: &[AgentPlace],
     wanted: Option<AgentPlace>,
 ) -> Option<AgentPlace> {
-    let Some(wanted_place) = wanted else {
-        return offers.first().copied();
-    };
-    if offers.contains(&wanted_place) {
-        return Some(wanted_place);
+    let preferred_places = [wanted, Some(AgentPlace::Container)];
+    for place in preferred_places.into_iter().flatten() {
+        if offers.contains(&place) {
+            return Some(place);
+        }
     }
-    offers
-        .contains(&AgentPlace::Container)
-        .then_some(AgentPlace::Container)
+    if wanted.is_some() {
+        return None;
+    }
+    offers.first().copied()
 }
 
 #[must_use]

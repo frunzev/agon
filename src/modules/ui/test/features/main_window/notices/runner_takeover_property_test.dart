@@ -142,7 +142,8 @@ void main() {
       final bool isReady =
           runner.online &&
           runner.acceptingNewRuns &&
-          runner.offers.contains(place);
+          (runner.offers.contains(place) ||
+              runner.offers.contains(AgentPlace.container));
 
       final bool takesAny = canTakeStep(
         runner: runner,

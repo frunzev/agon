@@ -53,12 +53,18 @@ proptest! {
     }
 
     #[test]
-    fn test_choose_place_property_no_wish_takes_the_first_offer(
+    fn test_choose_place_property_no_wish_takes_the_sandbox_if_there_is_one(
         offers in vec(agent_place(), 0..MAXIMUM_OFFERS),
     ) {
         let chosen = choose_place(&offers, None);
 
-        prop_assert_eq!(chosen, offers.first().copied());
+        let has_sandbox = offers.contains(&AgentPlace::Container);
+        let expected = if has_sandbox {
+            Some(AgentPlace::Container)
+        } else {
+            offers.first().copied()
+        };
+        prop_assert_eq!(chosen, expected);
     }
 
     #[test]
@@ -104,7 +110,7 @@ proptest! {
     }
 
     #[test]
-    fn test_task_property_tasks_saved_before_places_run_on_the_computer(
+    fn test_task_property_tasks_saved_before_places_run_in_the_sandbox(
         wanted in proptest::option::of(agent_place()),
     ) {
         let task = Task {
@@ -120,6 +126,6 @@ proptest! {
         let decoded: Task = serde_json::from_value(encoded)
             .map_err(|error| fail_with(&error))?;
 
-        prop_assert_eq!(decoded.agent_place, Some(AgentPlace::LocalProcess));
+        prop_assert_eq!(decoded.agent_place, Some(AgentPlace::Container));
     }
 }

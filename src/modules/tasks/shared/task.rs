@@ -73,7 +73,7 @@ pub struct Task {
 }
 
 const PLACE_OF_TASKS_SAVED_BEFORE_PLACES: Option<AgentPlace> =
-    Some(AgentPlace::LocalProcess);
+    Some(AgentPlace::Container);
 
 const fn place_of_tasks_saved_before_places() -> Option<AgentPlace> {
     PLACE_OF_TASKS_SAVED_BEFORE_PLACES

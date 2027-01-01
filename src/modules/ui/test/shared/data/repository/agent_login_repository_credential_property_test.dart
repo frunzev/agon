@@ -31,6 +31,7 @@ void main() {
         expect(projectStatus(implementation.repository.findStatus()), (
           claudeLogin: claudeLogin,
           containerCredential: AgentCredentialKind.apiKey,
+          containerLogin: AgentLoginState.loggedIn,
         ), reason: implementation.name);
       }
     }
@@ -101,6 +102,7 @@ void main() {
         expect(projectStatus(implementation.repository.findStatus()), (
           claudeLogin: claudeLogin,
           containerCredential: null,
+          containerLogin: AgentLoginState.notLoggedIn,
         ), reason: implementation.name);
       }
     }

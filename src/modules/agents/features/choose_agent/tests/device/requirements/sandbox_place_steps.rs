@@ -171,7 +171,7 @@ fn start_task_elsewhere(
     world.start_task_on_paired_runner()
 }
 
-fn check_agent_place(
+pub fn check_agent_place(
     world: &mut AgentChoiceWorld,
     captures: &StepCaptures,
     _table: &DataTable,

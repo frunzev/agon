@@ -132,6 +132,12 @@ Feature: Agent choice
       When it gets a task that asks for "On this computer"
       Then the agent of the task works "In the sandbox"
 
+    @runner
+    Scenario: Agon works in the sandbox even when agents may leave it
+      Given agents on "office-pc" may work in the sandbox and without it
+      When the user talks to Agon
+      Then Agon itself works "In the sandbox"
+
     @ui
     Scenario: The app shows that the sandbox is on
       Given agents on this computer work only in the sandbox

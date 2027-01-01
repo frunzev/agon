@@ -88,6 +88,15 @@ Runner _randomOfferingRunner(Random random) {
   );
 }
 
+bool _expectsPlace(AgentPlace place, List<Runner> runners) {
+  return runners.any(
+    (Runner runner) =>
+        runner.online &&
+        (runner.offers.contains(place) ||
+            runner.offers.contains(AgentPlace.container)),
+  );
+}
+
 bool _expectsWaitingForPlace(Run run, AgentPlace place, List<Runner> runners) {
   final bool hasUnclaimedStep = run.steps.any(
     (RunStep step) => step.status == StepStatus.waiting && step.runner == null,
@@ -97,9 +106,7 @@ bool _expectsWaitingForPlace(Run run, AgentPlace place, List<Runner> runners) {
         step.status == StepStatus.running ||
         step.status == StepStatus.waitingForApproval,
   );
-  final bool isOffered = runners.any(
-    (Runner runner) => runner.online && runner.offers.contains(place),
-  );
+  final bool isOffered = _expectsPlace(place, runners);
   return isRunActive(run) && hasUnclaimedStep && !hasWorkingStep && !isOffered;
 }
 
@@ -201,10 +208,7 @@ void main() {
 
         final bool isOffered = isPlaceOffered(place: place, runners: runners);
 
-        final bool expected = runners.any(
-          (Runner runner) => runner.online && runner.offers.contains(place),
-        );
-        expect(isOffered, expected);
+        expect(isOffered, _expectsPlace(place, runners));
       }
     },
   );

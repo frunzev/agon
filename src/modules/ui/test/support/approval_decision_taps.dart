@@ -17,7 +17,10 @@ Future<void> tapApprovalDecision(
   WidgetTester tester,
   ApprovalDecision decision,
 ) async {
-  await tester.tap(find.text(_decisionButtons[decision]!));
+  final Finder button = find.text(_decisionButtons[decision]!);
+  await tester.ensureVisible(button);
+  await pumpFrames(tester);
+  await tester.tap(button);
   await pumpFrames(tester);
 }
 

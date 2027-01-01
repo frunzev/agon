@@ -32,7 +32,7 @@ pub struct JobsWorld {
     pub talk: AgonTalk,
     pub steps: Vec<PlannedStep>,
     pub next_moment: Option<DateTime<Utc>>,
-    pub clock_shift_minutes: Option<i64>,
+    clock_shift_minutes: Option<i64>,
     saved_job: Option<SavedJob>,
 }
 
@@ -75,6 +75,13 @@ fn describe_job(
 }
 
 impl JobsWorld {
+    pub fn shift_clocks(&mut self, minutes: i64) -> Result<(), String> {
+        match self.clock_shift_minutes.replace(minutes) {
+            Some(_) => Err("the clocks changed already".to_owned()),
+            None => Ok(()),
+        }
+    }
+
     pub fn describe_daily_schedule(&self, hour: u32, minute: u32) -> Value {
         let mut schedule = describe_daily_schedule(hour, minute);
         if let Some(shift_minutes) = self.clock_shift_minutes {

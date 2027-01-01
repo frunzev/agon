@@ -18,7 +18,6 @@ use crate::support::runner::support::{TestResult, to_case_error};
 const NESTED_CASES: u32 = 6;
 const SUBJECT: &str = "build: changes from Codex";
 const NESTED_FILE: &str = "inner.txt";
-const AGENT_NOTES: &str = "# Rules for this step only\n";
 const LINKED_COMMIT: &str = "1111111111111111111111111111111111111111";
 const LINK_RECORD_NAME: &str = "link-record";
 

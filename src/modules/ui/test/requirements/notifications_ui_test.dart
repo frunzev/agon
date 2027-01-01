@@ -6,6 +6,7 @@ import 'gherkin/scenario_running.dart';
 import 'notifications_ui_steps.dart';
 import 'notifications_ui_world.dart';
 import 'system_notifications_ui_steps.dart';
+import 'two_clients_notification_ui_steps.dart';
 import 'ui_scenarios.dart';
 
 void main() {
@@ -18,6 +19,7 @@ void main() {
         steps: <NotificationsUiStep>[
           ...listNotificationsSteps(),
           ...systemNotificationsSteps,
+          ...twoClientsNotificationSteps,
         ],
         world: NotificationsUiWorld(tester: tester),
       );

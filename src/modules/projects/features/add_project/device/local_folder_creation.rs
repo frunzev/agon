@@ -4,6 +4,7 @@ use std::path::Path;
 
 use agon_shared::ids::DeviceId;
 
+use super::folder_problem::FolderProblem;
 use super::local_folder_checks::{
     CheckedFolder, check_local_folder, require_folder,
 };
@@ -25,7 +26,7 @@ pub(crate) fn create_local_folder(
     let folder_path = folder.display().to_string();
     fs::create_dir(&folder).map_err(|error| {
         if error.kind() == ErrorKind::AlreadyExists {
-            return NodeError::FolderExists(folder_path.clone());
+            return FolderProblem::Exists(folder_path.clone()).into();
         }
         NodeError::Storage(error)
     })?;

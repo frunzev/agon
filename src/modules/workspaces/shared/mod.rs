@@ -20,11 +20,11 @@ pub use device::{
 pub use sealed_workspace_key::SealedWorkspaceKey;
 #[cfg(feature = "server")]
 pub use server::{
-    Member, WorkspaceAnswers, WorkspaceBook, WorkspaceServer, WorkspaceState,
-    change_approval_policy, change_protected_files, find_member_workspace_mut,
-    is_workspace_member, list_used_workspaces, name_member, name_workspace,
-    require_device_access, require_every_workspace, require_whole_account,
-    require_workspace_member,
+    AccessMarks, HandedKey, Member, ReturnedAccess, WorkspaceAnswers,
+    WorkspaceBook, WorkspaceServer, WorkspaceState, change_approval_policy,
+    change_protected_files, find_member_workspace_mut, is_workspace_member,
+    list_used_workspaces, name_member, name_workspace, require_device_access,
+    require_every_workspace, require_whole_account, require_workspace_member,
 };
 pub use workspace::{
     Workspace, WorkspaceApprovals, WorkspaceProofs, WorkspaceProtection,

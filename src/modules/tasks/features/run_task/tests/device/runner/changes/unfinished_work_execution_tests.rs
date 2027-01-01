@@ -6,7 +6,7 @@ use proptest::prelude::*;
 use crate::run_task::device::runner::changes::saved_work_taking_execution_tests::work_until;
 use crate::support::runner::claude_runs::ClaudeScenario;
 use crate::support::runner::event_queries::{
-    failure_reasons, has_logged, log_texts, unfinished_work_saves,
+    has_logged, log_texts, unfinished_work_saves,
 };
 use crate::support::runner::executor_support::STEP_NAME;
 use crate::support::runner::fake_agent::read_calls;

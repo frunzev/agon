@@ -1,5 +1,6 @@
 use std::path::Path;
 
+use super::folder_problem::FolderProblem;
 use super::git_ceiling::{GIT_CEILING_VARIABLE, name_git_ceiling};
 use crate::devices::NodeError;
 
@@ -140,8 +141,7 @@ fn list_fence_variables(folder: &Path) -> Vec<(&'static str, String)> {
 }
 
 fn describe_git_problem(folder: &Path, problem: &str) -> NodeError {
-    NodeError::GitNotStarted {
-        folder: folder.display().to_string(),
-        problem: problem.to_owned(),
-    }
+    let folder = folder.display().to_string();
+    let problem = problem.to_owned();
+    FolderProblem::GitNotStarted { folder, problem }.into()
 }

@@ -12,6 +12,7 @@ use crate::support::error_description::describe;
 use crate::support::requirements::bound_features::{
     RULES_FEATURE, RUNNER_TAG, load_bound_rules,
 };
+use crate::support::requirements::link_steps::require_name;
 use crate::support::requirements::runners_steps::captured;
 use crate::support::runner::assignments::{follow_up_with, rule_titled};
 use crate::support::runner::executor_support::execute_and_read_events;
@@ -89,10 +90,10 @@ fn start_work(
 
 fn keep_project_notes(
     _world: &mut RulesWorld,
-    _captures: &StepCaptures,
+    captures: &StepCaptures,
     _table: &DataTable,
 ) -> Result<(), String> {
-    Ok(())
+    require_name(&captured(captures, 0)?, AGENTS_FILE_NAME)
 }
 
 fn turn_rule_on(
@@ -211,7 +212,7 @@ fn check_no_rules_in_work(
 
 const TOLD_RULES_STEPS: &[StepDefinition<RulesWorld>] = &[
     StepDefinition {
-        pattern: "the project has its own AGENTS.md",
+        pattern: "the project has its own {word}",
         handler: keep_project_notes,
     },
     StepDefinition {

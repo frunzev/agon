@@ -11,11 +11,9 @@ fn any_unit() -> impl Strategy<Value = u16> {
 }
 
 fn write_escapes(units: &[u16]) -> String {
-    let mut text = String::new();
-    for unit in units {
-        text += &format!("\\u{unit:04x}");
-    }
-    text
+    let escapes: Vec<String> =
+        units.iter().map(|unit| format!("\\u{unit:04x}")).collect();
+    escapes.concat()
 }
 
 proptest! {

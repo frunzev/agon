@@ -3,12 +3,13 @@ use std::collections::{BTreeMap, BTreeSet};
 use agon_shared::ids::{DeviceId, WorkspaceId};
 use serde::{Deserialize, Serialize};
 
-use crate::workspaces::shared::SealedWorkspaceKey;
+use crate::workspaces::shared::sealed_workspace_key::SealedWorkspaceKey;
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct AccessMarks {
-    pub(super) members: BTreeMap<WorkspaceId, BTreeSet<DeviceId>>,
-    pub(super) key_numbers: BTreeMap<WorkspaceId, u64>,
+    pub(in crate::workspaces) members:
+        BTreeMap<WorkspaceId, BTreeSet<DeviceId>>,
+    pub(in crate::workspaces) key_numbers: BTreeMap<WorkspaceId, u64>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

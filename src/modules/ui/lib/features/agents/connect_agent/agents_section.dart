@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:agent_orchestration/features/agents/connect_agent/add_agent_dialog.dart';
 import 'package:agent_orchestration/features/agents/connect_agent/login_computers.dart';
 import 'package:agent_orchestration/features/agents/connect_agent/remove_subscription_dialog.dart';
+import 'package:agent_orchestration/features/agents/connect_agent/subscription_holders.dart';
 import 'package:agent_orchestration/shared/chat/message_box_selects.dart';
 import 'package:agent_orchestration/shared/data/app_dependencies.dart';
 import 'package:agent_orchestration/shared/data/models/agent_login.dart';
@@ -33,10 +34,6 @@ const String addAgentLabel = 'Add';
 const String _logInOnceText = 'Log in once to use it';
 const String _oneMoreText = 'Log in with one more subscription';
 const String _unknownStandingText = "No computer said if it's logged in";
-
-bool _mayBeLoggedIn(AgentLoginState state) {
-  return state == AgentLoginState.loggedIn || state == AgentLoginState.unknown;
-}
 
 String describeAnotherAgent(AgentKind agent) => 'Another ${agent.label}';
 
@@ -118,19 +115,10 @@ class AgentsSection extends StatelessWidget {
   }
 
   List<Runner> _listHolders(AgentSubscription subscription) {
-    return <Runner>[
-      for (final Runner runner in dependencies.runnerRepository.listRunners())
-        if (_listPlaces(runner, subscription).isNotEmpty) runner,
-    ];
-  }
-
-  List<AgentPlace> _listPlaces(Runner runner, AgentSubscription subscription) {
-    return <AgentPlace>[
-      for (final RunnerAgent reported in runner.agents)
-        if (reported.subscription == subscription &&
-            (!subscription.isFirst || _mayBeLoggedIn(reported.state)))
-          reported.place,
-    ];
+    return listSubscriptionHolders(
+      subscription,
+      dependencies.runnerRepository.listRunners(),
+    );
   }
 
   ListRowData _buildOtherRow(
@@ -226,7 +214,7 @@ class AgentsSection extends StatelessWidget {
     if (thisRunner == null) {
       return const <AgentPlace>[];
     }
-    return _listPlaces(thisRunner, subscription);
+    return listSubscriptionPlaces(subscription, thisRunner);
   }
 
   Widget _buildLead(BuildContext context, AgentKind agent) {

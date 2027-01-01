@@ -59,8 +59,7 @@ fn move_clocks_forward(
     _captures: &StepCaptures,
     _table: &DataTable,
 ) -> Result<(), String> {
-    world.clock_shift_minutes = Some(MINUTES_PER_HOUR);
-    Ok(())
+    world.shift_clocks(MINUTES_PER_HOUR)
 }
 
 fn move_clocks_back(
@@ -68,8 +67,7 @@ fn move_clocks_back(
     _captures: &StepCaptures,
     _table: &DataTable,
 ) -> Result<(), String> {
-    world.clock_shift_minutes = Some(-MINUTES_PER_HOUR);
-    Ok(())
+    world.shift_clocks(-MINUTES_PER_HOUR)
 }
 
 fn create_weekly_job(

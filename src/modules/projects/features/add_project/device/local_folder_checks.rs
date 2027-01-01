@@ -7,6 +7,7 @@ use super::folder_git_start::{
     OWN_REPOSITORY_OPTION, has_own_repository, start_git,
     start_git_when_missing,
 };
+use super::folder_problem::FolderProblem;
 use crate::devices::NodeError;
 use crate::projects::shared::{
     LocalFolder, is_local_address, normalize_local_folder_path,
@@ -64,14 +65,14 @@ pub(crate) fn require_folder_on_this_device(
     }
     let folder = parse_local_address(address)?;
     if folder.device_id != *device_id {
-        return Err(NodeError::FolderOnAnotherDevice(folder.path));
+        return Err(FolderProblem::OnAnotherDevice(folder.path).into());
     }
     require_git_checkout(&folder.path)
 }
 
 pub(super) fn require_folder(path: &str) -> Result<(), NodeError> {
     if !Path::new(path).is_dir() {
-        return Err(NodeError::FolderMissing(path.to_owned()));
+        return Err(FolderProblem::Missing(path.to_owned()).into());
     }
     Ok(())
 }
@@ -79,7 +80,7 @@ pub(super) fn require_folder(path: &str) -> Result<(), NodeError> {
 fn require_git_checkout(path: &str) -> Result<(), NodeError> {
     require_folder(path)?;
     if !has_own_repository(Path::new(path))? {
-        return Err(NodeError::NotGitRepository(path.to_owned()));
+        return Err(FolderProblem::NotGitRepository(path.to_owned()).into());
     }
     Ok(())
 }
@@ -91,6 +92,6 @@ fn read_checked_out_branch(path: &str) -> Result<String, NodeError> {
         Some(branch) if head.has_succeeded && !branch.is_empty() => {
             Ok(branch.to_owned())
         }
-        _ => Err(NodeError::NoCheckedOutBranch(path.to_owned())),
+        _ => Err(FolderProblem::NoCheckedOutBranch(path.to_owned()).into()),
     }
 }

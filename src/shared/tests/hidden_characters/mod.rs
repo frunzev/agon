@@ -33,7 +33,9 @@ proptest! {
         for character in text.chars() {
             let is_layout = LAYOUT.contains(&character);
             if is_hidden_character(character) && !is_layout {
-                expected += &format!("\\u{{{:x}}}", u32::from(character));
+                let code = u32::from(character);
+                let escape = format!("\\u{{{code:x}}}");
+                expected.push_str(&escape);
             } else {
                 expected.push(character);
             }

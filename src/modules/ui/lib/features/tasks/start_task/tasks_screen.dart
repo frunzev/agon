@@ -1,5 +1,6 @@
 import 'package:agent_orchestration/features/agents/api.dart';
 import 'package:agent_orchestration/features/tasks/start_task/agon_task_search_bar.dart';
+import 'package:agent_orchestration/features/tasks/start_task/decision_pause.dart';
 import 'package:agent_orchestration/features/tasks/start_task/task_group_section.dart';
 import 'package:agent_orchestration/features/tasks/start_task/task_row_builder.dart';
 import 'package:agent_orchestration/shared/agon/agon_stage.dart';
@@ -12,7 +13,6 @@ import 'package:agent_orchestration/shared/navigation/app_navigation.dart';
 import 'package:agent_orchestration/shared/parts/muted_note.dart';
 import 'package:agent_orchestration/shared/presentation/project_names.dart';
 import 'package:agent_orchestration/shared/widgets/app_page.dart';
-import 'package:agent_orchestration/shared/widgets/decision_pause.dart';
 import 'package:agent_orchestration/shared/widgets/empty_state.dart';
 import 'package:agent_orchestration/shared/widgets/mixed_text.dart';
 import 'package:agent_orchestration/shared/widgets/page_header.dart';

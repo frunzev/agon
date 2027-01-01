@@ -1,8 +1,6 @@
 #[cfg(feature = "device")]
 mod device;
 #[cfg(feature = "server")]
-mod returned_values;
-#[cfg(feature = "server")]
 mod rules;
 #[cfg(feature = "server")]
 mod server;
@@ -19,8 +17,6 @@ pub use device::{
     answer_key_requests, ask_with_current_keys, catch_up_server,
     renew_own_workspace_keys, replace_every_key_without,
 };
-#[cfg(feature = "server")]
-pub use returned_values::{AccessMarks, HandedKey, ReturnedAccess};
 #[cfg(feature = "server")]
 pub use rules::{
     MOST_KEY_CHANGES_A_DAY, ask_for_new_keys, collect_returned_access,

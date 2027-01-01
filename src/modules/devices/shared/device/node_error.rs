@@ -7,8 +7,8 @@ use super::identity_store::IdentityStoreError;
 use crate::agents::RuleTitleProblem;
 use crate::devices::shared::{PeerError, SignedWorkProblem};
 use crate::projects::{
-    AddressProblem, LocalFolderProblem, ProtectedPatternProblem,
-    RepositoryPathProblem, RequirementReviewProblem,
+    AddressProblem, FolderProblem, LocalFolderProblem,
+    ProtectedPatternProblem, RepositoryPathProblem, RequirementReviewProblem,
 };
 use crate::tasks::ScheduleProblem;
 use crate::workflows::WorkflowProblem;
@@ -55,24 +55,12 @@ pub enum NodeError {
     RuleTitle(#[from] RuleTitleProblem),
     #[error(transparent)]
     LocalFolder(#[from] LocalFolderProblem),
-    #[error("the folder {0} does not exist or this app cannot open it")]
-    FolderMissing(String),
+    #[error(transparent)]
+    Folder(#[from] FolderProblem),
     #[error("the folder {0} cannot be sent, only files can")]
     AttachedFolder(String),
     #[error("the file {name} is larger than {limit} MB, so it cannot be sent")]
     AttachedFileTooLarge { name: String, limit: u64 },
-    #[error("the folder {0} already exists, so choose another name or place")]
-    FolderExists(String),
-    #[error("the folder {0} is not a git repository")]
-    NotGitRepository(String),
-    #[error("the folder {0} has no branch checked out")]
-    NoCheckedOutBranch(String),
-    #[error("could not start git in the folder {folder}: {problem}")]
-    GitNotStarted { folder: String, problem: String },
-    #[error("the folder {0} is on another computer, so add it there")]
-    FolderOnAnotherDevice(String),
-    #[error("only a project draft takes chosen folders, not a {0}")]
-    FoldersOutsideProject(&'static str),
     #[error(transparent)]
     Workflow(#[from] WorkflowProblem),
     #[error("the node could not start: {0}")]

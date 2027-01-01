@@ -4,11 +4,9 @@ use agon_shared::ids::{DeviceId, WorkspaceId};
 
 use super::key_numbers::{find_highest_key_number, is_possible_key_number};
 use super::{grant_workspace, remove_device};
-use crate::workspaces::features::choose_devices::{
-    AccessMarks, HandedKey, ReturnedAccess,
-};
 use crate::workspaces::shared::{
-    Workspace, WorkspaceState, is_workspace_member,
+    AccessMarks, HandedKey, ReturnedAccess, Workspace, WorkspaceState,
+    is_workspace_member,
 };
 
 impl AccessMarks {

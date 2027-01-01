@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:agent_orchestration/features/tasks/approve_request/api.dart';
+import 'package:agent_orchestration/features/tasks/start_task/decision_pause.dart';
 import 'package:agent_orchestration/features/tasks/start_task/task_agent.dart';
 import 'package:agent_orchestration/features/tasks/start_task/task_line_text.dart';
 import 'package:agent_orchestration/features/tasks/start_task/task_page.dart';
@@ -19,7 +20,6 @@ import 'package:agent_orchestration/shared/presentation/device_names.dart';
 import 'package:agent_orchestration/shared/presentation/project_names.dart';
 import 'package:agent_orchestration/shared/theme/app_spacing.dart';
 import 'package:agent_orchestration/shared/widgets/app_button.dart';
-import 'package:agent_orchestration/shared/widgets/decision_pause.dart';
 import 'package:flutter/widgets.dart';
 
 const String approveTaskLabel = 'Approve';

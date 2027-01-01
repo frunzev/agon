@@ -8,12 +8,12 @@ use crate::workspaces::require_read_keys;
 #[cfg(feature = "server")]
 use axum::Router;
 
-pub use crate::projects::features::add_project::{
-    GIT_CEILING_VARIABLE, name_git_ceiling,
-};
 #[cfg(feature = "device")]
 pub use crate::projects::features::add_project::{
-    PROJECT_COMMAND_NAMES, handle_project_command,
+    FolderProblem, PROJECT_COMMAND_NAMES, handle_project_command,
+};
+pub use crate::projects::features::add_project::{
+    GIT_CEILING_VARIABLE, name_git_ceiling,
 };
 #[cfg(all(feature = "device", feature = "runner"))]
 pub use crate::projects::features::browse_files::HiddenFiles;

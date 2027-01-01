@@ -1,12 +1,10 @@
 import 'package:agent_orchestration/features/main_window/notices/app_notice_card.dart';
 import 'package:agent_orchestration/features/tasks/run_task/run_message_box.dart';
-import 'package:agent_orchestration/shared/data/models/approval.dart';
 import 'package:agent_orchestration/shared/navigation/app_route.dart';
 import 'package:agent_orchestration/shared/presentation/run_text.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/app_harness.dart';
-import '../support/approval_decision_taps.dart';
 import 'gherkin/feature_model.dart';
 import 'gherkin/step_pattern.dart';
 import 'live_task_world.dart';
@@ -16,7 +14,7 @@ const String _answerWait = ' waits for your answer';
 const String _approvalWait = ' needs your approval';
 const String _personStep = 'Pick version';
 
-String _readTaskTitle(String notification) {
+String readTaskTitle(String notification) {
   return notification
       .replaceFirst(_answerWait, '')
       .replaceFirst(_approvalWait, '');
@@ -118,7 +116,7 @@ Future<void> _notifyInBackground(
   DataTable table,
 ) async {
   final String notification = captures.texts.single;
-  final String taskTitle = _readTaskTitle(notification);
+  final String taskTitle = readTaskTitle(notification);
   world.notifications.leaveApp();
   await world.openJobs(taskTitle: taskTitle);
 
@@ -183,42 +181,6 @@ Future<void> _checkApprovalShown(
     TaskRunRoute(identifyLiveRun(captures.texts.single)),
   );
   expect(find.text('Approve push'), findsOneWidget);
-}
-
-Future<void> _notifyBothClients(
-  NotificationsUiWorld world,
-  StepCaptures captures,
-  DataTable table,
-) async {
-  final String notification = captures.texts.last;
-  final String taskTitle = _readTaskTitle(notification);
-  await world.openJobs(taskTitle: taskTitle);
-  world.connectOtherClient();
-  await world.askForApproval(taskTitle);
-
-  expect(world.findNotice(taskTitle), findsOneWidget);
-  expect(world.otherClientNotifications.shownTexts, <String>[notification]);
-}
-
-Future<void> _approveOnThisClient(
-  NotificationsUiWorld world,
-  StepCaptures captures,
-  DataTable table,
-) async {
-  final ApprovalRequest approval = world.live.approvals
-      .listPendingApprovals()
-      .single;
-  world.navigation.openRoute(TaskRunRoute(approval.runId!));
-  await pumpFrames(world.tester);
-  await tapApprovalDecision(world.tester, ApprovalDecision.approved);
-}
-
-Future<void> _checkOtherClientCleared(
-  NotificationsUiWorld world,
-  StepCaptures captures,
-  DataTable table,
-) async {
-  expect(world.otherClientNotifications.shownTexts, isEmpty);
 }
 
 const List<NotificationsUiStep>
@@ -287,17 +249,5 @@ systemNotificationsSteps = <NotificationsUiStep>[
   NotificationsUiStep(
     pattern: 'the app shows the approval of {string}',
     handler: _checkApprovalShown,
-  ),
-  NotificationsUiStep(
-    pattern: '{string} and {string} show {string}',
-    handler: _notifyBothClients,
-  ),
-  NotificationsUiStep(
-    pattern: 'the user approves it on {string}',
-    handler: _approveOnThisClient,
-  ),
-  NotificationsUiStep(
-    pattern: '{string} no longer shows the notification',
-    handler: _checkOtherClientCleared,
   ),
 ];

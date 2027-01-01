@@ -3,7 +3,6 @@ use std::fs;
 use std::ops::Range;
 use std::path::{Path, PathBuf};
 
-use agon_modules::agents::{AGENTS_FILE_NAME, write_agents_file};
 use agon_shared::git::CloneWorktree;
 use proptest::collection::{btree_set, vec};
 use proptest::prelude::*;
@@ -14,6 +13,7 @@ use crate::support::runner::git_support::{
 };
 use crate::support::runner::support::TestResult;
 
+pub const AGENTS_FILE_NAME: &str = "AGENTS.md";
 pub const PROJECT_AGENTS_NOTES: &str = "# Project\nUse pnpm.";
 pub const CREATED_FILE_NAMES: &str = "[a-z]{1,8}\\.new";
 pub const CREATED_CONTENT: &str = "created by the agent\n";
@@ -21,12 +21,12 @@ pub const CREATED_CONTENT: &str = "created by the agent\n";
 const TRACKED_FILES: [&str; 3] = ["first.txt", "second.txt", "third.txt"];
 const ORIGINAL_CONTENT: &str = "original\n";
 const EDITED_CONTENT: &str = "edited by the agent\n";
-const RULES_MARKDOWN: &str = "# Rules\n\n- [a-z ]{1,20}\\.\n";
+const AGENTS_NOTES: &str = "(# Rules\n\n- )?[a-z]{1,20}\\.";
 
 type LeftoverChangeParts = (
     Vec<TrackedFileChange>,
     BTreeSet<String>,
-    String,
+    Option<String>,
     ProjectAgentsFile,
 );
 
@@ -47,7 +47,7 @@ pub enum TrackedFileChange {
 pub struct LeftoverChanges {
     pub tracked_file_changes: Vec<TrackedFileChange>,
     pub created_files: BTreeSet<String>,
-    pub rules_markdown: String,
+    pub written_agents_notes: Option<String>,
     pub project_agents_file: ProjectAgentsFile,
 }
 
@@ -99,7 +99,10 @@ pub fn leave_changes(
         fs::write(worktree.join(file_name), CREATED_CONTENT)?;
         changed_files.insert(file_name.clone());
     }
-    write_agents_file(worktree, &changes.rules_markdown)?;
+    if let Some(notes) = &changes.written_agents_notes {
+        fs::write(worktree.join(AGENTS_FILE_NAME), notes)?;
+        changed_files.insert(AGENTS_FILE_NAME.to_owned());
+    }
     Ok(changed_files)
 }
 
@@ -124,7 +127,7 @@ pub fn leftover_changes(
     let parts = (
         vec(tracked_file_change(), TRACKED_FILES.len()),
         btree_set(CREATED_FILE_NAMES, created_file_count),
-        rules_markdown(),
+        proptest::option::of(AGENTS_NOTES),
         project_agents_file(),
     );
     parts.prop_map(gather_leftover_changes)
@@ -134,13 +137,13 @@ fn gather_leftover_changes(parts: LeftoverChangeParts) -> LeftoverChanges {
     let (
         tracked_file_changes,
         created_files,
-        rules_markdown,
+        written_agents_notes,
         project_agents_file,
     ) = parts;
     LeftoverChanges {
         tracked_file_changes,
         created_files,
-        rules_markdown,
+        written_agents_notes,
         project_agents_file,
     }
 }
@@ -155,10 +158,6 @@ fn tracked_file_change() -> impl Strategy<Value = TrackedFileChange> {
         Just(TrackedFileChange::Edit),
         Just(TrackedFileChange::Delete),
     ]
-}
-
-fn rules_markdown() -> impl Strategy<Value = String> {
-    prop_oneof![Just(String::new()), RULES_MARKDOWN.prop_map(String::from)]
 }
 
 fn project_agents_file() -> impl Strategy<Value = ProjectAgentsFile> {

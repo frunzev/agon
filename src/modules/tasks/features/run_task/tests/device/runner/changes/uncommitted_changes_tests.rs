@@ -93,7 +93,7 @@ proptest! {
     }
 
     #[test]
-    fn test_commit_uncommitted_changes_property_keeps_project_agents_file(
+    fn test_commit_uncommitted_changes_property_commits_the_notes_for_agents(
         changes in leftover_changes(0..3),
     ) {
         let repository =
@@ -102,12 +102,13 @@ proptest! {
 
         let committed =
             committed_agents_file(worktree).map_err(to_case_error)?;
-        let expected = match changes.project_agents_file {
+        let notes_before = match changes.project_agents_file {
             ProjectAgentsFile::Tracked => {
                 Some(PROJECT_AGENTS_NOTES.to_string())
             }
             ProjectAgentsFile::Absent => None,
         };
+        let expected = changes.written_agents_notes.or(notes_before);
         prop_assert_eq!(committed, expected);
     }
 }

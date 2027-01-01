@@ -13,15 +13,15 @@ use uuid::Uuid;
 
 #[cfg(feature = "runner")]
 pub use device::{
-    AGENTS_FILE_NAME, AgentsFileError, merge_agents_markdown,
-    restore_project_agents_file, write_agents_file,
+    LeftRulesError, note_free_of_left_rules, take_out_left_rules,
 };
 #[cfg(feature = "device")]
 pub use device::{
     RULE_COMMAND_NAMES, handle_rule_command, open_rule, seal_rule,
 };
 pub use rules::{
-    RuleTitleProblem, render_agents_markdown, validate_rule_title,
+    RuleTitleProblem, cut_out_left_rules, render_agents_markdown,
+    validate_rule_title,
 };
 #[cfg(feature = "server")]
 pub use server::answer_requests;

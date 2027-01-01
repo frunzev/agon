@@ -16,6 +16,33 @@ Feature: Rules
       And the user switches the rule "Ask before adding a dependency"
       Then agents follow "Ask before adding a dependency"
 
+  Rule: An agent is told the rules and the project's AGENTS.md stays its own
+
+    @runner
+    Scenario: An agent is told the rules that are on
+      Given the project has its own AGENTS.md
+      And the rule "Never push to main" is on
+      And the rule "Delete old branches" is off
+      When an agent works on a task of the project
+      Then the agent is told "Never push to main"
+      And the agent is not told "Delete old branches"
+      And the AGENTS.md of the project is as it was
+
+    @runner
+    Scenario: What an agent writes into AGENTS.md is kept
+      Given the project has its own AGENTS.md
+      And the rule "Never push to main" is on
+      When an agent of a task writes a new AGENTS.md
+      Then the work of the task holds the new AGENTS.md
+      And no rule of Agon stands in the work of the task
+
+    @runner
+    Scenario: An agent that goes on hears that a rule was turned off
+      Given an agent was told the rule "Never push to main" in a task
+      When the user turns "Never push to main" off and writes to the agent
+      Then the agent is not told "Never push to main"
+      And the agent hears that no rules are set now
+
   Rule: Nothing but Agon stands beside the rules on their pages
 
     @ui

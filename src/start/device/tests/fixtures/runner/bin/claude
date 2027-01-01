@@ -99,6 +99,11 @@ case "$prompt" in
     ;;
 esac
 case "$prompt" in
+  *please-note-for-agents*)
+    for repository in */; do
+      printf 'Written by %s\n' "$name" > "$repository/AGENTS.md"
+    done
+    ;;
   *please-write-own-file*)
     for repository in */; do
       printf 'first half by %s\n' "$name" > "$repository/$name.md"

@@ -4,7 +4,7 @@ use agon_shared::scope::applies_to;
 use super::rule_titles::validate_rule_title;
 use crate::agents::features::edit_rules::Rule;
 
-const RULES_HEADER: &str = "# Rules\n\n";
+pub(super) const RULES_HEADER: &str = "# Rules\n\n";
 const SENTENCE_ENDINGS: [char; 3] = ['.', '!', '?'];
 
 #[must_use]

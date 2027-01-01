@@ -6,8 +6,7 @@ use thiserror::Error;
 use super::approval_notes::{describe_push_place, shorten_reason};
 use super::branch_fetching::BranchFetchProblem;
 use super::unpushed_commits::{NOTED_SERVER_BRANCHES, has_commits_beyond};
-use crate::agents::AGENTS_FILE_NAME;
-use crate::tasks::{WorkingSteps, exclude_path};
+use crate::tasks::WorkingSteps;
 
 const NEWER_COMMITS_HEADING: &str = "## Newer commits";
 const CHANGE_SEPARATOR: char = '\0';
@@ -88,16 +87,12 @@ async fn find_newer_commit(
 }
 
 async fn has_open_changes(worktree: &CloneWorktree) -> Result<bool, GitError> {
-    let agents_file = exclude_path(AGENTS_FILE_NAME);
     let listing = [
         "status",
         "--porcelain",
         "-z",
         "--untracked-files=all",
         "--ignore-submodules=all",
-        "--",
-        ".",
-        &agents_file,
     ];
     let open_changes = run_git(worktree, &listing).await?;
     Ok(open_changes

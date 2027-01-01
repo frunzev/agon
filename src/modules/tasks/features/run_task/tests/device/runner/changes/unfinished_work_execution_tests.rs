@@ -1,6 +1,5 @@
 use std::fs;
 
-use agon_modules::agents::AGENTS_FILE_NAME;
 use agon_modules::tasks::{RepositoryPatch, RunEvent, RunOutcome};
 use proptest::prelude::*;
 
@@ -14,7 +13,7 @@ use crate::support::runner::fake_agent::read_calls;
 use crate::support::runner::fake_server::FakeServer;
 use crate::support::runner::held_agents::HOLD_AGENT;
 use crate::support::runner::leftover_changes::{
-    CREATED_FILE_NAMES, files_in_last_commit,
+    AGENTS_FILE_NAME, CREATED_FILE_NAMES, files_in_last_commit,
 };
 use crate::support::runner::push_merging_execution_tests::FIRST_RUNNER;
 use crate::support::runner::server_refusals::{ServerRefusals, refuse};
@@ -64,7 +63,7 @@ proptest! {
     }
 
     #[test]
-    fn test_execute_property_a_folder_in_place_of_the_rules_file_is_kept(
+    fn test_execute_property_a_folder_named_like_the_notes_for_agents_is_kept(
         kept_name in CREATED_FILE_NAMES,
         content in "[a-z ]{0,20}",
     ) {
@@ -79,13 +78,10 @@ proptest! {
 
         let retried = scenario.run_quietly().map_err(to_case_error)?;
 
-        let reasons = failure_reasons(&retried.events);
         let calls = read_calls(&scenario.folders).map_err(to_case_error)?;
         prop_assert_eq!(first.outcome, RunOutcome::Finished);
-        prop_assert_eq!(retried.outcome, RunOutcome::Failed);
-        prop_assert_eq!(reasons.len(), 1);
-        prop_assert!(reasons[0].contains(AGENTS_FILE_NAME), "{reasons:?}");
-        prop_assert_eq!(calls.len(), 1);
+        prop_assert_eq!(retried.outcome, RunOutcome::Finished);
+        prop_assert_eq!(calls.len(), 2);
         prop_assert_eq!(fs::read_to_string(&kept_file)?, content);
     }
 }

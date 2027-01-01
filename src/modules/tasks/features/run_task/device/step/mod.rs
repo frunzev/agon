@@ -6,6 +6,7 @@ mod conversation;
 mod earlier_rounds_prompt;
 mod lost_conversation;
 mod repository_access;
+mod rules_section;
 mod run_context;
 mod run_workspace;
 mod step_execution;

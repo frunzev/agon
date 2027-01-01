@@ -1,5 +1,6 @@
 use super::earlier_rounds_prompt::describe_earlier_rounds;
 use super::lost_conversation::retell_conversation;
+use super::rules_section::tell_rules;
 use super::step_opening::count_answered_messages;
 use super::step_plan::StepPlan;
 use super::step_prompt::{UpstreamResult, compose_step_prompt};
@@ -35,6 +36,7 @@ pub fn compose_assignment_prompt(
         skills,
         &upstream_results,
     )];
+    sections.extend(tell_rules(assignment));
     sections.extend_from_slice(folders.sections);
     if let Some(earlier_rounds) = describe_own_earlier_rounds(step, run) {
         sections.push(earlier_rounds);

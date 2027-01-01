@@ -132,7 +132,7 @@ fn a_two_step_task_runs_on_a_paired_runner_to_a_pushed_branch() {
     assert!(build_prompt.contains(BUILD_TASK), "{build_prompt}");
     assert!(build_prompt.contains(PLAN_RESULT), "{build_prompt}");
     assert!(build_prompt.contains(TASK_DETAILS), "{build_prompt}");
-    assert!(read_record(&nodes, "agents.md").contains(RULE_DETAILS));
+    assert!(build_prompt.contains(RULE_DETAILS), "{build_prompt}");
     assert_eq!(run["steps"][0]["name"], "plan");
     assert_eq!(run["steps"][0]["result"], PLAN_RESULT);
     assert_eq!(run["steps"][1]["status"], "done");

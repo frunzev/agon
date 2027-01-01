@@ -12,7 +12,7 @@ pub enum StepOpening {
     ResumedSession {
         session: String,
         retold_conversation: String,
-        folder_sections: Vec<String>,
+        untold_sections: Vec<String>,
     },
 }
 
@@ -21,8 +21,8 @@ impl StepOpening {
         match self {
             Self::FreshPrompt(_) => Vec::new(),
             Self::ResumedSession {
-                folder_sections, ..
-            } => folder_sections.clone(),
+                untold_sections, ..
+            } => untold_sections.clone(),
         }
     }
 }
@@ -31,14 +31,14 @@ impl StepOpening {
 pub fn choose_step_opening(
     assignment: &RunAssignment,
     fresh_prompt: String,
-    folder_sections: Vec<String>,
+    untold_sections: Vec<String>,
 ) -> StepOpening {
     let kept_session = &assignment.run.agent_session;
     match (&assignment.follow_up, kept_session) {
         (Some(_), Some(session)) => StepOpening::ResumedSession {
             session: session.clone(),
             retold_conversation: fresh_prompt,
-            folder_sections,
+            untold_sections,
         },
         _ => StepOpening::FreshPrompt(fresh_prompt),
     }

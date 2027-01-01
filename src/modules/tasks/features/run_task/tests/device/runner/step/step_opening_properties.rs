@@ -18,7 +18,7 @@ proptest! {
         session in proptest::option::of("[a-z0-9-]{1,12}"),
         answered in proptest::option::of(0_usize..5),
         fresh_prompt in "[a-z ]{0,20}",
-        folder_sections in proptest::collection::vec("[a-z]{1,9}", 0..3),
+        untold_sections in proptest::collection::vec("[a-z]{1,9}", 0..3),
     ) {
         let mut assignment = claude_assignment(RUN_NUMBER, STEP_TITLE)
             .map_err(to_case_error)?;
@@ -28,14 +28,14 @@ proptest! {
         let opening = choose_step_opening(
             &assignment,
             fresh_prompt.clone(),
-            folder_sections.clone(),
+            untold_sections.clone(),
         );
 
         let expected = match (answered, session) {
             (Some(_), Some(session)) => StepOpening::ResumedSession {
                 session,
                 retold_conversation: fresh_prompt,
-                folder_sections,
+                untold_sections,
             },
             _ => StepOpening::FreshPrompt(fresh_prompt),
         };

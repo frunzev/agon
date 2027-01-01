@@ -9,9 +9,8 @@ use agon_shared::git::{
 use base64::DecodeError;
 use thiserror::Error;
 
-use super::change_staging::{exclude_path, stage_changes};
+use super::change_staging::stage_changes;
 use super::patch_text::{read_patch_text, write_patch_text};
-use crate::agents::AGENTS_FILE_NAME;
 use crate::tasks::features::run_task::find_fresh_start;
 
 const SCRATCH_INDEX_NAME: &str = "agon-unfinished-work-index";
@@ -73,10 +72,8 @@ async fn read_staged_patch(
     fresh_start: &str,
 ) -> Result<Vec<u8>, GitError> {
     stage_changes(worktree, scratch_index).await?;
-    let without_agents_file = exclude_path(AGENTS_FILE_NAME);
     let mut patch_writing = PATCH_WRITING.to_vec();
     patch_writing.extend(["--merge-base", fresh_start]);
-    patch_writing.extend(["--", ".", &without_agents_file]);
     run_git_with_index(worktree, scratch_index, &patch_writing).await
 }
 

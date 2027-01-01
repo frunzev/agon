@@ -56,7 +56,7 @@ class RulesScreen extends ScopedLibraryScreen {
             title: 'No rules yet',
             message:
                 'Tell Agon what every agent must follow, like never pushing to '
-                "main, and each run's AGENTS.md gets it.",
+                'main, and each agent is told before it starts.',
             action: AskAgonButton(navigation: navigation),
           ),
         ],
@@ -68,9 +68,7 @@ class RulesScreen extends ScopedLibraryScreen {
         const PageHeader(
           title: 'Rules',
           summary: <TextSegment>[
-            TextSegment(
-              "Each run's AGENTS.md gets the rules for its project.",
-            ),
+            TextSegment('Each agent is told the rules for its project.'),
           ],
         ),
         ResponsiveList(

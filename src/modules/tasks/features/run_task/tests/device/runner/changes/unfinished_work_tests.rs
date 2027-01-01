@@ -1,6 +1,5 @@
 use std::collections::BTreeSet;
 
-use agon_modules::agents::AGENTS_FILE_NAME;
 use agon_modules::tasks::{UnfinishedWorkError, apply_repository_patch};
 use agon_shared::git::CloneWorktree;
 use proptest::prelude::*;
@@ -10,8 +9,8 @@ use crate::support::runner::git_support::{
     commit_empty, read_work_patch, run_git,
 };
 use crate::support::runner::leftover_changes::{
-    LeftoverChanges, ProjectAgentsFile, check_out_repository, leave_changes,
-    leftover_changes,
+    AGENTS_FILE_NAME, LeftoverChanges, ProjectAgentsFile,
+    check_out_repository, leave_changes, leftover_changes,
 };
 use crate::support::runner::support::{TestResult, to_case_error};
 
@@ -39,7 +38,7 @@ fn a_clean_checkout_has_no_unfinished_work() -> TestResult<()> {
     let changes = LeftoverChanges {
         tracked_file_changes: Vec::new(),
         created_files: BTreeSet::new(),
-        rules_markdown: String::new(),
+        written_agents_notes: None,
         project_agents_file: ProjectAgentsFile::Absent,
     };
     let checkout = check_out_repository(changes.project_agents_file)?;
@@ -63,7 +62,7 @@ proptest! {
     #![proptest_config(ProptestConfig::with_cases(UNFINISHED_WORK_CASES))]
 
     #[test]
-    fn test_read_repository_patch_property_never_saves_the_agents_file(
+    fn test_read_repository_patch_property_saves_what_the_agent_wrote_for_agents(
         changes in leftover_changes(0..4),
         is_committed in any::<bool>(),
     ) {
@@ -80,6 +79,11 @@ proptest! {
             .map_err(to_case_error)?;
         let agents_file_header =
             format!("{PATCH_FILE_HEADER}{AGENTS_FILE_NAME}");
-        prop_assert!(!patch.contains(&agents_file_header), "{}", patch);
+        prop_assert_eq!(
+            patch.contains(&agents_file_header),
+            changes.written_agents_notes.is_some(),
+            "{}",
+            patch
+        );
     }
 }

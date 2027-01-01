@@ -84,7 +84,6 @@ elif [ "$kind" = "plan" ]; then
 else
   session="session-$$"
   printf '%s' "$prompt" > "$AGENT_RECORDS/build-prompt.txt"
-  cat ./*/AGENTS.md > "$AGENT_RECORDS/agents.md"
   : > "$AGENT_RECORDS/started"
   wait_for_file release
   for repository in */; do

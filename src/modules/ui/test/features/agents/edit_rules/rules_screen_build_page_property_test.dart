@@ -11,9 +11,8 @@ import 'rules_screen_page.dart';
 const String _emptyTitle = 'No rules yet';
 const String _emptyMessage =
     'Tell Agon what every agent must follow, like never pushing to '
-    "main, and each run's AGENTS.md gets it.";
-const String _listSummary =
-    "Each run's AGENTS.md gets the rules for its project.";
+    'main, and each agent is told before it starts.';
+const String _listSummary = 'Each agent is told the rules for its project.';
 
 void main() {
   testWidgets('test_rules_screen_build_page_property_no_rules_shows_the_'

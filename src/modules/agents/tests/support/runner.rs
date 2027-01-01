@@ -38,5 +38,7 @@ pub mod scripted_agent;
 pub mod server_refusals;
 #[path = "../../../../start/device/tests/support/runner/server_rules.rs"]
 pub mod server_rules;
+#[path = "../../../../start/device/tests/support/runner/shared_tasks.rs"]
+pub mod shared_tasks;
 #[path = "../../../../start/device/tests/support/runner/support.rs"]
 pub mod support;

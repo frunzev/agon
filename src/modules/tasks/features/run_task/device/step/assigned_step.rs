@@ -1,4 +1,5 @@
 use super::assignment_prompt::{StepFolders, compose_assignment_prompt};
+use super::rules_section::tell_rules_again;
 use super::run_context::RunContext;
 use super::run_workspace::RunWorkspace;
 use super::step_execution::execute_step;
@@ -27,7 +28,9 @@ pub(crate) async fn run_assigned_step<S: RunnerServer, P: BranchPusher>(
         are_in_sandbox: context.sandbox_project.is_some(),
     };
     let prompt = compose_assignment_prompt(step, assignment, folders, &skills);
-    let opening = choose_step_opening(assignment, prompt, folder_sections);
+    let mut untold_sections = Vec::from_iter(tell_rules_again(assignment));
+    untold_sections.extend(folder_sections);
+    let opening = choose_step_opening(assignment, prompt, untold_sections);
     let answered_messages = count_answered_messages(assignment);
     let ending =
         execute_step(context, step, &skills, &opening, answered_messages)

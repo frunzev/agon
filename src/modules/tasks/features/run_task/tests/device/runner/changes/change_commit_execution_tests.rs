@@ -1,7 +1,6 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use agon_modules::agents::AGENTS_FILE_NAME;
 use agon_modules::projects::AgentAccess;
 use agon_modules::tasks::{
     ApprovalAction, ApprovalDecision, CreateApprovalRequest, RunAssignment,
@@ -25,7 +24,9 @@ use crate::support::runner::git_support::{
     branch_subjects, create_bare_origin, list_pushed_commits, repository_at,
     run_git,
 };
-use crate::support::runner::leftover_changes::PROJECT_AGENTS_NOTES;
+use crate::support::runner::leftover_changes::{
+    AGENTS_FILE_NAME, PROJECT_AGENTS_NOTES,
+};
 use crate::support::runner::support::TestResult;
 
 const EDITING_TITLE: &str = "add-feature\nplease-edit";

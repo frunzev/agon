@@ -34,7 +34,7 @@ const String _skillsMessage =
     'releasing the iOS app.';
 const String _rulesMessage =
     'Tell Agon what every agent must follow, like never pushing to main, and '
-    "each run's AGENTS.md gets it.";
+    'each agent is told before it starts.';
 const String _projectsMessage = 'Tell Agon which repos a project should hold.';
 const String _workflowsMessage =
     'Tell Agon what a chain of agents should do and it builds the workflow '
@@ -185,7 +185,7 @@ void main() {
         rules.isEmpty ? findsOneWidget : findsNothing,
       );
       expect(
-        find.text("Each run's AGENTS.md gets the rules for its project."),
+        find.text('Each agent is told the rules for its project.'),
         rules.isNotEmpty ? findsOneWidget : findsNothing,
       );
     }

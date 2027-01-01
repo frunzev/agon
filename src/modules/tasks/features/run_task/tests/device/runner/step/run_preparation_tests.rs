@@ -1,9 +1,7 @@
 use std::fs;
 use std::sync::Arc;
 
-use agon_modules::agents::{
-    AGENTS_FILE_NAME, Skill, SkillImprovement, SkillSource, SkillUsage,
-};
+use agon_modules::agents::{Skill, SkillImprovement, SkillSource, SkillUsage};
 use agon_modules::projects::AgentAccess;
 use agon_modules::tasks::{
     RunOutcome, StepStatus, Task, describe_worktree_request, plan_worktree,
@@ -78,7 +76,8 @@ async fn gives_the_agent_its_details_and_skills() -> TestResult<()> {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn writes_the_rules_under_the_projects_agents_file() -> TestResult<()> {
+async fn tells_the_rules_and_leaves_the_projects_agents_file() -> TestResult<()>
+{
     let folders = prepare_agent_folders()?;
     let configuration = local_configuration(&folders, 1)?;
     let project_notes = ("AGENTS.md", "# Project\nUse pnpm.\n");
@@ -108,12 +107,13 @@ async fn writes_the_rules_under_the_projects_agents_file() -> TestResult<()> {
     let retried_outcome =
         execute_with_git_pusher(&server, &configuration, assignment).await?;
 
-    let written = fs::read_to_string(worktree.join(AGENTS_FILE_NAME))?;
-    let expected = "# Project\nUse pnpm.\n\n# Rules\n\n\
-        - Never push to main.\n  Ask first.\n";
+    let kept_notes = fs::read_to_string(worktree.join(project_notes.0))?;
+    let prompt = read_prompt(&folders, "fix-it")?;
     assert_eq!(first_outcome, RunOutcome::Finished);
     assert_eq!(retried_outcome, RunOutcome::Finished);
-    assert_eq!(written, expected);
+    assert_eq!(kept_notes, project_notes.1);
+    assert!(prompt.contains("- Never push to main.\n  Ask first."));
+    assert!(!prompt.contains("Delete everything"));
     let expected_branches = vec![plan.branch.clone(), plan.branch.clone()];
     assert_eq!(branches(&server.events_of(run_id)), expected_branches);
     Ok(())

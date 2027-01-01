@@ -4,7 +4,7 @@ use thiserror::Error;
 use tokio::task::JoinError;
 
 use super::runner_server::ServerError;
-use crate::agents::{AgentsFileError, StepCommandError, SubscriptionProblem};
+use crate::agents::{LeftRulesError, StepCommandError, SubscriptionProblem};
 use crate::projects::{BranchFetchProblem, PushProblem};
 use crate::tasks::features::run_task::{
     AssignmentProblem, OutcomeProblem, SandboxCopyError, TimeLimitReached,
@@ -20,7 +20,7 @@ pub enum RunError {
     #[error("could not create the worktree: {0}")]
     Worktree(#[from] WorktreeError),
     #[error(transparent)]
-    AgentsFile(#[from] AgentsFileError),
+    LeftRules(#[from] LeftRulesError),
     #[error(transparent)]
     Command(#[from] StepCommandError),
     #[error(transparent)]

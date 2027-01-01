@@ -37,12 +37,12 @@ pub use crate::agents::features::connect_agent::{
 };
 #[cfg(feature = "runner")]
 pub use crate::agents::features::edit_rules::{
-    AGENTS_FILE_NAME, AgentsFileError, merge_agents_markdown,
-    restore_project_agents_file, write_agents_file,
+    LeftRulesError, note_free_of_left_rules, take_out_left_rules,
 };
 pub use crate::agents::features::edit_rules::{
     RULE, RULE_ENABLED, RULES, Rule, RuleTitleProblem, SaveRuleRequest,
-    SetRuleEnabledRequest, render_agents_markdown, validate_rule_title,
+    SetRuleEnabledRequest, cut_out_left_rules, render_agents_markdown,
+    validate_rule_title,
 };
 #[cfg(feature = "device")]
 pub use crate::agents::features::edit_rules::{

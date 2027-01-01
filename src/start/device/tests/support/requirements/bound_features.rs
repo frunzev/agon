@@ -14,6 +14,7 @@ pub const MAIN_AGENT_FEATURE: &str = "talk_with_agon.feature";
 pub const NOTIFICATIONS_FEATURE: &str = "notifications.feature";
 pub const PAIRING_FEATURE: &str = "pair_device.feature";
 pub const PROJECT_FILES_FEATURE: &str = "browse_files.feature";
+pub const RULES_FEATURE: &str = "edit_rules.feature";
 pub const RUN_AGENT_FEATURE: &str = "run_agent.feature";
 pub const SECURE_BY_DEFAULT_FEATURE: &str = "secure-by-default.feature";
 pub const SKILLS_FEATURE: &str = "edit_skills.feature";
@@ -62,6 +63,7 @@ pub const BOUND_FEATURE_TAGS: &[(&str, &str)] = &[
     (TASK_WINDOW_FEATURE, RUNNER_TAG),
     (NOTIFICATIONS_FEATURE, SERVER_TAG),
     (JOBS_FEATURE, SERVER_TAG),
+    (RULES_FEATURE, RUNNER_TAG),
     (SKILLS_FEATURE, SERVER_TAG),
     (SKILLS_FEATURE, RUNNER_TAG),
     (RUN_AGENT_FEATURE, GUARD_TAG),

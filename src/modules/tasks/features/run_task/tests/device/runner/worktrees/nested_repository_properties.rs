@@ -2,7 +2,6 @@ use std::fs::{self, File};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use agon_modules::agents::AGENTS_FILE_NAME;
 use agon_modules::tasks::commit_uncommitted_changes;
 use agon_shared::git::GitError;
 use proptest::prelude::*;
@@ -187,36 +186,5 @@ proptest! {
         let commit_after =
             run_git(worktree, &LATEST_COMMIT).map_err(to_case_error)?;
         prop_assert_eq!(commit_after, commit_before);
-    }
-
-    #[test]
-    fn test_read_repository_patch_property_a_staged_agents_file_stays_out(
-        is_tracked in any::<bool>(),
-        file_name in CREATED_FILE_NAMES,
-    ) {
-        let agents_file = if is_tracked {
-            ProjectAgentsFile::Tracked
-        } else {
-            ProjectAgentsFile::Absent
-        };
-        let checkout =
-            check_out_repository(agents_file).map_err(to_case_error)?;
-        let worktree = &checkout.worktree;
-        fs::write(worktree.join(AGENTS_FILE_NAME), AGENT_NOTES)?;
-        fs::write(worktree.join(&file_name), CREATED_CONTENT)?;
-        run_git(worktree, &["add", "--all"]).map_err(to_case_error)?;
-        let clone_worktree = &checkout.clone_worktree;
-        let runtime = Runtime::new()?;
-
-        let patch = runtime
-            .block_on(read_work_patch(clone_worktree))
-            .map_err(to_case_error)?;
-
-        prop_assert!(!patch.contains(AGENTS_FILE_NAME), "{}", patch);
-        prop_assert!(patch.contains(&file_name));
-        let still_staged =
-            run_git(worktree, &["diff", "--cached", "--name-only"])
-                .map_err(to_case_error)?;
-        prop_assert!(still_staged.contains(AGENTS_FILE_NAME));
     }
 }

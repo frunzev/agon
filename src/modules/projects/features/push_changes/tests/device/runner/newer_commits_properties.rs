@@ -1,7 +1,6 @@
 use std::fs;
 use std::path::Path;
 
-use agon_modules::agents::AGENTS_FILE_NAME;
 use agon_modules::projects::{
     BranchFetchProblem, NewerCommits, NewerCommitsProblem,
     compose_newer_commits_section, describe_missed_commits,
@@ -109,12 +108,10 @@ proptest! {
     fn test_take_newer_commits_property_only_work_counts_as_an_old_change(
         pushed_files in subsequence(CHANGED_FILES.to_vec(), 1..=4),
         nested_repository in "[a-z]{1,9}",
-        rules in "[a-z]{1,9}",
     ) {
         let (_task, kept) =
             prepare_beside_pushed(&pushed_files).map_err(to_case_error)?;
         let folder = &kept.worktree.folder;
-        fs::write(folder.join(AGENTS_FILE_NAME), rules)?;
         let nested_folder = folder.join(nested_repository);
         fs::create_dir(&nested_folder)?;
         run_git(&nested_folder, &["init", "--quiet"])

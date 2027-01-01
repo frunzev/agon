@@ -3,8 +3,6 @@ use std::path::Path;
 
 use agon_shared::git::{CloneWorktree, GitError, run_git_with_index};
 
-use crate::agents::AGENTS_FILE_NAME;
-
 const TRACKED_LISTING: [&str; 3] = ["ls-files", "--stage", "-z"];
 const UNTRACKED_LISTING: [&str; 4] =
     ["ls-files", "--others", "--exclude-standard", "-z"];
@@ -24,9 +22,6 @@ pub(crate) async fn stage_changes(
     }
     let staging: Vec<&str> = staging.iter().map(String::as_str).collect();
     run_git_with_index(worktree, index_file, &staging).await?;
-
-    let unstaging = ["reset", "--quiet", "--", AGENTS_FILE_NAME];
-    run_git_with_index(worktree, index_file, &unstaging).await?;
     Ok(())
 }
 

@@ -18,8 +18,9 @@ typedef _MomentParts = ({
 });
 
 const int _firstSeed = 9490400;
-const int _earliestYear = 1000;
-const int _yearSpan = 9000;
+const int _farthestYear = 262143;
+const int _yearSpan = 2 * _farthestYear + 1;
+const int _lastUnsignedYear = 9999;
 const int _twoDigitSpan = 100;
 const int _leapSecond = 60;
 const List<int> _daysInCommonYearMonths = <int>[
@@ -56,7 +57,8 @@ String _pad(int number, int width) => '$number'.padLeft(width, '0');
 
 String _writeMomentText(_MomentParts parts) {
   final String date =
-      '${_pad(parts.year, 4)}-${_pad(parts.month, 2)}-${_pad(parts.day, 2)}';
+      '${_writeYear(parts.year)}-${_pad(parts.month, 2)}-'
+      '${_pad(parts.day, 2)}';
   final String time =
       '${_pad(parts.hour, 2)}:${_pad(parts.minute, 2)}:'
       '${_pad(parts.second, 2)}';
@@ -67,7 +69,7 @@ String _writeMomentText(_MomentParts parts) {
 }
 
 _MomentParts _randomRealParts(Random random) {
-  final int year = _earliestYear + random.nextInt(_yearSpan);
+  final int year = _randomYear(random);
   final int month = 1 + random.nextInt(DateTime.monthsPerYear);
   final int lastDay = _countDaysInMonth(year: year, month: month);
   return (
@@ -76,19 +78,26 @@ _MomentParts _randomRealParts(Random random) {
     day: 1 + random.nextInt(lastDay),
     hour: random.nextInt(Duration.hoursPerDay),
     minute: random.nextInt(Duration.minutesPerHour),
-    second: random.nextInt(Duration.secondsPerMinute),
+    second: random.nextInt(_leapSecond + 1),
     isOffsetBehindUtc: random.nextBool(),
     offsetHours: random.nextInt(Duration.hoursPerDay),
     offsetMinutes: random.nextInt(Duration.minutesPerHour),
   );
 }
 
-int _randomTwoDigitSecond(Random random) {
-  final int second = random.nextInt(_twoDigitSpan);
-  if (second == _leapSecond) {
-    return 0;
+int _randomYear(Random random) {
+  if (random.nextBool()) {
+    return random.nextInt(_lastUnsignedYear + 1);
   }
-  return second;
+  return random.nextInt(_yearSpan) - _farthestYear;
+}
+
+String _writeYear(int year) {
+  final String digits = _pad(year.abs(), 4);
+  if (year < 0) {
+    return '-$digits';
+  }
+  return year > _lastUnsignedYear ? '+$digits' : digits;
 }
 
 DateTime _modelInstant(_MomentParts parts) {
@@ -147,12 +156,12 @@ void main() {
 
     for (int i = 0; i < propertyIterations; i += 1) {
       final _MomentParts parts = (
-        year: _earliestYear + random.nextInt(_yearSpan),
+        year: _randomYear(random),
         month: random.nextInt(_twoDigitSpan),
         day: 1,
         hour: random.nextInt(_twoDigitSpan),
         minute: random.nextInt(_twoDigitSpan),
-        second: _randomTwoDigitSecond(random),
+        second: random.nextInt(_twoDigitSpan),
         isOffsetBehindUtc: random.nextBool(),
         offsetHours: random.nextInt(_twoDigitSpan),
         offsetMinutes: random.nextInt(_twoDigitSpan),
@@ -162,7 +171,7 @@ void main() {
           parts.month <= DateTime.monthsPerYear &&
           parts.hour < Duration.hoursPerDay &&
           parts.minute < Duration.minutesPerHour &&
-          parts.second < Duration.secondsPerMinute &&
+          parts.second <= _leapSecond &&
           parts.offsetHours < Duration.hoursPerDay &&
           parts.offsetMinutes < Duration.minutesPerHour;
       final String text = _writeMomentText(parts);

@@ -9,7 +9,6 @@ import 'package:agent_orchestration/shared/data/node_backed/mapping.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../../support/random_inputs.dart';
-import '../../../bridge/support/random_work_json.dart';
 import 'support/workflow_view_values.dart';
 
 const List<node.SignatureState> _signedStates = <node.SignatureState>[
@@ -30,15 +29,8 @@ Map<String, Object?> _replaceSignature(
 }
 
 Map<String, Object?> _randomImpossibleViewJson(Random random) {
-  final node.SignatureState state = pickOne(
-    random,
-    node.SignatureState.values,
-  );
-  final Map<String, Object?> json = buildNodeRuleViewJson(random, state);
-  if (state == node.SignatureState.notSignedYet) {
-    return _replaceSignature(json, randomWorkflowSignatureJson(random));
-  }
-  return _replaceSignature(json, null);
+  final node.SignatureState state = pickOne(random, _signedStates);
+  return _replaceSignature(buildNodeRuleViewJson(random, state), null);
 }
 
 void main() {
@@ -69,6 +61,18 @@ void main() {
           view.signatureState == node.SignatureState.notSignedYet;
 
       expect(signature == null, isNotSignedYet);
+    }
+  });
+
+  test('test_map_signature_property_an_outdated_one_counts_as_none', () {
+    final Random random = seededRandom(74308);
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final node.WorkflowView view = node.WorkflowView.fromJson(
+        buildViewSignedByAnEarlierVersion(random),
+      );
+
+      expect(mapWorkflowFromNode(view).signature, isNull);
+      expect(mapPendingChangeFromNode(view), isNull);
     }
   });
 

@@ -66,7 +66,7 @@ final class NodeRunWatches {
   Future<node.WatchView?> _readLiveView(RunId runId) async {
     try {
       return await _channel.execute(WatchRunCommand(runId: runId));
-    } on NodeCommandFailure catch (failure, stackTrace) {
+    } on Exception catch (failure, stackTrace) {
       logLiveRunProblem(failure, stackTrace);
       return null;
     }

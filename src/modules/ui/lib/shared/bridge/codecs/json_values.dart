@@ -7,9 +7,11 @@ typedef JsonValueDecoder<Value> = Value Function(Object? json);
 typedef JsonValueEncoder<Value> = Object? Function(Value value);
 
 const int _largestByte = 255;
+const int _farthestYear = 262143;
+const int _leapSecond = 60;
 
 final RegExp _rfc3339Moment = RegExp(
-  r'^(?<year>\d{4})-(?<month>\d{2})-(?<day>\d{2})[Tt]'
+  r'^(?<year>-?\d{4}|[+-]\d{5,6})-(?<month>\d{2})-(?<day>\d{2})[Tt]'
   r'(?<hour>\d{2}):(?<minute>\d{2}):(?<second>\d{2})(?:\.\d+)?'
   r'(?:[Zz]|[+-](?<offsetHours>\d{2}):(?<offsetMinutes>\d{2}))$',
 );
@@ -72,11 +74,10 @@ bool decodeFlag(Object? json) {
 DateTime decodeMoment(Object? json) {
   final String text = decodeText(json);
   final RegExpMatch? parts = _rfc3339Moment.firstMatch(text);
-  final DateTime? moment = DateTime.tryParse(text);
-  if (parts == null || moment == null || !_hasRealCalendarParts(parts)) {
+  if (parts == null || !_hasRealCalendarParts(parts)) {
     throw FormatException('expected an RFC 3339 moment, found $text');
   }
-  return moment;
+  return DateTime.parse(text);
 }
 
 bool _hasRealCalendarParts(RegExpMatch parts) {
@@ -91,13 +92,17 @@ bool _hasRealCalendarParts(RegExpMatch parts) {
     parts.namedGroup('offsetMinutes') ?? '0',
   );
 
+  if (year.abs() > _farthestYear) {
+    return false;
+  }
+
   final bool isRealMonth = month >= 1 && month <= DateTime.monthsPerYear;
   final int daysInMonth = DateTime.utc(year, month + 1, 0).day;
   final bool isRealDay = day >= 1 && day <= daysInMonth;
   final bool isRealTime =
       hour < Duration.hoursPerDay &&
       minute < Duration.minutesPerHour &&
-      second < Duration.secondsPerMinute;
+      second <= _leapSecond;
   final bool isRealOffset =
       offsetHours < Duration.hoursPerDay &&
       offsetMinutes < Duration.minutesPerHour;

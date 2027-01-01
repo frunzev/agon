@@ -56,6 +56,13 @@ Feature: Confirmed work
       Then the app refuses, because it is not confirmed
 
     @ui
+    Scenario: The app opens with a workflow that an earlier version signed
+      Given an earlier version of Agon signed the workflow "Ship it"
+      When the user opens the section "Workflows"
+      Then the page shows "Ship it"
+      And the page shows "Not signed yet"
+
+    @ui
     Scenario: Approvals lists what waits to be confirmed
       Given the rule "Keep it short" waits to be confirmed
       When the user opens the section "Approvals"

@@ -1,10 +1,18 @@
+import 'dart:math';
+
 import 'package:agent_orchestration/shared/data/models/unconfirmed_item.dart';
+import 'package:agent_orchestration/shared/data/node_backed.dart';
 import 'package:agent_orchestration/shared/navigation/app_route.dart';
 import 'package:agent_orchestration/shared/navigation/app_section.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../shared/bridge/support/scripted_node_transport.dart';
+import '../shared/data/node_backed/mapping/support/workflow_view_values.dart';
+import '../shared/data/node_backed/support/node_backed_harness.dart';
+import '../shared/data/node_backed/support/simulated_node_replies.dart';
 import '../support/app_harness.dart';
 import '../support/fakes.dart';
+import '../support/random_inputs.dart';
 import 'bound_features.dart';
 import 'gherkin/feature_model.dart';
 import 'gherkin/scenario_running.dart';
@@ -12,6 +20,8 @@ import 'gherkin/step_pattern.dart';
 import 'main_agent_ui_world.dart';
 import 'page_ui_steps.dart';
 import 'ui_scenarios.dart';
+
+const int _workflowSeed = 5204;
 
 final class ConfirmWorkUiWorld implements PageUiWorld {
   ConfirmWorkUiWorld({required WidgetTester tester})
@@ -42,6 +52,38 @@ final class ConfirmWorkUiWorld implements PageUiWorld {
       ),
     );
   }
+
+  Future<void> loadWorkflowOfAnEarlierVersion(String name) async {
+    final Random random = seededRandom(_workflowSeed);
+    final Map<String, Object?> view = buildViewSignedByAnEarlierVersion(
+      random,
+    );
+    final Map<String, Object?> workflow =
+        view['workflow']! as Map<String, Object?>;
+    final String listed = encodeSuccessReply(<Object?>[
+      <String, Object?>{
+        ...view,
+        'workflow': <String, Object?>{...workflow, 'name': name},
+      },
+    ]);
+    final NodeBackedWorkflowRepository workflows =
+        NodeBackedWorkflowRepository(
+          channel: buildSimulatedChannel((String _) => listed),
+          workspaceRepository: buildSingleWorkspaceRepository(),
+        );
+    await app.tester.runAsync(workflows.load);
+    app.replaceDependencies(
+      replaceRepositories(app.dependencies, workflowRepository: workflows),
+    );
+  }
+}
+
+Future<void> _signInAnEarlierVersion(
+  ConfirmWorkUiWorld world,
+  StepCaptures captures,
+  DataTable _,
+) async {
+  await world.loadWorkflowOfAnEarlierVersion(captures.texts.single);
 }
 
 Future<void> _waitForRule(
@@ -83,6 +125,10 @@ Future<void> _pressAndCheckNothingWaits(
 
 final List<StepDefinition<ConfirmWorkUiWorld>> _steps =
     <StepDefinition<ConfirmWorkUiWorld>>[
+      const StepDefinition<ConfirmWorkUiWorld>(
+        pattern: 'an earlier version of Agon signed the workflow {string}',
+        handler: _signInAnEarlierVersion,
+      ),
       const StepDefinition<ConfirmWorkUiWorld>(
         pattern: 'the rule {string} waits to be confirmed',
         handler: _waitForRule,

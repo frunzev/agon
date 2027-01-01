@@ -64,7 +64,11 @@ final class NodeSynchronization {
 
   Future<void> _loadInOrder() async {
     for (final NodeSynchronized repository in _repositories) {
-      await repository.load();
+      try {
+        await repository.load();
+      } on FormatException catch (problem, stackTrace) {
+        logNodeSynchronizationProblem(problem, stackTrace);
+      }
     }
   }
 

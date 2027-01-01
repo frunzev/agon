@@ -19,6 +19,9 @@ const List<String> _wrongShapes = <String>[
   '2026-05-02T12:14:35+0200',
   '2026-05-02T12:14:35+02',
   '+2026-05-02T12:14:35Z',
+  '02026-05-02T12:14:35Z',
+  '+1002026-05-02T12:14:35Z',
+  '+999999-05-02T12:14:35Z',
 ];
 
 typedef _MomentParts = ({
@@ -114,7 +117,7 @@ _MomentParts _breakOnePart(Random random, _MomentParts real) {
         day: real.day,
         hour: real.hour,
         minute: real.minute,
-        second: 60 + random.nextInt(40),
+        second: 61 + random.nextInt(39),
         zone: real.zone,
       );
     case 5:

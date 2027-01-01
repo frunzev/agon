@@ -21,20 +21,22 @@ String readSignedDocument(node.WorkflowView view) {
 
 void checkSignatureMatchesState(node.WorkflowView view) {
   final bool hasSignature = view.workflow.signature != null;
-  final bool isInSignedState =
-      view.signatureState != node.SignatureState.notSignedYet;
-  if (hasSignature != isInSignedState) {
+  if (!hasSignature && _isInSignedState(view)) {
     throw FormatException(
       'the node sent workflow ${view.workflow.id} in state '
-      '${view.signatureState.wireName} with a signature: $hasSignature',
+      '${view.signatureState.wireName} without a signature',
     );
   }
+}
+
+bool _isInSignedState(node.WorkflowView view) {
+  return view.signatureState != node.SignatureState.notSignedYet;
 }
 
 WorkflowSignature? _mapSignatureFromNode(node.WorkflowView view) {
   checkSignatureMatchesState(view);
   final WorkflowSignature? signature = view.workflow.signature;
-  if (signature == null) {
+  if (signature == null || !_isInSignedState(view)) {
     return null;
   }
 

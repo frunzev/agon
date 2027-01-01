@@ -121,6 +121,22 @@ Map<String, Object?> buildNodeRuleViewJson(
   };
 }
 
+Map<String, Object?> buildViewSignedByAnEarlierVersion(Random random) {
+  final Map<String, Object?> json = buildNodeRuleViewJson(
+    random,
+    node.SignatureState.notSignedYet,
+  );
+  final Map<String, Object?> workflow =
+      json['workflow']! as Map<String, Object?>;
+  return <String, Object?>{
+    ...json,
+    'workflow': <String, Object?>{
+      ...workflow,
+      'signature': randomWorkflowSignatureJson(random),
+    },
+  };
+}
+
 node.WorkflowView randomNodeRuleView(Random random) {
   final node.SignatureState state = pickOne(
     random,

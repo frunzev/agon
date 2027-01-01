@@ -78,7 +78,7 @@ proptest! {
 
     #[test]
     fn test_shorten_readable_text_property_json_texts_stay_out(
-        text_event in any_text_event(),
+        text_event in any_summary_event(),
         json_text in any_json_text(),
     ) {
         let log_lines = describe_events(&[text_event(json_text)]);

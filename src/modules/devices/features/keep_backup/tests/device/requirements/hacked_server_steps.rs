@@ -61,9 +61,12 @@ fn claim_the_last_number(
     captures: &StepCaptures,
     _table: &DataTable,
 ) -> Result<(), String> {
-    change_server_data(world, &captured(captures, 0)?, |state, own| {
-        let term = state.server_group.term.clone();
-        let server_id = term.ok_or("the app server has no term")?.server_id;
+    let machine_name = captured(captures, 0)?;
+    let server_id = world
+        .machine(&machine_name)?
+        .read_server_identity()?
+        .device_id();
+    change_server_data(world, &machine_name, |state, own| {
         state.server_group.term =
             Some(sign_server_term(own, u64::MAX, server_id));
         Ok(())

@@ -32,7 +32,7 @@ fn take_over_with_shorter_log(
         let term = term.ok_or("the app server has no term")?;
         let next_number = term.number + CLAIMED_LEAD;
         state.server_group.term =
-            Some(sign_server_term(own, next_number, term.server_id));
+            Some(sign_server_term(own, next_number, signer.device_id()));
         Ok(())
     })?;
     world.left_out_hash = left_out;

@@ -123,6 +123,11 @@ pub const BOUND_RULES: &[(&str, &str, &str)] = &[
         "A push takes only the commits the user saw",
     ),
     (
+        APPROVALS_FEATURE,
+        PUSH_CHANGES_FEATURE,
+        "A push reaches the branch that the user has open",
+    ),
+    (
         RUN_AGENT_FEATURE,
         PAIRING_FEATURE,
         "A user can connect many runners",

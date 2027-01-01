@@ -175,8 +175,16 @@ fn any_action() -> impl Strategy<Value = SkillAction> {
     ]
 }
 
+fn has_person_rewritten(versions: &[Author]) -> bool {
+    versions
+        .iter()
+        .skip(1)
+        .any(|author| *author == Author::Person)
+}
+
 fn follow(versions: &mut Vec<Author>, action: SkillAction) -> bool {
     match action {
+        SkillAction::AgentImproves if has_person_rewritten(versions) => {}
         SkillAction::AgentImproves => versions.push(Author::Agent),
         SkillAction::PersonRewrites => versions.push(Author::Person),
         SkillAction::PersonRenames | SkillAction::PersonAddsWorkspace => {}

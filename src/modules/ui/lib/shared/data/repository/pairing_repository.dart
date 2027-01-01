@@ -31,6 +31,8 @@ abstract interface class PairingRepository implements Listenable {
     required DeviceRole role,
   });
 
+  Future<PairingOutcome?> continueSavedJoin();
+
   Future<PairingOutcome> createHostedAccount({
     required String workspaceName,
     required String deviceName,

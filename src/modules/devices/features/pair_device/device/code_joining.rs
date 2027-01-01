@@ -6,6 +6,7 @@ use tokio::task::JoinSet;
 use tokio::time::timeout;
 
 use super::device_registration::register_this_device;
+use super::join_words::leave_earlier_join;
 use super::server_visit::{ask_server_to_join, visit_server};
 
 use crate::devices::features::pair_device::generate_pairing_nonce;
@@ -43,6 +44,7 @@ pub(super) async fn join_with_code(
         return Err(NodeError::AccountExists);
     }
     node.refuse_plain_file_key()?;
+    leave_earlier_join(node).await?;
 
     let identity = node.prepare_pairing_identity()?;
     let join_request = JoinRequest {

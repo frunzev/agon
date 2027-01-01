@@ -41,7 +41,7 @@ const List<WireCodec> _accountCodecs = <WireCodec>[
     buildJson: randomPendingJoinJson,
     decode: PendingJoin.fromJson,
     requiredFields: <String>{'join_id', 'display_code'},
-    optionalFields: <String>{},
+    optionalFields: <String>{'role'},
   ),
   WireCodec(
     typeName: 'peer_address',

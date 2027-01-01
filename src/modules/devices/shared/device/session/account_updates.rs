@@ -66,6 +66,7 @@ impl Node {
         answered: AccountView,
     ) -> Result<AccountView, NodeError> {
         let _account_update = self.lock_account_updates().await;
+        self.require_identity_in_use(identity)?;
         self.trusted_devices.save(record)?;
         let account = accept_account(
             identity,
@@ -86,10 +87,16 @@ impl Node {
         &self,
         session: &DeviceSession,
     ) -> Result<(), NodeError> {
-        let session_identity = session.identity.public_identity();
+        self.require_identity_in_use(&session.identity)
+    }
+
+    fn require_identity_in_use(
+        &self,
+        used_identity: &DeviceIdentity,
+    ) -> Result<(), NodeError> {
         let current_identity = self.find_identity()?;
         let is_current = current_identity.is_some_and(|identity| {
-            identity.public_identity() == session_identity
+            identity.public_identity() == used_identity.public_identity()
         });
         if !is_current {
             return Err(NodeError::NoAccount);

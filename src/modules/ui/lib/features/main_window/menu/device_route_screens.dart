@@ -110,6 +110,7 @@ Widget buildSetupScreen({
     case PairingCodeEntryRoute():
       return PairingCodeEntryScreen(
         role: route.role,
+        continuesSavedJoin: route.continuesSavedJoin,
         deviceKind: deviceKind,
         deviceName: deviceName,
         scanner: canScanQrCodes(defaultTargetPlatform)

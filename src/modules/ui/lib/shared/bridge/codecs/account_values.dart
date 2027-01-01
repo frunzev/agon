@@ -96,22 +96,32 @@ final class ServerHealthView implements JsonEncodable {
 }
 
 final class PendingJoin implements JsonEncodable {
-  const PendingJoin({required this.joinId, required this.displayCode});
+  const PendingJoin({
+    required this.joinId,
+    required this.displayCode,
+    required this.role,
+  });
 
   factory PendingJoin.fromJson(Object? json) {
     final JsonObject fields = decodeObject(json);
     return PendingJoin(
       joinId: readField(fields, 'join_id', decodeText),
       displayCode: readField(fields, 'display_code', decodeText),
+      role: readOptionalField(fields, 'role', DeviceRole.decode),
     );
   }
 
   final String joinId;
   final String displayCode;
+  final DeviceRole? role;
 
   @override
   JsonObject toJson() {
-    return <String, Object?>{'join_id': joinId, 'display_code': displayCode};
+    return <String, Object?>{
+      'join_id': joinId,
+      'display_code': displayCode,
+      'role': role?.wireName,
+    };
   }
 }
 

@@ -31,8 +31,11 @@ Map<String, Object?> randomPendingJoinJson(Random random) {
   return <String, Object?>{
     'join_id': randomUuidText(random),
     'display_code': randomText(random),
+    'role': randomOptional(random, _randomDeviceRole),
   };
 }
+
+String _randomDeviceRole(Random random) => pickOne(random, nodeDeviceRoles);
 
 String _randomHostingProblemKind(Random random) {
   return pickOne(random, nodeHostingProblemKinds);

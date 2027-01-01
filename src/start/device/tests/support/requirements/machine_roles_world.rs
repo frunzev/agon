@@ -48,6 +48,7 @@ pub struct MachineRolesWorld {
     pub machine_folders: BTreeMap<String, TempDir>,
     pub pairing_code: Option<Value>,
     pub setup_process: Option<SetupProcess>,
+    pub interrupted_setup: Option<(String, String)>,
     pub finished_setup: Option<FinishedSetup>,
     pub claim_outcome: Option<Result<Value, String>>,
     pub refused_reads: Option<Vec<String>>,

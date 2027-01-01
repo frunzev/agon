@@ -53,17 +53,25 @@ fn reach_over_ssh_without_screen(
     Ok(())
 }
 
-fn start_setup_on(
+pub fn start_setup_on(
     world: &mut MachineRolesWorld,
     machine_name: &str,
     role_word: &str,
 ) -> Result<(), String> {
     world.start_observing();
-    let fleet = world.fleet()?;
-    let session = fleet.start_pairing_session()?;
-    let display_code = read_text(&session, "/display_code")?;
-    let server_address = fleet.server.address.clone();
+    let session = world.fleet()?.start_pairing_session()?;
     world.pairing_code = Some(session["code"].clone());
+    start_setup_with_shown_code(world, machine_name, role_word)
+}
+
+pub fn start_setup_with_shown_code(
+    world: &mut MachineRolesWorld,
+    machine_name: &str,
+    role_word: &str,
+) -> Result<(), String> {
+    let server_address = world.fleet()?.server.address.clone();
+    let shown_code = world.pairing_code.clone().unwrap_or_default();
+    let code = read_text(&shown_code, "")?;
 
     let environment = world
         .machine_environments
@@ -75,7 +83,7 @@ fn start_setup_on(
         data_folder: &data_folder,
         role_word,
         device_name: machine_name,
-        code: &display_code,
+        code: &code,
         server_address: &server_address,
         environment: &environment,
     };
@@ -131,8 +139,15 @@ fn approve_on_client(
     captures: &StepCaptures,
     _table: &DataTable,
 ) -> Result<(), String> {
-    let machine_name = captured(captures, 0)?;
-    wait_for_joining_words(world, &machine_name)?;
+    approve_machine(world, &captured(captures, 0)?)?;
+    finish_setup(world)
+}
+
+pub fn approve_machine(
+    world: &mut MachineRolesWorld,
+    machine_name: &str,
+) -> Result<(), String> {
+    wait_for_joining_words(world, machine_name)?;
     let code = world.pairing_code.clone().ok_or("no pairing was started")?;
     let fleet = world.fleet()?;
     let workspace_id = fleet.workspace_id.clone();
@@ -141,7 +156,10 @@ fn approve_on_client(
         "code": code,
         "workspace_ids": [workspace_id],
     }))?;
+    Ok(())
+}
 
+pub fn finish_setup(world: &mut MachineRolesWorld) -> Result<(), String> {
     let setup = world.setup_process.take().ok_or("no setup is running")?;
     let finished = setup.wait_for_end()?;
     if !finished.succeeded {

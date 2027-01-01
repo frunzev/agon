@@ -10,7 +10,7 @@ use crate::support::approver_pairing_properties::approver_desk::{
     start_pairing,
 };
 use crate::support::runtime_configuration::configure_runtime_node;
-use crate::support::test_device::{describe, read_text};
+use crate::support::test_device::{TestDevice, describe, read_text};
 use crate::support::waiting::wait_for;
 
 pub const NAME_PATTERN: &str = "[a-z]{3,8}-[a-z]{2,4}";
@@ -94,8 +94,15 @@ pub fn wait_for_approver_words(
     desk: &ApproverDesk,
     code: &Value,
 ) -> Result<String, String> {
+    wait_for_words_on(&desk.approver, code)
+}
+
+pub fn wait_for_words_on(
+    approver: &TestDevice,
+    code: &Value,
+) -> Result<String, String> {
     let words = wait_for(WORDS_LIMIT, "the fingerprint words", || {
-        let shown_words = read_approver_words(&desk.approver, code)?;
+        let shown_words = read_approver_words(approver, code)?;
         let has_words = count_words(&shown_words) > 0;
         Ok(has_words.then_some(shown_words))
     })?;

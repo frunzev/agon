@@ -1,4 +1,7 @@
 import 'package:agent_orchestration/features/devices/pair_device/pairing_invitation.dart';
+import 'package:agent_orchestration/features/main_window/startup/first_setup_route.dart';
+import 'package:agent_orchestration/shared/bridge/codecs/account_values.dart';
+import 'package:agent_orchestration/shared/data/models/device.dart';
 import 'package:agent_orchestration/shared/data/models/pairing.dart';
 import 'package:agent_orchestration/shared/data/qr_code_scanner.dart';
 import 'package:agent_orchestration/shared/navigation/app_route.dart';
@@ -49,6 +52,23 @@ final class PairingUiWorld implements PageUiWorld {
     );
     await app.openApp(const SetupRoleRoute());
     await pressOn(tester, findPressable('Continue'));
+  }
+
+  Future<void> openAgainWhileItWaits() async {
+    app.windowSize = phoneSize;
+    app.replaceDependencies(
+      replaceRepositories(app.dependencies, pairingRepository: joining),
+    );
+    await app.openApp(
+      chooseFirstSetupRoute(
+        TargetPlatform.android,
+        savedJoin: const PendingJoin(
+          joinId: 'join-1',
+          displayCode: '7QX3M-D4F7K',
+          role: DeviceRole.client,
+        ),
+      ),
+    );
   }
 
   Future<void> showPairingCode(

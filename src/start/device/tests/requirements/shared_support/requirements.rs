@@ -74,6 +74,8 @@ pub mod gone_computer_steps;
 pub mod half_copy_steps;
 #[path = "../../support/requirements/hidden_name_steps.rs"]
 pub mod hidden_name_steps;
+#[path = "../../support/requirements/interrupted_setup_steps.rs"]
+pub mod interrupted_setup_steps;
 #[path = "../../support/requirements/jobs_world.rs"]
 pub mod jobs_world;
 #[path = "../../support/requirements/key_change_steps.rs"]

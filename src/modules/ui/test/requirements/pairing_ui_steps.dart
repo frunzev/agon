@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:agent_orchestration/features/devices/pair_device/pairing_invitation.dart';
 import 'package:agent_orchestration/shared/data/models/device.dart';
 import 'package:agent_orchestration/shared/data/models/pairing.dart';
@@ -51,6 +53,18 @@ final List<PairingUiStep> pairingSteps = <PairingUiStep>[
   const PairingUiStep(
     pattern: 'a new phone asks for a pairing code',
     handler: _setUpPhone,
+  ),
+  const PairingUiStep(
+    pattern: 'a new phone was closed while its pairing waited',
+    handler: _closeWhilePairingWaits,
+  ),
+  const PairingUiStep(
+    pattern: 'the user opens the app again',
+    handler: _openAgain,
+  ),
+  const PairingUiStep(
+    pattern: 'the user approves the phone on the other device',
+    handler: _approveOnOtherDevice,
   ),
   const PairingUiStep(
     pattern: 'the user scans the QR code of the pairing code {string}',
@@ -156,6 +170,37 @@ Future<void> _setUpPhone(
 Future<void> setUpPhone(PairingUiWorld world) {
   world.app.windowSize = phoneSize;
   return world.askForPairingCode();
+}
+
+Future<void> _closeWhilePairingWaits(
+  PairingUiWorld world,
+  StepCaptures captures,
+  DataTable table,
+) async {
+  world.joining.interruptedJoin = Completer<PairingOutcome?>();
+}
+
+Future<void> _openAgain(
+  PairingUiWorld world,
+  StepCaptures captures,
+  DataTable table,
+) => world.openAgainWhileItWaits();
+
+Future<void> _approveOnOtherDevice(
+  PairingUiWorld world,
+  StepCaptures captures,
+  DataTable table,
+) async {
+  world.joining.interruptedJoin!.complete(
+    PairingOutcome(
+      deviceName: 'phone',
+      role: DeviceRole.client,
+      workspaceNames: const <String>['personal'],
+      runnerLabels: const <String>[],
+      approverName: 'laptop',
+    ),
+  );
+  await pumpFrames(world.tester);
 }
 
 Future<void> _scanPairingCode(

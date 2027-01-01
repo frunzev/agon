@@ -112,6 +112,9 @@ final class ScriptedPairingRepository extends ChangeNotifier
   }
 
   @override
+  Future<PairingOutcome?> continueSavedJoin() async => null;
+
+  @override
   Future<PairingOutcome> joinWithCode({
     required String? serverAddress,
     required String code,

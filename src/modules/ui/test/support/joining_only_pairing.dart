@@ -25,5 +25,8 @@ mixin JoiningOnlyPairing implements PairingRepository {
   Future<void> cancelPairing() => throw UnimplementedError();
 
   @override
+  Future<PairingOutcome?> continueSavedJoin() async => null;
+
+  @override
   void answerJoinWords(JoinWordsAnswer answer) => throw UnimplementedError();
 }

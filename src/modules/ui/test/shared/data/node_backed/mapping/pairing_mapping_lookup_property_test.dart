@@ -138,6 +138,7 @@ void main() {
       final node.PendingJoin pending = node.PendingJoin(
         joinId: joinId,
         displayCode: displayCode,
+        role: null,
       );
 
       final WaitingJoin? waiting = mapWaitingJoinFromNode(

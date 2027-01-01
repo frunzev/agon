@@ -9,12 +9,14 @@ final class SetupRoleRoute extends SetupRoute {
 }
 
 final class PairingCodeEntryRoute extends SetupRoute {
-  const PairingCodeEntryRoute(this.role);
+  const PairingCodeEntryRoute(this.role, {this.continuesSavedJoin = false});
 
   final DeviceRole role;
+  final bool continuesSavedJoin;
 
   @override
-  String get identity => role.name;
+  String get identity =>
+      continuesSavedJoin ? '${role.name} continued' : role.name;
 }
 
 final class PairingDoneRoute extends SetupRoute {

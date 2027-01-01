@@ -66,6 +66,23 @@ Feature: Pairing
       When the user presses "Show a new code"
       Then the page shows a pairing code other than "4F7K2-Q9XMD"
 
+  Rule: A pairing that was interrupted can be finished
+
+    @ui
+    Scenario: A phone that was closed while it waited goes on
+      Given a new phone was closed while its pairing waited
+      When the user opens the app again
+      And the user approves the phone on the other device
+      Then the page shows "This device is now a client"
+
+    @ui
+    Scenario: A new code replaces the pairing that waits
+      Given a new phone was closed while its pairing waited
+      When the user opens the app again
+      And the user scans the QR code of the pairing code "4F7K2-Q9XMD"
+      And the user presses "Pair this device"
+      Then the page shows "This device is now a client"
+
   Rule: A paired device opens on the page it is used for
 
     @ui

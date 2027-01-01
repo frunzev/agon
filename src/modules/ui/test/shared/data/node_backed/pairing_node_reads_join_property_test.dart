@@ -18,7 +18,7 @@ const int _iterations = 10;
 const int _largestWaitingPolls = 4;
 const Duration _quickPolling = Duration(microseconds: 1);
 
-Future<PairingOutcome> _waitForOutcome(
+Future<PairingOutcome?> _waitForOutcome(
   Random random,
   PairingReadsNode pairingNode,
 ) {
@@ -28,6 +28,7 @@ Future<PairingOutcome> _waitForOutcome(
     pollInterval: _quickPolling,
     showWaitingJoin: (WaitingJoin? waitingJoin) {},
     findWaitingJoin: () => null,
+    isLeft: () => false,
   );
 }
 
@@ -56,13 +57,14 @@ void main() {
       pairingNode.status = buildRunnerStatusJson(runnerLabels);
       final List<WaitingJoin?> shown = <WaitingJoin?>[];
 
-      final PairingOutcome outcome = await waitForJoinAnswer(
+      final PairingOutcome outcome = (await waitForJoinAnswer(
         channel: buildSimulatedChannel(pairingNode.answer),
         pending: pending,
         pollInterval: _quickPolling,
         showWaitingJoin: shown.add,
         findWaitingJoin: () => null,
-      );
+        isLeft: () => false,
+      ))!;
 
       final node.AccountSummary account = readApprovedAccount(approved);
       expect(shown.length, waitingPolls);
@@ -117,10 +119,10 @@ void main() {
         ],
       );
 
-      final PairingOutcome outcome = await _waitForOutcome(
+      final PairingOutcome outcome = (await _waitForOutcome(
         random,
         pairingNode,
-      );
+      ))!;
 
       expect(outcome.deviceName, readApprovedAccount(approved).device.name);
       expect(outcome.approverName, isNull);

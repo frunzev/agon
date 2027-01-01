@@ -28,6 +28,14 @@ fn confirm_words_in_terminal(
     type_answer(world, SAME_WORDS)
 }
 
+pub fn confirm_shown_words(
+    world: &mut MachineRolesWorld,
+) -> Result<(), String> {
+    let machine_name = name_setup_machine(world)?;
+    wait_for_joining_words(world, &machine_name)?;
+    type_answer(world, SAME_WORDS)
+}
+
 fn answer_that_words_differ(
     world: &mut MachineRolesWorld,
     _captures: &StepCaptures,

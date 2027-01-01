@@ -34,8 +34,8 @@ mod visitor_key;
 pub use account_summary::{AccountSummary, summarize_account};
 pub use approver_pairings::ShownJoin;
 pub use command_reply::{
-    encode_reply, render_error_reply, render_node_error_reply, render_reply,
-    render_success_reply,
+    SERVER_UNREACHABLE_KIND, encode_reply, render_error_reply,
+    render_node_error_reply, render_reply, render_success_reply,
 };
 pub use device_files::{
     AppServerRecord, DeviceFiles, HostedServerRecord, PendingJoin,

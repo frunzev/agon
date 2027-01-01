@@ -80,7 +80,10 @@ pub(super) async fn read_join_status(
         JoinStatus::Rejected => ended_join(JoinState::Rejected),
         JoinStatus::Expired => ended_join(JoinState::Expired),
     };
-    node.device_files().remove_pending_join()?;
+    let saved_join = node.device_files().load_pending_join()?;
+    if saved_join.is_some_and(|saved| saved.join_id == pending_join.join_id) {
+        node.device_files().remove_pending_join()?;
+    }
     Ok(finished)
 }
 

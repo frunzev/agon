@@ -58,6 +58,9 @@ final class RefusingPairingRepository implements PairingRepository {
   }
 
   @override
+  Future<PairingOutcome?> continueSavedJoin() => stored.continueSavedJoin();
+
+  @override
   Future<PairingOutcome> joinWithCode({
     required String? serverAddress,
     required String code,

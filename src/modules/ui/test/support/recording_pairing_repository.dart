@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:agent_orchestration/shared/data/models/device.dart';
 import 'package:agent_orchestration/shared/data/models/pairing.dart';
 import 'package:agent_orchestration/shared/data/repository/pairing_repository.dart';
@@ -21,6 +23,7 @@ final class RecordingPairingRepository extends ChangeNotifier
 
   final String? hostingProblem;
   String? joinProblem;
+  Completer<PairingOutcome?>? interruptedJoin;
   final List<String?> joinServerAddresses = <String?>[];
   final List<HostedAccountRequest> hostedAccountRequests =
       <HostedAccountRequest>[];
@@ -77,6 +80,11 @@ final class RecordingPairingRepository extends ChangeNotifier
       runnerLabels: galleryPairingOutcome.runnerLabels,
       approverName: null,
     );
+  }
+
+  @override
+  Future<PairingOutcome?> continueSavedJoin() async {
+    return await interruptedJoin?.future;
   }
 
   @override

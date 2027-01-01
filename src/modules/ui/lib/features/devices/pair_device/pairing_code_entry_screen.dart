@@ -26,6 +26,9 @@ const String noOtherDevicesText =
     'No other devices yet? Make this computer the server, then pair your '
     'other devices with it.';
 const String makeThisComputerTheServerLabel = 'Make this computer the server';
+const String continuingJoinText =
+    'The pairing you started earlier still waits for your other device. To '
+    'start over, enter a new code.';
 const String _codeHint =
     'Dashes and spaces are optional. On another network, turn on '
     '"$connectAcrossNetworksLabel", then paste the pairing link.';
@@ -41,10 +44,12 @@ class PairingCodeEntryScreen extends StatefulWidget {
     required this.pairingRepository,
     required this.networkReachRepository,
     required this.navigation,
+    this.continuesSavedJoin = false,
     super.key,
   });
 
   final DeviceRole role;
+  final bool continuesSavedJoin;
   final String deviceKind;
   final String deviceName;
   final QrCodeScanner? scanner;
@@ -64,6 +69,16 @@ class _PairingCodeEntryScreenState extends State<PairingCodeEntryScreen> {
   String? _codeProblem;
   String? _hostingProblem;
   bool _isBusy = false;
+  bool _isContinuing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.continuesSavedJoin) {
+      _isContinuing = true;
+      unawaited(_continueSavedJoin());
+    }
+  }
 
   @override
   void dispose() {
@@ -114,6 +129,8 @@ class _PairingCodeEntryScreenState extends State<PairingCodeEntryScreen> {
           'It shows a code that works for 5 minutes.',
           style: context.textStyles.bodyMuted,
         ),
+        if (_isContinuing)
+          Text(continuingJoinText, style: context.textStyles.bodyMuted),
         LabelledTextField(
           label: 'Pairing code',
           hint: _codeHint,
@@ -188,6 +205,27 @@ class _PairingCodeEntryScreenState extends State<PairingCodeEntryScreen> {
       _linkedServerAddress = invitation.serverAddress;
       _codeProblem = null;
     });
+  }
+
+  Future<void> _continueSavedJoin() async {
+    PairingOutcome? outcome;
+    String? problem;
+    try {
+      outcome = await widget.pairingRepository.continueSavedJoin();
+    } on Object catch (caught) {
+      problem = describeProblemForPeople(caught);
+      if (problem == null) {
+        rethrow;
+      }
+    }
+    if (outcome != null) {
+      widget.navigation.replaceRoute(PairingDoneRoute(outcome));
+    } else if (mounted) {
+      setState(() {
+        _isContinuing = false;
+        _codeProblem = problem ?? _codeProblem;
+      });
+    }
   }
 
   Future<void> _join() async {

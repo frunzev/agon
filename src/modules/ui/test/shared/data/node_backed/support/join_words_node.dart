@@ -14,6 +14,11 @@ const String confirmJoinWordsCommand = 'confirm_join_words';
 const String refuseJoinWordsCommand = 'refuse_join_words';
 const String joinWordsStatusCommand = 'join_status';
 const Duration joinWordsPollInterval = Duration(milliseconds: 1);
+const Map<String, Object?> _savedJoin = <String, Object?>{
+  'join_id': 'join-1',
+  'display_code': '4F7K2-Q9XMD',
+  'role': 'client',
+};
 const String _noPendingJoin = 'this device is not joining an account';
 
 final class JoinWordsNode {
@@ -42,8 +47,10 @@ final class JoinWordsNode {
         confirmJoinWordsCommand: _confirmWords,
         refuseJoinWordsCommand: _refuseWords,
         'list_devices': (SimulatedCommand _) => const <Object?>[],
-        'status': (SimulatedCommand _) =>
-            buildRunnerStatusJson(const <String>[]),
+        'status': (SimulatedCommand _) => <String, Object?>{
+          ...buildRunnerStatusJson(const <String>[]),
+          'pending_join': hasPendingJoin ? _savedJoin : null,
+        },
       },
       failingCommands: const <String>{},
     );

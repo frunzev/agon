@@ -125,6 +125,7 @@ Future<StartedApp> startAppOnNode({
       channel: channel,
       nodeDependencies: nodeDependencies,
       runnerPresence: runnerPresence,
+      savedJoin: status.pendingJoin,
     );
   }
   await _keepRunnerPresence(runnerPresence: runnerPresence, account: account);
@@ -259,9 +260,13 @@ StartedApp _startSetup({
   required NodeCommandChannel channel,
   required NodeDependencies nodeDependencies,
   required RunnerPresence? runnerPresence,
+  required node.PendingJoin? savedJoin,
 }) {
   final AppNavigation navigation = AppNavigation(
-    initialRoute: chooseFirstSetupRoute(defaultTargetPlatform),
+    initialRoute: chooseFirstSetupRoute(
+      defaultTargetPlatform,
+      savedJoin: savedJoin,
+    ),
   );
   final AccountArrival arrival = AccountArrival(
     channel: channel,

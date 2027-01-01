@@ -200,6 +200,9 @@ final class ApprovingPairing extends ChangeNotifier
   }
 
   @override
+  Future<PairingOutcome?> continueSavedJoin() async => null;
+
+  @override
   Future<PairingOutcome> joinWithCode({
     required String? serverAddress,
     required String code,
@@ -258,6 +261,9 @@ final class JoiningPairing extends ChangeNotifier
 
   @override
   void answerJoinWords(JoinWordsAnswer answer) => _linked.answerWords(answer);
+
+  @override
+  Future<PairingOutcome?> continueSavedJoin() async => null;
 
   @override
   Future<PairingOutcome> joinWithCode({

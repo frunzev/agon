@@ -7,7 +7,7 @@ use crate::devices::shared::PAIR_AGAIN_REFUSAL;
 const NO_ACCOUNT_KIND: &str = "no_account";
 const OTHER_DEVICE_KIND: &str = "other_device";
 const PAIR_AGAIN_KIND: &str = "pair_again";
-const SERVER_UNREACHABLE_KIND: &str = "server_unreachable";
+pub const SERVER_UNREACHABLE_KIND: &str = "server_unreachable";
 const FORBIDDEN_STATUS: u16 = 403;
 
 #[must_use]

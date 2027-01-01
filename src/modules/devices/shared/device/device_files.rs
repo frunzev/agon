@@ -18,7 +18,8 @@ use uuid::Uuid;
 use super::node_error::NodeError;
 use crate::agents::{AgentPlace, ChosenOffers, StoredOffers};
 use crate::devices::shared::{
-    AccountView, DeviceRegistration, PairingPublicKeys, ServerGroup,
+    AccountView, DeviceRegistration, DeviceRole, PairingPublicKeys,
+    ServerGroup,
 };
 
 pub use former_servers::FORMER_SERVERS_FILE_NAME;
@@ -79,6 +80,7 @@ pub struct PendingJoin {
 pub struct PendingJoinView {
     pub join_id: Uuid,
     pub display_code: String,
+    pub role: Option<DeviceRole>,
 }
 
 impl PendingJoin {
@@ -87,6 +89,7 @@ impl PendingJoin {
         PendingJoinView {
             join_id: self.join_id,
             display_code: self.display_code.clone(),
+            role: self.asked_device.as_ref().map(|asked| asked.role),
         }
     }
 }

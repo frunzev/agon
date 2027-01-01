@@ -48,6 +48,8 @@ final class ScriptedPairingRepository extends ChangeNotifier
   final List<String?> joinedServerAddresses = <String?>[];
   final List<JoinWordsAnswer> wordsAnswers = <JoinWordsAnswer>[];
   final PlannedRefusal joinRefusal = PlannedRefusal();
+  final Completer<PairingOutcome?> savedJoin = Completer<PairingOutcome?>();
+  int continuedJoins = 0;
   Completer<void>? pendingJoin;
   WaitingJoin? waitingJoin;
 
@@ -89,6 +91,12 @@ final class ScriptedPairingRepository extends ChangeNotifier
   }) => throw UnimplementedError();
 
   @override
+  Future<PairingOutcome?> continueSavedJoin() {
+    continuedJoins += 1;
+    return savedJoin.future;
+  }
+
+  @override
   WaitingJoin? findWaitingJoin() => waitingJoin;
 
   @override
@@ -103,6 +111,7 @@ final class PairingCodeEntryProbe {
     Random random, {
     required this.offersScanning,
     required this.offersHosting,
+    this.continuesSavedJoin = false,
   }) : role = pickOne(random, DeviceRole.values),
        deviceKind = pickOne(random, _deviceKinds),
        deviceName = 'device-${random.nextInt(_largestNameNumber)}';
@@ -112,6 +121,7 @@ final class PairingCodeEntryProbe {
   final String deviceName;
   final bool offersScanning;
   final bool offersHosting;
+  final bool continuesSavedJoin;
   final ScriptedPairingRepository repository = ScriptedPairingRepository();
   final FakeNetworkReachRepository networkReach = FakeNetworkReachRepository(
     savedReach: NetworkReach.sameNetworkOnly,
@@ -132,9 +142,16 @@ final class PairingCodeEntryProbe {
     workspaceNames: const <String>['personal'],
   );
 
+  PairingOutcome get savedOutcome => _buildOutcome(
+    deviceName: deviceName,
+    role: role,
+    workspaceNames: const <String>['acme'],
+  );
+
   PairingCodeEntryScreen build() {
     return PairingCodeEntryScreen(
       role: role,
+      continuesSavedJoin: continuesSavedJoin,
       deviceKind: deviceKind,
       deviceName: deviceName,
       scanner: offersScanning ? scanner : null,

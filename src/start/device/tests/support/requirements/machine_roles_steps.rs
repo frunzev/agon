@@ -14,6 +14,7 @@ use crate::support::requirements::bound_features::{
     CLI_TAG, RUNNER_TAG, SERVER_TAG, load_bound_rules,
 };
 use crate::support::requirements::device_registration_steps::REGISTRATION_STEPS;
+use crate::support::requirements::interrupted_setup_steps::INTERRUPTED_SETUP_STEPS;
 use crate::support::requirements::last_client_steps::LAST_CLIENT_STEPS;
 use crate::support::requirements::listed_runners::wait_for_runner_online;
 use crate::support::requirements::machine_roles_world::{
@@ -207,6 +208,7 @@ pub fn list_machine_role_steps() -> Vec<StepDefinition<MachineRolesWorld>> {
         ROLE_STEPS,
         APP_OPENING_STEPS,
         SETUP_STEPS,
+        INTERRUPTED_SETUP_STEPS,
         SETUP_ANSWER_STEPS,
         ROLE_CHANGE_STEPS,
         LAST_CLIENT_STEPS,

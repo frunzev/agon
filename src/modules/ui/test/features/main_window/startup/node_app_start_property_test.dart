@@ -9,6 +9,7 @@ import 'package:agent_orchestration/shared/bridge/codecs/json_values.dart';
 import 'package:agent_orchestration/shared/bridge/node/node_command_channel.dart';
 import 'package:agent_orchestration/shared/data/clock.dart';
 import 'package:agent_orchestration/shared/data/node_backed.dart';
+import 'package:agent_orchestration/shared/navigation/app_route.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -27,12 +28,13 @@ const String _accountField = 'account';
 const int _startIterations = 10;
 
 final class _ScriptedStart {
-  _ScriptedStart({required JsonObject statusJson})
+  _ScriptedStart({required this.statusJson})
     : transport = ScriptedNodeTransport(
         answer: (String _) => encodeSuccessReply(statusJson),
       ),
       runnerPresence = RecordedRunnerPresence(isStartAtLoginChosen: true);
 
+  final JsonObject statusJson;
   final ScriptedNodeTransport transport;
   final RecordedRunnerPresence runnerPresence;
 
@@ -94,6 +96,13 @@ JsonObject _statusWithKind(
   );
 }
 
+AppRoute _expectedSetupRoute(_ScriptedStart scripted) {
+  return chooseFirstSetupRoute(
+    defaultTargetPlatform,
+    savedJoin: node.StatusView.fromJson(scripted.statusJson).pendingJoin,
+  );
+}
+
 Future<Object?> _readStartProblem(_ScriptedStart scripted) async {
   try {
     await scripted.start();
@@ -149,10 +158,7 @@ void main() {
 
       final StartedApp started = await scripted.start();
 
-      expect(
-        started.navigation.currentRoute,
-        chooseFirstSetupRoute(defaultTargetPlatform),
-      );
+      expect(started.navigation.currentRoute, _expectedSetupRoute(scripted));
       expect(scripted.transport.exchanges, hasLength(1));
     }
   });
@@ -219,10 +225,7 @@ void main() {
 
       final StartedApp started = await scripted.start();
 
-      expect(
-        started.navigation.currentRoute,
-        chooseFirstSetupRoute(defaultTargetPlatform),
-      );
+      expect(started.navigation.currentRoute, _expectedSetupRoute(scripted));
       expect(scripted.transport.exchanges, hasLength(1));
     }
   });

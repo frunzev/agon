@@ -91,6 +91,19 @@ Feature: Machine roles
         | Client and runner |
 
     @cli
+    Scenario: A setup that was interrupted is finished with the same code
+      Given the setup of "home-pc" as "Runner" ended before the approval
+      And the user approved "home-pc" on a paired client
+      When the user runs the setup command again with the same code
+      Then "home-pc" is paired as "Runner"
+
+    @cli
+    Scenario: A new code replaces a setup that was interrupted
+      Given the setup of "home-pc" as "Runner" ended before the approval
+      When the user runs the setup command again with a new code
+      Then "home-pc" is paired as "Runner"
+
+    @cli
     Scenario: The command line works on a machine with no screen
       Given "build-server" has no screen and is reached over SSH
       When the user runs the setup command with the role "Runner"

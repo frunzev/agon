@@ -24,6 +24,8 @@ import 'package:agent_orchestration/shared/data/rules/setup_input_rules.dart';
 import 'package:agent_orchestration/shared/data/server_waiting.dart';
 import 'package:flutter/foundation.dart';
 
+const String _newerCodeTookOver = 'A newer pairing code took over';
+
 typedef _PendingJoin = ({String code, node.JoiningDevice joining});
 
 final class NodeBackedPairingRepository extends ChangeNotifier
@@ -47,6 +49,7 @@ final class NodeBackedPairingRepository extends ChangeNotifier
   Timer? _countdown;
   bool _isReadingRequest = false;
   WaitingJoin? _waitingJoin;
+  int _joinTurn = 0;
 
   @override
   Clock get pairingClock => _clock;
@@ -133,6 +136,9 @@ final class NodeBackedPairingRepository extends ChangeNotifier
       deviceName: deviceName,
     );
 
+    _joinTurn += 1;
+    _waitingJoin = null;
+    final int turn = _joinTurn;
     final node.PendingJoin pending = await executeNodeCommand(
       _channel,
       JoinWithCodeCommand(
@@ -143,6 +149,26 @@ final class NodeBackedPairingRepository extends ChangeNotifier
       ),
     );
 
+    final PairingOutcome? outcome = await _followJoin(pending, turn);
+    return outcome ?? (throw PeopleFacingRefusal(_newerCodeTookOver));
+  }
+
+  @override
+  Future<PairingOutcome?> continueSavedJoin() async {
+    _joinTurn += 1;
+    final int turn = _joinTurn;
+    final node.StatusView status = await executeNodeCommand(
+      _channel,
+      const StatusCommand(),
+    );
+    final node.PendingJoin? pending = status.pendingJoin;
+    return pending == null ? null : await _followJoin(pending, turn);
+  }
+
+  Future<PairingOutcome?> _followJoin(
+    node.PendingJoin pending,
+    int turn,
+  ) async {
     try {
       return await waitForJoinAnswer(
         channel: _channel,
@@ -150,10 +176,13 @@ final class NodeBackedPairingRepository extends ChangeNotifier
         pollInterval: _pollInterval,
         showWaitingJoin: _showWaitingJoin,
         findWaitingJoin: findWaitingJoin,
+        isLeft: () => turn != _joinTurn,
       );
     } finally {
-      _waitingJoin = null;
-      notifyListeners();
+      if (turn == _joinTurn) {
+        _waitingJoin = null;
+        notifyListeners();
+      }
     }
   }
 
@@ -175,24 +204,12 @@ final class NodeBackedPairingRepository extends ChangeNotifier
     required String workspaceName,
     required String deviceName,
     required DeviceRole role,
-  }) async {
-    refuseBadHostedAccountNames(
+  }) {
+    return createAccountOnThisComputer(
+      channel: _channel,
       workspaceName: workspaceName,
       deviceName: deviceName,
-    );
-
-    final node.AccountSummary account = await executeNodeCommand(
-      _channel,
-      CreateHostedAccountCommand(
-        workspaceName: workspaceName,
-        deviceName: deviceName,
-        role: role,
-      ),
-    );
-    return mapPairingOutcomeFromNode(
-      account,
-      runnerLabels: await readRunnerLabels(_channel),
-      approverName: null,
+      role: role,
     );
   }
 

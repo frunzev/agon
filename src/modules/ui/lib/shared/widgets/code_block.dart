@@ -94,23 +94,39 @@ class ScrollingCodeLines extends StatelessWidget {
 }
 
 class CodeBlock extends StatelessWidget {
-  const CodeBlock({required this.lines, super.key, this.fill});
+  const CodeBlock({required this.lines, super.key, this.fill})
+    : _isWrapped = false;
+
+  const CodeBlock.wrapped({required this.lines, super.key, this.fill})
+    : _isWrapped = true;
 
   final List<CodeBlockLine> lines;
   final Color? fill;
+  final bool _isWrapped;
 
   @override
   Widget build(BuildContext context) {
-    return CodePanel(
-      fill: fill,
-      lines: <Widget>[
-        for (final CodeBlockLine line in lines)
-          Container(
-            color: line.change.backgroundIn(context.colors),
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.space4),
-            child: Text(line.text),
-          ),
-      ],
+    final List<Widget> shownLines = <Widget>[
+      for (final CodeBlockLine line in lines)
+        Container(
+          color: line.change.backgroundIn(context.colors),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.space4),
+          child: Text(line.text),
+        ),
+    ];
+    if (!_isWrapped) {
+      return CodePanel(fill: fill, lines: shownLines);
+    }
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.space3),
+      decoration: buildCodePanelDecoration(context.colors, fill: fill),
+      child: DefaultTextStyle(
+        style: context.textStyles.code,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: shownLines,
+        ),
+      ),
     );
   }
 }

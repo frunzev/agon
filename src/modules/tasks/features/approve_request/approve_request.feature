@@ -58,6 +58,13 @@ Feature: Approvals
       Then only one of the two pushes is approved
 
     @ui
+    Scenario: Nothing to approve is hidden at the side
+      Given the agent of "Fix login" asks to push a commit with a long name
+      When the user opens the Approvals page
+      And the user presses the entry "Push 1 commit to main"
+      Then the whole name of the commit is in view
+
+    @ui
     Scenario: A push is denied from the row of its task
       Given the agent of "Fix login" asks to push to "main"
       When the user taps "Deny"

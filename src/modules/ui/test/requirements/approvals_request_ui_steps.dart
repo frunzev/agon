@@ -1,6 +1,7 @@
 import 'package:agent_orchestration/features/tasks/answer_question/person_step_card.dart';
 import 'package:agent_orchestration/shared/data/models/approval.dart';
 import 'package:agent_orchestration/shared/data/models/identifiers.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/gallery/gallery_identifiers.dart';
@@ -13,6 +14,7 @@ import 'page_ui_steps.dart';
 import 'pages_ui_steps.dart';
 
 const String _taskOfAnotherWorkspace = 'Rename the menu';
+final String _longCommitName = 'Fix the login${' ' * 400}and open a door';
 const WorkflowId _workflowOfAnotherWorkspace = WorkflowId(
   'workflow-elsewhere',
 );
@@ -42,6 +44,14 @@ const List<ApprovalsUiStep> approvalsRequestSteps = <ApprovalsUiStep>[
   ApprovalsUiStep(
     pattern: 'the user writes the answer {string}',
     handler: _writeAnswer,
+  ),
+  ApprovalsUiStep(
+    pattern: 'the agent of {string} asks to push a commit with a long name',
+    handler: _askToPushLongName,
+  ),
+  ApprovalsUiStep(
+    pattern: 'the whole name of the commit is in view',
+    handler: _checkWholeNameInView,
   ),
   ApprovalsUiStep(pattern: 'the request is denied', handler: _checkDenied),
 ];
@@ -128,6 +138,28 @@ Future<void> _checkDenied(
   DataTable table,
 ) async {
   expect(world.askedApproval.decision?.decision, ApprovalDecision.denied);
+}
+
+Future<void> _askToPushLongName(
+  ApprovalsUiWorld world,
+  StepCaptures captures,
+  DataTable table,
+) async {
+  world.askFor(
+    buildPushAction('main', commit: _longCommitName),
+    taskTitle: captures.texts.single,
+  );
+}
+
+Future<void> _checkWholeNameInView(
+  ApprovalsUiWorld world,
+  StepCaptures captures,
+  DataTable table,
+) async {
+  final Finder name = find.text(_longCommitName);
+  final Size view = world.tester.view.physicalSize;
+  final double width = view.width / world.tester.view.devicePixelRatio;
+  expect(world.tester.getRect(name).right, lessThanOrEqualTo(width));
 }
 
 Future<void> writeAnswerOnCard(WidgetTester tester, String answer) async {

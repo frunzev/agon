@@ -73,7 +73,7 @@ class ApprovalDialog extends StatelessWidget {
               askedByFact,
             ],
           ),
-          CodeBlock(
+          CodeBlock.wrapped(
             lines: <CodeBlockLine>[
               for (final String commit in action.commits)
                 CodeBlockLine(commit),
@@ -144,7 +144,8 @@ class ApprovalDialog extends StatelessWidget {
       content: <Widget>[
         Text(describeSkillChangeRequest(runLabel: runLabel)),
         FactList(facts: <Fact>[askedByFact, changeFact]),
-        if (preview != null) CodeBlock(lines: markDiffLines(preview.lines)),
+        if (preview != null)
+          CodeBlock.wrapped(lines: markDiffLines(preview.lines)),
         const DialogNote(
           "Approving saves it as the skill's new version. You can undo it "
           "from the skill's history.",

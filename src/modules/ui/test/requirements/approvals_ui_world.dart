@@ -13,11 +13,14 @@ import 'main_agent_ui_world.dart';
 import 'sleeping_phone.dart';
 import 'tasks_ui_world.dart';
 
-PushCommitsAction buildPushAction(String branch) {
+PushCommitsAction buildPushAction(
+  String branch, {
+  String commit = 'Fix the login',
+}) {
   return PushCommitsAction(
     repository: 'github.com/acme/app',
     branch: branch,
-    commits: const <String>['Fix the login'],
+    commits: <String>[commit],
   );
 }
 

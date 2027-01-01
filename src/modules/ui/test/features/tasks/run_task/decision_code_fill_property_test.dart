@@ -17,6 +17,7 @@ final List<ApprovalRequest> _requestsWithCode = <ApprovalRequest>[
   for (final ApprovalRequest request in galleryApprovals)
     if (request.action is PushCommitsAction) request,
   galleryRunCommandApproval,
+  galleryImproveSkillApproval,
 ];
 
 void main() {
@@ -40,7 +41,7 @@ void main() {
       );
 
       final Finder block = find.byWidgetPredicate(
-        (Widget widget) => widget is CodePanel || widget is WrappedCodeBlock,
+        (Widget widget) => widget is CodeBlock || widget is WrappedCodeBlock,
       );
       final Container frame = tester.widget<Container>(
         find.descendant(of: block, matching: find.byType(Container)).first,

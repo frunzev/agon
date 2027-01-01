@@ -114,7 +114,9 @@ class _WorkflowDetailScreenState extends State<WorkflowDetailScreen> {
           WorkFold.closed(
             title: showSourceLabel,
             lines: <Widget>[
-              CodeBlock(lines: splitDocumentLines(signature.signedDocument)),
+              CodeBlock.wrapped(
+                lines: splitDocumentLines(signature.signedDocument),
+              ),
             ],
           ),
       ],

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:agent_orchestration/features/tasks/approve_request/api.dart';
+import 'package:agent_orchestration/features/workflows/api.dart';
 import 'package:agent_orchestration/shared/chat/decision_card.dart';
 import 'package:agent_orchestration/shared/data/app_dependencies.dart';
 import 'package:agent_orchestration/shared/data/models/approval.dart';
@@ -52,7 +53,7 @@ Widget? _buildApprovalContent(BuildContext context, ApprovalAction action) {
   final Color codeFill = context.colors.paper;
 
   return switch (action) {
-    PushCommitsAction() => CodeBlock(
+    PushCommitsAction() => CodeBlock.wrapped(
       lines: <CodeBlockLine>[
         for (final String commit in action.commits) CodeBlockLine(commit),
       ],
@@ -62,6 +63,8 @@ Widget? _buildApprovalContent(BuildContext context, ApprovalAction action) {
       text: action.command,
       fill: codeFill,
     ),
+    ImproveSkillAction(:final SkillChangePreview preview?) =>
+      CodeBlock.wrapped(lines: markDiffLines(preview.lines), fill: codeFill),
     _ => null,
   };
 }

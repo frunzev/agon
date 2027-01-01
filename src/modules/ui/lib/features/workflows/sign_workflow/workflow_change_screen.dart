@@ -161,7 +161,7 @@ class _WorkflowChangeScreenState extends State<WorkflowChangeScreen> {
           end: PageSection(
             title: 'Changes',
             children: <Widget>[
-              CodeBlock(
+              CodeBlock.wrapped(
                 lines: diffDocumentLines(
                   change.signedDocument,
                   change.changedDocument,

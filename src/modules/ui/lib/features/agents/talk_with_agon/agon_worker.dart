@@ -105,7 +105,7 @@ final class AgonWorker {
         final Object? reply = await dependencies.agonRepository.lookUp(action);
         final Object? localReply = showTimesInLocalTime(
           reply,
-          utcOffset: dependencies.clock.now().timeZoneOffset,
+          dependencies.clock,
         );
         return _report(action, reply: localReply);
       case OpenItemCommand():

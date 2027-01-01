@@ -32,7 +32,7 @@ proptest! {
         let job = one_agent_task(
             ProjectId(Uuid::new_v4()),
             RunnerTarget::AnyFreeRunner,
-            Some(schedule),
+            Some(schedule.clone()),
         );
         let mut state = StoredState::default();
         state.tasks.insert(job.id, job.clone());

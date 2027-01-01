@@ -18,11 +18,8 @@ fn any_schedule() -> impl Strategy<Value = Schedule> {
     let at = TimeOfDay { hour: 2, minute: 0 };
     prop_oneof![
         Just(Schedule::Hour { minute: 15 }),
-        Just(Schedule::Day { at }),
-        Just(Schedule::Week {
-            on: Weekday::Mon,
-            at,
-        }),
+        Just(Schedule::every_day(at)),
+        Just(Schedule::every_week(Weekday::Mon, at)),
     ]
 }
 
@@ -42,6 +39,7 @@ proptest! {
                 repository_at(&PathBuf::from(origin), AgentAccess::ReadOnly)
             })
             .collect();
+        let is_job = schedule.is_some();
         let task = Task {
             schedule,
             ..claude_task(7, &title)
@@ -61,9 +59,10 @@ proptest! {
         let request =
             describe_worktree_request(&assignment, &roots, &clone_source);
 
-        let expected_lifetime = match schedule {
-            Some(_) => WorktreeLifetime::PerJobRun { run_number },
-            None => WorktreeLifetime::PerTask,
+        let expected_lifetime = if is_job {
+            WorktreeLifetime::PerJobRun { run_number }
+        } else {
+            WorktreeLifetime::PerTask
         };
         prop_assert_eq!(request.lifetime, expected_lifetime);
         prop_assert_eq!(request.task_id, assignment.task.id);

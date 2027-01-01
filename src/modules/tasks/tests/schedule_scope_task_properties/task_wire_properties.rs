@@ -25,18 +25,18 @@ fn from_json<Read: DeserializeOwned>(
         .map_err(|error| TestCaseError::fail(error.to_string()))
 }
 
-fn expected_schedule_json(schedule: Schedule) -> Value {
+fn expected_schedule_json(schedule: &Schedule) -> Value {
     match schedule {
         Schedule::Hour { minute } => {
             json!({"every": "hour", "minute": minute})
         }
-        Schedule::Day { at } => json!({
+        Schedule::Day { at, .. } => json!({
             "every": "day",
             "at": {"hour": at.hour, "minute": at.minute},
         }),
-        Schedule::Week { on, at } => json!({
+        Schedule::Week { on, at, .. } => json!({
             "every": "week",
-            "on": weekday_wire_name(on),
+            "on": weekday_wire_name(*on),
             "at": {"hour": at.hour, "minute": at.minute},
         }),
     }
@@ -71,7 +71,7 @@ proptest! {
     ) {
         let encoded = to_json(&schedule)?;
 
-        prop_assert_eq!(&encoded, &expected_schedule_json(schedule));
+        prop_assert_eq!(&encoded, &expected_schedule_json(&schedule));
         prop_assert_eq!(from_json::<Schedule>(encoded)?, schedule);
     }
 

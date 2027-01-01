@@ -1,5 +1,7 @@
 abstract interface class Clock {
   DateTime now();
+
+  Duration utcOffsetAt(DateTime moment);
 }
 
 final class SystemClock implements Clock {
@@ -7,4 +9,7 @@ final class SystemClock implements Clock {
 
   @override
   DateTime now() => DateTime.now();
+
+  @override
+  Duration utcOffsetAt(DateTime moment) => moment.toLocal().timeZoneOffset;
 }

@@ -1,5 +1,6 @@
 pub mod approval_levels_tests;
 pub mod approval_policy_tests;
+pub mod clock_change_tests;
 pub mod create_run_tests;
 pub mod fan_out_join_tests;
 pub mod rerunning_loop_tests;

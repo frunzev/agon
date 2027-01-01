@@ -64,7 +64,7 @@ proptest! {
     fn test_describe_schedule_property_daily_before_six_reads_as_night(
         at in time_of_day(),
     ) {
-        let description = describe_schedule(&Schedule::Day { at });
+        let description = describe_schedule(&Schedule::every_day(at));
 
         let period = if at.hour < NIGHT_ENDS_BEFORE_HOUR {
             NIGHT_WORD
@@ -80,7 +80,7 @@ proptest! {
         on in weekday(),
         at in time_of_day(),
     ) {
-        let description = describe_schedule(&Schedule::Week { on, at });
+        let description = describe_schedule(&Schedule::every_week(on, at));
 
         prop_assert!(!description.contains(NIGHT_WORD), "{}", description);
         prop_assert!(description.starts_with("Every "), "{}", description);
@@ -96,8 +96,8 @@ proptest! {
         on in weekday(),
         at in time_of_day(),
     ) {
-        let daily = describe_schedule(&Schedule::Day { at });
-        let weekly = describe_schedule(&Schedule::Week { on, at });
+        let daily = describe_schedule(&Schedule::every_day(at));
+        let weekly = describe_schedule(&Schedule::every_week(on, at));
 
         let daily_time = daily.rsplit(' ').next().unwrap_or_default();
         let weekly_time = weekly.rsplit(' ').next().unwrap_or_default();

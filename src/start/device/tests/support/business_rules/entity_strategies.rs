@@ -192,9 +192,9 @@ pub fn valid_time_of_day() -> impl Strategy<Value = TimeOfDay> {
 pub fn valid_schedule() -> impl Strategy<Value = Schedule> {
     prop_oneof![
         (0..MINUTES_PER_HOUR).prop_map(|minute| Schedule::Hour { minute }),
-        valid_time_of_day().prop_map(|at| Schedule::Day { at }),
+        valid_time_of_day().prop_map(|at| Schedule::every_day(at)),
         (weekday(), valid_time_of_day())
-            .prop_map(|(on, at)| Schedule::Week { on, at }),
+            .prop_map(|(on, at)| Schedule::every_week(on, at)),
     ]
 }
 
@@ -203,8 +203,9 @@ pub fn arbitrary_schedule() -> impl Strategy<Value = Schedule> {
         .prop_map(|(hour, minute)| TimeOfDay { hour, minute });
     prop_oneof![
         any::<u32>().prop_map(|minute| Schedule::Hour { minute }),
-        any_time.clone().prop_map(|at| Schedule::Day { at }),
-        (weekday(), any_time).prop_map(|(on, at)| Schedule::Week { on, at }),
+        any_time.clone().prop_map(|at| Schedule::every_day(at)),
+        (weekday(), any_time)
+            .prop_map(|(on, at)| Schedule::every_week(on, at)),
     ]
 }
 

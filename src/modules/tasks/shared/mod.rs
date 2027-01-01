@@ -3,6 +3,7 @@ mod approval;
 mod approval_policy;
 mod approval_requests;
 mod chat_workspaces;
+mod clock_changes;
 mod decisions;
 #[cfg(feature = "device")]
 mod device;
@@ -102,7 +103,9 @@ pub use server::{
     withdraw_earlier_requests, withdraw_ended_tokens,
     withdraw_forsaken_requests, works_on_run,
 };
-pub use task::{Schedule, Task, TaskDoer, TaskPlace, TaskStatus, TimeOfDay};
+pub use task::{
+    ClockChange, Schedule, Task, TaskDoer, TaskPlace, TaskStatus, TimeOfDay,
+};
 #[cfg(feature = "server")]
 pub use work_requests::HeartbeatAnswer;
 pub use work_requests::{

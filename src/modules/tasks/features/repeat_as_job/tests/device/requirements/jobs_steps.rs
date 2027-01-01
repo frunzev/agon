@@ -17,12 +17,13 @@ use crate::support::requirements::bound_features::{
     SERVER_TAG, load_bound_rules,
 };
 use crate::support::requirements::jobs_world::{
-    JobsWorld, describe_daily_schedule, describe_one_agent,
+    JobsWorld, describe_one_agent,
 };
 use crate::support::requirements::machine_communication_steps::join_step_tables;
 use crate::support::requirements::runners_steps::captured;
 
 const JOB_DETAILS: &str = "Check everything";
+const MINUTES_PER_HOUR: i64 = 60;
 
 fn save_repeating_job(
     world: &mut JobsWorld,
@@ -49,8 +50,26 @@ fn create_daily_job(
     _table: &DataTable,
 ) -> Result<(), String> {
     let time = read_clock_time(&captured(captures, 1)?)?;
-    let schedule = describe_daily_schedule(time.hour(), time.minute());
+    let schedule = world.describe_daily_schedule(time.hour(), time.minute());
     save_repeating_job(world, &captured(captures, 0)?, &schedule)
+}
+
+fn move_clocks_forward(
+    world: &mut JobsWorld,
+    _captures: &StepCaptures,
+    _table: &DataTable,
+) -> Result<(), String> {
+    world.clock_shift_minutes = Some(MINUTES_PER_HOUR);
+    Ok(())
+}
+
+fn move_clocks_back(
+    world: &mut JobsWorld,
+    _captures: &StepCaptures,
+    _table: &DataTable,
+) -> Result<(), String> {
+    world.clock_shift_minutes = Some(-MINUTES_PER_HOUR);
+    Ok(())
 }
 
 fn create_weekly_job(
@@ -175,6 +194,14 @@ fn check_audit_log(
 }
 
 const SCHEDULE_STEPS: &[StepDefinition<JobsWorld>] = &[
+    StepDefinition {
+        pattern: "the clocks go forward one hour before the next run",
+        handler: move_clocks_forward,
+    },
+    StepDefinition {
+        pattern: "the clocks go back one hour before the next run",
+        handler: move_clocks_back,
+    },
     StepDefinition {
         pattern: concat!(
             "the user created the job {string} repeating every hour ",

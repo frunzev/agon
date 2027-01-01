@@ -32,6 +32,7 @@ pub struct JobsWorld {
     pub talk: AgonTalk,
     pub steps: Vec<PlannedStep>,
     pub next_moment: Option<DateTime<Utc>>,
+    pub clock_shift_minutes: Option<i64>,
     saved_job: Option<SavedJob>,
 }
 
@@ -74,6 +75,16 @@ fn describe_job(
 }
 
 impl JobsWorld {
+    pub fn describe_daily_schedule(&self, hour: u32, minute: u32) -> Value {
+        let mut schedule = describe_daily_schedule(hour, minute);
+        if let Some(shift_minutes) = self.clock_shift_minutes {
+            schedule["clock_changes"] = json!([
+                { "at": Utc::now(), "shift_minutes": shift_minutes },
+            ]);
+        }
+        schedule
+    }
+
     pub fn fleet(&mut self) -> Result<&mut Fleet, String> {
         self.agents.fleet()
     }

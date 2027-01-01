@@ -27,6 +27,9 @@ final class SteppingClock implements Clock {
     _steps += 1;
     return galleryNow.add(Duration(microseconds: _steps));
   }
+
+  @override
+  Duration utcOffsetAt(DateTime moment) => galleryNow.timeZoneOffset;
 }
 
 final class AgonPlace {

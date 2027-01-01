@@ -23,9 +23,11 @@ fn is_valid_time(at: TimeOfDay) -> bool {
 }
 
 fn is_valid_schedule(schedule: &Schedule) -> bool {
-    match *schedule {
-        Schedule::Hour { minute } => minute < MINUTES_PER_HOUR,
-        Schedule::Day { at } | Schedule::Week { at, .. } => is_valid_time(at),
+    match schedule {
+        Schedule::Hour { minute } => *minute < MINUTES_PER_HOUR,
+        Schedule::Day { at, .. } | Schedule::Week { at, .. } => {
+            is_valid_time(*at)
+        }
     }
 }
 
@@ -63,11 +65,11 @@ proptest! {
                 Schedule::Hour { minute } => {
                     prop_assert_eq!(time.minute(), minute);
                 }
-                Schedule::Day { at } => {
+                Schedule::Day { at, .. } => {
                     prop_assert_eq!(time.hour(), at.hour);
                     prop_assert_eq!(time.minute(), at.minute);
                 }
-                Schedule::Week { on, at } => {
+                Schedule::Week { on, at, .. } => {
                     prop_assert_eq!(time.weekday(), on);
                     prop_assert_eq!(time.hour(), at.hour);
                     prop_assert_eq!(time.minute(), at.minute);
@@ -131,7 +133,7 @@ proptest! {
 
         let expected_ending = match schedule {
             Schedule::Hour { minute } => format!(" at :{minute:02}"),
-            Schedule::Day { at } | Schedule::Week { at, .. } => {
+            Schedule::Day { at, .. } | Schedule::Week { at, .. } => {
                 format!(" at {:02}:{:02}", at.hour, at.minute)
             }
         };

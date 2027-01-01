@@ -81,7 +81,7 @@ proptest! {
     ) {
         let slot = on_the_slot(after, at.hour, at.minute);
 
-        let next = first_run(&Schedule::Day { at }, slot)?;
+        let next = first_run(&Schedule::every_day(at), slot)?;
 
         prop_assert_eq!(next, slot + TimeDelta::days(1));
     }
@@ -91,7 +91,7 @@ proptest! {
         after in ordinary_timestamp(),
         at in invalid_time_of_day(),
     ) {
-        let next = next_run_after(&Schedule::Day { at }, after);
+        let next = next_run_after(&Schedule::every_day(at), after);
 
         prop_assert_eq!(next, Err(invalid_time_problem(at)));
     }
@@ -101,7 +101,7 @@ proptest! {
         after in ordinary_timestamp(),
         at in valid_time_of_day(),
     ) {
-        let next = first_run(&Schedule::Day { at }, after)?;
+        let next = first_run(&Schedule::every_day(at), after)?;
 
         prop_assert!(next - TimeDelta::days(1) <= after);
     }
@@ -112,7 +112,7 @@ proptest! {
         at in valid_time_of_day(),
     ) {
         let slot = on_the_slot(after, at.hour, at.minute);
-        let schedule = Schedule::Week { on: slot.weekday(), at };
+        let schedule = Schedule::every_week(slot.weekday(), at);
 
         let next = first_run(&schedule, slot)?;
 
@@ -125,7 +125,7 @@ proptest! {
         on in weekday(),
         at in invalid_time_of_day(),
     ) {
-        let next = next_run_after(&Schedule::Week { on, at }, after);
+        let next = next_run_after(&Schedule::every_week(on, at), after);
 
         prop_assert_eq!(next, Err(invalid_time_problem(at)));
     }
@@ -136,7 +136,7 @@ proptest! {
         on in weekday(),
         at in valid_time_of_day(),
     ) {
-        let next = first_run(&Schedule::Week { on, at }, after)?;
+        let next = first_run(&Schedule::every_week(on, at), after)?;
 
         prop_assert!(next - TimeDelta::weeks(1) <= after);
         prop_assert_eq!(next.weekday(), on);
@@ -149,9 +149,9 @@ proptest! {
     ) {
         let slot = on_the_slot(after, at.hour, at.minute);
         prop_assume!(slot > after);
-        let same_weekday = Schedule::Week { on: after.weekday(), at };
+        let same_weekday = Schedule::every_week(after.weekday(), at);
 
-        let daily = first_run(&Schedule::Day { at }, after)?;
+        let daily = first_run(&Schedule::every_day(at), after)?;
         let weekly = first_run(&same_weekday, after)?;
 
         prop_assert_eq!(daily, slot);

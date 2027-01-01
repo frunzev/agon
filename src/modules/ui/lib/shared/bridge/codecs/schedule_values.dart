@@ -6,6 +6,7 @@ export 'package:agent_orchestration/shared/data/models/schedule.dart';
 const String _everyHour = 'hour';
 const String _everyDay = 'day';
 const String _everyWeek = 'week';
+const String _clockChangesField = 'clock_changes';
 
 int _readHourOfDay(JsonObject fields) {
   final int hour = readField(fields, 'hour', decodeInteger);
@@ -35,6 +36,37 @@ JsonObject encodeScheduleTime(ScheduleTime time) {
   return <String, Object?>{'hour': time.hour, 'minute': time.minute};
 }
 
+ClockChange _decodeClockChange(Object? json) {
+  final JsonObject fields = decodeObject(json);
+  return ClockChange(
+    at: readField(fields, 'at', decodeMoment),
+    shiftMinutes: readField(fields, 'shift_minutes', decodeInteger),
+  );
+}
+
+List<ClockChange> _readClockChanges(JsonObject fields) {
+  return <ClockChange>[
+    ...?readOptionalField(
+      fields,
+      _clockChangesField,
+      (Object? json) => decodeList(json, _decodeClockChange),
+    ),
+  ];
+}
+
+JsonObject _encodeClockChanges(List<ClockChange> clockChanges) {
+  return <String, Object?>{
+    if (clockChanges.isNotEmpty)
+      _clockChangesField: <Object?>[
+        for (final ClockChange change in clockChanges)
+          <String, Object?>{
+            'at': encodeMoment(change.at),
+            'shift_minutes': change.shiftMinutes,
+          },
+      ],
+  };
+}
+
 Schedule decodeSchedule(Object? json) {
   final JsonObject fields = decodeObject(json);
   final String every = readField(fields, 'every', decodeText);
@@ -43,10 +75,12 @@ Schedule decodeSchedule(Object? json) {
     _everyHour => HourlySchedule(minute: _readMinuteOfHour(fields)),
     _everyDay => DailySchedule(
       at: readField(fields, 'at', decodeScheduleTime),
+      clockChanges: _readClockChanges(fields),
     ),
     _everyWeek => WeeklySchedule(
       on: readField(fields, 'on', Weekday.decode),
       at: readField(fields, 'at', decodeScheduleTime),
+      clockChanges: _readClockChanges(fields),
     ),
     _ => throw FormatException('unknown schedule $every'),
   };
@@ -58,15 +92,25 @@ JsonObject encodeSchedule(Schedule schedule) {
       'every': _everyHour,
       'minute': minute,
     },
-    DailySchedule(:final ScheduleTime at) => <String, Object?>{
-      'every': _everyDay,
-      'at': encodeScheduleTime(at),
-    },
-    WeeklySchedule(:final Weekday on, :final ScheduleTime at) =>
+    DailySchedule(
+      :final ScheduleTime at,
+      :final List<ClockChange> clockChanges,
+    ) =>
+      <String, Object?>{
+        'every': _everyDay,
+        'at': encodeScheduleTime(at),
+        ..._encodeClockChanges(clockChanges),
+      },
+    WeeklySchedule(
+      :final Weekday on,
+      :final ScheduleTime at,
+      :final List<ClockChange> clockChanges,
+    ) =>
       <String, Object?>{
         'every': _everyWeek,
         'on': on.wireName,
         'at': encodeScheduleTime(at),
+        ..._encodeClockChanges(clockChanges),
       },
   };
 }

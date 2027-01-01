@@ -9,7 +9,7 @@ pub fn describe_worktree_request(
     clone_source: &CloneSource,
 ) -> WorktreeRequest {
     let task = &assignment.task;
-    let lifetime = match task.schedule {
+    let lifetime = match &task.schedule {
         Some(_) => WorktreeLifetime::PerJobRun {
             run_number: assignment.run.number,
         },

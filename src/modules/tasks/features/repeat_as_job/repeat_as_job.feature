@@ -14,6 +14,18 @@ Feature: Jobs
         | every day at 02:00      | 02:00 tomorrow           |
         | every Monday at 09:00   | 09:00 on the next Monday |
 
+    @server
+    Scenario Outline: A job keeps its local time when the clocks change
+      Given the clocks go <change> one hour before the next run
+      And the user created the job "Nightly check" repeating every day at 02:00
+      When the time reaches <old time> tomorrow
+      Then a run of "Nightly check" starts
+
+      Examples:
+        | change  | old time |
+        | forward | 01:00    |
+        | back    | 03:00    |
+
     @server @runner
     Scenario: A job can repeat a whole workflow
       Given the user created the job "Release" with the workflow "Release"

@@ -32,12 +32,10 @@ pub fn workspace_path(workspace_id: WorkspaceId) -> String {
 }
 
 pub fn nightly_schedule() -> Schedule {
-    Schedule::Day {
-        at: TimeOfDay {
-            hour: NIGHTLY_HOUR,
-            minute: 0,
-        },
-    }
+    Schedule::every_day(TimeOfDay {
+        hour: NIGHTLY_HOUR,
+        minute: 0,
+    })
 }
 
 pub async fn save_project_in(

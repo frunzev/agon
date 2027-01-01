@@ -1,7 +1,39 @@
+import 'package:agent_orchestration/shared/data/clock.dart';
 import 'package:agent_orchestration/shared/data/models/schedule.dart';
+import 'package:agent_orchestration/shared/data/rules/clock_changes.dart';
 
 const int _minutesPerDay = Duration.minutesPerDay;
 const int _minutesPerWeek = Duration.minutesPerDay * DateTime.daysPerWeek;
+
+Schedule prepareScheduleForServer(Schedule localSchedule, Clock clock) {
+  final Schedule utcSchedule = convertScheduleToUtc(
+    localSchedule,
+    utcOffset: clock.utcOffsetAt(clock.now()),
+  );
+  return switch (utcSchedule) {
+    HourlySchedule() => utcSchedule,
+    DailySchedule(:final ScheduleTime at) => DailySchedule(
+      at: at,
+      clockChanges: findComingClockChanges(clock),
+    ),
+    WeeklySchedule(:final Weekday on, :final ScheduleTime at) =>
+      WeeklySchedule(
+        on: on,
+        at: at,
+        clockChanges: findComingClockChanges(clock),
+      ),
+  };
+}
+
+Schedule readScheduleInLocalTime(Schedule savedSchedule, Clock clock) {
+  final DateTime now = clock.now();
+  return convertScheduleFromUtc(
+    savedSchedule,
+    utcOffset:
+        clock.utcOffsetAt(now) -
+        findClockShiftAt(savedSchedule.clockChanges, now),
+  );
+}
 
 Schedule convertScheduleToUtc(
   Schedule localSchedule, {

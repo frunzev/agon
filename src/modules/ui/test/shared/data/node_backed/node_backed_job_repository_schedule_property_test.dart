@@ -11,6 +11,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../../support/fixed_clock.dart';
 import '../../../support/random_inputs.dart';
+import '../../../support/random_schedules.dart';
+import '../../../support/zone_clock.dart';
 import '../../bridge/support/random_work_json.dart';
 import '../../bridge/support/scripted_node_transport.dart';
 import 'support/job_repository_fixtures.dart';
@@ -20,6 +22,7 @@ import 'support/simulated_work_node.dart';
 
 const String _typePrefix = 'test_node_backed_job_repository';
 const int _iterations = 10;
+const int _daysAhead = 3000;
 
 final class _ScheduleLessNode {
   _ScheduleLessNode(this.task);
@@ -50,6 +53,34 @@ void _expectValidWireSchedule(Object? wire) {
 }
 
 void main() {
+  test('${_typePrefix}_map_job_from_node_property_shows_the_same_time_after_'
+      'the_clocks_changed', () async {
+    final Random random = seededRandom(20270130);
+    for (int i = 0; i < _iterations; i += 1) {
+      final ZoneClock clock = randomZoneClock(random);
+      final JobFixture fixture = buildJobFixtureWith(clock);
+      final JobDraft draft = JobDraft(
+        task: randomTaskDraft(random),
+        schedule: randomDailyOrWeeklySchedule(random),
+      );
+      final Task created = await fixture.repository.createJob(draft);
+      final NodeBackedJobRepository later = NodeBackedJobRepository(
+        channel: buildSimulatedChannel(fixture.node.answer),
+        workspaceRepository: buildSingleWorkspaceRepository(),
+        clock: clock.movedTo(
+          clock.now().add(Duration(days: random.nextInt(_daysAhead))),
+        ),
+      );
+
+      await later.load();
+
+      expect(
+        _describeSchedule(later.findJob(created.id).schedule!),
+        _describeSchedule(draft.schedule),
+      );
+    }
+  });
+
   test('${_typePrefix}_map_schedule_to_node_property_utc_clock_keeps_the_'
       'schedule', () async {
     final Random random = seededRandom(77401);

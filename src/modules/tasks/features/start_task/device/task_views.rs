@@ -69,15 +69,15 @@ pub(super) fn build_job_views(
 ) -> Result<Vec<JobView>, NodeError> {
     let mut job_views = Vec::new();
     for workspace_task in workspace_tasks {
-        let Some(schedule) = workspace_task.task.schedule else {
+        let Some(schedule) = &workspace_task.task.schedule else {
             continue;
         };
         let latest_run = find_latest_run(runs, workspace_task.task.id);
         job_views.push(JobView {
             task: workspace_task.task.clone(),
             project_name: workspace_task.project_name.clone(),
-            schedule_description: describe_schedule(&schedule),
-            next_run_at: next_run_after(&schedule, now)?,
+            schedule_description: describe_schedule(schedule),
+            next_run_at: next_run_after(schedule, now)?,
             latest_run: latest_run.map(describe_run_progress),
         });
     }

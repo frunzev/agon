@@ -5,6 +5,7 @@ use chrono::{
 };
 use thiserror::Error;
 
+use super::clock_changes::find_next_moment;
 use super::task::{Schedule, TimeOfDay};
 
 const DAYS_PER_WEEK: u32 = 7;
@@ -16,6 +17,8 @@ pub enum ScheduleProblem {
     InvalidMinute { minute: u32 },
     #[error("{hour:02}:{minute:02} is not a time of day")]
     InvalidTimeOfDay { hour: u32, minute: u32 },
+    #[error("the clock changes of the schedule cannot be used")]
+    InvalidClockChanges,
     #[error("the next run falls after the latest supported time")]
     OutOfRange,
 }
@@ -26,10 +29,20 @@ pub fn next_run_after(
     schedule: &Schedule,
     after: DateTime<Utc>,
 ) -> Result<DateTime<Utc>, ScheduleProblem> {
-    match *schedule {
-        Schedule::Hour { minute } => next_hourly_run(minute, after),
-        Schedule::Day { at } => next_daily_run(at, after),
-        Schedule::Week { on, at } => next_weekly_run(on, at, after),
+    match schedule {
+        Schedule::Hour { minute } => next_hourly_run(*minute, after),
+        Schedule::Day { at, clock_changes } => {
+            find_next_moment(clock_changes, after, |clock_time| {
+                next_daily_run(*at, clock_time)
+            })
+        }
+        Schedule::Week {
+            on,
+            at,
+            clock_changes,
+        } => find_next_moment(clock_changes, after, |clock_time| {
+            next_weekly_run(*on, *at, clock_time)
+        }),
     }
 }
 
@@ -37,12 +50,12 @@ pub fn next_run_after(
 pub fn describe_schedule(schedule: &Schedule) -> String {
     match *schedule {
         Schedule::Hour { minute } => format!("Every hour at :{minute:02}"),
-        Schedule::Day { at } => format!(
+        Schedule::Day { at, .. } => format!(
             "Every {} at {}",
             name_part_of_day(at),
             describe_time_of_day(at)
         ),
-        Schedule::Week { on, at } => format!(
+        Schedule::Week { on, at, .. } => format!(
             "Every {} at {}",
             name_weekday(on),
             describe_time_of_day(at)

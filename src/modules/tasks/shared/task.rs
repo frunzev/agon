@@ -24,11 +24,57 @@ pub struct TimeOfDay {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ClockChange {
+    pub at: DateTime<Utc>,
+    pub shift_minutes: i32,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "every", rename_all = "snake_case")]
 pub enum Schedule {
-    Hour { minute: u32 },
-    Day { at: TimeOfDay },
-    Week { on: Weekday, at: TimeOfDay },
+    Hour {
+        minute: u32,
+    },
+    Day {
+        at: TimeOfDay,
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        clock_changes: Vec<ClockChange>,
+    },
+    Week {
+        on: Weekday,
+        at: TimeOfDay,
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        clock_changes: Vec<ClockChange>,
+    },
+}
+
+impl Schedule {
+    #[must_use]
+    pub const fn every_day(at: TimeOfDay) -> Self {
+        Self::Day {
+            at,
+            clock_changes: Vec::new(),
+        }
+    }
+
+    #[must_use]
+    pub const fn every_week(on: Weekday, at: TimeOfDay) -> Self {
+        Self::Week {
+            on,
+            at,
+            clock_changes: Vec::new(),
+        }
+    }
+
+    #[must_use]
+    pub fn with_clock_changes(mut self, changes: Vec<ClockChange>) -> Self {
+        match &mut self {
+            Self::Hour { .. } => {}
+            Self::Day { clock_changes, .. }
+            | Self::Week { clock_changes, .. } => *clock_changes = changes,
+        }
+        self
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]

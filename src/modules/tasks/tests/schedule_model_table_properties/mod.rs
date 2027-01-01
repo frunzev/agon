@@ -80,10 +80,7 @@ fn test_describe_schedule_property_names_the_shared_weekday_label()
 -> Result<(), serde_json::Error> {
     for case in read_shared_table()?.weekdays {
         let on: Weekday = decode_wire_name(&case.wire_name)?;
-        let schedule = Schedule::Week {
-            on,
-            at: SAMPLE_TIME,
-        };
+        let schedule = Schedule::every_week(on, SAMPLE_TIME);
         let expected = format!("Every {} at 09:05", case.label);
 
         assert_eq!(describe_schedule(&schedule), expected);
@@ -101,14 +98,9 @@ fn test_next_run_after_property_times_agree_with_the_shared_table()
             hour: case.hour,
             minute: case.minute,
         };
-        let daily = next_run_after(&Schedule::Day { at }, after);
-        let weekly = next_run_after(
-            &Schedule::Week {
-                on: Weekday::Sun,
-                at,
-            },
-            after,
-        );
+        let daily = next_run_after(&Schedule::every_day(at), after);
+        let weekly =
+            next_run_after(&Schedule::every_week(Weekday::Sun, at), after);
 
         assert_eq!(daily.is_ok(), case.is_valid, "{case:?}");
         assert_eq!(weekly.is_ok(), case.is_valid, "{case:?}");
@@ -157,7 +149,7 @@ proptest! {
         let on: Weekday = decode_wire_name(&case.wire_name)?;
         let after: DateTime<Utc> = DateTime::from_timestamp(after_second, 0)
             .unwrap_or(DateTime::UNIX_EPOCH);
-        let schedule = Schedule::Week { on, at: SAMPLE_TIME };
+        let schedule = Schedule::every_week(on, SAMPLE_TIME);
 
         let next_run = next_run_after(&schedule, after);
 

@@ -83,7 +83,7 @@ final class NodeBackedJobRepository extends ChangeNotifier
         draft: draft.task,
         workspaceId: _workspaceRepository.currentWorkspace().id,
       ),
-      schedule: _convertScheduleToUtc(draft.schedule),
+      schedule: prepareScheduleForServer(draft.schedule, _clock),
     );
     final node.Task created = await executeNodeCommand(_channel, command);
 
@@ -99,7 +99,7 @@ final class NodeBackedJobRepository extends ChangeNotifier
         draft: draft.task,
         workspaceId: _workspaceRepository.currentWorkspace().id,
       ),
-      schedule: _convertScheduleToUtc(draft.schedule),
+      schedule: prepareScheduleForServer(draft.schedule, _clock),
     );
     final node.Task updated = await executeNodeCommand(_channel, command);
 
@@ -135,24 +135,17 @@ final class NodeBackedJobRepository extends ChangeNotifier
     return List<Task>.unmodifiable(jobs);
   }
 
-  Schedule _convertScheduleToUtc(Schedule localSchedule) {
-    return convertScheduleToUtc(
-      localSchedule,
-      utcOffset: _clock.now().timeZoneOffset,
-    );
-  }
-
   Task _mapJobFromNode(Task utcJob) {
-    final Schedule? utcSchedule = utcJob.schedule;
-    if (utcSchedule == null) {
+    final Schedule? savedSchedule = utcJob.schedule;
+    if (savedSchedule == null) {
       throw StateError(
         'the node sent job ${utcJob.id.value} without a schedule',
       );
     }
 
-    final Schedule localSchedule = convertScheduleFromUtc(
-      utcSchedule,
-      utcOffset: _clock.now().timeZoneOffset,
+    final Schedule localSchedule = readScheduleInLocalTime(
+      savedSchedule,
+      _clock,
     );
     return Task.fromDraft(
       id: utcJob.id,

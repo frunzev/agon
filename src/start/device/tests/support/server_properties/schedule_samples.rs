@@ -8,9 +8,7 @@ pub fn schedule_strategy() -> impl Strategy<Value = Schedule> {
     prop_oneof![
         (0..MINUTES_PER_HOUR).prop_map(|minute| Schedule::Hour { minute }),
         (0..HOURS_PER_DAY, 0..MINUTES_PER_HOUR).prop_map(|(hour, minute)| {
-            Schedule::Day {
-                at: TimeOfDay { hour, minute },
-            }
+            Schedule::every_day(TimeOfDay { hour, minute })
         }),
     ]
 }

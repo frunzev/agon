@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:math';
 
+import 'package:agent_orchestration/shared/data/clock.dart';
 import 'package:agent_orchestration/shared/data/models/task.dart';
 import 'package:agent_orchestration/shared/data/node_backed.dart';
 
@@ -31,6 +32,10 @@ final class _RecordingNode {
 }
 
 JobFixture buildJobFixture(DateTime moment) {
+  return buildJobFixtureWith(FixedClock(moment));
+}
+
+JobFixture buildJobFixtureWith(Clock clock) {
   final _RecordingNode recording = _RecordingNode(
     SimulatedWorkNode(thisDeviceId: 'me'),
   );
@@ -39,7 +44,7 @@ JobFixture buildJobFixture(DateTime moment) {
     repository: NodeBackedJobRepository(
       channel: buildSimulatedChannel(recording.answer),
       workspaceRepository: buildSingleWorkspaceRepository(),
-      clock: FixedClock(moment),
+      clock: clock,
     ),
     sentCommands: recording.sentCommands,
   );

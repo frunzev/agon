@@ -41,8 +41,17 @@ final class ScheduleTime {
   final int minute;
 }
 
+final class ClockChange {
+  const ClockChange({required this.at, required this.shiftMinutes});
+
+  final DateTime at;
+  final int shiftMinutes;
+}
+
 sealed class Schedule {
   const Schedule();
+
+  List<ClockChange> get clockChanges => const <ClockChange>[];
 }
 
 final class HourlySchedule extends Schedule {
@@ -56,14 +65,25 @@ final class HourlySchedule extends Schedule {
 }
 
 final class DailySchedule extends Schedule {
-  const DailySchedule({required this.at});
+  const DailySchedule({
+    required this.at,
+    this.clockChanges = const <ClockChange>[],
+  });
 
   final ScheduleTime at;
+  @override
+  final List<ClockChange> clockChanges;
 }
 
 final class WeeklySchedule extends Schedule {
-  const WeeklySchedule({required this.on, required this.at});
+  const WeeklySchedule({
+    required this.on,
+    required this.at,
+    this.clockChanges = const <ClockChange>[],
+  });
 
   final Weekday on;
   final ScheduleTime at;
+  @override
+  final List<ClockChange> clockChanges;
 }

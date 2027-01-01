@@ -40,7 +40,7 @@ proptest! {
             save_task(&test, &account, job.clone(), TaskStart::Later).await;
             test.clock.advance(TimeDelta::minutes(minutes_before_change));
             let task = Task {
-                schedule: Some(new_schedule),
+                schedule: Some(new_schedule.clone()),
                 ..job
             };
             let path = task_path(task.id);

@@ -8,6 +8,8 @@ import 'random_catalog_json.dart';
 
 const int _hoursPerDay = 24;
 const int _minutesPerHour = 60;
+const int _mostClockChanges = 3;
+const int _widestClockShift = 120;
 
 Map<String, Object?> randomCanvasPositionJson(Random random) {
   return <String, Object?>{
@@ -119,6 +121,21 @@ Map<String, Object?> randomScheduleTimeJson(Random random) {
   };
 }
 
+Map<String, Object?> _randomClockChangesJson(Random random) {
+  final int count = random.nextInt(_mostClockChanges + 1);
+  return <String, Object?>{
+    if (count > 0)
+      'clock_changes': <Object?>[
+        for (int i = 0; i < count; i += 1)
+          <String, Object?>{
+            'at': randomMomentText(random),
+            'shift_minutes':
+                random.nextInt(2 * _widestClockShift + 1) - _widestClockShift,
+          },
+      ],
+  };
+}
+
 Map<String, Object?> randomScheduleJson(Random random) {
   final List<Map<String, Object?>> schedules = <Map<String, Object?>>[
     <String, Object?>{
@@ -133,6 +150,14 @@ Map<String, Object?> randomScheduleJson(Random random) {
     },
   ];
   return pickOne(random, schedules);
+}
+
+Map<String, Object?> randomSeasonalScheduleJson(Random random) {
+  final Map<String, Object?> schedule = randomScheduleJson(random);
+  return <String, Object?>{
+    ...schedule,
+    if (schedule.containsKey('at')) ..._randomClockChangesJson(random),
+  };
 }
 
 Map<String, Object?> randomTaskJson(Random random) {

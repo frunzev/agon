@@ -7,4 +7,7 @@ final class FixedClock implements Clock {
 
   @override
   DateTime now() => moment;
+
+  @override
+  Duration utcOffsetAt(DateTime moment) => this.moment.timeZoneOffset;
 }

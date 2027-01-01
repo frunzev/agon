@@ -17,6 +17,9 @@ final class MovableClock implements Clock {
 
   @override
   DateTime now() => moment;
+
+  @override
+  Duration utcOffsetAt(DateTime moment) => this.moment.timeZoneOffset;
 }
 
 SimulatedPairingNode buildPairingNode({

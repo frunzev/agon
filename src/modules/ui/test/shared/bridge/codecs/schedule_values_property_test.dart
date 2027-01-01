@@ -13,6 +13,7 @@ import '../support/wire_json_edits.dart';
 import '../support/wire_name_checks.dart';
 
 const String _everyField = 'every';
+const String _clockChangesField = 'clock_changes';
 const List<String> _scheduleKinds = <String>['hour', 'day', 'week'];
 
 const WireFields _scheduleTimeFields = WireFields(
@@ -21,30 +22,18 @@ const WireFields _scheduleTimeFields = WireFields(
   defaultedListFields: <String>[],
 );
 
-const WireFields _everyHourFields = WireFields(
-  requiredFields: <String>[_everyField, 'minute'],
-  optionalFields: <String>[],
-  defaultedListFields: <String>[],
-);
-
-const WireFields _everyDayFields = WireFields(
-  requiredFields: <String>[_everyField, 'at'],
-  optionalFields: <String>[],
-  defaultedListFields: <String>[],
-);
-
-const WireFields _everyWeekFields = WireFields(
-  requiredFields: <String>[_everyField, 'on', 'at'],
-  optionalFields: <String>[],
-  defaultedListFields: <String>[],
-);
-
 WireFields _readScheduleFields(JsonObject json) {
-  return switch (json[_everyField]) {
-    'hour' => _everyHourFields,
-    'day' => _everyDayFields,
-    _ => _everyWeekFields,
-  };
+  return WireFields(
+    requiredFields: switch (json[_everyField]) {
+      'hour' => const <String>[_everyField, 'minute'],
+      'day' => const <String>[_everyField, 'at'],
+      _ => const <String>[_everyField, 'on', 'at'],
+    },
+    optionalFields: const <String>[],
+    defaultedListFields: <String>[
+      if (json.containsKey(_clockChangesField)) _clockChangesField,
+    ],
+  );
 }
 
 ScheduleTime _randomScheduleTime(Random random) {
@@ -161,7 +150,7 @@ void main() {
     final Random random = seededRandom(53309);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final JsonObject json = randomScheduleJson(random);
+      final JsonObject json = randomSeasonalScheduleJson(random);
 
       final Schedule schedule = decodeSchedule(
         addUnknownWireFields(random, json),
@@ -186,7 +175,7 @@ void main() {
     final Random random = seededRandom(53310);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final JsonObject json = randomScheduleJson(random);
+      final JsonObject json = randomSeasonalScheduleJson(random);
       final String every = json[_everyField]!.toString();
 
       for (final String nearMiss in listNearMissWireNames(
@@ -211,7 +200,7 @@ void main() {
     final Random random = seededRandom(53311);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final JsonObject json = randomScheduleJson(random);
+      final JsonObject json = randomSeasonalScheduleJson(random);
 
       expectRequiredFieldsAreNeeded(
         json,
@@ -227,7 +216,7 @@ void main() {
     for (int i = 0; i < propertyIterations; i += 1) {
       expectWrongKindValuesAreRejected(
         random,
-        randomScheduleJson(random),
+        randomSeasonalScheduleJson(random),
         decodeWireEncodedSchedule,
       );
     }

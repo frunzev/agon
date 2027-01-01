@@ -36,10 +36,10 @@ pub use crate::workflows::shared::{
     TASK_LINE_START, WORKFLOWS, Workflow, WorkflowAgent, WorkflowDocument,
     WorkflowListing, WorkflowProblem, WorkflowSignature, agents_in_order,
     describe_time_limit, find_agent_by_id, forward_connections,
-    forward_reachable_agents, is_hidden_character, list_step_choices,
-    loops_rerunning_agent, match_choice, read_document_state,
-    render_workflow_document, render_yaml_scalar, sign_document,
-    sign_workflow, signature_state, upstream_agents, validate_workflow,
+    forward_reachable_agents, list_step_choices, loops_rerunning_agent,
+    match_choice, read_document_state, render_workflow_document,
+    render_yaml_scalar, sign_document, sign_workflow, signature_state,
+    upstream_agents, validate_workflow,
 };
 #[cfg(feature = "device")]
 pub use crate::workflows::shared::{open_sealed_document, open_workflow};

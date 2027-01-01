@@ -45,6 +45,7 @@ proptest! {
         text in "[a-z]{1,10}",
     ) {
         let mut before_text = operations;
+        before_text.push(ScreenOperation::WholeRegion);
         before_text.push(ScreenOperation::Down(BEYOND_THE_SCREEN));
         before_text.push(ScreenOperation::LineFeed);
         let fitting_length = text.len().min(usize::from(size.columns) - 1);
@@ -93,6 +94,7 @@ proptest! {
     ) {
         let mut screen = TerminalScreen::new(size);
         screen.feed(&render(&operations));
+        screen.feed(&render(&[ScreenOperation::WholeRegion]));
 
         screen.feed(CLEAR_TERMINAL);
         screen.feed(&text);

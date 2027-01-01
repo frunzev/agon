@@ -1,8 +1,8 @@
 use std::sync::Arc;
 
 use agon_shared::ids::RunId;
+use agon_shared::processes::OutputLines;
 use chrono::Utc;
-use tokio::sync::mpsc::UnboundedReceiver;
 
 use super::agent_transcript::AgentTranscript;
 use super::line_events::describe_relayed_events;
@@ -83,7 +83,7 @@ pub async fn relay_agent_output<S: RunnerServer>(
     run_id: RunId,
     step_name: &str,
     relayed: RelayedOutput,
-    output_lines: &mut UnboundedReceiver<String>,
+    output_lines: &mut OutputLines,
     cancellation: impl Future<Output = ()>,
     new_user_messages: impl Future<Output = NewUserMessages>,
 ) -> Result<RelayEnding, ServerError> {

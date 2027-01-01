@@ -4,6 +4,7 @@ pub mod expression_glob_properties;
 pub mod expression_place_properties;
 pub mod home_spelling_properties;
 pub mod hook_shape_properties;
+pub mod long_path_properties;
 pub mod path_spelling;
 pub mod requested_action_properties;
 pub mod requested_action_support;

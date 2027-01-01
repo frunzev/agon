@@ -7,6 +7,8 @@ mod ended_process;
 #[cfg(feature = "runner")]
 mod interactive_terminal;
 #[cfg(feature = "runner")]
+mod output_lines;
+#[cfg(feature = "runner")]
 mod piped_process;
 #[cfg(all(feature = "runner", unix))]
 mod process_group;
@@ -30,6 +32,8 @@ pub use interactive_terminal::{
     InteractiveTerminal, TerminalKeyboard, TerminalProcess, TerminalResizer,
     TerminalStopper, start_interactive_terminal,
 };
+#[cfg(feature = "runner")]
+pub use output_lines::{OutputLines, OutputSender, open_output_channel};
 #[cfg(feature = "runner")]
 pub use piped_process::{PipedProcess, start_piped_process};
 #[cfg(all(feature = "runner", unix))]

@@ -7,6 +7,7 @@ const SECRET_OPENINGS: [&str; 7] = [
     "github_pat_",
     "sk-ant-",
 ];
+const FIRST_LETTERS: [char; 2] = ['g', 's'];
 const SHORTEST_SECRET_ENDING: usize = 20;
 const HIDDEN_ENDING: &str = "••••••••";
 const SECRET_CONNECTORS: [char; 3] = ['_', '-', '.'];
@@ -33,15 +34,17 @@ pub fn hide_secrets(text: &str) -> String {
 }
 
 fn split_at_opening(text: &str) -> Option<(&str, &str, &str)> {
-    let openings = SECRET_OPENINGS.iter();
-    let found = openings.filter_map(|opening| text.find(opening));
-    let start = found.min()?;
-    let (before, from_opening) = text.split_at(start);
-    let opening = SECRET_OPENINGS
-        .iter()
-        .find(|opening| from_opening.starts_with(**opening))?;
-    let (opening, after) = from_opening.split_at(opening.len());
-    Some((before, opening, after))
+    for (start, _) in text.match_indices(FIRST_LETTERS) {
+        let (before, from_opening) = text.split_at(start);
+        let found = SECRET_OPENINGS
+            .iter()
+            .find(|opening| from_opening.starts_with(**opening));
+        if let Some(opening) = found {
+            let (opening, after) = from_opening.split_at(opening.len());
+            return Some((before, opening, after));
+        }
+    }
+    None
 }
 
 fn measure_secret_ending(text: &str) -> usize {

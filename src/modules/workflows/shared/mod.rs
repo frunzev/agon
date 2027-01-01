@@ -42,4 +42,4 @@ pub use workflow_graph::{
     validate_workflow,
 };
 pub use workflow_requests::WorkflowListing;
-pub use yaml_text::{is_hidden_character, render_yaml_scalar};
+pub use yaml_text::render_yaml_scalar;

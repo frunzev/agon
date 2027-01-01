@@ -8,12 +8,10 @@ use agon_modules::tasks::{
     NewUserMessages, RelayEnding, RelayedOutput, RunEvent, relay_agent_output,
 };
 use agon_shared::ids::RunId;
+use agon_shared::processes::{OutputLines, OutputSender, open_output_channel};
 use proptest::prelude::*;
 use serde_json::json;
 use tokio::runtime::Runtime;
-use tokio::sync::mpsc::{
-    UnboundedReceiver, UnboundedSender, unbounded_channel,
-};
 use tokio::task::yield_now;
 use uuid::Uuid;
 
@@ -21,7 +19,7 @@ use crate::support::runner::fake_server::FakeServer;
 use crate::support::runner::support::TestResult;
 
 pub type RelayedRun = (RelayEnding, Vec<RunEvent>);
-type LineChannel = (UnboundedSender<String>, UnboundedReceiver<String>);
+type LineChannel = (OutputSender, OutputLines);
 
 pub const MESSAGE_DELIVERED_NOTE: &str = "Message delivered to the agent";
 pub const SAID_PREFIX: &str = "Said: ";
@@ -93,9 +91,11 @@ async fn arrive_after_polls(poll_count: usize) -> NewUserMessages {
 }
 
 fn open_filled_channel(lines: &[String]) -> TestResult<LineChannel> {
-    let (sender, receiver) = unbounded_channel();
+    let (sender, receiver) = open_output_channel();
     for line in lines {
-        sender.send(line.clone())?;
+        if !sender.send(line.clone()) {
+            return Err("nobody reads the lines".into());
+        }
     }
     Ok((sender, receiver))
 }

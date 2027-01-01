@@ -1,5 +1,6 @@
 mod app_end_properties;
 mod command_run_checks;
+mod endless_output_properties;
 mod group_existence_properties;
 mod group_killer_properties;
 mod group_leader_properties;

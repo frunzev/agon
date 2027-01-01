@@ -1,4 +1,5 @@
-use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender};
+use agon_shared::processes::OutputLines;
+use tokio::sync::mpsc::UnboundedSender;
 
 use super::approval_asking::{ApprovalOutcome, ask_for_approval};
 use super::live_input::LiveInput;
@@ -27,7 +28,7 @@ pub(crate) async fn relay_answering_permissions<
     context: &RunContext<S, P>,
     step: &StepPlan,
     relayed: RelayedOutput,
-    output_lines: &mut UnboundedReceiver<String>,
+    output_lines: &mut OutputLines,
     input_lines: UnboundedSender<String>,
     prompt_line: String,
 ) -> Result<RelayEnding, RunError> {

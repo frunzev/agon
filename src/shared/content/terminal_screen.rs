@@ -2,13 +2,14 @@ use serde::{Deserialize, Serialize};
 use unicode_width::UnicodeWidthChar;
 
 use super::terminal_sequences::{EraseScope, SequenceReader, TerminalAction};
+use super::terminal_shifts::ScrollRegion;
 
 pub const MAXIMUM_KEPT_LINES: usize = 2000;
 const TAB_WIDTH: usize = 8;
-const BLANK: &str = " ";
+pub(super) const BLANK: &str = " ";
 const UNKNOWN_CHARACTER_WIDTH: usize = 1;
 
-type ScreenLine = Vec<String>;
+pub(super) type ScreenLine = Vec<String>;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct TerminalSize {
@@ -24,12 +25,13 @@ pub struct TerminalCursor {
 
 #[derive(Clone, Debug)]
 pub struct TerminalScreen {
-    lines: Vec<ScreenLine>,
-    row: usize,
-    column: usize,
+    pub(super) lines: Vec<ScreenLine>,
+    pub(super) row: usize,
+    pub(super) column: usize,
     is_wrap_pending: bool,
-    columns: usize,
-    rows: usize,
+    pub(super) columns: usize,
+    pub(super) rows: usize,
+    pub(super) region: Option<ScrollRegion>,
     reader: SequenceReader,
 }
 
@@ -43,6 +45,7 @@ impl TerminalScreen {
             is_wrap_pending: false,
             columns: usize::from(size.columns).max(1),
             rows: usize::from(size.rows).max(1),
+            region: None,
             reader: SequenceReader::default(),
         }
     }
@@ -60,6 +63,7 @@ impl TerminalScreen {
         self.columns = usize::from(size.columns).max(1);
         self.rows = usize::from(size.rows).max(1);
         self.is_wrap_pending = false;
+        self.region = None;
         self.column = self.column.min(self.last_column());
         self.row = self.row.max(self.find_screen_top());
     }
@@ -96,7 +100,7 @@ impl TerminalScreen {
         }
         match action {
             TerminalAction::Print(character) => self.print(character),
-            TerminalAction::LineFeed => self.move_to_line_start(self.row + 1),
+            TerminalAction::LineFeed => self.start_next_line(),
             TerminalAction::CarriageReturn => self.column = 0,
             TerminalAction::Backspace => {
                 self.column = self.column.saturating_sub(1);
@@ -135,6 +139,7 @@ impl TerminalScreen {
                 self.erase_in_display(scope);
             }
             TerminalAction::EraseSavedLines => self.erase_saved_lines(),
+            shifting => self.shift(shifting),
         }
     }
 
@@ -146,7 +151,7 @@ impl TerminalScreen {
             return;
         }
         if self.is_wrap_pending || self.column + width > self.columns {
-            self.move_to_line_start(self.row + 1);
+            self.start_next_line();
         }
 
         let column = self.column;
@@ -178,9 +183,13 @@ impl TerminalScreen {
         }
     }
 
-    fn move_to_line_start(&mut self, row: usize) {
-        self.row = row;
+    fn start_next_line(&mut self) {
         self.column = 0;
+        self.move_to_next_row();
+    }
+
+    pub(super) fn grow_below(&mut self) {
+        self.row += 1;
         self.keep_cursor_line();
         self.forget_oldest_lines();
     }
@@ -211,7 +220,7 @@ impl TerminalScreen {
         }
     }
 
-    fn erase_in_display(&mut self, scope: EraseScope) {
+    pub(super) fn erase_in_display(&mut self, scope: EraseScope) {
         let screen_top = self.find_screen_top();
         self.erase_in_line(scope);
         let row = self.row;
@@ -234,7 +243,7 @@ impl TerminalScreen {
         self.row -= saved_line_count;
     }
 
-    fn line_under_cursor(&mut self) -> &mut ScreenLine {
+    pub(super) fn line_under_cursor(&mut self) -> &mut ScreenLine {
         self.keep_cursor_line();
         &mut self.lines[self.row]
     }
@@ -245,7 +254,7 @@ impl TerminalScreen {
         }
     }
 
-    fn find_screen_top(&self) -> usize {
+    pub(super) fn find_screen_top(&self) -> usize {
         let used_rows = self.lines.len().max(self.row + 1);
         used_rows.saturating_sub(self.rows)
     }
@@ -254,7 +263,7 @@ impl TerminalScreen {
         self.columns - 1
     }
 
-    fn forget_oldest_lines(&mut self) {
+    pub(super) fn forget_oldest_lines(&mut self) {
         let used_rows = self.lines.len().max(self.row + 1);
         let surplus = used_rows.saturating_sub(MAXIMUM_KEPT_LINES);
         if surplus == 0 {
@@ -266,7 +275,11 @@ impl TerminalScreen {
     }
 }
 
-fn clear_broken_halves(line: &mut ScreenLine, start: usize, end: usize) {
+pub(super) fn clear_broken_halves(
+    line: &mut ScreenLine,
+    start: usize,
+    end: usize,
+) {
     let starts_inside_wide_character =
         start > 0 && line.get(start).is_some_and(String::is_empty);
     if starts_inside_wide_character {

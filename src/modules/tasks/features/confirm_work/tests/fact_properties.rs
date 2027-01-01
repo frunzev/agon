@@ -1,7 +1,7 @@
 use std::collections::BTreeMap;
 
 use agon_modules::tasks::describe_facts;
-use agon_modules::workflows::is_hidden_character;
+use agon_shared::content::is_hidden_character;
 use proptest::collection::{btree_map, vec};
 use proptest::prelude::*;
 use serde_json::{Map, Value, json};

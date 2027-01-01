@@ -10,3 +10,4 @@ cc d55fe755d9f0a8bed73561d63abd433491d50740aa9b42139842417ecc3a3a2c # shrinks to
 cc 47071565e23007028e7e0bddaed1cb6c70a05c7670ed813df2c25dc2a73efe47 # shrinks to size = TerminalSize { columns: 2, rows: 2 }, operations = [Print('a'), Print('中'), LineFeed, PreviousLine(0)]
 cc b93f0c1570a3e997b52a0de186146563e107314b3ff076adf7a5ea66acb496bb # shrinks to size = TerminalSize { columns: 2, rows: 2 }, operations = [Print('a'), Print('中'), LineFeed, LineFeed, Up(0), EraseDisplay(1)]
 cc ecf11dc306c4d776463cf0c016f88a007f32f681b5a628dc19f45ba0eb1c33a3 # shrinks to size = TerminalSize { columns: 2, rows: 2 }, operations = [Print('a'), Print('a'), Print('a'), LineFeed, Up(0), EraseDisplay(1)], text = "a"
+cc e9e1188a627bd99a1d8689cb469d5df1347f7f9607964562cf8cb96eade75fb1 # shrinks to size = TerminalSize { columns: 2, rows: 4 }, operations = [Print('a'), InsertLines(2), ReverseIndex, Region(0, 2)], text = "a"

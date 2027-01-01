@@ -109,6 +109,12 @@ Feature: Skills
       When the user tells Agon "ask me before changing that skill"
       Then "release-ios-app" may be improved only after asking
 
+    @server @runner
+    Scenario: A proposed change shows its invisible characters
+      Given the skill "release-ios-app" may be improved after asking
+      When an agent proposes an instruction with an invisible character for "release-ios-app"
+      Then the user sees the code of this character in the proposed change
+
     @ui
     Scenario: A proposed change shows what lines it adds and removes
       Given an agent proposed new instructions for "release-ios-app"

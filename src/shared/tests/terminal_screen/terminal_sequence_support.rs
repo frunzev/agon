@@ -62,6 +62,29 @@ pub fn control_action() -> impl Strategy<Value = TerminalAction> {
         erase_scope().prop_map(TerminalAction::EraseInLine),
         erase_scope().prop_map(TerminalAction::EraseInDisplay),
         Just(TerminalAction::EraseSavedLines),
+        shift_action(),
+    ]
+}
+
+fn shift_action() -> impl Strategy<Value = TerminalAction> {
+    let count = 1..=LARGEST_COUNT;
+    let region = (0..LARGEST_COUNT, proptest::option::of(0..LARGEST_COUNT));
+    prop_oneof![
+        count.clone().prop_map(TerminalAction::EraseCharacters),
+        count.clone().prop_map(TerminalAction::InsertCharacters),
+        count.clone().prop_map(TerminalAction::DeleteCharacters),
+        count.clone().prop_map(TerminalAction::InsertLines),
+        count.clone().prop_map(TerminalAction::DeleteLines),
+        count.clone().prop_map(TerminalAction::ScrollUp),
+        count.prop_map(TerminalAction::ScrollDown),
+        Just(TerminalAction::Index),
+        Just(TerminalAction::ReverseIndex),
+        (0..LARGEST_COUNT).prop_map(TerminalAction::MoveToRow),
+        region.prop_map(|(top, bottom)| TerminalAction::SetScrollRegion {
+            top,
+            bottom,
+        }),
+        Just(TerminalAction::Reset),
     ]
 }
 
@@ -103,5 +126,31 @@ pub fn write_action(action: TerminalAction) -> String {
             format!("{ESCAPE}[{}J", scope_number(scope))
         }
         TerminalAction::EraseSavedLines => format!("{ESCAPE}[3J"),
+        shift => write_shift(shift),
+    }
+}
+
+fn write_shift(action: TerminalAction) -> String {
+    match action {
+        TerminalAction::EraseCharacters(count) => format!("{ESCAPE}[{count}X"),
+        TerminalAction::InsertCharacters(count) => {
+            format!("{ESCAPE}[{count}@")
+        }
+        TerminalAction::DeleteCharacters(count) => {
+            format!("{ESCAPE}[{count}P")
+        }
+        TerminalAction::InsertLines(count) => format!("{ESCAPE}[{count}L"),
+        TerminalAction::DeleteLines(count) => format!("{ESCAPE}[{count}M"),
+        TerminalAction::ScrollUp(count) => format!("{ESCAPE}[{count}S"),
+        TerminalAction::ScrollDown(count) => format!("{ESCAPE}[{count}T"),
+        TerminalAction::Index => format!("{ESCAPE}D"),
+        TerminalAction::ReverseIndex => format!("{ESCAPE}M"),
+        TerminalAction::MoveToRow(row) => format!("{ESCAPE}[{}d", row + 1),
+        TerminalAction::SetScrollRegion { top, bottom } => {
+            let last = bottom.map(|row| (row + 1).to_string());
+            format!("{ESCAPE}[{};{}r", top + 1, last.unwrap_or_default())
+        }
+        TerminalAction::Reset => format!("{ESCAPE}c"),
+        _ => String::new(),
     }
 }

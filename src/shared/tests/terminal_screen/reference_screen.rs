@@ -5,20 +5,22 @@ use crate::terminal_screen::screen_operations::{
 };
 
 const TAB_WIDTH: usize = 8;
-const BLANK: &str = " ";
+pub const BLANK: &str = " ";
 const WIDE_WIDTH: usize = 2;
 
 type Cells = Vec<String>;
 
 #[derive(Clone, Debug)]
 pub struct ReferenceScreen {
-    saved_lines: Vec<Cells>,
-    screen: Vec<Cells>,
-    row: usize,
-    column: usize,
+    pub saved_lines: Vec<Cells>,
+    pub screen: Vec<Cells>,
+    pub row: usize,
+    pub column: usize,
     is_wrap_pending: bool,
-    columns: usize,
-    rows: usize,
+    pub columns: usize,
+    pub rows: usize,
+    pub top: usize,
+    pub bottom: usize,
 }
 
 fn character_width(character: char) -> usize {
@@ -31,11 +33,11 @@ fn character_width(character: char) -> usize {
     1
 }
 
-fn blank_line(columns: usize) -> Cells {
+pub fn blank_line(columns: usize) -> Cells {
     vec![BLANK.to_owned(); columns]
 }
 
-fn clear_broken_halves(line: &mut Cells, start: usize, end: usize) {
+pub fn clear_broken_halves(line: &mut Cells, start: usize, end: usize) {
     if start > 0 && line[start].is_empty() {
         BLANK.clone_into(&mut line[start - 1]);
     }
@@ -44,14 +46,14 @@ fn clear_broken_halves(line: &mut Cells, start: usize, end: usize) {
     }
 }
 
-fn erase_cells(line: &mut Cells, start: usize, end: usize) {
+pub fn erase_cells(line: &mut Cells, start: usize, end: usize) {
     clear_broken_halves(line, start, end);
     for cell in &mut line[start..end] {
         BLANK.clone_into(cell);
     }
 }
 
-fn first_count(count: usize) -> usize {
+pub fn first_count(count: usize) -> usize {
     count.max(1)
 }
 
@@ -75,6 +77,8 @@ impl ReferenceScreen {
             is_wrap_pending: false,
             columns,
             rows,
+            top: 0,
+            bottom: rows - 1,
         }
     }
 
@@ -129,6 +133,7 @@ impl ReferenceScreen {
             }
             ScreenOperation::EraseLine(scope) => self.erase_line(scope),
             ScreenOperation::EraseDisplay(scope) => self.erase_display(scope),
+            shift => self.shift(shift),
         }
     }
 
@@ -165,13 +170,23 @@ impl ReferenceScreen {
 
     fn feed_line(&mut self) {
         self.column = 0;
-        if self.row + 1 < self.rows {
+        self.index();
+    }
+
+    pub fn index(&mut self) {
+        if self.row == self.bottom {
+            self.scroll_up();
+        } else if self.row + 1 < self.rows {
             self.row += 1;
-            return;
         }
-        let scrolled_line = self.screen.remove(0);
-        self.saved_lines.push(scrolled_line);
-        self.screen.push(blank_line(self.columns));
+    }
+
+    pub fn scroll_up(&mut self) {
+        let scrolled_line = self.screen.remove(self.top);
+        if self.top == 0 {
+            self.saved_lines.push(scrolled_line);
+        }
+        self.screen.insert(self.bottom, blank_line(self.columns));
     }
 
     fn move_up(&mut self, count: usize) {

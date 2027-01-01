@@ -28,7 +28,7 @@ pub fn any_charset_designation() -> impl Strategy<Value = String> {
 }
 
 pub fn any_two_character_escape() -> impl Strategy<Value = String> {
-    "[0-9A-OQ-WYZa-z=>@`{|}~]"
+    "[0-9A-CF-LNOQ-WYZabd-z=>@`{|}~]"
         .prop_map(|final_character| format!("{ESCAPE}{final_character}"))
 }
 

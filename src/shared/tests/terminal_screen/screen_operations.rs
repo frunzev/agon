@@ -40,6 +40,19 @@ pub enum ScreenOperation {
     Position(usize, usize),
     EraseLine(usize),
     EraseDisplay(usize),
+    EraseCharacters(usize),
+    InsertCharacters(usize),
+    DeleteCharacters(usize),
+    InsertLines(usize),
+    DeleteLines(usize),
+    ScrollUp(usize),
+    ScrollDown(usize),
+    Index,
+    ReverseIndex,
+    Row(usize),
+    Region(usize, usize),
+    WholeRegion,
+    Reset,
     Ignored(&'static str),
 }
 
@@ -87,6 +100,27 @@ pub fn any_erase() -> BoxedStrategy<ScreenOperation> {
     .boxed()
 }
 
+pub fn any_shift() -> BoxedStrategy<ScreenOperation> {
+    let count = 0..LARGEST_COUNT;
+    prop_oneof![
+        count.clone().prop_map(ScreenOperation::EraseCharacters),
+        count.clone().prop_map(ScreenOperation::InsertCharacters),
+        count.clone().prop_map(ScreenOperation::DeleteCharacters),
+        count.clone().prop_map(ScreenOperation::InsertLines),
+        count.clone().prop_map(ScreenOperation::DeleteLines),
+        count.clone().prop_map(ScreenOperation::ScrollUp),
+        count.clone().prop_map(ScreenOperation::ScrollDown),
+        Just(ScreenOperation::Index),
+        Just(ScreenOperation::ReverseIndex),
+        (0..8_usize).prop_map(ScreenOperation::Row),
+        (0..5_usize, 0..8_usize)
+            .prop_map(|(top, bottom)| ScreenOperation::Region(top, bottom)),
+        Just(ScreenOperation::WholeRegion),
+        Just(ScreenOperation::Reset),
+    ]
+    .boxed()
+}
+
 pub fn any_ignored() -> BoxedStrategy<ScreenOperation> {
     select(IGNORED_SEQUENCES.to_vec())
         .prop_map(ScreenOperation::Ignored)
@@ -100,6 +134,7 @@ pub fn any_operations(
         4 => print,
         2 => any_cursor_move(),
         1 => any_erase(),
+        2 => any_shift(),
         1 => any_ignored(),
     ];
     vec(operation, 0..80)
@@ -141,6 +176,25 @@ fn render_operation(operation: ScreenOperation) -> String {
         }
         ScreenOperation::EraseLine(scope) => format!("\u{1b}[{scope}K"),
         ScreenOperation::EraseDisplay(scope) => format!("\u{1b}[{scope}J"),
+        ScreenOperation::EraseCharacters(count) => format!("\u{1b}[{count}X"),
+        ScreenOperation::InsertCharacters(count) => {
+            format!("\u{1b}[{count}@")
+        }
+        ScreenOperation::DeleteCharacters(count) => {
+            format!("\u{1b}[{count}P")
+        }
+        ScreenOperation::InsertLines(count) => format!("\u{1b}[{count}L"),
+        ScreenOperation::DeleteLines(count) => format!("\u{1b}[{count}M"),
+        ScreenOperation::ScrollUp(count) => format!("\u{1b}[{count}S"),
+        ScreenOperation::ScrollDown(count) => format!("\u{1b}[{count}T"),
+        ScreenOperation::Index => "\u{1b}D".to_owned(),
+        ScreenOperation::ReverseIndex => "\u{1b}M".to_owned(),
+        ScreenOperation::Row(row) => format!("\u{1b}[{row}d"),
+        ScreenOperation::Region(top, bottom) => {
+            format!("\u{1b}[{top};{bottom}r")
+        }
+        ScreenOperation::WholeRegion => "\u{1b}[r".to_owned(),
+        ScreenOperation::Reset => "\u{1b}c".to_owned(),
         ScreenOperation::Ignored(sequence) => sequence.to_owned(),
     }
 }

@@ -1,9 +1,8 @@
 use std::collections::BTreeMap;
 
+use agon_shared::content::write_out_hidden_characters;
 use serde::Serialize;
 use serde_json::Value;
-
-use crate::workflows::is_hidden_character;
 
 const NOT_SET: &str = "not set";
 const NONE: &str = "none";
@@ -67,24 +66,13 @@ fn describe_value(value: &Value, names: &BTreeMap<String, String>) -> String {
         Value::Null => NOT_SET.to_owned(),
         Value::Bool(true) => YES.to_owned(),
         Value::Bool(false) => NO.to_owned(),
-        Value::String(text) => {
-            write_out_hidden_characters(names.get(text).unwrap_or(text))
-        }
+        Value::String(text) => write_out_hidden_characters(
+            names.get(text).unwrap_or(text),
+            &[LINE_BREAK],
+        ),
         Value::Array(_) => NONE.to_owned(),
         other => other.to_string(),
     }
-}
-
-fn write_out_hidden_characters(text: &str) -> String {
-    let mut visible_text = String::new();
-    for character in text.chars() {
-        if character != LINE_BREAK && is_hidden_character(character) {
-            visible_text.extend(character.escape_unicode());
-        } else {
-            visible_text.push(character);
-        }
-    }
-    visible_text
 }
 
 fn capitalize(label: &str) -> String {

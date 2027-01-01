@@ -1,5 +1,6 @@
 use std::path::Path;
 
+use agon_shared::content::write_out_hidden_characters;
 use agon_shared::texts::shorten_to_characters;
 
 use super::claude_control::ToolPermissionRequest;
@@ -8,7 +9,6 @@ use crate::agents::features::run_agent::{
     read_text_field, relate_to_task_folder,
 };
 use crate::tasks::ApprovalAction;
-use crate::workflows::is_hidden_character;
 
 const SHELL_TOOL_NAME: &str = "Bash";
 const DESCRIPTION_FIELD: &str = "description";
@@ -38,7 +38,8 @@ pub fn describe_requested_action(
         None => request.input.to_string(),
     };
     let readable_input = relate_to_task_folder(&requested_input, task_folder);
-    let command = write_out_hidden_characters(&readable_input);
+    let command =
+        write_out_hidden_characters(&readable_input, &LAYOUT_CHARACTERS);
 
     let agent_description = read_agent_description(request, task_folder);
     let summary = agent_description.unwrap_or_else(|| {
@@ -101,21 +102,9 @@ fn label_tool_use(
 }
 
 fn fit_on_one_line(text: &str) -> String {
-    let first_line = write_out_hidden_characters(read_first_line(text));
+    let first_line =
+        write_out_hidden_characters(read_first_line(text), &LAYOUT_CHARACTERS);
     shorten_to_characters(&first_line, MAXIMUM_SUMMARY_CHARACTERS)
-}
-
-fn write_out_hidden_characters(text: &str) -> String {
-    let mut visible_text = String::new();
-    for character in text.chars() {
-        let is_layout = LAYOUT_CHARACTERS.contains(&character);
-        if is_hidden_character(character) && !is_layout {
-            visible_text.extend(character.escape_unicode());
-        } else {
-            visible_text.push(character);
-        }
-    }
-    visible_text
 }
 
 fn find_telling_detail(

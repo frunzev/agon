@@ -6,7 +6,7 @@ use crate::support::terminal_screen_properties::terminal_code_strategies::{
 use crate::terminal_screen::screen_support::{WIDE_SIZE, show, shown_alone};
 
 const LAST_COLUMN: usize = WIDE_SIZE.columns as usize - 1;
-const STILL_FINALS: &str = "@ILMNPSTXZ^`abcdeghijklmnopqrstuvwxyz{|}~";
+const STILL_FINALS: &str = "INZ^`abceghijklmnopqstuvwxyz{|}~";
 
 fn any_finished_sequence() -> impl Strategy<Value = String> {
     ("[0-9;:<=>?]{0,12}", "[ -/]{0,2}", "[@-~]").prop_map(

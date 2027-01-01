@@ -1,5 +1,8 @@
+use std::time::{Duration, Instant};
+
 use agon_shared::content::hide_secrets;
 use proptest::prelude::*;
+use proptest::sample::select;
 
 const GITHUB_TOKEN_PATTERN: &str =
     "gh[pousr]_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9]{22}_[A-Za-z0-9]{59}";
@@ -10,6 +13,9 @@ const DOTTED_TOKEN_PATTERN: &str =
 const PLAIN_ENDING_PATTERN: &str =
     "[.]{0,3}([ ,:/\"\u{e9}][ a-f.,:/\"]{0,30})?";
 const SHORT_SECRET_PATTERN: &str = "(ghp_|github_pat_|sk-ant-)[a-z0-9]{0,19}";
+const LONG_LINE_CASES: u32 = 6;
+const LONG_LINE_LENGTH: usize = 4_000_000;
+const LONGEST_READING: Duration = Duration::from_secs(10);
 const HIDDEN_MARK: char = '•';
 const HIDDEN: &str = "••••••••";
 
@@ -106,5 +112,24 @@ proptest! {
         let is_json =
             serde_json::from_str::<serde_json::Value>(&shown).is_ok();
         prop_assert!(is_json, "{shown}");
+    }
+}
+
+proptest! {
+    #![proptest_config(ProptestConfig::with_cases(LONG_LINE_CASES))]
+
+    #[test]
+    fn test_hide_secrets_property_a_crafted_long_line_is_read_quickly(
+        opening in select(vec!["sk-ant-", "ghp_", "github_pat_", "gs"]),
+        ending in select(vec![" ", ". ", "/", "a "]),
+    ) {
+        let part = format!("{opening}{ending}");
+        let line = part.repeat(LONG_LINE_LENGTH / part.len());
+        let started = Instant::now();
+
+        let shown = hide_secrets(&line);
+
+        prop_assert_eq!(shown, line);
+        prop_assert!(started.elapsed() < LONGEST_READING);
     }
 }

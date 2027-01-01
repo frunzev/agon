@@ -7,16 +7,16 @@ use portable_pty::{
     native_pty_system,
 };
 use thiserror::Error;
-use tokio::sync::mpsc::{
-    UnboundedReceiver, UnboundedSender, unbounded_channel,
-};
 
 use super::app_end_watch::{AppEndWatch, watch_for_app_end};
 use super::command_specification::CommandSpecification;
+use super::output_lines::{OutputLines, OutputSender, open_output_channel};
 use super::piped_process::supervise_with_its_children;
 use super::program_search::{find_program, find_search_path};
 
 const LINE_FEED: u8 = b'\n';
+const MOST_LINE_BYTES: u64 = 16 * 1024 * 1024;
+const LEFT_OUT_LINE: &str = "(left out a line of more than 16 MB)";
 const CARRIAGE_RETURN: char = '\r';
 const MISSING_PROGRAM_REASON: &str = "it is not installed on this computer";
 const MISSING_FOLDER_REASON: &str = "the working folder does not exist";
@@ -52,7 +52,7 @@ pub enum SupervisorError {
 
 #[derive(Debug)]
 pub struct RunningProcess {
-    pub output_lines: UnboundedReceiver<String>,
+    pub output_lines: OutputLines,
     child: Box<dyn Child + Send + Sync>,
     has_ended: bool,
     app_end_watch: Option<AppEndWatch>,
@@ -66,14 +66,14 @@ pub fn start_process(
     let child = supervise_with_its_children(child)
         .map_err(|problem| refuse_start(&command.program, &problem))?;
 
-    let (sender, output_lines) = unbounded_channel();
+    let (sender, output_lines) = open_output_channel();
     thread::spawn(move || forward_output_lines(reader, &sender));
     RunningProcess::new(output_lines, child)
 }
 
 impl RunningProcess {
     pub fn new(
-        output_lines: UnboundedReceiver<String>,
+        output_lines: OutputLines,
         child: Box<dyn Child + Send + Sync>,
     ) -> Result<Self, SupervisorError> {
         let mut process = Self {
@@ -197,20 +197,30 @@ fn ensure_working_folder_exists(
 
 pub(super) fn forward_output_lines(
     reader: Box<dyn Read + Send>,
-    sender: &UnboundedSender<String>,
+    sender: &OutputSender,
 ) {
     let mut buffered_reader = BufReader::new(reader);
     let mut line_bytes = Vec::new();
-    while let Ok(read_count) =
-        buffered_reader.read_until(LINE_FEED, &mut line_bytes)
+    while let Ok(read_count) = buffered_reader
+        .by_ref()
+        .take(MOST_LINE_BYTES)
+        .read_until(LINE_FEED, &mut line_bytes)
         && read_count > 0
     {
+        let is_cut = line_bytes.last() != Some(&LINE_FEED)
+            && u64::try_from(read_count) == Ok(MOST_LINE_BYTES);
+        if is_cut {
+            line_bytes = LEFT_OUT_LINE.as_bytes().to_vec();
+            if buffered_reader.skip_until(LINE_FEED).is_err() {
+                return;
+            }
+        }
         let line = String::from_utf8_lossy(&line_bytes);
         let without_ending = line
             .strip_suffix(char::from(LINE_FEED))
             .unwrap_or(&line)
             .trim_end_matches(CARRIAGE_RETURN);
-        if sender.send(without_ending.to_string()).is_err() {
+        if !sender.send(without_ending.to_string()) {
             return;
         }
         line_bytes.clear();

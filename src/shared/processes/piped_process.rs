@@ -8,6 +8,7 @@ use tokio::sync::mpsc::{
 };
 
 use super::command_specification::CommandSpecification;
+use super::output_lines::open_output_channel;
 use super::process_supervisor::{
     RunningProcess, SupervisorError, forward_output_lines, refuse_start,
 };
@@ -27,7 +28,7 @@ pub fn start_piped_process(
     let output = child.stdout.take().ok_or(SupervisorError::OpenPipes)?;
     let errors = child.stderr.take().ok_or(SupervisorError::OpenPipes)?;
 
-    let (output_sender, output_lines) = unbounded_channel();
+    let (output_sender, output_lines) = open_output_channel();
     let error_sender = output_sender.clone();
     thread::spawn(move || {
         forward_output_lines(Box::new(output), &output_sender);

@@ -7,6 +7,48 @@ const PATH_ENDINGS: [char; 12] = [
     '\'', '"', '`', ';', '&', '|', '(', ')', '<', '>', '\n', '\r',
 ];
 
+#[derive(Debug, Default)]
+struct PathNeeds {
+    end: usize,
+    needed_depths: Vec<(usize, usize)>,
+}
+
+impl PathNeeds {
+    fn measure(text: &str, path_start: usize) -> Self {
+        let path = &text[path_start..];
+        let length = path.find(PATH_ENDINGS).unwrap_or(path.len());
+        let mut component_start = path_start;
+        let mut components = Vec::new();
+        for component in path[..length].split(PATH_SEPARATOR) {
+            components.push((component_start, component));
+            component_start += component.len() + PATH_SEPARATOR.len_utf8();
+        }
+
+        let mut needed_depth: usize = 0;
+        let mut needed_depths = Vec::new();
+        for (start, component) in components.into_iter().rev() {
+            if component == PARENT_FOLDER {
+                needed_depth += 1;
+            } else if !component.is_empty() && component != CURRENT_FOLDER {
+                needed_depth = needed_depth.saturating_sub(1);
+            }
+            needed_depths.push((start, needed_depth));
+        }
+        needed_depths.reverse();
+        Self {
+            end: path_start + length,
+            needed_depths,
+        }
+    }
+
+    fn stays_inside(&self, path_start: usize) -> bool {
+        let found = self
+            .needed_depths
+            .binary_search_by_key(&path_start, |(start, _)| *start);
+        found.is_ok_and(|position| self.needed_depths[position].1 == 0)
+    }
+}
+
 #[must_use]
 pub fn relate_to_task_folder(text: &str, task_folder: &str) -> String {
     let folder = task_folder.trim_end_matches(PATH_SEPARATOR);
@@ -16,24 +58,34 @@ pub fn relate_to_task_folder(text: &str, task_folder: &str) -> String {
 
     let mut related_text = String::new();
     let mut copied_until = 0;
+    let mut path_needs = PathNeeds::default();
     for (folder_start, _) in text.match_indices(folder) {
         let text_before = &text[..folder_start];
         let text_after = &text[folder_start + folder.len()..];
+        if folder_start < copied_until
+            || !is_whole_folder_name(text_before, text_after)
+        {
+            continue;
+        }
+
         let path_inside = text_after.trim_start_matches(PATH_SEPARATOR);
+        let path_start = text.len() - path_inside.len();
         let has_separator = path_inside.len() < text_after.len();
         let names_a_path_inside = has_separator && starts_a_path(path_inside);
-        let is_task_folder = folder_start >= copied_until
-            && is_whole_folder_name(text_before, text_after)
-            && (!names_a_path_inside || stays_inside_the_folder(path_inside));
-        if !is_task_folder {
-            continue;
+        if names_a_path_inside {
+            if path_start >= path_needs.end {
+                path_needs = PathNeeds::measure(text, path_start);
+            }
+            if !path_needs.stays_inside(path_start) {
+                continue;
+            }
         }
 
         related_text.push_str(&text[copied_until..folder_start]);
         if !names_a_path_inside {
             related_text.push_str(TASK_FOLDER_ITSELF);
         }
-        copied_until = text.len() - path_inside.len();
+        copied_until = path_start;
     }
     related_text.push_str(&text[copied_until..]);
     related_text
@@ -78,19 +130,7 @@ fn starts_a_path(path_inside: &str) -> bool {
 }
 
 fn stays_inside_the_folder(path_inside: &str) -> bool {
-    let path_end = path_inside.find(PATH_ENDINGS).unwrap_or(path_inside.len());
-    let mut depth: usize = 0;
-    for component in path_inside[..path_end].split(PATH_SEPARATOR) {
-        if component == PARENT_FOLDER {
-            let Some(shallower_depth) = depth.checked_sub(1) else {
-                return false;
-            };
-            depth = shallower_depth;
-        } else if !component.is_empty() && component != CURRENT_FOLDER {
-            depth += 1;
-        }
-    }
-    true
+    PathNeeds::measure(path_inside, 0).stays_inside(0)
 }
 
 fn belongs_to_a_path(character: char) -> bool {

@@ -7,7 +7,9 @@ use chrono::Utc;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use super::approval_description::describe_approval_action;
+use super::approval_description::{
+    describe_approval_action, show_hidden_characters,
+};
 use super::approval_logging::log_left_out_approval;
 use crate::agents::{
     Skill, SkillChangeView, SkillInstructions, describe_skill_change,
@@ -218,14 +220,15 @@ fn build_approval_view(
     workflow_names: &BTreeMap<WorkflowId, String>,
     sealed_skills: &[Skill],
 ) -> Result<ApprovalView, NodeError> {
-    let opened_approval = open_approval(keyring, approval)?;
-    let description =
-        describe_approval_action(&opened_approval.action, workflow_names);
+    let mut opened_approval = open_approval(keyring, approval)?;
     let skill_change = describe_skill_change(
         keyring,
         &opened_approval.action,
         sealed_skills,
     )?;
+    opened_approval.action = show_hidden_characters(opened_approval.action);
+    let description =
+        describe_approval_action(&opened_approval.action, workflow_names);
     Ok(ApprovalView {
         fingerprint: fingerprint_shown_approval(approval, sealed_skills)?,
         is_waiting: approval.is_waiting(),

@@ -1,5 +1,6 @@
 use proptest::collection::vec;
 use proptest::prelude::*;
+use proptest::sample::select;
 use serde_json::{Value, json};
 
 use crate::support::approval_and_forget_properties::unreadable_approval_desk::{
@@ -128,6 +129,29 @@ fn test_describe_skill_change_property_the_diff_rebuilds_both_versions() {
         let changes = &skill_change["changes"];
         prop_assert_eq!(collect_side(changes, "removed"), current_lines);
         prop_assert_eq!(collect_side(changes, "added"), proposed_lines);
+        Ok(())
+    });
+}
+
+#[test]
+fn test_describe_skill_change_property_hidden_characters_are_written_out() {
+    let hidden = select(vec!['\u{200b}', '\u{202e}', '\u{1b}', '\u{e0041}']);
+    let cases = (lines_text(), hidden, LINE_PATTERN);
+    check_listings(&cases, |claimed, (current_lines, hidden, line)| {
+        let current = current_lines.join("\n");
+        let (skill_id, _) =
+            create_asking_skill(claimed, &current).map_err(fail)?;
+        let proposed = format!("{line}{hidden}{line}");
+
+        propose_readably(claimed, &skill_id, "changed", &proposed)
+            .map_err(fail)?;
+
+        let view = find_approval_view(claimed, &skill_id).map_err(fail)?;
+        let shown = format!("{line}{}{line}", hidden.escape_unicode());
+        let changes = &view["skill_change"]["changes"];
+        let action = &view["approval"]["action"];
+        prop_assert_eq!(collect_side(changes, "added"), [shown.clone()]);
+        prop_assert_eq!(&action["proposed_instructions"], &json!(shown));
         Ok(())
     });
 }

@@ -1,12 +1,14 @@
 use agon_shared::content::{DiffLine, diff_lines};
 use proptest::collection::vec;
 use proptest::prelude::*;
+use proptest::sample::Index;
 use serde::Deserialize;
 
 const SHARED_DIFF_TABLE: &str =
     include_str!("../fixtures/document_diff_cases.json");
 const LINE_TEXT: &str = "[a-z: \\-]{0,12}";
 const INDENTATION: &str = "[ \t\u{3000}\u{a0}]{0,6}";
+const HUGE_CASES: u32 = 6;
 const LARGEST_LINE_COUNT: usize = 8;
 
 #[derive(Debug, Deserialize)]
@@ -103,5 +105,36 @@ proptest! {
 
         prop_assert_eq!(keep_side(&diff, true), previous_lines);
         prop_assert_eq!(keep_side(&diff, false), current_lines);
+    }
+}
+
+proptest! {
+    #![proptest_config(ProptestConfig::with_cases(HUGE_CASES))]
+
+    #[test]
+    fn test_diff_lines_property_huge_documents_are_still_compared(
+        line_count in 20_000_usize..40_000,
+        changed in any::<Index>(),
+        changes_everything in any::<bool>(),
+    ) {
+        let previous: Vec<String> =
+            (0..line_count).map(|line| format!("old {line}")).collect();
+        let mut current = previous.clone();
+        if changes_everything {
+            for line in &mut current {
+                line.insert_str(0, "new ");
+            }
+        } else {
+            let position = changed.index(line_count);
+            "one new line".clone_into(&mut current[position]);
+        }
+
+        let diff = diff_lines(&join_lines(&previous), &join_lines(&current));
+
+        prop_assert_eq!(&keep_side(&diff, true), &previous);
+        prop_assert_eq!(&keep_side(&diff, false), &current);
+        if !changes_everything {
+            prop_assert_eq!(diff.len(), line_count + 1);
+        }
     }
 }

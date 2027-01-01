@@ -37,8 +37,17 @@ pub async fn run_with_input(
     }
     drop(input_lines);
 
-    let exit = wait_for_exit(&mut process).await?;
-    let output_lines = take_written_lines(&mut process).await;
+    let mut output_lines = Vec::new();
+    let exit = loop {
+        while let Some(line) = process.output_lines.take_waiting() {
+            output_lines.push(line);
+        }
+        if let Some(exit) = process.find_exit()? {
+            break exit;
+        }
+        sleep(EXIT_CHECK_INTERVAL).await;
+    };
+    output_lines.extend(take_written_lines(&mut process).await);
     Ok(EndedProcess {
         exit,
         output: output_lines.join(LINE_SEPARATOR),

@@ -5,3 +5,4 @@
 # It is recommended to check this file in to source control so that
 # everyone who runs the test benefits from these saved cases.
 cc 304c38d58eafcfbbec3de7baf92b4e46a929f39b48a4af4c8140f944d8ce2dc0 # shrinks to before = "", unfinished = "\u{1b}", parameters = "", after = ""
+cc bbf4026fec17259d50aaf2a80ef721679e8fd8b3b2e4a97a5ca41782d8a58183 # shrinks to text = "中", placements = [(Index(9223372036854775808), "\u{1b}M")]

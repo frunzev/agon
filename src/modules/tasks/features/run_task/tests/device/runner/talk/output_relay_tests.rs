@@ -8,11 +8,11 @@ use agon_modules::tasks::{
     NewUserMessages, RelayEnding, RelayedOutput, RunEvent, relay_agent_output,
 };
 use agon_shared::ids::RunId;
+use agon_shared::processes::open_output_channel;
 use proptest::collection::vec;
 use proptest::prelude::*;
 use serde_json::json;
 use tokio::runtime::Runtime;
-use tokio::sync::mpsc::unbounded_channel;
 use uuid::Uuid;
 
 use crate::run_task::device::runner::step::fake_agent_lines::{
@@ -153,8 +153,8 @@ fn relay_turn_start(
 ) -> TestResult<Vec<RunEvent>> {
     let server = FakeServer::with_queue(Vec::new());
     let run_id = RunId(Uuid::from_u128(RUN_NUMBER));
-    let (sender, mut receiver) = unbounded_channel();
-    sender.send(announce_session(agent, session))?;
+    let (sender, mut receiver) = open_output_channel();
+    assert!(sender.send(announce_session(agent, session)));
     drop(sender);
 
     let runtime = Runtime::new()?;
@@ -178,8 +178,8 @@ fn relay_lines(lines: &[String]) -> TestResult<RelayedRun> {
 async fn stops_relaying_as_soon_as_the_run_is_cancelled() -> TestResult<()> {
     let server = FakeServer::with_queue(Vec::new());
     let run_id = RunId(Uuid::from_u128(RUN_NUMBER));
-    let (sender, mut receiver) = unbounded_channel();
-    sender.send("still working".to_string())?;
+    let (sender, mut receiver) = open_output_channel();
+    assert!(sender.send("still working".to_string()));
 
     let ending = relay_agent_output(
         &server,

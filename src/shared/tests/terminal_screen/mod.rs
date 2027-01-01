@@ -1,5 +1,6 @@
 mod display_erase_properties;
 mod reference_screen;
+mod reference_shifts;
 mod screen_cell_properties;
 mod screen_control_properties;
 mod screen_cursor_properties;

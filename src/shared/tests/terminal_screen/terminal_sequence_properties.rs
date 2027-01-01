@@ -77,8 +77,8 @@ proptest! {
         parameters in "[0-9;]{0,8}",
         marker in select(vec!['?', '<', '=', '>']),
         intermediate in "[ -/]",
-        known_letter in "[A-HJKf]",
-        unknown_letter in "[ILMPSTXZ@a-eg-z~]",
+        known_letter in "[A-HJKLMPSTX@dfr]",
+        unknown_letter in "[IZa-ceg-qs-z~]",
         text in printable_text(),
     ) {
         let sequences = [
@@ -106,8 +106,10 @@ proptest! {
 
     #[test]
     fn test_read_property_short_escapes_are_never_shown(
-        intermediates in "[ -/]{0,3}",
-        ending in "[0-9A-OQ-WYZa-z]",
+        (intermediates, ending) in prop_oneof![
+            (Just(String::new()), "[0-9A-CF-LNOQ-WYZabd-z]"),
+            ("[ -/]{1,3}", "[0-9A-OQ-WYZa-z]"),
+        ],
         text in printable_text(),
     ) {
         let written = format!("{ESCAPE}{intermediates}{ending}{text}");

@@ -38,6 +38,18 @@ pub enum TerminalAction {
     EraseInLine(EraseScope),
     EraseInDisplay(EraseScope),
     EraseSavedLines,
+    EraseCharacters(usize),
+    InsertCharacters(usize),
+    DeleteCharacters(usize),
+    InsertLines(usize),
+    DeleteLines(usize),
+    ScrollUp(usize),
+    ScrollDown(usize),
+    Index,
+    ReverseIndex,
+    MoveToRow(usize),
+    SetScrollRegion { top: usize, bottom: Option<usize> },
+    Reset,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -64,10 +76,7 @@ impl SequenceReader {
         }
         match self.state {
             ReaderState::Text => read_text(character),
-            ReaderState::Escape => {
-                self.read_escape(character);
-                None
-            }
+            ReaderState::Escape => self.read_escape(character),
             ReaderState::EscapeIntermediate => {
                 if !INTERMEDIATE_BYTES.contains(&character) {
                     self.state = ReaderState::Text;
@@ -84,7 +93,7 @@ impl SequenceReader {
         }
     }
 
-    fn read_escape(&mut self, character: char) {
+    fn read_escape(&mut self, character: char) -> Option<TerminalAction> {
         self.state = match character {
             CONTROL_SEQUENCE_OPENER => {
                 self.parameters.clear();
@@ -98,6 +107,13 @@ impl SequenceReader {
             }
             _ => ReaderState::Text,
         };
+        match character {
+            'D' => Some(TerminalAction::Index),
+            'E' => Some(TerminalAction::LineFeed),
+            'M' => Some(TerminalAction::ReverseIndex),
+            'c' => Some(TerminalAction::Reset),
+            _ => None,
+        }
     }
 
     fn read_control_sequence(
@@ -161,8 +177,34 @@ fn describe_control_sequence(
         }),
         'J' => read_display_erase(&numbers),
         'K' => read_scope(&numbers).map(TerminalAction::EraseInLine),
+        'd' => Some(TerminalAction::MoveToRow(count - 1)),
+        'r' => Some(TerminalAction::SetScrollRegion {
+            top: count - 1,
+            bottom: read_region_bottom(&numbers),
+        }),
+        _ => describe_shift(final_character, count),
+    }
+}
+
+fn describe_shift(
+    final_character: char,
+    count: usize,
+) -> Option<TerminalAction> {
+    match final_character {
+        '@' => Some(TerminalAction::InsertCharacters(count)),
+        'L' => Some(TerminalAction::InsertLines(count)),
+        'M' => Some(TerminalAction::DeleteLines(count)),
+        'P' => Some(TerminalAction::DeleteCharacters(count)),
+        'S' => Some(TerminalAction::ScrollUp(count)),
+        'T' => Some(TerminalAction::ScrollDown(count)),
+        'X' => Some(TerminalAction::EraseCharacters(count)),
         _ => None,
     }
+}
+
+fn read_region_bottom(numbers: &[Option<usize>]) -> Option<usize> {
+    let given = numbers.get(1).copied().flatten()?;
+    given.checked_sub(1)
 }
 
 fn read_count(numbers: &[Option<usize>], position: usize) -> usize {

@@ -42,9 +42,9 @@ fn parse_field<Field: DeserializeOwned>(
     serde_json::from_value(field.clone()).map_err(describe)
 }
 
-fn compose_improvement(skill_name: &str) -> String {
+fn compose_improvement(skill_name: &str, instructions: &str) -> String {
     format!(
-        "SKILL IMPROVEMENT: {skill_name}\n{NEW_INSTRUCTIONS}\n\
+        "SKILL IMPROVEMENT: {skill_name}\n{instructions}\n\
          END SKILL IMPROVEMENT"
     )
 }
@@ -170,8 +170,16 @@ impl SkillsWorld {
         &mut self,
         skill_name: &str,
     ) -> Result<(), String> {
+        self.propose(skill_name, NEW_INSTRUCTIONS)
+    }
+
+    pub fn propose(
+        &mut self,
+        skill_name: &str,
+        instructions: &str,
+    ) -> Result<(), String> {
         self.start_agent()?;
-        let text = compose_improvement(skill_name);
+        let text = compose_improvement(skill_name, instructions);
         let say = json!({ "order": "say", "text": text });
         self.agents.order(TASK_TITLE, &say)?;
         self.agents

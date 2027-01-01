@@ -12,6 +12,7 @@ abstract interface class ChatRepository implements Listenable {
     RunId runId,
     String text, {
     AgentChoice? choice,
+    String? forStep,
   });
 
   Future<AttachedFile> attachFile(RunId runId, String path);

@@ -11,7 +11,8 @@ use crate::tasks::features::run_task::{
     AskedQuestion, answer_person_step, list_open_person_steps,
 };
 use crate::tasks::shared::{
-    Run, RunProgress, describe_run_progress, open_run, write_message,
+    ChatMessage, Run, RunProgress, describe_run_progress, open_run,
+    write_message,
 };
 
 pub const RUN_COMMAND_NAMES: [&str; 7] = [
@@ -44,6 +45,8 @@ pub enum RunCommand {
         run_id: RunId,
         text: String,
         choice: Option<AgentChoice>,
+        #[serde(default)]
+        for_step: Option<String>,
     },
     ListPersonSteps {},
     AnswerPersonStep {
@@ -105,11 +108,15 @@ pub async fn handle_run_command(
             run_id,
             text,
             choice,
+            for_step,
         } => {
             if text.trim().is_empty() {
                 return Err(NodeError::EmptyText { field: "message" });
             }
-            let message = write_message(text, choice);
+            let message = ChatMessage {
+                for_step,
+                ..write_message(text, choice)
+            };
             let sent = send_message(&session, workspace_id, run_id, &message);
             sent.await?;
             encode_reply(&message)

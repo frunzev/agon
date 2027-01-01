@@ -54,6 +54,7 @@ final class FakeChatRepository extends ChangeNotifier
     RunId runId,
     String text, {
     AgentChoice? choice,
+    String? forStep,
   }) async {
     final String trimmedText = trimUnicodeWhiteSpace(text);
     if (trimmedText.isEmpty) {
@@ -68,6 +69,7 @@ final class FakeChatRepository extends ChangeNotifier
       isError: false,
       waitingToSend: false,
       choice: choice,
+      forStep: forStep,
     );
 
     _sentMessages[runId] = <ChatMessage>[...?_sentMessages[runId], message];

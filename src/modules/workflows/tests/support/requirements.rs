@@ -188,6 +188,8 @@ pub mod unfinished_work_steps;
 pub mod watch_trust_steps;
 #[path = "../../../../start/device/tests/support/requirements/watched_runs.rs"]
 pub mod watched_runs;
+#[path = "../../../../start/device/tests/support/requirements/workflow_addressed_steps.rs"]
+pub mod workflow_addressed_steps;
 #[path = "../../../../start/device/tests/support/requirements/workflow_agent_placing.rs"]
 pub mod workflow_agent_placing;
 #[path = "../../../../start/device/tests/support/requirements/workflow_answer_steps.rs"]

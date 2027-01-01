@@ -77,6 +77,36 @@ RunStep? _findWokenStep(Run run) {
   );
 }
 
+bool _isAgentAtWork(RunStep step, DateTime moment) {
+  return step.runner != null && _wasRunningAt(step, moment);
+}
+
+typedef MessageReader = ({RunStep step, String? name});
+
+MessageReader findMessageReader({
+  required Run run,
+  required RunStep shownStep,
+  required DateTime now,
+}) {
+  final RunStep step = _isAgentAtWork(shownStep, now)
+      ? shownStep
+      : findMessageStep(run: run, sentAt: now);
+  final int agentsAtWork = run.steps
+      .where((RunStep step) => _isAgentAtWork(step, now))
+      .length;
+  final bool needsName = agentsAtWork > 1 && _isAgentAtWork(step, now);
+  return (step: step, name: needsName ? step.name : null);
+}
+
+RunStep findStepOfMessage({required Run run, required ChatMessage message}) {
+  for (final RunStep step in run.steps) {
+    if (step.name == message.forStep) {
+      return step;
+    }
+  }
+  return findMessageStep(run: run, sentAt: message.at);
+}
+
 RunStep findMessageStep({required Run run, required DateTime sentAt}) {
   if (run.steps.isEmpty) {
     throw StateError('Run ${run.number} has no steps');

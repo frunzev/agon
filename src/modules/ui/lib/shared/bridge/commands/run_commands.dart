@@ -74,12 +74,14 @@ final class SendChatMessageCommand implements NodeCommand<ChatMessage> {
     required this.runId,
     required this.text,
     this.choice,
+    this.forStep,
   });
 
   final WorkspaceId workspaceId;
   final RunId runId;
   final String text;
   final AgentChoice? choice;
+  final String? forStep;
 
   @override
   String get name => 'send_chat_message';
@@ -91,6 +93,7 @@ final class SendChatMessageCommand implements NodeCommand<ChatMessage> {
       'run_id': runId.value,
       'text': text,
       ...writeChoiceField(choice),
+      'for_step': forStep,
     };
   }
 

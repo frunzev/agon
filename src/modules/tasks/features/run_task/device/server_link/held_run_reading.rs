@@ -5,7 +5,7 @@ use super::confirmed_messages::leave_out_unconfirmed;
 use crate::devices::{DeviceSession, NodeError};
 use crate::tasks::features::run_task::HeldStepMessages;
 use crate::tasks::shared::{
-    ChatAuthor, Run, StepInWork, is_step_taken_back, open_run,
+    ChatAuthor, Run, StepInWork, is_message_for, is_step_taken_back, open_run,
 };
 
 pub(super) async fn read_held_run(
@@ -38,6 +38,9 @@ pub(super) async fn read_held_messages(
     }
     let devices = session.list_devices().await?;
     leave_out_unconfirmed(&mut chat, &run, &devices, workspace_id);
-    chat.retain(|message| message.author == ChatAuthor::You);
+    chat.retain(|message| {
+        message.author == ChatAuthor::You
+            && is_message_for(message, &step.step_name, &run.steps)
+    });
     Ok(Some(chat))
 }

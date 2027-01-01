@@ -23,6 +23,7 @@ fn runner_events_update_session_branch_link_and_chat() {
             is_error: false,
             waiting_to_send: false,
             choice: None,
+            for_step: None,
             read_at: None,
             proof: None,
         };
@@ -160,6 +161,7 @@ fn client_chat_messages_reach_the_runner() {
             is_error: false,
             waiting_to_send: true,
             choice: None,
+            for_step: None,
             read_at: None,
             proof: None,
         };

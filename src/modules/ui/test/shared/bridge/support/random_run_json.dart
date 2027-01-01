@@ -75,6 +75,7 @@ Map<String, Object?> randomChatMessageJson(Random random) {
     'text': randomText(random),
     'is_error': random.nextBool(),
     'waiting_to_send': random.nextBool(),
+    'for_step': randomOptional(random, randomText),
     'read_at': randomOptional(random, randomMomentText),
     if (random.nextBool()) 'choice': randomAgentChoiceJson(random),
   };

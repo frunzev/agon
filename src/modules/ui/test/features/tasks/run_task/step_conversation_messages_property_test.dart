@@ -20,9 +20,9 @@ void main() {
       final List<ChatMessage> expected = <ChatMessage>[
         for (final ChatMessage message in sceneStep.scene.messages)
           if (isShownInConversation(sceneStep.scene.run, message) &&
-              findMessageStep(
+              findStepOfMessage(
                     run: sceneStep.scene.run,
-                    sentAt: message.at,
+                    message: message,
                   ).name ==
                   sceneStep.step.name)
             message,

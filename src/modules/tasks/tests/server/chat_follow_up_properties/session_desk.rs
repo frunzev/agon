@@ -1,8 +1,8 @@
 use std::collections::BTreeMap;
 
 use agon_modules::tasks::{
-    Run, RunAssignment, RunEvent, RunFailure, RunStatus, StepStatus,
-    is_run_finished, is_run_stopped,
+    ChatMessage, Run, RunAssignment, RunEvent, RunFailure, RunStatus,
+    StepStatus, is_message_for, is_run_finished, is_run_stopped,
 };
 use agon_modules::workflows::Workflow;
 use axum::http::StatusCode;
@@ -10,12 +10,15 @@ use proptest::prelude::*;
 
 use crate::server::chat_follow_up_properties::desk_parts::{
     DeskMove, REPEATED_ROUNDS, REVIEW_STEP, StepAtWork, Talk, WorkStage,
+    check_every_message_was_read, count_messages_for,
 };
 use crate::support::server_properties::branching_fixtures::{
     BranchingRun, claim_step, find_step, finish_claimed_step,
     start_branching_run,
 };
-use crate::support::server_properties::follow_up_fixtures::send_person_message;
+use crate::support::server_properties::follow_up_fixtures::{
+    person_message, send_message,
+};
 use crate::support::server_properties::run_fixtures::post_events;
 use crate::support::server_properties::run_requests::cancel_run;
 use crate::support::server_properties::test_client::TestServer;
@@ -32,7 +35,7 @@ pub struct SessionDesk<'test> {
     at_work: Vec<StepAtWork>,
     talks: BTreeMap<String, Talk>,
     last_computers: BTreeMap<String, usize>,
-    written_messages: usize,
+    written_to: Vec<Option<String>>,
     opened_sessions: usize,
 }
 
@@ -52,7 +55,7 @@ impl<'test> SessionDesk<'test> {
             at_work: Vec::new(),
             talks: BTreeMap::new(),
             last_computers: BTreeMap::new(),
-            written_messages: 0,
+            written_to: Vec::new(),
             opened_sessions: 0,
         }
     }
@@ -72,7 +75,7 @@ impl<'test> SessionDesk<'test> {
                 self.fail(position).await;
             }
             DeskMove::Stop if !is_finished => self.stop().await,
-            DeskMove::Write => self.write().await,
+            DeskMove::Write { reader } => self.write(reader).await,
             _ => {}
         }
         Ok(())
@@ -80,7 +83,7 @@ impl<'test> SessionDesk<'test> {
 
     pub async fn finish_all(&mut self) -> Result<RunStatus, TestCaseError> {
         if is_run_stopped(self.run.status) {
-            self.write().await;
+            self.write(None).await;
         }
         while !is_run_finished(self.run.status) {
             for computer in 0..self.started.runners.len() {
@@ -89,6 +92,7 @@ impl<'test> SessionDesk<'test> {
             prop_assert!(!self.at_work.is_empty(), "{:?}", self.run.steps);
             self.go_on(0).await;
         }
+        check_every_message_was_read(&self.run)?;
         Ok(self.run.status)
     }
 
@@ -136,7 +140,11 @@ impl<'test> SessionDesk<'test> {
             prop_assert_eq!(answered_messages, talk.heard_messages);
         }
         let chat = assignment.run.chat.iter();
-        let read_messages = chat.filter(|message| message.read_at.is_some());
+        let read_messages = chat.filter(|message| {
+            let steps = &assignment.run.steps;
+            message.read_at.is_some()
+                && is_message_for(message, step_name, steps)
+        });
         prop_assert!(answered_messages <= read_messages.count());
         Ok(())
     }
@@ -159,7 +167,8 @@ impl<'test> SessionDesk<'test> {
             }
             WorkStage::Talking => {
                 let talk = &self.talks[&step_name];
-                let written_messages = self.written_messages;
+                let written_messages =
+                    count_messages_for(&self.written_to, &step_name);
                 if talk.heard_messages < written_messages {
                     let session = talk.session.clone();
                     self.report_talk(&work, session, written_messages).await;
@@ -176,13 +185,15 @@ impl<'test> SessionDesk<'test> {
         let follow_up = assignment.follow_up;
         let resumed = follow_up.and(assignment.run.agent_session.clone());
         if let Some(session) = resumed {
-            self.report_talk(work, session, self.written_messages).await;
+            let written_messages =
+                count_messages_for(&self.written_to, &assignment.step_name);
+            self.report_talk(work, session, written_messages).await;
             return;
         }
         self.opened_sessions += 1;
         let session = format!("session-{}", self.opened_sessions);
         let heard_messages = follow_up.map_or_else(
-            || assignment.run.chat.len(),
+            || count_messages_for(&self.written_to, &assignment.step_name),
             |follow_up| follow_up.answered_user_messages,
         );
         self.report_talk(work, session, heard_messages).await;
@@ -255,13 +266,18 @@ impl<'test> SessionDesk<'test> {
         self.at_work.clear();
     }
 
-    async fn write(&mut self) {
+    async fn write(&mut self, reader: Option<usize>) {
         let owner = &self.started.account.owner;
-        let position = self.written_messages;
-        let run =
-            send_person_message(self.test, owner, &self.run, position).await;
+        let steps = &self.run.steps;
+        let for_step =
+            reader.map(|position| steps[position % steps.len()].name.clone());
+        let message = ChatMessage {
+            for_step: for_step.clone(),
+            ..person_message(self.test, self.written_to.len())
+        };
+        let run = send_message(self.test, owner, &self.run, message).await;
         self.show(run);
-        self.written_messages += 1;
+        self.written_to.push(for_step);
     }
 
     async fn report(&mut self, computer: usize, events: Vec<RunEvent>) {

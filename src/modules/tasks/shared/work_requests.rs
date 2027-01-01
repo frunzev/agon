@@ -236,6 +236,8 @@ pub struct AnswerPersonStepRequest {
     #[serde(default)]
     pub choice: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub for_step: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub proof: Option<ItemProof>,
 }
 

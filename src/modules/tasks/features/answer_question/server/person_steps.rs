@@ -21,6 +21,7 @@ use crate::workflows::{
 };
 
 const NOT_WAITING: &str = "the step is not waiting for a person";
+const OTHER_STEP: &str = "the answer was written for another step";
 const NO_WORKFLOW: &str = "the run has no signed workflow";
 
 pub async fn list_person_steps(
@@ -48,6 +49,10 @@ pub async fn answer_person_step(
         return Err(ServerError::Invalid(
             "an answer cannot be empty".to_owned(),
         ));
+    }
+    let named_step = answer_request.for_step.as_ref();
+    if named_step.is_some_and(|named_step| *named_step != step_name) {
+        return Err(ServerError::Invalid(OTHER_STEP.to_owned()));
     }
     let caller_id = &request.caller.device_id;
     let answer = PersonAnswer {
@@ -169,10 +174,8 @@ fn record_person_answer(
 
     let event_prefix = format!("Answered step {} in", answer.step_name);
     if step.question.is_some() {
-        let answer_text = &answer.request.answer;
-        let proof = answer.request.proof.as_ref();
         let answered =
-            answer_question(&record.run, &step.name, answer_text, proof, now)?;
+            answer_question(&record.run, &step.name, answer.request, now)?;
         let changed = RunRecord {
             run: answered,
             ..record.clone()

@@ -2,8 +2,8 @@ use super::confirmed_messages::leave_out_unconfirmed;
 use super::signed_work::check_signed_work;
 use crate::devices::{Device, DeviceSession, Node, NodeError};
 use crate::tasks::shared::{
-    RunAssignment, RunEvent, RunEventsRequest, RunFailure, StepStatus,
-    open_run_assignment,
+    Run, RunAssignment, RunEvent, RunEventsRequest, RunFailure, StepStatus,
+    is_message_for, open_run_assignment,
 };
 
 const RETRY_RUNS_ON_SAME_RUNNER: bool = false;
@@ -46,6 +46,9 @@ fn open_work(
         devices,
         sealed.workspace_id,
     );
+    let Run { chat, steps, .. } = &mut assignment.run;
+    let step_name = &assignment.step_name;
+    chat.retain(|message| is_message_for(message, step_name, steps));
     node.device_files().admit_signed_work(&signed_work)?;
     Ok(assignment)
 }

@@ -233,6 +233,23 @@ Feature: Workflows
       And "reviewer" gives its result in "Release" when it is asked for it
       Then the run of "Release" waits for the answer to "publish"
 
+  Rule: Words to one agent never reach another agent of the workflow
+
+    @server
+    Scenario: An answer reaches only the agent that asked
+      Given "writer" and "tester" work at the same time in the workflow "Release"
+      And "writer" and "tester" each ask the user a question
+      When the user answers "writer" with "OAuth" and "tester" with "Passwords"
+      Then "writer" hears only "OAuth"
+      And "tester" hears only "Passwords"
+
+    @server
+    Scenario: A message reaches only the agent it was written to
+      Given "writer" and "tester" work at the same time in the workflow "Release"
+      When the user writes "Use OAuth" to "writer" and "Add tests" to "tester"
+      Then "writer" hears only "Use OAuth"
+      And "tester" hears only "Add tests"
+
   Rule: The user reads in plain words what changed in a workflow
 
     @ui

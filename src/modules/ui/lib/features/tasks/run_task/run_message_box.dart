@@ -129,12 +129,15 @@ class _RunMessageBoxState extends State<RunMessageBox> {
     return _listOtherAgents().contains(picked) ? picked : null;
   }
 
-  RunStep _findRecipient() {
-    return findMessageStep(
+  MessageReader _findReader() {
+    return findMessageReader(
       run: widget.run,
-      sentAt: widget.dependencies.clock.now(),
+      shownStep: widget.shownStep,
+      now: widget.dependencies.clock.now(),
     );
   }
+
+  RunStep _findRecipient() => _findReader().step;
 
   String? _describeHint(RunStep recipient) {
     if (widget.onAnswer != null) {
@@ -254,19 +257,20 @@ class _RunMessageBoxState extends State<RunMessageBox> {
   }
 
   Future<SubmitRefusal?> _sendMessage(String text) async {
-    final RunStep recipient = _findRecipient();
+    final MessageReader reader = _findReader();
     final SubmitRefusal? refusal = await catchRefusal(
       actionLabel: sendMessageLabel,
       action: () => widget.dependencies.chatRepository.sendMessage(
         widget.run.id,
         text,
         choice: _pickedChoice,
+        forStep: _findNewAgent() == null ? reader.name : null,
       ),
     );
     if (refusal == null) {
       widget.draft.picked = null;
       if (mounted) {
-        widget.onStepChosen(recipient.name);
+        widget.onStepChosen(reader.step.name);
       }
     }
     return refusal;

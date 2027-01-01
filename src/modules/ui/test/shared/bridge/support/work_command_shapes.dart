@@ -89,7 +89,13 @@ const List<CommandShape> workCommandShapes = <CommandShape>[
   ),
   CommandShape(
     commandName: 'send_chat_message',
-    argumentFields: <String>{'workspace_id', 'run_id', 'text', 'choice'},
+    argumentFields: <String>{
+      'workspace_id',
+      'run_id',
+      'text',
+      'choice',
+      'for_step',
+    },
     buildCommand: _buildSendChatMessage,
     buildReplyJson: randomChatMessageJson,
     encodeReply: encodeChatMessageReply,
@@ -200,6 +206,7 @@ NodeCommand<Object?> _buildSendChatMessage(Random random) {
     runId: randomRunId(random),
     text: randomText(random),
     choice: randomAgentChoice(random),
+    forStep: random.nextBool() ? randomText(random) : null,
   );
 }
 

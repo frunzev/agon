@@ -1,12 +1,13 @@
 use agon_modules::tasks::{
-    AgentQuestion, ChatAuthor, ChatMessage, Run, RunProblem, StepStatus,
-    answer_question, ask_question, list_slash_commands, mark_messages_read,
+    AgentQuestion, AnswerPersonStepRequest, ChatAuthor, ChatMessage, Run,
+    RunProblem, StepStatus, answer_question, ask_question, is_message_for,
+    list_slash_commands, mark_messages_read,
 };
 use chrono::{DateTime, Utc};
 use proptest::collection::vec;
 use proptest::option;
 use proptest::prelude::*;
-use proptest::sample::select;
+use proptest::sample::{Index, select};
 
 use crate::repository_and_run_properties::step_status_support::{
     pair_bystander_steps, unfinished_run, with_chosen_step,
@@ -38,6 +39,7 @@ fn chat_message() -> impl Strategy<Value = ChatMessage> {
             is_error: false,
             waiting_to_send: false,
             choice: None,
+            for_step: None,
             read_at,
             proof: None,
         },
@@ -46,6 +48,15 @@ fn chat_message() -> impl Strategy<Value = ChatMessage> {
 
 fn succeed(changed: Result<Run, RunProblem>) -> Result<Run, TestCaseError> {
     changed.map_err(|problem| TestCaseError::fail(problem.to_string()))
+}
+
+fn answer_for(step_name: &str, answer: &str) -> AnswerPersonStepRequest {
+    AnswerPersonStepRequest {
+        answer: answer.to_owned(),
+        choice: None,
+        for_step: Some(step_name.to_owned()),
+        proof: None,
+    }
 }
 
 fn read_question(run: &Run, step_name: &str) -> Option<AgentQuestion> {
@@ -67,6 +78,21 @@ fn forget_reading(chat: &[ChatMessage]) -> Vec<ChatMessage> {
         });
     }
     unread_chat
+}
+
+fn address_messages(
+    run: &Run,
+    drawn: &[(ChatMessage, Index)],
+) -> Vec<ChatMessage> {
+    let mut chat = Vec::new();
+    for (message, chosen) in drawn {
+        let named_step = run.steps.get(chosen.index(run.steps.len() + 1));
+        chat.push(ChatMessage {
+            for_step: named_step.map(|step| step.name.clone()),
+            ..message.clone()
+        });
+    }
+    chat
 }
 
 fn read_times(chat: &[ChatMessage]) -> Vec<Option<DateTime<Utc>>> {
@@ -100,9 +126,10 @@ proptest! {
         at in ordinary_timestamp(),
     ) {
         let asking = succeed(ask_question(&run, &step_name, &question, at))?;
+        let given = answer_for(&step_name, &answer);
 
         let answered =
-            succeed(answer_question(&asking, &step_name, &answer, None, at))?;
+            succeed(answer_question(&asking, &step_name, &given, at))?;
 
         prop_assert_eq!(read_question(&answered, &step_name), None);
         let status = read_status(&answered, &step_name);
@@ -116,6 +143,7 @@ proptest! {
         prop_assert_eq!(added.author, ChatAuthor::You);
         prop_assert_eq!(added.at, at);
         prop_assert_eq!(added.read_at, None);
+        prop_assert_eq!(added.for_step.as_ref(), Some(&step_name));
     }
 
     #[test]
@@ -131,59 +159,93 @@ proptest! {
         let refusal = Err(RunProblem::UnknownStep {
             step_name: step_name.clone(),
         });
+        let given = answer_for(&step_name, &answer);
 
         let asked = ask_question(&run, &step_name, &question, at);
         let answered =
-            answer_question(&run, &step_name, &answer, None, at);
+            answer_question(&run, &step_name, &given, at);
 
         prop_assert_eq!(asked, refusal.clone());
         prop_assert_eq!(answered, refusal);
     }
 
     #[test]
-    fn test_mark_messages_read_property_only_the_first_user_messages(
-        chat in vec(chat_message(), 0..12),
+    fn test_mark_messages_read_property_a_step_reads_only_its_first_messages(
+        (run, step_name) in with_chosen_step(unfinished_run()),
+        drawn in vec((chat_message(), any::<Index>()), 0..12),
         read_count in 0_usize..14,
+        knows_its_step in any::<bool>(),
         at in ordinary_timestamp(),
     ) {
-        let unread_chat = forget_reading(&chat);
+        let run = Run {
+            chat: forget_reading(&address_messages(&run, &drawn)),
+            ..run
+        };
+        let reader = knows_its_step.then_some(step_name.as_str());
 
-        let mut marked = unread_chat.clone();
-        mark_messages_read(&mut marked, read_count, at);
+        let mut marked = run.clone();
+        mark_messages_read(&mut marked, reader, read_count, at);
 
-        prop_assert_eq!(forget_reading(&marked), unread_chat);
-        let mut expected_user_times = Vec::new();
-        let mut user_times = Vec::new();
-        for message in &marked {
-            if message.author == ChatAuthor::You {
-                let is_read = expected_user_times.len() < read_count;
-                expected_user_times.push(is_read.then_some(at));
-                user_times.push(message.read_at);
-            } else {
-                prop_assert_eq!(message.read_at, None);
-            }
+        prop_assert_eq!(forget_reading(&marked.chat), run.chat);
+        let mut own_messages = 0;
+        for message in &marked.chat {
+            let is_own = message.author == ChatAuthor::You
+                && reader.is_none_or(|reader| {
+                    is_message_for(message, reader, &run.steps)
+                });
+            own_messages += usize::from(is_own);
+            let is_read = is_own && own_messages <= read_count;
+            prop_assert_eq!(message.read_at, is_read.then_some(at));
         }
-        prop_assert_eq!(user_times, expected_user_times);
     }
 
     #[test]
     fn test_mark_messages_read_property_earlier_read_times_stay(
+        run in unfinished_run(),
         chat in vec(chat_message(), 0..12),
         read_count in 0_usize..14,
         at in ordinary_timestamp(),
         later_at in ordinary_timestamp(),
     ) {
-        let mut marked = chat.clone();
-        mark_messages_read(&mut marked, read_count, at);
+        let mut marked = Run { chat: chat.clone(), ..run };
+        mark_messages_read(&mut marked, None, read_count, at);
 
         let read_time_pairs =
-            read_times(&chat).into_iter().zip(read_times(&marked));
+            read_times(&chat).into_iter().zip(read_times(&marked.chat));
         for (before, after) in read_time_pairs {
             prop_assert!(before.is_none() || before == after);
         }
         let mut marked_again = marked.clone();
-        mark_messages_read(&mut marked_again, read_count, later_at);
+        mark_messages_read(&mut marked_again, None, read_count, later_at);
         prop_assert_eq!(marked_again, marked);
+    }
+
+    #[test]
+    fn test_is_message_for_property_a_named_step_is_the_only_reader(
+        run in unfinished_run(),
+        message in chat_message(),
+        chosen in any::<Index>(),
+    ) {
+        let named_step = run.steps[chosen.index(run.steps.len())].name.clone();
+        let addressed = ChatMessage {
+            for_step: Some(named_step.clone()),
+            ..message.clone()
+        };
+        let to_nobody_here = ChatMessage {
+            for_step: Some(format!("{named_step} of another run")),
+            ..message.clone()
+        };
+
+        for step in &run.steps {
+            let reads = is_message_for(&addressed, &step.name, &run.steps);
+            prop_assert_eq!(reads, step.name == named_step);
+            prop_assert!(is_message_for(&message, &step.name, &run.steps));
+            prop_assert!(is_message_for(
+                &to_nobody_here,
+                &step.name,
+                &run.steps
+            ));
+        }
     }
 
     #[test]

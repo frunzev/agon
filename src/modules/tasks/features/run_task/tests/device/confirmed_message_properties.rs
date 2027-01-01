@@ -3,11 +3,12 @@ use agon_modules::devices::{Device, DeviceRole};
 use agon_modules::tasks::{
     ChatAuthor, ChatMessage, SentMessage, leave_out_unconfirmed,
 };
-use agon_shared::encryption::{DeviceIdentity, prove_item};
+use agon_shared::encryption::{DeviceIdentity, SignedItem, prove_item};
 use agon_shared::ids::{RunId, WorkspaceId};
 use chrono::TimeDelta;
 use proptest::collection::vec;
 use proptest::prelude::*;
+use serde_json::json;
 use uuid::Uuid;
 
 use crate::support::entity_strategies::{
@@ -25,6 +26,7 @@ enum Origin {
     Unsigned,
     ChangedText,
     ChangedChoice,
+    ChangedStep,
     ChangedTime,
     RunnerSigned,
     OtherRun,
@@ -38,6 +40,7 @@ fn any_origin() -> impl Strategy<Value = Origin> {
         1 => Just(Origin::Unsigned),
         1 => Just(Origin::ChangedText),
         1 => Just(Origin::ChangedChoice),
+        1 => Just(Origin::ChangedStep),
         1 => Just(Origin::ChangedTime),
         1 => Just(Origin::RunnerSigned),
         1 => Just(Origin::OtherRun),
@@ -111,6 +114,10 @@ impl Senders {
                 choice: Some(AgentChoice::plain(AgentKind::Codex)),
                 ..message
             },
+            Origin::ChangedStep => ChatMessage {
+                for_step: Some("another".to_owned()),
+                ..message
+            },
             Origin::ChangedTime => ChatMessage {
                 at: message.at + TimeDelta::seconds(1),
                 ..message
@@ -121,6 +128,29 @@ impl Senders {
 }
 
 proptest! {
+    #[test]
+    fn test_sent_message_property_words_to_everyone_keep_their_signed_form(
+        text in "\\PC{0,40}",
+        named_step in proptest::option::of("[a-z]{1,12}"),
+    ) {
+        let message = ChatMessage {
+            for_step: named_step.clone(),
+            ..sample_chat_message(&text)
+        };
+        let sent = SentMessage {
+            run_id: RunId(Uuid::from_u128(1)),
+            message: &message,
+        };
+
+        let signed = serde_json::to_value(sent.statement()).map_err(fail)?;
+
+        let mut expected = json!({ "text": text, "choice": null });
+        if let Some(named_step) = named_step {
+            expected["for_step"] = json!(named_step);
+        }
+        prop_assert_eq!(signed, expected);
+    }
+
     #[test]
     fn test_leave_out_unconfirmed_property_only_what_the_person_sent_is_read(
         drawn in vec(("[a-z ]{1,16}", any_origin()), 1..=MOST_MESSAGES),

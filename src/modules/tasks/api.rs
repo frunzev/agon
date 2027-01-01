@@ -127,7 +127,7 @@ pub use crate::tasks::shared::{
     WORKSPACE_APPROVAL_POLICY, WORKSPACE_ATTACHED_FILE, advance_after_step,
     advance_newly_done_steps, answer_question, apply_step_status,
     ask_question, create_run, derive_run_status, describe_schedule,
-    digest_run_token, fingerprint_request, generate_run_token,
+    digest_run_token, fingerprint_request, generate_run_token, is_message_for,
     is_run_finished, is_run_stopped, is_step_claimable, is_step_finished,
     is_step_taken_back, list_chat_workspaces, list_slash_commands,
     mark_messages_read, needs_approval, next_run_after,

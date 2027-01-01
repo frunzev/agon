@@ -142,6 +142,7 @@ final class ChatMessage {
     required this.isError,
     required this.waitingToSend,
     this.choice,
+    this.forStep,
     this.readAt,
   });
 
@@ -151,6 +152,7 @@ final class ChatMessage {
   final bool isError;
   final bool waitingToSend;
   final AgentChoice? choice;
+  final String? forStep;
   final DateTime? readAt;
 
   ChatMessage withReadAt(DateTime moment) {
@@ -161,6 +163,7 @@ final class ChatMessage {
       isError: isError,
       waitingToSend: waitingToSend,
       choice: choice,
+      forStep: forStep,
       readAt: moment,
     );
   }

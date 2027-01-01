@@ -13,6 +13,7 @@ use crate::support::requirements::bound_features::SERVER_TAG;
 pub use crate::support::requirements::bound_features::WORKFLOWS_FEATURE;
 use crate::support::requirements::bound_features::load_bound_rules;
 use crate::support::requirements::machine_communication_steps::join_step_tables;
+use crate::support::requirements::workflow_addressed_steps::ADDRESSED_STEPS;
 use crate::support::requirements::workflow_answer_steps::ANSWER_STEPS;
 use crate::support::requirements::workflow_commit_steps::COMMIT_STEPS;
 use crate::support::requirements::workflow_message_steps::MESSAGE_STEPS;
@@ -41,6 +42,7 @@ pub fn list_workflow_steps() -> Vec<StepDefinition<WorkflowsWorld>> {
         OLD_CHANGE_STEPS,
         PUSH_STEPS,
         MESSAGE_STEPS,
+        ADDRESSED_STEPS,
     ])
 }
 

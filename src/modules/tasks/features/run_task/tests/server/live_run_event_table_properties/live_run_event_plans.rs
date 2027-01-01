@@ -122,6 +122,7 @@ fn plan_event(
                 is_error: dice.flip(),
                 waiting_to_send: dice.flip(),
                 choice: None,
+                for_step: None,
                 read_at: None,
                 proof: None,
             },

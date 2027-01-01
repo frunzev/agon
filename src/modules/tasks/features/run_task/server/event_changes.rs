@@ -58,7 +58,8 @@ pub fn apply_run_event(
             if let Some(step_name) = step_name {
                 record = keep_heard_messages(record, step_name, *count);
             }
-            mark_messages_read(&mut record.run.chat, *count, now);
+            let reader = step_name.as_deref();
+            mark_messages_read(&mut record.run, reader, *count, now);
         }
         RunEvent::WorktreeCreated { branch } => {
             record.run.worktree_branch = Some(branch.clone());

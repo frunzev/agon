@@ -76,6 +76,7 @@ ConversationScene randomConversationScene(Random random) {
         text: randomHostileText(random),
         isError: random.nextBool(),
         waitingToSend: random.nextBool(),
+        forStep: random.nextBool() ? pickOne(random, stepNames) : null,
       ),
   ];
   final Run run = Run(

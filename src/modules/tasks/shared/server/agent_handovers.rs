@@ -63,7 +63,7 @@ pub fn hand_run_over(
     } else {
         cancel_run_record(record, now)?
     };
-    let woken = wake_run(state, &ended, now)?;
+    let woken = wake_run(state, &ended, None, now)?;
     Ok(introduce_new_agent(woken, label_agent_kind(choice.agent)))
 }
 

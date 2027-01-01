@@ -29,7 +29,10 @@ pub fn append_chat_message(
         && is_run_finished(record.run.status);
     let mut changed = match new_agent {
         Some(choice) => hand_run_over(state, &record, choice, now)?,
-        None if wakes_the_run => wake_run(state, &record, now)?,
+        None if wakes_the_run => {
+            let named_step = message.for_step.as_deref();
+            wake_run(state, &record, named_step, now)?
+        }
         None => record,
     };
     changed.run.chat.push(message.clone());
@@ -39,6 +42,7 @@ pub fn append_chat_message(
 pub fn wake_run(
     state: &StoredState,
     record: &RunRecord,
+    named_step: Option<&str>,
     now: DateTime<Utc>,
 ) -> Result<RunRecord, ServerError> {
     let run = &record.run;
@@ -53,8 +57,8 @@ pub fn wake_run(
         }
         return Ok(settle_run_record(state, woken, now));
     }
-    let last_step = find_last_agent_step(&run.steps);
-    let woken = last_step.map(|step| queue_follow_up(record, step));
+    let reader = find_reading_step(&run.steps, named_step);
+    let woken = reader.map(|step| queue_follow_up(record, step));
     Ok(woken.unwrap_or_else(|| record.clone()))
 }
 
@@ -77,6 +81,18 @@ fn list_stopped_agent_steps(record: &RunRecord) -> Vec<&RunStep> {
         has_own_session || last_started == Some(*step)
     });
     claimed_steps
+}
+
+pub fn find_reading_step<'steps>(
+    steps: &'steps [RunStep],
+    named_step: Option<&str>,
+) -> Option<&'steps RunStep> {
+    let named = named_step
+        .and_then(|name| steps.iter().find(|step| step.name == name));
+    match named {
+        Some(step) => step.runner.is_some().then_some(step),
+        None => find_last_agent_step(steps),
+    }
 }
 
 pub fn find_last_agent_step(steps: &[RunStep]) -> Option<&RunStep> {

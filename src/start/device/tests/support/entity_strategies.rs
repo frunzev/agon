@@ -161,6 +161,7 @@ pub fn sample_chat_message(text: &str) -> ChatMessage {
         is_error: false,
         waiting_to_send: false,
         choice: None,
+        for_step: None,
         read_at: None,
         proof: None,
     }

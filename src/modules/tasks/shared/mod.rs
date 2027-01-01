@@ -24,7 +24,8 @@ mod task;
 mod work_requests;
 
 pub use agent_conversation::{
-    answer_question, ask_question, list_slash_commands, mark_messages_read,
+    answer_question, ask_question, is_message_for, list_slash_commands,
+    mark_messages_read,
 };
 pub use approval::{
     ApprovalAction, ApprovalDecision, ApprovalRequest, SignedDecision,

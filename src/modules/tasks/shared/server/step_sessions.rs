@@ -1,7 +1,7 @@
 use agon_shared::ids::DeviceId;
 
 use crate::devices::{RunRecord, StepSession};
-use crate::tasks::shared::{ChatAuthor, ChatMessage, Run};
+use crate::tasks::shared::{ChatAuthor, Run, is_message_for};
 
 pub fn keep_own_session(
     mut record: RunRecord,
@@ -34,14 +34,17 @@ pub fn keep_heard_messages(
 pub fn count_heard_messages(record: &RunRecord, step_name: &str) -> usize {
     match record.step_sessions.get(step_name) {
         Some(own_session) => own_session.heard_user_messages,
-        None => count_read_user_messages(&record.run.chat),
+        None => count_read_user_messages(&record.run, step_name),
     }
 }
 
-fn count_read_user_messages(chat: &[ChatMessage]) -> usize {
-    chat.iter()
+fn count_read_user_messages(run: &Run, step_name: &str) -> usize {
+    run.chat
+        .iter()
         .filter(|message| {
-            message.author == ChatAuthor::You && message.read_at.is_some()
+            message.author == ChatAuthor::You
+                && message.read_at.is_some()
+                && is_message_for(message, step_name, &run.steps)
         })
         .count()
 }

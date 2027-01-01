@@ -54,6 +54,7 @@ final class NodeBackedChatRepository implements ChatRepository {
     RunId runId,
     String text, {
     AgentChoice? choice,
+    String? forStep,
   }) async {
     final String trimmedText = trimUnicodeWhiteSpace(text);
     if (trimmedText.isEmpty) {
@@ -67,6 +68,7 @@ final class NodeBackedChatRepository implements ChatRepository {
         runId: runId,
         text: trimmedText,
         choice: choice,
+        forStep: forStep,
       ),
     );
     await runLoggingNodeFailures(() => _runSource.refreshRun(runId));

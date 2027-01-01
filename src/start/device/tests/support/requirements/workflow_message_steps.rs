@@ -28,9 +28,12 @@ const RESULT_QUESTION: &str = "OUTCOME: <name>, where <name> is one of: ";
 const DONE_STATUS: &str = "done";
 const FAILED_STATUS: &str = "failed";
 
-fn pair_conversing_runner(world: &mut WorkflowsWorld) -> Result<(), String> {
+pub fn pair_conversing_runner(
+    world: &mut WorkflowsWorld,
+    runner_name: &str,
+) -> Result<(), String> {
     let fleet = world.fleet()?;
-    let pending = fleet.start_joining(RUNNER_NAME, RUNNER_ROLE)?;
+    let pending = fleet.start_joining(runner_name, RUNNER_ROLE)?;
     install_conversing_agent(pending.folders.home.path())?;
     let workspace_id = fleet.workspace_id.clone();
     fleet.approve_join(pending, &workspace_id)
@@ -41,7 +44,7 @@ fn start_deciding_agent(
     captures: &StepCaptures,
     _table: &DataTable,
 ) -> Result<(), String> {
-    pair_conversing_runner(world)?;
+    pair_conversing_runner(world, RUNNER_NAME)?;
     let agent_label = captured(captures, 0)?;
     let runs_on = json!({ "kind": "any_free_runner" });
     let agent = world.plan_agent(&agent_label, CLAUDE_CODE_KIND, runs_on);

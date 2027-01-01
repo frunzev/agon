@@ -61,9 +61,10 @@ final class RefusingChatRepository implements ChatRepository {
     RunId runId,
     String text, {
     AgentChoice? choice,
+    String? forStep,
   }) {
     return refusal.refuseOr(
-      () => stored.sendMessage(runId, text, choice: choice),
+      () => stored.sendMessage(runId, text, choice: choice, forStep: forStep),
     );
   }
 

@@ -61,6 +61,7 @@ fn write_event(
                 is_error: false,
                 waiting_to_send: false,
                 choice: None,
+                for_step: None,
                 read_at: None,
                 proof: None,
             },

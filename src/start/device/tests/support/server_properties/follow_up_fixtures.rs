@@ -54,6 +54,7 @@ pub fn person_message(test: &TestServer, position: usize) -> ChatMessage {
         is_error: false,
         waiting_to_send: false,
         choice: None,
+        for_step: None,
         read_at: None,
         proof: None,
     }
@@ -72,9 +73,18 @@ pub async fn send_person_message(
     run: &Run,
     position: usize,
 ) -> Run {
+    send_message(test, sender, run, person_message(test, position)).await
+}
+
+pub async fn send_message(
+    test: &TestServer,
+    sender: &DeviceIdentity,
+    run: &Run,
+    message: ChatMessage,
+) -> Run {
     let messages_path = format!("{}/messages", run_path(run));
     let request = SendChatMessageRequest {
-        message: person_message(test, position),
+        message,
         task_proof: None,
     };
     let response = test.post(sender, &messages_path, &request).await;

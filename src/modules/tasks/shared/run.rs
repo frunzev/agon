@@ -111,6 +111,8 @@ pub struct ChatMessage {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub choice: Option<AgentChoice>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub for_step: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub read_at: Option<DateTime<Utc>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub proof: Option<ItemProof>,

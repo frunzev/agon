@@ -3,8 +3,8 @@ use agon_shared::ids::RunId;
 
 use crate::devices::{DeviceSession, NodeError};
 use crate::tasks::shared::{
-    AnswerPersonStepRequest, OpenPersonStep, Run, SentMessage, open_run,
-    write_message,
+    AnswerPersonStepRequest, ChatMessage, OpenPersonStep, Run, SentMessage,
+    open_run, write_message,
 };
 use crate::workflows::match_choice;
 
@@ -70,10 +70,15 @@ pub async fn answer_person_step(
     };
     let workspace_key = session.keyring.key_for(open_step.workspace_id)?;
     let sealed_answer = seal_text(workspace_key, answer)?;
-    let message = write_message(sealed_answer.clone(), None);
+    let for_step = Some(question.step_name.to_owned());
+    let message = ChatMessage {
+        for_step: for_step.clone(),
+        ..write_message(sealed_answer.clone(), None)
+    };
     let request = AnswerPersonStepRequest {
         answer: sealed_answer,
         choice,
+        for_step,
         proof: Some(session.prove(&SentMessage {
             run_id: question.run_id,
             message: &message,

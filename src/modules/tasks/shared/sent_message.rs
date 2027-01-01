@@ -17,6 +17,8 @@ pub struct SentMessage<'message> {
 pub struct MessageStatement<'message> {
     text: &'message str,
     choice: Option<&'message AgentChoice>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    for_step: Option<&'message str>,
 }
 
 impl<'message> SignedItem for SentMessage<'message> {
@@ -32,6 +34,7 @@ impl<'message> SignedItem for SentMessage<'message> {
         MessageStatement {
             text: &self.message.text,
             choice: self.message.choice.as_ref(),
+            for_step: self.message.for_step.as_deref(),
         }
     }
 
@@ -52,6 +55,7 @@ pub fn write_message(
         is_error: false,
         waiting_to_send: false,
         choice,
+        for_step: None,
         read_at: None,
         proof: None,
     }

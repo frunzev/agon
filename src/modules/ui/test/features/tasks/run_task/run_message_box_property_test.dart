@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:agent_orchestration/features/tasks/run_task/conversation_view.dart';
 import 'package:agent_orchestration/features/tasks/run_task/message_steps.dart';
 import 'package:agent_orchestration/features/tasks/run_task/run_message_box.dart';
 import 'package:agent_orchestration/shared/chat/composer_hint.dart';
@@ -102,6 +103,41 @@ void main() {
       );
 
       expect(note, step.name == reader.name ? findsNothing : findsOneWidget);
+    }
+  });
+
+  testWidgets('test_send_property_the_message_names_the_agent_that_reads_'
+      'it', (WidgetTester tester) async {
+    final Random random = seededRandom(20270124);
+
+    for (int i = 0; i < widgetPropertyIterations; i += 1) {
+      final RunPageScene scene = randomRunPageScene(random);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await openRunPage(
+        tester,
+        random: random,
+        dependencies: scene.dependencies,
+        runId: scene.run.id,
+      );
+      final ConversationView chat = tester.widget(
+        find.byType(ConversationView),
+      );
+      final MessageReader reader = findMessageReader(
+        run: scene.run,
+        shownStep: chat.step,
+        now: scene.dependencies.clock.now(),
+      );
+
+      await tester.enterText(findComposerField(), 'message $i');
+      await tester.pump();
+      await tapSendButton(tester);
+
+      final ChatMessage sent = scene.dependencies.chatRepository
+          .findConversation(scene.run.id)
+          .messages
+          .last;
+      expect(sent.text, 'message $i');
+      expect(sent.forStep, reader.name);
     }
   });
 

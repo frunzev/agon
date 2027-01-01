@@ -125,7 +125,7 @@ List<StepConversationEntry> _listChatEntries({
     if (entry == null) {
       continue;
     }
-    final RunStep messageStep = findMessageStep(run: run, sentAt: message.at);
+    final RunStep messageStep = findStepOfMessage(run: run, message: message);
     if (messageStep.name == step.name) {
       entries.add(entry);
     }

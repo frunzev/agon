@@ -18,6 +18,7 @@ pub fn chat_message_by(author: ChatAuthor, text: &str) -> ChatMessage {
         is_error: false,
         waiting_to_send: false,
         choice: None,
+        for_step: None,
         read_at: None,
         proof: None,
     }

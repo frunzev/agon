@@ -147,19 +147,27 @@ ModelledCommand _buildSendChatMessage(Random random) {
   final WorkspaceId workspaceId = WorkspaceId(randomHostileText(random));
   final RunId runId = RunId(randomHostileText(random));
   final String text = randomArgumentText(random);
+  final String? forStep = random.nextBool() ? randomHostileText(random) : null;
   final SendChatMessageCommand command = SendChatMessageCommand(
     workspaceId: workspaceId,
     runId: runId,
     text: text,
+    forStep: forStep,
   );
   return (
     command: command,
-    givenFields: <Object?>[workspaceId, runId, text],
-    keptFields: <Object?>[command.workspaceId, command.runId, command.text],
+    givenFields: <Object?>[workspaceId, runId, text, forStep],
+    keptFields: <Object?>[
+      command.workspaceId,
+      command.runId,
+      command.text,
+      command.forStep,
+    ],
     expectedArguments: <String, Object?>{
       'workspace_id': workspaceId.value,
       'run_id': runId.value,
       'text': text,
+      'for_step': forStep,
     },
   );
 }

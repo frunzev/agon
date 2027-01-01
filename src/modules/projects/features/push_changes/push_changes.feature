@@ -47,3 +47,23 @@ Feature: Push changes
         | trace                                            |
         | a made-up branch of the server holds this commit |
         | a made-up commit stands in its place             |
+
+  Rule: A push reaches the branch that the user has open
+
+    @runner
+    Scenario: The open branch of a project folder follows the next push
+      Given the task "Fix login" works in "a folder ~/projects/api"
+      And the push of its one commit to "fix-login" is approved
+      And the user opens the branch of the task in this folder
+      When the user writes "Go on" and the next push of the agent is approved
+      Then the folder shows the new work
+
+    @runner
+    Scenario: A push never overwrites the open edits of the user
+      Given the task "Fix login" works in "a folder ~/projects/api"
+      And the push of its one commit to "fix-login" is approved
+      And the user opens the branch of the task in this folder
+      And the user edits a file there
+      When the user writes "Go on" and the next push of the agent is approved
+      Then the edits of the user are still in the folder
+      And the task asks the user to commit them or to switch the branch

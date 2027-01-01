@@ -9,6 +9,7 @@ use super::approval_setting_steps::APPROVAL_SETTING_STEPS;
 use super::approved_commit_steps::APPROVED_COMMIT_STEPS;
 use super::changed_request_steps::CHANGED_REQUEST_STEPS;
 use super::ended_request_steps::ENDED_REQUEST_STEPS;
+use super::open_branch_steps::OPEN_BRANCH_STEPS;
 use crate::support::error_description::describe;
 use crate::support::requirements::approvals_world::{
     APPROVED, ApprovalsWorld, DENIED,
@@ -149,6 +150,7 @@ pub fn list_approval_steps() -> Vec<StepDefinition<ApprovalsWorld>> {
         PUSH_STEPS,
         REPOSITORY_ACCESS_STEPS,
         APPROVED_COMMIT_STEPS,
+        OPEN_BRANCH_STEPS,
     ])
 }
 

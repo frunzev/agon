@@ -23,7 +23,7 @@ use crate::support::requirements::task_agents::{
 use crate::support::shown_approvals::decide_as_shown;
 
 const FOLDER_OPENING: &str = "a folder ~/";
-const FOLDER_OWNER: &str = "office-pc";
+pub const FOLDER_OWNER: &str = "office-pc";
 pub const OWNER_ROLE: &str = "client_and_runner";
 pub const CHANGED_FILE: &str = "notes.txt";
 

@@ -6,6 +6,8 @@ const CONVERSATION_HEADING: &str = "## The conversation so far\n\
     done already, so look at the work before you do it again.";
 const PERSON_LABEL: &str = "The person: ";
 const AGENT_LABEL: &str = "The agent: ";
+const CUT_MARK: &str = " … (the rest of this message is left out)";
+const OLDER_TEXT_LEFT_OUT: &str = "(Older messages are left out here.)";
 const SECTION_SEPARATOR: &str = "\n\n";
 const LONGEST_RETOLD_CONVERSATION: usize = 60_000;
 
@@ -15,15 +17,17 @@ pub fn retell_conversation(
     answered_messages: usize,
 ) -> Option<String> {
     let mut retold_messages = Vec::new();
-    let mut retold_length = 0;
+    let mut room_left = LONGEST_RETOLD_CONVERSATION;
     for message in list_answered_messages(chat, answered_messages) {
         let Some(retold_message) = retell_message(message) else {
             continue;
         };
-        retold_length += retold_message.len();
-        if retold_length > LONGEST_RETOLD_CONVERSATION {
+        if retold_message.len() > room_left {
+            retold_messages.push(cut_message(&retold_message, room_left));
+            retold_messages.push(OLDER_TEXT_LEFT_OUT.to_owned());
             break;
         }
+        room_left -= retold_message.len();
         retold_messages.push(retold_message);
     }
     if retold_messages.is_empty() {
@@ -42,6 +46,12 @@ pub(crate) fn add_new_messages(
     let sections =
         [retold_conversation, UNREAD_MESSAGES_HEADING, new_messages];
     sections.join(SECTION_SEPARATOR)
+}
+
+fn cut_message(retold_message: &str, room_left: usize) -> String {
+    let start =
+        &retold_message[..retold_message.floor_char_boundary(room_left)];
+    format!("{start}{CUT_MARK}")
 }
 
 fn list_answered_messages(

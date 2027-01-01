@@ -5,6 +5,7 @@ use agon_shared::policies::ApprovalPolicy;
 use chrono::DateTime;
 use proptest::collection::vec;
 use proptest::prelude::*;
+use proptest::sample::select;
 
 use crate::support::runner::approval_strategies::any_policy;
 use crate::support::runner::assignments::{
@@ -28,6 +29,8 @@ const LOST_SESSION: &str = "lost-session";
 const KNOWN_SESSION: &str = "known-session";
 const EXECUTION_CASES: u32 = 4;
 const LONGEST_PROMPT: usize = 70_000;
+const LONGEST_RETOLD: usize = 60_000;
+const LEFT_OUT_WORDS: &str = "left out";
 
 #[derive(Debug)]
 struct RestartedChat {
@@ -122,6 +125,36 @@ proptest! {
         let newest = format!("message-{}-", chat.len() - 1);
         prop_assert!(retold.len() < LONGEST_PROMPT);
         prop_assert!(retold.contains(&newest));
+    }
+
+    #[test]
+    fn test_retell_conversation_property_a_huge_message_keeps_its_start(
+        letter in select(vec!['x', 'é', '中', '🎉']),
+        opening in "[a-z]{1,12}",
+        huge_length in LONGEST_RETOLD..LONGEST_RETOLD * 3,
+        later_lengths in vec(1_usize..9_000, 0..4),
+    ) {
+        let huge = format!("{opening}{}", letter.to_string().repeat(huge_length));
+        let mut chat = vec![chat_message_by(ChatAuthor::You, &huge)];
+        for (number, length) in later_lengths.iter().enumerate() {
+            let text = format!("later-{number}-{}", "y".repeat(*length));
+            chat.push(chat_message_by(ChatAuthor::Agent, &text));
+        }
+
+        let retold = retell_conversation(&chat, 1).unwrap_or_default();
+
+        let kept_start = format!("{opening}{letter}");
+        let told_letters = retold.matches(letter).count();
+        let later_length: usize = later_lengths.iter().sum();
+        let told_length = told_letters * letter.len_utf8() + later_length;
+        prop_assert!(retold.contains(&kept_start));
+        prop_assert!(retold.contains(LEFT_OUT_WORDS));
+        prop_assert!(retold.len() < LONGEST_PROMPT);
+        prop_assert!(told_length > LONGEST_RETOLD - 200);
+        for number in 0..later_lengths.len() {
+            let later = format!("later-{number}-");
+            prop_assert!(retold.contains(&later));
+        }
     }
 }
 

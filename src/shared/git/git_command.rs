@@ -26,6 +26,12 @@ pub enum GitError {
     Start(#[source] io::Error),
     #[error("git {arguments} failed: {output}")]
     Failed { arguments: String, output: String },
+    #[error(
+        "the branch of this task is open in {0} with changes that are not \
+         committed; commit them or switch to another branch, then start the \
+         step again"
+    )]
+    OpenEditsInFolder(String),
     #[error("{0} has no git repository of its own")]
     NoOwnRepository(String),
     #[error(transparent)]

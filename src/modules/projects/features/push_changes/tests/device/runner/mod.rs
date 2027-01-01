@@ -3,6 +3,7 @@ pub mod branch_fetching_properties;
 pub mod git_push_tests;
 pub mod left_traces;
 pub mod newer_commits_properties;
+pub mod open_branch_push_properties;
 pub mod push_decision_tests;
 pub mod push_request_truth_properties;
 pub mod pushed_commit_merging_properties;

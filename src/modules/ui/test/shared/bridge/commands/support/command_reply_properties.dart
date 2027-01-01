@@ -126,11 +126,15 @@ void _testHostileReplyProperty({
   });
 }
 
-void testCommandReplyRows(List<ModelledCommandRow> rows, int firstSeed) {
+void testCommandReplyRows(
+  List<ModelledCommandRow> rows,
+  int firstSeed, {
+  Set<String> optionalFields = const <String>{},
+}) {
   for (int i = 0; i < rows.length; i += 1) {
     final int seed = firstSeed + i * seedsPerReplyRow;
     final CommandShape shape = findCommandShape(rows[i].commandName);
-    _testShapeReplyProperties(rows[i].typeName, shape, seed);
+    _testShapeReplyProperties(rows[i].typeName, shape, seed, optionalFields);
   }
 }
 
@@ -140,7 +144,11 @@ void testObjectReplyRows(List<ReplyRow> rows, int firstSeed) {
   }
 }
 
-void _expectEveryReplyFieldNeeded(Random random, CommandReply reply) {
+void _expectEveryReplyFieldNeeded(
+  Random random,
+  CommandReply reply,
+  Set<String> optionalFields,
+) {
   final List<Object?> nonObjectReplies = <Object?>[];
   for (final Object? candidate in listRepliesOfAnotherKind(
     random,
@@ -156,7 +164,7 @@ void _expectEveryReplyFieldNeeded(Random random, CommandReply reply) {
     final JsonObject shortened = removeWireField(reply.replyJson, field);
     expect(
       () => reply.command.decodeReply(shortened),
-      throwsFormatException,
+      optionalFields.contains(field) ? returnsNormally : throwsFormatException,
       reason: field,
     );
   }
@@ -192,7 +200,12 @@ void _expectMissingOrWrongKindRejected(
   );
 }
 
-void _testShapeReplyProperties(String typeName, CommandShape shape, int seed) {
+void _testShapeReplyProperties(
+  String typeName,
+  CommandShape shape,
+  int seed,
+  Set<String> optionalFields,
+) {
   final String testPrefix = 'test_${typeName}_decode_reply_property';
 
   _testReplyRoundTripProperty(
@@ -206,7 +219,8 @@ void _testShapeReplyProperties(String typeName, CommandShape shape, int seed) {
     checkEachDecodedShapeReply(
       seed: seed + 1,
       shape: shape,
-      check: _expectEveryReplyFieldNeeded,
+      check: (Random random, CommandReply reply) =>
+          _expectEveryReplyFieldNeeded(random, reply, optionalFields),
     );
   });
 

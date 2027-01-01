@@ -168,7 +168,9 @@ void main() {
     );
   }
 
-  testCommandReplyRows(<ModelledCommandRow>[
-    joinWithCodeCommandRow,
-  ], _joinWithCodeReplySeed);
+  testCommandReplyRows(
+    <ModelledCommandRow>[joinWithCodeCommandRow],
+    _joinWithCodeReplySeed,
+    optionalFields: const <String>{'role'},
+  );
 }

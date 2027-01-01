@@ -129,19 +129,27 @@ proptest! {
     }
 
     #[test]
-    fn test_keep_readable_speech_property_blank_or_json_speech_stays_out(
+    fn test_keep_readable_speech_property_blank_speech_stays_out(
         blank in "[ \n\t]{0,4}",
+    ) {
+        let said = AgentEvent::Said(blank);
+
+        let log_lines = describe_agent_event_log_lines(&[said]);
+
+        prop_assert_eq!(log_lines, Vec::new());
+    }
+
+    #[test]
+    fn test_keep_readable_speech_property_json_speech_is_kept_as_written(
         key in "[a-z]{1,8}",
         value in "[a-z ]{0,12}",
     ) {
         let pretty_drafted = format!("{{\n  \"{key}\": \"{value}\"\n}}");
         let drafted = serde_json::json!({key: value}).to_string();
 
-        let speeches = [blank, drafted, pretty_drafted];
-        for speech in speeches {
-            let log_lines =
-                describe_agent_event_log_lines(&[AgentEvent::Said(speech)]);
-            prop_assert_eq!(log_lines, Vec::new());
+        for speech in [drafted, pretty_drafted] {
+            let log_line = describe_said(&speech)?;
+            prop_assert_eq!(read_said_text(&log_line)?, speech.as_str());
         }
     }
 }

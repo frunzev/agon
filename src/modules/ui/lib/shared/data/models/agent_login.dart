@@ -74,10 +74,7 @@ final class AgentLoginStatus {
     };
   }
 
-  AgentLoginState findLogin(
-    AgentSubscription subscription,
-    AgentPlace place,
-  ) {
+  AgentLoginState findLogin(AgentSubscription subscription, AgentPlace place) {
     if (place == AgentPlace.container) {
       return _findState(containerLogins, subscription);
     }

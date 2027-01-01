@@ -55,10 +55,8 @@ class LeftLoginsSection extends StatelessWidget {
       context: context,
       title: leftLoginsTitle,
       actionLabel: describeDeletingLeftLogin(left.subscription),
-      action: () => repository.removeSubscription(
-        left.subscription,
-        left.place,
-      ),
+      action: () =>
+          repository.removeSubscription(left.subscription, left.place),
     );
   }
 }

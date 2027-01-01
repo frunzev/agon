@@ -85,6 +85,7 @@ pub fn requeue_step(step: &RunStep) -> RunStep {
         started_at: None,
         finished_at: None,
         question: None,
+        is_outdated: false,
         ..step.clone()
     }
 }

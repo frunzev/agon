@@ -191,6 +191,7 @@ pub fn sample_step_with_result(position: usize, result: &str) -> RunStep {
         earlier_rounds: Vec::new(),
         question: None,
         slash_commands: Vec::new(),
+        is_outdated: false,
     }
 }
 

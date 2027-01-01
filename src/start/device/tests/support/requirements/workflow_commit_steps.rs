@@ -27,8 +27,8 @@ use crate::support::requirements::workflow_result_steps::take_placed_agent;
 use crate::support::requirements::workflows_world::WorkflowsWorld;
 use crate::support::waiting::wait_for;
 
-const SENT_BACK: &str = "changes";
-const ROUND_LIMIT: u32 = 1;
+pub const SENT_BACK: &str = "changes";
+pub const ROUND_LIMIT: u32 = 1;
 const DONE_STATUS: &str = "done";
 const FAILED_STATUS: &str = "failed";
 const PUSHED_TEXT: &str = "pushed from the other runner";
@@ -73,7 +73,7 @@ pub fn finish_first_round(
     Ok(())
 }
 
-fn wait_for_second_round_end(
+pub fn wait_for_second_round_end(
     world: &mut WorkflowsWorld,
     agent_label: &str,
 ) -> Result<(), String> {
@@ -149,12 +149,19 @@ fn push_and_send_back(
     let folder = find_work_folder(world, &pusher_label, &runner_name)?;
     fs::write(folder.join(&file_name), PUSHED_TEXT).map_err(describe)?;
 
-    let agent_key = world.find_started_agent(&pusher_label)?.agent.agent_key;
+    send_work_back(world, &pusher_label)?;
+    wait_for_second_round_end(world, &receiver_label)
+}
+
+pub fn send_work_back(
+    world: &mut WorkflowsWorld,
+    sender_label: &str,
+) -> Result<(), String> {
+    let agent_key = world.find_started_agent(sender_label)?.agent.agent_key;
     let fleet = world.fleet()?;
     let outcome_line = format!("OUTCOME: {SENT_BACK}");
     ask_agent_to_report(fleet, &agent_key, &outcome_line)?;
-    release_agent(fleet, &agent_key)?;
-    wait_for_second_round_end(world, &receiver_label)
+    release_agent(fleet, &agent_key)
 }
 
 pub fn check_file_text(

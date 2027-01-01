@@ -20,6 +20,7 @@ use crate::support::requirements::workflow_push_steps::PUSH_STEPS;
 use crate::support::requirements::workflow_result_steps::RESULT_STEPS;
 use crate::support::requirements::workflow_round_steps::ROUND_STEPS;
 use crate::support::requirements::workflow_runner_steps::RUNNER_CHOICE_STEPS;
+use crate::support::requirements::workflow_sent_back_steps::SENT_BACK_STEPS;
 use crate::support::requirements::workflow_time_steps::TIME_STEPS;
 use crate::support::requirements::workflows_world::WorkflowsWorld;
 
@@ -35,6 +36,7 @@ pub fn list_workflow_steps() -> Vec<StepDefinition<WorkflowsWorld>> {
         DELETION_STEPS,
         ANSWER_STEPS,
         ROUND_STEPS,
+        SENT_BACK_STEPS,
         COMMIT_STEPS,
         OLD_CHANGE_STEPS,
         PUSH_STEPS,

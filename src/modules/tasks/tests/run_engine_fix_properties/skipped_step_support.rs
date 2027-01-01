@@ -50,6 +50,7 @@ fn build_step(index: usize, parts: StepParts) -> RunStep {
         earlier_rounds: Vec::new(),
         question: None,
         slash_commands: Vec::new(),
+        is_outdated: false,
     }
 }
 

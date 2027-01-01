@@ -158,7 +158,7 @@ proptest! {
     }
 
     #[test]
-    fn test_reset_for_round_property_leaves_busy_steps_alone(
+    fn test_reset_for_round_property_busy_steps_go_on_as_outdated(
         plan in loop_plan(),
         busy_marks in vec(any::<bool>(), 6),
         is_waiting_for_approval in any::<bool>(),
@@ -181,7 +181,11 @@ proptest! {
 
         for (old_step, new_step) in before.steps.iter().zip(&after.steps) {
             if old_step.status == busy_status {
-                prop_assert_eq!(new_step, old_step);
+                let expected = RunStep {
+                    is_outdated: is_in_loop_region(old_step, plan),
+                    ..old_step.clone()
+                };
+                prop_assert_eq!(new_step, &expected);
             }
         }
     }

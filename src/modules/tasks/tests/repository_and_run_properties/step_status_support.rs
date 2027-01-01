@@ -105,6 +105,7 @@ pub fn recorded_step() -> impl Strategy<Value = RunStep> {
                 earlier_rounds: Vec::new(),
                 question: None,
                 slash_commands: Vec::new(),
+                is_outdated: false,
             }
         })
 }

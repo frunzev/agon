@@ -188,6 +188,23 @@ Feature: Workflows
       Then the page shows "First draft"
       And the page no longer shows "Second draft"
 
+  Rule: Work that is sent back is done and checked again
+
+    @server
+    Scenario: A step that was left out at first does the work that is sent back to it
+      Given "plan" of the workflow "Release" leads to "write" or straight to "review", which may send the work back
+      When the user starts a task with the workflow "Release"
+      And the user answers "plan" with "review"
+      And the user answers "review" with "changes"
+      Then the run of "Release" waits for the answer to "write"
+
+    @server @runner
+    Scenario: A step that was busy with the old work checks the new work too
+      Given "reviewer" on "office-pc" and "tester" on "home-pc" check what "writer" made in the workflow "Release"
+      When "reviewer" sends the work back and "writer" makes it new while "tester" still checks
+      And "tester" ends its check of the old work
+      Then "tester" checks the new work too
+
   Rule: An agent whose result decides the next step is asked for it with every message
 
     @server @runner

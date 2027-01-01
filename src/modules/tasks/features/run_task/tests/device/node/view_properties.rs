@@ -75,6 +75,7 @@ proptest! {
                 earlier_rounds: Vec::new(),
             question: None,
 slash_commands: Vec::new(),
+is_outdated: false,
 });
         }
 

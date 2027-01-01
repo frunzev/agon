@@ -210,6 +210,7 @@ pub fn waiting_step(
         earlier_rounds: Vec::new(),
         slash_commands: Vec::new(),
         question: None,
+        is_outdated: false,
     }
 }
 

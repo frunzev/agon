@@ -2,7 +2,8 @@ use agon_shared::ids::WorkflowAgentId;
 use chrono::{DateTime, Utc};
 
 use super::loop_rounds::{
-    count_rounds, find_taken_loop, name_step_of, start_loop_round,
+    count_rounds, find_taken_loop, name_step_of, repeat_outdated_step,
+    start_loop_round,
 };
 use super::run::{Run, RunNote, RunStatus, RunStep, StepStatus};
 use super::run_lifecycle::{
@@ -85,6 +86,9 @@ pub fn advance_after_step(
 ) -> Run {
     if is_run_stopped(run.status) {
         return run.clone();
+    }
+    if let Some(repeated) = repeat_outdated_step(run, step_name) {
+        return settle_waiting_steps(&repeated, workflow, at);
     }
     let taken_loop = run
         .steps
@@ -223,7 +227,10 @@ fn read_input_state(
             _ => return InputState::Pending,
         }
     }
-    if is_any_taken {
+    let is_sent_back = run.steps.iter().any(|step| {
+        step.agent_id == Some(agent_id) && step.loop_source.is_some()
+    });
+    if is_any_taken || is_sent_back {
         return InputState::Taken;
     }
     InputState::NoneTaken

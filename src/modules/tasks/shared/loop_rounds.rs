@@ -79,15 +79,29 @@ fn reset_for_round(step: &RunStep, round_start: &RoundStart<'_>) -> RunStep {
     let Some(agent_id) = step.agent_id else {
         return step.clone();
     };
+    if !round_start.reset_agents.contains(&agent_id) {
+        return step.clone();
+    }
     let is_busy = matches!(
         step.status,
         StepStatus::Running | StepStatus::WaitingForApproval
     );
     let is_asking = step.question.is_some();
-    if is_busy || is_asking || !round_start.reset_agents.contains(&agent_id) {
-        return step.clone();
+    if is_busy || is_asking {
+        return RunStep {
+            is_outdated: true,
+            ..step.clone()
+        };
     }
+    let is_target = agent_id == round_start.target;
+    let loop_source = is_target.then(|| round_start.source_name.to_owned());
+    wait_for_next_round(step, loop_source)
+}
 
+fn wait_for_next_round(
+    step: &RunStep,
+    loop_source: Option<String>,
+) -> RunStep {
     let mut earlier_rounds = step.earlier_rounds.clone();
     let is_finished =
         matches!(step.status, StepStatus::Done | StepStatus::Skipped);
@@ -100,8 +114,6 @@ fn reset_for_round(step: &RunStep, round_start: &RoundStart<'_>) -> RunStep {
             outcome: step.outcome.clone(),
         });
     }
-    let is_target = agent_id == round_start.target;
-    let loop_source = is_target.then(|| round_start.source_name.to_owned());
     RunStep {
         runner: None,
         status: StepStatus::Waiting,
@@ -111,8 +123,25 @@ fn reset_for_round(step: &RunStep, round_start: &RoundStart<'_>) -> RunStep {
         outcome: None,
         loop_source,
         earlier_rounds,
+        is_outdated: false,
         ..step.clone()
     }
+}
+
+pub(crate) fn repeat_outdated_step(run: &Run, step_name: &str) -> Option<Run> {
+    let position = run
+        .steps
+        .iter()
+        .position(|step| step.name == step_name && step.is_outdated)?;
+    let mut steps = run.steps.clone();
+    let outdated = &run.steps[position];
+    steps[position] =
+        wait_for_next_round(outdated, outdated.loop_source.clone());
+    Some(Run {
+        status: derive_run_status(&steps),
+        steps,
+        ..run.clone()
+    })
 }
 
 fn is_nested_loop(

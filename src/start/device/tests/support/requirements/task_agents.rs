@@ -206,7 +206,8 @@ impl TaskAgents {
 
         let runner_data = fleet.runner_data_folder(runner_name)?;
         let records = fleet.records_folder();
-        let start = wait_for_start_under(records, &key, &runner_data)?;
+        let start = wait_for_start_under(records, &key, &runner_data)
+            .map_err(|problem| describe_stuck_run(fleet, &run_id, &problem))?;
         let started_agent = StartedAgent {
             run_id,
             key,
@@ -243,4 +244,9 @@ impl TaskAgents {
             Ok(heard.contains(expected).then_some(()))
         })
     }
+}
+
+fn describe_stuck_run(fleet: &Fleet, run_id: &str, problem: &str) -> String {
+    let run = show_run(fleet, run_id);
+    format!("{problem}, while the run shows {run:?}")
 }

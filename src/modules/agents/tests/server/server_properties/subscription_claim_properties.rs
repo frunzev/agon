@@ -76,7 +76,7 @@ fn logged_in_to(choice: &AgentChoice) -> RunnerAgent {
     RunnerAgent {
         agent: choice.agent,
         subscription: choice.subscription,
-        place: AgentPlace::LocalProcess,
+        place: AgentPlace::Container,
         state: AgentLoginState::LoggedIn,
     }
 }

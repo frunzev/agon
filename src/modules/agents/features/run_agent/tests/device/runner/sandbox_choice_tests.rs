@@ -58,15 +58,14 @@ proptest! {
     }
 
     #[test]
-    fn test_choose_sandbox_property_no_wish_takes_the_first_offered_place(
+    fn test_choose_sandbox_property_no_wish_leaves_only_without_a_container(
         sandboxes in vec(any_sandbox(), 0..MAXIMUM_SANDBOXES),
     ) {
         let chosen = choose_sandbox(&sandboxes, None);
 
-        let first_offered = sandboxes
-            .iter()
-            .find(|sandbox| find_sandbox_place(sandbox.kind).is_some());
-        prop_assert_eq!(chosen, first_offered);
+        let expected = find_first_in(&sandboxes, AgentPlace::Container)
+            .or_else(|| find_first_in(&sandboxes, AgentPlace::LocalProcess));
+        prop_assert_eq!(chosen, expected);
     }
 
     #[test]

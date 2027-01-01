@@ -1,4 +1,4 @@
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use serde_json::{Value, json};
 use tempfile::TempDir;
@@ -14,6 +14,7 @@ use crate::support::own_runners::list_own_runners;
 use crate::support::simulated_engine::{
     EngineState, PREPARED_IMAGE, READINESS_CALL, SimulatedEngine,
 };
+use crate::support::test_device::RUNNER_CLAIM_SECONDS;
 use crate::support::test_server::TestServer;
 use crate::support::waiting::wait_for;
 
@@ -114,13 +115,18 @@ impl EngineDesk {
     }
 
     pub fn read_heartbeats(&self) -> Vec<Value> {
+        let timed = self.read_timed_heartbeats().into_iter();
+        timed.map(|(_, heartbeat)| heartbeat).collect()
+    }
+
+    fn read_timed_heartbeats(&self) -> Vec<(Instant, Value)> {
         let mut heartbeats = Vec::new();
         for request in self.server.recorded_requests() {
             if request.path != HEARTBEAT_PATH {
                 continue;
             }
             if let Ok(body) = serde_json::from_slice(&request.body) {
-                heartbeats.push(body);
+                heartbeats.push((request.answered_at, body));
             }
         }
         heartbeats
@@ -141,6 +147,21 @@ impl EngineDesk {
         wait_for(limit, "a new heartbeat", || {
             let heartbeats = self.read_heartbeats();
             Ok(heartbeats.get(seen_count).cloned())
+        })
+    }
+
+    pub fn wait_for_restart_within(
+        &self,
+        limit: Duration,
+    ) -> Result<Value, String> {
+        let usual_pause = Duration::from_secs(RUNNER_CLAIM_SECONDS) * 2;
+        wait_for(limit, "a repeated heartbeat", || {
+            let heartbeats = self.read_timed_heartbeats();
+            let pairs = heartbeats.iter().zip(heartbeats.iter().skip(1));
+            let mut repeated = pairs.filter(|(earlier, later)| {
+                later.1 == earlier.1 && later.0 - earlier.0 < usual_pause
+            });
+            Ok(repeated.next().map(|(_, later)| later.1.clone()))
         })
     }
 

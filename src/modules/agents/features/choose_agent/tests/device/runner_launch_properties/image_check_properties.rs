@@ -134,11 +134,9 @@ proptest! {
     ) {
         let desk = open_local(EngineState::Ready)?;
         desk.wait_for_heartbeat_after(0).map_err(fail)?;
-        let seen_count = desk.read_heartbeats().len();
 
         read_status_times(&desk, read_count)?;
-        let restarted =
-            desk.wait_for_heartbeat_within(seen_count, NO_RESTART_PERIOD);
+        let restarted = desk.wait_for_restart_within(NO_RESTART_PERIOD);
 
         prop_assert!(restarted.is_err(), "{:?}", restarted);
     }

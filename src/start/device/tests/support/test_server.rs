@@ -3,6 +3,7 @@ use std::future::IntoFuture;
 use std::net::TcpListener as StandardTcpListener;
 use std::path::Path;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::time::Instant;
 
 use agon_modules::devices::build_router;
 use agon_shared::clock::SystemClock;
@@ -31,6 +32,7 @@ pub struct RecordedRequest {
     pub path: String,
     pub body: Vec<u8>,
     pub status: u16,
+    pub answered_at: Instant,
 }
 
 type Recording = Arc<Mutex<Vec<RecordedRequest>>>;
@@ -203,6 +205,7 @@ async fn record_request(
         path,
         body: body_bytes.to_vec(),
         status: response.status().as_u16(),
+        answered_at: Instant::now(),
     });
     response
 }

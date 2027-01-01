@@ -105,7 +105,7 @@ proptest! {
             prop_assert!(refused.is_err(), "{refused:?}");
             let is_hosting =
                 data_directory.path().join(HOSTED_SERVER_RECORD).exists();
-            prop_assert!(is_hosting, "{refused:?}");
+            prop_assert!(!is_hosting, "{refused:?}");
         }
         let account = host_after_a_keeper_round(&configuration);
         prop_assert!(account.is_ok(), "{account:?}");

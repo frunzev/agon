@@ -133,6 +133,37 @@ void _expectMostCommonLinesKept(
 }
 
 void main() {
+  test('test_compare_document_lines_property_huge_documents_stay_small', () {
+    final Random random = seededRandom(181501);
+
+    for (int i = 0; i < 6; i += 1) {
+      final int count = 20000 + random.nextInt(20000);
+      final List<String> before = <String>[
+        for (int line = 0; line < count; line += 1) 'b$line',
+      ];
+      final int changed = random.nextInt(count);
+      final List<String> after = <String>[
+        ...before.take(changed),
+        if (i.isEven)
+          'one new line'
+        else
+          for (int line = 0; line < count; line += 1) 'a$line',
+        ...before.skip(changed + 1),
+      ];
+
+      final List<DiffLine> lines = compareDocumentLines(
+        before.join(_lineBreak),
+        after.join(_lineBreak),
+      );
+
+      expect(_readSide(lines, DiffLineChange.added), before);
+      expect(_readSide(lines, DiffLineChange.removed), after);
+      if (i.isEven) {
+        expect(lines, hasLength(count + 1));
+      }
+    }
+  });
+
   test('test_compare_document_lines_property_old_side_rebuilds_before', () {
     _checkEachRandomComparison(
       seed: 76001,

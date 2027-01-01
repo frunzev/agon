@@ -152,6 +152,11 @@ class _TaskRunScreenState extends State<TaskRunScreen> {
             ? null
             : (String answer) => _answerInMessageBox(question, answer),
         dependencies: dependencies,
+        draft: widget.navigation.openRunDraft(
+          run.id,
+          attachFile: (String path) =>
+              dependencies.chatRepository.attachFile(run.id, path),
+        ),
         onStepChosen: _showStep,
         onAgonChosen: widget.onAgonChosen ?? widget.navigation.askAgon,
       ),

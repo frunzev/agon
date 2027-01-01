@@ -19,6 +19,7 @@ import 'package:agent_orchestration/shared/presentation/device_names.dart';
 import 'package:agent_orchestration/shared/presentation/project_names.dart';
 import 'package:agent_orchestration/shared/theme/app_spacing.dart';
 import 'package:agent_orchestration/shared/widgets/app_button.dart';
+import 'package:agent_orchestration/shared/widgets/decision_pause.dart';
 import 'package:flutter/widgets.dart';
 
 const String approveTaskLabel = 'Approve';
@@ -87,6 +88,12 @@ final class TaskRowBuilder {
     BuildContext context,
     ApprovalRequest approval,
   ) {
+    void decideOnce(ApprovalDecision decision) {
+      if (DecisionPause.mayDecide(context)) {
+        unawaited(_decide(context, approval, decision));
+      }
+    }
+
     return Wrap(
       alignment: WrapAlignment.end,
       spacing: AppSpacing.space2,
@@ -94,13 +101,11 @@ final class TaskRowBuilder {
       children: <Widget>[
         AppButton.secondary(
           label: denyDecisionLabel,
-          onPressed: () =>
-              unawaited(_decide(context, approval, ApprovalDecision.denied)),
+          onPressed: () => decideOnce(ApprovalDecision.denied),
         ),
         AppButton.primary(
           label: approveTaskLabel,
-          onPressed: () =>
-              unawaited(_decide(context, approval, ApprovalDecision.approved)),
+          onPressed: () => decideOnce(ApprovalDecision.approved),
         ),
       ],
     );

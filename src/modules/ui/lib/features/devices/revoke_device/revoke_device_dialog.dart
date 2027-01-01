@@ -16,9 +16,11 @@ class RevokeDeviceDialog extends StatelessWidget {
     required this.lastSeen,
     required this.pairing,
     required this.workspaceLoss,
+    required this.letInLoss,
     required this.serverChange,
     required this.stoppedJobs,
     required this.letIn,
+    required this.letInJobs,
     super.key,
   });
 
@@ -28,9 +30,11 @@ class RevokeDeviceDialog extends StatelessWidget {
   final String lastSeen;
   final String pairing;
   final String? workspaceLoss;
+  final String? letInLoss;
   final String? serverChange;
   final List<String> stoppedJobs;
   final List<String> letIn;
+  final List<String> letInJobs;
 
   @override
   Widget build(BuildContext context) {
@@ -44,6 +48,7 @@ class RevokeDeviceDialog extends StatelessWidget {
           'started stops. To come back, it has to be paired again.',
         ),
         if (workspaceLoss case final String loss) Text(loss),
+        if (letInLoss case final String loss) Text(loss),
         if (serverChange case final String change) Text(change),
         FactList(
           facts: <Fact>[
@@ -71,6 +76,11 @@ class RevokeDeviceDialog extends StatelessWidget {
               Fact(
                 term: 'It also let in',
                 description: <TextSegment>[TextSegment(joinNames(letIn))],
+              ),
+            if (letInJobs.isNotEmpty)
+              Fact(
+                term: 'Jobs of those it let in',
+                description: <TextSegment>[TextSegment(joinNames(letInJobs))],
               ),
           ],
         ),

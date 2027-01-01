@@ -9,18 +9,10 @@ import '../../../support/random_device_records.dart';
 import '../../../support/random_inputs.dart';
 import '../../../support/sample_scopes.dart';
 
-bool _isOnlyOpener(
-  Device device,
-  WorkspaceId workspaceId,
-  List<Device> devices,
-) {
-  final Iterable<Device> openers = devices.where(
-    (Device candidate) =>
-        !candidate.revoked &&
-        candidate.role != DeviceRole.runner &&
-        candidate.workspacesNamedByServer.contains(workspaceId),
-  );
-  return openers.length == 1 && identical(openers.single, device);
+bool _opens(Device device, WorkspaceId workspaceId) {
+  return !device.revoked &&
+      device.role != DeviceRole.runner &&
+      device.workspacesNamedByServer.contains(workspaceId);
 }
 
 void main() {
@@ -28,21 +20,30 @@ void main() {
     final Random random = seededRandom(181401);
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final Device device = randomDeviceRecord(random, approvedBy: null);
       final List<Device> devices = <Device>[
         ...randomDeviceRecords(random),
-        device,
+        randomDeviceRecord(random, approvedBy: null),
       ]..shuffle(random);
+      final List<Device> leaving = <Device>[
+        for (final Device device in devices)
+          if (random.nextBool()) device,
+      ];
+      final List<Device> staying = <Device>[
+        for (final Device device in devices)
+          if (!leaving.contains(device)) device,
+      ];
 
       final List<WorkspaceId> lost = listWorkspacesOnlyOpenedBy(
-        device: device,
+        leaving: leaving,
         devices: devices,
       );
 
+      expect(lost.toSet(), hasLength(lost.length));
       for (final WorkspaceId workspaceId in sampleWorkspaceIds) {
         expect(
           lost.contains(workspaceId),
-          _isOnlyOpener(device, workspaceId, devices),
+          leaving.any((Device device) => _opens(device, workspaceId)) &&
+              !staying.any((Device device) => _opens(device, workspaceId)),
         );
       }
     }

@@ -51,6 +51,13 @@ Feature: Approvals
       And the user was not asked for a password or fingerprint
 
     @ui
+    Scenario: Two quick taps decide only one request
+      Given the agent of "Fix login" asks to push to "main"
+      And it also asks to push to "develop"
+      When the user quickly taps "Approve" twice
+      Then only one of the two pushes is approved
+
+    @ui
     Scenario: A push is denied from the row of its task
       Given the agent of "Fix login" asks to push to "main"
       When the user taps "Deny"

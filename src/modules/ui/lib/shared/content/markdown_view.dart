@@ -1,5 +1,6 @@
 import 'package:agent_orchestration/shared/content/code_view.dart';
 import 'package:agent_orchestration/shared/content/markdown_code_block.dart';
+import 'package:agent_orchestration/shared/content/markdown_effort.dart';
 import 'package:agent_orchestration/shared/content/markdown_spans.dart';
 import 'package:agent_orchestration/shared/content/markdown_tables.dart';
 import 'package:agent_orchestration/shared/theme/app_spacing.dart';
@@ -17,8 +18,6 @@ const String _space = ' ';
 const String _listStartAttribute = 'start';
 const String _checkedAttribute = 'checked';
 const int _firstListNumber = 1;
-const int _mostParserSteps = 10000000;
-final RegExp _betweenWords = RegExp('[^-_.+A-Za-z0-9]+');
 const int _topIndentDepth = 0;
 const int _deepestIndentDepth = 6;
 const String _titleTag = 'h1';
@@ -58,7 +57,7 @@ class MarkdownView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (_countParserSteps(text) > _mostParserSteps) {
+    if (isTooMuchMarkdown(text)) {
       return CodeView(text: text, language: null);
     }
 
@@ -212,14 +211,6 @@ class MarkdownView extends StatelessWidget {
       child: _buildFlow(context, content, indentDepth + 1),
     );
   }
-}
-
-int _countParserSteps(String text) {
-  int steps = 0;
-  for (final String word in text.split(_betweenWords)) {
-    steps += word.length * word.length;
-  }
-  return steps;
 }
 
 bool _isBlock(markdown.Node node) {

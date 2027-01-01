@@ -795,6 +795,21 @@ Feature: Agon, the main agent
       And the message box of Agon is empty
 
     @ui
+    Scenario: A started message stays when the phone is turned
+      Given the user wrote "fix the login bug" to Agon on a phone and added the file "login.png"
+      When the user turns the phone
+      Then the message box of Agon holds "fix the login bug"
+      And the message box of Agon holds the file "login.png"
+
+    @ui
+    Scenario: A sent message does not stay when the phone is turned
+      Given the app server takes its time to answer a phone
+      When the user writes "fix the login bug in api" to Agon
+      And the user turns the phone
+      And the message is sent
+      Then the message box of Agon is empty
+
+    @ui
     Scenario: Words written while a message is being sent stay in the box
       Given the app server takes its time to answer
       When the user writes "fix the login bug in api" to Agon

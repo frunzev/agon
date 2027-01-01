@@ -1,19 +1,16 @@
 import 'dart:async';
 
 import 'package:agent_orchestration/shared/chat/composer_hint.dart';
+import 'package:agent_orchestration/shared/chat/message_draft.dart';
 import 'package:agent_orchestration/shared/chat/message_file_views.dart';
 import 'package:agent_orchestration/shared/chat/message_files.dart';
 import 'package:agent_orchestration/shared/chat/microphone_button.dart';
 import 'package:agent_orchestration/shared/chat/suggestion_list.dart';
 import 'package:agent_orchestration/shared/chat/unsent_message_note.dart';
-import 'package:agent_orchestration/shared/chat/unsent_text.dart';
-import 'package:agent_orchestration/shared/data/models/attached_file.dart';
 import 'package:agent_orchestration/shared/data/models/message_suggestion.dart';
-import 'package:agent_orchestration/shared/data/rules/attached_files.dart';
 import 'package:agent_orchestration/shared/data/rules/item_mentions.dart';
 import 'package:agent_orchestration/shared/data/rules/slash_commands.dart';
 import 'package:agent_orchestration/shared/data/rules/suggestion_choice.dart';
-import 'package:agent_orchestration/shared/data/rules/unicode_white_space.dart';
 import 'package:agent_orchestration/shared/desktop/voice.dart';
 import 'package:agent_orchestration/shared/parts/submit_refusal.dart';
 import 'package:agent_orchestration/shared/theme/app_spacing.dart';
@@ -30,8 +27,6 @@ final Map<LogicalKeyboardKey, int> _suggestionSteps =
       LogicalKeyboardKey.arrowDown: 1,
     };
 
-typedef MessageSending = Future<SubmitRefusal?> Function(String text);
-
 class ChatComposer extends StatefulWidget {
   const ChatComposer({
     required this.onSend,
@@ -45,7 +40,7 @@ class ChatComposer extends StatefulWidget {
     this.slashCommands = const <String>[],
     this.mentionable = const <MessageSuggestion>[],
     this.focusNode,
-    this.messageController,
+    this.draft,
     this.voice,
     super.key,
   });
@@ -61,7 +56,7 @@ class ChatComposer extends StatefulWidget {
   final List<String> slashCommands;
   final List<MessageSuggestion> mentionable;
   final FocusNode? focusNode;
-  final TextEditingController? messageController;
+  final MessageDraft? draft;
   final Voice? voice;
 
   @override
@@ -69,20 +64,19 @@ class ChatComposer extends StatefulWidget {
 }
 
 class _ChatComposerState extends State<ChatComposer> {
-  final TextEditingController _ownMessageController = TextEditingController();
+  final MessageDraft _ownDraft = MessageDraft();
   final FocusNode _ownFocusNode = FocusNode();
-  bool _isSending = false;
-  SubmitRefusal? _refusal;
   MessageSuggestion? _pointedSuggestion;
 
   FocusNode get _messageFocusNode => widget.focusNode ?? _ownFocusNode;
 
-  TextEditingController get _messageController =>
-      widget.messageController ?? _ownMessageController;
+  MessageDraft get _draft => widget.draft ?? _ownDraft;
+
+  TextEditingController get _messageController => _draft.text;
 
   @override
   void dispose() {
-    _ownMessageController.dispose();
+    _ownDraft.dispose();
     _ownFocusNode.dispose();
     super.dispose();
   }
@@ -91,6 +85,7 @@ class _ChatComposerState extends State<ChatComposer> {
   Widget build(BuildContext context) {
     return ListenableBuilder(
       listenable: Listenable.merge(<Listenable?>[
+        _draft,
         _messageController,
         widget.files,
       ]),
@@ -140,7 +135,7 @@ class _ChatComposerState extends State<ChatComposer> {
   }
 
   Widget _buildBox(VoidCallback? onEnter) {
-    final SubmitRefusal? refusal = _refusal;
+    final SubmitRefusal? refusal = _draft.refusal;
     final MessageFiles? files = widget.files;
     final Voice? voice = widget.voice;
     final String agentHint = widget.onStop == null
@@ -173,6 +168,7 @@ class _ChatComposerState extends State<ChatComposer> {
           : MicrophoneButton(
               voice: voice,
               message: _messageController,
+              isSending: _draft.isSending,
               onSaid: () => _offerSending()?.call(),
             ),
       sendButton: _buildButton(),
@@ -220,12 +216,12 @@ class _ChatComposerState extends State<ChatComposer> {
 
   VoidCallback? _offerSending() {
     final bool isAddingFiles = widget.files?.isAdding ?? false;
-    return _isSending || isAddingFiles ? null : () => unawaited(_send());
+    return _draft.isSending || isAddingFiles ? null : () => unawaited(_send());
   }
 
   Widget _buildButton() {
     final VoidCallback? onStop = widget.onStop;
-    if (_writeMessage().isNotEmpty) {
+    if (_draft.writeWith(widget.files).isNotEmpty) {
       return ComposerButton(
         kind: ComposerButtonKind.send,
         onPressed: _offerSending(),
@@ -240,56 +236,8 @@ class _ChatComposerState extends State<ChatComposer> {
     );
   }
 
-  String _readTypedMessage() => trimUnicodeWhiteSpace(_messageController.text);
-
-  List<AttachedFile> _listFiles() =>
-      widget.files?.files ?? const <AttachedFile>[];
-
-  String _writeMessage() {
-    return writeAttachedFiles(text: _readTypedMessage(), files: _listFiles());
-  }
-
-  Future<void> _send() async {
-    final String typedText = _messageController.text;
-    final List<AttachedFile> files = _listFiles();
-    final String message = _writeMessage();
-    if (message.isEmpty) {
-      return;
-    }
-
-    setState(() {
-      _isSending = true;
-      _refusal = null;
-    });
+  Future<void> _send() {
     _messageFocusNode.requestFocus();
-    final SubmitRefusal? refusal;
-    try {
-      refusal = await widget.onSend(message);
-    } finally {
-      if (mounted) {
-        setState(() => _isSending = false);
-      }
-    }
-
-    if (!mounted) {
-      return;
-    }
-    if (refusal == null) {
-      _clearSentMessage(typedText);
-      widget.files?.forget(files);
-    } else {
-      setState(() => _refusal = refusal);
-    }
-  }
-
-  void _clearSentMessage(String sentText) {
-    final String text = _messageController.text;
-    final String unsentText = findUnsentText(text: text, sentText: sentText);
-    if (unsentText != text) {
-      _messageController.value = TextEditingValue(
-        text: unsentText,
-        selection: TextSelection.collapsed(offset: unsentText.length),
-      );
-    }
+    return _draft.send(onSend: widget.onSend, files: widget.files);
   }
 }

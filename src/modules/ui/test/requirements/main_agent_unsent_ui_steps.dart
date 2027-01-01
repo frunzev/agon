@@ -1,11 +1,15 @@
 import 'dart:async';
 
 import 'package:agent_orchestration/features/agents/talk_with_agon/agon_message_box.dart';
+import 'package:agent_orchestration/shared/chat/file_chips.dart';
+import 'package:agent_orchestration/shared/chat/message_files.dart';
 import 'package:agent_orchestration/shared/navigation/app_route.dart';
 import 'package:agent_orchestration/shared/navigation/app_section.dart';
+import 'package:file_selector_platform_interface/file_selector_platform_interface.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/app_harness.dart';
+import '../support/attached_file_samples.dart';
 import '../support/chat_composer_harness.dart';
 import '../support/fakes.dart';
 import 'gherkin/feature_model.dart';
@@ -37,6 +41,21 @@ const List<MainAgentUiStep> mainAgentUnsentSteps = <MainAgentUiStep>[
     handler: _writeOn,
   ),
   MainAgentUiStep(pattern: 'the message is sent', handler: _finishSending),
+  MainAgentUiStep(
+    pattern:
+        'the user wrote {string} to Agon on a phone and added the file '
+        '{string}',
+    handler: _writeOnPhone,
+  ),
+  MainAgentUiStep(
+    pattern: 'the app server takes its time to answer a phone',
+    handler: _slowAppServerOfPhone,
+  ),
+  MainAgentUiStep(pattern: 'the user turns the phone', handler: _turnPhone),
+  MainAgentUiStep(
+    pattern: 'the message box of Agon holds the file {string}',
+    handler: _checkFileInBox,
+  ),
 ];
 
 Future<void> _silenceAppServer(
@@ -73,17 +92,73 @@ Future<void> _slowAppServer(
   await world.openApp(pageWithoutTryAgain);
 }
 
+Future<void> _slowAppServerOfPhone(
+  MainAgentUiWorld world,
+  StepCaptures captures,
+  DataTable table,
+) async {
+  world.windowSize = phoneSize;
+  await _slowAppServer(world, captures, table);
+}
+
+Future<void> _writeOnPhone(
+  MainAgentUiWorld world,
+  StepCaptures captures,
+  DataTable table,
+) async {
+  final [String message, String fileName] = captures.texts;
+  world.windowSize = phoneSize;
+  await world.openApp(pageWithoutTryAgain);
+  FileSelectorPlatform.instance = ScriptedFileSelector(<String>[
+    '/files/$fileName',
+  ]);
+  await world.tester.enterText(_findAgonField(), message);
+  await world.tester.pump();
+  await world.tester.tap(find.byTooltip(addFileLabel));
+  await pumpFrames(world.tester);
+}
+
+Future<void> _turnPhone(
+  MainAgentUiWorld world,
+  StepCaptures captures,
+  DataTable table,
+) async {
+  world.tester.view.physicalSize = phoneSize.flipped;
+  await pumpFrames(world.tester);
+}
+
+Future<void> _checkFileInBox(
+  MainAgentUiWorld world,
+  StepCaptures captures,
+  DataTable table,
+) async {
+  final Finder chips = find.descendant(
+    of: find.byType(AgonMessageBox),
+    matching: find.byType(FileChips),
+  );
+  expect(
+    find.descendant(of: chips, matching: find.text(captures.texts.single)),
+    findsOneWidget,
+  );
+}
+
+Finder _findAgonField() {
+  return find.descendant(
+    of: find.byType(AgonMessageBox),
+    matching: findComposerField(),
+  );
+}
+
 Future<void> _writeOn(
   MainAgentUiWorld world,
   StepCaptures captures,
   DataTable table,
 ) async {
-  final Finder field = find.descendant(
-    of: find.byType(AgonMessageBox),
-    matching: findComposerField(),
-  );
   final String writtenText = world.navigation.agonMessage.text;
-  await world.tester.enterText(field, '$writtenText ${captures.texts.single}');
+  await world.tester.enterText(
+    _findAgonField(),
+    '$writtenText ${captures.texts.single}',
+  );
   await world.tester.pump();
   expect(_findChat(world).chat, isNull);
 }

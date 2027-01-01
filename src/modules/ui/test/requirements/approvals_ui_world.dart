@@ -56,8 +56,12 @@ final class ApprovalsUiWorld implements PageUiWorld {
     raiseRequest(action, taskTitle: taskTitle);
   }
 
-  void raiseRequest(ApprovalAction action, {required String taskTitle}) {
-    final ApprovalId approvalId = ApprovalId('approval-$taskTitle');
+  void raiseRequest(
+    ApprovalAction action, {
+    required String taskTitle,
+    String prefix = 'approval',
+  }) {
+    final ApprovalId approvalId = ApprovalId('$prefix-$taskTitle');
     tasks.live.approvals.raiseApproval(
       ApprovalRequest(
         id: approvalId,

@@ -82,6 +82,14 @@ AgonNote? readAgonNote(String message) {
     return null;
   }
 
+  try {
+    return _decodeNote(message);
+  } on FormatException {
+    return null;
+  }
+}
+
+AgonNote _decodeNote(String message) {
   final String noteText = readAttachedFiles(message).text;
   final JsonObject fields = decodeObject(
     jsonDecode(noteText.substring(_noteOpening.length)),

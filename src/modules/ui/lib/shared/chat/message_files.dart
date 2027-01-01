@@ -49,6 +49,9 @@ final class MessageFiles extends ChangeNotifier {
   void remove(AttachedFile removed) => forget(<AttachedFile>[removed]);
 
   void forget(List<AttachedFile> sentFiles) {
+    if (_isDisposed) {
+      return;
+    }
     _files = List<AttachedFile>.unmodifiable(
       _files.where((AttachedFile file) => !sentFiles.contains(file)),
     );

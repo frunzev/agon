@@ -141,7 +141,9 @@ class AgonChatView extends StatelessWidget {
       return null;
     }
 
-    final AgonNote? note = readAgonNote(message.text);
+    final AgonNote? note = message.author == ChatAuthor.you
+        ? readAgonNote(message.text)
+        : null;
     if (note != null) {
       return AgonNoteView(
         note: note,

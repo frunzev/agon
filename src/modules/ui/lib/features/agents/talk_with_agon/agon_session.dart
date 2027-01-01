@@ -12,6 +12,7 @@ import 'package:agent_orchestration/features/agents/talk_with_agon/agon_worker.d
 import 'package:agent_orchestration/features/agents/talk_with_agon/listenable_waiting.dart';
 import 'package:agent_orchestration/features/agents/talk_with_agon/sandboxed_agon.dart';
 import 'package:agent_orchestration/shared/agon/agon_stage.dart';
+import 'package:agent_orchestration/shared/chat/message_files.dart';
 import 'package:agent_orchestration/shared/data/app_dependencies.dart';
 import 'package:agent_orchestration/shared/data/models/agent_choice.dart';
 import 'package:agent_orchestration/shared/data/models/agent_subscription.dart';
@@ -47,6 +48,9 @@ final class AgonSession {
   final AppDependencies _dependencies;
   late final AgonMessageSettings messageSettings = AgonMessageSettings(
     dependencies: _dependencies,
+  );
+  late final MessageFiles messageFiles = MessageFiles(
+    attachFile: _agon.attachFile,
   );
   final WorkInOrder _answerWork = WorkInOrder();
   AgonPermission _permission = AgonPermission.onlyLooking;
@@ -140,6 +144,7 @@ final class AgonSession {
   void dispose() {
     _isDisposed = true;
     messageSettings.dispose();
+    messageFiles.dispose();
   }
 
   void _followInBackground(

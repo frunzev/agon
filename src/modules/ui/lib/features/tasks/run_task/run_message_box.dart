@@ -7,12 +7,12 @@ import 'package:agent_orchestration/shared/chat/composer_hint.dart';
 import 'package:agent_orchestration/shared/chat/message_box_note.dart';
 import 'package:agent_orchestration/shared/chat/message_box_room.dart';
 import 'package:agent_orchestration/shared/chat/message_box_selects.dart';
-import 'package:agent_orchestration/shared/chat/message_files.dart';
+import 'package:agent_orchestration/shared/chat/message_draft.dart';
+import 'package:agent_orchestration/shared/chat/run_draft.dart';
 import 'package:agent_orchestration/shared/data/app_dependencies.dart';
 import 'package:agent_orchestration/shared/data/models/agent_catalog.dart';
 import 'package:agent_orchestration/shared/data/models/agent_choice.dart';
 import 'package:agent_orchestration/shared/data/models/agent_subscription.dart';
-import 'package:agent_orchestration/shared/data/models/attached_file.dart';
 import 'package:agent_orchestration/shared/data/models/run.dart';
 import 'package:agent_orchestration/shared/data/models/task.dart';
 import 'package:agent_orchestration/shared/data/models/workflow.dart';
@@ -41,6 +41,7 @@ class RunMessageBox extends StatefulWidget {
     required this.shownStep,
     required this.onAnswer,
     required this.dependencies,
+    required this.draft,
     required this.onStepChosen,
     required this.onAgonChosen,
     super.key,
@@ -52,6 +53,7 @@ class RunMessageBox extends StatefulWidget {
   final RunStep shownStep;
   final MessageSending? onAnswer;
   final AppDependencies dependencies;
+  final RunDraft draft;
   final ValueChanged<String> onStepChosen;
   final VoidCallback onAgonChosen;
 
@@ -60,13 +62,13 @@ class RunMessageBox extends StatefulWidget {
 }
 
 class _RunMessageBoxState extends State<RunMessageBox> {
-  late final MessageFiles _files = MessageFiles(attachFile: _attachFile);
-  AgentChoice? _pickedChoice;
-
-  @override
-  void dispose() {
-    _files.dispose();
-    super.dispose();
+  AgentChoice? get _pickedChoice {
+    final PickedChoice? picked = widget.draft.picked;
+    final bool isForThisReader =
+        picked != null &&
+        (picked.stepName == _findRecipient().name ||
+            _listOtherAgents().contains(picked.choice.subscription));
+    return isForThisReader ? picked.choice : null;
   }
 
   @override
@@ -98,7 +100,8 @@ class _RunMessageBoxState extends State<RunMessageBox> {
             text: describeLostLink(linkLostAt),
           ),
       ],
-      files: _files,
+      draft: widget.draft.message,
+      files: widget.draft.files,
       settings: _buildSettings(context, recipient),
       onSend: widget.onAnswer ?? _sendMessage,
       slashCommands: widget.onAnswer == null
@@ -195,7 +198,7 @@ class _RunMessageBoxState extends State<RunMessageBox> {
       }
     }
     if (_findNewAgent() != null) {
-      setState(() => _pickedChoice = null);
+      setState(() => widget.draft.picked = null);
     }
     widget.onStepChosen(recipient);
   }
@@ -244,11 +247,10 @@ class _RunMessageBoxState extends State<RunMessageBox> {
   }
 
   void _pickChoice(AgentChoice picked) {
-    setState(() => _pickedChoice = picked);
-  }
-
-  Future<AttachedFile> _attachFile(String path) {
-    return widget.dependencies.chatRepository.attachFile(widget.run.id, path);
+    final String stepName = _findRecipient().name;
+    setState(() {
+      widget.draft.picked = (stepName: stepName, choice: picked);
+    });
   }
 
   Future<SubmitRefusal?> _sendMessage(String text) async {
@@ -261,9 +263,11 @@ class _RunMessageBoxState extends State<RunMessageBox> {
         choice: _pickedChoice,
       ),
     );
-    if (refusal == null && mounted) {
-      setState(() => _pickedChoice = null);
-      widget.onStepChosen(recipient.name);
+    if (refusal == null) {
+      widget.draft.picked = null;
+      if (mounted) {
+        widget.onStepChosen(recipient.name);
+      }
     }
     return refusal;
   }

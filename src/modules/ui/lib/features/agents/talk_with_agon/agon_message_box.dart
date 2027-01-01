@@ -10,6 +10,7 @@ import 'package:agent_orchestration/features/agents/talk_with_agon/wrap_with_las
 import 'package:agent_orchestration/shared/chat/chat_composer.dart';
 import 'package:agent_orchestration/shared/chat/message_box_room.dart';
 import 'package:agent_orchestration/shared/chat/message_box_selects.dart';
+import 'package:agent_orchestration/shared/chat/message_draft.dart';
 import 'package:agent_orchestration/shared/chat/message_files.dart';
 import 'package:agent_orchestration/shared/chat/runner_select.dart';
 import 'package:agent_orchestration/shared/data/app_dependencies.dart';
@@ -102,7 +103,7 @@ class AgonMessageBox extends StatelessWidget {
           agentName: productName,
           hint: isWorking ? null : idleHint,
           focusNode: navigation.agonMessageFocus,
-          messageController: navigation.agonMessage,
+          draft: navigation.agonDraft,
           contextRow: _buildContextRow(),
           settings: _buildSettings(),
           files: files,

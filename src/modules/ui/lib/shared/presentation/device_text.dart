@@ -104,6 +104,12 @@ String? describeWorkspaceLoss(int lostWorkspaceCount) {
       'any more. Add another client there first.';
 }
 
+String describeLetInLoss(int lostWorkspaceCount) {
+  return 'If you also revoke all it let in, nobody can open '
+      '$lostWorkspaceCount of their workspaces any more. Add another client '
+      'there first.';
+}
+
 String describeTimeLeft({required DateTime expiresAt, required DateTime now}) {
   final Duration left = expiresAt.difference(now);
   if (left <= Duration.zero) {

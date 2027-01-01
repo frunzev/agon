@@ -77,11 +77,18 @@ final class DeviceRevocation {
       deviceId: device.id,
     );
     final List<WorkspaceId> lostWorkspaces = listWorkspacesOnlyOpenedBy(
-      device: device,
+      leaving: <Device>[device],
+      devices: devices,
+    );
+    final List<WorkspaceId> lostWithLetIn = listWorkspacesOnlyOpenedBy(
+      leaving: <Device>[device, ...letIn],
       devices: devices,
     );
     final List<Task> stoppedJobs = listJobsSavedBy(<DeviceId>{
       device.id,
+    }, jobRepository.listJobs());
+    final List<Task> letInJobs = listJobsSavedBy(<DeviceId>{
+      for (final Device other in letIn) other.id,
     }, jobRepository.listJobs());
 
     return RevokeDeviceDialog(
@@ -91,6 +98,9 @@ final class DeviceRevocation {
       lastSeen: describeLastSeen(device.lastSeen, clock.now()),
       pairing: describeDevicePairing(device, DeviceNames(devices)),
       workspaceLoss: describeWorkspaceLoss(lostWorkspaces.length),
+      letInLoss: lostWithLetIn.length == lostWorkspaces.length
+          ? null
+          : describeLetInLoss(lostWithLetIn.length),
       serverChange: describeServerChange(
         serverMember: serverMember,
         ownMember: findAppServerMember(
@@ -100,6 +110,7 @@ final class DeviceRevocation {
       ),
       stoppedJobs: <String>[for (final Task job in stoppedJobs) job.title],
       letIn: <String>[for (final Device other in letIn) other.name],
+      letInJobs: <String>[for (final Task job in letInJobs) job.title],
     );
   }
 }

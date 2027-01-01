@@ -12,6 +12,7 @@ import 'package:agent_orchestration/shared/navigation/app_navigation.dart';
 import 'package:agent_orchestration/shared/parts/muted_note.dart';
 import 'package:agent_orchestration/shared/presentation/project_names.dart';
 import 'package:agent_orchestration/shared/widgets/app_page.dart';
+import 'package:agent_orchestration/shared/widgets/decision_pause.dart';
 import 'package:agent_orchestration/shared/widgets/empty_state.dart';
 import 'package:agent_orchestration/shared/widgets/mixed_text.dart';
 import 'package:agent_orchestration/shared/widgets/page_header.dart';
@@ -31,16 +32,18 @@ class TasksScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: Listenable.merge(<Listenable>[
-        watchListedTasks(dependencies),
-        dependencies.workflowRepository,
-        dependencies.projectRepository,
-        dependencies.deviceRepository,
-        dependencies.agentCatalogRepository,
-        dependencies.agonStage,
-      ]),
-      builder: _buildPage,
+    return DecisionPause(
+      child: ListenableBuilder(
+        listenable: Listenable.merge(<Listenable>[
+          watchListedTasks(dependencies),
+          dependencies.workflowRepository,
+          dependencies.projectRepository,
+          dependencies.deviceRepository,
+          dependencies.agentCatalogRepository,
+          dependencies.agonStage,
+        ]),
+        builder: _buildPage,
+      ),
     );
   }
 

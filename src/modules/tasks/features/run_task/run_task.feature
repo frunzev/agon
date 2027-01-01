@@ -402,6 +402,16 @@ Feature: Task window
       And nothing is sent yet
 
     @ui
+    Scenario: A started message waits while the user looks elsewhere
+      Given the user has the task "Fix login" open
+      And the user added the files "login.ts" and "screenshot.png"
+      And the user started the message "Please check the tests too"
+      When the user looks at the list of tasks and comes back
+      Then the message box still holds "Please check the tests too"
+      And the message box still holds the files "login.ts" and "screenshot.png"
+      And nothing is sent yet
+
+    @ui
     Scenario: A file added by mistake can be removed
       Given the user has the task "Fix login" open
       And the user added the files "login.ts" and "screenshot.png"

@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../support/app_harness.dart';
 import '../support/fakes.dart';
+import '../support/gallery/gallery_identifiers.dart';
 import '../support/record_changes.dart';
 import 'gherkin/feature_model.dart';
 import 'gherkin/scenario_running.dart';
@@ -20,6 +21,18 @@ const List<StepDefinition<MachineRolesUiWorld>> revokedDeviceSteps =
         handler: _letIn,
       ),
       StepDefinition<MachineRolesUiWorld>(
+        pattern: 'only {string} and {string} open one of the workspaces',
+        handler: _leaveOneWorkspaceToBoth,
+      ),
+      StepDefinition<MachineRolesUiWorld>(
+        pattern: 'the page warns {string}',
+        handler: _checkWarning,
+      ),
+      StepDefinition<MachineRolesUiWorld>(
+        pattern: 'the page does not warn {string}',
+        handler: _checkNoWarning,
+      ),
+      StepDefinition<MachineRolesUiWorld>(
         pattern: 'the page says {string} beside {string}',
         handler: _checkFact,
       ),
@@ -32,6 +45,40 @@ Future<void> _letIn(
 ) async {
   final [String approverName, String deviceName] = captures.texts;
   letDeviceIn(world, approverName: approverName, deviceName: deviceName);
+}
+
+Future<void> _leaveOneWorkspaceToBoth(
+  MachineRolesUiWorld world,
+  StepCaptures captures,
+  DataTable table,
+) async {
+  final AppDependencies dependencies = world.app.dependencies;
+  final List<Device> devices = dependencies.deviceRepository.listDevices();
+  const List<WorkspaceId> theirs = <WorkspaceId>[GalleryWorkspaceIds.personal];
+  const List<WorkspaceId> others = <WorkspaceId>[GalleryWorkspaceIds.acme];
+  _replaceDevices(world, <Device>[
+    for (final Device device in devices)
+      if (captures.texts.contains(device.name))
+        device.withRole(DeviceRole.client).withWorkspaces(theirs)
+      else
+        device.withWorkspaces(others),
+  ]);
+}
+
+Future<void> _checkWarning(
+  MachineRolesUiWorld world,
+  StepCaptures captures,
+  DataTable table,
+) async {
+  expect(find.textContaining(captures.texts.single), findsOneWidget);
+}
+
+Future<void> _checkNoWarning(
+  MachineRolesUiWorld world,
+  StepCaptures captures,
+  DataTable table,
+) async {
+  expect(find.textContaining(captures.texts.single), findsNothing);
 }
 
 Future<void> _checkFact(
@@ -54,18 +101,23 @@ void letDeviceIn(
 }) {
   final AppDependencies dependencies = world.app.dependencies;
   final Device approver = findNamedDevice(dependencies, approverName);
+  _replaceDevices(world, <Device>[
+    ...dependencies.deviceRepository.listDevices(),
+    approver.asLetInBy(
+      approver.id,
+      id: DeviceId('let-in-$deviceName'),
+      name: deviceName,
+    ),
+  ]);
+}
+
+void _replaceDevices(MachineRolesUiWorld world, List<Device> devices) {
+  final AppDependencies dependencies = world.app.dependencies;
   world.app.replaceDependencies(
     replaceRepositories(
       dependencies,
       deviceRepository: FakeDeviceRepository(
-        devices: <Device>[
-          ...dependencies.deviceRepository.listDevices(),
-          approver.asLetInBy(
-            approver.id,
-            id: DeviceId('let-in-$deviceName'),
-            name: deviceName,
-          ),
-        ],
+        devices: devices,
         currentDeviceId: dependencies.deviceRepository.currentDevice().id,
         peerAddressProblem: null,
         gitlessFolderPaths: const <String>{},

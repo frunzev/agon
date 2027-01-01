@@ -19,6 +19,7 @@ const String _revokeLabel = 'Revoke device';
 const String _revokeWithLetInLabel = 'Revoke it and all it let in';
 const String _stoppedJobsTerm = 'Jobs that stop';
 const String _letInTerm = 'It also let in';
+const String _letInJobsTerm = 'Jobs of those it let in';
 const String _warning =
     'Its key stops working in every workspace at once, and the work it '
     'started stops. To come back, it has to be paired again.';
@@ -43,9 +44,11 @@ RevokeDeviceDialog _randomDialog(Random random) {
     lastSeen: _randomLongText(random),
     pairing: _randomLongText(random),
     workspaceLoss: random.nextBool() ? null : _randomLongText(random),
+    letInLoss: random.nextBool() ? null : _randomLongText(random),
     serverChange: random.nextBool() ? null : _randomLongText(random),
     stoppedJobs: randomNames(random),
     letIn: randomNames(random),
+    letInJobs: randomNames(random),
   );
 }
 
@@ -91,6 +94,7 @@ void main() {
         dialog.lastSeen,
         dialog.pairing,
         ?dialog.workspaceLoss,
+        ?dialog.letInLoss,
         ?dialog.serverChange,
         if (dialog.stoppedJobs.isNotEmpty) ...<String>[
           _stoppedJobsTerm,
@@ -99,6 +103,10 @@ void main() {
         if (dialog.letIn.isNotEmpty) ...<String>[
           _letInTerm,
           joinNames(dialog.letIn),
+        ],
+        if (dialog.letInJobs.isNotEmpty) ...<String>[
+          _letInJobsTerm,
+          joinNames(dialog.letInJobs),
         ],
       ];
       for (final String text in shownTexts) {
@@ -166,9 +174,11 @@ void main() {
       final String lastSeen = randomHostileText(random);
       final String pairing = randomHostileText(random);
       final String? workspaceLoss = randomOptionalHostileText(random);
+      final String? letInLoss = randomOptionalHostileText(random);
       final String? serverChange = randomOptionalHostileText(random);
       final List<String> stoppedJobs = randomNames(random);
       final List<String> letIn = randomNames(random);
+      final List<String> letInJobs = randomNames(random);
       final Key key = UniqueKey();
 
       final RevokeDeviceDialog dialog = RevokeDeviceDialog(
@@ -178,9 +188,11 @@ void main() {
         lastSeen: lastSeen,
         pairing: pairing,
         workspaceLoss: workspaceLoss,
+        letInLoss: letInLoss,
         serverChange: serverChange,
         stoppedJobs: stoppedJobs,
         letIn: letIn,
+        letInJobs: letInJobs,
         key: key,
       );
 
@@ -190,9 +202,11 @@ void main() {
       expect(dialog.lastSeen, lastSeen);
       expect(dialog.pairing, pairing);
       expect(dialog.workspaceLoss, workspaceLoss);
+      expect(dialog.letInLoss, letInLoss);
       expect(dialog.serverChange, serverChange);
       expect(dialog.stoppedJobs, stoppedJobs);
       expect(dialog.letIn, letIn);
+      expect(dialog.letInJobs, letInJobs);
       expect(dialog.key, key);
     }
   });

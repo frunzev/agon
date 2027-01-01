@@ -1,14 +1,18 @@
+import 'package:agent_orchestration/features/tasks/run_task/run_message_box.dart';
 import 'package:agent_orchestration/shared/chat/chat_composer.dart';
 import 'package:agent_orchestration/shared/chat/chat_message_views.dart';
 import 'package:agent_orchestration/shared/chat/file_chips.dart';
 import 'package:agent_orchestration/shared/chat/message_files.dart';
 import 'package:agent_orchestration/shared/data/repository/people_facing_refusal.dart';
 import 'package:agent_orchestration/shared/data/rules/attached_files.dart';
+import 'package:agent_orchestration/shared/navigation/app_route.dart';
+import 'package:agent_orchestration/shared/navigation/app_section.dart';
 import 'package:file_selector_platform_interface/file_selector_platform_interface.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/app_harness.dart';
 import '../support/attached_file_samples.dart';
+import '../support/chat_composer_harness.dart';
 import 'gherkin/feature_model.dart';
 import 'gherkin/step_pattern.dart';
 import 'task_window_page_steps.dart';
@@ -54,6 +58,45 @@ Future<void> _checkFilesInBox(
   for (final String name in captures.texts) {
     expect(_findInBox(find.text(name)), findsOneWidget);
   }
+}
+
+Future<void> _startMessage(
+  TaskWindowUiWorld world,
+  StepCaptures captures,
+  DataTable table,
+) async {
+  await world.tester.enterText(
+    findComposerField().last,
+    captures.texts.single,
+  );
+  await pumpFrames(world.tester);
+}
+
+Future<void> _lookElsewhere(
+  TaskWindowUiWorld world,
+  StepCaptures captures,
+  DataTable table,
+) async {
+  final AppRoute taskPage = world.navigation.currentRoute;
+  world.navigation.openSection(const SectionRoute(AppSection.tasks));
+  await pumpFrames(world.tester);
+  expect(find.byType(RunMessageBox), findsNothing);
+  world.navigation.openRoute(taskPage);
+  await pumpFrames(world.tester);
+}
+
+Future<void> _checkStartedMessage(
+  TaskWindowUiWorld world,
+  StepCaptures captures,
+  DataTable table,
+) async {
+  expect(
+    find.descendant(
+      of: find.byType(RunMessageBox),
+      matching: find.text(captures.texts.single),
+    ),
+    findsOneWidget,
+  );
 }
 
 Future<void> _checkNoFileInBox(
@@ -132,6 +175,22 @@ const List<TaskWindowUiStep> taskWindowFileSteps = <TaskWindowUiStep>[
   ),
   TaskWindowUiStep(
     pattern: 'the message box holds only the file {string}',
+    handler: _checkFilesInBox,
+  ),
+  TaskWindowUiStep(
+    pattern: 'the user started the message {string}',
+    handler: _startMessage,
+  ),
+  TaskWindowUiStep(
+    pattern: 'the user looks at the list of tasks and comes back',
+    handler: _lookElsewhere,
+  ),
+  TaskWindowUiStep(
+    pattern: 'the message box still holds {string}',
+    handler: _checkStartedMessage,
+  ),
+  TaskWindowUiStep(
+    pattern: 'the message box still holds the files {string} and {string}',
     handler: _checkFilesInBox,
   ),
   TaskWindowUiStep(

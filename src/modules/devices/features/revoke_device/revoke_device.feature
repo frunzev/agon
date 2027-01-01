@@ -63,6 +63,15 @@ Feature: Revoke device
       And "borrowed-pc" is no longer paired
 
     @ui
+    Scenario: The user is told before nobody can open a workspace any more
+      Given "gpu-box" let in "borrowed-pc"
+      And only "gpu-box" and "borrowed-pc" open one of the workspaces
+      When the user opens the section "Devices"
+      And the user presses "Revoke" for "gpu-box"
+      Then the page warns "If you also revoke all it let in, nobody can open 1 of their workspaces any more"
+      And the page does not warn "After this, nobody can open"
+
+    @ui
     Scenario: The user revokes only the device
       Given "gpu-box" let in "borrowed-pc"
       When the user opens the section "Devices"

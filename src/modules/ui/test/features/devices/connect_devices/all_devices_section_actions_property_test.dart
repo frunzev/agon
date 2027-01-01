@@ -82,7 +82,10 @@ Future<void> _expectDialogStatesTheDeviceFacts(
     galleryCatalog,
   );
   final String? workspaceLoss = describeWorkspaceLoss(
-    listWorkspacesOnlyOpenedBy(device: device, devices: devices).length,
+    listWorkspacesOnlyOpenedBy(
+      leaving: <Device>[device],
+      devices: devices,
+    ).length,
   );
   final List<String> facts = <String>[
     'Revoke ${device.name}?',
@@ -102,7 +105,7 @@ Future<void> _expectDialogStatesTheDeviceFacts(
     expect(_findInDialog(fact), findsOneWidget, reason: fact);
   }
   expect(
-    find.textContaining('nobody can open'),
+    find.textContaining('After this, nobody can open'),
     workspaceLoss == null ? findsNothing : findsOneWidget,
   );
   await tapButtonLabelled(tester, _keepLabel);

@@ -77,9 +77,11 @@ Widget _randomRevokeDialog(Random random) {
     lastSeen: randomHostileText(random),
     pairing: randomHostileText(random),
     workspaceLoss: randomOptionalHostileText(random),
+    letInLoss: randomOptionalHostileText(random),
     serverChange: randomOptionalHostileText(random),
     stoppedJobs: randomNames(random),
     letIn: randomNames(random),
+    letInJobs: randomNames(random),
   );
 }
 

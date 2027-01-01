@@ -1,3 +1,6 @@
+import 'package:agent_orchestration/shared/chat/message_draft.dart';
+import 'package:agent_orchestration/shared/chat/message_files.dart';
+import 'package:agent_orchestration/shared/chat/run_draft.dart';
 import 'package:agent_orchestration/shared/data/models/identifiers.dart';
 import 'package:agent_orchestration/shared/navigation/app_route.dart';
 import 'package:flutter/widgets.dart';
@@ -35,14 +38,24 @@ final class AppNavigation extends ChangeNotifier {
   final RouteAdmission canOpen;
   List<AppRoute> _routes;
   final FocusNode agonMessageFocus = FocusNode();
-  final TextEditingController agonMessage = TextEditingController();
+  final MessageDraft agonDraft = MessageDraft();
+  final Map<RunId, RunDraft> _runDrafts = <RunId, RunDraft>{};
   bool _isAgonOpen = false;
 
   List<AppRoute> get routes => _routes;
 
   bool get isAgonOpen => _isAgonOpen;
 
+  TextEditingController get agonMessage => agonDraft.text;
+
   AppRoute get currentRoute => _routes.last;
+
+  RunDraft openRunDraft(RunId runId, {required FileAttaching attachFile}) {
+    return _runDrafts.putIfAbsent(
+      runId,
+      () => RunDraft(attachFile: attachFile),
+    );
+  }
 
   void openAgon() {
     _isAgonOpen = true;
@@ -74,7 +87,10 @@ final class AppNavigation extends ChangeNotifier {
   @override
   void dispose() {
     agonMessageFocus.dispose();
-    agonMessage.dispose();
+    agonDraft.dispose();
+    for (final RunDraft draft in _runDrafts.values) {
+      draft.dispose();
+    }
     super.dispose();
   }
 

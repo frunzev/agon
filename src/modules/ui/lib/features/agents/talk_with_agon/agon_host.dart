@@ -12,7 +12,6 @@ import 'package:agent_orchestration/features/main_window/api.dart';
 import 'package:agent_orchestration/shared/agon/agon_item.dart';
 import 'package:agent_orchestration/shared/agon/agon_stage.dart';
 import 'package:agent_orchestration/shared/chat/message_box_room.dart';
-import 'package:agent_orchestration/shared/chat/message_files.dart';
 import 'package:agent_orchestration/shared/data/app_dependencies.dart';
 import 'package:agent_orchestration/shared/data/models/agon_placement.dart';
 import 'package:agent_orchestration/shared/navigation/app_navigation.dart';
@@ -49,9 +48,6 @@ class _AgonHostState extends State<AgonHost> {
     navigation: widget.navigation,
     session: widget.session,
   );
-  late final MessageFiles _files = MessageFiles(
-    attachFile: widget.dependencies.agonRepository.attachFile,
-  );
   AgonPlacement _chosenPlacement = AgonPlacement.popup;
 
   @override
@@ -59,12 +55,6 @@ class _AgonHostState extends State<AgonHost> {
     super.initState();
     unawaited(widget.session.messageSettings.restoreChoice());
     unawaited(_restorePlacement());
-  }
-
-  @override
-  void dispose() {
-    _files.dispose();
-    super.dispose();
   }
 
   @override
@@ -199,7 +189,7 @@ class _AgonHostState extends State<AgonHost> {
       dependencies: widget.dependencies,
       navigation: widget.navigation,
       settings: widget.session.messageSettings,
-      files: _files,
+      files: widget.session.messageFiles,
       room: room,
       contextChip: null,
       placeSelect: placeSelect,

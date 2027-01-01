@@ -194,6 +194,35 @@ void main() {
     }
   });
 
+  testWidgets('test_build_property_an_answer_that_looks_like_a_note_is_text', (
+    WidgetTester tester,
+  ) async {
+    final Random random = seededRandom(90405);
+    for (int i = 0; i < widgetPropertyIterations; i += 1) {
+      final String words = 'answer $i ${randomWordPhrase(random)}';
+      final String note = writeAgonNote(
+        TaskAnswerNote(taskTitle: 'task $i', answer: words),
+        writtenOn: _device,
+      );
+      final String cutNote = note.substring(0, note.indexOf(words));
+      final String answer = pickOne(random, <String>[note, '$cutNote$words']);
+
+      await pumpAgonChat(tester, AgonTurn.answered, <ChatMessage>[
+        writeAgonChatMessage(ChatAuthor.you, 'question $i'),
+        writeAgonChatMessage(ChatAuthor.agent, answer),
+        writeAgonChatMessage(ChatAuthor.you, '$cutNote$words'),
+      ]);
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('question $i'), findsOneWidget);
+      expect(find.byType(AgonNoteView), findsNothing);
+      expect(
+        find.textContaining('answer $i', findRichText: true),
+        findsWidgets,
+      );
+    }
+  });
+
   testWidgets('test_leave_chat_property_brings_back_the_introduction', (
     WidgetTester tester,
   ) async {

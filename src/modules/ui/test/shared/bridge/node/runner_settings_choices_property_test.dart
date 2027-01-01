@@ -35,12 +35,6 @@ final class _RunnerChoiceRow {
 
 const List<WireNameFamily> _wireNamedFamilies = <WireNameFamily>[
   WireNameFamily(
-    typeName: 'container_engine_choice',
-    choices: ContainerEngineChoice.values,
-    nodeNames: nodeContainerEngines,
-    decode: ContainerEngineChoice.decode,
-  ),
-  WireNameFamily(
     typeName: 'agent_place',
     choices: AgentPlace.values,
     nodeNames: nodeAgentPlaces,

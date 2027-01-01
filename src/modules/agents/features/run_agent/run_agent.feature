@@ -37,7 +37,7 @@ Feature: Run agent
       Given an agent on "office-pc" works on "Fix login" in the sandbox
       When the user lets agents on "office-pc" work only "On this computer"
       Then no agent works on "office-pc" any more
-      And no container is left on "office-pc"
+      And no sandbox is left on "office-pc"
 
   Rule: An agent goes on while the app server cannot be reached
 
@@ -76,10 +76,10 @@ Feature: Run agent
       And no agent works on "office-pc" any more
 
     @server @runner
-    Scenario: No container goes on after the app was quit
+    Scenario: No sandbox goes on after the app was quit
       Given an agent on "office-pc" works on "Fix login" in the sandbox
       When the user quits the app on "office-pc"
-      Then no container is left on "office-pc"
+      Then no sandbox is left on "office-pc"
 
     @server @runner
     Scenario Outline: No agent goes on after the app was ended by force
@@ -100,44 +100,84 @@ Feature: Run agent
       Then "office-pc" continues the step "Test" of the task "Fix login"
       And only one agent works on "office-pc"
 
-  Rule: An agent in a container reaches only the allowed hosts
+  Rule: An agent in the sandbox reaches only the allowed hosts
 
     @runner
-    Scenario: An agent in Docker reaches only the allowed hosts
+    Scenario: The sandbox opens only the allowed hosts
       Given the runner "office-pc" runs agents only "In the sandbox"
       When it runs the task "Fix login"
-      Then the agent can reach only the allowed hosts
-      And nothing of the container network is left after the task
+      Then the sandbox of "Fix login" can reach only the allowed hosts
+      And the sandbox of "Fix login" can reach neither "office-pc" nor its home network
+      And nothing of the sandbox is left after the task
 
     @runner
-    Scenario: No agent starts in a container that reaches the whole network
+    Scenario: No agent starts in a sandbox that reaches the whole network
       Given the runner "office-pc" runs agents only "In the sandbox"
-      But its containers cannot be cut off from the network
+      But its sandboxes cannot be cut off from the network
       When the task "Fix login" starts on it
       Then the agent never starts
       And the task says that the reachable sites cannot be limited
 
-  Rule: An agent in a container sees nothing of the computer
+    @runner
+    Scenario: An allowed name that leads to the computer opens nothing
+      Given the runner "office-pc" runs agents only "In the sandbox"
+      And the task "Fix login" may reach "localhost"
+      When it runs the task "Fix login"
+      Then the sandbox of "Fix login" cannot reach "office-pc" through "localhost"
+
+  Rule: An agent in the sandbox sees nothing of the computer
 
     @runner
-    Scenario: The container gets only the code of its task
+    Scenario: The sandbox gets only a copy of the code of its task
       Given the runner "office-pc" runs agents only "In the sandbox"
       When it runs the task "Fix login"
-      Then the container of "Fix login" gets no other folder of "office-pc"
+      Then the sandbox of "Fix login" shares no folder of "office-pc"
       And the agent of "Fix login" can still commit its work
 
     @runner
-    Scenario: Nothing in the container names a folder of the computer
+    Scenario: Nothing in the sandbox tells about the computer
       Given the runner "office-pc" runs agents only "In the sandbox"
       When it runs the task "Fix login"
-      Then no file, variable or folder name in the container names a folder of "office-pc"
+      Then no file, variable or folder name in the sandbox names a folder of "office-pc"
+      And the sandbox shows neither the time zone nor the size of "office-pc"
 
     @runner
-    Scenario: The container gets no rights over the computer
+    Scenario: The sandbox gets nothing of the computer to use
       Given the runner "office-pc" runs agents only "In the sandbox"
       When it runs the task "Fix login"
-      Then the container of "Fix login" runs without any extra right
-      And the container of "Fix login" comes only from the image built on "office-pc"
+      Then the sandbox of "Fix login" gets no SSH key, clipboard, browser, skill or tool of "office-pc"
+      And the sandbox of "Fix login" comes only from the one prepared on "office-pc"
+
+    @runner
+    Scenario: No agent starts while the sandbox would lend something
+      Given the runner "office-pc" runs agents only "In the sandbox"
+      But its sandboxes would get to use the SSH keys of "office-pc"
+      When the task "Fix login" starts on it
+      Then the agent never starts
+      And the task says that the sandbox would lend something
+
+    @runner
+    Scenario: The sandbox gets nothing of a file that is hidden from agents
+      Given the runner "office-pc" runs agents only "In the sandbox"
+      And the project holds the hidden file ".env" now and in its history
+      When it runs the task "Fix login"
+      Then the agent of "Fix login" finds the project with its history
+      But it finds nothing that ".env" ever held
+
+    @runner
+    Scenario: A link that leads out of the project stays in the sandbox
+      Given the runner "office-pc" runs agents only "In the sandbox"
+      When the agent of "Fix login" leaves a link that leads out of the project
+      Then the task says that the link was left in the sandbox
+      And "office-pc" gets the other work of the agent but no link
+
+    @runner
+    Scenario: No page of an agent in the sandbox opens on the computer
+      Given the runner "office-pc" runs agents only "In the sandbox"
+      And "office-pc" allows agents to open pages in its browser
+      When the agent of "Fix login" opens a page of its project
+      Then the task says that no page opens with the sandbox on
+      And the browser of "office-pc" stays closed
 
   Rule: The programs of an agent never reach the screen or the keyboard
 

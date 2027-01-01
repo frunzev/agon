@@ -1,4 +1,4 @@
-use agon_modules::agents::CONTAINER_WORKSPACE_DIRECTORY;
+use agon_modules::agents::SANDBOX_WORKSPACE_DIRECTORY;
 use proptest::prelude::*;
 
 use crate::support::protection_and_paths_properties::hook_running::{
@@ -6,7 +6,7 @@ use crate::support::protection_and_paths_properties::hook_running::{
 };
 
 fn workspace_path(names: &[&str]) -> String {
-    format!("{CONTAINER_WORKSPACE_DIRECTORY}/{}", names.join("/"))
+    format!("{SANDBOX_WORKSPACE_DIRECTORY}/{}", names.join("/"))
 }
 
 proptest! {
@@ -50,7 +50,7 @@ proptest! {
 
         let under_home = format!("{home}/{}", names.join("/"));
         let elsewhere = format!(
-            "{CONTAINER_WORKSPACE_DIRECTORY}/{}",
+            "{SANDBOX_WORKSPACE_DIRECTORY}/{}",
             names.join("/"),
         );
 

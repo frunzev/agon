@@ -2,9 +2,9 @@ use std::collections::BTreeSet;
 use std::fs;
 
 use agon_modules::agents::{
-    AgentPlace, ChosenOffers, ContainerEngineChoice, ImageProbeOutcome,
-    PlaceOffer, SandboxSettings, check_offers, find_blocking_problem,
-    find_settings_place, normalize_offers, offer_sandboxes,
+    AgentPlace, ChosenOffers, PlaceOffer, SandboxReadiness, SandboxSettings,
+    check_offers, find_blocking_problem, find_settings_place,
+    normalize_offers, offer_sandboxes,
 };
 use agon_modules::devices::DeviceFiles;
 use agon_modules::tasks::RunnerSettings;
@@ -12,6 +12,7 @@ use proptest::collection::vec;
 use proptest::prelude::*;
 use tempfile::TempDir;
 
+use crate::choose_agent::device::runner_host_properties::sandbox_setup_properties::any_readiness;
 use crate::support::property_failure::fail;
 
 const OLDER_PLACE_FILE_NAME: &str = "agent-place.json";
@@ -27,19 +28,12 @@ fn any_offers() -> impl Strategy<Value = Vec<AgentPlace>> {
 
 fn any_container() -> impl Strategy<Value = SandboxSettings> {
     (
-        prop_oneof![
-            Just(ContainerEngineChoice::Docker),
-            Just(ContainerEngineChoice::Podman),
-        ],
         "[a-z][a-z0-9-]{0,12}:[a-z0-9]{1,6}",
         vec("[a-z]{1,8}\\.com", 0..3),
     )
-        .prop_map(|(engine, image, allowed_hosts)| {
-            SandboxSettings::Container {
-                engine,
-                image,
-                allowed_hosts,
-            }
+        .prop_map(|(image, allowed_hosts)| SandboxSettings::Container {
+            image,
+            allowed_hosts,
         })
 }
 
@@ -64,15 +58,6 @@ fn any_settings() -> impl Strategy<Value = RunnerSettings> {
                 passed_environment: passed,
             }
         })
-}
-
-fn any_probe_outcome() -> impl Strategy<Value = ImageProbeOutcome> {
-    prop_oneof![
-        Just(ImageProbeOutcome::Present),
-        Just(ImageProbeOutcome::Missing),
-        Just(ImageProbeOutcome::EngineStopped),
-        "[a-z ]{1,12}".prop_map(ImageProbeOutcome::EngineFailed),
-    ]
 }
 
 fn any_place_offer() -> impl Strategy<Value = PlaceOffer> {
@@ -144,14 +129,14 @@ proptest! {
     #[test]
     fn test_check_offers_property_only_containers_can_have_problems(
         sandboxes in vec(any_sandbox(), 0..MAXIMUM_OFFERS),
-        outcome in any_probe_outcome(),
+        outcome in any_readiness(),
     ) {
-        let probe = |_program: &str, _image: &str| outcome.clone();
+        let probe = |_image: &str| outcome.clone();
 
         let checks = check_offers(&sandboxes, probe);
 
         prop_assert_eq!(checks.len(), sandboxes.len());
-        let is_ready = outcome == ImageProbeOutcome::Present;
+        let is_ready = outcome == SandboxReadiness::Ready;
         for (check, sandbox) in checks.iter().zip(&sandboxes) {
             prop_assert_eq!(check.place, place_of(sandbox));
             let can_fail = check.place == AgentPlace::Container;

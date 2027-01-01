@@ -1,6 +1,6 @@
 use std::path::Path;
 
-use agon_modules::agents::CONTAINER_WORKSPACE_DIRECTORY;
+use agon_modules::agents::SANDBOX_WORKSPACE_DIRECTORY;
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
@@ -60,7 +60,7 @@ proptest! {
         let pattern = format!("{before}{}", place_marker(&word, &marker));
         let hook = hook_for(std::slice::from_ref(&pattern));
 
-        let path = format!("{CONTAINER_WORKSPACE_DIRECTORY}/notes.txt");
+        let path = format!("{SANDBOX_WORKSPACE_DIRECTORY}/notes.txt");
         let _decision = decide_read(&hook, &home, &path)?;
         let _command = decide_command(&hook, &home, &format!("ls {before}"))?;
 
@@ -89,7 +89,7 @@ proptest! {
         tool_name in prop_oneof![Just("Read"), Just("Edit"), Just("Write")],
     ) {
         let hook = hook_for(std::slice::from_ref(&name));
-        let file_path = format!("{CONTAINER_WORKSPACE_DIRECTORY}/{name}");
+        let file_path = format!("{SANDBOX_WORKSPACE_DIRECTORY}/{name}");
         let tool_input = json!({ "file_path": file_path });
 
         let hook_output = run_hook(&hook, &home, tool_name, &tool_input)?;
@@ -108,7 +108,7 @@ proptest! {
         home in any_home(),
     ) {
         let hook = hook_for(std::slice::from_ref(&name));
-        let file_path = format!("{CONTAINER_WORKSPACE_DIRECTORY}/{name}");
+        let file_path = format!("{SANDBOX_WORKSPACE_DIRECTORY}/{name}");
 
         let read_input = json!({ "file_path": file_path });
         let read_output = run_hook(&hook, &home, "Read", &read_input)?;
@@ -131,7 +131,7 @@ proptest! {
     ) {
         prop_assume!(name != other);
         let hook = hook_for(&[name]);
-        let file_path = format!("{CONTAINER_WORKSPACE_DIRECTORY}/{other}");
+        let file_path = format!("{SANDBOX_WORKSPACE_DIRECTORY}/{other}");
 
         let read_input = json!({ "file_path": file_path });
         let hook_output = run_hook(&hook, &home, "Read", &read_input)?;

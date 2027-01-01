@@ -3,9 +3,8 @@ use std::error::Error;
 use std::time::Instant;
 
 use agon_modules::agents::{
-    AgentChoice, AgentEvent, AgentKind, ContainerEngine, ContainerNetwork,
-    ContainerSettings, SandboxKind, WorkspaceMounts, build_agent_command,
-    wrap_in_sandbox,
+    AgentChoice, AgentEvent, AgentInput, AgentKind, AgentSandbox, SandboxKind,
+    WorkspaceMounts, build_agent_command, start_in_place,
 };
 use agon_shared::processes::{
     CommandSpecification, ProcessExit, SupervisorError, start_process,
@@ -16,6 +15,7 @@ use tokio::time::timeout;
 
 use crate::run_agent::device::claude_stream_events::expected_claude_stream_events;
 use crate::support::agent_reading::parse_agent_line;
+use crate::support::runner::fake_agent::test_engine;
 use crate::support::shell_support::output_reading::{
     OUTPUT_TIMEOUT, read_all_lines,
 };
@@ -54,10 +54,12 @@ fn failure(problem: &dyn Error) -> TestCaseError {
 async fn streams_events_from_a_fake_claude_agent_in_its_workspace()
 -> TestResult {
     let workspace = tempfile::tempdir()?;
-    let settings = ContainerSettings {
-        engine: ContainerEngine::Docker,
-        image: "agents/runner".to_string(),
-        login: None,
+    let sandbox = AgentSandbox {
+        kind: SandboxKind::LocalProcess,
+        engine: test_engine(),
+        allowed_hosts: Vec::new(),
+        environment: BTreeMap::new(),
+        machine: None,
     };
     let agent_command = build_agent_command(
         &AgentChoice::plain(AgentKind::ClaudeCode),
@@ -69,16 +71,10 @@ async fn streams_events_from_a_fake_claude_agent_in_its_workspace()
         project_folders: Vec::new(),
         task_folder: workspace.path().to_path_buf(),
         git_directories: Vec::new(),
-        placeholder_mounts: Vec::new(),
-        container_mounts: Vec::new(),
     };
-    let mut command = wrap_in_sandbox(
-        SandboxKind::LocalProcess,
-        &settings,
-        &agent_command,
-        &mounts,
-        &ContainerNetwork::Closed,
-    )?;
+    let input = AgentInput::Closed;
+    let mut command =
+        start_in_place(&sandbox, &mounts, input, &agent_command)?;
     let fake_path = format!("{FIXTURES}/bin:{SYSTEM_PATH}");
     command.environment.insert("PATH".to_string(), fake_path);
 

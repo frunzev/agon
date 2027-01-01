@@ -3,22 +3,19 @@ use std::env;
 use std::path::Path;
 use std::thread;
 
-use crate::agents::shared::{ContainerEngineChoice, SandboxSettings};
+use crate::agents::shared::{ENGINE_PROGRAM, SandboxSettings};
 use crate::tasks::RunnerSettings;
 
 const SEARCH_PATH_VARIABLE: &str = "PATH";
 const XCODE_PROGRAM: &str = "xcodebuild";
-const DOCKER_PROGRAM: &str = "docker";
-const PODMAN_PROGRAM: &str = "podman";
-const PROBED_PROGRAMS: [&str; 3] =
-    [XCODE_PROGRAM, DOCKER_PROGRAM, PODMAN_PROGRAM];
+const PROBED_PROGRAMS: [&str; 2] = [XCODE_PROGRAM, ENGINE_PROGRAM];
 const XCODE_LABEL: &str = "xcode";
 const SYSTEM_LABELS: [(&str, &str); 1] = [("macos", "mac")];
 const PROCESSOR_LABELS: [(&str, &str); 2] =
     [("aarch64", "arm64"), ("x86_64", "x64")];
 const PROCESSORS_PER_SLOT: usize = 2;
 const FEWEST_SLOTS: u32 = 1;
-const DEFAULT_CONTAINER_IMAGE: &str = "agents-orchestration-runner:sandbox-2";
+const DEFAULT_IMAGE: &str = "agon-agents:sandbox-1";
 #[cfg(unix)]
 const ANY_EXECUTE_BITS: u32 = 0o111;
 pub const DEFAULT_ALLOWED_HOSTS: [&str; 8] = [
@@ -67,7 +64,7 @@ pub fn detect_runner_settings(facts: &HostFacts) -> RunnerSettings {
     RunnerSettings {
         labels: describe_labels(facts),
         slot_capacity,
-        sandbox: detect_container_sandbox(facts),
+        sandbox: detect_sandbox(),
         clone_url_template: None,
         passed_environment: Vec::new(),
     }
@@ -98,34 +95,18 @@ fn translate(name: &str, translations: &[(&str, &str)]) -> String {
     translated.to_owned()
 }
 
-fn detect_container_engine(facts: &HostFacts) -> ContainerEngineChoice {
-    let has_docker = facts.programs_found.contains(DOCKER_PROGRAM);
-    let has_podman = facts.programs_found.contains(PODMAN_PROGRAM);
-    if has_podman && !has_docker {
-        return ContainerEngineChoice::Podman;
-    }
-    ContainerEngineChoice::Docker
-}
-
 #[must_use]
-pub fn choose_local_image(
-    sandbox: SandboxSettings,
-    facts: &HostFacts,
-) -> (ContainerEngineChoice, String) {
+pub fn choose_local_image(sandbox: SandboxSettings) -> String {
     match sandbox {
-        SandboxSettings::LocalProcess => (
-            detect_container_engine(facts),
-            DEFAULT_CONTAINER_IMAGE.to_owned(),
-        ),
-        SandboxSettings::Container { engine, image, .. } => (engine, image),
+        SandboxSettings::LocalProcess => DEFAULT_IMAGE.to_owned(),
+        SandboxSettings::Container { image, .. } => image,
     }
 }
 
 #[must_use]
-pub fn detect_container_sandbox(facts: &HostFacts) -> SandboxSettings {
+pub fn detect_sandbox() -> SandboxSettings {
     SandboxSettings::Container {
-        engine: detect_container_engine(facts),
-        image: DEFAULT_CONTAINER_IMAGE.to_owned(),
+        image: DEFAULT_IMAGE.to_owned(),
         allowed_hosts: DEFAULT_ALLOWED_HOSTS.map(str::to_owned).to_vec(),
     }
 }

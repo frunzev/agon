@@ -163,7 +163,7 @@ impl NodeRuntime {
         let _endpoints_closed = runtime.block_on(bounded_closing);
         runtime.shutdown_timeout(LEFT_WORK_LIMIT);
         #[cfg(feature = "runner")]
-        self.runner_launcher.remove_left_containers();
+        self.runner_launcher.close_left_sandboxes();
     }
 }
 

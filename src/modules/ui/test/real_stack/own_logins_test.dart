@@ -24,10 +24,13 @@ const AgentSubscription _addedSubscription = AgentSubscription(
 const String _enterKey = '\r';
 const int _largestNumber = 100000;
 const int _keyCount = 3;
+const String _sandboxFolder = '/sandbox-engine/machines/';
+const AgentSubscription _keyOwner = AgentSubscription(AgentKind.claudeCode);
 const Duration _pollInterval = Duration(milliseconds: 200);
 
 typedef _StackWithLogins = ({
   RealStack stack,
+  RunnerDevice runner,
   Directory keptFiles,
   AgentLoginRepository logins,
 });
@@ -42,9 +45,18 @@ Future<_StackWithLogins> _openRunnerComputer(WidgetTester tester) async {
   addTearDown(logins.dispose);
   return (
     stack: stack,
+    runner: runner,
     keptFiles: Directory('${stack.workingDirectory.path}/$runnerDeviceName'),
     logins: logins,
   );
+}
+
+Future<void> _turnSandboxOn(RunnerDevice runner) async {
+  await runner.node.run(<String, Object?>{
+    'command': 'choose_agent_offers',
+    'offers': <String>[AgentPlace.container.wireName],
+    'accepts_danger': false,
+  });
 }
 
 bool _isAdded(AgentLoginRepository logins) {
@@ -68,14 +80,17 @@ Future<void> _openLogin(WidgetTester tester, AgentLoginRepository logins) {
   );
 }
 
-String _readKeptFiles(Directory folder) {
-  final StringBuffer texts = StringBuffer();
+({String onComputer, String inSandbox}) _readKeptFiles(Directory folder) {
+  final StringBuffer onComputer = StringBuffer();
+  final StringBuffer inSandbox = StringBuffer();
   for (final FileSystemEntity entry in folder.listSync(recursive: true)) {
     if (entry is File) {
+      final bool isInSandbox = entry.path.contains(_sandboxFolder);
+      final StringBuffer texts = isInSandbox ? inSandbox : onComputer;
       texts.write(_readUnlessRemoved(entry));
     }
   }
-  return texts.toString();
+  return (onComputer: onComputer.toString(), inSandbox: inSandbox.toString());
 }
 
 String _readUnlessRemoved(File file) {
@@ -93,8 +108,14 @@ void main() {
     'test_own_logins_property_an_added_account_stays_until_it_is_removed',
     (WidgetTester tester) async {
       final Random random = seededRandom(8140);
-      final (:RealStack stack, keptFiles: _, :AgentLoginRepository logins) =
-          await _openRunnerComputer(tester);
+      final (
+        :RealStack stack,
+        runner: _,
+        keptFiles: _,
+        :AgentLoginRepository logins,
+      ) = await _openRunnerComputer(
+        tester,
+      );
       await askNode(tester, logins.checkStatus);
       expect(_isAdded(logins), isFalse);
 
@@ -120,7 +141,10 @@ void main() {
 
       await askNode(
         tester,
-        () => logins.removeSubscription(_addedSubscription),
+        () => logins.removeSubscription(
+          _addedSubscription,
+          AgentPlace.localProcess,
+        ),
       );
       expect(_isAdded(logins), isFalse);
       await stack.close(tester);
@@ -130,16 +154,18 @@ void main() {
   );
 
   testWidgets(
-    'test_api_key_property_it_is_kept_until_forgotten_and_never_shown',
+    'test_api_key_property_only_the_sandbox_keeps_it_until_it_is_removed',
     (WidgetTester tester) async {
       final Random random = seededRandom(8141);
       final (
         :RealStack stack,
+        :RunnerDevice runner,
         :Directory keptFiles,
         :AgentLoginRepository logins,
       ) = await _openRunnerComputer(
         tester,
       );
+      await askNode(tester, () => _turnSandboxOn(runner));
 
       for (int i = 0; i < _keyCount; i += 1) {
         final String madeUpKey =
@@ -149,11 +175,25 @@ void main() {
           logins.findStatus()?.containerCredential,
           AgentCredentialKind.apiKey,
         );
-        expect(_readKeptFiles(keptFiles), contains(madeUpKey));
+        final (:String onComputer, :String inSandbox) = _readKeptFiles(
+          keptFiles,
+        );
+        expect(inSandbox, contains(madeUpKey));
+        expect(onComputer, isNot(contains(madeUpKey)));
 
-        await askNode(tester, logins.forgetCredential);
+        await askNode(
+          tester,
+          () => logins.removeSubscription(_keyOwner, AgentPlace.container),
+        );
         expect(logins.findStatus()?.containerCredential, isNull);
-        expect(_readKeptFiles(keptFiles), isNot(contains(madeUpKey)));
+        final (
+          onComputer: String leftOnComputer,
+          inSandbox: String leftInSandbox,
+        ) = _readKeptFiles(
+          keptFiles,
+        );
+        expect(leftInSandbox, isNot(contains(madeUpKey)));
+        expect(leftOnComputer, isNot(contains(madeUpKey)));
       }
       await stack.close(tester);
     },

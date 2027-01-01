@@ -17,7 +17,7 @@ mod login_logging;
 #[cfg(feature = "runner")]
 pub use agent_login::{
     AgentEnvironment, AgentLoginDesk, CheckedLogins, KnownLogins, LocalLogins,
-    LoginContainer, LoginOutcome, LoginProgress, LoginState, LoginTarget,
+    LoginOutcome, LoginProgress, LoginSandbox, LoginState, LoginTarget,
     RemovedLogin, SubscriptionFolders, decide_login_outcome,
     find_long_lived_token, hide_long_lived_tokens, interpret_login_answer,
     list_key_variables, read_login_state, settle_left_logins,
@@ -32,6 +32,5 @@ pub use login_checks::refresh_known_logins;
 pub use login_logging::log_unread_logins;
 
 pub use agent_credentials::{
-    API_KEY_VARIABLE, AgentCredential, AgentCredentialKind, AgentCredentials,
-    LONG_LIVED_TOKEN_VARIABLE,
+    AgentCredential, AgentCredentialKind, AgentCredentials,
 };

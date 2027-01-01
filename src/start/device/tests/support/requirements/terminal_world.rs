@@ -26,7 +26,7 @@ pub struct TerminalWorld {
     pub terminals: BTreeMap<String, String>,
     pub last_runner: Option<String>,
     pub watched_run: Option<WatchedRun>,
-    pub container_engine: Option<SimulatedEngine>,
+    pub sandbox_engine: Option<SimulatedEngine>,
     pub request_outcome: Option<Result<Value, String>>,
 }
 

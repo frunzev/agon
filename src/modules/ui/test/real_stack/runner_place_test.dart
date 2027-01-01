@@ -1,4 +1,3 @@
-import 'package:agent_orchestration/features/agents/choose_agent/check_choice_list_field.dart';
 import 'package:agent_orchestration/features/devices/connect_devices/devices_screen.dart';
 import 'package:agent_orchestration/features/workspaces/choose_devices/slots_indicator.dart';
 import 'package:agent_orchestration/shared/bridge/codecs/catalog_views.dart'
@@ -12,22 +11,23 @@ import 'package:agent_orchestration/shared/presentation/agent_place_text.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/runner_pages.dart';
 import '../support/workspace_device_finders.dart';
 import 'support/real_stack.dart';
 import 'support/stack_navigation.dart';
 import 'support/stack_node_reads.dart';
 import 'support/stack_waiting.dart';
 
-const String _missingImage = 'agents-orchestration-real-stack-missing:never';
+const String _preparedImage = 'agon-agents:sandbox-1';
 const String _runnerLabel = 'mac';
+const Set<AgentPlace> _onlySandbox = <AgentPlace>{AgentPlace.container};
 
-node.RunnerSettings _blockedContainerRunner() {
+node.RunnerSettings _sandboxRunner() {
   return node.RunnerSettings(
     labels: const <String>[_runnerLabel],
     slotCapacity: 1,
     sandbox: node.ContainerSandbox(
-      engine: node.ContainerEngineChoice.docker,
-      image: _missingImage,
+      image: _preparedImage,
       allowedHosts: const <String>[],
     ),
     cloneUrlTemplate: null,
@@ -35,11 +35,8 @@ node.RunnerSettings _blockedContainerRunner() {
   );
 }
 
-Finder _findOnDevicesPage(String text) {
-  return find.descendant(
-    of: find.byType(DevicesScreen),
-    matching: find.text(text),
-  );
+Finder _findOnDevicesPage(Finder finder) {
+  return find.descendant(of: find.byType(DevicesScreen), matching: finder);
 }
 
 Future<node.RunnersView> _listNodeRunners(RealStack stack) {
@@ -48,106 +45,72 @@ Future<node.RunnersView> _listNodeRunners(RealStack stack) {
   );
 }
 
-Set<node.AgentPlace> _offeredPlaces(node.RunnersView runners) {
-  return <node.AgentPlace>{
+Set<AgentPlace> _offeredPlaces(node.RunnersView runners) {
+  return <AgentPlace>{
     for (final node.PlaceOffer offer
         in runners.thisDeviceOffers ?? const <node.PlaceOffer>[])
       offer.place,
   };
 }
 
-Future<bool> _offersBothAndIsOnline(RealStack stack) async {
+Future<bool> _isReadyIn(RealStack stack, Set<AgentPlace> places) async {
   final node.RunnerView? runner = await findNodeRunner(
     stack: stack,
     deviceName: appDeviceName,
   );
   final node.RunnersView runners = await _listNodeRunners(stack);
-  final bool offersBoth = _offeredPlaces(runners).length == 2;
-  return runner != null && runner.runner.online && offersBoth;
+  return runner != null &&
+      runner.runner.online &&
+      setEquals(_offeredPlaces(runners), places);
 }
 
-Future<bool> _isBlockedInDockerOnly(RealStack stack) async {
+Future<bool> _isBlockedInSandbox(RealStack stack) async {
   final node.RunnersView runners = await _listNodeRunners(stack);
-  final Set<node.AgentPlace> places = _offeredPlaces(runners);
-  final bool isDockerOnly =
-      places.length == 1 && places.contains(node.AgentPlace.container);
-  return isDockerOnly && runners.thisDeviceProblem != null;
+  return runners.thisDeviceProblem != null &&
+      setEquals(_offeredPlaces(runners), _onlySandbox);
 }
 
-Future<String?> _readDockerProblem(RealStack stack) async {
-  final node.RunnersView runners = await _listNodeRunners(stack);
-  for (final node.PlaceOffer offer
-      in runners.thisDeviceOffers ?? const <node.PlaceOffer>[]) {
-    if (offer.place == node.AgentPlace.container) {
-      return offer.problem;
-    }
-  }
-  return null;
-}
-
-Future<void> _expectDockerProblemShown(
-  WidgetTester tester,
-  RealStack stack,
-) async {
-  final String? dockerProblem = await askNode(
-    tester,
-    () => _readDockerProblem(stack),
-  );
-  expect(dockerProblem, isNotNull);
-  await waitUntilShown(tester, find.text(dockerProblem!));
-}
-
-Future<void> _waitUntilTicked(WidgetTester tester, Set<AgentPlace> expected) {
+Future<void> _waitForSwitch(WidgetTester tester, {required bool isOn}) {
   return waitUntilTrue(
     tester,
-    description: 'the page to tick $expected',
-    isReached: () => setEquals(_tickedPlaces(tester), expected),
+    description: 'the sandbox to be ${isOn ? 'on' : 'off'}',
+    isReached: () => findSandboxSwitch(tester) == isOn,
   );
-}
-
-Set<AgentPlace> _tickedPlaces(WidgetTester tester) {
-  return tester
-      .widget<CheckChoiceListField<AgentPlace>>(
-        find.byType(CheckChoiceListField<AgentPlace>),
-      )
-      .selected;
 }
 
 void main() {
   final bool isStackMissing = findRealStackSkipReason() != null;
 
   testWidgets(
-    'test_runner_place_property_the_tab_and_page_follow_the_offers',
+    'test_runner_place_property_agents_leave_the_sandbox_only_after_a_yes',
     (WidgetTester tester) async {
-      final RealStack stack = await RealStack.openAsRunner(
+      final RealStack stack = await RealStack.openAsHostingRunner(
         tester,
-        runner: _blockedContainerRunner(),
+        runner: _sandboxRunner(),
+        isSandboxSetUp: false,
       );
+      await askNode(tester, stack.server.stop);
       await openDevices(tester);
-      await waitUntilShown(tester, _findOnDevicesPage(runnerProblemTitle));
-      final node.RunnersView blocked = await askNode(
-        tester,
-        () => _listNodeRunners(stack),
+      final Finder problemTitle = _findOnDevicesPage(
+        find.text(runnerProblemTitle),
       );
-      final String? problem = blocked.thisDeviceProblem;
-      expect(problem, isNotNull);
-      expect(_findOnDevicesPage(problem!), findsOneWidget);
+      await waitUntilShown(tester, problemTitle);
+      expect(await askNode(tester, () => _isBlockedInSandbox(stack)), isTrue);
 
-      await tapWhenShown(tester, _findOnDevicesPage(runLocallyLabel));
+      await _waitForSwitch(tester, isOn: true);
+
+      await tapSandboxSwitch(tester);
+      await tapWhenShown(tester, find.text(keepSandboxOnLabel));
+      await waitUntilGone(tester, find.text(turnSandboxOffTitle));
+      expect(await askNode(tester, () => _isBlockedInSandbox(stack)), isTrue);
+
+      await tapSandboxSwitch(tester);
+      await tapWhenShown(tester, find.text(turnSandboxOffLabel));
       await waitUntilNodeAgrees(
         tester,
         description: 'this computer offering both places',
-        check: () => _offersBothAndIsOnline(stack),
+        check: () => _isReadyIn(stack, AgentPlace.values.toSet()),
       );
-      await waitUntilShown(
-        tester,
-        find.descendant(
-          of: find.byType(DevicesScreen),
-          matching: find.byType(SlotsIndicator),
-        ),
-      );
-      await waitUntilGone(tester, _findOnDevicesPage(runnerProblemTitle));
-
       await tapAndWait(
         tester,
         findWorkspaceDevice(
@@ -157,31 +120,29 @@ void main() {
         expected: findPageTitle(appDeviceName),
       );
       await waitUntilGone(tester, find.byType(DevicesScreen));
-      await _waitUntilTicked(tester, AgentPlace.values.toSet());
-      await _expectDockerProblemShown(tester, stack);
+      await _waitForSwitch(tester, isOn: false);
+      await waitUntilShown(tester, find.text(sandboxOffTitle));
 
-      await tapWhenShown(
-        tester,
-        find.text(describeAgentPlaceTitle(AgentPlace.localProcess)),
-      );
+      await tapSandboxSwitch(tester);
       await waitUntilNodeAgrees(
         tester,
-        description: 'this computer blocked in Docker only',
-        check: () => _isBlockedInDockerOnly(stack),
+        description: 'this computer blocked in the sandbox again',
+        check: () => _isBlockedInSandbox(stack),
       );
-      await _waitUntilTicked(tester, <AgentPlace>{AgentPlace.container});
-      await _expectDockerProblemShown(tester, stack);
+      await _waitForSwitch(tester, isOn: true);
 
-      await tapWhenShown(
-        tester,
-        find.text(describeAgentPlaceTitle(AgentPlace.localProcess)),
-      );
+      await tapWhenShown(tester, find.text(setUpSandboxLabel).first);
       await waitUntilNodeAgrees(
         tester,
-        description: 'this computer offering both places again',
-        check: () => _offersBothAndIsOnline(stack),
+        description: 'the sandbox to be set up',
+        check: () => _isReadyIn(stack, _onlySandbox),
       );
-      await _waitUntilTicked(tester, AgentPlace.values.toSet());
+      await openDevices(tester);
+      await waitUntilGone(tester, problemTitle);
+      await waitUntilShown(
+        tester,
+        _findOnDevicesPage(find.byType(SlotsIndicator)),
+      );
       await stack.close(tester);
     },
     skip: isStackMissing,

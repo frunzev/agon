@@ -35,7 +35,7 @@ pub fn exclude_path(path: &str) -> String {
     format!(":(exclude,literal){path}")
 }
 
-async fn list_nested_repositories(
+pub async fn list_nested_repositories(
     worktree: &CloneWorktree,
     index_file: &Path,
 ) -> Result<BTreeSet<String>, GitError> {

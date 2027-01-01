@@ -93,7 +93,10 @@ async fn open_shell(
     let (offered_engine, guard) = match place {
         TerminalPlace::HomeFolder => (None, None),
         TerminalPlace::TaskFolder { .. } => (
-            find_offered_engine(node.runner_state())?,
+            find_offered_engine(
+                node.runner_state(),
+                node.device_files().data_directory(),
+            )?,
             guard_task_shell(node).await?,
         ),
     };

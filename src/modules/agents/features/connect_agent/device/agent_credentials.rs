@@ -7,8 +7,6 @@ use zeroize::Zeroizing;
 
 use crate::devices::{IdentityStore, IdentityStoreError, NodeError};
 
-pub const LONG_LIVED_TOKEN_VARIABLE: &str = "CLAUDE_CODE_OAUTH_TOKEN";
-pub const API_KEY_VARIABLE: &str = "ANTHROPIC_API_KEY";
 const SECRET_FIELD: &str = "Claude Code token or API key";
 
 type CurrentCredential = Option<AgentCredential>;

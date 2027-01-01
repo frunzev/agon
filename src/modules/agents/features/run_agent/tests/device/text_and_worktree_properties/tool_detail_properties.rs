@@ -244,9 +244,9 @@ proptest! {
         junk in "[a-z ]{1,20}",
     ) {
         let file_path =
-            format!("/workspace/{relative_path}{line_break}{junk}");
+            format!("/home/agent/workspace/{relative_path}{line_break}{junk}");
 
-        let agent_events = read_edits("/workspace", &file_path);
+        let agent_events = read_edits("/home/agent/workspace", &file_path);
 
         let expected = used_tool(&format!("Edited {relative_path}"));
         prop_assert_eq!(agent_events, vec![expected]);

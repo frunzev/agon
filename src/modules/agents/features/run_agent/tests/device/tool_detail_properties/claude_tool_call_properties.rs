@@ -114,7 +114,7 @@ proptest! {
 
         let call = read_single_claude_call(line)?;
 
-        prop_assert!(!call.input.contains("/workspace"), "{}", call.input);
+        prop_assert!(!call.input.contains("/home/agent/workspace"), "{}", call.input);
         if tool_name == "Bash" {
             prop_assert_eq!(call.input, "cd . && cat x");
         } else {

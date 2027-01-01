@@ -5,8 +5,8 @@ use super::agent_credentials::AgentCredentialKind;
 use super::agent_login::choose_form;
 use super::login_logging::log_unread_logins;
 use crate::agents::shared::{
-    AgentKind, AgentPlace, AgentSandbox, LoginOwner, LoginVolume,
-    detect_container_sandbox, keep_secret, list_kept_logins, read_host_facts,
+    AgentKind, AgentPlace, AgentSandbox, KeptLogin, LoginOwner, SandboxEngine,
+    detect_sandbox, keep_secret, list_kept_logins,
 };
 use crate::agents::{describe_sandbox, list_offered_places, offer_sandboxes};
 use crate::devices::{Node, NodeError};
@@ -53,18 +53,22 @@ pub(super) fn describe_login_sandbox(
         .runner_state()
         .settings_in_effect()
         .ok_or(NodeError::RunnerUnavailable)?;
-    let detected = detect_container_sandbox(&read_host_facts());
+    let detected = detect_sandbox();
     let offered =
         offer_sandboxes(&settings, &[AgentPlace::Container], &detected);
     let settings = offered.first().unwrap_or(&detected);
-    Ok(describe_sandbox(settings, BTreeMap::new()))
+    Ok(describe_sandbox(
+        settings,
+        node.data_directory(),
+        BTreeMap::new(),
+    ))
 }
 
-async fn read_kept_logins(node: &Node) -> Option<Vec<LoginVolume>> {
+async fn read_kept_logins(node: &Node) -> Option<Vec<KeptLogin>> {
     let sandbox = describe_login_sandbox(node).ok()?;
     let reading = async {
-        move_credential_into_sandbox(node, &sandbox).await?;
-        list_kept_logins(&sandbox, node.data_directory()).await
+        move_credential_into_sandbox(node, &sandbox.engine).await?;
+        list_kept_logins(&sandbox.engine).await
     };
     match reading.await {
         Ok(kept_logins) => Some(kept_logins),
@@ -78,7 +82,7 @@ async fn read_kept_logins(node: &Node) -> Option<Vec<LoginVolume>> {
 
 async fn move_credential_into_sandbox(
     node: &Node,
-    sandbox: &AgentSandbox,
+    engine: &SandboxEngine,
 ) -> Result<(), Error> {
     let Some(credential) = node.agent_credentials().current() else {
         return Ok(());
@@ -87,19 +91,18 @@ async fn move_credential_into_sandbox(
         agent: AgentKind::ClaudeCode,
         subscription: None,
     };
-    let runner_data = node.data_directory();
-    let kept_logins = list_kept_logins(sandbox, runner_data).await?;
+    let kept_logins = list_kept_logins(engine).await?;
     let is_replaced = kept_logins.iter().any(|kept| kept.owner == owner);
     if !is_replaced {
         let form = choose_form(credential.kind());
         let secret = credential.secret();
-        keep_secret(sandbox, runner_data, owner, form, secret).await?;
+        keep_secret(engine, owner, form, secret).await?;
     }
     node.agent_credentials().forget().map_err(Error::other)
 }
 
 pub(super) fn find_kept_credential(
-    kept_logins: &[LoginVolume],
+    kept_logins: &[KeptLogin],
 ) -> Option<AgentCredentialKind> {
     let owner = LoginOwner {
         agent: AgentKind::ClaudeCode,

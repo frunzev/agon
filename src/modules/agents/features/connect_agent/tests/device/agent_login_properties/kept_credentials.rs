@@ -29,10 +29,10 @@ pub fn save_credential(
 }
 
 pub fn keep_in_new_folder(
-    credential: AgentCredential,
+    credential: &AgentCredential,
 ) -> Result<KeptCredentialFolder, TestCaseError> {
     let folder = create_node_folder()?;
-    save_credential(&folder.path, &credential)?;
+    save_credential(&folder.path, credential)?;
     let credentials = open_credentials(&folder.path)?;
     Ok(KeptCredentialFolder {
         folder,
@@ -45,7 +45,7 @@ pub fn keep_secret_in_new_folder(
     secret: &str,
 ) -> Result<KeptCredentialFolder, TestCaseError> {
     let credential = AgentCredential::new(kind, secret).map_err(fail)?;
-    keep_in_new_folder(credential)
+    keep_in_new_folder(&credential)
 }
 
 pub fn read_stored_credential(folder: &Path) -> Result<Value, TestCaseError> {

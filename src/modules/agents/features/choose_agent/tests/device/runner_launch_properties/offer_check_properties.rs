@@ -1,28 +1,28 @@
 use std::cell::RefCell;
 
 use agon_modules::agents::{
-    ImageProbeOutcome, SandboxSettings, check_offers, describe_image_problem,
+    SandboxReadiness, SandboxSettings, check_offers, describe_sandbox_problem,
     find_blocking_problem, find_settings_place,
 };
 use proptest::collection::vec;
 use proptest::prelude::*;
 
-use crate::choose_agent::device::runner_host_properties::image_probe_samples::any_probe_outcome;
+use crate::choose_agent::device::runner_host_properties::sandbox_setup_properties::any_readiness;
 use crate::support::runner_bridge_properties::runner_settings_samples::sandbox_strategy;
 
 const MOST_SANDBOXES: usize = 6;
 
 fn answer_with(
-    outcome: &ImageProbeOutcome,
-) -> impl Fn(&str, &str) -> ImageProbeOutcome {
-    move |_engine: &str, _image: &str| outcome.clone()
+    outcome: &SandboxReadiness,
+) -> impl Fn(&str) -> SandboxReadiness {
+    move |_image: &str| outcome.clone()
 }
 
 proptest! {
     #[test]
     fn test_check_offers_property_one_offer_per_sandbox_in_order(
         sandboxes in vec(sandbox_strategy(), 0..MOST_SANDBOXES),
-        outcome in any_probe_outcome(),
+        outcome in any_readiness(),
     ) {
         let offers = check_offers(&sandboxes, answer_with(&outcome));
 
@@ -30,7 +30,7 @@ proptest! {
         for (offer, sandbox) in offers.iter().zip(&sandboxes) {
             prop_assert_eq!(offer.place, find_settings_place(sandbox));
             let expected =
-                describe_image_problem(sandbox, &answer_with(&outcome));
+                describe_sandbox_problem(sandbox, &answer_with(&outcome));
             prop_assert_eq!(&offer.problem, &expected);
         }
     }
@@ -38,7 +38,7 @@ proptest! {
     #[test]
     fn test_check_offers_property_agrees_with_find_blocking_problem(
         sandboxes in vec(sandbox_strategy(), 1..MOST_SANDBOXES),
-        outcome in any_probe_outcome(),
+        outcome in any_readiness(),
     ) {
         let offers = check_offers(&sandboxes, answer_with(&outcome));
 
@@ -60,9 +60,9 @@ proptest! {
         sandboxes in vec(sandbox_strategy(), 0..MOST_SANDBOXES),
     ) {
         let probed_images = RefCell::new(Vec::new());
-        let recording_probe = |_engine: &str, image: &str| {
+        let recording_probe = |image: &str| {
             probed_images.borrow_mut().push(image.to_owned());
-            ImageProbeOutcome::Present
+            SandboxReadiness::Ready
         };
 
         let offers = check_offers(&sandboxes, recording_probe);

@@ -1,5 +1,4 @@
 use std::env;
-use std::path::PathBuf;
 use std::thread;
 use std::time::Duration;
 
@@ -8,16 +7,12 @@ use tempfile::TempDir;
 
 use crate::support::error_description::describe;
 use crate::support::runner_bridge_properties::shell_desk::rerun_with_programs;
-use crate::support::runner_host_properties::engine_scripts::{
-    INFO_CALL, hold_call, read_calls, release_call,
-};
-use crate::support::runner_launch_properties::engine_desk::{
-    READY_ENGINE, RUNNER_LIMIT, write_docker,
-};
+use crate::support::runner_launch_properties::engine_desk::RUNNER_LIMIT;
 use crate::support::runner_launch_properties::launch_desk::{
     LaunchDesk, QUIET_PERIOD, count_runner_requests, local_settings,
     open_launch_desk, read_heartbeats, wait_for_first_heartbeat,
 };
+use crate::support::simulated_engine::{READINESS_CALL, SimulatedEngine};
 use crate::support::test_device::{DEFAULT_DEVICE_ROLE, read_device_id};
 use crate::support::test_rerun::is_rerun;
 use crate::support::waiting::wait_for;
@@ -45,19 +40,17 @@ const LAST_REQUEST_PAUSE: Duration = Duration::from_millis(500);
 #[derive(Debug)]
 struct HeldDesk {
     launch: LaunchDesk,
-    engine_path: PathBuf,
+    engine: SimulatedEngine,
 }
 
 impl HeldDesk {
     fn open() -> Result<Self, String> {
         let home = env::home_dir().ok_or("the test has no home folder")?;
-        let engine_path = write_docker(&home, READY_ENGINE)?;
+        let engine = SimulatedEngine::new().map_err(describe)?;
+        engine.install(&home, None).map_err(describe)?;
         let settings = local_settings(&[], 1);
         let launch = open_launch_desk(&settings, DEFAULT_DEVICE_ROLE)?;
-        Ok(Self {
-            launch,
-            engine_path,
-        })
+        Ok(Self { launch, engine })
     }
 
     fn choose_offers(&self, places: &[&str]) -> Result<Value, String> {
@@ -69,34 +62,28 @@ impl HeldDesk {
     }
 
     fn count_questions(&self) -> usize {
-        let mut question_count = 0;
-        for call in read_calls(&self.engine_path) {
-            if call == INFO_CALL {
-                question_count += 1;
-            }
-        }
-        question_count
+        self.engine.count_calls(READINESS_CALL).unwrap_or_default()
     }
 
-    fn act_while_docker_hangs<Seen>(
+    fn act_while_the_engine_hangs<Seen>(
         &self,
         act: impl FnOnce() -> Result<Seen, String>,
     ) -> Result<Seen, String> {
         let earlier_questions = self.count_questions();
-        hold_call(&self.engine_path, INFO_CALL)?;
+        self.engine.hold(READINESS_CALL).map_err(describe)?;
         thread::scope(|scope| {
             let asking = scope.spawn(|| self.choose_offers(&BOTH_PLACES));
-            wait_for(RUNNER_LIMIT, "the question to Docker", || {
+            wait_for(RUNNER_LIMIT, "the question to the sandbox", || {
                 let has_asked = self.count_questions() > earlier_questions;
                 Ok(has_asked.then_some(()))
             })?;
 
             let seen = act()?;
             if asking.is_finished() {
-                return Err("the others waited for Docker".to_owned());
+                return Err("the others waited for the sandbox".to_owned());
             }
 
-            release_call(&self.engine_path, INFO_CALL)?;
+            self.engine.release().map_err(describe)?;
             let asked = asking.join();
             asked.map_err(|_| "the asking command panicked")??;
             Ok(seen)
@@ -118,7 +105,7 @@ fn test_start_when_ready_property_a_held_engine_holds_one_command()
     }
 
     let held = HeldDesk::open()?;
-    let question_count = held.act_while_docker_hangs(|| {
+    let question_count = held.act_while_the_engine_hangs(|| {
         for _ in 0..OTHER_COMMANDS {
             held.launch.device.run(&json!({ "command": "status" }))?;
         }
@@ -138,7 +125,9 @@ fn test_run_plan_property_only_the_latest_choice_runs() -> Result<(), String> {
     let held = HeldDesk::open()?;
     let server = &held.launch.server;
     for latest_choice in LATEST_CHOICES {
-        held.act_while_docker_hangs(|| held.choose_offers(&latest_choice))?;
+        held.act_while_the_engine_hangs(|| {
+            held.choose_offers(&latest_choice)
+        })?;
         let expected_offers = json!(latest_choice);
         wait_for(RUNNER_LIMIT, "the latest choice", || {
             let last_heartbeat = read_heartbeats(server).pop();
@@ -171,7 +160,7 @@ fn test_plan_runner_property_a_device_that_became_a_client_runs_nothing()
         "device_id": read_device_id(device)?,
         "role": "client",
     });
-    let request_count = held.act_while_docker_hangs(|| {
+    let request_count = held.act_while_the_engine_hangs(|| {
         device.run(&becoming_a_client)?;
         thread::sleep(LAST_REQUEST_PAUSE);
         Ok(count_runner_requests(server))

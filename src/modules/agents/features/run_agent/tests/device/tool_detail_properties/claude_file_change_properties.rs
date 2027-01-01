@@ -127,7 +127,7 @@ proptest! {
             "/workspaces/[a-z]{1,8}",
             "/tmp/[a-z]{1,8}/workspace/[a-z]{1,8}",
             "relative/[a-z]{1,8}",
-            "/workspace/\\.\\./[a-z]{1,8}",
+            "/home/agent/workspace/\\.\\./[a-z]{1,8}",
         ],
         tool_name in proptest::sample::select(FILE_CHANGING_TOOLS.to_vec()),
     ) {

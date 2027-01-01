@@ -18,7 +18,8 @@ const SKIP_PERMISSIONS_OPTION: &str = "--dangerously-skip-permissions";
 const AUTO_MODE_OPTIONS: [&str; 2] = ["--permission-mode", "auto"];
 const HOST_ANSWERS_OPTIONS: [&str; 2] = ["--permission-prompt-tool", "stdio"];
 const ACCEPT_EDITS_OPTIONS: [&str; 2] = ["--permission-mode", "acceptEdits"];
-const KEEP_INPUT_OPEN_OPTION: &str = "--interactive";
+const OPEN_INPUT_WORDS: [&str; 2] = ["agon", "open"];
+const CLOSED_INPUT_WORDS: [&str; 2] = ["agon", "closed"];
 
 fn any_session() -> impl Strategy<Value = String> {
     "[a-z0-9]{1,8}(-[a-z0-9]{1,8}){0,4}"
@@ -80,10 +81,18 @@ proptest! {
         let given_session = session_position
             .and_then(|position| command.arguments.get(position));
         prop_assert_eq!(given_session, Some(&session));
-        prop_assert_eq!(&command.environment, &sandbox.environment);
         if kind == SandboxKind::LocalProcess {
             let task_folder = PathBuf::from(TASK_FOLDER);
             prop_assert_eq!(command.working_directory, Some(task_folder));
+            prop_assert_eq!(command.environment, sandbox.environment);
+            return Ok(());
+        }
+        prop_assert!(command.environment.is_empty());
+        for word in &command.arguments {
+            prop_assert!(!word.contains(TASK_FOLDER), "{}", word);
+            for secret in sandbox.environment.values() {
+                prop_assert!(!word.contains(secret), "{}", word);
+            }
         }
     }
 
@@ -162,7 +171,7 @@ proptest! {
         prop_assert!(contains_in_order(arguments, &ACCEPT_EDITS_OPTIONS));
         prop_assert!(!contains_in_order(arguments, &AUTO_MODE_OPTIONS));
         prop_assert!(!has_argument(arguments, SKIP_PERMISSIONS_OPTION));
-        let keeps_input_open = has_argument(arguments, KEEP_INPUT_OPEN_OPTION);
+        let keeps_input_open = contains_in_order(arguments, &OPEN_INPUT_WORDS);
         prop_assert_eq!(keeps_input_open, is_isolated);
     }
 
@@ -180,7 +189,8 @@ proptest! {
         let is_isolated = kind == SandboxKind::Container;
         prop_assert_eq!(arguments.last(), Some(&prompt));
         prop_assert!(!contains_in_order(arguments, &HOST_ANSWERS_OPTIONS));
-        prop_assert!(!has_argument(arguments, KEEP_INPUT_OPEN_OPTION));
+        let closes_input = contains_in_order(arguments, &CLOSED_INPUT_WORDS);
+        prop_assert_eq!(closes_input, is_isolated);
         let skips_permissions =
             has_argument(arguments, SKIP_PERMISSIONS_OPTION);
         prop_assert_eq!(skips_permissions, is_isolated);

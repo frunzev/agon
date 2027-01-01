@@ -12,9 +12,8 @@ use crate::agents::features::run_agent::{
     add_protected_files_settings, hides_from_local_processes,
 };
 use crate::agents::shared::{
-    AgentChoice, AgentKind, AgentSandbox, SandboxError, SandboxKind,
-    WorkspaceMounts, describe_agent_kind, wrap_in_sandbox,
-    wrap_in_sandbox_keeping_input_open,
+    AgentChoice, AgentInput, AgentKind, AgentSandbox, SandboxError,
+    SandboxKind, WorkspaceMounts, describe_agent_kind, start_in_place,
 };
 
 #[derive(Clone, Debug, PartialEq, Eq, Error)]
@@ -25,7 +24,7 @@ pub enum StepCommandError {
     Sandbox(#[from] SandboxError),
     #[error(
         "{agent} can't be kept away from every hidden file when it runs on \
-         this computer, so the run was refused: run the task in Docker, or \
+         this computer, so the run was refused: turn on the sandbox, or \
          remove patterns such as ~/**/*.pem from the hidden files in \
          Settings"
     )]
@@ -59,8 +58,9 @@ pub fn build_step_command(
             } else {
                 agent_command
             };
+            let input = AgentInput::Closed;
             let command =
-                wrap_closing_input(sandbox, mounts, prepared_command)?;
+                start_in_place(sandbox, mounts, input, &prepared_command)?;
             Ok(StepCommand::PromptInArguments(command))
         }
         PermissionAnswerer::Person => {
@@ -71,8 +71,9 @@ pub fn build_step_command(
                 mounts,
                 protected_files,
             );
+            let input = AgentInput::Open;
             let command =
-                wrap_keeping_input_open(sandbox, mounts, prepared_command)?;
+                start_in_place(sandbox, mounts, input, &prepared_command)?;
             Ok(StepCommand::PromptOnInput(ClaudeControlCommand {
                 command,
                 prompt_line: control.prompt_line,
@@ -105,42 +106,4 @@ fn prepare_claude_command(
     let protected_command =
         add_protected_files_settings(claude_command, protected_files);
     add_project_folders(&protected_command, &mounts.project_folders)
-}
-
-fn wrap_closing_input(
-    sandbox: &AgentSandbox,
-    mounts: &WorkspaceMounts,
-    agent_command: CommandSpecification,
-) -> Result<CommandSpecification, SandboxError> {
-    wrap_in_sandbox(
-        sandbox.kind,
-        &sandbox.container,
-        &with_sandbox_environment(sandbox, agent_command),
-        mounts,
-        &sandbox.network,
-    )
-}
-
-fn wrap_keeping_input_open(
-    sandbox: &AgentSandbox,
-    mounts: &WorkspaceMounts,
-    agent_command: CommandSpecification,
-) -> Result<CommandSpecification, SandboxError> {
-    wrap_in_sandbox_keeping_input_open(
-        sandbox.kind,
-        &sandbox.container,
-        &with_sandbox_environment(sandbox, agent_command),
-        mounts,
-        &sandbox.network,
-    )
-}
-
-fn with_sandbox_environment(
-    sandbox: &AgentSandbox,
-    agent_command: CommandSpecification,
-) -> CommandSpecification {
-    CommandSpecification {
-        environment: sandbox.environment.clone(),
-        ..agent_command
-    }
 }

@@ -1,9 +1,9 @@
 use proptest::prelude::*;
 
-use crate::support::requirements::container_network_steps::install_simulated_engine;
 use crate::support::requirements::live_log::wait_for_live_line;
 use crate::support::requirements::place_change_steps::offer_places;
 use crate::support::requirements::runner_restart_steps::wait_for_more_agent_starts;
+use crate::support::requirements::sandbox_limit_steps::install_simulated_engine;
 use crate::support::requirements::terminal_world::TerminalWorld;
 use crate::support::requirements::watched_runs::{
     plan_watched_step, start_run_on,
@@ -28,7 +28,7 @@ fn watch_while_places_change(change_count: usize) -> Result<(), String> {
     wait_for_live_line(fleet, run_id, agent_key, FIRST_LINE)?;
 
     let engine = install_simulated_engine(fleet, RUNNER_NAME)?;
-    world.container_engine = Some(engine);
+    world.sandbox_engine = Some(engine);
     world.choose_terminal_access(RUNNER_NAME, true)?;
     world.open_terminal(RUNNER_NAME)?;
 

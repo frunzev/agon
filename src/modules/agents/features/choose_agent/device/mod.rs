@@ -22,11 +22,10 @@ pub use agent_placing::{
     offer_sandboxes,
 };
 #[cfg(feature = "runner")]
-pub use image_build::build_local_image;
+pub use image_build::prepare_sandbox;
 #[cfg(feature = "runner")]
 pub use image_check::{
-    ENGINE_ANSWER_LIMIT, ImageProbeOutcome, describe_image_problem,
-    name_engine, probe_local_image,
+    SandboxReadiness, describe_sandbox_problem, probe_sandbox,
 };
 #[cfg(feature = "runner")]
 pub use offer_checks::check_offers;

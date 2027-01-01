@@ -106,14 +106,14 @@ List<RefusedActionCase> _buildLoginCases() {
       credential: null,
     ),
   );
-  final _LoginPage connectedDocker = _LoginPage(
+  final _LoginPage connectedSandbox = _LoginPage(
     place: AgentPlace.container,
     status: buildLoginStatus(
       claude: AgentLoginState.loggedIn,
       credential: AgentCredentialKind.longLivedToken,
     ),
   );
-  final _LoginPage keylessDocker = _LoginPage(
+  final _LoginPage keylessSandbox = _LoginPage(
     place: AgentPlace.container,
     status: buildLoginStatus(
       claude: AgentLoginState.notInstalled,
@@ -144,25 +144,25 @@ List<RefusedActionCase> _buildLoginCases() {
     _buildLoginCase(
       functionName: 'forget_credential',
       actionLabel: disconnectLabel,
-      page: connectedDocker,
+      page: connectedSandbox,
       preparePage: null,
       performAction: (tester) => tapButtonLabelled(tester, disconnectLabel),
       expectSucceeded: (tester) {
-        final AgentLoginStatus? status = connectedDocker.logins.findStatus();
+        final AgentLoginStatus? status = connectedSandbox.logins.findStatus();
         expect(status?.containerCredential, isNull);
       },
     ),
     _buildLoginCase(
       functionName: 'save_api_key',
       actionLabel: saveKeyLabel,
-      page: keylessDocker,
-      preparePage: keylessDocker.openApiKeyFormFirst,
+      page: keylessSandbox,
+      preparePage: keylessSandbox.openApiKeyFormFirst,
       performAction: (tester) async {
         await _enterText(tester, ApiKeyForm, _typedApiKey);
         await tapButtonLabelled(tester, saveKeyLabel);
       },
       expectSucceeded: (tester) {
-        final AgentLoginStatus? status = keylessDocker.logins.findStatus();
+        final AgentLoginStatus? status = keylessSandbox.logins.findStatus();
         expect(status?.containerCredential, AgentCredentialKind.apiKey);
         expect(find.byType(ApiKeyForm), findsNothing);
       },

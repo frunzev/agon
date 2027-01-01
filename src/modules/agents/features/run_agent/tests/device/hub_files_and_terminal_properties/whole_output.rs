@@ -1,11 +1,11 @@
 use std::path::Path;
 
 use agon_modules::agents::{
-    AgentEvent, AgentKind, AgentOutputReader, CONTAINER_WORKSPACE_DIRECTORY,
+    AgentEvent, AgentKind, AgentOutputReader, SANDBOX_WORKSPACE_DIRECTORY,
 };
 
 pub fn read_events(agent: AgentKind, lines: &[String]) -> Vec<AgentEvent> {
-    let task_folder = Path::new(CONTAINER_WORKSPACE_DIRECTORY);
+    let task_folder = Path::new(SANDBOX_WORKSPACE_DIRECTORY);
     let mut reader = AgentOutputReader::new(agent, task_folder);
     let mut agent_events = Vec::new();
     for line in lines {

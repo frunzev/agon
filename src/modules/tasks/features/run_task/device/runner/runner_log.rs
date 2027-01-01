@@ -46,16 +46,20 @@ pub(crate) fn log_report_failure(run_id: RunId, problem: &ServerError) {
     warn!(run = %run_id.0, %problem, "could not report the run result");
 }
 
-pub fn log_network_removal_failure(problem: &std::io::Error) {
-    warn!(%problem, "could not remove the network of an ended run");
+pub fn log_machine_removal_failure(problem: &std::io::Error) {
+    warn!(%problem, "could not remove the sandbox of an ended run");
+}
+
+pub fn log_sandbox_copy_failure(problem: &dyn std::error::Error) {
+    warn!(%problem, "could not bring the changes back from the sandbox");
 }
 
 pub fn log_login_not_renewed(problem: &std::io::Error) {
     warn!(%problem, "a login that changed during a run was not kept");
 }
 
-pub fn log_network_claim_removal_failure(problem: &std::io::Error) {
-    warn!(%problem, "could not remove the lock of a run's network");
+pub fn log_machine_claim_removal_failure(problem: &std::io::Error) {
+    warn!(%problem, "could not remove the lock of a run's sandbox");
 }
 
 pub(crate) fn log_run_task_failure(problem: &JoinError) {

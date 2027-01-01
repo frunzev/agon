@@ -12,17 +12,18 @@ import 'support/runner_device.dart';
 import 'support/stack_waiting.dart';
 import 'support/task_steps.dart';
 
-const String _dockerTitle = 'Build the docs in a container';
-const String _ranInDockerFileName = 'ran-in-docker';
+const String _sandboxTitle = 'Build the docs in the sandbox';
+const String _ranInSandboxFileName = 'ran-in-sandbox';
 const Duration _waitingPeriod = Duration(seconds: 3);
 const List<String> _bothOffers = <String>['local_process', 'container'];
 
-Future<void> _offerDockerToo(WidgetTester tester, RunnerDevice runner) {
+Future<void> _offerSandboxToo(WidgetTester tester, RunnerDevice runner) {
   return askNode(
     tester,
     () => runner.node.run(<String, Object?>{
       'command': 'choose_agent_offers',
       'offers': _bothOffers,
+      'accepts_danger': true,
     }),
   );
 }
@@ -31,7 +32,7 @@ void main() {
   final bool isStackMissing = findRealStackSkipReason() != null;
 
   testWidgets(
-    'test_task_place_property_a_docker_task_waits_for_a_docker_runner',
+    'test_task_place_property_a_sandbox_task_waits_for_the_sandbox',
     (WidgetTester tester) async {
       final RealStack stack = await RealStack.openWithAccount(tester);
       final RunnerDevice runner = await pairRunnerWithProject(
@@ -46,30 +47,30 @@ void main() {
       await startNewTaskInPlace(
         tester,
         stack: stack,
-        title: _dockerTitle,
-        details: 'Use Docker.',
+        title: _sandboxTitle,
+        details: 'Use the sandbox.',
         agentPlace: node.AgentPlace.container,
       );
       await waitUntilShown(tester, find.text(missingTitle));
       await tester.runAsync(() => Future<void>.delayed(_waitingPeriod));
       final node.Run waiting = await askNode(
         tester,
-        () => readLatestNodeRun(stack, _dockerTitle),
+        () => readLatestNodeRun(stack, _sandboxTitle),
       );
       expect(waiting.status, node.RunStatus.queued);
       expect(waiting.steps.single.runner, isNull);
-      expect(runner.hasRecord(_ranInDockerFileName), isFalse);
+      expect(runner.hasRecord(_ranInSandboxFileName), isFalse);
 
-      await _offerDockerToo(tester, runner);
+      await _offerSandboxToo(tester, runner);
       await waitUntilRunStatus(
         tester,
         stack: stack,
-        title: _dockerTitle,
+        title: _sandboxTitle,
         status: node.RunStatus.done,
       );
       await waitUntilGone(tester, find.text(missingTitle));
 
-      expect(runner.hasRecord(_ranInDockerFileName), isTrue);
+      expect(runner.hasRecord(_ranInSandboxFileName), isTrue);
       await stack.close(tester);
     },
     skip: isStackMissing,

@@ -47,7 +47,7 @@ pub struct RunnersWorld {
     pub changed_file: Option<(String, String)>,
     pub continued_step: Option<(String, PlannedStep)>,
     pub quitting_time: Option<Duration>,
-    pub container_engine: Option<SimulatedEngine>,
+    pub sandbox_engine: Option<SimulatedEngine>,
     pub restarted_step: Option<RestartedStep>,
     pub cut_off_step: Option<CutOffStep>,
     pub open_app: Option<Sender<()>>,

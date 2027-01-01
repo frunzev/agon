@@ -37,7 +37,10 @@ fn tool_failure_lines(texts: &[String]) -> Vec<String> {
 fn file_change_lines(paths: &[String]) -> Vec<String> {
     let mut changes = Vec::new();
     for path in paths {
-        changes.push((format!("/workspace/{path}"), "update".to_owned()));
+        changes.push((
+            format!("/home/agent/workspace/{path}"),
+            "update".to_owned(),
+        ));
     }
     vec![completed_line(&file_change_item(&changes, "completed"))]
 }

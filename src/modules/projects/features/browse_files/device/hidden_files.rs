@@ -5,7 +5,7 @@ use agon_shared::policies::ProtectedFiles;
 use agon_shared::texts::slugify;
 
 use super::repository_files::RepositoryEntry;
-use crate::agents::{CONTAINER_WORKSPACE_DIRECTORY, container_home_directory};
+use crate::agents::{SANDBOX_HOME_DIRECTORY, SANDBOX_WORKSPACE_DIRECTORY};
 use crate::devices::NodeError;
 use crate::projects::features::browse_files::PATH_SEPARATOR;
 use crate::projects::shared::is_protected_path;
@@ -34,12 +34,12 @@ impl HiddenFiles {
     pub fn of_clone(address: &str, protected: ProtectedFiles) -> Self {
         let name = address.rsplit(PATH_SEPARATOR).next().unwrap_or(address);
         let folder_spellings = [name, &slugify(name)]
-            .map(|name| format!("{CONTAINER_WORKSPACE_DIRECTORY}/{name}"))
+            .map(|name| format!("{SANDBOX_WORKSPACE_DIRECTORY}/{name}"))
             .to_vec();
         Self {
             protected,
             folder_spellings,
-            home_spellings: vec![container_home_directory()],
+            home_spellings: vec![SANDBOX_HOME_DIRECTORY.to_owned()],
         }
     }
 

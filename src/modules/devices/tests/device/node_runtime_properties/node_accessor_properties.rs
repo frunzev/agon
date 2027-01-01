@@ -9,15 +9,14 @@ use serde_json::{Value, json};
 use tempfile::TempDir;
 
 use crate::device::node_access_properties::node_setup::open_node_in_new_folder;
-use crate::support::fake_engine::{
-    EngineAnswers, EngineRunner, local_sandbox,
-};
+use crate::support::fake_engine::{EngineRunner, local_sandbox};
 use crate::support::node_access_properties::access_node::{
     ACCESS_CASES, open_node,
 };
 use crate::support::property_failure::fail;
 use crate::support::reply_success::read_success;
 use crate::support::runner_access::test_runtime;
+use crate::support::simulated_engine::EngineState;
 use crate::support::test_device::TestDevice;
 use crate::support::waiting::wait_for;
 
@@ -28,10 +27,6 @@ const SETTINGS_LIMIT: Duration = Duration::from_secs(20);
 const NO_PEER_ENDPOINT: &str = "this node has no peer endpoint";
 const NO_OFFERS: &str = "a runner offers at least one place for agents to run";
 const LIVE_COMMAND_NAMES: [&str; 2] = ["watch_run", "stop_watching_run"];
-const READY_ENGINE: EngineAnswers = EngineAnswers {
-    info_exit_code: 0,
-    image_exit_code: 0,
-};
 
 fn agent_place_strategy() -> impl Strategy<Value = AgentPlace> {
     prop::sample::select(vec![AgentPlace::LocalProcess, AgentPlace::Container])
@@ -238,7 +233,7 @@ proptest! {
     fn test_choose_agent_offers_property_a_runner_refuses_no_offers(
         _seed in any::<u8>(),
     ) {
-        let started = EngineRunner::start(&local_sandbox(), READY_ENGINE)
+        let started = EngineRunner::start(&local_sandbox(), EngineState::Ready)
             .map_err(fail)?;
         wait_for(SETTINGS_LIMIT, "the runner settings", || {
             let has_settings = started.read_status()["runner_settings"]

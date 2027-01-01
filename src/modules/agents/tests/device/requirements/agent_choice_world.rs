@@ -25,7 +25,7 @@ pub struct AgentChoiceWorld {
     pub last_listed: Option<u64>,
     pub run_id: Option<String>,
     pub left_login: Value,
-    pub container_engine: Option<SimulatedEngine>,
+    pub sandbox_engine: Option<SimulatedEngine>,
     pub agent_key: Option<String>,
     pub used_account: Option<String>,
     started_agents: u32,
@@ -46,12 +46,13 @@ impl AgentChoiceWorld {
         runner_name: &str,
         starting_place: StartingPlace,
     ) -> Result<(), String> {
-        if self.container_engine.is_some() {
+        if self.sandbox_engine.is_some() {
             return Ok(());
         }
         let engine = SimulatedEngine::new().map_err(describe)?;
-        let script = engine.describe_program();
-        self.container_engine = Some(engine);
+        let records = self.fleet()?.records_folder().to_path_buf();
+        let script = engine.describe_program(Some(&records));
+        self.sandbox_engine = Some(engine);
         self.pair_with_engine(runner_name, starting_place, script)
     }
 
@@ -69,7 +70,7 @@ impl AgentChoiceWorld {
     }
 
     pub fn engine(&self) -> Result<&SimulatedEngine, String> {
-        let engine = self.container_engine.as_ref();
+        let engine = self.sandbox_engine.as_ref();
         engine.ok_or_else(|| "no sandbox is on".to_owned())
     }
 

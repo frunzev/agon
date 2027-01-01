@@ -5,20 +5,20 @@ import 'gallery_identifiers.dart';
 
 const List<String> _allowedHosts = <String>['api.anthropic.com', 'github.com'];
 
-RunnerAgent _reportDockerAgent(AgentKind agent, AgentLoginState state) {
+RunnerAgent _reportSandboxAgent(AgentKind agent, AgentLoginState state) {
   return RunnerAgent(agent: agent, place: AgentPlace.container, state: state);
 }
 
 final List<RunnerAgent> _claudeCodeOnly = <RunnerAgent>[
-  _reportDockerAgent(AgentKind.claudeCode, AgentLoginState.loggedIn),
-  _reportDockerAgent(AgentKind.codex, AgentLoginState.notLoggedIn),
-  _reportDockerAgent(AgentKind.geminiCli, AgentLoginState.notLoggedIn),
+  _reportSandboxAgent(AgentKind.claudeCode, AgentLoginState.loggedIn),
+  _reportSandboxAgent(AgentKind.codex, AgentLoginState.notLoggedIn),
+  _reportSandboxAgent(AgentKind.geminiCli, AgentLoginState.notLoggedIn),
 ];
 
 final List<RunnerAgent> _claudeCodeAndCodex = <RunnerAgent>[
-  _reportDockerAgent(AgentKind.claudeCode, AgentLoginState.loggedIn),
-  _reportDockerAgent(AgentKind.codex, AgentLoginState.loggedIn),
-  _reportDockerAgent(AgentKind.geminiCli, AgentLoginState.notLoggedIn),
+  _reportSandboxAgent(AgentKind.claudeCode, AgentLoginState.loggedIn),
+  _reportSandboxAgent(AgentKind.codex, AgentLoginState.loggedIn),
+  _reportSandboxAgent(AgentKind.geminiCli, AgentLoginState.notLoggedIn),
 ];
 
 final List<Runner> galleryRunners = List<Runner>.unmodifiable(<Runner>[

@@ -13,10 +13,10 @@ use crate::workspaces::list_workspaces;
 pub(super) async fn guard_task_shell(
     node: &Node,
 ) -> Result<Option<RunGuard>, NodeError> {
-    let sandbox =
-        describe_sandbox(&SandboxSettings::LocalProcess, BTreeMap::new());
-    let hidden_folders =
-        hide_from_agents(node.device_files().data_directory())?;
+    let runner_data = node.device_files().data_directory();
+    let settings = SandboxSettings::LocalProcess;
+    let sandbox = describe_sandbox(&settings, runner_data, BTreeMap::new());
+    let hidden_folders = hide_from_agents(runner_data)?;
     let protected_files = list_protected_files(node).await?;
 
     start_run_guard(&sandbox, &hidden_folders, &protected_files)

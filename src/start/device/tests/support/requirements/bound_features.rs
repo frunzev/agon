@@ -108,8 +108,7 @@ pub const BOUND_RULES: &[(&str, &str, &str)] = &[
     (
         AGENT_CHOICE_FEATURE,
         CONNECT_AGENT_FEATURE,
-        "With the sandbox on, agents and their logins exist only in \
-         containers",
+        "With the sandbox on, agents and their logins exist only inside it",
     ),
     (
         APPROVALS_FEATURE,
@@ -164,12 +163,12 @@ pub const BOUND_RULES: &[(&str, &str, &str)] = &[
     (
         SECURE_BY_DEFAULT_FEATURE,
         RUN_AGENT_FEATURE,
-        "An agent in a container reaches only the allowed hosts",
+        "An agent in the sandbox reaches only the allowed hosts",
     ),
     (
         SECURE_BY_DEFAULT_FEATURE,
         RUN_AGENT_FEATURE,
-        "An agent in a container sees nothing of the computer",
+        "An agent in the sandbox sees nothing of the computer",
     ),
     (
         JOBS_FEATURE,

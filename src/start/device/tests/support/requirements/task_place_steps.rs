@@ -1,5 +1,4 @@
 use std::collections::BTreeMap;
-use std::path::Path;
 
 use orchestration_requirements::feature_model::DataTable;
 use orchestration_requirements::scenario_running::StepDefinition;
@@ -19,27 +18,21 @@ use crate::support::requirements::listed_runners::{
 };
 use crate::support::requirements::runners_steps::captured;
 use crate::support::requirements::runners_world::{RunnersWorld, StartedTask};
+use crate::support::requirements::sandbox_limit_steps::install_simulated_engine;
+use crate::support::simulated_engine::ENGINE_FILE_NAME;
 use crate::support::waiting::wait_for;
 
-pub const DOCKER_LABEL: &str = "In Docker";
+pub const SANDBOX_LABEL: &str = "In the sandbox";
 pub const THIS_COMPUTER_LABEL: &str = "On this computer";
 const PLACES: [(&str, &str); 2] = [
-    (DOCKER_LABEL, "container"),
+    (SANDBOX_LABEL, "container"),
     (THIS_COMPUTER_LABEL, "local_process"),
 ];
-const CONTAINER_ENGINES: [&str; 2] = ["docker", "podman"];
-const FAKE_ENGINE: &str = "#!/bin/sh
-[ \"$1\" = run ] || exit 0
-case \"$*\" in *\" --entrypoint \"*) echo 127.0.0.1:1 ;; esac
-while [ -e \"$0\" ]; do
-  sleep 0.1
-done
-";
 const SILENT_ENGINE: &str = "#!/bin/sh
 sleep 30
-: > \"$HOME/docker-answered\"
+: > \"$HOME/engine-answered\"
 ";
-const LATE_ANSWER_NAME: &str = "docker-answered";
+const LATE_ANSWER_NAME: &str = "engine-answered";
 
 pub fn read_place(label: &str) -> Result<&'static str, String> {
     for (place_label, place) in PLACES {
@@ -48,13 +41,6 @@ pub fn read_place(label: &str) -> Result<&'static str, String> {
         }
     }
     Err(format!("agents run in no place called {label}"))
-}
-
-fn install_engines(home: &Path, script: &str) -> Result<(), String> {
-    for engine in CONTAINER_ENGINES {
-        install_program(home, engine, script)?;
-    }
-    Ok(())
 }
 
 pub fn wait_for_only_offer(
@@ -99,12 +85,13 @@ fn offer_only_place(
     world.pair_runner(&runner_name)?;
 
     let fleet = world.fleet()?;
-    let home = fleet.runner(&runner_name)?.home.path();
-    install_engines(home, FAKE_ENGINE)?;
-    choose_only_offer(fleet, &runner_name, place)
+    let engine = install_simulated_engine(fleet, &runner_name)?;
+    choose_only_offer(fleet, &runner_name, place)?;
+    world.sandbox_engine = Some(engine);
+    Ok(())
 }
 
-fn silence_docker(
+fn silence_the_sandbox(
     world: &mut RunnersWorld,
     captures: &StepCaptures,
     _table: &DataTable,
@@ -112,7 +99,8 @@ fn silence_docker(
     let runner_name = captured(captures, 0)?;
     world.pair_runner(&runner_name)?;
     let fleet = world.fleet()?;
-    install_engines(fleet.runner(&runner_name)?.home.path(), SILENT_ENGINE)
+    let home = fleet.runner(&runner_name)?.home.path();
+    install_program(home, ENGINE_FILE_NAME, SILENT_ENGINE)
 }
 
 fn offer_two_places(
@@ -136,7 +124,9 @@ fn offer_two_places(
 
     let home = fleet.runner(&runner_name)?.home.path();
     if home.join(LATE_ANSWER_NAME).exists() {
-        return Err("the app waited until Docker answered".to_owned());
+        return Err(
+            "the app waited until the sandbox program answered".to_owned()
+        );
     }
     Ok(())
 }
@@ -190,8 +180,8 @@ pub const PLACE_STEPS: &[StepDefinition<RunnersWorld>] = &[
         handler: offer_only_place,
     },
     StepDefinition {
-        pattern: "Docker on {string} does not answer",
-        handler: silence_docker,
+        pattern: "the sandbox on {string} does not answer",
+        handler: silence_the_sandbox,
     },
     StepDefinition {
         pattern: "the runner {string} runs agents {string} and {string}",

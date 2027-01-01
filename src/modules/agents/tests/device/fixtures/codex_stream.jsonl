@@ -4,8 +4,8 @@
 {"type":"item.completed","item":{"id":"item_1","type":"agent_message","text":"I'll run the tests first."}}
 {"type":"item.started","item":{"id":"item_2","type":"command_execution","command":"/bin/zsh -lc 'npm test'","aggregated_output":"","exit_code":null,"status":"in_progress"}}
 {"type":"item.completed","item":{"id":"item_2","type":"command_execution","command":"/bin/zsh -lc 'npm test'","aggregated_output":"FAIL src/counter.test.ts\n  counts up: expected 1, received -1\n","exit_code":1,"status":"failed"}}
-{"type":"item.started","item":{"id":"item_3","type":"file_change","changes":[{"path":"/workspace/hello-counter/src/counter.ts","kind":"update"}],"status":"in_progress"}}
-{"type":"item.completed","item":{"id":"item_3","type":"file_change","changes":[{"path":"/workspace/hello-counter/src/counter.ts","kind":"update"},{"path":"/workspace/hello-counter/src/counter.test.ts","kind":"add"}],"status":"completed"}}
+{"type":"item.started","item":{"id":"item_3","type":"file_change","changes":[{"path":"/home/agent/workspace/hello-counter/src/counter.ts","kind":"update"}],"status":"in_progress"}}
+{"type":"item.completed","item":{"id":"item_3","type":"file_change","changes":[{"path":"/home/agent/workspace/hello-counter/src/counter.ts","kind":"update"},{"path":"/home/agent/workspace/hello-counter/src/counter.test.ts","kind":"add"}],"status":"completed"}}
 {"type":"item.started","item":{"id":"item_4","type":"todo_list","items":[{"text":"Fix the counter","completed":true}]}}
 {"type":"item.started","item":{"id":"item_5","type":"command_execution","command":"/bin/zsh -lc 'npm test'","aggregated_output":"","exit_code":null,"status":"in_progress"}}
 {"type":"item.completed","item":{"id":"item_5","type":"command_execution","command":"/bin/zsh -lc 'npm test'","aggregated_output":"PASS src/counter.test.ts\n","exit_code":0,"status":"completed"}}

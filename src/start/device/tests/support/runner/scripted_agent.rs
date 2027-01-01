@@ -19,10 +19,13 @@ use crate::support::runner::fake_agent::{
 use crate::support::runner::fake_server::FakeServer;
 use crate::support::runner::git_support::{create_bare_origin, repository_at};
 use crate::support::runner::support::TestResult;
+use crate::support::simulated_engine::SimulatedEngine;
 
 const SCRIPTED_TITLE: &str = "follow-the-steps";
 const STEPS_FILE: &str = "steps.sh";
 const ANSWERS_FILE: &str = "answers.txt";
+const PROGRAMS_FOLDER: &str = "programs";
+const ENGINE_FOLDER: &str = "sbx";
 const SEARCH_PATH: &str = "PATH";
 const READ_PROMPT: &str = "IFS= read -r prompt_line";
 const WAITING_REQUEST: &str = "wait-for-the-runner";
@@ -30,6 +33,7 @@ const WAITING_REQUEST: &str = "wait-for-the-runner";
 pub struct ScriptedAgent {
     pub scenario: ClaudeScenario,
     steps: Vec<String>,
+    _sandbox_engine: Option<SimulatedEngine>,
 }
 
 impl ScriptedAgent {
@@ -38,43 +42,66 @@ impl ScriptedAgent {
         files: &[(&str, &str)],
         agent_access: AgentAccess,
     ) -> TestResult<Self> {
-        let folders = prepare_agent_folders()?;
-        let mut repositories = Vec::new();
-        for name in names {
-            let root = folders.temporary.path();
-            let origin = create_bare_origin(root, name, files)?;
-            repositories.push(repository_at(&origin, agent_access));
-        }
-        let task = Task {
-            agent_place: Some(AgentPlace::Container),
-            ..claude_task(RUN_NUMBER, SCRIPTED_TITLE)
-        };
-        let assignment = assignment_for(task, None, repositories, RUN_NUMBER)?;
-        let mut configuration = local_configuration(&folders, 1)?;
-        for sandbox in &mut configuration.sandboxes {
+        let scenario =
+            plan_scenario(AgentPlace::Container, names, files, agent_access)?;
+        Self::in_sandbox(scenario)
+    }
+
+    pub fn on_this_computer(
+        names: &[&str],
+        files: &[(&str, &str)],
+        agent_access: AgentAccess,
+    ) -> TestResult<Self> {
+        let place = AgentPlace::LocalProcess;
+        let scenario = plan_scenario(place, names, files, agent_access)?;
+        Self::following_steps(scenario)
+    }
+
+    fn in_sandbox(mut scenario: ClaudeScenario) -> TestResult<Self> {
+        let folders = &scenario.folders;
+        let programs = folders.temporary.path().join(PROGRAMS_FOLDER);
+        fs::create_dir(&programs)?;
+        let simulated_engine = SimulatedEngine::new()?;
+        simulated_engine.install(&programs, Some(&folders.records))?;
+        for sandbox in &mut scenario.configuration.sandboxes {
             sandbox.kind = SandboxKind::Container;
+            sandbox.environment.clear();
+            sandbox.engine.folder =
+                folders.temporary.path().join(ENGINE_FOLDER);
+            let programs = programs.display();
+            sandbox.engine.search_path =
+                Some(format!("{programs}:{FIXTURES}/scripted_bin"));
         }
-        Self::following_steps(ClaudeScenario {
-            folders,
-            configuration,
-            assignment,
-        })
+        Ok(Self::starting_with(
+            scenario,
+            Vec::new(),
+            Some(simulated_engine),
+        ))
     }
 
     pub fn following_steps(mut scenario: ClaudeScenario) -> TestResult<Self> {
         use_scripted_programs(&mut scenario.configuration)?;
         let task_folder = scenario.task_folder()?;
         let enter_folder = format!("cd '{}' || exit 1", task_folder.display());
+        Ok(Self::starting_with(scenario, vec![enter_folder], None))
+    }
+
+    fn starting_with(
+        scenario: ClaudeScenario,
+        steps: Vec<String>,
+        sandbox_engine: Option<SimulatedEngine>,
+    ) -> Self {
         let mut agent = Self {
             scenario,
-            steps: vec![enter_folder],
+            steps,
+            _sandbox_engine: sandbox_engine,
         };
         agent.print_line(&json!({
             "type": "system",
             "subtype": "init",
             "session_id": "session-scripted",
         }));
-        Ok(agent)
+        agent
     }
 
     pub fn read_prompt(&mut self) {
@@ -184,6 +211,32 @@ impl ScriptedAgent {
         let events = server.events_of(self.scenario.assignment.run.id);
         Ok((outcome, events))
     }
+}
+
+fn plan_scenario(
+    agent_place: AgentPlace,
+    names: &[&str],
+    files: &[(&str, &str)],
+    agent_access: AgentAccess,
+) -> TestResult<ClaudeScenario> {
+    let folders = prepare_agent_folders()?;
+    let mut repositories = Vec::new();
+    for name in names {
+        let root = folders.temporary.path();
+        let origin = create_bare_origin(root, name, files)?;
+        repositories.push(repository_at(&origin, agent_access));
+    }
+    let task = Task {
+        agent_place: Some(agent_place),
+        ..claude_task(RUN_NUMBER, SCRIPTED_TITLE)
+    };
+    let assignment = assignment_for(task, None, repositories, RUN_NUMBER)?;
+    let configuration = local_configuration(&folders, 1)?;
+    Ok(ClaudeScenario {
+        folders,
+        configuration,
+        assignment,
+    })
 }
 
 fn use_scripted_programs(

@@ -6,12 +6,11 @@ use serde_json::Value;
 
 use super::terminal_steps::check_refused_with;
 use crate::support::error_description::describe;
-use crate::support::requirements::agent_programs::install_program;
-use crate::support::requirements::container_network_steps::install_simulated_engine;
 use crate::support::requirements::fleet::Fleet;
 use crate::support::requirements::listed_runners::wait_for_runner_online;
 use crate::support::requirements::place_change_steps::offer_places;
 use crate::support::requirements::runners_steps::captured;
+use crate::support::requirements::sandbox_limit_steps::install_simulated_engine;
 use crate::support::requirements::task_place_steps::{
     choose_only_offer, read_place,
 };
@@ -21,11 +20,8 @@ use crate::support::requirements::watched_runs::{
 };
 use crate::support::simulated_engine::SimulatedEngine;
 
-pub const ENGINE_PROGRAM: &str = "docker";
+const SANDBOX_SEARCH: &str = "ls --quiet";
 const BOTH_PLACES: [&str; 2] = ["container", "local_process"];
-const SILENT_SEARCH: &str = "#!/bin/sh
-case \"$4\" in *task-folder=*) exec sleep 30 ;; esac
-";
 
 pub fn start_placed_run(
     fleet: &mut Fleet,
@@ -42,7 +38,7 @@ pub fn start_placed_run(
     fleet.agent_place = place;
     let step = plan_watched_step();
     let watched = start_run_on(fleet, runner_name, title, step)?;
-    watched.wait_for_task_folder(fleet)?;
+    watched.wait_until_started(fleet)?;
     Ok((engine, watched))
 }
 
@@ -59,23 +55,19 @@ pub fn start_task_in_place(
     let fleet = world.fleet()?;
     let (engine, watched) =
         start_placed_run(fleet, &runner_name, &title, place)?;
-    world.container_engine = Some(engine);
+    world.sandbox_engine = Some(engine);
     world.watched_run = Some(watched);
     Ok(())
 }
 
-pub fn silence_docker(
+pub fn silence_sandbox(
     world: &mut TerminalWorld,
-    captures: &StepCaptures,
+    _captures: &StepCaptures,
     _table: &DataTable,
 ) -> Result<(), String> {
-    let engine = world.container_engine.as_ref();
-    let engine = engine.ok_or("no runner has Docker")?;
-    let program = format!("{SILENT_SEARCH}{}", engine.describe_program());
-
-    let runner_name = captured(captures, 0)?;
-    let home = world.fleet()?.runner(&runner_name)?.home.path();
-    install_program(home, ENGINE_PROGRAM, &program)
+    let engine = world.sandbox_engine.as_ref();
+    let engine = engine.ok_or("no runner has the sandbox")?;
+    engine.hold(SANDBOX_SEARCH).map_err(describe)
 }
 
 pub fn lay_file_in_home_folder(

@@ -1,8 +1,8 @@
 use std::path::PathBuf;
 
 use agon_modules::agents::{
-    CONTAINER_WORKSPACE_DIRECTORY, PlaceholderMount, SandboxKind,
-    WorkspaceMounts, locate_task_folder_seen_by_agent,
+    SANDBOX_WORKSPACE_DIRECTORY, SandboxKind, WorkspaceMounts,
+    locate_task_folder_seen_by_agent,
 };
 use agon_shared::texts::drain_complete_text;
 use proptest::collection::vec;
@@ -15,26 +15,13 @@ fn any_folder() -> impl Strategy<Value = PathBuf> {
 }
 
 fn any_mounts() -> impl Strategy<Value = WorkspaceMounts> {
-    let placeholder = (any_folder(), any_folder()).prop_map(
-        |(covered_path, placeholder)| PlaceholderMount {
-            covered_path,
-            placeholder,
+    (any_folder(), vec(any_folder(), 0..3)).prop_map(
+        |(task_folder, git_directories)| WorkspaceMounts {
+            project_folders: Vec::new(),
+            task_folder,
+            git_directories,
         },
-    );
-    (
-        any_folder(),
-        vec(any_folder(), 0..3),
-        vec(placeholder, 0..3),
     )
-        .prop_map(|(task_folder, git_directories, placeholder_mounts)| {
-            WorkspaceMounts {
-                project_folders: Vec::new(),
-                task_folder,
-                git_directories,
-                placeholder_mounts,
-                container_mounts: Vec::new(),
-            }
-        })
 }
 
 fn any_isolated_sandbox() -> impl Strategy<Value = SandboxKind> {
@@ -113,7 +100,7 @@ proptest! {
         let seen = locate_task_folder_seen_by_agent(sandbox, &mounts);
 
         prop_assert!(seen.is_absolute());
-        prop_assert_eq!(seen, PathBuf::from(CONTAINER_WORKSPACE_DIRECTORY));
+        prop_assert_eq!(seen, PathBuf::from(SANDBOX_WORKSPACE_DIRECTORY));
     }
 
     #[test]

@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use super::task_files::TaskFiles;
+use super::task_files::{TaskFile, TaskFiles};
 use crate::agents::{AgentEvent, FileDiff, ToolAnswer, ToolCall, ToolOutput};
 use crate::tasks::features::run_task::log_file_comparison_failure;
 
@@ -51,11 +51,16 @@ async fn compare_files(
     task_files: &TaskFiles,
     paths: &[String],
 ) -> Vec<FileDiff> {
+    let files: Vec<TaskFile> = paths
+        .iter()
+        .filter_map(|path| task_files.locate(path))
+        .collect();
+    if files.is_empty() {
+        return Vec::new();
+    }
+    task_files.bring_back(&files).await;
     let mut file_diffs = Vec::new();
-    for path in paths {
-        let Some(file) = task_files.locate(path) else {
-            continue;
-        };
+    for file in files {
         match task_files.versions.describe_change(&file).await {
             Ok(Some(file_diff)) => file_diffs.push(file_diff),
             Ok(None) => {}

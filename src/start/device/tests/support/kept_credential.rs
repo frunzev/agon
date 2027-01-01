@@ -4,21 +4,17 @@ use std::path::Path;
 use crate::support::error_description::describe;
 use crate::support::simulated_engine::SimulatedEngine;
 
-const KEPT_IN: &str = "data";
-const SECRET_FILE_NAMES: [&str; 2] = ["token", "api-key"];
+const LOGIN_NOTE: &str = ".agon/login";
 
 pub fn list_kept_secrets(
     engine: &SimulatedEngine,
 ) -> Result<Vec<String>, String> {
     let mut kept_secrets = Vec::new();
-    for volume in engine.list_volumes().map_err(describe)? {
-        for file_name in SECRET_FILE_NAMES {
-            let secret_file = volume.join(KEPT_IN).join(file_name);
-            if secret_file.is_file() {
-                let secret =
-                    fs::read_to_string(secret_file).map_err(describe)?;
-                kept_secrets.push(secret);
-            }
+    for machine in engine.list_machines().map_err(describe)? {
+        if machine.keeps_login() {
+            let note = machine.home.join(LOGIN_NOTE);
+            let secret = fs::read_to_string(note).map_err(describe)?;
+            kept_secrets.push(secret);
         }
     }
     Ok(kept_secrets)

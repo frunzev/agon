@@ -37,6 +37,7 @@ import 'stack_waiting.dart';
 
 export 'stack_accounts.dart'
     show NodePreparation, appDeviceName, homeWorkspaceName;
+export 'stack_programs.dart';
 
 const String runnerDeviceName = 'office-runner';
 const Timeout realStackTimeout = Timeout(Duration(minutes: 4));
@@ -48,20 +49,6 @@ const AgentLoginStatus _loggedInClaudeCode = AgentLoginStatus(
   claudeLogin: AgentLoginState.loggedIn,
   containerCredential: AgentCredentialKind.longLivedToken,
 );
-
-String? findRealStackSkipReason() {
-  final List<String> requiredFiles = <String>[
-    hostLibraryPath(),
-    serverProgramPath(),
-    nodeHostProgramPath(),
-  ];
-  for (final String requiredFile in requiredFiles) {
-    if (!File(requiredFile).existsSync()) {
-      return '$requiredFile is missing; run scripts/build-rust-host.sh first';
-    }
-  }
-  return null;
-}
 
 final class RealStack {
   RealStack._({
@@ -143,9 +130,14 @@ final class RealStack {
   static Future<RealStack> openAsHostingRunner(
     WidgetTester tester, {
     required RunnerSettings runner,
+    bool isSandboxSetUp = true,
   }) {
-    const NodePreparation prepareHosting = createHostedClientAndRunnerAccount;
-    return _open(tester, prepareNode: prepareHosting, runner: runner);
+    return _open(
+      tester,
+      prepareNode: createHostedClientAndRunnerAccount,
+      runner: runner,
+      isSandboxSetUp: isSandboxSetUp,
+    );
   }
 
   Future<RunnerDevice> startRunner(
@@ -185,10 +177,15 @@ final class RealStack {
     WidgetTester tester, {
     required NodePreparation prepareNode,
     required RunnerChoice runner,
+    bool isSandboxSetUp = true,
   }) async {
     final RealStack stack = await askNode(
       tester,
-      () => _startStack(prepareNode: prepareNode, runner: runner),
+      () => _startStack(
+        prepareNode: prepareNode,
+        runner: runner,
+        isSandboxSetUp: isSandboxSetUp,
+      ),
     );
     useViewSize(tester, desktopSize);
     await tester.pumpWidget(
@@ -206,6 +203,7 @@ final class RealStack {
   static Future<RealStack> _startStack({
     required NodePreparation prepareNode,
     required RunnerChoice runner,
+    required bool isSandboxSetUp,
   }) async {
     final Directory workingDirectory = Directory.systemTemp.createTempSync(
       'real_stack_',
@@ -224,9 +222,13 @@ final class RealStack {
         source: LibraryFile(path: hostLibraryPath()),
       ),
     );
-    enterFakeAgentSurroundings(
-      FakeAgentSurroundings.prepareIn(workingDirectory),
+    final FakeAgentSurroundings surroundings = FakeAgentSurroundings.prepareIn(
+      workingDirectory,
     );
+    if (!isSandboxSetUp) {
+      surroundings.sandboxEngine.forgetTemplate();
+    }
+    enterFakeAgentSurroundings(surroundings);
     await startNodeOnThisComputer(
       transport: transport,
       configuration: NodeStartConfiguration(

@@ -8,6 +8,7 @@ mod agent_programs;
 mod agent_subscription;
 #[cfg(feature = "device")]
 mod device;
+mod login_variables;
 #[cfg(feature = "runner")]
 mod runner;
 mod runner_agents;
@@ -32,33 +33,32 @@ pub use agent_subscription::{
     ExtraSubscription, ExtraSubscriptionNumber, describe_subscription,
 };
 #[cfg(feature = "device")]
-pub use device::{ContainerEngineChoice, SandboxSettings, log_left_out_item};
+pub use device::{SandboxSettings, log_left_out_item};
+pub use login_variables::{API_KEY_VARIABLE, LONG_LIVED_TOKEN_VARIABLE};
 #[cfg(feature = "runner")]
 pub use runner::{
-    AgentSandbox, CLAUDE_FOLDER_VARIABLE, CODEX_FOLDER_VARIABLE,
-    CONTAINER_HOME_DIRECTORY, CONTAINER_LOGIN_DIRECTORY,
-    CONTAINER_REPOSITORIES_DIRECTORY, CONTAINER_WORKSPACE_DIRECTORY,
-    ContainerEngine, ContainerGate, ContainerMount, ContainerNetwork,
-    ContainerSettings, GEMINI_FOLDER_VARIABLE, LOCKED_DOWN, LoginForm,
-    LoginKeeping, LoginOwner, LoginVolume, MountedThing, NetworkRemovals,
-    PlaceholderMount, SUBSCRIPTIONS_FOLDER_NAME, SandboxError,
-    WorkspaceMounts, build_subscription_environment, describe_container_login,
-    describe_container_removal, describe_container_search,
-    describe_container_shell, describe_gate_connection, describe_gate_start,
-    describe_login_creation, describe_login_keeping, describe_login_search,
-    describe_network_creations, describe_network_removal,
-    describe_network_search, describe_proxy_variables, describe_run_search,
-    describe_volume_removal, describe_volume_search, ensure_valid_image,
-    forget_logins, is_agent_removed, keep_account, keep_secret,
-    limit_container_network, list_kept_logins, list_network_options,
-    list_start_words, locate_removal_mark, locate_subscription_folder,
-    locate_task_folder_seen_by_agent, remove_leftover_networks,
-    wrap_in_sandbox, wrap_in_sandbox_keeping_input_open,
+    AccountProblem, AgentInput, AgentSandbox, CLAUDE_FOLDER_VARIABLE,
+    CODEX_FOLDER_VARIABLE, CallLimits, ENGINE_PROGRAM, GEMINI_FOLDER_VARIABLE,
+    KeptLogin, LoginForm, LoginOwner, MachineRemovals, PRIVATE_PLACES,
+    PlaceholderMount, PublicGate, SANDBOX_HOME_DIRECTORY,
+    SANDBOX_WORKSPACE_DIRECTORY, SUBSCRIPTIONS_FOLDER_NAME, SandboxEngine,
+    SandboxError, SandboxMachine, WorkspaceMounts,
+    build_subscription_environment, call_engine, call_engine_with_input,
+    check_account, describe_exports, describe_proxy_variables,
+    draw_from_engine, ensure_nothing_is_lent, ensure_valid_image, feed_engine,
+    forget_logins, holds_template, is_agent_removed, is_builder_sandbox,
+    is_prepared, is_public_address, is_run_sandbox, keep_account, keep_secret,
+    keeps_network_closed, lends_nothing, list_kept_logins, list_sites,
+    list_strict_settings, locate_engine_folder, locate_removal_mark,
+    locate_subscription_folder, locate_task_folder_seen_by_agent,
+    name_builder_sandbox, name_run_sandbox, open_sandbox, opens_only,
+    place_in_sandbox, remove_leftover_machines, renew_account, start_engine,
+    start_in_place, stop_engine, works_in_folder,
 };
 #[cfg(all(feature = "device", feature = "runner"))]
 pub use runner::{
     DEFAULT_ALLOWED_HOSTS, HostFacts, choose_local_image,
-    detect_container_sandbox, detect_runner_settings, is_program_on_path,
+    detect_runner_settings, detect_sandbox, is_program_on_path,
     read_host_facts,
 };
 pub use runner_agents::{AgentLoginState, RunnerAgent};

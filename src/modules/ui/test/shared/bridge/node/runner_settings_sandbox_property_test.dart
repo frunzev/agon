@@ -7,7 +7,6 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../../support/random_inputs.dart';
 import '../support/hostile_texts.dart';
 import '../support/list_copy_properties.dart';
-import '../support/node_wire_names.dart';
 import '../support/random_account_json.dart';
 import '../support/tagged_wire_union_properties.dart';
 import '../support/wire_json_edits.dart';
@@ -21,7 +20,6 @@ const List<String> _nodeSandboxKinds = <String>[
 ];
 const Set<String> _nodeContainerFields = <String>{
   'kind',
-  'engine',
   'image',
   'allowed_hosts',
 };
@@ -33,7 +31,6 @@ String _readSandboxKind(JsonEncodable sandbox) {
 
 ContainerSandbox _randomContainer(Random random, List<String> allowedHosts) {
   return ContainerSandbox(
-    engine: pickOne(random, ContainerEngineChoice.values),
     image: randomHostileText(random),
     allowedHosts: allowedHosts,
   );
@@ -68,7 +65,6 @@ void main() {
       );
       final JsonObject containerJson = <String, Object?>{
         ...wireJson,
-        'engine': pickOne(random, nodeContainerEngines),
         'image': randomHostileText(random),
         'allowed_hosts': randomHostileTexts(random),
       };
@@ -207,8 +203,6 @@ void main() {
       final JsonObject encoded = sandbox.toJson();
 
       expect(encoded.keys.toSet(), equals(_nodeContainerFields));
-      expect(encoded['engine'], sandbox.engine.wireName);
-      expect(nodeContainerEngines, contains(encoded['engine']));
       expect(encoded['image'], sandbox.image);
       expect(encoded['allowed_hosts'], orderedEquals(allowedHosts));
     }

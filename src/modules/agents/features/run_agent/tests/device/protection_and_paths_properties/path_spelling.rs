@@ -1,4 +1,4 @@
-use agon_modules::agents::CONTAINER_WORKSPACE_DIRECTORY;
+use agon_modules::agents::SANDBOX_WORKSPACE_DIRECTORY;
 use agon_modules::projects::{
     ANY_FOLDERS_SEGMENT, PatternPlace, read_protected_pattern,
 };
@@ -70,7 +70,7 @@ pub fn spell_protected_path(
         PatternPlace::UnderHome => home.to_owned(),
         PatternPlace::FromRoot => String::new(),
         PatternPlace::AtAnyDepth => {
-            add_folders(CONTAINER_WORKSPACE_DIRECTORY, &filling.folders)
+            add_folders(SANDBOX_WORKSPACE_DIRECTORY, &filling.folders)
         }
     };
 

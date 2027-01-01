@@ -21,8 +21,7 @@ void main() {
       expect(find.text('Anthropic API key'), findsOneWidget);
       expect(
         find.text(
-          'Each container gets it as ANTHROPIC_API_KEY. It stays on this '
-          'computer.',
+          'Agents get it as ANTHROPIC_API_KEY. It stays in the sandbox.',
         ),
         findsOneWidget,
       );

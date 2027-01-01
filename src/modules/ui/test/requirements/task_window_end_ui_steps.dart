@@ -47,7 +47,7 @@ final List<StepDefinition<TaskWindowUiWorld>> taskWindowEndSteps =
       ),
       const StepDefinition<TaskWindowUiWorld>(
         pattern: '{string} needs the sandbox and no runner offers it',
-        handler: _startWithoutDocker,
+        handler: _startWithoutSandbox,
       ),
       const StepDefinition<TaskWindowUiWorld>(
         pattern: 'the task {string} is open in a window of its own',
@@ -131,7 +131,7 @@ Future<void> _checkFinished(
   expect(run.status, RunStatus.done);
 }
 
-Future<void> _startWithoutDocker(
+Future<void> _startWithoutSandbox(
   TaskWindowUiWorld world,
   StepCaptures captures,
   DataTable table,

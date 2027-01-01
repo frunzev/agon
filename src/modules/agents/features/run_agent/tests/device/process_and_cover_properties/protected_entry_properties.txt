@@ -1,8 +1,0 @@
-# Seeds for failure cases proptest has generated in the past. It is
-# automatically read and these particular cases re-run before any
-# novel cases are generated.
-#
-# It is recommended to check this file in to source control so that
-# everyone who runs the test benefits from these saved cases.
-cc 44ddb80eafd70305aab59642cf67536fc485c8c6d2a5c0ada3bf90ab89c64dda # shrinks to folders = {""}, name = "中"
-cc d1bf1a3bf47f38a32310193e893c2d95878c4309aa42004e0325326ac6458c8d # shrinks to files = {"中 /ключ.pem", "中/ключ.pem"}

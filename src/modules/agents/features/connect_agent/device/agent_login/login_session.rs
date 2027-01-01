@@ -6,12 +6,12 @@ use tokio::sync::mpsc::Receiver;
 
 use super::agent_programs::AgentEnvironment;
 use super::gemini_login_ending::stop_once_logged_in;
-use super::login_container::LoginContainer;
 use super::login_logging::log_unsettled_login;
 use super::login_outcome::{LoginOutcome, decide_login_outcome};
 use super::login_progress::{
     LOGIN_TERMINAL_SIZE, LoginEnding, LoginProgress, lock_progress,
 };
+use super::login_sandbox::LoginSandbox;
 use super::login_states::has_gemini_login_file;
 use super::login_target::LoginTarget;
 use super::login_words::{LoginWords, choose_login_words};
@@ -54,7 +54,7 @@ pub struct AgentLoginView {
 struct LoginFollower {
     target: LoginTarget,
     progress: Arc<Mutex<LoginProgress>>,
-    container: Option<LoginContainer>,
+    container: Option<LoginSandbox>,
 }
 
 #[derive(Debug)]
@@ -69,7 +69,7 @@ pub struct LoginSession {
 impl LoginSession {
     pub(crate) fn start(
         target: LoginTarget,
-        container: Option<LoginContainer>,
+        container: Option<LoginSandbox>,
     ) -> Result<Self, NodeError> {
         let words = choose_login_words(target.agent, target.place)?;
         let command = match &container {

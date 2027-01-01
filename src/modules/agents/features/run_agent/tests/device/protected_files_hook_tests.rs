@@ -27,7 +27,7 @@ fn run_hook(
     let hook_input = json!({
         "session_id": "a1b2",
         "transcript_path": temporary_path(TRANSCRIPT_FILE_NAME),
-        "cwd": "/workspace",
+        "cwd": "/home/agent/workspace",
         "hook_event_name": HOOK_EVENT,
         "tool_name": tool_name,
         "tool_input": tool_input,
@@ -96,8 +96,8 @@ fn test_write_protected_files_hook_property_refuses_env_files_by_any_tool()
     let hook = default_hook();
     let grep_input = json!({ "pattern": "KEY", "path": "app/.env" });
 
-    assert!(decide_read(&hook, "/workspace/app/.env")?);
-    assert!(decide_read(&hook, "/workspace/.env.local")?);
+    assert!(decide_read(&hook, "/home/agent/workspace/app/.env")?);
+    assert!(decide_read(&hook, "/home/agent/workspace/.env.local")?);
     assert!(decide_command(&hook, "cat .env")?);
     assert!(decide_command(&hook, "cat \"config/.env.production\"")?);
     assert!(decide_command(&hook, "grep KEY app/.env | head")?);
@@ -109,10 +109,10 @@ fn test_write_protected_files_hook_property_refuses_env_files_by_any_tool()
 fn test_write_protected_files_hook_property_allows_lookalikes() -> TestResult {
     let hook = default_hook();
 
-    assert!(!decide_read(&hook, "/workspace/app/.envrc")?);
+    assert!(!decide_read(&hook, "/home/agent/workspace/app/.envrc")?);
     assert!(!decide_command(&hook, "ls .venv/bin")?);
     assert!(!decide_command(&hook, "cat production.env")?);
-    assert!(!decide_read(&hook, "/workspace/README.md")?);
+    assert!(!decide_read(&hook, "/home/agent/workspace/README.md")?);
     Ok(())
 }
 
@@ -121,8 +121,11 @@ fn test_write_protected_files_hook_property_follows_patterns_as_written()
 -> TestResult {
     let only_env_file = hook_for(&[".env"]);
 
-    assert!(decide_read(&only_env_file, "/workspace/.env")?);
-    assert!(!decide_read(&only_env_file, "/workspace/.env.example")?);
+    assert!(decide_read(&only_env_file, "/home/agent/workspace/.env")?);
+    assert!(!decide_read(
+        &only_env_file,
+        "/home/agent/workspace/.env.example"
+    )?);
     assert!(!decide_command(&only_env_file, "cat .env.example")?);
     Ok(())
 }
@@ -148,7 +151,10 @@ fn test_write_protected_files_hook_property_refuses_home_files() -> TestResult
 fn test_write_protected_files_hook_property_home_is_only_home() -> TestResult {
     let hook = default_hook();
 
-    assert!(!decide_read(&hook, "/workspace/project/.ssh/config")?);
+    assert!(!decide_read(
+        &hook,
+        "/home/agent/workspace/project/.ssh/config"
+    )?);
     assert!(!decide_command(&hook, "cat ~/.sshrc")?);
     assert!(!decide_command(&hook, "ls ~/projects")?);
     Ok(())
@@ -159,7 +165,7 @@ fn test_write_protected_files_hook_property_ignores_written_content()
 -> TestResult {
     let hook = default_hook();
     let tool_input = json!({
-        "file_path": "/workspace/.gitignore",
+        "file_path": "/home/agent/workspace/.gitignore",
         "content": ".env\n.env.*\n~/.ssh\n",
     });
 
@@ -172,8 +178,8 @@ fn test_write_protected_files_hook_property_globs_match_names() -> TestResult {
     let hook = hook_for(&["*.pem", "~/.config/**/token.json"]);
 
     assert!(decide_command(&hook, "openssl x509 -in certs/server.pem")?);
-    assert!(decide_read(&hook, "/workspace/server.PEM")?);
-    assert!(!decide_read(&hook, "/workspace/server.pem.txt")?);
+    assert!(decide_read(&hook, "/home/agent/workspace/server.PEM")?);
+    assert!(!decide_read(&hook, "/home/agent/workspace/server.pem.txt")?);
     assert!(decide_command(&hook, "cat ~/.config/tool/v2/token.json")?);
     assert!(decide_command(&hook, "cat ~/.config/token.json")?);
     assert!(!decide_command(&hook, "cat ~/.config/tool/settings.json")?);
@@ -189,7 +195,7 @@ proptest! {
     ) {
         let hook = default_hook();
         let folder_path = folders.join("/");
-        let file_path = format!("/workspace/{folder_path}/.env");
+        let file_path = format!("/home/agent/workspace/{folder_path}/.env");
         let command = format!("cat {file_path}");
 
         let is_read_denied =
@@ -208,7 +214,7 @@ proptest! {
     ) {
         let hook = default_hook();
         let folder_path = folders.join("/");
-        let file_path = format!("/workspace/{folder_path}/{name}");
+        let file_path = format!("/home/agent/workspace/{folder_path}/{name}");
         let command = format!("cat {file_path}");
 
         let is_read_denied =

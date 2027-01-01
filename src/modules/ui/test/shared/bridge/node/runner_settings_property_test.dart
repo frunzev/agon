@@ -11,7 +11,6 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../../support/random_inputs.dart';
 import '../support/list_copy_properties.dart';
 import '../support/node_json_primitives.dart';
-import '../support/node_wire_names.dart';
 import '../support/random_account_json.dart';
 import '../support/random_catalog_json.dart';
 import '../support/wire_json_edits.dart';
@@ -26,7 +25,6 @@ const Set<String> _nodeRunnerFields = <String>{
 };
 const Set<String> _nodeContainerSandboxFields = <String>{
   'kind',
-  'engine',
   'image',
   'allowed_hosts',
 };
@@ -117,7 +115,6 @@ void main() {
       expect(encoded['labels'], equals(labels));
       expect(_nodeSandboxKinds, contains(sandboxJson['kind']));
       if (sandbox is ContainerSandbox) {
-        expect(nodeContainerEngines, contains(sandboxJson['engine']));
         expect(sandboxJson.keys.toSet(), _nodeContainerSandboxFields);
       }
     }

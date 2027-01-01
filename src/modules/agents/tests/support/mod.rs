@@ -204,10 +204,6 @@ pub mod runner_bridge_properties {
     #[cfg(unix)]
     pub mod shell_desk;
 }
-#[path = "../../../../start/device/tests/support/runner_host_properties"]
-pub mod runner_host_properties {
-    pub mod engine_scripts;
-}
 #[path = "../../../../start/device/tests/support/runner_launch_properties"]
 pub mod runner_launch_properties {
     pub mod engine_desk;

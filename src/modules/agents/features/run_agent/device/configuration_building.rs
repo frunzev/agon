@@ -7,8 +7,8 @@ use crate::agents::features::run_agent::{
     GUARDS_LOCAL_PROCESSES, HiddenFolders,
 };
 use crate::agents::shared::{
-    AgentSandbox, ContainerEngine, ContainerEngineChoice, ContainerNetwork,
-    ContainerSettings, DEFAULT_ALLOWED_HOSTS, SandboxKind, SandboxSettings,
+    AgentSandbox, DEFAULT_ALLOWED_HOSTS, SandboxEngine, SandboxKind,
+    SandboxSettings,
 };
 use crate::devices::{
     NodeError, REPOSITORY_CACHE_DIRECTORY_NAME, RunnerLink,
@@ -32,7 +32,11 @@ pub fn build_runner_configuration(
         pick_passed_environment(settings, process_environment)?;
     let mut sandboxes = Vec::new();
     for offered in offered_sandboxes {
-        sandboxes.push(describe_sandbox(offered, agent_environment.clone()));
+        sandboxes.push(describe_sandbox(
+            offered,
+            data_directory,
+            agent_environment.clone(),
+        ));
     }
     let worktree_roots = WorktreeRoots {
         cache_root: data_directory.join(REPOSITORY_CACHE_DIRECTORY_NAME),
@@ -94,30 +98,26 @@ pub fn pick_passed_environment(
 #[must_use]
 pub fn describe_sandbox(
     sandbox: &SandboxSettings,
+    runner_data: &Path,
     agent_environment: BTreeMap<String, String>,
 ) -> AgentSandbox {
     match sandbox {
         SandboxSettings::LocalProcess => AgentSandbox {
             kind: SandboxKind::LocalProcess,
-            container: unused_container(),
+            engine: SandboxEngine::default(),
             allowed_hosts: list_local_process_hosts(),
             environment: agent_environment,
-            network: ContainerNetwork::Closed,
+            machine: None,
         },
         SandboxSettings::Container {
-            engine,
             image,
             allowed_hosts,
         } => AgentSandbox {
             kind: SandboxKind::Container,
-            container: ContainerSettings {
-                engine: choose_engine(*engine),
-                image: image.clone(),
-                login: None,
-            },
+            engine: SandboxEngine::of_runner(runner_data, image.clone()),
             allowed_hosts: allowed_hosts.clone(),
             environment: agent_environment,
-            network: ContainerNetwork::Closed,
+            machine: None,
         },
     }
 }
@@ -126,20 +126,4 @@ fn list_local_process_hosts() -> Vec<String> {
     let guarded_hosts = GUARDS_LOCAL_PROCESSES
         .then(|| DEFAULT_ALLOWED_HOSTS.map(str::to_owned).to_vec());
     guarded_hosts.unwrap_or_default()
-}
-
-fn unused_container() -> ContainerSettings {
-    ContainerSettings {
-        engine: ContainerEngine::Docker,
-        image: String::new(),
-        login: None,
-    }
-}
-
-#[must_use]
-pub fn choose_engine(engine: ContainerEngineChoice) -> ContainerEngine {
-    match engine {
-        ContainerEngineChoice::Docker => ContainerEngine::Docker,
-        ContainerEngineChoice::Podman => ContainerEngine::Podman,
-    }
 }

@@ -1,59 +1,60 @@
-use std::io::{self, Write};
-use std::process::{Command, Stdio};
+use std::io::Error;
+use std::time::Duration;
 
-use tokio::task::spawn_blocking;
-
-use super::image_check::name_engine_program;
-use crate::agents::shared::{choose_local_image, read_host_facts};
+use crate::agents::shared::{
+    CallLimits, MachineRemovals, SandboxEngine, SandboxMachine, call_engine,
+    call_engine_with_input, choose_local_image, ensure_valid_image,
+    name_builder_sandbox,
+};
 use crate::devices::{Node, NodeError};
 
-const RUNNER_DOCKERFILE: &str =
-    include_str!("../../../../../../runner-image/Dockerfile");
-const BUILD_SUBCOMMAND: &str = "build";
-const TAG_OPTION: &str = "--tag";
-const DOCKERFILE_FROM_INPUT: &str = "-";
-const UNKNOWN_BUILD_PROBLEM: &str = "the build ended without a reason";
+const INSTALLING_SCRIPT: &str = include_str!("install_agents.sh");
+const BUILDER_HOSTS: [&str; 2] = ["nodejs.org", "registry.npmjs.org"];
+const BUILD_LIMIT: Duration = Duration::from_mins(30);
 
 pub(crate) async fn build_runner_image(node: &Node) -> Result<(), NodeError> {
     let settings = node
         .runner_state()
         .settings_in_effect()
         .ok_or(NodeError::RunnerUnavailable)?;
-    let (engine, image) =
-        choose_local_image(settings.sandbox, &read_host_facts());
-    let engine_program = name_engine_program(engine);
-    spawn_blocking(move || build_local_image(engine_program, &image)).await?
+    let image = choose_local_image(settings.sandbox);
+    let engine = SandboxEngine::of_runner(node.data_directory(), image);
+    prepare_sandbox(&engine).await
 }
 
-pub fn build_local_image(
-    engine_program: &str,
-    image: &str,
-) -> Result<(), NodeError> {
-    run_image_build(engine_program, image)
-        .map_err(|problem| NodeError::ImageNotBuilt(problem.to_string()))
+pub async fn prepare_sandbox(engine: &SandboxEngine) -> Result<(), NodeError> {
+    let removals = MachineRemovals::default();
+    let prepared = prepare_with_builder(engine, &removals).await;
+    removals.wait_until_done().await;
+    prepared.map_err(|problem| NodeError::ImageNotBuilt(problem.to_string()))
 }
 
-fn run_image_build(engine_program: &str, image: &str) -> io::Result<()> {
-    let mut building = Command::new(engine_program)
-        .args([BUILD_SUBCOMMAND, TAG_OPTION, image, DOCKERFILE_FROM_INPUT])
-        .stdin(Stdio::piped())
-        .stdout(Stdio::null())
-        .stderr(Stdio::piped())
-        .spawn()?;
-    let written = building
-        .stdin
-        .take()
-        .map(|mut input| input.write_all(RUNNER_DOCKERFILE.as_bytes()));
-    let finished = building.wait_with_output()?;
-    if !finished.status.success() {
-        let report = String::from_utf8_lossy(&finished.stderr);
-        return Err(io::Error::other(find_last_line(&report)));
-    }
-    written.transpose()?;
+async fn prepare_with_builder(
+    engine: &SandboxEngine,
+    removals: &MachineRemovals,
+) -> Result<(), Error> {
+    ensure_valid_image(&engine.image).map_err(Error::other)?;
+    let builder_engine = SandboxEngine {
+        image: String::new(),
+        ..engine.clone()
+    };
+    let builder = SandboxMachine::create(
+        &builder_engine,
+        name_builder_sandbox(),
+        &BUILDER_HOSTS.map(str::to_owned),
+        removals,
+    )
+    .await?;
+    let limits = CallLimits {
+        time: BUILD_LIMIT,
+        ..CallLimits::default()
+    };
+    let installing =
+        engine.describe_script(builder.name(), INSTALLING_SCRIPT, &[]);
+    call_engine_with_input(&installing, &[], limits).await?;
+    call_engine(&engine.describe_stop(builder.name())).await?;
+    let saving = ["template", "save", builder.name(), &engine.image];
+    let saving = engine.describe_words(&saving);
+    call_engine_with_input(&saving, &[], limits).await?;
     Ok(())
-}
-
-fn find_last_line(report: &str) -> String {
-    let last_line = report.lines().rfind(|line| !line.trim().is_empty());
-    last_line.unwrap_or(UNKNOWN_BUILD_PROBLEM).trim().to_owned()
 }

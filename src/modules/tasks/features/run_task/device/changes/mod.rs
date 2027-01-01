@@ -11,7 +11,7 @@ mod unfinished_work;
 mod unfinished_work_saving;
 mod unfinished_work_taking;
 
-pub use change_staging::exclude_path;
+pub use change_staging::{exclude_path, list_nested_repositories};
 pub use checkout_settling::settle_new_checkouts;
 pub use file_change_recording::{FilesOfCalls, attach_file_diffs};
 pub use file_opening::{
@@ -22,12 +22,13 @@ pub use patch_text::{read_patch_text, write_patch_text};
 pub use saved_work_joining::join_saved_patch;
 pub use task_files::TaskFiles;
 pub use uncommitted_changes::{
-    COMMITTER_NAME, combine_change_commit_subjects,
+    COMMITTER_EMAIL, COMMITTER_NAME, combine_change_commit_subjects,
     commit_uncommitted_changes, compose_change_commit_subject,
     run_git_as_committer,
 };
 pub use unfinished_work::{
-    UnfinishedWorkError, apply_repository_patch, read_repository_patch,
+    UnfinishedWorkError, apply_repository_patch, name_file_beside_clone,
+    read_repository_patch,
 };
 pub use unfinished_work_saving::keep_saving_unfinished_work;
 pub use unfinished_work_taking::{

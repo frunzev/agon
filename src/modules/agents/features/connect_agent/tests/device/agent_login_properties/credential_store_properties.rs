@@ -137,7 +137,7 @@ proptest! {
     fn test_encode_property_stores_only_the_kind_and_the_secret(
         credential in any_credential(),
     ) {
-        let kept = keep_in_new_folder(credential.clone())?;
+        let kept = keep_in_new_folder(&credential)?;
 
         let stored = read_stored_credential(&kept.folder.path)?;
         prop_assert_eq!(stored, describe_stored(&credential));
@@ -147,7 +147,7 @@ proptest! {
     fn test_encode_property_names_the_kind_like_the_app(
         credential in any_credential(),
     ) {
-        let kept = keep_in_new_folder(credential)?;
+        let kept = keep_in_new_folder(&credential)?;
 
         let stored = read_stored_credential(&kept.folder.path)?;
         let kind_name = stored["kind"].as_str().unwrap_or_default();
@@ -170,7 +170,7 @@ proptest! {
     fn test_agent_credentials_current_property_is_a_snapshot(
         credential in any_credential(),
     ) {
-        let kept = keep_in_new_folder(credential.clone())?;
+        let kept = keep_in_new_folder(&credential)?;
         let credentials = &kept.credentials;
 
         let snapshot = credentials.current();
@@ -198,7 +198,7 @@ proptest! {
         credential in any_credential(),
         forgets in 1_usize..4,
     ) {
-        let kept = keep_in_new_folder(credential)?;
+        let kept = keep_in_new_folder(&credential)?;
 
         for _ in 0..=forgets {
             kept.credentials.forget().map_err(fail)?;
@@ -213,7 +213,7 @@ proptest! {
     fn test_agent_credentials_forget_property_a_failed_forget_keeps_it(
         credential in any_credential(),
     ) {
-        let kept = keep_in_new_folder(credential.clone())?;
+        let kept = keep_in_new_folder(&credential)?;
         let credentials = &kept.credentials;
         replace_folder_with_a_file(&kept.folder.path)?;
 

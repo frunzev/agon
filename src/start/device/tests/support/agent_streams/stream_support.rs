@@ -2,7 +2,7 @@ use std::path::Path;
 
 use agon_modules::agents::{
     AgentEvent, AgentKind, AgentLogLine, AgentOutputReader,
-    CONTAINER_WORKSPACE_DIRECTORY, ToolAnswer, ToolCall, ToolOutput, ToolUse,
+    SANDBOX_WORKSPACE_DIRECTORY, ToolAnswer, ToolCall, ToolOutput, ToolUse,
     describe_agent_log_lines,
 };
 use proptest::prelude::*;
@@ -59,7 +59,7 @@ pub fn read_container_events(
     agent: AgentKind,
     lines: &[String],
 ) -> Vec<AgentEvent> {
-    let task_folder = Path::new(CONTAINER_WORKSPACE_DIRECTORY);
+    let task_folder = Path::new(SANDBOX_WORKSPACE_DIRECTORY);
     read_agent_events(agent, task_folder, lines)
 }
 
@@ -80,7 +80,7 @@ pub fn describe_container_log(
     agent: AgentKind,
     lines: &[String],
 ) -> Vec<AgentLogLine> {
-    let task_folder = Path::new(CONTAINER_WORKSPACE_DIRECTORY);
+    let task_folder = Path::new(SANDBOX_WORKSPACE_DIRECTORY);
     describe_agent_log(agent, task_folder, lines)
 }
 

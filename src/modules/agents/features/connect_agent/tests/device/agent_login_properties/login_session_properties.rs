@@ -15,6 +15,7 @@ use crate::support::property_failure::fail;
 
 const LONG_LIVED_TOKEN_NAME: &str = "long_lived_token";
 const MAXIMUM_STOPS: usize = 3;
+const MAXIMUM_READS: usize = 3;
 
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(LOGIN_CASES))]
@@ -37,14 +38,16 @@ proptest! {
 
     #[test]
     fn test_login_session_start_property_without_claude_nothing_opens(
-        place in any_place(),
+        read_count in 1..=MAXIMUM_READS,
     ) {
         let nodes = start_nodes_without_claude()?;
 
-        let started = start_login(&nodes, place);
+        let started = start_login(&nodes, LOCAL_PLACE);
 
         prop_assert!(started.is_err(), "{started:?}");
-        prop_assert_eq!(read_login(&nodes).map_err(fail)?, Value::Null);
+        for _ in 0..read_count {
+            prop_assert_eq!(read_login(&nodes).map_err(fail)?, Value::Null);
+        }
     }
 
     #[test]

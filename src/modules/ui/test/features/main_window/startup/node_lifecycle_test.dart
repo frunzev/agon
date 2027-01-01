@@ -42,7 +42,6 @@ SandboxSettings _randomSandbox(Random random) {
     return const LocalProcessSandbox();
   }
   return ContainerSandbox(
-    engine: pickOne(random, ContainerEngineChoice.values),
     image: randomText(random),
     allowedHosts: _randomLabels(random),
   );

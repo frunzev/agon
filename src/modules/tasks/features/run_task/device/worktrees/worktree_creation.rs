@@ -63,8 +63,6 @@ pub fn create_worktrees(
         project_folders: list_project_folders(plan),
         task_folder: resolve_folder(&plan.task_folder)?,
         git_directories,
-        placeholder_mounts: Vec::new(),
-        container_mounts: Vec::new(),
     };
     Ok(PreparedWorkspace { mounts, worktrees })
 }

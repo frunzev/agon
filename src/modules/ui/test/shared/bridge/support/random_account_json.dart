@@ -99,7 +99,6 @@ Map<String, Object?> randomSandboxSettingsJson(Random random) {
     <String, Object?>{'kind': 'local_process'},
     <String, Object?>{
       'kind': 'container',
-      'engine': pickOne(random, nodeContainerEngines),
       'image': randomText(random),
       'allowed_hosts': randomTexts(random),
     },

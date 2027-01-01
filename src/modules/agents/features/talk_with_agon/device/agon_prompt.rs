@@ -128,9 +128,9 @@ const COMMANDS: [&str; 51] = [
     "set_rule_enabled {\"rule_id\": ID, \"enabled\": true or false}",
     "delete_rule {\"rule_id\": ID}",
     "list_runners {\"workspace_id\": ID}",
-    "build_runner_image {}: builds the image agents run in with Docker on \
-     this computer, when a runner problem says it is missing; it takes some \
-     minutes",
+    "build_runner_image {}: sets up the sandbox that agents work in on \
+     this computer, when a runner problem says that it is not set up; it \
+     takes some minutes",
     "list_devices {}: the names of the runners",
     "agent_catalog {}: the models and efforts of each agent",
 ];
@@ -144,7 +144,9 @@ TASK: {\"workspace_id\": ID, \"project_id\": ID, \"title\": a few words, \
 \"one_agent\", CHOICE FIELDS} or {\"kind\": \"workflow\", \
 \"workflow_id\": ID}, \"runs_on\": RUNNER, \"agent_place\": \
 \"local_process\" or \"container\", \"skills\": [ID], \
-\"uses_automatic_skills\": true, \"approval_policy\": APPROVAL}
+\"uses_automatic_skills\": true, \"approval_policy\": APPROVAL}. \"container\" is the sandbox: take it \
+unless the user asks for a task directly on a computer whose sandbox is \
+off, which list_runners gives as \"local_process\".
 AGENT: \"claude_code\" or \"codex\". Take only agents that list_runners \
 gives as logged_in. What to take when the user names none stands at the end.
 CHOICE FIELDS: \"agent\": AGENT, \"subscription\": SUBSCRIPTION, \

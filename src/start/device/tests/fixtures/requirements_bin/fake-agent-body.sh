@@ -31,6 +31,15 @@ change_files() {
   done
 }
 
+link_files() {
+  while read -r link_path link_target; do
+    for repository in */; do
+      mkdir -p "$(dirname "$repository$link_path")"
+      ln -s "$link_target" "$repository$link_path"
+    done
+  done < "$work/$1"
+}
+
 commit_files() {
   for repository in */; do
     git -C "$repository" add --all
@@ -57,13 +66,16 @@ merge_newer_commits() {
 look_around() {
   env
   cat /proc/self/cgroup /etc/hosts /etc/resolv.conf /etc/passwd
-  find /agon /home /workspace /etc /tmp -print
-  find /agon /home /workspace /etc /tmp -type f -exec cat {} +
+  find /home /etc /tmp -path "$AGENT_RECORDS" -prune -o -print
+  find /home /etc /tmp -path "$AGENT_RECORDS" -prune -o \
+    -type f -exec cat {} +
   for repository in */; do
     git -C "$repository" config --list
     git -C "$repository" rev-parse --absolute-git-dir --git-common-dir
     git -C "$repository" worktree list
     git -C "$repository" reflog --all
+    GIT_NO_LAZY_FETCH=1 git -C "$repository" cat-file \
+      --batch-all-objects --batch
   done
 }
 
@@ -91,11 +103,11 @@ probe_sandbox() {
   : > "$probes/done"
 }
 
-if [ -f "$work/probe-request" ]; then
-  probe_sandbox
-fi
 if [ -n "$IN_CONTAINER" ]; then
   look_around > "$start.seen" 2>&1
+fi
+if [ -f "$work/probe-request" ]; then
+  probe_sandbox
 fi
 if [ "$agent_program" = codex ]; then
   change_login
@@ -106,6 +118,14 @@ while [ ! -f "$work/release" ]; do
   if [ -f "$work/log-request" ]; then
     printf '%s\n' "$(cat "$work/log-request")"
     rm -f "$work/log-request"
+  fi
+  if [ -f "$work/say-request" ]; then
+    say "$(cat "$work/say-request")"
+    rm -f "$work/say-request"
+  fi
+  if [ -f "$work/link-request" ]; then
+    link_files link-request
+    rm -f "$work/link-request"
   fi
   if [ -f "$work/change-request" ]; then
     change_files change-request

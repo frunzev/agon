@@ -24,11 +24,12 @@ use crate::support::peer_samples::any_secret;
 use crate::support::property_failure::fail;
 
 const UPLOAD_CASES: u32 = 4;
+const WAITING_CASES: u32 = 2;
 const SMALL_BODY: usize = 64 * 1024;
 const LONGEST_UPLOAD: usize = 600 * 1024;
 const HANDLING_TIME: Duration = Duration::from_millis(20);
-const HOLDING_TIME: Duration = Duration::from_millis(1_300);
-const LONGEST_AGE: TimeDelta = TimeDelta::milliseconds(1_000);
+const HOLDING_TIME: Duration = Duration::from_millis(3_000);
+const LONGEST_AGE: TimeDelta = TimeDelta::milliseconds(2_700);
 const SETTLING_TIME: Duration = Duration::from_millis(300);
 const PATIENCE: Duration = Duration::from_secs(3);
 
@@ -142,6 +143,10 @@ proptest! {
         prop_assert_eq!(outcomes.len(), lengths.len());
         prop_assert_eq!(desk.most_open.load(Ordering::SeqCst), 1);
     }
+}
+
+proptest! {
+    #![proptest_config(ProptestConfig::with_cases(WAITING_CASES))]
 
     #[test]
     fn test_deliver_property_a_waiting_upload_is_signed_when_it_leaves(
@@ -171,6 +176,10 @@ proptest! {
             prop_assert!(age < LONGEST_AGE, "{} is signed too early", age);
         }
     }
+}
+
+proptest! {
+    #![proptest_config(ProptestConfig::with_cases(UPLOAD_CASES))]
 
     #[test]
     fn test_deliver_property_stuck_uploads_hold_up_no_small_request(

@@ -11,7 +11,7 @@ use crate::support::requirements::scenario_variation::{
     distinct_values, vary_named_scenario,
 };
 use crate::support::requirements::task_place_steps::{
-    DOCKER_LABEL, THIS_COMPUTER_LABEL,
+    SANDBOX_LABEL, THIS_COMPUTER_LABEL,
 };
 
 const PROPERTY_CASES: u32 = 1;
@@ -52,7 +52,7 @@ const RUNNER_TASK_STEP_LINE: &[&str] = &[
 ];
 
 fn places_in_any_order() -> impl Strategy<Value = Vec<String>> {
-    let labels = [DOCKER_LABEL, THIS_COMPUTER_LABEL].map(str::to_owned);
+    let labels = [SANDBOX_LABEL, THIS_COMPUTER_LABEL].map(str::to_owned);
     Just(labels.to_vec()).prop_shuffle()
 }
 
@@ -113,12 +113,12 @@ proptest! {
         places in places_in_any_order(),
     ) {
         let outcome = run_varied_scenario(
-            "A task for Docker waits while no runner offers Docker",
+            "A task for the sandbox waits while no runner offers it",
             &[
                 "office-pc",
                 "Fix login",
                 "Write docs",
-                DOCKER_LABEL,
+                SANDBOX_LABEL,
                 THIS_COMPUTER_LABEL,
             ],
             &[names, places].concat(),

@@ -1,4 +1,5 @@
 use std::path::PathBuf;
+use std::sync::Arc;
 
 use agon_shared::git::{CloneWorktree, is_git_data};
 
@@ -7,7 +8,9 @@ use crate::agents::{
     AgentSandbox, locate_task_folder_seen_by_agent, relate_to_task_folder,
 };
 use crate::projects::normalize_file_path;
-use crate::tasks::features::run_task::RunWorkspace;
+use crate::tasks::features::run_task::{
+    RunWorkspace, SandboxProject, log_sandbox_copy_failure,
+};
 
 const WEB_PAGE_ENDINGS: [&str; 2] = ["html", "htm"];
 
@@ -16,6 +19,7 @@ pub struct TaskFiles {
     folder_seen_by_agent: String,
     worktrees: Vec<CloneWorktree>,
     pub(crate) versions: FileVersions,
+    sandbox_project: Option<Arc<SandboxProject>>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -29,6 +33,7 @@ impl TaskFiles {
     pub(crate) fn of_workspace(
         sandbox: &AgentSandbox,
         workspace: &RunWorkspace,
+        sandbox_project: Option<Arc<SandboxProject>>,
     ) -> Self {
         let seen_folder =
             locate_task_folder_seen_by_agent(sandbox.kind, &workspace.mounts);
@@ -40,6 +45,23 @@ impl TaskFiles {
             folder_seen_by_agent: seen_folder.to_string_lossy().into_owned(),
             worktrees,
             versions: FileVersions::default(),
+            sandbox_project,
+        }
+    }
+
+    pub(crate) fn is_in_sandbox(&self) -> bool {
+        self.sandbox_project.is_some()
+    }
+
+    pub(crate) async fn bring_back(&self, wanted_files: &[TaskFile]) {
+        let Some(project) = &self.sandbox_project else {
+            return;
+        };
+        for file in wanted_files {
+            project.name_wanted_file(&file.worktree, &file.path).await;
+        }
+        if let Err(problem) = project.bring_back().await {
+            log_sandbox_copy_failure(&problem);
         }
     }
 

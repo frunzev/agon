@@ -73,7 +73,7 @@ proptest! {
         let line = json!({
             "type": "system",
             "subtype": "init",
-            "cwd": "/workspace",
+            "cwd": "/home/agent/workspace",
             "session_id": session,
             "tools": ["Bash", "Edit"],
             "model": model,

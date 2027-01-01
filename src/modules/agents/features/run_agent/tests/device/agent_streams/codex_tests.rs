@@ -128,7 +128,7 @@ proptest! {
         let mut expected = Vec::new();
         let mut relative_paths = Vec::new();
         for (relative_path, (kind, verb)) in &changes {
-            let path = format!("/workspace/{relative_path}");
+            let path = format!("/home/agent/workspace/{relative_path}");
             rendered.push((path, (*kind).to_string()));
             expected.push(used_tool(&format!("{verb} {relative_path}")));
             relative_paths.push(relative_path.clone());

@@ -185,11 +185,6 @@ const List<WireNamedRow> codecWireNamedRows = <WireNamedRow>[
 
 const List<WireNamedRow> nodeSettingWireNamedRows = <WireNamedRow>[
   WireNamedRow(
-    typeName: 'container_engine_choice',
-    choices: ContainerEngineChoice.values,
-    nodeNames: nodeContainerEngines,
-  ),
-  WireNamedRow(
     typeName: 'agent_place',
     choices: AgentPlace.values,
     nodeNames: nodeAgentPlaces,

@@ -1,4 +1,5 @@
 export 'choose_agent/agent_field_selects.dart';
+export 'choose_agent/sandbox_controls.dart';
 export 'choose_agent/sandbox_dialogs.dart';
 export 'choose_agent/sandbox_section.dart';
 export 'choose_agent/set_up_sandbox_button.dart';

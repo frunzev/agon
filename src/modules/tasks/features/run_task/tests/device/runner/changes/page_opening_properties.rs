@@ -1,6 +1,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use agon_modules::agents::AgentPlace;
 use agon_modules::projects::AgentAccess;
 use agon_modules::tasks::{OPEN_PAGE_TOOL, RunEvent, RunOutcome};
 use proptest::prelude::*;
@@ -11,12 +12,16 @@ use crate::support::runner::page_desk::PageDesk;
 use crate::support::runner::scripted_agent::ScriptedAgent;
 use crate::support::runner::support::{TestResult, to_case_error};
 
+const HERE: AgentPlace = AgentPlace::LocalProcess;
 const OPENING_CASES: u32 = 6;
 const REPOSITORY: &str = "app";
 const PAGE_CONTENT: &str = "<h1>Landing page</h1>";
 const REFUSAL_START: &str = "I cannot open ";
+const SANDBOX_REFUSAL: &str = "with the sandbox on, no page of an agent \
+    opens in the browser of this computer";
 
 fn say_on(
+    place: AgentPlace,
     server: FakeServer,
     file_name: &str,
     preparation: &str,
@@ -24,8 +29,14 @@ fn say_on(
 ) -> TestResult<(Arc<FakeServer>, Vec<RunEvent>)> {
     let files = [(file_name, PAGE_CONTENT)];
     let access = AgentAccess::ReadOnly;
-    let mut agent =
-        ScriptedAgent::in_repositories(&[REPOSITORY], &files, access)?;
+    let mut agent = match place {
+        AgentPlace::Container => {
+            ScriptedAgent::in_repositories(&[REPOSITORY], &files, access)?
+        }
+        AgentPlace::LocalProcess => {
+            ScriptedAgent::on_this_computer(&[REPOSITORY], &files, access)?
+        }
+    };
     agent.read_prompt();
     agent.run_shell(preparation);
     agent.say(speech);
@@ -66,7 +77,7 @@ proptest! {
         let said = format!("OPEN PAGE: {REPOSITORY}/{page_name}");
 
         let (server, events) =
-            say_on(open_server(), &page_name, "true", &said)
+            say_on(HERE, open_server(), &page_name, "true", &said)
                 .map_err(to_case_error)?;
 
         let opened_pages = server.pages.opened();
@@ -74,6 +85,27 @@ proptest! {
         prop_assert!(opened_pages[0].is_absolute());
         prop_assert!(opened_pages[0].ends_with(Path::new(&page_name)));
         prop_assert_eq!(count_opened_pages(&events), 1);
+    }
+
+    #[test]
+    fn test_open_requested_files_property_the_sandbox_opens_no_page_here(
+        page_name in "[a-z]{1,8}\\.html",
+    ) {
+        let path = format!("{REPOSITORY}/{page_name}");
+        let said = format!("OPEN PAGE: {path}");
+
+        let (server, events) = say_on(
+            AgentPlace::Container,
+            open_server(),
+            &page_name,
+            "true",
+            &said,
+        )
+        .map_err(to_case_error)?;
+
+        prop_assert_eq!(server.pages.opened(), Vec::<PathBuf>::new());
+        prop_assert!(is_refused(&events, &path, SANDBOX_REFUSAL));
+        prop_assert_eq!(count_opened_pages(&events), 0);
     }
 
     #[test]
@@ -86,7 +118,7 @@ proptest! {
         server.pages = PageDesk::refusing(&reason);
 
         let (_server, events) =
-            say_on(server, &page_name, "true", &format!("OPEN PAGE: {path}"))
+            say_on(HERE, server, &page_name, "true", &format!("OPEN PAGE: {path}"))
                 .map_err(to_case_error)?;
 
         prop_assert!(is_refused(&events, &path, &reason));
@@ -121,6 +153,7 @@ proptest! {
             closed_paths.clone().map(|path| format!("OPEN PAGE: {path}"));
 
         let (server, events) = say_on(
+            HERE,
             open_server(),
             &file_name,
             &preparation,

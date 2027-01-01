@@ -10,19 +10,26 @@ const PATH_DECORATIONS: [char; 4] = ['`', '"', '\'', '*'];
 const LINE_BREAK: &str = "\n";
 const OUTSIDE_PROJECT: &str = "the file is outside the project";
 const NO_SUCH_FILE: &str = "the project has no such file";
+const BROWSER_STAYS_CLOSED: &str = "with the sandbox on, no page of an agent \
+    opens in the browser of this computer";
 const NO_WEB_PAGE: &str = "it is not a web page";
-const OPEN_REQUEST: &str = "## Opening a file for the person\nWhen the \
+const OPEN_FILE_REQUEST: &str = "## Opening a file for the person\nWhen the \
     person asks you to open or show a file, find it and add one line \
     OPEN FILE: <path> to your answer, where <path> is its path from your \
     working folder. The file then opens beside the chat. You can open only \
     files inside the folders of the repositories. When the person asks for \
     any other file, do not read it, and say that the file is outside the \
-    project.\n\n## Opening a page in the browser\nWhen the person asks you \
+    project.";
+const OPEN_PAGE_REQUEST: &str = "## Opening a page in the browser\nWhen the person asks you \
     to open a page in the browser, in Chrome or in another browser, add one \
     line OPEN PAGE: <path> to your answer, where <path> is the path of an \
     .html file inside the folders of the repositories. The page then opens \
     in the browser of this computer. Do not start a browser with a command: \
     that does not work here.";
+const NO_PAGE_REQUEST: &str = "## Pages in the browser\nYou work in a \
+    sandbox, so you cannot open a page in the browser of the person. When \
+    the person asks for that, say so and show the file beside the chat \
+    instead.";
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum OpenRequest {
@@ -31,8 +38,13 @@ pub enum OpenRequest {
 }
 
 #[must_use]
-pub fn compose_open_request() -> String {
-    OPEN_REQUEST.to_owned()
+pub fn compose_open_request(is_in_sandbox: bool) -> String {
+    let page_request = if is_in_sandbox {
+        NO_PAGE_REQUEST
+    } else {
+        OPEN_PAGE_REQUEST
+    };
+    format!("{OPEN_FILE_REQUEST}\n\n{page_request}")
 }
 
 pub async fn open_requested_files<S: RunnerServer>(
@@ -49,7 +61,7 @@ pub async fn open_requested_files<S: RunnerServer>(
         let (speech, requests) = split_open_requests(text);
         for request in requests {
             let opened = match &request {
-                OpenRequest::File(path) => open_file(task_files, path),
+                OpenRequest::File(path) => open_file(task_files, path).await,
                 OpenRequest::Page(path) => {
                     open_page(server, task_files, path).await
                 }
@@ -95,8 +107,8 @@ fn read_path_after(line: &str, wanted_label: &str) -> Option<String> {
     (!path.is_empty()).then(|| path.to_owned())
 }
 
-fn open_file(task_files: &TaskFiles, path: &str) -> AgentEvent {
-    match find_project_file(task_files, path) {
+async fn open_file(task_files: &TaskFiles, path: &str) -> AgentEvent {
+    match find_project_file(task_files, path).await {
         Ok(file) => {
             let description = format!("Opened {}", file.shown_path);
             tell_opened(description, OPEN_FILE_TOOL, file)
@@ -110,7 +122,10 @@ async fn open_page<S: RunnerServer>(
     task_files: &TaskFiles,
     path: &str,
 ) -> AgentEvent {
-    let file = match find_project_file(task_files, path) {
+    if task_files.is_in_sandbox() {
+        return refuse_to_open(path, BROWSER_STAYS_CLOSED);
+    }
+    let file = match find_project_file(task_files, path).await {
         Ok(file) => file,
         Err(reason) => return refuse_to_open(path, reason),
     };
@@ -124,11 +139,12 @@ async fn open_page<S: RunnerServer>(
     tell_opened(description, OPEN_PAGE_TOOL, file)
 }
 
-fn find_project_file(
+async fn find_project_file(
     task_files: &TaskFiles,
     path: &str,
 ) -> Result<TaskFile, &'static str> {
     let file = task_files.locate(path).ok_or(OUTSIDE_PROJECT)?;
+    task_files.bring_back(std::slice::from_ref(&file)).await;
     if file.is_missing() {
         return Err(NO_SUCH_FILE);
     }

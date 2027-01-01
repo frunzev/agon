@@ -7,13 +7,16 @@ use orchestration_requirements::step_pattern::StepCaptures;
 use crate::choose_agent::device::requirements::agent_subscription_names::{
     NamedSubscription, read_name,
 };
-use crate::device::requirements::agent_choice_world::AgentChoiceWorld;
+use crate::device::requirements::agent_choice_world::{
+    AgentChoiceWorld, OWN_RUNNER_NAME,
+};
 use crate::support::error_description::describe;
 use crate::support::requirements::agent_starts::{
     AgentStart, read_agent_starts,
 };
 use crate::support::requirements::fleet_work::{
-    CLAIM_LIMIT, release_agent, show_run, write_agent_request,
+    CLAIM_LIMIT, release_agent, show_run, wait_for_listening_agent,
+    write_agent_request,
 };
 use crate::support::requirements::runners_steps::captured;
 use crate::support::waiting::wait_for;
@@ -115,6 +118,47 @@ fn renew_during_task(
     run_task(world, &named, renewal).map(|_start| ())
 }
 
+fn renew_in_unfinished_task(
+    world: &mut AgentChoiceWorld,
+    captures: &StepCaptures,
+    _table: &DataTable,
+) -> Result<(), String> {
+    let named = read_name(&captured(captures, 0)?)?;
+    world.doer = Some(named.describe_doer());
+    let agent_key = world.plan_agent_key();
+    let fleet = world.fleet()?;
+    write_agent_request(fleet, &agent_key, RENEW_REQUEST, RENEWED)?;
+    world.start_task_on_paired_runner()?;
+    wait_for_listening_agent(world.fleet()?, &agent_key)
+}
+
+fn open_again(world: &mut AgentChoiceWorld) -> Result<(), String> {
+    let agent_key = world.agent_key.clone().ok_or("no task was started")?;
+    let fleet = world.fleet()?;
+    let agent_folder = fleet.records_folder().join(&agent_key);
+    fs::remove_file(agent_folder.join(RENEW_REQUEST)).map_err(describe)?;
+    release_agent(fleet, &agent_key)?;
+    fleet.restart_machine(OWN_RUNNER_NAME)
+}
+
+fn close_and_open_again(
+    world: &mut AgentChoiceWorld,
+    _captures: &StepCaptures,
+    _table: &DataTable,
+) -> Result<(), String> {
+    world.fleet()?.runner_mut(OWN_RUNNER_NAME)?.quit()?;
+    open_again(world)
+}
+
+fn crash_and_open_again(
+    world: &mut AgentChoiceWorld,
+    _captures: &StepCaptures,
+    _table: &DataTable,
+) -> Result<(), String> {
+    world.fleet()?.runner_mut(OWN_RUNNER_NAME)?.kill();
+    open_again(world)
+}
+
 fn check_renewed_login(
     world: &mut AgentChoiceWorld,
     _captures: &StepCaptures,
@@ -187,11 +231,23 @@ pub const SANDBOX_TASK_STEPS: &[StepDefinition<AgentChoiceWorld>] = &[
         handler: renew_during_task,
     },
     StepDefinition {
+        pattern: "{string} has just renewed its login during a task",
+        handler: renew_in_unfinished_task,
+    },
+    StepDefinition {
+        pattern: "the app is closed and is opened again",
+        handler: close_and_open_again,
+    },
+    StepDefinition {
+        pattern: "the app crashes and is opened again",
+        handler: crash_and_open_again,
+    },
+    StepDefinition {
         pattern: "the next task uses the renewed login",
         handler: check_renewed_login,
     },
     StepDefinition {
-        pattern: "an agent puts the login of a stranger in its container",
+        pattern: "an agent puts the login of a stranger in its sandbox",
         handler: swap_login,
     },
     StepDefinition {
@@ -199,7 +255,7 @@ pub const SANDBOX_TASK_STEPS: &[StepDefinition<AgentChoiceWorld>] = &[
         handler: check_own_account,
     },
     StepDefinition {
-        pattern: "an agent plants a setting for later agents in its container",
+        pattern: "an agent plants a setting for later agents in its sandbox",
         handler: plant_setting,
     },
     StepDefinition {

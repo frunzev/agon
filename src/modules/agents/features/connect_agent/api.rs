@@ -4,7 +4,7 @@ mod device;
 #[cfg(all(feature = "device", feature = "runner"))]
 pub use device::{
     AgentEnvironment, AgentLoginDesk, CheckedLogins, KnownLogins, LocalLogins,
-    LoginContainer, LoginOutcome, LoginProgress, LoginState, LoginTarget,
+    LoginOutcome, LoginProgress, LoginSandbox, LoginState, LoginTarget,
     RemovedLogin, SubscriptionFolders, decide_login_outcome,
     find_long_lived_token, handle_agent_login_command, hide_long_lived_tokens,
     interpret_login_answer, list_key_variables, list_runner_agents,
@@ -13,10 +13,7 @@ pub use device::{
 };
 
 #[cfg(feature = "device")]
-pub use device::{
-    API_KEY_VARIABLE, AgentCredential, AgentCredentialKind, AgentCredentials,
-    LONG_LIVED_TOKEN_VARIABLE,
-};
+pub use device::{AgentCredential, AgentCredentialKind, AgentCredentials};
 
 #[cfg(feature = "device")]
 pub const AGENT_LOGIN_COMMAND_NAMES: [&str; 7] = [

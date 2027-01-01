@@ -2,7 +2,7 @@ use std::future::pending;
 use std::path::Path;
 
 use agon_modules::agents::{
-    AgentKind, AgentOutputReader, CONTAINER_WORKSPACE_DIRECTORY,
+    AgentKind, AgentOutputReader, SANDBOX_WORKSPACE_DIRECTORY,
 };
 use agon_modules::tasks::{
     NewUserMessages, RelayEnding, RelayedOutput, RunEvent, relay_agent_output,
@@ -77,7 +77,7 @@ fn run_id() -> RunId {
 }
 
 fn read_in_container(agent: AgentKind) -> RelayedOutput {
-    let task_folder = Path::new(CONTAINER_WORKSPACE_DIRECTORY);
+    let task_folder = Path::new(SANDBOX_WORKSPACE_DIRECTORY);
     RelayedOutput::new(AgentOutputReader::new(agent, task_folder), 0)
 }
 

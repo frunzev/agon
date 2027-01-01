@@ -9,7 +9,9 @@ use serde_json::{Value, json};
 use tokio::time::timeout;
 
 use crate::support::error_description::describe;
-use crate::support::requirements::agent_starts::wait_for_start_under;
+use crate::support::requirements::agent_starts::{
+    wait_for_any_start, wait_for_start_under,
+};
 use crate::support::requirements::fleet::Fleet;
 use crate::support::requirements::fleet_work::{
     PlannedStep, start_workflow_task, wait_for_step_running_on,
@@ -34,6 +36,12 @@ impl WatchedRun {
     pub fn read_run_id(&self) -> Result<RunId, String> {
         let run_id = Value::String(self.run_id.clone());
         serde_json::from_value(run_id).map_err(describe)
+    }
+
+    pub fn wait_until_started(&self, fleet: &Fleet) -> Result<(), String> {
+        let agent_key = &self.step.agent_key;
+        wait_for_any_start(fleet.records_folder(), agent_key)?;
+        Ok(())
     }
 
     pub fn wait_for_task_folder(

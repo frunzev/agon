@@ -1,107 +1,68 @@
-use std::collections::BTreeMap;
-use std::time::Duration;
-
-use agon_shared::processes::{
-    CommandSpecification, ProgramAnswer, ask_program,
-};
+use std::io::ErrorKind;
 
 use crate::agents::shared::{
-    ContainerEngineChoice, SandboxSettings, ensure_valid_image,
+    SandboxEngine, SandboxSettings, ensure_valid_image, is_prepared,
+    start_engine,
 };
 
-pub const ENGINE_ANSWER_LIMIT: Duration = Duration::from_secs(5);
-const DOCKER_PROGRAM: &str = "docker";
-const PODMAN_PROGRAM: &str = "podman";
-const DOCKER_NAME: &str = "Docker";
-const PODMAN_NAME: &str = "Podman";
-const INFO_SUBCOMMAND: &str = "info";
-const IMAGE_SUBCOMMAND: &str = "image";
-const INSPECT_SUBCOMMAND: &str = "inspect";
+const NOT_SET_UP: &str = "The sandbox of the agents is not set up yet. Set \
+    up the sandbox once, then agents can work in it.";
+const NOT_INSTALLED: &str = "Docker Sandboxes is not installed, so no agent \
+    can work here. On a Mac, run \"brew trust docker/tap\" and \"brew \
+    install docker/tap/sbx\" once in the terminal, then set up the sandbox.";
+const INTEL_MAC: &str = "The sandbox of the agents needs a Mac with an \
+    Apple chip, so no agent can work here.";
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub enum ImageProbeOutcome {
-    Present,
-    Missing,
-    EngineStopped,
-    EngineFailed(String),
+pub enum SandboxReadiness {
+    Ready,
+    NotSetUp,
+    NotInstalled,
+    Failed(String),
 }
 
-pub fn describe_image_problem(
+pub fn describe_sandbox_problem(
     sandbox: &SandboxSettings,
-    probe: &dyn Fn(&str, &str) -> ImageProbeOutcome,
+    probe: &dyn Fn(&str) -> SandboxReadiness,
 ) -> Option<String> {
-    let SandboxSettings::Container { engine, image, .. } = sandbox else {
+    let SandboxSettings::Container { image, .. } = sandbox else {
         return None;
     };
-    if ensure_valid_image(image).is_err() {
-        return Some(format!("The runner image name {image:?} is not valid"));
+    if let Err(problem) = ensure_valid_image(image) {
+        return Some(problem.to_string());
     }
-    let engine_name = name_engine(*engine);
-    match probe(name_engine_program(*engine), image) {
-        ImageProbeOutcome::Present => None,
-        ImageProbeOutcome::Missing => Some(format!(
-            "The sandbox of the agents is not set up yet. Set up the sandbox \
-             once, then agents can work in {engine_name}."
-        )),
-        ImageProbeOutcome::EngineStopped => Some(format!(
-            "{engine_name} is not running — start {engine_name} and wait \
-             until it is ready"
-        )),
-        ImageProbeOutcome::EngineFailed(reason) => Some(format!(
-            "{engine_name} could not be run ({reason}) — install \
-             {engine_name}"
+    match probe(image) {
+        SandboxReadiness::Ready => None,
+        SandboxReadiness::NotSetUp => Some(NOT_SET_UP.to_owned()),
+        SandboxReadiness::NotInstalled => {
+            let is_intel_mac =
+                cfg!(all(target_os = "macos", target_arch = "x86_64"));
+            let problem = if is_intel_mac {
+                INTEL_MAC
+            } else {
+                NOT_INSTALLED
+            };
+            Some(problem.to_owned())
+        }
+        SandboxReadiness::Failed(reason) => Some(format!(
+            "The sandbox of the agents does not work, so no agent can work \
+             here: {reason}"
         )),
     }
 }
 
-#[must_use]
-pub fn probe_local_image(
-    engine_program: &str,
-    image: &str,
-) -> ImageProbeOutcome {
-    let engine_check = run_quietly(engine_program, &[INFO_SUBCOMMAND]);
-    match engine_check {
-        Ok(Some(answer)) if answer.has_succeeded => {}
-        Ok(_) => return ImageProbeOutcome::EngineStopped,
-        Err(problem) => return ImageProbeOutcome::EngineFailed(problem),
-    }
-
-    let image_arguments = [IMAGE_SUBCOMMAND, INSPECT_SUBCOMMAND, image];
-    match run_quietly(engine_program, &image_arguments) {
-        Ok(Some(answer)) if answer.has_succeeded => ImageProbeOutcome::Present,
-        Ok(Some(_)) => ImageProbeOutcome::Missing,
-        Ok(None) => ImageProbeOutcome::EngineStopped,
-        Err(problem) => ImageProbeOutcome::EngineFailed(problem),
-    }
-}
-
-fn run_quietly(
-    engine_program: &str,
-    arguments: &[&str],
-) -> Result<Option<ProgramAnswer>, String> {
-    let question = CommandSpecification {
-        program: engine_program.to_owned(),
-        arguments: arguments.iter().map(ToString::to_string).collect(),
-        environment: BTreeMap::new(),
-        working_directory: None,
+pub async fn probe_sandbox(engine: &SandboxEngine) -> SandboxReadiness {
+    let started = start_engine(engine).await;
+    let prepared = match started {
+        Ok(()) => is_prepared(engine).await,
+        Err(problem) if problem.kind() == ErrorKind::NotFound => {
+            return SandboxReadiness::NotInstalled;
+        }
+        Err(problem) => Err(problem),
     };
-    ask_program(&question, ENGINE_ANSWER_LIMIT)
-        .map_err(|problem| problem.to_string())
-}
-
-pub(super) fn name_engine_program(
-    engine: ContainerEngineChoice,
-) -> &'static str {
-    match engine {
-        ContainerEngineChoice::Docker => DOCKER_PROGRAM,
-        ContainerEngineChoice::Podman => PODMAN_PROGRAM,
-    }
-}
-
-#[must_use]
-pub fn name_engine(engine: ContainerEngineChoice) -> &'static str {
-    match engine {
-        ContainerEngineChoice::Docker => DOCKER_NAME,
-        ContainerEngineChoice::Podman => PODMAN_NAME,
+    match prepared {
+        Ok(true) => SandboxReadiness::Ready,
+        Ok(false) => SandboxReadiness::NotSetUp,
+        Err(problem) => SandboxReadiness::Failed(problem.to_string()),
     }
 }

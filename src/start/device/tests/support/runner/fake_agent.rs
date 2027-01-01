@@ -4,8 +4,7 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 use agon_modules::agents::{
-    AgentSandbox, ContainerEngine, ContainerNetwork, ContainerSettings,
-    HiddenFolders, SandboxKind,
+    AgentSandbox, HiddenFolders, SandboxEngine, SandboxKind,
 };
 use agon_modules::devices::RunnerLink;
 use agon_modules::tasks::{
@@ -16,6 +15,7 @@ use tempfile::TempDir;
 
 use crate::support::runner::git_support::origins_folder;
 use crate::support::runner::support::TestResult;
+use crate::support::simulated_engine::PREPARED_IMAGE;
 
 pub const FIXTURES: &str =
     concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/runner");
@@ -58,10 +58,11 @@ pub fn prepare_agent_folders() -> TestResult<AgentFolders> {
     })
 }
 
-pub fn test_container() -> ContainerSettings {
-    ContainerSettings {
-        engine: ContainerEngine::Docker,
-        image: "agents/runner".to_string(),
+pub fn test_engine() -> SandboxEngine {
+    SandboxEngine {
+        folder: PathBuf::from("/runner/sandboxes"),
+        search_path: None,
+        image: PREPARED_IMAGE.to_owned(),
         login: None,
     }
 }
@@ -84,10 +85,10 @@ pub fn local_configuration(
         link: RunnerLink::LocalNetwork,
         sandboxes: vec![AgentSandbox {
             kind: SandboxKind::LocalProcess,
-            container: test_container(),
+            engine: test_engine(),
             allowed_hosts: vec![ALLOWED_HOST.to_string()],
             environment,
-            network: ContainerNetwork::Closed,
+            machine: None,
         }],
         worktree_roots: WorktreeRoots {
             cache_root: folders.cache_root.clone(),

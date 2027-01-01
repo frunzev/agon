@@ -2,7 +2,7 @@ use std::future::{pending, ready};
 use std::path::Path;
 
 use agon_modules::agents::{
-    AgentKind, AgentOutputReader, CONTAINER_WORKSPACE_DIRECTORY,
+    AgentKind, AgentOutputReader, SANDBOX_WORKSPACE_DIRECTORY,
 };
 use agon_modules::tasks::{
     NewUserMessages, RelayEnding, RelayedOutput, RunEvent, relay_agent_output,
@@ -121,7 +121,7 @@ fn any_output_line() -> impl Strategy<Value = String> {
 }
 
 fn read_in_container(agent: AgentKind) -> AgentOutputReader {
-    AgentOutputReader::new(agent, Path::new(CONTAINER_WORKSPACE_DIRECTORY))
+    AgentOutputReader::new(agent, Path::new(SANDBOX_WORKSPACE_DIRECTORY))
 }
 
 fn gemini_speech_line(part: &str) -> String {

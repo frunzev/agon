@@ -11,33 +11,14 @@ use crate::support::node_process::{
     EnvironmentVariable, NodeProcess, ProcessSetup,
 };
 use crate::support::own_runners::list_own_runners;
+use crate::support::simulated_engine::{
+    EngineState, PREPARED_IMAGE, SimulatedEngine,
+};
 use crate::support::test_server::TestServer;
 
-const ENGINE_FILE_NAME: &str = "docker";
-const EXECUTABLE_MODE: u32 = 0o755;
 const HEARTBEAT_PATH: &str = "/runners/heartbeat";
 const CLAIM_PATH: &str = "/runners/claim";
 const OLDER_PLACE_FILE_NAME: &str = "agent-place.json";
-const DEFAULT_IMAGE: &str = "agents-orchestration-runner:sandbox-2";
-
-#[derive(Clone, Copy, Debug)]
-pub struct EngineAnswers {
-    pub info_exit_code: u8,
-    pub image_exit_code: u8,
-}
-
-pub const MISSING_IMAGE: EngineAnswers = EngineAnswers {
-    info_exit_code: 0,
-    image_exit_code: 1,
-};
-pub const STOPPED_ENGINE: EngineAnswers = EngineAnswers {
-    info_exit_code: 1,
-    image_exit_code: 1,
-};
-pub const READY_ENGINE: EngineAnswers = EngineAnswers {
-    info_exit_code: 0,
-    image_exit_code: 0,
-};
 
 #[derive(Debug)]
 pub struct EngineRunner {
@@ -45,6 +26,7 @@ pub struct EngineRunner {
     pub runner: NodeProcess,
     configuration: Value,
     environment: Vec<EnvironmentVariable>,
+    pub engine: SimulatedEngine,
     _engine_folder: TempDir,
     data: TempDir,
 }
@@ -53,8 +35,7 @@ pub struct EngineRunner {
 pub fn container_sandbox() -> Value {
     json!({
         "kind": "container",
-        "engine": "docker",
-        "image": DEFAULT_IMAGE,
+        "image": PREPARED_IMAGE,
         "allowed_hosts": [],
     })
 }
@@ -64,33 +45,13 @@ pub fn local_sandbox() -> Value {
     json!({ "kind": "local_process" })
 }
 
-fn write_fake_engine(
-    folder: &TempDir,
-    answers: EngineAnswers,
-) -> Result<(), String> {
-    let script = format!(
-        "#!/bin/sh\ncase \"$1\" in\n  info) exit {};;\n  \
-         build) while read -r line; do :; done;;\nesac\nexit {}\n",
-        answers.info_exit_code, answers.image_exit_code
-    );
-    let engine_path = folder.path().join(ENGINE_FILE_NAME);
-    fs::write(&engine_path, script).map_err(describe)?;
-    let mut permissions =
-        fs::metadata(&engine_path).map_err(describe)?.permissions();
-    std::os::unix::fs::PermissionsExt::set_mode(
-        &mut permissions,
-        EXECUTABLE_MODE,
-    );
-    fs::set_permissions(&engine_path, permissions).map_err(describe)
-}
-
 impl EngineRunner {
-    pub fn start(
-        sandbox: &Value,
-        answers: EngineAnswers,
-    ) -> Result<Self, String> {
+    pub fn start(sandbox: &Value, state: EngineState) -> Result<Self, String> {
         let engine_folder = TempDir::new().map_err(describe)?;
-        write_fake_engine(&engine_folder, answers)?;
+        let engine = SimulatedEngine::in_state(state).map_err(describe)?;
+        engine
+            .install(engine_folder.path(), None)
+            .map_err(describe)?;
         let data = TempDir::new().map_err(describe)?;
         let mut configuration = configure_build_box(data.path());
         configuration["runner"] = json!({
@@ -109,6 +70,7 @@ impl EngineRunner {
             runner,
             configuration,
             environment,
+            engine,
             _engine_folder: engine_folder,
             data,
         })
@@ -120,6 +82,7 @@ impl EngineRunner {
             runner,
             configuration,
             environment,
+            engine,
             _engine_folder: engine_folder,
             data,
         } = self;
@@ -133,6 +96,7 @@ impl EngineRunner {
             runner: fresh_runner,
             configuration,
             environment,
+            engine,
             _engine_folder: engine_folder,
             data,
         })

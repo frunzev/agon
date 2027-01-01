@@ -2,7 +2,6 @@ use serde_json::{Value, json};
 
 use crate::support::json_text::read_text;
 use crate::support::requirements::agent_programs::install_program;
-use crate::support::requirements::container_network_steps::ENGINE_PROGRAMS;
 use crate::support::requirements::fleet::Fleet;
 use crate::support::requirements::fleet_machines::{
     FleetRunner, MachineFolders, PendingJoin, StartedMachine,
@@ -11,6 +10,7 @@ use crate::support::requirements::runner_process::{
     RunnerFolders, RunnerProcess, STANDARD_RUNNER_LABEL,
 };
 use crate::support::requirements::starting_turns::StartingTurn;
+use crate::support::simulated_engine::ENGINE_FILE_NAME;
 
 pub const RUNNER_ROLE: &str = "runner";
 const CLIENT_ROLE: &str = "client";
@@ -114,9 +114,7 @@ impl Fleet {
         let _turn = StartingTurn::wait_for_one();
         let folders = MachineFolders::create()?;
         if let Some(script) = &self.engine_script {
-            for engine in ENGINE_PROGRAMS {
-                install_program(folders.home.path(), engine, script)?;
-            }
+            install_program(folders.home.path(), ENGINE_FILE_NAME, script)?;
         }
         let process = RunnerProcess::start(
             self.describe_folders(folders.data.path(), folders.home.path()),

@@ -5,11 +5,11 @@ use proptest::prelude::*;
 use serde_json::{Value, json};
 
 use crate::support::fake_engine::{
-    EngineAnswers, EngineRunner, MISSING_IMAGE, READY_ENGINE, STOPPED_ENGINE,
-    container_sandbox, local_sandbox,
+    EngineRunner, container_sandbox, local_sandbox,
 };
 use crate::support::folder_checks::prepared_or_panic;
 use crate::support::reply_success::read_success;
+use crate::support::simulated_engine::EngineState;
 use crate::support::test_device::{RUNNER_CLAIM_SECONDS, TestDevice};
 use crate::support::waiting::wait_for;
 
@@ -18,14 +18,11 @@ const SEVERAL_CLAIMS: Duration = Duration::from_secs(3 * RUNNER_CLAIM_SECONDS);
 const PARSING_CASES: u32 = 1;
 const NOT_A_RUNNER: &str = "this device cannot run tasks";
 const NO_OFFERS: &str = "a runner offers at least one place for agents to run";
-const STOPPED_PROBLEM: &str =
-    "Docker is not running — start Docker and wait until it is ready";
+const STOPPED_PROBLEM: &str = "The sandbox of the agents does not work, so no agent can work here: \
+     error: the engine refuses daemon";
 
-fn start_engine_runner(
-    sandbox: &Value,
-    answers: EngineAnswers,
-) -> EngineRunner {
-    let Ok(started) = EngineRunner::start(sandbox, answers) else {
+fn start_engine_runner(sandbox: &Value, state: EngineState) -> EngineRunner {
+    let Ok(started) = EngineRunner::start(sandbox, state) else {
         panic!("the runner node starts with an account");
     };
     started
@@ -56,7 +53,8 @@ fn list_offers(started: &EngineRunner) -> Value {
 
 #[test]
 fn offering_this_computer_too_starts_a_blocked_container_runner() {
-    let started = start_engine_runner(&container_sandbox(), MISSING_IMAGE);
+    let started =
+        start_engine_runner(&container_sandbox(), EngineState::NotSetUp);
     let blocked = started.read_status();
 
     let chosen = started.choose_offers(&json!(["container", "local_process"]));
@@ -76,8 +74,8 @@ fn offering_this_computer_too_starts_a_blocked_container_runner() {
 }
 
 #[test]
-fn a_ready_docker_is_offered_beside_this_computer() {
-    let started = start_engine_runner(&local_sandbox(), READY_ENGINE);
+fn a_ready_sandbox_is_offered_beside_this_computer() {
+    let started = start_engine_runner(&local_sandbox(), EngineState::Ready);
 
     let chosen = started.choose_offers(&json!(["local_process", "container"]));
     let offers = list_offers(&started);
@@ -97,8 +95,8 @@ fn a_ready_docker_is_offered_beside_this_computer() {
 }
 
 #[test]
-fn offering_only_a_stopped_docker_shows_the_problem_and_stops() {
-    let started = start_engine_runner(&local_sandbox(), STOPPED_ENGINE);
+fn offering_only_a_broken_sandbox_shows_the_problem_and_stops() {
+    let started = start_engine_runner(&local_sandbox(), EngineState::Broken);
     let Ok(()) = wait_for_runner_requests(&started) else {
         panic!("the local runner talks to the server");
     };
@@ -120,7 +118,8 @@ fn offering_only_a_stopped_docker_shows_the_problem_and_stops() {
 
 #[test]
 fn the_offers_survive_a_restart() {
-    let started = start_engine_runner(&container_sandbox(), MISSING_IMAGE);
+    let started =
+        start_engine_runner(&container_sandbox(), EngineState::NotSetUp);
     let Ok(Value::Null) = started.choose_offers(&json!(["local_process"]))
     else {
         panic!("this computer is offered");
@@ -138,7 +137,8 @@ fn the_offers_survive_a_restart() {
 
 #[test]
 fn an_older_choice_never_turns_the_sandbox_off() {
-    let started = start_engine_runner(&container_sandbox(), MISSING_IMAGE);
+    let started =
+        start_engine_runner(&container_sandbox(), EngineState::NotSetUp);
     let Ok(()) = started.write_older_place_choice("local_process") else {
         panic!("the older choice is written");
     };
@@ -154,7 +154,7 @@ fn an_older_choice_never_turns_the_sandbox_off() {
 
 #[test]
 fn offering_nothing_is_refused() {
-    let started = start_engine_runner(&local_sandbox(), READY_ENGINE);
+    let started = start_engine_runner(&local_sandbox(), EngineState::Ready);
 
     let chosen = started.choose_offers(&json!([]));
 

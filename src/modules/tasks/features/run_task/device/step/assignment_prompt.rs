@@ -12,12 +12,18 @@ use crate::tasks::shared::{
 pub(crate) const SECTION_SEPARATOR: &str = "\n\n";
 pub(crate) const UNREAD_MESSAGES_HEADING: &str = "## Messages from the person";
 
+#[derive(Clone, Copy, Debug)]
+pub struct StepFolders<'folders> {
+    pub names: &'folders [String],
+    pub sections: &'folders [String],
+    pub are_in_sandbox: bool,
+}
+
 #[must_use]
 pub fn compose_assignment_prompt(
     step: &StepPlan,
     assignment: &RunAssignment,
-    repository_folders: &[String],
-    folder_sections: &[String],
+    folders: StepFolders<'_>,
     skills: &[&Skill],
 ) -> String {
     let run = &assignment.run;
@@ -25,16 +31,16 @@ pub fn compose_assignment_prompt(
     let mut sections = vec![compose_step_prompt(
         &step.instruction,
         &assignment.task.details,
-        repository_folders,
+        folders.names,
         skills,
         &upstream_results,
     )];
-    sections.extend_from_slice(folder_sections);
+    sections.extend_from_slice(folders.sections);
     if let Some(earlier_rounds) = describe_own_earlier_rounds(step, run) {
         sections.push(earlier_rounds);
     }
-    if !repository_folders.is_empty() {
-        sections.push(compose_open_request());
+    if !folders.names.is_empty() {
+        sections.push(compose_open_request(folders.are_in_sandbox));
     }
     if let Some(conversation) = retell_to_new_agent(step, assignment) {
         sections.push(conversation);

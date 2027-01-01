@@ -1,5 +1,7 @@
 import 'package:agent_orchestration/shared/data/models/runner.dart';
 import 'package:agent_orchestration/shared/data/rules/sandbox_rules.dart';
+import 'package:agent_orchestration/shared/navigation/app_route.dart';
+import 'package:agent_orchestration/shared/navigation/app_section.dart';
 import 'package:agent_orchestration/shared/presentation/agent_place_text.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -32,6 +34,18 @@ const List<MainAgentUiStep> sandboxSwitchSteps = <MainAgentUiStep>[
   sandboxStaysOnStep,
   missingSandboxStep,
   sandboxOffStep,
+  MainAgentUiStep(
+    pattern: 'the sandbox was never set up on this computer',
+    handler: _startBeforeSetUp,
+  ),
+  MainAgentUiStep(
+    pattern: 'the user opens the devices',
+    handler: _openDevices,
+  ),
+  MainAgentUiStep(
+    pattern: 'the user can set up the sandbox there',
+    handler: _checkOffersSetUp,
+  ),
   MainAgentUiStep(
     pattern: 'the switch {string} is on',
     handler: _checkSwitchOn,
@@ -105,6 +119,34 @@ Future<void> _startWithoutSandbox(
   DataTable table,
 ) async {
   offerPlaces(world, everyPlace);
+}
+
+Future<void> _startBeforeSetUp(
+  MainAgentUiWorld world,
+  StepCaptures captures,
+  DataTable table,
+) async {
+  offerPlaces(
+    world,
+    sandboxOnlyPlaces,
+    problem: missingSandboxProblem,
+    isListed: false,
+  );
+}
+
+Future<void> _openDevices(
+  MainAgentUiWorld world,
+  StepCaptures captures,
+  DataTable table,
+) => world.openApp(const SectionRoute(AppSection.devices));
+
+Future<void> _checkOffersSetUp(
+  MainAgentUiWorld world,
+  StepCaptures captures,
+  DataTable table,
+) async {
+  expect(find.text(runnerProblemTitle), findsOneWidget);
+  expect(findPressable(setUpSandboxLabel), findsOneWidget);
 }
 
 Future<void> _checkOnlyInSandbox(

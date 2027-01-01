@@ -1,6 +1,6 @@
 use agon_modules::tasks::{
-    ChatAuthor, ChatMessage, Run, RunAssignment, compose_assignment_prompt,
-    plan_assigned_step,
+    ChatAuthor, ChatMessage, Run, RunAssignment, StepFolders,
+    compose_assignment_prompt, plan_assigned_step,
 };
 use agon_modules::workflows::Workflow;
 use chrono::DateTime;
@@ -154,8 +154,11 @@ fn prompt_for(
     Ok(compose_assignment_prompt(
         &step,
         assignment,
-        &[],
-        newer_commits_sections,
+        StepFolders {
+            names: &[],
+            sections: newer_commits_sections,
+            are_in_sandbox: false,
+        },
         &[],
     ))
 }

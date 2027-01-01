@@ -1,4 +1,4 @@
-use agon_modules::agents::CONTAINER_WORKSPACE_DIRECTORY;
+use agon_modules::agents::SANDBOX_WORKSPACE_DIRECTORY;
 use proptest::prelude::*;
 
 use crate::support::protection_and_paths_properties::hook_running::{
@@ -27,7 +27,7 @@ proptest! {
 
         let in_home = join_path(&home, &names);
         let elsewhere = join_path(
-            &join_path(CONTAINER_WORKSPACE_DIRECTORY, &folders),
+            &join_path(SANDBOX_WORKSPACE_DIRECTORY, &folders),
             &names,
         );
 
@@ -42,7 +42,7 @@ proptest! {
     ) {
         let hook = hook_for(&["~/**".to_owned()]);
 
-        let elsewhere = join_path(CONTAINER_WORKSPACE_DIRECTORY, &names);
+        let elsewhere = join_path(SANDBOX_WORKSPACE_DIRECTORY, &names);
 
         prop_assert!(!decide_read(&hook, &home, &elsewhere)?);
     }

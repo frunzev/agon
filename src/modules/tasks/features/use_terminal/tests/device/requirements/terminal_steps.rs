@@ -18,7 +18,7 @@ use crate::use_terminal::device::requirements::terminal_access_steps::{
 };
 use crate::use_terminal::device::requirements::terminal_place_steps::{
     ask_for_task_terminal, check_user_told, lay_file_in_home_folder,
-    offer_only_place_now, silence_docker, start_task_in_place,
+    offer_only_place_now, silence_sandbox, start_task_in_place,
 };
 
 const REFUSAL: &str = "not a trusted client";
@@ -236,8 +236,8 @@ pub const TERMINAL_STEPS: &[StepDefinition<TerminalWorld>] = &[
         handler: start_task_in_place,
     },
     StepDefinition {
-        pattern: "Docker on {string} stopped answering",
-        handler: silence_docker,
+        pattern: "the sandbox on {string} stopped answering",
+        handler: silence_sandbox,
     },
     StepDefinition {
         pattern: "the home folder of {string} holds the file {string} \

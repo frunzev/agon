@@ -32,7 +32,7 @@ proptest! {
         credential in any_credential(),
         forgetters in 1..MAXIMUM_FORGETTERS,
     ) {
-        let kept = keep_in_new_folder(credential.clone())?;
+        let kept = keep_in_new_folder(&credential)?;
         let credentials = Arc::new(kept.credentials);
         let shared = Arc::clone(&credentials);
         let reader = thread::spawn(move || read_repeatedly(&shared));

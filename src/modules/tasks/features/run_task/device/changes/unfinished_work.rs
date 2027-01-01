@@ -40,7 +40,7 @@ pub enum UnfinishedWorkError {
     FolderInUse,
 }
 
-pub(crate) fn name_file_beside_clone(
+pub fn name_file_beside_clone(
     worktree: &CloneWorktree,
     name: &str,
 ) -> Result<PathBuf, GitError> {

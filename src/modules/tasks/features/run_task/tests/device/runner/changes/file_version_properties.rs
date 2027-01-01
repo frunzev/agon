@@ -1,11 +1,13 @@
 use std::slice;
 
+use agon_modules::agents::AgentPlace;
 use agon_shared::content::hide_secrets;
 use proptest::prelude::*;
+use proptest::sample::select;
 
 use crate::run_task::device::runner::changes::file_change_support::{
     DiffsOfCalls, announce_writes, finish_and_read_diffs, report_done,
-    start_editing_agent,
+    start_editing_agent, start_editing_agent_in,
 };
 use crate::support::runner::support::{TestResult, to_case_error};
 
@@ -24,9 +26,12 @@ fn write_new_file(file_name: &str, content: &str) -> TestResult<DiffsOfCalls> {
     finish_and_read_diffs(&mut agent)
 }
 
-fn write_while_git_is_away(file_name: &str) -> TestResult<DiffsOfCalls> {
+fn write_while_git_is_away(
+    place: AgentPlace,
+    file_name: &str,
+) -> TestResult<DiffsOfCalls> {
     let path = format!("app/{file_name}");
-    let mut agent = start_editing_agent(&[])?;
+    let mut agent = start_editing_agent_in(place, &[])?;
     announce_writes(&mut agent, FIRST_CALL, slice::from_ref(&path));
     agent.write_file(&path, "new\n");
     agent.run_shell("mv app/.git kept-git");
@@ -93,9 +98,10 @@ proptest! {
     #[test]
     fn test_attach_file_diffs_property_a_failed_comparison_is_made_up_later(
         file_name in "[a-z]{1,8}\\.txt",
+        place in select(vec![AgentPlace::Container, AgentPlace::LocalProcess]),
     ) {
-        let diffs_of_calls =
-            write_while_git_is_away(&file_name).map_err(to_case_error)?;
+        let diffs_of_calls = write_while_git_is_away(place, &file_name)
+            .map_err(to_case_error)?;
 
         let shown_path = format!("app/{file_name}");
         prop_assert!(diffs_of_calls[FIRST_CALL].is_empty());

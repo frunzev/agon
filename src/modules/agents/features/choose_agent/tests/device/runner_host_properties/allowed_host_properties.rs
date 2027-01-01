@@ -1,8 +1,5 @@
-use std::collections::BTreeSet;
-
 use agon_modules::agents::{
-    AgentKind, HostFacts, OFFERED_AGENTS, SandboxSettings,
-    detect_container_sandbox,
+    AgentKind, OFFERED_AGENTS, SandboxSettings, detect_sandbox,
 };
 use proptest::prelude::*;
 use proptest::sample::select;
@@ -31,25 +28,13 @@ fn any_agent() -> impl Strategy<Value = AgentKind> {
     ])
 }
 
-fn any_host_facts() -> impl Strategy<Value = HostFacts> {
-    ("[a-z]{1,8}", "[a-z0-9_]{1,8}", 1_usize..512).prop_map(
-        |(operating_system, architecture, processor_count)| HostFacts {
-            operating_system,
-            architecture,
-            processor_count,
-            programs_found: BTreeSet::new(),
-        },
-    )
-}
-
 proptest! {
     #[test]
     fn test_allowed_hosts_property_only_offered_agents_reach_their_sites(
         agent in any_agent(),
-        facts in any_host_facts(),
     ) {
         let SandboxSettings::Container { allowed_hosts, .. } =
-            detect_container_sandbox(&facts)
+            detect_sandbox()
         else {
             return Err(TestCaseError::fail("a container is detected"));
         };

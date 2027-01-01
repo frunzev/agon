@@ -1,5 +1,5 @@
 use agon_modules::agents::{
-    AgentEvent, AgentKind, CONTAINER_WORKSPACE_DIRECTORY,
+    AgentEvent, AgentKind, SANDBOX_WORKSPACE_DIRECTORY,
 };
 use proptest::collection::vec;
 use proptest::prelude::*;
@@ -42,7 +42,7 @@ fn any_status() -> impl Strategy<Value = &'static str> {
 }
 
 fn task_file(relative_path: &str) -> String {
-    format!("{CONTAINER_WORKSPACE_DIRECTORY}/{relative_path}")
+    format!("{SANDBOX_WORKSPACE_DIRECTORY}/{relative_path}")
 }
 
 fn any_change() -> impl Strategy<Value = (String, &'static str)> {
@@ -181,10 +181,10 @@ proptest! {
         outside_path in "/[a-z]{1,8}(/[a-z0-9_.-]{1,8}){0,3}",
         blank in "[ \t]{0,3}",
     ) {
-        prop_assume!(!outside_path.starts_with(CONTAINER_WORKSPACE_DIRECTORY));
+        prop_assume!(!outside_path.starts_with(SANDBOX_WORKSPACE_DIRECTORY));
 
         let outside = describe_one_change(&outside_path, "update");
-        let workspace = CONTAINER_WORKSPACE_DIRECTORY;
+        let workspace = SANDBOX_WORKSPACE_DIRECTORY;
         let task_root = describe_one_change(workspace, "add");
         let unnamed = describe_one_change(&blank, "delete");
 

@@ -2,7 +2,7 @@ use std::collections::BTreeSet;
 
 use agon_modules::agents::{
     AgentKind, AgentLoginState, AgentPlace, CheckedLogins,
-    ExtraSubscriptionNumber, LocalLogins, LoginForm, LoginOwner, LoginVolume,
+    ExtraSubscriptionNumber, KeptLogin, LocalLogins, LoginForm, LoginOwner,
     list_key_variables, list_runner_agents,
 };
 use proptest::collection::{btree_set, vec};
@@ -47,14 +47,18 @@ fn any_owners() -> impl Strategy<Value = BTreeSet<(usize, Option<u32>)>> {
     btree_set((0..AGENTS.len(), option::of(2_u32..5)), 0..6)
 }
 
-fn keep_login(owner: (usize, Option<u32>)) -> LoginVolume {
+fn keep_login(owner: (usize, Option<u32>)) -> KeptLogin {
     let (agent_index, number) = owner;
     let owner = LoginOwner {
         agent: AGENTS[agent_index],
         subscription: number
             .and_then(|number| ExtraSubscriptionNumber::try_from(number).ok()),
     };
-    LoginVolume::name_new(owner, LoginForm::Account, KEPT_AT)
+    KeptLogin {
+        owner,
+        form: LoginForm::Account,
+        kept_at: KEPT_AT,
+    }
 }
 
 fn any_offers() -> impl Strategy<Value = Vec<AgentPlace>> {

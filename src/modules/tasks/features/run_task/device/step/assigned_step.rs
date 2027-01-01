@@ -1,4 +1,4 @@
-use super::assignment_prompt::compose_assignment_prompt;
+use super::assignment_prompt::{StepFolders, compose_assignment_prompt};
 use super::run_context::RunContext;
 use super::run_workspace::RunWorkspace;
 use super::step_execution::execute_step;
@@ -21,13 +21,12 @@ pub(crate) async fn run_assigned_step<S: RunnerServer, P: BranchPusher>(
     let repository_folders = name_repository_folders(workspace);
     let folder_sections = compose_folder_sections(workspace);
     let skills = select_assigned_skills(step, assignment);
-    let prompt = compose_assignment_prompt(
-        step,
-        assignment,
-        &repository_folders,
-        &folder_sections,
-        &skills,
-    );
+    let folders = StepFolders {
+        names: &repository_folders,
+        sections: &folder_sections,
+        are_in_sandbox: context.sandbox_project.is_some(),
+    };
+    let prompt = compose_assignment_prompt(step, assignment, folders, &skills);
     let opening = choose_step_opening(assignment, prompt, folder_sections);
     let answered_messages = count_answered_messages(assignment);
     let ending =

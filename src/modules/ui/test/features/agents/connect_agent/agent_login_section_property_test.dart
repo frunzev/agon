@@ -14,7 +14,7 @@ import '../../../support/container_logins.dart';
 import '../../../support/random_inputs.dart';
 import '../run_agent/agent_login_probe.dart';
 
-final AgentLoginStatus _keylessDocker = buildLoginStatus(
+final AgentLoginStatus _keylessSandbox = buildLoginStatus(
   claude: AgentLoginState.loggedIn,
   credential: null,
 );
@@ -150,7 +150,7 @@ void main() {
         tester,
         random,
         place: AgentPlace.container,
-        status: _keylessDocker,
+        status: _keylessSandbox,
       );
       await tapLoginButton(tester, useApiKeyLabel);
       expect(find.byType(ApiKeyForm), findsOneWidget);
@@ -176,7 +176,7 @@ void main() {
         tester,
         random,
         place: AgentPlace.container,
-        status: _keylessDocker,
+        status: _keylessSandbox,
       );
       await tapLoginButton(tester, useApiKeyLabel);
 

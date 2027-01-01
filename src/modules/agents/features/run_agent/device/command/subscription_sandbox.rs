@@ -4,7 +4,7 @@ use std::path::Path;
 use thiserror::Error;
 
 use crate::agents::shared::{
-    AgentChoice, AgentSandbox, ContainerSettings, LoginOwner, SandboxKind,
+    AgentChoice, AgentSandbox, LoginOwner, SandboxEngine, SandboxKind,
     build_subscription_environment, describe_subscription, is_agent_removed,
     list_kept_logins, locate_subscription_folder,
 };
@@ -30,20 +30,17 @@ pub async fn enter_subscription(
         agent: choice.agent,
         subscription: choice.subscription,
     };
-    let kept_logins = list_kept_logins(&sandbox, runner_data).await?;
+    let kept_logins = list_kept_logins(&sandbox.engine).await?;
     let login = kept_logins.into_iter().find(|login| login.owner == owner);
     if login.is_none() && choice.subscription.is_some() {
         let name = describe_subscription(choice.agent, choice.subscription);
         return Err(SubscriptionProblem::NotLoggedIn(name));
     }
-    let container = ContainerSettings {
+    let engine = SandboxEngine {
         login,
-        ..sandbox.container
+        ..sandbox.engine
     };
-    Ok(AgentSandbox {
-        container,
-        ..sandbox
-    })
+    Ok(AgentSandbox { engine, ..sandbox })
 }
 
 fn enter_on_this_computer(

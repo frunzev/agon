@@ -2,7 +2,7 @@ use crate::agents::features::connect_agent::{
     CheckedLogins, LocalLogins, list_key_variables,
 };
 use crate::agents::shared::{
-    AGENT_CATALOG, AgentKind, AgentLoginState, AgentPlace, LoginVolume,
+    AGENT_CATALOG, AgentKind, AgentLoginState, AgentPlace, KeptLogin,
     RunnerAgent,
 };
 
@@ -44,7 +44,7 @@ fn list_local_agents(local_logins: LocalLogins) -> Vec<RunnerAgent> {
 }
 
 pub(super) fn list_container_agents(
-    kept_logins: Option<&[LoginVolume]>,
+    kept_logins: Option<&[KeptLogin]>,
     container_variables: &[String],
 ) -> Vec<RunnerAgent> {
     let mut container_agents = Vec::new();
@@ -75,7 +75,7 @@ pub(super) fn list_container_agents(
 
 fn find_container_login(
     agent: AgentKind,
-    kept_logins: Option<&[LoginVolume]>,
+    kept_logins: Option<&[KeptLogin]>,
     container_variables: &[String],
 ) -> AgentLoginState {
     let has_key = list_key_variables(agent)

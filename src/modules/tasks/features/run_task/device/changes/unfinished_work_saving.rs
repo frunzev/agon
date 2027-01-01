@@ -6,7 +6,7 @@ use thiserror::Error;
 use super::unfinished_work::{UnfinishedWorkError, read_repository_patch};
 use crate::projects::{BranchPusher, note_in_log, shorten_reason};
 use crate::tasks::features::run_task::{
-    RunContext, RunWorkspace, RunnerServer, ServerError,
+    RunContext, RunWorkspace, RunnerServer, SandboxCopyError, ServerError,
     log_unfinished_work_failure, send_run_events, steady_interval,
 };
 use crate::tasks::shared::{RepositoryPatch, RunEvent};
@@ -19,9 +19,11 @@ const SAVED_AGAIN_NOTE: &str = "The changes of this step are saved again";
 #[derive(Debug, Error)]
 enum SavingProblem {
     #[error(transparent)]
-    NotRead(#[from] UnfinishedWorkError),
+    Reading(#[from] UnfinishedWorkError),
     #[error(transparent)]
-    NotPosted(#[from] ServerError),
+    Posting(#[from] ServerError),
+    #[error(transparent)]
+    BringingBack(#[from] SandboxCopyError),
 }
 
 struct WorkSaves {
@@ -61,6 +63,9 @@ async fn save_changed_work<S: RunnerServer, P: BranchPusher>(
     step_name: &str,
     last_saved: &[RepositoryPatch],
 ) -> Result<Vec<RepositoryPatch>, SavingProblem> {
+    if let Some(project) = &context.sandbox_project {
+        project.bring_back().await?;
+    }
     let current = read_unfinished_work(&context.workspace).await?;
     if current != last_saved {
         let saved = RunEvent::UnfinishedWorkSaved {

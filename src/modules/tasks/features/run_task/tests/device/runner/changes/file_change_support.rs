@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use agon_modules::agents::FileDiff;
+use agon_modules::agents::{AgentPlace, FileDiff};
 use agon_modules::projects::AgentAccess;
 use agon_modules::tasks::RunEvent;
 use serde_json::json;
@@ -16,9 +16,22 @@ pub type DiffsOfCalls = BTreeMap<String, Vec<FileDiff>>;
 pub fn start_editing_agent(
     files: &[(&str, &str)],
 ) -> TestResult<ScriptedAgent> {
+    start_editing_agent_in(AgentPlace::Container, files)
+}
+
+pub fn start_editing_agent_in(
+    place: AgentPlace,
+    files: &[(&str, &str)],
+) -> TestResult<ScriptedAgent> {
     let access = AgentAccess::ReadOnly;
-    let mut agent =
-        ScriptedAgent::in_repositories(&[REPOSITORY], files, access)?;
+    let mut agent = match place {
+        AgentPlace::Container => {
+            ScriptedAgent::in_repositories(&[REPOSITORY], files, access)?
+        }
+        AgentPlace::LocalProcess => {
+            ScriptedAgent::on_this_computer(&[REPOSITORY], files, access)?
+        }
+    };
     agent.read_prompt();
     Ok(agent)
 }

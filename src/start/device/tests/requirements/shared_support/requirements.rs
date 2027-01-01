@@ -42,10 +42,6 @@ pub mod communication_world;
 pub mod concurrent_task_steps;
 #[path = "../../support/requirements/confirming_work.rs"]
 pub mod confirming_work;
-#[path = "../../support/requirements/container_network_steps.rs"]
-pub mod container_network_steps;
-#[path = "../../support/requirements/container_view_steps.rs"]
-pub mod container_view_steps;
 #[path = "../../support/requirements/conversing_agent.rs"]
 pub mod conversing_agent;
 #[path = "../../support/requirements/device_registration_steps.rs"]
@@ -188,6 +184,14 @@ pub mod runner_restart_steps;
 pub mod runners_steps;
 #[path = "../../support/requirements/runners_world.rs"]
 pub mod runners_world;
+#[path = "../../support/requirements/sandbox_escape_steps.rs"]
+pub mod sandbox_escape_steps;
+#[path = "../../support/requirements/sandbox_limit_steps.rs"]
+pub mod sandbox_limit_steps;
+#[path = "../../support/requirements/sandbox_secret_steps.rs"]
+pub mod sandbox_secret_steps;
+#[path = "../../support/requirements/sandbox_view_steps.rs"]
+pub mod sandbox_view_steps;
 #[path = "../../support/requirements/saved_data_steps.rs"]
 pub mod saved_data_steps;
 #[path = "../../support/requirements/scenario_client.rs"]

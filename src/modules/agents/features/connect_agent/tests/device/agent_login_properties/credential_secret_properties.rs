@@ -1,7 +1,4 @@
-use agon_modules::agents::{
-    API_KEY_VARIABLE, AgentCredential, AgentCredentialKind,
-    LONG_LIVED_TOKEN_VARIABLE,
-};
+use agon_modules::agents::{AgentCredential, AgentCredentialKind};
 use proptest::prelude::*;
 
 use crate::connect_agent::device::agent_login_properties::secret_rules::{
@@ -49,22 +46,6 @@ fn build_same_kind_pair(
     let second =
         AgentCredential::new(kind, &secrets.second_secret).map_err(fail)?;
     Ok((first, second))
-}
-
-fn is_shell_variable_character(character: char) -> bool {
-    character.is_ascii_uppercase()
-        || character.is_ascii_digit()
-        || character == '_'
-}
-
-fn is_shell_variable_name(name: &str) -> bool {
-    let starts_with_a_digit = name
-        .chars()
-        .next()
-        .is_none_or(|first| first.is_ascii_digit());
-    let has_only_name_characters =
-        name.chars().all(is_shell_variable_character);
-    !starts_with_a_digit && has_only_name_characters
 }
 
 proptest! {

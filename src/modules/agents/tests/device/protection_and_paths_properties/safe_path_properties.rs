@@ -4,11 +4,13 @@ use std::os::unix::ffi::OsStrExt;
 use std::path::PathBuf;
 
 use agon_modules::agents::{
-    ContainerEngine, ContainerNetwork, ContainerSettings, SandboxError,
-    SandboxKind, WorkspaceMounts, wrap_in_sandbox,
+    AgentInput, AgentSandbox, SandboxError, SandboxKind, WorkspaceMounts,
+    start_in_place,
 };
 use agon_shared::processes::CommandSpecification;
 use proptest::prelude::*;
+
+use crate::support::runner::fake_agent::test_engine;
 
 const PARENT_PART: &str = "..";
 const CURRENT_PART: &str = ".";
@@ -56,10 +58,12 @@ fn is_plain_by_model(path: &str) -> bool {
 fn local_wrapping(
     task_folder: PathBuf,
 ) -> Result<CommandSpecification, SandboxError> {
-    let container = ContainerSettings {
-        engine: ContainerEngine::Docker,
-        image: "agent".to_owned(),
-        login: None,
+    let sandbox = AgentSandbox {
+        kind: SandboxKind::LocalProcess,
+        engine: test_engine(),
+        allowed_hosts: Vec::new(),
+        environment: BTreeMap::new(),
+        machine: None,
     };
     let command = CommandSpecification {
         program: "true".to_owned(),
@@ -71,16 +75,8 @@ fn local_wrapping(
         project_folders: Vec::new(),
         task_folder,
         git_directories: Vec::new(),
-        placeholder_mounts: Vec::new(),
-        container_mounts: Vec::new(),
     };
-    wrap_in_sandbox(
-        SandboxKind::LocalProcess,
-        &container,
-        &command,
-        &mounts,
-        &ContainerNetwork::Closed,
-    )
+    start_in_place(&sandbox, &mounts, AgentInput::Closed, &command)
 }
 
 fn is_accepted(path: PathBuf) -> bool {

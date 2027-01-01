@@ -7,8 +7,8 @@ use super::runner_server::ServerError;
 use crate::agents::{AgentsFileError, StepCommandError, SubscriptionProblem};
 use crate::projects::{BranchFetchProblem, PushProblem};
 use crate::tasks::features::run_task::{
-    AssignmentProblem, OutcomeProblem, TimeLimitReached, UnfinishedWorkError,
-    WorktreeProblem,
+    AssignmentProblem, OutcomeProblem, SandboxCopyError, TimeLimitReached,
+    UnfinishedWorkError, WorktreeProblem,
 };
 
 #[derive(Debug, Error)]
@@ -78,8 +78,10 @@ pub enum RunError {
     Guard(#[from] GuardProblem),
     #[error("could not limit which sites the agent reaches: {0}")]
     NetworkNotLimited(std::io::Error),
+    #[error("the sandbox could not be opened: {0}")]
+    SandboxNotOpened(std::io::Error),
+    #[error(transparent)]
+    SandboxCopy(#[from] SandboxCopyError),
     #[error(transparent)]
     TimeLimit(#[from] TimeLimitReached),
-    #[error("could not hide the files agents can't read: {0}")]
-    ProtectedFilesNotHidden(std::io::Error),
 }

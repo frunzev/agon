@@ -1,6 +1,6 @@
 import 'dart:math';
 
-import 'package:agent_orchestration/features/agents/choose_agent/sandbox_section.dart';
+import 'package:agent_orchestration/features/agents/choose_agent/sandbox_controls.dart';
 import 'package:agent_orchestration/shared/data/models/identifiers.dart';
 import 'package:agent_orchestration/shared/data/models/runner.dart';
 import 'package:agent_orchestration/shared/data/repository/runner_repository.dart';
@@ -66,12 +66,12 @@ Set<AgentPlace> findOfferedPlaces(List<PlaceOffer> offers) {
 }
 
 bool? findSandboxSwitch(WidgetTester tester) {
-  final Finder section = find.byType(SandboxSection);
-  if (section.evaluate().isEmpty) {
+  final Finder controls = find.byType(SandboxControls);
+  if (controls.evaluate().isEmpty) {
     return null;
   }
   final Finder toggle = find.descendant(
-    of: section,
+    of: controls,
     matching: find.byType(SwitchToggle),
   );
   return tester.widget<SwitchToggle>(toggle).value;
@@ -81,7 +81,7 @@ Future<void> tapSandboxSwitch(WidgetTester tester) async {
   await tapVisible(
     tester,
     find.descendant(
-      of: find.byType(SandboxSection),
+      of: find.byType(SandboxControls),
       matching: find.byType(SwitchToggle),
     ),
   );

@@ -8,7 +8,7 @@ use super::login_checks::{
     check_known_logins, describe_login_sandbox, list_login_places,
 };
 use crate::agents::features::connect_agent::{
-    AgentEnvironment, LoginContainer, LoginState, LoginTarget, RemovedLogin,
+    AgentEnvironment, LoginSandbox, LoginState, LoginTarget, RemovedLogin,
 };
 
 use crate::devices::{Node, NodeError, encode_reply};
@@ -110,9 +110,9 @@ async fn open_login(
         AgentPlace::LocalProcess => None,
         AgentPlace::Container => {
             let sandbox = describe_login_sandbox(node)?;
-            let runner_data = node.data_directory();
+            let folder = node.data_directory();
             let removals = desk.removals();
-            Some(LoginContainer::open(sandbox, runner_data, removals).await?)
+            Some(LoginSandbox::open(sandbox, folder, removals).await?)
         }
     };
     desk.open(&target, container)
@@ -126,10 +126,9 @@ async fn keep_api_key(node: &Node, api_key: &str) -> Result<(), NodeError> {
         subscription: None,
     };
     let sandbox = describe_login_sandbox(node)?;
-    let runner_data = node.data_directory();
     let secret = credential.secret();
     let form = choose_form(kind);
-    keep_secret(&sandbox, runner_data, owner, form, secret)
+    keep_secret(&sandbox.engine, owner, form, secret)
         .await
         .map_err(|problem| NodeError::SandboxUnreachable(problem.to_string()))
 }
@@ -186,7 +185,7 @@ async fn remove_from_sandbox(
     owner: LoginOwner,
 ) -> Result<RemovedLogin, NodeError> {
     let sandbox = describe_login_sandbox(node)?;
-    forget_logins(&sandbox, node.data_directory(), owner)
+    forget_logins(&sandbox.engine, owner)
         .await
         .map_err(|problem| {
             NodeError::SandboxUnreachable(problem.to_string())

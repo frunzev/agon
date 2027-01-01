@@ -7,8 +7,8 @@ use agon_shared::policies::ProtectedFiles;
 use super::repository_access::RepositoryAccess;
 use super::run_workspace::RunWorkspace;
 use super::time_limit::TimeLimit;
-use crate::agents::{AgentSandbox, ContainerGate, RunGuard};
-use crate::tasks::features::run_task::TaskFiles;
+use crate::agents::{AgentSandbox, RunGuard, SandboxMachine};
+use crate::tasks::features::run_task::{SandboxProject, TaskFiles};
 use crate::tasks::shared::{RepositoryPatch, StepInWork};
 
 #[derive(Debug)]
@@ -21,7 +21,8 @@ pub struct RunContext<S, P> {
     pub(crate) sandbox: AgentSandbox,
     pub(crate) time_limit: Option<TimeLimit>,
     pub(crate) guard: Option<RunGuard>,
-    pub(crate) _container_gate: Option<ContainerGate>,
+    pub(crate) _machine: Option<SandboxMachine>,
+    pub(crate) sandbox_project: Option<Arc<SandboxProject>>,
     pub(crate) workspace: RunWorkspace,
     pub(crate) task_files: Arc<TaskFiles>,
     pub(crate) protected_files: ProtectedFiles,

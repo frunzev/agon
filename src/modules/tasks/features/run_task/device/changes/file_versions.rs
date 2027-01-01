@@ -44,9 +44,8 @@ impl FileVersions {
             None => find_committed_version(file).await?,
         };
         let new_version = store_current_version(file).await?;
-        latest.insert(file.shown_path.clone(), new_version.clone());
-
         if old_version == new_version {
+            latest.insert(file.shown_path.clone(), new_version);
             return Ok(None);
         }
         let kind = match (&old_version, &new_version) {
@@ -54,7 +53,9 @@ impl FileVersions {
             (_, None) => FileDiffKind::Deleted,
             _ => FileDiffKind::Updated,
         };
-        let patch = compare_versions(file, old_version, new_version).await?;
+        let patch =
+            compare_versions(file, old_version, new_version.clone()).await?;
+        latest.insert(file.shown_path.clone(), new_version);
         Ok(Some(FileDiff {
             path: file.shown_path.clone(),
             kind,

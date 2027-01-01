@@ -4,8 +4,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use agon_modules::agents::{
-    AgentSandbox, ContainerNetwork, HiddenFolders, SandboxKind,
-    find_sandbox_place,
+    AgentSandbox, HiddenFolders, SandboxKind, find_sandbox_place,
 };
 use agon_modules::devices::RunnerLink;
 use agon_modules::projects::GitBranchPusher;
@@ -19,7 +18,7 @@ use proptest::collection::vec;
 use proptest::prelude::*;
 use uuid::Uuid;
 
-use crate::support::runner::fake_agent::test_container;
+use crate::support::runner::fake_agent::test_engine;
 use crate::support::runner::fake_server::FakeServer;
 
 const CACHE_ROOT: &str = "/runner/cache";
@@ -60,10 +59,10 @@ fn any_sandbox() -> impl Strategy<Value = AgentSandbox> {
     (any_sandbox_kind(), vec("[a-z]{1,8}\\.[a-z]{2,3}", 0..3)).prop_map(
         |(kind, allowed_hosts)| AgentSandbox {
             kind,
-            container: test_container(),
+            engine: test_engine(),
             allowed_hosts,
             environment: BTreeMap::new(),
-            network: ContainerNetwork::Closed,
+            machine: None,
         },
     )
 }

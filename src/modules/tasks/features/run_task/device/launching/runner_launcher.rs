@@ -8,19 +8,18 @@ use tokio::time::timeout;
 use super::runner_handle::{RunnerHandle, RunnerTurn};
 use crate::agents::{
     PlaceOffer, SandboxKind, SandboxSettings, check_offers,
-    detect_runner_settings, find_settings_place, probe_local_image,
+    detect_runner_settings, find_settings_place, probe_sandbox,
     read_host_facts,
 };
 use crate::devices::{Node, NodeConfiguration, NodeError, can_run_tasks};
 use crate::tasks::features::run_task::{
-    NodeRunnerServer, PreparedRunner, RunnerConfiguration,
-    remove_left_containers,
+    NodeRunnerServer, PreparedRunner, RunnerConfiguration, close_sandboxes,
 };
 
 use crate::tasks::features::run_task::{RunnerChoice, RunnerState};
 
 const IMAGE_RECHECK_INTERVAL: Duration = Duration::from_secs(10);
-const CONTAINER_REMOVAL_LIMIT: Duration = Duration::from_secs(10);
+const SANDBOX_CLOSING_LIMIT: Duration = Duration::from_secs(10);
 const RUNNER_END_LIMIT: Duration = Duration::from_secs(3);
 
 #[derive(Debug, PartialEq, Eq)]
@@ -44,7 +43,7 @@ pub struct RunnerLauncher {
     runner_turn: RunnerTurn,
     open_engine_question: tokio::sync::Mutex<()>,
     last_image_check: Mutex<Option<Instant>>,
-    container_configuration: Mutex<Option<RunnerConfiguration>>,
+    sandbox_configuration: Mutex<Option<RunnerConfiguration>>,
 }
 
 impl RunnerLauncher {
@@ -72,7 +71,7 @@ impl RunnerLauncher {
             runner_turn: RunnerTurn::default(),
             open_engine_question: tokio::sync::Mutex::new(()),
             last_image_check: Mutex::new(None),
-            container_configuration: Mutex::new(None),
+            sandbox_configuration: Mutex::new(None),
         })
     }
 
@@ -102,8 +101,10 @@ impl RunnerLauncher {
             let Ok(_question) = self.open_engine_question.try_lock() else {
                 return Ok(());
             };
-            let checked_offers =
-                check_offers(&wanted.sandboxes, probe_local_image);
+            let checked_offers = check_offers(&wanted.sandboxes, |image| {
+                let engine = prepared.describe_engine(image);
+                runtime.block_on(probe_sandbox(&engine))
+            });
 
             let mut running_runner = self.lock_runner();
             let latest = plan_runner(prepared, node)?;
@@ -147,7 +148,7 @@ impl RunnerLauncher {
 
         let configuration = prepared
             .configure_for_device(&plan.sandboxes, plan.device_id.clone());
-        self.remember_containers(&configuration);
+        self.remember_sandboxes(&configuration);
         let endpoint = node.peer_side()?.link_point().endpoint();
         let server = NodeRunnerServer::new(Arc::clone(node));
         let runner_turn = Arc::clone(&self.runner_turn);
@@ -176,20 +177,20 @@ impl RunnerLauncher {
         }
     }
 
-    pub fn remove_left_containers(&self) {
-        let configuration = self.lock_container_configuration().take();
+    pub fn close_left_sandboxes(&self) {
+        let configuration = self.lock_sandbox_configuration().take();
         if let Some(configuration) = configuration {
-            remove_left_containers(configuration, CONTAINER_REMOVAL_LIMIT);
+            close_sandboxes(&configuration, SANDBOX_CLOSING_LIMIT);
         }
     }
 
-    fn remember_containers(&self, configuration: &RunnerConfiguration) {
+    fn remember_sandboxes(&self, configuration: &RunnerConfiguration) {
         let runs_containers = configuration
             .sandboxes
             .iter()
             .any(|sandbox| sandbox.kind == SandboxKind::Container);
         if runs_containers {
-            *self.lock_container_configuration() = Some(configuration.clone());
+            *self.lock_sandbox_configuration() = Some(configuration.clone());
         }
     }
 
@@ -217,10 +218,10 @@ impl RunnerLauncher {
             .unwrap_or_else(PoisonError::into_inner)
     }
 
-    fn lock_container_configuration(
+    fn lock_sandbox_configuration(
         &self,
     ) -> MutexGuard<'_, Option<RunnerConfiguration>> {
-        self.container_configuration
+        self.sandbox_configuration
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
     }

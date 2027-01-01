@@ -61,8 +61,8 @@ fn list_kept(
     account: &str,
 ) -> Result<usize, String> {
     let mut count = 0;
-    for volume in world.engine()?.list_volumes().map_err(describe)? {
-        if find_text_in_folder(&volume, account)? {
+    for machine in world.engine()?.list_machines().map_err(describe)? {
+        if find_text_in_folder(&machine.home, account)? {
             count += 1;
         }
     }

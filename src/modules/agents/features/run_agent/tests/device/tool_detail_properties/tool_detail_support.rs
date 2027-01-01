@@ -8,7 +8,7 @@ use crate::run_agent::device::claude_tool_results::user_line;
 pub use crate::run_agent::device::hub_files_and_terminal_properties::whole_output::read_events;
 use crate::support::claude_lines::assistant_line;
 
-pub const TASK_FOLDER: &str = "/workspace";
+pub const TASK_FOLDER: &str = "/home/agent/workspace";
 pub const MAXIMUM_INPUT_CHARACTERS: usize = 16_000;
 pub const MAXIMUM_FILE_TEXT_CHARACTERS: usize = 16_000;
 pub const MAXIMUM_OUTPUT_CHARACTERS: usize = 4_000;

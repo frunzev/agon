@@ -62,7 +62,7 @@ impl ShellDesk {
         Self::start_offering(&local_sandbox())
     }
 
-    pub fn start_in_docker() -> Result<Self, String> {
+    pub fn start_in_sandbox() -> Result<Self, String> {
         Self::start_offering(&container_sandbox(&[]))
     }
 

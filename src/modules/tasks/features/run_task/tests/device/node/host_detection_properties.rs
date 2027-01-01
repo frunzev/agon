@@ -1,12 +1,11 @@
 use std::collections::BTreeSet;
 
 use agon_modules::agents::{
-    ContainerEngineChoice, HostFacts, SandboxSettings,
-    detect_container_sandbox, detect_runner_settings,
+    HostFacts, SandboxSettings, detect_runner_settings, detect_sandbox,
 };
 use proptest::prelude::*;
 
-const PROBED_PROGRAMS: [&str; 3] = ["xcodebuild", "docker", "podman"];
+const PROBED_PROGRAMS: [&str; 2] = ["xcodebuild", "sbx"];
 
 fn any_host_facts() -> impl Strategy<Value = HostFacts> {
     (
@@ -22,7 +21,7 @@ fn any_host_facts() -> impl Strategy<Value = HostFacts> {
             "[a-z0-9_]{1,8}",
         ],
         0_usize..256,
-        proptest::sample::subsequence(PROBED_PROGRAMS.to_vec(), 0..=3),
+        proptest::sample::subsequence(PROBED_PROGRAMS.to_vec(), 0..=2),
     )
         .prop_map(
             |(operating_system, architecture, processors, found)| HostFacts {
@@ -76,35 +75,26 @@ proptest! {
     }
 
     #[test]
-    fn test_detect_runner_settings_property_starts_on_this_computer(
+    fn test_detect_runner_settings_property_starts_in_the_sandbox(
         facts in any_host_facts(),
     ) {
         let settings = detect_runner_settings(&facts);
 
-        prop_assert_eq!(settings.sandbox, SandboxSettings::LocalProcess);
+        prop_assert_eq!(settings.sandbox, detect_sandbox());
     }
+}
 
-    #[test]
-    fn test_detect_container_sandbox_property_is_always_a_container(
-        facts in any_host_facts(),
-    ) {
-        let sandbox = detect_container_sandbox(&facts);
+#[test]
+fn test_detect_sandbox_names_an_image_and_its_sites() -> Result<(), String> {
+    let SandboxSettings::Container {
+        image,
+        allowed_hosts,
+    } = detect_sandbox()
+    else {
+        return Err("the sandbox is not detected".to_owned());
+    };
 
-        let SandboxSettings::Container { engine, image, allowed_hosts } =
-            sandbox
-        else {
-            return Err(TestCaseError::fail("a container is detected"));
-        };
-        let only_podman = has_program(&facts, "podman")
-            && !has_program(&facts, "docker");
-        let expected_engine = if only_podman {
-            ContainerEngineChoice::Podman
-        } else {
-            ContainerEngineChoice::Docker
-        };
-        prop_assert_eq!(engine, expected_engine);
-        prop_assert!(!image.is_empty());
-        prop_assert!(!allowed_hosts.is_empty());
-    }
-
+    assert_ne!(image, "");
+    assert_ne!(allowed_hosts, Vec::<String>::new());
+    Ok(())
 }

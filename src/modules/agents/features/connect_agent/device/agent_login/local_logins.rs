@@ -10,7 +10,7 @@ use super::extra_logins::check_extra_logins;
 use super::login_states::read_login_state;
 use super::subscription_folders::SubscriptionFolders;
 use crate::agents::shared::{
-    AgentKind, AgentLoginState, LoginVolume, RunnerAgent,
+    AgentKind, AgentLoginState, KeptLogin, RunnerAgent,
 };
 use crate::devices::NodeError;
 
@@ -33,7 +33,7 @@ pub struct LocalLogins {
 pub struct CheckedLogins {
     pub logins: LocalLogins,
     pub extra_logins: Vec<RunnerAgent>,
-    pub kept_logins: Option<Vec<LoginVolume>>,
+    pub kept_logins: Option<Vec<KeptLogin>>,
 }
 
 #[derive(Debug)]
@@ -102,7 +102,7 @@ impl KnownLogins {
     pub(crate) async fn check_again(
         &self,
         asks_this_computer: bool,
-        kept_logins: Option<Vec<LoginVolume>>,
+        kept_logins: Option<Vec<KeptLogin>>,
     ) -> Result<(), NodeError> {
         let folders = &self.subscription_folders;
         let (extra_logins, logins) = if asks_this_computer {

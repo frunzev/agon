@@ -1,8 +1,8 @@
 use std::path::{Path, PathBuf};
 
 use agon_modules::agents::{
-    AgentEvent, AgentKind, CONTAINER_WORKSPACE_DIRECTORY, SandboxKind,
-    ToolUse, WorkspaceMounts, locate_task_folder_seen_by_agent,
+    AgentEvent, AgentKind, SANDBOX_WORKSPACE_DIRECTORY, SandboxKind, ToolUse,
+    WorkspaceMounts, locate_task_folder_seen_by_agent,
 };
 use proptest::prelude::*;
 use serde_json::json;
@@ -130,7 +130,7 @@ proptest! {
         agent in any_agent(),
         relative_path in any_relative_path(),
     ) {
-        let path = format!("{CONTAINER_WORKSPACE_DIRECTORY}/{relative_path}");
+        let path = format!("{SANDBOX_WORKSPACE_DIRECTORY}/{relative_path}");
         let lines = vec![edit_line(agent, &path)];
 
         let events = read_container_events(agent, &lines);
@@ -171,14 +171,14 @@ proptest! {
             project_folders: Vec::new(),
             task_folder: PathBuf::from(&task_folder),
             git_directories: Vec::new(),
-            placeholder_mounts: Vec::new(), container_mounts: Vec::new(), };
+        };
 
         let seen_folder = locate_task_folder_seen_by_agent(sandbox, &mounts);
 
         let expected = match sandbox {
             SandboxKind::LocalProcess => PathBuf::from(&task_folder),
             SandboxKind::Container | SandboxKind::MicroVirtualMachine => {
-                PathBuf::from(CONTAINER_WORKSPACE_DIRECTORY)
+                PathBuf::from(SANDBOX_WORKSPACE_DIRECTORY)
             }
         };
         prop_assert_eq!(seen_folder, expected);

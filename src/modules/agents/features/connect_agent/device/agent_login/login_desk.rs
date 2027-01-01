@@ -3,12 +3,12 @@ use std::time::Duration;
 
 use tokio::time::{sleep, timeout};
 
-use super::login_container::LoginContainer;
 use super::login_logging::log_unsettled_login;
+use super::login_sandbox::LoginSandbox;
 use super::login_session::{AgentLoginView, LoginSession};
 use super::login_target::LoginTarget;
 
-use crate::agents::shared::NetworkRemovals;
+use crate::agents::shared::MachineRemovals;
 use crate::devices::NodeError;
 
 const CLOSING_LIMIT: Duration = Duration::from_secs(20);
@@ -20,11 +20,11 @@ pub type OpenSession = Option<LoginSession>;
 #[derive(Debug, Default)]
 pub struct AgentLoginDesk {
     session: Mutex<OpenSession>,
-    removals: NetworkRemovals,
+    removals: MachineRemovals,
 }
 
 impl AgentLoginDesk {
-    pub(crate) const fn removals(&self) -> &NetworkRemovals {
+    pub(crate) const fn removals(&self) -> &MachineRemovals {
         &self.removals
     }
 
@@ -35,7 +35,7 @@ impl AgentLoginDesk {
     pub(crate) fn open(
         &self,
         target: &LoginTarget,
-        container: Option<LoginContainer>,
+        container: Option<LoginSandbox>,
     ) -> Result<(), NodeError> {
         let mut session = self.lock_session();
         if is_running(&session) {

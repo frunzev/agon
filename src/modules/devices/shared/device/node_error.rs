@@ -172,7 +172,7 @@ pub enum NodeError {
     SkillProposalAsApproval,
     #[error("this device cannot run tasks")]
     RunnerUnavailable,
-    #[error("the image agents run in could not be built: {0}")]
+    #[error("the sandbox of the agents could not be set up: {0}")]
     ImageNotBuilt(String),
     #[error("a runner offers at least one place for agents to run")]
     NoAgentOffers,
@@ -247,10 +247,12 @@ pub enum NodeError {
     TooManyTerminals(usize),
     #[error("the folder of this task no longer exists on the runner")]
     TaskFolderGone,
-    #[error("{0} does not answer, so try again in a moment")]
-    SilentEngine(&'static str),
-    #[error("a task in Docker opens a terminal only while its agent runs")]
-    TaskContainerGone,
+    #[error("the sandbox does not answer, so try again in a moment")]
+    SilentSandbox,
+    #[error(
+        "a task in the sandbox opens a terminal only while its agent runs"
+    )]
+    TaskSandboxGone,
     #[error("the shell did not start: {0}")]
     ShellNotStarted(String),
     #[error("a terminal has 1 to 1000 columns and rows")]

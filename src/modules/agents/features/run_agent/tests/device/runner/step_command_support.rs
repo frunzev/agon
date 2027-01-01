@@ -1,26 +1,26 @@
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
-use agon_modules::agents::{
-    AgentSandbox, ContainerNetwork, SandboxKind, WorkspaceMounts,
-};
+use agon_modules::agents::{AgentSandbox, SandboxKind, WorkspaceMounts};
 use agon_shared::policies::ProtectedFiles;
 use proptest::prelude::*;
 
-use crate::support::runner::fake_agent::test_container;
+use crate::support::runner::fake_agent::test_engine;
 
 pub(crate) const TASK_FOLDER: &str = "/runner/worktrees/fix-the-build";
+pub(crate) const TASK_MACHINE: &str = "run.fix-the-build.1";
 
 pub(crate) fn sandbox_of(kind: SandboxKind) -> AgentSandbox {
     AgentSandbox {
         kind,
-        container: test_container(),
+        engine: test_engine(),
         allowed_hosts: vec!["api.anthropic.com".to_string()],
         environment: BTreeMap::from([(
             "ANTHROPIC_API_KEY".to_string(),
             "test-key".to_string(),
         )]),
-        network: ContainerNetwork::Closed,
+        machine: (kind == SandboxKind::Container)
+            .then(|| TASK_MACHINE.to_owned()),
     }
 }
 
@@ -29,8 +29,6 @@ pub(crate) fn task_mounts() -> WorkspaceMounts {
         project_folders: Vec::new(),
         task_folder: PathBuf::from(TASK_FOLDER),
         git_directories: Vec::new(),
-        placeholder_mounts: Vec::new(),
-        container_mounts: Vec::new(),
     }
 }
 

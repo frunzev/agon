@@ -1,5 +1,3 @@
-use std::fs;
-use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use serde_json::{Value, json};
@@ -13,8 +11,8 @@ use crate::support::node_process::{
     EnvironmentVariable, NodeProcess, ProcessSetup,
 };
 use crate::support::own_runners::list_own_runners;
-use crate::support::runner_host_properties::engine_scripts::{
-    EngineAnswers, EngineManner, read_calls, write_engine,
+use crate::support::simulated_engine::{
+    EngineState, PREPARED_IMAGE, READINESS_CALL, SimulatedEngine,
 };
 use crate::support::test_server::TestServer;
 use crate::support::waiting::wait_for;
@@ -22,27 +20,13 @@ use crate::support::waiting::wait_for;
 pub const HEARTBEAT_PATH: &str = "/runners/heartbeat";
 pub const CLAIM_PATH: &str = "/runners/claim";
 pub const RUNNER_LIMIT: Duration = Duration::from_secs(20);
-pub const READY_ENGINE: EngineAnswers = EngineAnswers {
-    info_exit_code: 0,
-    image_exit_code: 0,
-};
-pub const MISSING_IMAGE: EngineAnswers = EngineAnswers {
-    info_exit_code: 0,
-    image_exit_code: 1,
-};
-pub const STOPPED_ENGINE: EngineAnswers = EngineAnswers {
-    info_exit_code: 1,
-    image_exit_code: 1,
-};
 pub const API_KEY: &str = "sk-ant-launch-properties-key";
-pub const IMAGE: &str = "agents-orchestration-runner:sandbox-2";
-const ENGINE_PROGRAM: &str = "docker";
 
 #[derive(Debug)]
 pub struct EngineDesk {
     pub server: TestServer,
     pub runner: NodeProcess,
-    engine_path: PathBuf,
+    pub engine: SimulatedEngine,
     configuration: Value,
     environment: Vec<EnvironmentVariable>,
     _engine_folder: TempDir,
@@ -56,8 +40,7 @@ pub fn local_sandbox() -> Value {
 pub fn container_sandbox(allowed_hosts: &[String]) -> Value {
     json!({
         "kind": "container",
-        "engine": ENGINE_PROGRAM,
-        "image": IMAGE,
+        "image": PREPARED_IMAGE,
         "allowed_hosts": allowed_hosts,
     })
 }
@@ -70,22 +53,15 @@ pub fn runner_settings(sandbox: &Value, labels: &[String]) -> Value {
     })
 }
 
-pub fn write_docker(
-    folder: &Path,
-    answers: EngineAnswers,
-) -> Result<PathBuf, String> {
-    let written = write_engine(folder, answers, EngineManner::Plain)?;
-    let docker_path = folder.join(ENGINE_PROGRAM);
-    fs::rename(written, &docker_path).map_err(describe)?;
-    Ok(docker_path)
-}
-
 pub fn open_engine_desk(
     settings: &Value,
-    answers: EngineAnswers,
+    state: EngineState,
 ) -> Result<EngineDesk, String> {
     let engine_folder = TempDir::new().map_err(describe)?;
-    let engine_path = write_docker(engine_folder.path(), answers)?;
+    let engine = SimulatedEngine::in_state(state).map_err(describe)?;
+    engine
+        .install(engine_folder.path(), None)
+        .map_err(describe)?;
     let data = TempDir::new().map_err(describe)?;
     let mut configuration = configure_build_box(data.path());
     configuration["runner"] = settings.clone();
@@ -98,7 +74,7 @@ pub fn open_engine_desk(
     Ok(EngineDesk {
         server,
         runner,
-        engine_path,
+        engine,
         configuration,
         environment,
         _engine_folder: engine_folder,
@@ -111,7 +87,7 @@ impl EngineDesk {
         let Self {
             server,
             runner,
-            engine_path,
+            engine,
             configuration,
             environment,
             _engine_folder: engine_folder,
@@ -125,7 +101,7 @@ impl EngineDesk {
         Ok(Self {
             server,
             runner: fresh_runner,
-            engine_path,
+            engine,
             configuration,
             environment,
             _engine_folder: engine_folder,
@@ -134,7 +110,7 @@ impl EngineDesk {
     }
 
     pub fn count_engine_calls(&self) -> usize {
-        read_calls(&self.engine_path).len()
+        self.engine.count_calls(READINESS_CALL).unwrap_or_default()
     }
 
     pub fn read_heartbeats(&self) -> Vec<Value> {

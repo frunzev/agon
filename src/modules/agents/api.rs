@@ -17,14 +17,14 @@ pub use crate::agents::features::choose_agent::{
 };
 #[cfg(all(feature = "device", feature = "runner"))]
 pub use crate::agents::features::choose_agent::{
-    ENGINE_ANSWER_LIMIT, ImageProbeOutcome, build_local_image, check_offers,
-    describe_image_problem, find_offered_engine, find_settings_place,
-    list_offered_places, name_engine, offer_sandboxes, probe_local_image,
+    SandboxReadiness, check_offers, describe_sandbox_problem,
+    find_offered_engine, find_settings_place, list_offered_places,
+    offer_sandboxes, prepare_sandbox, probe_sandbox,
 };
 #[cfg(feature = "device")]
 pub use crate::agents::features::connect_agent::{
-    AGENT_LOGIN_COMMAND_NAMES, API_KEY_VARIABLE, AgentCredential,
-    AgentCredentialKind, AgentCredentials, LONG_LIVED_TOKEN_VARIABLE,
+    AGENT_LOGIN_COMMAND_NAMES, AgentCredential, AgentCredentialKind,
+    AgentCredentials,
 };
 #[cfg(all(feature = "device", feature = "runner"))]
 pub use crate::agents::features::connect_agent::{
@@ -75,18 +75,16 @@ pub use crate::agents::features::run_agent::{
     AgentCommandError, AgentEvent, AgentLogLine, AgentOutputReader,
     AnswersByQuestion, ClaudeControlCommand, ClaudeControlLine,
     ClaudeQuestion, EgressProxy, GUARDS_LOCAL_PROCESSES, HOOKED_TOOLS_MATCHER,
-    HiddenFolders, LocalProcessGuard, PLACEHOLDER_FOLDER_NAME,
-    PROJECT_FOLDER_OPTION, PermissionAnswerer, REFUSAL_REASON, RunGuard,
-    SETTINGS_OPTION, ShownPicture, StepCommand, StepCommandError,
-    SubscriptionProblem, ToolAnswer, ToolPermissionRequest, ToolUse,
-    add_project_folders, add_protected_files_settings, build_agent_command,
+    HiddenFolders, LocalProcessGuard, PROJECT_FOLDER_OPTION,
+    PermissionAnswerer, REFUSAL_REASON, RunGuard, SETTINGS_OPTION,
+    ShownPicture, StepCommand, StepCommandError, SubscriptionProblem,
+    ToolAnswer, ToolPermissionRequest, ToolUse, add_project_folders,
+    add_protected_files_settings, build_agent_command,
     build_claude_control_command, build_step_command,
-    choose_permission_answerer, choose_sandbox, container_home_directory,
-    cover_protected_files, describe_agent_event_log_lines,
-    describe_agent_log_lines, describe_requested_action,
-    disguise_configuration, disguise_git_folders, enter_subscription,
-    find_allowed_host, forget_disguises, guard_local_process,
-    guard_with_seatbelt, hide_protected_files, hides_from_local_processes,
+    choose_permission_answerer, choose_sandbox,
+    describe_agent_event_log_lines, describe_agent_log_lines,
+    describe_requested_action, enter_subscription, find_allowed_host,
+    guard_local_process, guard_with_seatbelt, hides_from_local_processes,
     is_guarded, label_shell_command, open_sandbox_for_step,
     read_claude_questions, read_control_line, relate_to_task_folder,
     seatbelt_hides_all, start_run_guard, write_interrupt_request,
@@ -95,53 +93,48 @@ pub use crate::agents::features::run_agent::{
 };
 #[cfg(all(feature = "device", feature = "runner"))]
 pub use crate::agents::features::run_agent::{
-    build_runner_configuration, choose_engine, describe_sandbox,
-    hide_from_agents, pick_passed_environment,
+    build_runner_configuration, describe_sandbox, hide_from_agents,
+    pick_passed_environment,
 };
 #[cfg(feature = "device")]
 pub use crate::agents::features::talk_with_agon::{
     AGON_CHAT_COMMAND_NAMES, handle_agon_chat_command,
 };
 pub use crate::agents::shared::{
-    AGENT_CATALOG, AgentChoice, AgentChoiceProblem, AgentEffort, AgentKind,
-    AgentLoginState, AgentOffer, AgentPlace, ExtraSubscription,
-    ExtraSubscriptionNumber, FileChange, FileDiff, FileDiffKind,
-    OFFERED_AGENTS, RunnerAgent, SandboxKind, ToolCall, ToolOutput,
-    check_agent_choice, choose_place, describe_agent_kind,
-    describe_subscription, find_agent_offer, find_sandbox_place,
-    label_agent_kind, read_step_choice,
+    AGENT_CATALOG, API_KEY_VARIABLE, AgentChoice, AgentChoiceProblem,
+    AgentEffort, AgentKind, AgentLoginState, AgentOffer, AgentPlace,
+    ExtraSubscription, ExtraSubscriptionNumber, FileChange, FileDiff,
+    FileDiffKind, LONG_LIVED_TOKEN_VARIABLE, OFFERED_AGENTS, RunnerAgent,
+    SandboxKind, ToolCall, ToolOutput, check_agent_choice, choose_place,
+    describe_agent_kind, describe_subscription, find_agent_offer,
+    find_sandbox_place, label_agent_kind, read_step_choice,
 };
 #[cfg(feature = "runner")]
 pub use crate::agents::shared::{
-    AgentSandbox, CLAUDE_PROGRAM, CODEX_PROGRAM, CONTAINER_HOME_DIRECTORY,
-    CONTAINER_LOGIN_DIRECTORY, CONTAINER_REPOSITORIES_DIRECTORY,
-    CONTAINER_WORKSPACE_DIRECTORY, ContainerEngine, ContainerGate,
-    ContainerMount, ContainerNetwork, ContainerSettings, GEMINI_PROGRAM,
-    LOCKED_DOWN, LoginForm, LoginKeeping, LoginOwner, LoginVolume,
-    MountedThing, NetworkRemovals, PlaceholderMount,
-    SUBSCRIPTIONS_FOLDER_NAME, SandboxError, WorkspaceMounts,
-    build_subscription_environment, describe_container_login,
-    describe_container_removal, describe_container_search,
-    describe_container_shell, describe_gate_connection, describe_gate_start,
-    describe_login_creation, describe_login_keeping, describe_login_search,
-    describe_network_creations, describe_network_removal,
-    describe_network_search, describe_proxy_variables, describe_run_search,
-    describe_volume_removal, describe_volume_search, ensure_valid_image,
-    forget_logins, keep_account, keep_secret, limit_container_network,
-    list_kept_logins, list_network_options, list_start_words,
+    AccountProblem, AgentInput, AgentSandbox, CLAUDE_PROGRAM, CODEX_PROGRAM,
+    CallLimits, ENGINE_PROGRAM, GEMINI_PROGRAM, KeptLogin, LoginForm,
+    LoginOwner, MachineRemovals, PRIVATE_PLACES, PlaceholderMount, PublicGate,
+    SANDBOX_HOME_DIRECTORY, SANDBOX_WORKSPACE_DIRECTORY,
+    SUBSCRIPTIONS_FOLDER_NAME, SandboxEngine, SandboxError, SandboxMachine,
+    WorkspaceMounts, build_subscription_environment, call_engine,
+    call_engine_with_input, check_account, describe_exports,
+    describe_proxy_variables, draw_from_engine, ensure_nothing_is_lent,
+    ensure_valid_image, feed_engine, forget_logins, holds_template,
+    is_builder_sandbox, is_public_address, is_run_sandbox, keep_account,
+    keep_secret, keeps_network_closed, lends_nothing, list_kept_logins,
+    list_sites, list_strict_settings, locate_engine_folder,
     locate_removal_mark, locate_subscription_folder,
-    locate_task_folder_seen_by_agent, remove_leftover_networks,
-    wrap_in_sandbox, wrap_in_sandbox_keeping_input_open,
-};
-#[cfg(feature = "device")]
-pub use crate::agents::shared::{
-    ContainerEngineChoice, SandboxSettings, log_left_out_item,
+    locate_task_folder_seen_by_agent, name_builder_sandbox, name_run_sandbox,
+    open_sandbox, opens_only, place_in_sandbox, remove_leftover_machines,
+    renew_account, start_engine, start_in_place, stop_engine, works_in_folder,
 };
 #[cfg(all(feature = "device", feature = "runner"))]
 pub use crate::agents::shared::{
-    HostFacts, choose_local_image, detect_container_sandbox,
-    detect_runner_settings, read_host_facts,
+    HostFacts, choose_local_image, detect_runner_settings, detect_sandbox,
+    read_host_facts,
 };
+#[cfg(feature = "device")]
+pub use crate::agents::shared::{SandboxSettings, log_left_out_item};
 #[cfg(feature = "server")]
 pub use crate::agents::shared::{
     find_step_subscription, forget_projects_in_scopes,

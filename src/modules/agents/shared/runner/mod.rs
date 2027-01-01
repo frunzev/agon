@@ -1,40 +1,40 @@
-mod container;
-mod container_run;
+mod docker_sandbox;
+mod docker_sandbox_run;
 #[cfg(feature = "device")]
 mod host_detection;
+mod proxy_variables;
 mod subscription_folders;
 mod workspace_mounts;
 
-pub use container::{
-    AgentSandbox, CONTAINER_HOME_DIRECTORY, CONTAINER_LOGIN_DIRECTORY,
-    ContainerEngine, ContainerNetwork, ContainerSettings, LOCKED_DOWN,
-    LoginForm, LoginKeeping, LoginOwner, LoginVolume, SandboxError,
-    describe_container_login, describe_container_removal,
-    describe_container_search, describe_container_shell,
-    describe_gate_connection, describe_gate_start, describe_login_creation,
-    describe_login_keeping, describe_login_search, describe_network_creations,
-    describe_network_removal, describe_network_search,
-    describe_proxy_variables, describe_run_search, describe_volume_removal,
-    describe_volume_search, ensure_valid_image, list_network_options,
-    list_start_words, wrap_in_sandbox, wrap_in_sandbox_keeping_input_open,
+pub use docker_sandbox::{
+    AccountProblem, AgentInput, AgentSandbox, ENGINE_PROGRAM, KeptLogin,
+    LoginForm, LoginOwner, PRIVATE_PLACES, SANDBOX_HOME_DIRECTORY,
+    SANDBOX_WORKSPACE_DIRECTORY, SandboxEngine, SandboxError, check_account,
+    describe_exports, ensure_valid_image, holds_template, is_builder_sandbox,
+    is_run_sandbox, keeps_network_closed, lends_nothing, list_sites,
+    list_strict_settings, locate_engine_folder, name_builder_sandbox,
+    name_run_sandbox, opens_only, renew_account, start_in_place,
+    works_in_folder,
 };
-pub use container_run::{
-    ContainerGate, NetworkRemovals, forget_logins, keep_account, keep_secret,
-    limit_container_network, list_kept_logins, remove_leftover_networks,
+pub use docker_sandbox_run::{
+    CallLimits, MachineRemovals, PublicGate, SandboxMachine, call_engine,
+    call_engine_with_input, draw_from_engine, ensure_nothing_is_lent,
+    feed_engine, forget_logins, is_prepared, is_public_address, keep_account,
+    keep_secret, list_kept_logins, open_sandbox, place_in_sandbox,
+    remove_leftover_machines, start_engine, stop_engine,
 };
 #[cfg(feature = "device")]
 pub use host_detection::{
     DEFAULT_ALLOWED_HOSTS, HostFacts, choose_local_image,
-    detect_container_sandbox, detect_runner_settings, is_program_on_path,
+    detect_runner_settings, detect_sandbox, is_program_on_path,
     read_host_facts,
 };
+pub use proxy_variables::describe_proxy_variables;
 pub use subscription_folders::{
     CLAUDE_FOLDER_VARIABLE, CODEX_FOLDER_VARIABLE, GEMINI_FOLDER_VARIABLE,
     SUBSCRIPTIONS_FOLDER_NAME, build_subscription_environment,
     is_agent_removed, locate_removal_mark, locate_subscription_folder,
 };
 pub use workspace_mounts::{
-    CONTAINER_REPOSITORIES_DIRECTORY, CONTAINER_WORKSPACE_DIRECTORY,
-    ContainerMount, MountedThing, PlaceholderMount, WorkspaceMounts,
-    locate_task_folder_seen_by_agent,
+    PlaceholderMount, WorkspaceMounts, locate_task_folder_seen_by_agent,
 };

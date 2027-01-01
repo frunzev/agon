@@ -2,18 +2,16 @@ use std::collections::BTreeMap;
 use std::time::Duration;
 
 use agon_modules::agents::{
-    AgentSandbox, ContainerEngine, ContainerEngineChoice, SandboxKind,
-    SandboxSettings, build_runner_configuration,
+    AgentSandbox, SandboxKind, SandboxSettings, build_runner_configuration,
 };
 use agon_modules::tasks::RunnerSettings;
 use proptest::prelude::*;
 
 use crate::support::property_failure::fail;
 use crate::support::runner_bridge_properties::runner_settings_samples::{
-    container_strategy, data_directory, engine_strategy, settings_strategy,
+    container_strategy, data_directory, settings_strategy,
 };
 
-const ENGINE_FIELD: &str = "engine";
 const CLAIM_INTERVAL: Duration = Duration::from_secs(1);
 
 fn build_sandboxes(
@@ -31,17 +29,6 @@ fn build_sandboxes(
     Ok(configuration.sandboxes)
 }
 
-fn container_with(
-    engine: ContainerEngineChoice,
-    image: &str,
-) -> SandboxSettings {
-    SandboxSettings::Container {
-        engine,
-        image: image.to_owned(),
-        allowed_hosts: Vec::new(),
-    }
-}
-
 proptest! {
     #[test]
     fn test_unused_container_property_this_computer_carries_no_image(
@@ -53,7 +40,7 @@ proptest! {
         let sandboxes = build_sandboxes(&settings, &offered)?;
 
         prop_assert_eq!(sandboxes[0].kind, SandboxKind::LocalProcess);
-        prop_assert!(sandboxes[0].container.image.is_empty());
+        prop_assert!(sandboxes[0].engine.image.is_empty());
     }
 
     #[test]
@@ -90,53 +77,21 @@ proptest! {
     }
 
     #[test]
-    fn test_choose_engine_property_maps_each_choice_to_its_engine(
+    fn test_describe_sandbox_property_the_sandbox_gets_its_own_folder(
         settings in settings_strategy(),
-        engine in engine_strategy(),
         image in "[a-z]{1,8}:[a-z0-9]{1,4}",
     ) {
-        let offered = [container_with(engine, &image)];
+        let offered = [SandboxSettings::Container {
+            image: image.clone(),
+            allowed_hosts: Vec::new(),
+        }];
 
         let sandboxes = build_sandboxes(&settings, &offered)?;
 
-        let expected = match engine {
-            ContainerEngineChoice::Docker => ContainerEngine::Docker,
-            ContainerEngineChoice::Podman => ContainerEngine::Podman,
-        };
-        prop_assert_eq!(sandboxes[0].container.engine, expected);
-    }
-
-    #[test]
-    fn test_choose_engine_property_different_choices_stay_different(
-        settings in settings_strategy(),
-        image in "[a-z]{1,8}:[a-z0-9]{1,4}",
-    ) {
-        let offered = [
-            container_with(ContainerEngineChoice::Docker, &image),
-            container_with(ContainerEngineChoice::Podman, &image),
-        ];
-
-        let sandboxes = build_sandboxes(&settings, &offered)?;
-
-        prop_assert_ne!(
-            sandboxes[0].container.engine,
-            sandboxes[1].container.engine
-        );
-    }
-
-    #[test]
-    fn test_choose_engine_property_the_stored_name_names_the_engine(
-        settings in settings_strategy(),
-        engine in engine_strategy(),
-        image in "[a-z]{1,8}:[a-z0-9]{1,4}",
-    ) {
-        let container = container_with(engine, &image);
-        let stored = serde_json::to_value(&container).map_err(fail)?;
-
-        let sandboxes = build_sandboxes(&settings, &[container])?;
-
-        let built_name =
-            format!("{:?}", sandboxes[0].container.engine).to_lowercase();
-        prop_assert_eq!(&stored[ENGINE_FIELD], &serde_json::json!(built_name));
+        let engine = &sandboxes[0].engine;
+        prop_assert_eq!(&engine.image, &image);
+        prop_assert!(engine.folder.is_absolute());
+        prop_assert_eq!(engine.login, None);
+        prop_assert_eq!(sandboxes[0].machine.as_ref(), None);
     }
 }

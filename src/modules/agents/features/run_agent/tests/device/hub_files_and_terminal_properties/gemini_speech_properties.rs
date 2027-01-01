@@ -1,7 +1,7 @@
 use std::path::Path;
 
 use agon_modules::agents::{
-    AgentEvent, AgentKind, AgentOutputReader, CONTAINER_WORKSPACE_DIRECTORY,
+    AgentEvent, AgentKind, AgentOutputReader, SANDBOX_WORKSPACE_DIRECTORY,
 };
 use proptest::collection::vec;
 use proptest::prelude::*;
@@ -20,7 +20,7 @@ fn read_then_end(
     agent: AgentKind,
     lines: &[String],
 ) -> (Vec<AgentEvent>, Vec<AgentEvent>) {
-    let task_folder = Path::new(CONTAINER_WORKSPACE_DIRECTORY);
+    let task_folder = Path::new(SANDBOX_WORKSPACE_DIRECTORY);
     let mut reader = AgentOutputReader::new(agent, task_folder);
     let mut line_events = Vec::new();
     for line in lines {

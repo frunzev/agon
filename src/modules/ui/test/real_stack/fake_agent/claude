@@ -39,14 +39,18 @@ case "$1 $2" in
     ;;
 esac
 
-test_folder=$(realpath "$(dirname "$AGENT_RECORDS")")
-case "$(pwd -P)/" in
-  "$test_folder"/*) ;;
-  *)
-    echo "the fake agent works only inside its test folder"
-    exit 5
-    ;;
-esac
+if [ -n "$IN_CONTAINER" ]; then
+  : > "$AGENT_RECORDS/ran-in-sandbox"
+else
+  test_folder=$(realpath "$(dirname "$AGENT_RECORDS")")
+  case "$(pwd -P)/" in
+    "$test_folder"/*) ;;
+    *)
+      echo "the fake agent works only inside its test folder"
+      exit 5
+      ;;
+  esac
+fi
 printf '%s\n' "$account" >> "$AGENT_RECORDS/accounts.txt"
 
 session=

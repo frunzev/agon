@@ -1,6 +1,7 @@
+use std::path::Path;
+
 use crate::agents::shared::{
-    AgentPlace, ContainerEngineChoice, SandboxSettings, choose_local_image,
-    read_host_facts,
+    AgentPlace, SandboxEngine, SandboxSettings, choose_local_image,
 };
 use crate::devices::NodeError;
 use crate::tasks::{RunnerSettings, RunnerState};
@@ -39,7 +40,8 @@ pub fn list_offered_places(
 
 pub fn find_offered_engine(
     runner_state: &RunnerState,
-) -> Result<Option<ContainerEngineChoice>, NodeError> {
+    runner_data: &Path,
+) -> Result<Option<SandboxEngine>, NodeError> {
     let settings = runner_state
         .settings_in_effect()
         .ok_or(NodeError::RunnerUnavailable)?;
@@ -47,9 +49,8 @@ pub fn find_offered_engine(
     if !offered_places.contains(&AgentPlace::Container) {
         return Ok(None);
     }
-    let (engine, _image) =
-        choose_local_image(settings.sandbox, &read_host_facts());
-    Ok(Some(engine))
+    let image = choose_local_image(settings.sandbox);
+    Ok(Some(SandboxEngine::of_runner(runner_data, image)))
 }
 
 #[must_use]

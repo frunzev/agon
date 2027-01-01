@@ -207,7 +207,7 @@ proptest! {
         outside_path in prop_oneof![
             "/workspaces/[a-z]{1,8}",
             "/tmp/[a-z]{1,8}/workspace/[a-z]{1,8}",
-            "/workspace/\\.\\./[a-z]{1,8}",
+            "/home/agent/workspace/\\.\\./[a-z]{1,8}",
         ],
     ) {
         let output = format!("{name}: {outside_path}");

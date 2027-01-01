@@ -204,7 +204,7 @@ proptest! {
             if let SandboxSettings::Container { image, allowed_hosts, .. } =
                 sandbox
             {
-                prop_assert_eq!(&built.container.image, image);
+                prop_assert_eq!(&built.engine.image, image);
                 prop_assert_eq!(&built.allowed_hosts, allowed_hosts);
             }
         }

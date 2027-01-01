@@ -1,13 +1,6 @@
 pub mod codex_failed_patch_properties;
-pub mod cover_support;
 pub mod egress_proxy_properties;
 pub mod egress_proxy_support;
 #[cfg(target_os = "macos")]
 pub mod egress_tunnel_properties;
 pub mod json_line_properties;
-pub mod key_file_covers;
-pub mod placeholder_emptiness_properties;
-pub mod placeholder_leftovers;
-pub mod placeholder_mount_properties;
-pub mod protected_cover_properties;
-pub mod protected_entry_properties;

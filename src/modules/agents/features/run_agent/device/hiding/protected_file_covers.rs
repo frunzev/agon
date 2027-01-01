@@ -4,30 +4,23 @@ use std::path::{Path, PathBuf};
 
 use agon_shared::policies::ProtectedFiles;
 
-#[cfg(target_os = "linux")]
 use super::protected_file_expressions::read_naming_patterns;
-use crate::agents::shared::{
-    CONTAINER_WORKSPACE_DIRECTORY, PlaceholderMount, WorkspaceMounts,
-};
-use crate::projects::is_protected_path;
-#[cfg(target_os = "linux")]
-use crate::projects::{ANY_FOLDERS_SEGMENT, PatternPlace};
+use crate::agents::shared::{PlaceholderMount, WorkspaceMounts};
+use crate::projects::{ANY_FOLDERS_SEGMENT, PatternPlace, is_protected_path};
 
-pub const PLACEHOLDER_FOLDER_NAME: &str = "protected-file-placeholders";
-const CONTAINER_HOMES_FOLDER_NAME: &str = "home";
-const CONTAINER_USER_NAME: &str = "agent";
+const PLACEHOLDER_FOLDER_NAME: &str = "protected-file-placeholders";
 const EMPTY_FILE_NAME: &str = "empty-file";
 const EMPTY_FOLDER_NAME: &str = "empty-folder";
 const AGENT_PATH_SEPARATOR: &str = "/";
 const NO_PARENT_FOLDER: &str = "the task folder has no parent folder";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum EntryKind {
+enum EntryKind {
     File,
     Folder,
 }
 
-pub struct ProtectedEntry {
+struct ProtectedEntry {
     path: PathBuf,
     kind: EntryKind,
 }
@@ -37,37 +30,6 @@ struct Placeholders {
     empty_folder: PathBuf,
 }
 
-#[must_use]
-pub fn container_home_directory() -> String {
-    format!(
-        "{AGENT_PATH_SEPARATOR}{CONTAINER_HOMES_FOLDER_NAME}\
-         {AGENT_PATH_SEPARATOR}{CONTAINER_USER_NAME}"
-    )
-}
-
-pub fn cover_protected_files(
-    mounts: &WorkspaceMounts,
-    protected: &ProtectedFiles,
-) -> io::Result<WorkspaceMounts> {
-    if protected.patterns.is_empty() {
-        return Ok(mounts.clone());
-    }
-    let home_directory = container_home_directory();
-    let protected_entries =
-        find_protected_entries(&mounts.task_folder, |path| {
-            let agent_path = describe_agent_path(&mounts.task_folder, path);
-            is_protected_path(protected, &agent_path, &home_directory)
-        })?;
-    let covers = cover_entries(&mounts.task_folder, protected_entries)?;
-    let mut placeholder_mounts = mounts.placeholder_mounts.clone();
-    placeholder_mounts.extend(covers);
-    Ok(WorkspaceMounts {
-        placeholder_mounts,
-        ..mounts.clone()
-    })
-}
-
-#[cfg(target_os = "linux")]
 pub fn find_covers_in_place(
     mounts: &WorkspaceMounts,
     protected: &ProtectedFiles,
@@ -143,7 +105,6 @@ fn find_protected_entries(
     Ok(protected_entries)
 }
 
-#[cfg(target_os = "linux")]
 fn list_rooted_paths(protected: &ProtectedFiles) -> Vec<PathBuf> {
     let mut rooted_paths = Vec::new();
     for pattern in read_naming_patterns(protected) {
@@ -162,7 +123,6 @@ fn list_rooted_paths(protected: &ProtectedFiles) -> Vec<PathBuf> {
     rooted_paths
 }
 
-#[cfg(target_os = "linux")]
 fn list_named_entries(folders: &[PathBuf], name_glob: &str) -> Vec<PathBuf> {
     let naming = ProtectedFiles {
         patterns: vec![name_glob.to_owned()],
@@ -178,16 +138,6 @@ fn list_named_entries(folders: &[PathBuf], name_glob: &str) -> Vec<PathBuf> {
         }
     }
     named_entries
-}
-
-fn describe_agent_path(task_folder: &Path, path: &Path) -> String {
-    let relative = path.strip_prefix(task_folder).unwrap_or(path);
-    let mut agent_path = CONTAINER_WORKSPACE_DIRECTORY.to_string();
-    for component in relative.components() {
-        agent_path.push_str(AGENT_PATH_SEPARATOR);
-        agent_path.push_str(&component.as_os_str().to_string_lossy());
-    }
-    agent_path
 }
 
 fn read_entry_kind(path: &Path) -> Option<EntryKind> {

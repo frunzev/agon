@@ -1,8 +1,0 @@
-#!/bin/sh
-case "$*" in
-  *" --entrypoint "*)
-    echo 127.0.0.1:1
-    exec sleep 600
-    ;;
-  "run "*) . "$AGENT_RECORDS/steps.sh" ;;
-esac

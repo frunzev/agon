@@ -101,7 +101,7 @@ Feature: Agent choice
   Rule: Agents work only in the sandbox until the user turns it off
 
     @runner
-    Scenario: A new computer keeps its agents in containers
+    Scenario: A new computer keeps its agents in the sandbox
       Given the user never chose where agents work on "office-pc"
       When "office-pc" gets ready to run agents
       Then "office-pc" lets agents work only "In the sandbox"
@@ -121,10 +121,10 @@ Feature: Agent choice
 
     @runner
     Scenario: No agent falls back to the computer without the sandbox
-      Given Docker is stopped on "office-pc"
+      Given the sandbox does not work on "office-pc"
       When "office-pc" gets ready to run agents
       Then no agent can work on "office-pc"
-      And "office-pc" says that Docker is not running
+      And "office-pc" says that the sandbox does not work
 
     @runner
     Scenario: A task never runs less safely than its computer allows
@@ -162,6 +162,16 @@ Feature: Agent choice
       And the user confirms the danger
       Then agents may work on this computer without the sandbox
       And the page warns that the sandbox is off
+
+    @ui
+    Scenario: The user can choose before the sandbox was ever set up
+      Given the sandbox was never set up on this computer
+      When the user opens the devices
+      Then the user can set up the sandbox there
+      And the switch "Sandbox" is on
+      When the user turns the switch "Sandbox" off
+      And the user confirms the danger
+      Then agents may work on this computer without the sandbox
 
     @ui
     Scenario: The user turns the sandbox on again with one press

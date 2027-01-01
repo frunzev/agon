@@ -67,7 +67,17 @@ async fn place_file<S: RunnerServer, P: Sync>(
     file: &AttachedFile,
 ) -> Result<PathBuf, PlacingProblem> {
     let mounts = &context.workspace.mounts;
+    let seen_folder =
+        locate_task_folder_seen_by_agent(context.sandbox.kind, mounts);
     let folder = Path::new(ATTACHED_FILES_FOLDER).join(file.id.0.to_string());
+    let seen_file = seen_folder.join(&folder).join(&file.name);
+    if let Some(project) = &context.sandbox_project {
+        let server = context.server.as_ref();
+        let contents =
+            server.read_attached_file(context.run_id, file.id).await?;
+        project.place_file(&seen_file, &contents).await?;
+        return Ok(seen_file);
+    }
     let stored_file = mounts.task_folder.join(&folder).join(&file.name);
     if stored_file.symlink_metadata().is_err() {
         let server = context.server.as_ref();
@@ -75,10 +85,7 @@ async fn place_file<S: RunnerServer, P: Sync>(
             server.read_attached_file(context.run_id, file.id).await?;
         store_file(&mounts.task_folder, &stored_file, &contents)?;
     }
-
-    let seen_folder =
-        locate_task_folder_seen_by_agent(context.sandbox.kind, mounts);
-    Ok(seen_folder.join(folder).join(&file.name))
+    Ok(seen_file)
 }
 
 fn store_file(

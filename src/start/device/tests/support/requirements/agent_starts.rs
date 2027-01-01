@@ -96,12 +96,21 @@ fn find_start_under(
 ) -> Result<Option<AgentStart>, String> {
     let runner_data = runner_data.canonicalize().map_err(describe)?;
     for start in read_agent_starts(records, agent_key)? {
-        let folder = start.folder.canonicalize().map_err(describe)?;
-        if folder.starts_with(&runner_data) {
+        let folder = start.folder.canonicalize();
+        if folder.is_ok_and(|folder| folder.starts_with(&runner_data)) {
             return Ok(Some(start));
         }
     }
     Ok(None)
+}
+
+pub fn wait_for_any_start(
+    records: &Path,
+    agent_key: &str,
+) -> Result<AgentStart, String> {
+    wait_for(CLAIM_LIMIT, "the agent to start", || {
+        Ok(read_agent_starts(records, agent_key)?.pop())
+    })
 }
 
 pub fn wait_for_start_under(

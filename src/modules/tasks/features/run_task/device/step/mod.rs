@@ -17,7 +17,9 @@ mod time_limit;
 mod user_message_watch;
 
 pub use agent_run_executor::AgentRunExecutor;
-pub use assignment_prompt::{compose_assignment_prompt, find_run_step};
+pub use assignment_prompt::{
+    StepFolders, compose_assignment_prompt, find_run_step,
+};
 pub use attached_file_placing::{
     place_attached_files, place_files_of_messages,
 };

@@ -32,10 +32,6 @@ pub mod communication_world;
 pub mod concurrent_task_steps;
 #[path = "../../../../start/device/tests/support/requirements/confirming_work.rs"]
 pub mod confirming_work;
-#[path = "../../../../start/device/tests/support/requirements/container_network_steps.rs"]
-pub mod container_network_steps;
-#[path = "../../../../start/device/tests/support/requirements/container_view_steps.rs"]
-pub mod container_view_steps;
 #[path = "../../../../start/device/tests/support/requirements/conversing_agent.rs"]
 pub mod conversing_agent;
 #[path = "../../../../start/device/tests/support/requirements/false_server_steps.rs"]
@@ -140,6 +136,14 @@ pub mod runner_restart_steps;
 pub mod runners_steps;
 #[path = "../../../../start/device/tests/support/requirements/runners_world.rs"]
 pub mod runners_world;
+#[path = "../../../../start/device/tests/support/requirements/sandbox_escape_steps.rs"]
+pub mod sandbox_escape_steps;
+#[path = "../../../../start/device/tests/support/requirements/sandbox_limit_steps.rs"]
+pub mod sandbox_limit_steps;
+#[path = "../../../../start/device/tests/support/requirements/sandbox_secret_steps.rs"]
+pub mod sandbox_secret_steps;
+#[path = "../../../../start/device/tests/support/requirements/sandbox_view_steps.rs"]
+pub mod sandbox_view_steps;
 #[path = "../../../../start/device/tests/support/requirements/saved_data_steps.rs"]
 pub mod saved_data_steps;
 #[path = "../../../../start/device/tests/support/requirements/scenario_client.rs"]

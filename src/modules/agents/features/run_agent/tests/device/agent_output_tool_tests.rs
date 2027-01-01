@@ -59,7 +59,7 @@ fn any_temporary_path(
 fn any_path_outside_the_workspace() -> impl Strategy<Value = String> {
     prop_oneof![
         "/workspaces/[a-z]{1,8}",
-        "/workspace/\\.\\./[a-z]{1,8}",
+        "/home/agent/workspace/\\.\\./[a-z]{1,8}",
         any_temporary_path("workspace/[a-z]{1,8}"),
         any_temporary_path("[a-z]{1,8}(/[a-z.]{1,8}){0,3}"),
         "workspace/[a-z]{1,8}",
@@ -106,7 +106,7 @@ proptest! {
         (tool, field, verb) in any_known_tool(),
         detail in any_detail(),
     ) {
-        prop_assume!(!detail.contains("/workspace"));
+        prop_assume!(!detail.contains("/home/agent/workspace"));
         let line = tool_use_line(tool, &json!({ field: detail }));
 
         let events = parse_claude(&line);
@@ -120,7 +120,7 @@ proptest! {
         (tool, field, verb) in any_file_tool(),
         relative_path in any_relative_path(),
     ) {
-        let path = format!("/workspace/{relative_path}");
+        let path = format!("/home/agent/workspace/{relative_path}");
         let line = tool_use_line(tool, &json!({ field: path }));
 
         let events = parse_claude(&line);
@@ -147,7 +147,7 @@ proptest! {
         (tool, field, verb) in any_text_tool(),
         relative_path in any_relative_path(),
     ) {
-        let detail = format!("/workspace/{relative_path}");
+        let detail = format!("/home/agent/workspace/{relative_path}");
         let line = tool_use_line(tool, &json!({ field: detail }));
 
         let events = parse_claude(&line);
@@ -161,7 +161,7 @@ proptest! {
         (tool, field, verb) in any_known_tool(),
         ending in prop_oneof![Just(""), Just("/"), Just("//")],
     ) {
-        let detail = format!("/workspace{ending}");
+        let detail = format!("/home/agent/workspace{ending}");
         let line = tool_use_line(tool, &json!({ field: detail }));
 
         let events = parse_claude(&line);

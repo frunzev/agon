@@ -4,17 +4,14 @@ use std::fmt::Display;
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 
 use agon_shared::ids::TaskId;
 use agon_shared::processes::{
     CommandSpecification, ProgramAnswer, ask_program,
 };
 
-use crate::agents::{
-    AgentPlace, ContainerEngineChoice, ENGINE_ANSWER_LIMIT, RunGuard,
-    choose_engine, describe_container_search, describe_container_shell,
-    name_engine,
-};
+use crate::agents::{AgentPlace, RunGuard, SandboxEngine, works_in_folder};
 use crate::devices::NodeError;
 
 use crate::tasks::features::use_terminal::find_task_mounts;
@@ -22,6 +19,8 @@ use crate::tasks::shared::{
     TerminalPlace, WorktreeRoots, is_folder_of_run, read_task_place,
 };
 
+const ENGINE_ANSWER_LIMIT: Duration = Duration::from_secs(5);
+const SANDBOX_SHELL: [&str; 2] = ["bash", "--login"];
 const TERMINAL_KIND_VARIABLE: &str = "TERM";
 const TERMINAL_KIND: &str = "vt100";
 #[cfg(unix)]
@@ -40,7 +39,7 @@ const SHELL_ARGUMENTS: &[&str] = &[];
 #[derive(Debug)]
 pub struct ShellSurroundings {
     pub(crate) roots: WorktreeRoots,
-    pub(crate) offered_engine: Option<ContainerEngineChoice>,
+    pub(crate) offered_engine: Option<SandboxEngine>,
     pub(crate) guard: Option<RunGuard>,
 }
 
@@ -73,7 +72,7 @@ fn describe_task_shell(
     folder: PathBuf,
     surroundings: &ShellSurroundings,
 ) -> Result<CommandSpecification, NodeError> {
-    let offered_engine = surroundings.offered_engine;
+    let offered_engine = surroundings.offered_engine.as_ref();
     let works_on_this_computer = match read_task_place(&folder)? {
         Some(noted_place) => noted_place == AgentPlace::LocalProcess,
         None => offered_engine.is_none(),
@@ -81,8 +80,8 @@ fn describe_task_shell(
     if works_on_this_computer {
         return describe_guarded_shell(folder, surroundings);
     }
-    let engine = offered_engine.ok_or(NodeError::TaskContainerGone)?;
-    find_container_shell(engine, &folder)
+    let engine = offered_engine.ok_or(NodeError::TaskSandboxGone)?;
+    find_sandbox_shell(engine, &folder)
 }
 
 fn describe_guarded_shell(
@@ -139,24 +138,23 @@ fn find_run_folder(
     Ok(None)
 }
 
-fn find_container_shell(
-    engine: ContainerEngineChoice,
+fn find_sandbox_shell(
+    engine: &SandboxEngine,
     folder: &Path,
 ) -> Result<CommandSpecification, NodeError> {
-    let container_engine = choose_engine(engine);
-    let search = describe_container_search(container_engine, folder);
+    let search = engine.describe_machine_search();
     let answer = ask_program(&search, ENGINE_ANSWER_LIMIT);
     let Ok(Some(ProgramAnswer {
         has_succeeded: true,
         printed_text,
     })) = answer
     else {
-        return Err(NodeError::SilentEngine(name_engine(engine)));
+        return Err(NodeError::SilentSandbox);
     };
 
-    let container_id = printed_text
+    let machine = printed_text
         .lines()
-        .next()
-        .ok_or(NodeError::TaskContainerGone)?;
-    Ok(describe_container_shell(container_engine, container_id))
+        .find(|name| works_in_folder(name, folder))
+        .ok_or(NodeError::TaskSandboxGone)?;
+    Ok(engine.describe_terminal(machine, &SANDBOX_SHELL))
 }

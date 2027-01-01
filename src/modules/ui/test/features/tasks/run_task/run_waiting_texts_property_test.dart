@@ -23,9 +23,9 @@ import '../../../support/gallery/gallery_devices.dart';
 import '../../../support/random_inputs.dart';
 import '../../../support/screens/random_page_windows.dart';
 
-const String _dockerDetail =
-    "This task's agents run in Docker. It starts by itself once an online "
-    'runner offers it.';
+const String _sandboxDetail =
+    "This task's agents run in the sandbox. It starts by itself once an "
+    'online runner offers it.';
 const String _localDetail =
     "This task's agents run on the runner's computer. It starts by itself "
     'once an online runner offers it.';
@@ -33,7 +33,7 @@ const Map<AgentPlace, List<String>> _designedPlaceTexts =
     <AgentPlace, List<String>>{
       AgentPlace.container: <String>[
         'No runner offers the sandbox right now',
-        _dockerDetail,
+        _sandboxDetail,
       ],
       AgentPlace.localProcess: <String>[
         'No runner runs agents on its own computer right now',

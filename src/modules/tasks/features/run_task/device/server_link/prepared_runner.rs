@@ -5,9 +5,9 @@ use std::time::Duration;
 use agon_shared::ids::DeviceId;
 
 use crate::agents::{
-    SandboxSettings, build_runner_configuration, describe_sandbox,
-    detect_container_sandbox, list_offered_places, offer_sandboxes,
-    pick_passed_environment, read_host_facts,
+    SandboxEngine, SandboxSettings, build_runner_configuration,
+    describe_sandbox, detect_sandbox, list_offered_places, offer_sandboxes,
+    pick_passed_environment,
 };
 use crate::devices::NodeError;
 use crate::tasks::features::run_task::RunnerConfiguration;
@@ -41,7 +41,7 @@ impl PreparedRunner {
         )?;
         Ok(Self {
             starting_settings,
-            detected_container: detect_container_sandbox(&read_host_facts()),
+            detected_container: detect_sandbox(),
             starting_configuration,
             agent_environment,
         })
@@ -56,6 +56,12 @@ impl PreparedRunner {
         offer_sandboxes(settings, &offers, &self.detected_container)
     }
 
+    pub(crate) fn describe_engine(&self, image: &str) -> SandboxEngine {
+        let hidden_folders = &self.starting_configuration.hidden_folders;
+        let runner_data = &hidden_folders.runner_data;
+        SandboxEngine::of_runner(runner_data, image.to_owned())
+    }
+
     pub(crate) fn configure_for_device(
         &self,
         working_sandboxes: &[SandboxSettings],
@@ -67,6 +73,7 @@ impl PreparedRunner {
         for working_sandbox in working_sandboxes {
             sandboxes.push(describe_sandbox(
                 working_sandbox,
+                &configuration.hidden_folders.runner_data,
                 self.agent_environment.clone(),
             ));
         }

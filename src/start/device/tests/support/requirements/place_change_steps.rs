@@ -3,11 +3,11 @@ use orchestration_requirements::scenario_running::StepDefinition;
 use orchestration_requirements::step_pattern::StepCaptures;
 use serde_json::json;
 
-use crate::support::requirements::container_network_steps::install_simulated_engine;
 use crate::support::requirements::fleet::Fleet;
 use crate::support::requirements::runner_quit_steps::wait_for_agent_at_work;
 use crate::support::requirements::runners_steps::captured;
 use crate::support::requirements::runners_world::RunnersWorld;
+use crate::support::requirements::sandbox_limit_steps::install_simulated_engine;
 use crate::support::requirements::task_place_steps::{
     THIS_COMPUTER_LABEL, choose_only_offer, read_place,
 };
@@ -38,7 +38,7 @@ fn add_place(
     let engine = install_simulated_engine(fleet, &runner_name)?;
     let offered_place = read_place(THIS_COMPUTER_LABEL)?;
     offer_places(fleet, &runner_name, &[offered_place, added_place])?;
-    world.container_engine = Some(engine);
+    world.sandbox_engine = Some(engine);
     Ok(())
 }
 

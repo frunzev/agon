@@ -63,9 +63,10 @@ pub struct SecureWorld {
     fleet: FleetOnDemand,
     pub chip_machine: Option<ChipMachine>,
     pub fresh_runner: Option<String>,
-    pub container_engine: Option<SimulatedEngine>,
+    pub sandbox_engine: Option<SimulatedEngine>,
     pub refused_run: Option<WatchedRun>,
     pub sandbox_probe: Option<SandboxProbe>,
+    pub sandbox_run: Option<WatchedRun>,
     pub github_token: Option<String>,
     pub printed_secret: Option<PrintedSecret>,
     pub shown_log: Option<Vec<String>>,
@@ -91,7 +92,7 @@ impl SecureWorld {
     }
 
     pub fn allowed_site(&self) -> AllowedSite {
-        match self.container_engine {
+        match self.sandbox_engine {
             Some(_) => SIMULATED_SITE,
             None => SILENT_SITE,
         }

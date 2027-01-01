@@ -1,7 +1,7 @@
 use std::path::Path;
 
 use agon_modules::agents::{
-    AgentEvent, AgentKind, CONTAINER_WORKSPACE_DIRECTORY,
+    AgentEvent, AgentKind, SANDBOX_WORKSPACE_DIRECTORY,
 };
 use proptest::collection::vec;
 use proptest::prelude::*;
@@ -110,7 +110,7 @@ proptest! {
     fn test_parse_claude_line_property_lines_are_read_independently(
         lines in vec(any_stream_json_line(), 0..LARGEST_BLOCK_COUNT),
     ) {
-        let task_folder = Path::new(CONTAINER_WORKSPACE_DIRECTORY);
+        let task_folder = Path::new(SANDBOX_WORKSPACE_DIRECTORY);
 
         let agent = AgentKind::ClaudeCode;
         let together = read_agent_events(agent, task_folder, &lines);
@@ -202,7 +202,7 @@ proptest! {
         relative_path in any_relative_path(),
     ) {
         let (tool_name, field, verb) = tool;
-        let workspace = CONTAINER_WORKSPACE_DIRECTORY;
+        let workspace = SANDBOX_WORKSPACE_DIRECTORY;
         let file_path = format!("{workspace}/{relative_path}");
 
         let line = tool_use_line(tool_name, field, &file_path);

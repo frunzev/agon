@@ -1,5 +1,5 @@
 use agon_modules::agents::{
-    AgentEvent, AgentKind, CONTAINER_WORKSPACE_DIRECTORY,
+    AgentEvent, AgentKind, SANDBOX_WORKSPACE_DIRECTORY,
 };
 use proptest::prelude::*;
 use serde_json::{Value, json};
@@ -42,7 +42,7 @@ proptest! {
         place in any_relative_path(),
     ) {
         let given_pattern = format!("{pattern}\n{later_line}");
-        let given_place = format!("{CONTAINER_WORKSPACE_DIRECTORY}/{place}");
+        let given_place = format!("{SANDBOX_WORKSPACE_DIRECTORY}/{place}");
 
         let agent_events = describe_searches(&given_pattern, &given_place);
 
@@ -56,7 +56,7 @@ proptest! {
         ending in "/{0,3}",
         blank in "[ \t\n]{0,4}",
     ) {
-        let whole_folder = format!("{CONTAINER_WORKSPACE_DIRECTORY}{ending}");
+        let whole_folder = format!("{SANDBOX_WORKSPACE_DIRECTORY}{ending}");
         let expected = used_tool(&format!("Searched for {pattern}"));
 
         for place in [whole_folder.as_str(), ".", blank.as_str()] {

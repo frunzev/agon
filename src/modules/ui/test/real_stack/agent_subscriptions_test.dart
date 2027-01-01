@@ -153,6 +153,7 @@ void main() {
         () => runner.node.execute(
           const node.RemoveAgentSubscriptionCommand(
             subscription: _addedSubscription,
+            place: node.AgentPlace.localProcess,
           ),
         ),
       );

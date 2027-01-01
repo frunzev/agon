@@ -2,18 +2,15 @@ use std::time::Duration;
 
 use serde_json::{Value, json};
 
-use crate::support::fake_engine::{
-    EngineAnswers, EngineRunner, MISSING_IMAGE, READY_ENGINE, STOPPED_ENGINE,
-    container_sandbox,
-};
+use crate::support::fake_engine::{EngineRunner, container_sandbox};
+use crate::support::simulated_engine::EngineState;
 use crate::support::waiting::wait_for;
 
 const QUIET_PERIOD: Duration = Duration::from_secs(2);
 const HEARTBEAT_LIMIT: Duration = Duration::from_secs(20);
 
-fn start_container_runner(answers: EngineAnswers) -> EngineRunner {
-    let Ok(started) = EngineRunner::start(&container_sandbox(), answers)
-    else {
+fn start_container_runner(state: EngineState) -> EngineRunner {
+    let Ok(started) = EngineRunner::start(&container_sandbox(), state) else {
         panic!("the container runner starts");
     };
     started
@@ -21,14 +18,14 @@ fn start_container_runner(answers: EngineAnswers) -> EngineRunner {
 
 #[test]
 fn a_missing_image_keeps_the_runner_from_claiming_and_says_why() {
-    let started = start_container_runner(MISSING_IMAGE);
+    let started = start_container_runner(EngineState::NotSetUp);
 
     std::thread::sleep(QUIET_PERIOD);
     let status = started.read_status();
     let runners = started.list_runners();
 
     let expected = "The sandbox of the agents is not set up yet. Set up the \
-         sandbox once, then agents can work in Docker.";
+         sandbox once, then agents can work in it.";
     assert_eq!(status["runner_problem"], json!(expected), "{status}");
     assert_eq!(status["runner_settings"]["sandbox"]["kind"], "container");
     assert_eq!(started.count_runner_requests(), 0);
@@ -43,21 +40,21 @@ fn a_missing_image_keeps_the_runner_from_claiming_and_says_why() {
 }
 
 #[test]
-fn a_stopped_engine_keeps_the_runner_from_claiming_and_says_start_it() {
-    let started = start_container_runner(STOPPED_ENGINE);
+fn a_broken_sandbox_keeps_the_runner_from_claiming_and_says_why() {
+    let started = start_container_runner(EngineState::Broken);
 
     std::thread::sleep(QUIET_PERIOD);
     let status = started.read_status();
 
-    let expected = "Docker is not running — start Docker and wait until \
-                    it is ready";
+    let expected = "The sandbox of the agents does not work, so no agent \
+         can work here: error: the engine refuses daemon";
     assert_eq!(status["runner_problem"], json!(expected), "{status}");
     assert_eq!(started.count_runner_requests(), 0);
 }
 
 #[test]
 fn a_present_image_lets_the_runner_start() {
-    let started = start_container_runner(READY_ENGINE);
+    let started = start_container_runner(EngineState::Ready);
 
     let announced = wait_for(HEARTBEAT_LIMIT, "a heartbeat", || {
         Ok((started.count_runner_requests() > 0).then_some(()))

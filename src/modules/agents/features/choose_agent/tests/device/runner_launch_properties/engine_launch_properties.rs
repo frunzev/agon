@@ -6,24 +6,24 @@ use serde_json::{Value, json};
 
 use crate::support::property_failure::fail;
 use crate::support::runner_bridge_properties::runner_settings_samples::place_strategy;
-use crate::support::runner_host_properties::engine_scripts::EngineAnswers;
 use crate::support::runner_launch_properties::engine_desk::{
-    EngineDesk, MISSING_IMAGE, READY_ENGINE, STOPPED_ENGINE,
-    container_sandbox, local_sandbox, open_engine_desk, runner_settings,
+    EngineDesk, container_sandbox, local_sandbox, open_engine_desk,
+    runner_settings,
 };
 use crate::support::runner_launch_properties::launch_desk::LAUNCH_CASES;
+use crate::support::simulated_engine::EngineState;
 
 const HOST_PATTERN: &str = "[a-z]{1,8}\\.(com|dev|io)";
 const LOCAL_ONLY: &str = "local_process";
 const MOST_OFFERS: usize = 5;
 
-fn blocked_engine_strategy() -> impl Strategy<Value = EngineAnswers> {
-    prop_oneof![Just(MISSING_IMAGE), Just(STOPPED_ENGINE)]
+fn blocked_engine_strategy() -> impl Strategy<Value = EngineState> {
+    prop_oneof![Just(EngineState::NotSetUp), Just(EngineState::Broken)]
 }
 
-fn open_local(answers: EngineAnswers) -> Result<EngineDesk, TestCaseError> {
+fn open_local(state: EngineState) -> Result<EngineDesk, TestCaseError> {
     let settings = runner_settings(&local_sandbox(), &[]);
-    open_engine_desk(&settings, answers).map_err(fail)
+    open_engine_desk(&settings, state).map_err(fail)
 }
 
 fn places_json(places: &[AgentPlace]) -> Value {
@@ -37,7 +37,7 @@ fn offers_strategy() -> impl Strategy<Value = Vec<AgentPlace>> {
 fn open_ready_offering(
     offers: &[AgentPlace],
 ) -> Result<EngineDesk, TestCaseError> {
-    let desk = open_local(READY_ENGINE)?;
+    let desk = open_local(EngineState::Ready)?;
     desk.choose_offers(&places_json(offers)).map_err(fail)?;
     Ok(desk)
 }
@@ -55,7 +55,7 @@ proptest! {
             local_sandbox()
         };
         let settings = runner_settings(&sandbox, &[]);
-        let desk = open_engine_desk(&settings, READY_ENGINE).map_err(fail)?;
+        let desk = open_engine_desk(&settings, EngineState::Ready).map_err(fail)?;
 
         let expected = if starts_in_a_container {
             json!(["container"])
@@ -97,7 +97,7 @@ proptest! {
     ) {
         let hosts: Vec<String> = hosts.into_iter().collect();
         let settings = runner_settings(&container_sandbox(&hosts), &[]);
-        let desk = open_engine_desk(&settings, READY_ENGINE).map_err(fail)?;
+        let desk = open_engine_desk(&settings, EngineState::Ready).map_err(fail)?;
 
         let heartbeat = desk.wait_for_heartbeat_after(0).map_err(fail)?;
 
@@ -111,9 +111,9 @@ proptest! {
 
     #[test]
     fn test_keep_working_property_a_blocked_container_keeps_this_computer(
-        answers in blocked_engine_strategy(),
+        state in blocked_engine_strategy(),
     ) {
-        let desk = open_local(answers)?;
+        let desk = open_local(state)?;
 
         desk.choose_offers(&json!(["container", LOCAL_ONLY]))
             .map_err(fail)?;
@@ -145,9 +145,9 @@ proptest! {
 
     #[test]
     fn test_runner_handle_end_property_offering_again_restarts(
-        answers in blocked_engine_strategy(),
+        state in blocked_engine_strategy(),
     ) {
-        let desk = open_local(answers)?;
+        let desk = open_local(state)?;
         desk.choose_offers(&json!(["container"])).map_err(fail)?;
         let seen_count = desk.read_heartbeats().len();
 

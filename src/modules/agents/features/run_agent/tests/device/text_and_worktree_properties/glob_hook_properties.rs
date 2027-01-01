@@ -7,7 +7,7 @@ use crate::support::protection_and_paths_properties::hook_running::{
 };
 
 const GLOB_TOOL: &str = "Glob";
-const WORKSPACE_FOLDER: &str = "/workspace";
+const WORKSPACE_FOLDER: &str = "/home/agent/workspace";
 
 fn any_glob_ending() -> impl Strategy<Value = String> {
     prop_oneof![

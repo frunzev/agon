@@ -33,7 +33,6 @@ proptest! {
         let real_task_folder =
             plan.task_folder.canonicalize().map_err(to_case_error)?;
         prop_assert_eq!(&prepared.mounts.task_folder, &real_task_folder);
-        prop_assert!(prepared.mounts.placeholder_mounts.is_empty());
         let mut expected_git_directories = Vec::new();
         for repository in &plan.repositories {
             let git_directory =

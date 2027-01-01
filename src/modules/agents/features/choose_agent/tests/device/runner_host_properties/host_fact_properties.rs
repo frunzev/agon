@@ -9,7 +9,7 @@ use agon_modules::agents::read_host_facts;
 use proptest::prelude::*;
 
 const SEARCH_PATH_VARIABLE: &str = "PATH";
-const PROBED_PROGRAMS: [&str; 3] = ["xcodebuild", "docker", "podman"];
+const PROBED_PROGRAMS: [&str; 2] = ["xcodebuild", "sbx"];
 const ANY_EXECUTE_BITS: u32 = 0o111;
 const READ_COUNT_RANGE: RangeInclusive<usize> = 2..=4;
 const FACT_CASES: u32 = 2;

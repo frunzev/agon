@@ -63,6 +63,7 @@ void offerPlaces(
   PageUiWorld world,
   List<AgentPlace> places, {
   String? problem,
+  bool isListed = true,
 }) {
   final Runner sample = galleryRunners.first;
   final Runner thisRunner = Runner(
@@ -81,7 +82,7 @@ void offerPlaces(
       world.app.dependencies,
       deviceRepository: buildRunnerDevices(peerAddressProblem: null),
       runnerRepository: buildOfferingRunners(
-        runners: <Runner>[thisRunner, ...galleryRunners],
+        runners: <Runner>[if (isListed) thisRunner, ...galleryRunners],
         offers: <PlaceOffer>[
           for (final AgentPlace place in places)
             PlaceOffer(place: place, problem: problem),

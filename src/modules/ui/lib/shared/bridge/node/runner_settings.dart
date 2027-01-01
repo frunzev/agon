@@ -3,20 +3,6 @@ import 'package:agent_orchestration/shared/bridge/codecs/json_values.dart';
 export 'package:agent_orchestration/shared/data/models/runner.dart'
     show AgentPlace;
 
-enum ContainerEngineChoice implements WireNamed {
-  docker('docker'),
-  podman('podman');
-
-  ContainerEngineChoice(this.wireName);
-
-  @override
-  final String wireName;
-
-  static ContainerEngineChoice decode(Object? json) {
-    return decodeWireName(values, json);
-  }
-}
-
 sealed class SandboxSettings implements JsonEncodable {
   const SandboxSettings();
 
@@ -26,7 +12,6 @@ sealed class SandboxSettings implements JsonEncodable {
     return switch (kind) {
       LocalProcessSandbox.kind => const LocalProcessSandbox(),
       ContainerSandbox.kind => ContainerSandbox(
-        engine: readField(fields, 'engine', ContainerEngineChoice.decode),
         image: readField(fields, 'image', decodeText),
         allowedHosts: readListField(fields, 'allowed_hosts', decodeText),
       ),
@@ -45,15 +30,11 @@ final class LocalProcessSandbox extends SandboxSettings {
 }
 
 final class ContainerSandbox extends SandboxSettings {
-  ContainerSandbox({
-    required this.engine,
-    required this.image,
-    required List<String> allowedHosts,
-  }) : allowedHosts = List<String>.unmodifiable(allowedHosts);
+  ContainerSandbox({required this.image, required List<String> allowedHosts})
+    : allowedHosts = List<String>.unmodifiable(allowedHosts);
 
   static const String kind = 'container';
 
-  final ContainerEngineChoice engine;
   final String image;
   final List<String> allowedHosts;
 
@@ -61,7 +42,6 @@ final class ContainerSandbox extends SandboxSettings {
   JsonObject toJson() {
     return <String, Object?>{
       'kind': kind,
-      'engine': engine.wireName,
       'image': image,
       'allowed_hosts': allowedHosts,
     };

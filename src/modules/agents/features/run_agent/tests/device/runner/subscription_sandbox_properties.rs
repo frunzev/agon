@@ -2,17 +2,16 @@ use std::collections::BTreeMap;
 use std::fs;
 
 use agon_modules::agents::{
-    AgentChoice, AgentKind, AgentSandbox, ContainerNetwork,
-    ExtraSubscriptionNumber, SandboxKind, SubscriptionProblem,
-    build_subscription_environment, enter_subscription, locate_removal_mark,
-    locate_subscription_folder,
+    AgentChoice, AgentKind, AgentSandbox, ExtraSubscriptionNumber,
+    SandboxKind, SubscriptionProblem, build_subscription_environment,
+    enter_subscription, locate_removal_mark, locate_subscription_folder,
 };
 use proptest::option;
 use proptest::prelude::*;
 use proptest::sample::select;
 use tokio::runtime::Runtime;
 
-use crate::support::runner::fake_agent::test_container;
+use crate::support::runner::fake_agent::test_engine;
 use crate::support::runner::support::to_case_error;
 
 const SHARED_KEYS: [&str; 3] =
@@ -40,10 +39,10 @@ fn sandbox_with_keys(key: &str) -> AgentSandbox {
     }
     AgentSandbox {
         kind: SandboxKind::LocalProcess,
-        container: test_container(),
+        engine: test_engine(),
         allowed_hosts: Vec::new(),
         environment,
-        network: ContainerNetwork::Closed,
+        machine: None,
     }
 }
 

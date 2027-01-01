@@ -1,5 +1,4 @@
 use std::fs;
-use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 use std::time::Duration;
 
@@ -15,7 +14,7 @@ use crate::support::local_app_server::create_account_command;
 use crate::support::node_process::{
     EnvironmentVariable, NodeProcess, ProcessSetup,
 };
-use crate::support::simulated_engine::SimulatedEngine;
+use crate::support::simulated_engine::{PREPARED_IMAGE, SimulatedEngine};
 use crate::support::task_runs::read_done_run;
 use crate::support::test_device::RUNNER_CLAIM_SECONDS;
 use crate::support::test_server::TestServer;
@@ -32,10 +31,8 @@ const SEARCH_PATH_VARIABLE: &str = "PATH";
 const RECORDS_VARIABLE: &str = "AGENT_RECORDS";
 const CONTAINER_RUNS_FILE_NAME: &str = "container-environment";
 const RUN_SEPARATOR: &str = "--- run\n";
-const ENGINE_PROGRAMS: [&str; 2] = ["docker", "podman"];
 const LOGIN_LIMIT: Duration = Duration::from_secs(20);
 const RUN_LIMIT: Duration = Duration::from_secs(120);
-const EXECUTABLE_MODE: u32 = 0o755;
 const RUNNING_STATE: &str = "running";
 const PROJECT_NAME: &str = "travel-app";
 
@@ -66,8 +63,7 @@ pub struct LoginRunner {
 pub fn container_sandbox() -> Value {
     json!({
         "kind": "container",
-        "engine": "docker",
-        "image": "agents-orchestration-runner:sandbox-2",
+        "image": PREPARED_IMAGE,
         "allowed_hosts": [],
     })
 }
@@ -97,20 +93,6 @@ fn choose_search_path(
     }
 }
 
-fn install_engine(
-    engine: &SimulatedEngine,
-    programs: &Path,
-) -> Result<(), String> {
-    for program in ENGINE_PROGRAMS {
-        let program_path = programs.join(program);
-        fs::write(&program_path, engine.describe_program())
-            .map_err(describe)?;
-        let executable = fs::Permissions::from_mode(EXECUTABLE_MODE);
-        fs::set_permissions(program_path, executable).map_err(describe)?;
-    }
-    Ok(())
-}
-
 fn start_runner(
     configuration: &Value,
     environment: &[EnvironmentVariable],
@@ -132,7 +114,9 @@ impl LoginRunner {
         let origin_root = TempDir::new().map_err(describe)?;
         let programs = TempDir::new().map_err(describe)?;
         let engine = SimulatedEngine::new().map_err(describe)?;
-        install_engine(&engine, programs.path())?;
+        engine
+            .install(programs.path(), Some(records.path()))
+            .map_err(describe)?;
         create_local_origin(origin_root.path())?;
         let clone_template =
             format!("file://{}/{{address}}", origin_root.path().display());

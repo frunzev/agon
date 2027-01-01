@@ -256,6 +256,18 @@ Feature: Connect agent
       Then the next task uses the renewed login
 
     @runner
+    Scenario Outline: A login that Codex renewed survives the end of the app
+      Given "Codex" is logged in inside the sandbox
+      And "Codex" has just renewed its login during a task
+      When the app <ending> and is opened again
+      Then the next task uses the renewed login
+
+      Examples:
+        | ending    |
+        | is closed |
+        | crashes   |
+
+    @runner
     Scenario: An agent cannot swap the login of the agents after it
       Given "Codex" is logged in inside the sandbox
       When an agent puts the login of a stranger in its sandbox

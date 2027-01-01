@@ -17,16 +17,16 @@ use crate::support::requirements::listed_runners::{
 use crate::support::requirements::runner_process::StartingPlace;
 use crate::support::requirements::runners_steps::captured;
 use crate::support::requirements::task_place_steps::{
-    DOCKER_LABEL, read_place, wait_for_only_offer,
+    SANDBOX_LABEL, read_place, wait_for_only_offer,
 };
 use crate::support::waiting::wait_for;
 
 const PLACE_FILE_NAME: &str = "agent-place.json";
-const STOPPED_ENGINE: &str = "#!/bin/sh\nexit 1\n";
-const STOPPED_ENGINE_PROBLEM: &str = "Docker is not running";
+const BROKEN_PROGRAM: &str = "#!/bin/sh\nexit 1\n";
+const SANDBOX_PROBLEM: &str = "The sandbox of the agents does not work";
 const SANDBOX_REFUSAL: &str = "the sandbox stays on";
-const FOLDER_IN_CONTAINER: &str = "/workspace";
-pub const OUTSIDE_MARK: &str = "ran-outside-a-container";
+const FOLDER_IN_SANDBOX: &str = "/home/agent/workspace";
+pub const OUTSIDE_MARK: &str = "ran-outside-the-sandbox";
 
 fn never_choose_place(
     world: &mut AgentChoiceWorld,
@@ -54,13 +54,13 @@ fn choose_in_older_app(
     fleet.restart_machine(&runner_name)
 }
 
-fn stop_docker(
+fn break_the_sandbox(
     world: &mut AgentChoiceWorld,
     captures: &StepCaptures,
     _table: &DataTable,
 ) -> Result<(), String> {
     let runner_name = captured(captures, 0)?;
-    let script = STOPPED_ENGINE.to_owned();
+    let script = BROKEN_PROGRAM.to_owned();
     world.pair_with_engine(&runner_name, StartingPlace::NeverChosen, script)
 }
 
@@ -145,7 +145,7 @@ fn check_no_place(
     Ok(())
 }
 
-fn check_docker_told(
+fn check_problem_told(
     world: &mut AgentChoiceWorld,
     captures: &StepCaptures,
     _table: &DataTable,
@@ -153,7 +153,7 @@ fn check_docker_told(
     let problem = read_problem(world, &captured(captures, 0)?)?;
     let is_told = problem
         .as_str()
-        .is_some_and(|problem| problem.contains(STOPPED_ENGINE_PROBLEM));
+        .is_some_and(|problem| problem.contains(SANDBOX_PROBLEM));
     if is_told {
         return Ok(());
     }
@@ -177,7 +177,7 @@ fn check_agent_place(
     _table: &DataTable,
 ) -> Result<(), String> {
     let expected_place = captured(captures, 0)?;
-    if expected_place != DOCKER_LABEL {
+    if expected_place != SANDBOX_LABEL {
         return Err(format!("no agent is expected {expected_place}"));
     }
     let agent_key = world.agent_key.clone().ok_or("no task was started")?;
@@ -186,7 +186,7 @@ fn check_agent_place(
         Ok(read_agent_starts(records, &agent_key)?.pop())
     })?;
     let worked_outside = records.join(OUTSIDE_MARK).exists();
-    if worked_outside || !start.folder.starts_with(FOLDER_IN_CONTAINER) {
+    if worked_outside || !start.folder.starts_with(FOLDER_IN_SANDBOX) {
         return Err(format!("the agent works in {:?}", start.folder));
     }
     Ok(())
@@ -215,8 +215,8 @@ pub const SANDBOX_PLACE_STEPS: &[StepDefinition<AgentChoiceWorld>] = &[
         handler: choose_in_older_app,
     },
     StepDefinition {
-        pattern: "Docker is stopped on {string}",
-        handler: stop_docker,
+        pattern: "the sandbox does not work on {string}",
+        handler: break_the_sandbox,
     },
     StepDefinition {
         pattern: "{string} gets ready to run agents",
@@ -240,8 +240,8 @@ pub const SANDBOX_PLACE_STEPS: &[StepDefinition<AgentChoiceWorld>] = &[
         handler: check_no_place,
     },
     StepDefinition {
-        pattern: "{string} says that Docker is not running",
-        handler: check_docker_told,
+        pattern: "{string} says that the sandbox does not work",
+        handler: check_problem_told,
     },
     StepDefinition {
         pattern: "it gets a task that asks for {string}",

@@ -14,7 +14,7 @@ use crate::support::runner::support::{TestResult, to_case_error};
 
 const CHANGE_CASES: u32 = 8;
 const HUNK_START: &str = "@@";
-const CONTAINER_FOLDER: &str = "/workspace";
+const CONTAINER_FOLDER: &str = "/home/agent/workspace";
 
 type FileVersion = Option<Vec<String>>;
 

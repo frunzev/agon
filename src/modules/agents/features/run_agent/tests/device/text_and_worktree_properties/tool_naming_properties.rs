@@ -1,5 +1,5 @@
 use agon_modules::agents::{
-    AgentEvent, AgentKind, CONTAINER_WORKSPACE_DIRECTORY,
+    AgentEvent, AgentKind, SANDBOX_WORKSPACE_DIRECTORY,
 };
 use proptest::prelude::*;
 use serde_json::{Value, json};
@@ -98,7 +98,7 @@ proptest! {
         (tool_name, field, verb) in any_claude_tool(),
         relative_path in any_relative_path(),
     ) {
-        let path = format!("{CONTAINER_WORKSPACE_DIRECTORY}/{relative_path}");
+        let path = format!("{SANDBOX_WORKSPACE_DIRECTORY}/{relative_path}");
         let input = json!({ field: path });
 
         let agent_events = describe_claude_tool(tool_name, &input);

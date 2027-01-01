@@ -11,17 +11,17 @@ use super::run_workspace::{RunWorkspace, prepare_run_workspace};
 use super::step_plan::{StepPlan, plan_assigned_step};
 use super::time_limit::start_time_limit;
 use crate::agents::{
-    AgentSandbox, HiddenFolders, NetworkRemovals, WorkspaceMounts,
-    choose_sandbox, enter_subscription, find_sandbox_place,
-    hide_protected_files, is_guarded, limit_container_network,
-    open_sandbox_for_step, start_run_guard,
+    AgentSandbox, HiddenFolders, MachineRemovals, SandboxMachine,
+    choose_sandbox, enter_subscription, find_sandbox_place, is_guarded,
+    open_sandbox, open_sandbox_for_step, start_run_guard,
 };
 use crate::projects::{BranchPusher, describe_missed_commits, note_in_log};
 use crate::tasks::features::run_task::{
     CloneSource, ConfigurationProblem, RunError, RunExecutor, RunOutcome,
-    RunnerConfiguration, RunnerServer, TaskFiles, WorktreeLocks,
-    describe_kept_patch, leave_worktree, report_step_failure, send_run_events,
-    settle_new_checkouts, validate_configuration, wait_until_cancelled,
+    RunnerConfiguration, RunnerServer, SandboxProject, TaskFiles,
+    WorktreeLocks, describe_kept_patch, leave_worktree, report_step_failure,
+    send_run_events, settle_new_checkouts, validate_configuration,
+    wait_until_cancelled,
 };
 use crate::tasks::shared::{
     RunAssignment, RunEvent, WorktreeRoots, note_task_place,
@@ -39,7 +39,13 @@ pub struct AgentRunExecutor<S, P> {
     unfinished_work_save_interval: Duration,
     clone_locks: Arc<CloneLocks>,
     worktree_locks: WorktreeLocks,
-    network_removals: NetworkRemovals,
+    machine_removals: MachineRemovals,
+}
+
+struct OpenPlace {
+    sandbox: AgentSandbox,
+    machine: Option<SandboxMachine>,
+    sandbox_project: Option<Arc<SandboxProject>>,
 }
 
 struct PreparedRun<S, P> {
@@ -69,12 +75,12 @@ impl<S: RunnerServer, P: BranchPusher> AgentRunExecutor<S, P> {
                 .unfinished_work_save,
             clone_locks: Arc::new(CloneLocks::default()),
             worktree_locks: WorktreeLocks::default(),
-            network_removals: NetworkRemovals::default(),
+            machine_removals: MachineRemovals::default(),
         })
     }
 
-    pub(crate) fn network_removals(&self) -> NetworkRemovals {
-        self.network_removals.clone()
+    pub(crate) fn machine_removals(&self) -> MachineRemovals {
+        self.machine_removals.clone()
     }
 
     async fn prepare_run(
@@ -85,7 +91,7 @@ impl<S: RunnerServer, P: BranchPusher> AgentRunExecutor<S, P> {
         let wanted_place = assignment.task.agent_place;
         let offered_sandbox = choose_sandbox(&self.sandboxes, wanted_place)
             .ok_or(RunError::PlaceNotOffered)?;
-        self.network_removals.wait_until_done().await;
+        self.machine_removals.wait_until_done().await;
         let sandbox = enter_subscription(
             open_sandbox_for_step(offered_sandbox, &step.limits),
             &step.choice,
@@ -107,17 +113,13 @@ impl<S: RunnerServer, P: BranchPusher> AgentRunExecutor<S, P> {
         )
         .await
         .map_err(RunError::NetworkNotLimited)?;
-        let runner_data = &self.hidden_folders.runner_data;
-        let removals = &self.network_removals;
-        let (sandbox, container_gate) =
-            limit_container_network(sandbox, runner_data, removals).await?;
         let step_in_work = assignment.step_in_work();
         let stopped = wait_until_cancelled(
             self.server.as_ref(),
             &step_in_work,
             self.cancellation_check_interval,
         );
-        let prepared_workspace = prepare_run_workspace(
+        let workspace = prepare_run_workspace(
             assignment,
             &self.worktree_roots,
             &self.clone_source,
@@ -127,25 +129,27 @@ impl<S: RunnerServer, P: BranchPusher> AgentRunExecutor<S, P> {
         )
         .await?;
         let finishing = self
-            .finish_workspace_preparation(
-                assignment,
-                &sandbox,
-                &prepared_workspace,
-            )
+            .finish_workspace_preparation(assignment, &sandbox, &workspace)
             .await;
-        let hidden_mounts = match finishing {
-            Ok(hidden_mounts) => hidden_mounts,
+        let opening = match finishing {
+            Ok(()) => self.open_place(assignment, sandbox, &workspace).await,
+            Err(problem) => Err(problem),
+        };
+        let OpenPlace {
+            sandbox,
+            machine,
+            sandbox_project,
+        } = match opening {
+            Ok(open_place) => open_place,
             Err(problem) => {
-                leave_worktree(&prepared_workspace).await;
+                leave_worktree(&workspace).await;
                 return Err(problem);
             }
         };
-        let workspace = RunWorkspace {
-            mounts: hidden_mounts,
-            ..prepared_workspace
-        };
 
-        let task_files = TaskFiles::of_workspace(&sandbox, &workspace);
+        let project = sandbox_project.clone();
+        let task_files =
+            TaskFiles::of_workspace(&sandbox, &workspace, project);
         let context = RunContext {
             server: Arc::clone(&self.server),
             pusher: Arc::clone(&self.pusher),
@@ -155,7 +159,8 @@ impl<S: RunnerServer, P: BranchPusher> AgentRunExecutor<S, P> {
             sandbox,
             time_limit: start_time_limit(&step.limits),
             guard,
-            _container_gate: container_gate,
+            _machine: machine,
+            sandbox_project,
             workspace,
             task_files: Arc::new(task_files),
             protected_files: assignment.protected_files.clone(),
@@ -166,23 +171,38 @@ impl<S: RunnerServer, P: BranchPusher> AgentRunExecutor<S, P> {
         Ok(PreparedRun { step, context })
     }
 
+    async fn open_place(
+        &self,
+        assignment: &RunAssignment,
+        sandbox: AgentSandbox,
+        workspace: &RunWorkspace,
+    ) -> Result<OpenPlace, RunError> {
+        let task_folder = &workspace.mounts.task_folder;
+        let opening =
+            open_sandbox(sandbox, task_folder, &self.machine_removals);
+        let (sandbox, machine) =
+            opening.await.map_err(RunError::SandboxNotOpened)?;
+        let protected_files = &assignment.protected_files;
+        let sandbox_project =
+            SandboxProject::send(&sandbox, workspace, protected_files).await?;
+        Ok(OpenPlace {
+            sandbox,
+            machine,
+            sandbox_project: sandbox_project.map(Arc::new),
+        })
+    }
+
     async fn finish_workspace_preparation(
         &self,
         assignment: &RunAssignment,
         sandbox: &AgentSandbox,
         workspace: &RunWorkspace,
-    ) -> Result<WorkspaceMounts, RunError> {
+    ) -> Result<(), RunError> {
         let place = find_sandbox_place(sandbox.kind)
             .ok_or(RunError::PlaceNotOffered)?;
         note_task_place(&workspace.mounts.task_folder, place)
             .map_err(RunError::PlaceNotNoted)?;
 
-        let hidden_mounts = hide_protected_files(
-            sandbox.kind,
-            &workspace.mounts,
-            &assignment.protected_files,
-        )
-        .await?;
         let hides_files = !assignment.protected_files.patterns.is_empty();
         if is_guarded(sandbox) && hides_files {
             settle_new_checkouts(&workspace.checkouts).await?;
@@ -206,7 +226,7 @@ impl<S: RunnerServer, P: BranchPusher> AgentRunExecutor<S, P> {
         }
         let run_id = assignment.run.id;
         send_run_events(self.server.as_ref(), run_id, events).await?;
-        Ok(hidden_mounts)
+        Ok(())
     }
 }
 

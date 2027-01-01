@@ -8,9 +8,10 @@ use crate::support::command_handler_properties::handler_desk::{
     shared_fresh_device,
 };
 use crate::support::fake_engine::{
-    EngineAnswers, EngineRunner, container_sandbox, local_sandbox,
+    EngineRunner, container_sandbox, local_sandbox,
 };
 use crate::support::property_failure::fail;
+use crate::support::simulated_engine::EngineState;
 use crate::support::waiting::wait_for;
 
 const RUNNER_CASES: u32 = 2;
@@ -20,10 +21,6 @@ const NO_OFFERS_PROBLEM: &str =
 const MOST_OFFERS: usize = 5;
 const MOST_CHOICES: usize = 3;
 const OFFERS_LIMIT: Duration = Duration::from_secs(20);
-const READY_ENGINE: EngineAnswers = EngineAnswers {
-    info_exit_code: 0,
-    image_exit_code: 0,
-};
 
 fn offers_strategy() -> impl Strategy<Value = Vec<&'static str>> {
     prop::collection::vec(
@@ -54,7 +51,7 @@ fn wait_for_listed_offers(
 }
 
 fn start_ready_runner() -> Result<EngineRunner, String> {
-    EngineRunner::start(&local_sandbox(), READY_ENGINE)
+    EngineRunner::start(&local_sandbox(), EngineState::Ready)
 }
 
 proptest! {
@@ -80,19 +77,22 @@ proptest! {
 
     #[test]
     fn test_build_runner_image_property_only_a_runner_builds_it(
-        image_exit_code in 0_u8..=1,
+        works in any::<bool>(),
     ) {
         let command = json!({ "command": "build_runner_image" });
         let device = shared_fresh_device()?;
         let reply = device.send(&command);
         prop_assert_eq!(read_reply_problem(&reply), NOT_A_RUNNER_PROBLEM);
 
-        let answers = EngineAnswers { info_exit_code: 0, image_exit_code };
+        let state = EngineState::NotSetUp;
         let runner =
-            EngineRunner::start(&container_sandbox(), answers).map_err(fail)?;
+            EngineRunner::start(&container_sandbox(), state).map_err(fail)?;
+        if !works {
+            runner.engine.let_installing_fail(1).map_err(fail)?;
+        }
         let built = runner.runner.run(&command);
 
-        prop_assert_eq!(built.is_ok(), image_exit_code == 0);
+        prop_assert_eq!(built.is_ok(), works);
     }
 
     #[test]

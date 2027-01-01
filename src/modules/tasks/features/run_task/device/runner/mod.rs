@@ -37,16 +37,17 @@ pub use runner_configuration::{
 pub use runner_log::{
     log_file_comparison_failure, log_heartbeat_failure,
     log_leftover_listing_failure, log_leftover_removal_failure,
-    log_login_not_renewed, log_network_claim_removal_failure,
-    log_network_removal_failure, log_skill_proposal_failure,
-    log_task_folder_removal_failure, log_unfinished_work_failure,
-    log_unjoined_work, log_unreadable_clone, log_user_message_check_failure,
+    log_login_not_renewed, log_machine_claim_removal_failure,
+    log_machine_removal_failure, log_sandbox_copy_failure,
+    log_skill_proposal_failure, log_task_folder_removal_failure,
+    log_unfinished_work_failure, log_unjoined_work, log_unreadable_clone,
+    log_user_message_check_failure,
 };
 pub use runner_loop::{RunnerError, run_runner_loop};
 pub use runner_server::{
     GivenDecision, HeldStepMessages, RunnerServer, ServerError,
 };
-pub use runner_start::{remove_left_containers, run_runner};
+pub use runner_start::{close_sandboxes, run_runner};
 pub use slots::{SlotCounter, SlotError};
 pub use steady_interval::steady_interval;
 pub use working_steps::{Departure, WorkingSteps};

@@ -2,8 +2,7 @@ use std::collections::BTreeMap;
 use std::path::PathBuf;
 
 use agon_modules::agents::{
-    AgentCredential, AgentCredentialKind, AgentPlace, ContainerEngineChoice,
-    SandboxSettings,
+    AgentCredential, AgentCredentialKind, AgentPlace, SandboxSettings,
 };
 use agon_modules::tasks::RunnerSettings;
 use proptest::collection::{btree_map, vec};
@@ -37,26 +36,13 @@ pub fn offers_strategy() -> impl Strategy<Value = Vec<AgentPlace>> {
     vec(place_strategy(), 0..MOST_OFFERS)
 }
 
-pub fn engine_strategy() -> impl Strategy<Value = ContainerEngineChoice> {
-    prop_oneof![
-        Just(ContainerEngineChoice::Docker),
-        Just(ContainerEngineChoice::Podman),
-    ]
-}
-
 pub fn container_strategy() -> impl Strategy<Value = SandboxSettings> {
-    (
-        engine_strategy(),
-        IMAGE_PATTERN,
-        vec(HOST_PATTERN, 0..MOST_HOSTS),
+    (IMAGE_PATTERN, vec(HOST_PATTERN, 0..MOST_HOSTS)).prop_map(
+        |(image, allowed_hosts)| SandboxSettings::Container {
+            image,
+            allowed_hosts,
+        },
     )
-        .prop_map(|(engine, image, allowed_hosts)| {
-            SandboxSettings::Container {
-                engine,
-                image,
-                allowed_hosts,
-            }
-        })
 }
 
 pub fn sandbox_strategy() -> impl Strategy<Value = SandboxSettings> {

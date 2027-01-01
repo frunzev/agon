@@ -6,14 +6,14 @@ use orchestration_requirements::step_pattern::StepCaptures;
 
 use super::agent_starts::{find_only_living_agent, read_agent_starts};
 use super::approvals_world::NEVER_ASKING_POLICY;
-use super::container_network_steps::install_simulated_engine;
 use super::fleet::Fleet;
 use super::fleet_work::{PlannedStep, wait_for_listening_agent};
 use super::runner_restart_steps::wait_for_more_agent_starts;
 use super::runners_steps::{captured, captured_pair};
 use super::runners_world::RunnersWorld;
+use super::sandbox_limit_steps::install_simulated_engine;
 use super::task_agents::ASKING_POLICY;
-use super::task_place_steps::{DOCKER_LABEL, choose_only_offer, read_place};
+use super::task_place_steps::{SANDBOX_LABEL, choose_only_offer, read_place};
 use crate::support::error_description::describe;
 use crate::support::process_survival::outlives_the_stop;
 
@@ -39,17 +39,17 @@ pub fn start_agent_in(
     let engine = install_simulated_engine(fleet, runner_name)?;
     fleet.agent_place = place;
     choose_only_offer(fleet, runner_name, place)?;
-    world.container_engine = Some(engine);
+    world.sandbox_engine = Some(engine);
     world.start_task_on(runner_name, title)
 }
 
-fn start_agent_in_docker(
+fn start_agent_in_the_sandbox(
     world: &mut RunnersWorld,
     captures: &StepCaptures,
     _table: &DataTable,
 ) -> Result<(), String> {
     let (runner_name, title) = captured_pair(captures)?;
-    let place = read_place(DOCKER_LABEL)?;
+    let place = read_place(SANDBOX_LABEL)?;
     start_agent_in(world, place, &runner_name, &title).map(|_step| ())
 }
 
@@ -163,15 +163,15 @@ fn check_one_agent_works(
     Ok(())
 }
 
-fn check_no_container_left(
+fn check_no_sandbox_left(
     world: &mut RunnersWorld,
     captures: &StepCaptures,
     _table: &DataTable,
 ) -> Result<(), String> {
     let runner_name = captured(captures, 0)?;
-    let engine = world.container_engine.as_ref();
-    let engine = engine.ok_or("no agent worked in Docker")?;
-    let left_items = engine.list_items().map_err(describe)?;
+    let engine = world.sandbox_engine.as_ref();
+    let engine = engine.ok_or("no agent worked in the sandbox")?;
+    let left_items = engine.list_working_machines().map_err(describe)?;
     if !left_items.is_empty() {
         return Err(format!("{runner_name} still holds {left_items:?}"));
     }
@@ -180,8 +180,8 @@ fn check_no_container_left(
 
 pub const QUIT_STEPS: &[StepDefinition<RunnersWorld>] = &[
     StepDefinition {
-        pattern: "an agent on {string} works on {string} in Docker",
-        handler: start_agent_in_docker,
+        pattern: "an agent on {string} works on {string} in the sandbox",
+        handler: start_agent_in_the_sandbox,
     },
     StepDefinition {
         pattern: "an agent on {string} works on {string} and never asks",
@@ -219,7 +219,7 @@ pub const QUIT_STEPS: &[StepDefinition<RunnersWorld>] = &[
         handler: check_one_agent_works,
     },
     StepDefinition {
-        pattern: "no container is left on {string}",
-        handler: check_no_container_left,
+        pattern: "no sandbox is left on {string}",
+        handler: check_no_sandbox_left,
     },
 ];

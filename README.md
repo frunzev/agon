@@ -43,6 +43,7 @@ tries to fix that:
 
 ## Features
 
+- Agents work in small virtual machines that see nothing of your computer
 - "Ask me" mode: nothing is pushed until you approve it
 - Encrypted links between your devices, on any network
 - Every change as a live line diff
@@ -56,9 +57,11 @@ To use it:
 
 - macOS 13+, a Linux desktop, or Android 7+ (64-bit ARM) as a remote
 - An internet connection, for devices on different networks
-- Claude Code or Codex on the computers that run agents
-- Docker or Podman, only to run agents in containers
-- **Linux:** bubblewrap and socat, to run agents straight on the computer
+- [Docker Sandboxes](https://docs.docker.com/ai/sandboxes/) (`sbx`, no Docker
+  account needed) on the computers that run agents. On a Mac it needs an Apple
+  chip and macOS 14+: `brew trust docker/tap && brew install docker/tap/sbx`
+- Only for agents outside the sandbox, which is dangerous: Claude Code or Codex
+  on the computer, and on Linux also bubblewrap and socat
 
 To build it:
 
@@ -77,7 +80,7 @@ To build it:
 | Server and device programs | Rust with Tokio and Axum |
 | Links between devices | QUIC with TLS 1.3 (Quinn, rustls); between networks, iroh carries only sealed packets |
 | Keys | Secure Enclave, Keychain, Secret Service, Keystore |
-| Containers for agents | Docker or Podman |
+| Sandbox for agents | Docker Sandboxes: one small virtual machine for each task |
 | Requirements and tests | Gherkin and property tests |
 
 ## Folders
@@ -90,7 +93,6 @@ src/shared/           small basics that everyone uses, with secure_enclave/ and 
 src/start/server/     starts the server program
 src/start/device/     starts the device program; ffi/ is the library for the app
 requirements/         requirements that no single feature holds
-runner-image/         the container image for agents
 ```
 
 A module calls another module only through its `api.rs`, in the app through its

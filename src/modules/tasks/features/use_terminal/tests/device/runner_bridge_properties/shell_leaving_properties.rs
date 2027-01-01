@@ -74,11 +74,11 @@ fn leave_before_the_answer(
         Ok((client, link))
     };
     let (client, _link) = desk.block_in_time(asking)?;
-    wait_for(REQUEST_LIMIT, "the search for a container", || {
-        Ok(engine.was_searched()?.then_some(()))
+    wait_for(REQUEST_LIMIT, "the search for the sandbox", || {
+        Ok(engine.was_searched().then_some(()))
     })?;
     desk.runtime.block_on(client.close());
-    engine.enter_state(EngineState::WithContainer)
+    engine.enter_state(EngineState::WithSandbox)
 }
 
 async fn stop_reading_endless_output(desk: &ShellDesk) -> Result<(), String> {
@@ -106,13 +106,14 @@ fn test_serve_terminal_property_leaving_before_the_answer_frees_a_place()
 -> Result<(), String> {
     if !is_rerun() {
         let home = TempDir::new().map_err(describe)?;
-        StandInEngine::install(home.path())?;
+        let _ready_engine = StandInEngine::install(home.path())?;
         rerun_with_programs(home.path(), EARLY_TEST_NAME)?;
         return Ok(());
     }
 
     let engine = StandInEngine::find_installed()?;
-    let desk = ShellDesk::start_in_docker()?;
+    let desk = ShellDesk::start_in_sandbox()?;
+    engine.work_in(&desk.task_folder())?;
     for _ in 0..MOST_OPEN_SHELLS {
         leave_before_the_answer(&desk, &engine)?;
     }

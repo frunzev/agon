@@ -177,7 +177,7 @@ proptest! {
     fn test_compose_open_request_property_the_taught_lines_are_understood(
         path in any_path(),
     ) {
-        let taught = compose_open_request();
+        let taught = compose_open_request(false);
         let mut understood = Vec::new();
         for documented_line in DOCUMENTED_LINES {
             prop_assert!(taught.contains(documented_line));
@@ -191,6 +191,14 @@ proptest! {
             [OpenRequest::File(path.clone()), OpenRequest::Page(path)];
         prop_assert_eq!(understood, expected);
     }
+}
+
+#[test]
+fn test_compose_open_request_teaches_no_page_in_the_sandbox() {
+    let taught = compose_open_request(true);
+
+    assert!(taught.contains(DOCUMENTED_LINES[0]));
+    assert!(!taught.contains(DOCUMENTED_LINES[1]));
 }
 
 proptest! {

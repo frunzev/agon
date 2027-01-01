@@ -1,3 +1,4 @@
+pub mod docker_sandbox;
 pub mod library_and_project_command_properties;
 pub mod node;
 pub mod process_supervisor_tests;

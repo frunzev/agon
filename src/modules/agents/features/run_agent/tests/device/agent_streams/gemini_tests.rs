@@ -143,7 +143,7 @@ proptest! {
         ),
         relative_path in any_relative_path(),
     ) {
-        let path = format!("/workspace/{relative_path}");
+        let path = format!("/home/agent/workspace/{relative_path}");
 
         let events = read_gemini_line(&tool_use_line(tool, &json!({
             field: path,

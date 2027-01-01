@@ -2,16 +2,17 @@ use std::collections::BTreeMap;
 use std::path::PathBuf;
 
 use agon_modules::agents::{
-    AgentChoice, AgentKind, AgentSandbox, ContainerNetwork, SETTINGS_OPTION,
-    SandboxKind, StepCommand, StepCommandError, WorkspaceMounts,
-    build_step_command, describe_agent_kind, hides_from_local_processes,
+    AgentChoice, AgentKind, AgentSandbox, SETTINGS_OPTION, SandboxKind,
+    StepCommand, StepCommandError, WorkspaceMounts, build_step_command,
+    describe_agent_kind, hides_from_local_processes,
 };
 use agon_shared::policies::{ApprovalPolicy, ProtectedFiles};
 use proptest::collection::btree_set;
 use proptest::prelude::*;
 use serde_json::Value;
 
-use crate::support::runner::fake_agent::test_container;
+use crate::run_agent::device::runner::step_command_support::TASK_MACHINE;
+use crate::support::runner::fake_agent::test_engine;
 use crate::support::runner::support::to_case_error;
 
 const TASK_FOLDER: &str = "/runner/worktrees/keep-secrets";
@@ -20,10 +21,11 @@ const PROMPT: &str = "Fix the build";
 fn sandbox_of(kind: SandboxKind) -> AgentSandbox {
     AgentSandbox {
         kind,
-        container: test_container(),
+        engine: test_engine(),
         allowed_hosts: vec!["api.anthropic.com".to_string()],
         environment: BTreeMap::new(),
-        network: ContainerNetwork::Closed,
+        machine: (kind == SandboxKind::Container)
+            .then(|| TASK_MACHINE.to_owned()),
     }
 }
 
@@ -32,8 +34,6 @@ fn task_mounts() -> WorkspaceMounts {
         project_folders: Vec::new(),
         task_folder: PathBuf::from(TASK_FOLDER),
         git_directories: Vec::new(),
-        placeholder_mounts: Vec::new(),
-        container_mounts: Vec::new(),
     }
 }
 

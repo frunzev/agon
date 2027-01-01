@@ -6,27 +6,27 @@ use serde_json::json;
 
 use crate::support::property_failure::fail;
 use crate::support::runner_bridge_properties::runner_settings_samples::place_strategy;
-use crate::support::runner_host_properties::engine_scripts::EngineAnswers;
 use crate::support::runner_launch_properties::engine_desk::{
-    EngineDesk, MISSING_IMAGE, READY_ENGINE, local_sandbox, open_engine_desk,
-    runner_settings,
+    EngineDesk, local_sandbox, open_engine_desk, runner_settings,
 };
 use crate::support::runner_launch_properties::launch_desk::LAUNCH_CASES;
+use crate::support::simulated_engine::EngineState;
 
 const BOTH_PLACES: [&str; 2] = ["local_process", "container"];
 const LOCAL_ONLY: [&str; 1] = ["local_process"];
 const CONTAINER_ONLY: [&str; 1] = ["container"];
+const NOT_SET_UP: &str = "is not set up yet";
 const MOST_STATUS_READS: usize = 5;
 const RESTART_LIMIT: Duration = Duration::from_secs(5);
 const NO_RESTART_PERIOD: Duration = Duration::from_secs(2);
 
-fn open_local(answers: EngineAnswers) -> Result<EngineDesk, TestCaseError> {
+fn open_local(state: EngineState) -> Result<EngineDesk, TestCaseError> {
     let settings = runner_settings(&local_sandbox(), &[]);
-    open_engine_desk(&settings, answers).map_err(fail)
+    open_engine_desk(&settings, state).map_err(fail)
 }
 
 fn open_half_blocked() -> Result<EngineDesk, TestCaseError> {
-    let desk = open_local(MISSING_IMAGE)?;
+    let desk = open_local(EngineState::NotSetUp)?;
     desk.choose_offers(&json!(BOTH_PLACES)).map_err(fail)?;
     Ok(desk)
 }
@@ -71,23 +71,22 @@ proptest! {
     }
 
     #[test]
-    fn test_lock_last_image_check_property_a_new_credential_clears_it(
-        read_count in 0..=MOST_STATUS_READS,
+    fn test_save_agent_api_key_property_says_that_no_sandbox_is_set_up(
+        _seed in any::<u8>(),
     ) {
         let desk = open_half_blocked()?;
-        read_status_times(&desk, read_count)?;
-        let calls_before_saving = desk.count_engine_calls();
 
-        desk.save_api_key().map_err(fail)?;
+        let saved = desk.save_api_key();
 
-        prop_assert!(desk.count_engine_calls() > calls_before_saving);
+        let refusal = saved.err().unwrap_or_default();
+        prop_assert!(refusal.contains(NOT_SET_UP), "{}", refusal);
     }
 
     #[test]
     fn test_have_offers_changed_property_the_same_choice_checks_nothing(
         offers in prop::collection::vec(place_strategy(), 1..5),
     ) {
-        let desk = open_local(MISSING_IMAGE)?;
+        let desk = open_local(EngineState::NotSetUp)?;
         desk.choose_offers(&json!(offers)).map_err(fail)?;
         let calls_after_choice = desk.count_engine_calls();
         let mut reordered = offers.clone();
@@ -102,7 +101,7 @@ proptest! {
     fn test_have_offers_changed_property_adding_a_container_checks_it(
         read_count in 0..=MOST_STATUS_READS,
     ) {
-        let desk = open_local(MISSING_IMAGE)?;
+        let desk = open_local(EngineState::NotSetUp)?;
         desk.choose_offers(&json!(LOCAL_ONLY)).map_err(fail)?;
         read_status_times(&desk, read_count)?;
         let calls_before = desk.count_engine_calls();
@@ -116,7 +115,7 @@ proptest! {
     fn test_have_offers_changed_property_checked_places_follow_the_choice(
         offers in prop::collection::vec(place_strategy(), 1..5),
     ) {
-        let desk = open_local(MISSING_IMAGE)?;
+        let desk = open_local(EngineState::NotSetUp)?;
 
         desk.choose_offers(&json!(offers)).map_err(fail)?;
         let checked = desk.list_checked_offers().map_err(fail)?;
@@ -133,7 +132,7 @@ proptest! {
     fn test_is_running_property_an_unchanged_runner_is_left_alone(
         read_count in 1..=MOST_STATUS_READS,
     ) {
-        let desk = open_local(READY_ENGINE)?;
+        let desk = open_local(EngineState::Ready)?;
         desk.wait_for_heartbeat_after(0).map_err(fail)?;
         let seen_count = desk.read_heartbeats().len();
 
@@ -148,7 +147,7 @@ proptest! {
     fn test_is_running_property_a_new_credential_restarts_a_container(
         _seed in any::<u8>(),
     ) {
-        let desk = open_local(READY_ENGINE)?;
+        let desk = open_local(EngineState::Ready)?;
         desk.choose_offers(&json!(CONTAINER_ONLY)).map_err(fail)?;
         desk.wait_for_offers(&json!(CONTAINER_ONLY)).map_err(fail)?;
         let seen_count = desk.read_heartbeats().len();
@@ -164,7 +163,7 @@ proptest! {
     fn test_is_running_property_a_dropped_offer_restarts_with_the_rest(
         _seed in any::<u8>(),
     ) {
-        let desk = open_local(READY_ENGINE)?;
+        let desk = open_local(EngineState::Ready)?;
         desk.choose_offers(&json!(BOTH_PLACES)).map_err(fail)?;
         desk.wait_for_offers(&json!(BOTH_PLACES)).map_err(fail)?;
 

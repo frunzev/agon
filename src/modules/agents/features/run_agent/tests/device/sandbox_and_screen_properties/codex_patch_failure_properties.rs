@@ -1,5 +1,5 @@
 use agon_modules::agents::{
-    AgentEvent, AgentKind, CONTAINER_WORKSPACE_DIRECTORY, ToolUse,
+    AgentEvent, AgentKind, SANDBOX_WORKSPACE_DIRECTORY, ToolUse,
     describe_agent_log_lines,
 };
 use proptest::collection::vec;
@@ -34,7 +34,7 @@ fn any_changes(
         let mut rendered = Vec::new();
         for (relative_path, (kind, _verb)) in changes {
             let path =
-                format!("{CONTAINER_WORKSPACE_DIRECTORY}/{relative_path}");
+                format!("{SANDBOX_WORKSPACE_DIRECTORY}/{relative_path}");
             rendered.push((path, kind.to_owned()));
             relative_paths.push(relative_path);
         }
@@ -133,7 +133,7 @@ proptest! {
         rest in "[a-z /.]{0,20}",
         status in select(FAILED_STATUSES.to_vec()),
     ) {
-        let path = format!("{CONTAINER_WORKSPACE_DIRECTORY}/{relative_path}");
+        let path = format!("{SANDBOX_WORKSPACE_DIRECTORY}/{relative_path}");
         let changes = vec![(format!("{path}\n{rest}"), "update".to_owned())];
 
         let agent_events = parse_agent_line(
@@ -151,7 +151,7 @@ proptest! {
         status in select(FAILED_STATUSES.to_vec()),
     ) {
         let relative_path = format!("{}/{file_name}", folders.join("/"));
-        let path = format!("{CONTAINER_WORKSPACE_DIRECTORY}/{relative_path}");
+        let path = format!("{SANDBOX_WORKSPACE_DIRECTORY}/{relative_path}");
         let changes = vec![(path, "add".to_owned())];
 
         let agent_events = parse_agent_line(

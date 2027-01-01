@@ -10,8 +10,8 @@ use crate::connect_agent::device::login_secret_and_status_properties::login_reco
     UNKNOWN_LOGIN, read_status,
 };
 use crate::support::agent_login_properties::login_steps::{
-    CONTAINER_PLACE, any_login_code, enter_login_code, finish_login,
-    start_nodes,
+    CONTAINER_PLACE, any_login_code, enter_login_code,
+    start_login_to_prompt, start_nodes,
 };
 use crate::support::login_runner::{
     ClaudePresence, LoginRunner, local_sandbox,
@@ -23,7 +23,7 @@ use crate::support::server_hosting_backup_properties::folder_locks::{
 
 const UNKEPT_CASES: u32 = 1;
 const LONG_CODE_PATTERN: &str = "[A-Za-z0-9_-]{20,40}";
-const KEEPING_ACTION: &str = "keep-text";
+const KEEPING_ACTION: &str = "create";
 const CLAUDE_CODE: &str = "claude_code";
 
 fn start_with_unexecutable_claude() -> Result<LoginRunner, TestCaseError> {
@@ -46,9 +46,10 @@ proptest! {
         code in LONG_CODE_PATTERN,
     ) {
         let nodes = start_nodes()?;
+        start_login_to_prompt(&nodes, CONTAINER_PLACE)?;
         nodes.engine.refuse(KEEPING_ACTION).map_err(fail)?;
 
-        let ending = finish_login(&nodes, CONTAINER_PLACE, &code)?;
+        let ending = enter_login_code(&nodes, &code)?;
 
         let problem = read_failed_login_problem(&ending)?;
         prop_assert!(!problem.contains(&code), "{problem}");

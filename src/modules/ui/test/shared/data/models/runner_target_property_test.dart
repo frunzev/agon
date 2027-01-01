@@ -14,7 +14,7 @@ import 'support/domain_model_properties.dart';
 import 'support/value_equality_properties.dart';
 
 const List<String> _fewLabels = <String>['gpu', 'mac', ''];
-const List<String?> _fewProblems = <String?>[null, '', 'Docker is off'];
+const List<String?> _fewProblems = <String?>[null, '', 'The sandbox is off'];
 const List<DeviceId> _fewDeviceIds = <DeviceId>[
   DeviceId('gpu'),
   DeviceId('mac'),

@@ -20,7 +20,7 @@ const NO_PROMPT: &str = "";
 pub const STANDARD_RUNNER_LABEL: &str = "mac";
 pub const STANDARD_SLOT_CAPACITY: u32 = 1;
 pub const RUNNER_CLAIM_SECONDS: u64 = 1;
-pub const RUNNER_IMAGE: &str = "agents-orchestration-runner:sandbox-2";
+pub const RUNNER_IMAGE: &str = "agon-agents:sandbox-1";
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum StartingPlace {
@@ -139,7 +139,6 @@ fn describe_runner_start(
         StartingPlace::ThisComputer => json!({ "kind": "local_process" }),
         StartingPlace::Container => json!({
             "kind": "container",
-            "engine": "docker",
             "image": RUNNER_IMAGE,
             "allowed_hosts": [],
         }),

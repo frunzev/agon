@@ -10,7 +10,7 @@ pub use device::{
 };
 #[cfg(all(feature = "device", feature = "runner"))]
 pub use device::{
-    ENGINE_ANSWER_LIMIT, ImageProbeOutcome, build_local_image, check_offers,
-    describe_image_problem, find_offered_engine, find_settings_place,
-    list_offered_places, name_engine, offer_sandboxes, probe_local_image,
+    SandboxReadiness, check_offers, describe_sandbox_problem,
+    find_offered_engine, find_settings_place, list_offered_places,
+    offer_sandboxes, prepare_sandbox, probe_sandbox,
 };

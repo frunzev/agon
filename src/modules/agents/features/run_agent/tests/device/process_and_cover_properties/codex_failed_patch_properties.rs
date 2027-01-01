@@ -1,5 +1,5 @@
 use agon_modules::agents::{
-    AgentEvent, AgentKind, CONTAINER_WORKSPACE_DIRECTORY,
+    AgentEvent, AgentKind, SANDBOX_WORKSPACE_DIRECTORY,
     describe_agent_log_lines,
 };
 use proptest::collection::vec;
@@ -32,7 +32,7 @@ fn any_changes() -> impl Strategy<Value = Vec<FileChange>> {
         let mut rendered = Vec::new();
         for (relative_path, (kind, _verb)) in changes {
             let path =
-                format!("{CONTAINER_WORKSPACE_DIRECTORY}/{relative_path}");
+                format!("{SANDBOX_WORKSPACE_DIRECTORY}/{relative_path}");
             rendered.push((path, kind.to_owned()));
         }
         rendered
@@ -51,7 +51,7 @@ fn tool_failure(changes: &[FileChange]) -> AgentEvent {
     if changes.is_empty() {
         return AgentEvent::ToolFailed(UNKNOWN_TOOL_FAILURE.to_owned());
     }
-    let workspace_prefix = format!("{CONTAINER_WORKSPACE_DIRECTORY}/");
+    let workspace_prefix = format!("{SANDBOX_WORKSPACE_DIRECTORY}/");
     let mut relative_paths = Vec::new();
     for (path, _kind) in changes {
         let relative_path =

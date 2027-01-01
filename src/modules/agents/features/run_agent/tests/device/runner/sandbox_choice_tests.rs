@@ -1,14 +1,14 @@
 use std::collections::BTreeMap;
 
 use agon_modules::agents::{
-    AgentPlace, AgentSandbox, ContainerNetwork, SandboxKind, choose_sandbox,
-    find_sandbox_place, open_sandbox_for_step,
+    AgentPlace, AgentSandbox, SandboxKind, choose_sandbox, find_sandbox_place,
+    open_sandbox_for_step,
 };
 use agon_modules::workflows::StepLimits;
 use proptest::collection::vec;
 use proptest::prelude::*;
 
-use crate::support::runner::fake_agent::test_container;
+use crate::support::runner::fake_agent::test_engine;
 
 const MAXIMUM_SANDBOXES: usize = 4;
 
@@ -24,10 +24,10 @@ fn any_sandbox() -> impl Strategy<Value = AgentSandbox> {
     )
         .prop_map(|(kind, allowed_hosts)| AgentSandbox {
             kind,
-            container: test_container(),
+            engine: test_engine(),
             allowed_hosts,
             environment: BTreeMap::new(),
-            network: ContainerNetwork::Closed,
+            machine: None,
         })
 }
 

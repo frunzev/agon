@@ -15,6 +15,8 @@ mod launching;
 mod changes;
 #[cfg(feature = "runner")]
 mod runner;
+#[cfg(feature = "runner")]
+mod sandbox_copy;
 #[cfg(all(feature = "device", feature = "runner"))]
 mod server_link;
 #[cfg(feature = "runner")]
@@ -28,13 +30,14 @@ mod worktrees;
 
 #[cfg(feature = "runner")]
 pub use changes::{
-    COMMITTER_NAME, FilesOfCalls, KeptPatch, OPEN_FILE_TOOL, OPEN_PAGE_TOOL,
-    OpenRequest, TaskFiles, UnfinishedWorkError, apply_repository_patch,
-    attach_file_diffs, combine_change_commit_subjects,
+    COMMITTER_EMAIL, COMMITTER_NAME, FilesOfCalls, KeptPatch, OPEN_FILE_TOOL,
+    OPEN_PAGE_TOOL, OpenRequest, TaskFiles, UnfinishedWorkError,
+    apply_repository_patch, attach_file_diffs, combine_change_commit_subjects,
     commit_uncommitted_changes, compose_change_commit_subject,
     compose_open_request, compose_saved_work_section, describe_kept_patch,
     exclude_path, find_assigned_runner, join_saved_patch,
-    keep_saving_unfinished_work, open_requested_files, read_patch_text,
+    keep_saving_unfinished_work, list_nested_repositories,
+    name_file_beside_clone, open_requested_files, read_patch_text,
     read_repository_patch, run_git_as_committer, settle_new_checkouts,
     split_open_requests, take_unfinished_work, write_patch_text,
 };
@@ -44,18 +47,24 @@ pub use runner::{
     KeepAwakeError, KeepAwakeGuard, OperatingSystem, RunActivity, RunError,
     RunExecutor, RunOutcome, RunnerConfiguration, RunnerError,
     RunnerIntervals, RunnerServer, ServerError, SleepPrevention, SlotCounter,
-    SlotError, THIS_SYSTEM, WorkingSteps, chat_appended, describe_heartbeat,
-    describe_keep_awake_command, log_file_comparison_failure,
-    log_heartbeat_failure, log_leftover_listing_failure,
-    log_leftover_removal_failure, log_login_not_renewed,
-    log_network_claim_removal_failure, log_network_removal_failure,
+    SlotError, THIS_SYSTEM, WorkingSteps, chat_appended, close_sandboxes,
+    describe_heartbeat, describe_keep_awake_command,
+    log_file_comparison_failure, log_heartbeat_failure,
+    log_leftover_listing_failure, log_leftover_removal_failure,
+    log_login_not_renewed, log_machine_claim_removal_failure,
+    log_machine_removal_failure, log_sandbox_copy_failure,
     log_skill_proposal_failure, log_task_folder_removal_failure,
     log_unfinished_work_failure, log_unjoined_work, log_unreadable_clone,
     log_user_message_check_failure, message_delivered, messages_read,
-    post_delivery, post_run_events, remove_left_containers,
-    report_step_failure, run_runner, run_runner_loop, send_heartbeat,
-    steady_interval, step_status_changed, validate_configuration,
-    wait_until_cancelled,
+    post_delivery, post_run_events, report_step_failure, run_runner,
+    run_runner_loop, send_heartbeat, steady_interval, step_status_changed,
+    validate_configuration, wait_until_cancelled,
+};
+#[cfg(feature = "runner")]
+pub use sandbox_copy::{
+    ChangedEntry, EntryFacts, EntryRefusal, LeftOutChange, SandboxCopyError,
+    SandboxProject, TreeEntry, describe_left_out_change, find_refusal,
+    is_object_name, read_changed_entries, read_tree_entries, stays_in_project,
 };
 #[cfg(all(feature = "device", feature = "runner"))]
 pub use server_link::{
@@ -67,8 +76,8 @@ pub use server_link::{
 #[cfg(feature = "runner")]
 pub use step::{
     AgentRunExecutor, AssignmentProblem, NewUserMessages, OUTCOME_REMINDER,
-    OutcomeProblem, RepositoryCheckout, RunContext, RunWorkspace, StepOpening,
-    StepPlan, TimeLimitReached, UpstreamResult, ask_for_outcome,
+    OutcomeProblem, RepositoryCheckout, RunContext, RunWorkspace, StepFolders,
+    StepOpening, StepPlan, TimeLimitReached, UpstreamResult, ask_for_outcome,
     choose_step_opening, collect_new_user_messages, compose_assignment_prompt,
     compose_outcome_request, compose_step_prompt, count_answered_messages,
     describe_earlier_rounds, find_run_step, finish_in_time,

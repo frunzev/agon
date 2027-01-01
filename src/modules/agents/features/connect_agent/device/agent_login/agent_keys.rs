@@ -1,7 +1,6 @@
-use crate::agents::features::connect_agent::{
-    API_KEY_VARIABLE, LONG_LIVED_TOKEN_VARIABLE,
+use crate::agents::shared::{
+    API_KEY_VARIABLE, AgentKind, LONG_LIVED_TOKEN_VARIABLE,
 };
-use crate::agents::shared::AgentKind;
 
 const CLAUDE_KEY_VARIABLES: &[&str] =
     &[LONG_LIVED_TOKEN_VARIABLE, API_KEY_VARIABLE];

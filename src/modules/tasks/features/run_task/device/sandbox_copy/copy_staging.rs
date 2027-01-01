@@ -26,14 +26,13 @@ pub(super) async fn stage_visible_files(
     stage_files(git, hidden_files).await?;
     let staged = git.run(&["ls-files", "-z"], &[]).await?;
     let mut hidden_entries = String::new();
-    for path in read_names(&staged) {
-        if hidden_files.hides(&path) {
-            hidden_entries.push_str(&describe_removal(head, &path));
-        }
+    for path in keep_hidden(read_names(&staged), hidden_files)? {
+        hidden_entries.push_str(&describe_removal(head, &path));
     }
     let mut hidden = Vec::new();
     for entry in list_tree(git, head).await? {
         if hidden_files.hides(&entry.path) {
+            require_readable(&entry.path)?;
             hidden_entries.push_str(&describe_entry(&entry));
             hidden.push(entry.path);
         }
@@ -53,12 +52,8 @@ pub(super) async fn stage_files(
     let mut listing = listing.to_vec();
     listing.extend(["--cached", "--others", "--exclude-standard"]);
     let listed = git.run(&listing, &[]).await?;
-    let mut left_out = BTreeSet::new();
-    for path in read_names(&listed) {
-        if hidden_files.hides(&path) {
-            left_out.insert(path);
-        }
-    }
+    let hidden = keep_hidden(read_names(&listed), hidden_files)?;
+    let mut left_out = BTreeSet::from_iter(hidden);
     if let Some(index) = git.index {
         let nested = list_nested_repositories(git.worktree, index).await?;
         left_out.extend(nested);
@@ -84,7 +79,25 @@ pub(super) fn describe_entry(entry: &TreeEntry) -> String {
     format!("{mode} {object}\t{path}\0")
 }
 
-fn read_names(listed: &[u8]) -> Vec<String> {
+fn keep_hidden(
+    mut names: Vec<String>,
+    hidden_files: &HiddenFiles,
+) -> Result<Vec<String>, GitError> {
+    names.retain(|name| hidden_files.hides(name));
+    for name in &names {
+        require_readable(name)?;
+    }
+    Ok(names)
+}
+
+fn require_readable(name: &str) -> Result<(), GitError> {
+    if name.contains(char::REPLACEMENT_CHARACTER) {
+        return Err(GitError::UnreadableName(name.to_owned()));
+    }
+    Ok(())
+}
+
+pub(super) fn read_names(listed: &[u8]) -> Vec<String> {
     let listed = String::from_utf8_lossy(listed);
     let names = listed.split('\0').filter(|name| !name.is_empty());
     names.map(str::to_owned).collect()

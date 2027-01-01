@@ -16,6 +16,7 @@ use tokio::time::{sleep, timeout};
 const CONNECT_LIMIT: Duration = Duration::from_secs(10);
 const REQUEST_LIMIT: Duration = Duration::from_secs(10);
 const ACCEPT_RETRY_PAUSE: Duration = Duration::from_millis(50);
+const MOST_TUNNELS: usize = 64;
 const ANY_FREE_PORT: u16 = 0;
 const ENCRYPTED_WEB_PORT: &str = "443";
 const TUNNEL_METHOD: &str = "CONNECT";
@@ -94,7 +95,7 @@ async fn serve_sandboxes(listener: TcpListener) {
     let mut tunnels = JoinSet::new();
     loop {
         tokio::select! {
-            accepted = listener.accept() => {
+            accepted = listener.accept(), if tunnels.len() < MOST_TUNNELS => {
                 let Ok((client, _address)) = accepted else {
                     sleep(ACCEPT_RETRY_PAUSE).await;
                     continue;

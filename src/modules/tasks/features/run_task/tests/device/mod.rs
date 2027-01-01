@@ -17,6 +17,7 @@ pub mod runner_host_properties;
 pub mod runner_launch_properties;
 pub mod sandbox_and_screen_properties;
 pub mod sandbox_copy_properties;
+pub mod sandbox_return_properties;
 pub mod sealing_properties;
 pub mod signed_work_desk;
 pub mod signed_work_properties;

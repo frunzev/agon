@@ -171,6 +171,11 @@ pub const BOUND_RULES: &[(&str, &str, &str)] = &[
         "An agent in the sandbox sees nothing of the computer",
     ),
     (
+        SECURE_BY_DEFAULT_FEATURE,
+        RUN_AGENT_FEATURE,
+        "Work from the sandbox never costs a person a file",
+    ),
+    (
         JOBS_FEATURE,
         REVOKE_DEVICE_FEATURE,
         "Work of a revoked device stops",

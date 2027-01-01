@@ -1,12 +1,14 @@
 use std::io;
 use std::path::Path;
 use std::process::Stdio;
+use std::time::Duration;
 
 use agon_shared::git::{
     CloneWorktree, GitError, guard_git, prepare_git, run_git,
 };
-use tokio::io::AsyncWriteExt;
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::process::Command;
+use tokio::time::timeout;
 
 use crate::tasks::features::run_task::{COMMITTER_EMAIL, COMMITTER_NAME};
 
@@ -20,6 +22,8 @@ const OWN_VARIABLES: [(&str, &str); 7] = [
     ("GIT_COMMITTER_NAME", COMMITTER_NAME),
     ("GIT_COMMITTER_EMAIL", COMMITTER_EMAIL),
 ];
+pub(super) const LONGEST_ANSWER: u64 = 256 * 1024 * 1024;
+const LONGEST_RUN: Duration = Duration::from_mins(15);
 const IGNORED_FILES_QUESTION: [&str; 4] =
     ["config", "--type=path", "--get", "core.excludesFile"];
 
@@ -43,16 +47,22 @@ impl PlainGit<'_> {
         arguments: &[&str],
         input: &[u8],
     ) -> Result<Vec<u8>, GitError> {
+        self.run_within(arguments, input, LONGEST_ANSWER).await
+    }
+
+    pub(super) async fn run_within(
+        &self,
+        arguments: &[&str],
+        input: &[u8],
+        longest_answer: u64,
+    ) -> Result<Vec<u8>, GitError> {
         let mut git = self.prepare(arguments)?;
-        let feeding = feed(&mut git, input).await;
-        let output = feeding.map_err(GitError::Start)?;
-        if output.status.success() {
-            return Ok(output.stdout);
-        }
-        Err(GitError::Failed {
-            arguments: arguments.join(" "),
-            output: String::from_utf8_lossy(&output.stderr).trim().to_owned(),
-        })
+        finish(&mut git, input, longest_answer)
+            .await
+            .map_err(|problem| GitError::Failed {
+                arguments: arguments.join(" "),
+                output: problem.to_string(),
+            })
     }
 
     pub(super) fn prepare(
@@ -80,22 +90,43 @@ pub(super) async fn describe_ignored_files(
     format!("core.excludesFile={}", list.trim_end())
 }
 
-async fn feed(
+pub(super) async fn finish(
     git: &mut Command,
     input: &[u8],
-) -> io::Result<std::process::Output> {
+    longest_answer: u64,
+) -> io::Result<Vec<u8>> {
+    timeout(LONGEST_RUN, finish_in_time(git, input, longest_answer)).await?
+}
+
+async fn finish_in_time(
+    git: &mut Command,
+    input: &[u8],
+    longest_answer: u64,
+) -> io::Result<Vec<u8>> {
     let mut running = git.spawn()?;
     let mut git_input =
         running.stdin.take().ok_or(io::ErrorKind::BrokenPipe)?;
+    let printed = running.stdout.take().ok_or(io::ErrorKind::BrokenPipe)?;
     let writing = async move {
         let written = git_input.write_all(input).await;
         drop(git_input);
         written
     };
-    let (written, output) = tokio::join!(writing, running.wait_with_output());
-    let output = output?;
-    if output.status.success() {
-        written?;
+    let reading = async move {
+        let mut answer = Vec::new();
+        let mut printed = printed.take(longest_answer);
+        printed.read_to_end(&mut answer).await.map(|_| answer)
+    };
+    let (written, answer, ending) =
+        tokio::join!(writing, reading, running.wait_with_output());
+    let (answer, ending) = (answer?, ending?);
+    if answer.len() as u64 == longest_answer {
+        return Err(io::Error::other("git has too much to tell"));
     }
-    Ok(output)
+    if !ending.status.success() {
+        let reason = String::from_utf8_lossy(&ending.stderr);
+        return Err(io::Error::other(reason.trim().to_owned()));
+    }
+    written?;
+    Ok(answer)
 }

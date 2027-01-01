@@ -2,10 +2,11 @@ use agon_shared::encryption::SignedItem;
 use agon_shared::ids::{RunId, WorkspaceId};
 use agon_shared::scope::applies_to;
 
-use crate::agents::{Rule, Skill, SkillImprovement, SkillInstructions};
+use crate::agents::{
+    INSTRUCTIONS_KIND, Rule, Skill, SkillInstructions, find_instructions_proof,
+};
 use crate::devices::{
     Device, SignedWork, SignedWorkProblem, find_client_proof,
-    find_member_proof,
 };
 use crate::tasks::shared::{RunAssignment, TaskPlace};
 use crate::workflows::WorkflowDocument;
@@ -16,7 +17,6 @@ const PROJECT_KIND: &str = "project";
 const WORKFLOW_KIND: &str = "workflow";
 const RULE_KIND: &str = "rule";
 const SKILL_KIND: &str = "skill";
-const INSTRUCTIONS_KIND: &str = "instructions of the skill";
 const SETTINGS_KIND: &str = "settings of the workspace";
 const APPROVALS_NAME: &str = "Commands and pushes";
 const PROTECTION_NAME: &str = "Files agents can't read";
@@ -106,13 +106,13 @@ impl WorkCheck<'_> {
         skill: &Skill,
     ) -> Result<(), SignedWorkProblem> {
         let instructions = SkillInstructions::from(skill);
-        let may_agents_sign = skill.improvement == SkillImprovement::Auto;
         let (devices, workspace_id) = (self.devices, self.workspace_id);
-        let signed_at = if may_agents_sign {
-            find_member_proof(&instructions, devices, workspace_id)
-        } else {
-            find_client_proof(&instructions, devices, workspace_id)
-        };
+        let signed_at = find_instructions_proof(
+            skill,
+            &instructions,
+            devices,
+            workspace_id,
+        );
         let name = &skill.name;
         self.signed_work.push(SignedWork {
             domain: SkillInstructions::DOMAIN,

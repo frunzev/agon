@@ -37,23 +37,24 @@ pub use device::{SandboxSettings, log_left_out_item};
 pub use login_variables::{API_KEY_VARIABLE, LONG_LIVED_TOKEN_VARIABLE};
 #[cfg(feature = "runner")]
 pub use runner::{
-    AccountProblem, AgentInput, AgentSandbox, CLAUDE_FOLDER_VARIABLE,
-    CODEX_FOLDER_VARIABLE, CallLimits, ENGINE_PROGRAM, GEMINI_FOLDER_VARIABLE,
-    KeptLogin, LoginForm, LoginOwner, MachineRemovals, PRIVATE_PLACES,
-    PlaceholderMount, PublicGate, SANDBOX_HOME_DIRECTORY,
+    AccountProblem, AccountState, AgentInput, AgentSandbox,
+    CLAUDE_FOLDER_VARIABLE, CODEX_FOLDER_VARIABLE, CallLimits, ENGINE_PROGRAM,
+    GEMINI_FOLDER_VARIABLE, KeptLogin, LoginForm, LoginOwner, MachineRemovals,
+    PRIVATE_PLACES, PlaceholderMount, PublicGate, SANDBOX_HOME_DIRECTORY,
     SANDBOX_WORKSPACE_DIRECTORY, SUBSCRIPTIONS_FOLDER_NAME, SandboxEngine,
     SandboxError, SandboxMachine, WorkspaceMounts,
     build_subscription_environment, call_engine, call_engine_with_input,
     check_account, describe_exports, describe_proxy_variables,
     draw_from_engine, ensure_nothing_is_lent, ensure_valid_image, feed_engine,
-    forget_logins, holds_template, is_agent_removed, is_builder_sandbox,
-    is_prepared, is_public_address, is_run_sandbox, keep_account, keep_secret,
-    keeps_network_closed, lends_nothing, list_kept_logins, list_sites,
-    list_strict_settings, locate_engine_folder, locate_removal_mark,
-    locate_subscription_folder, locate_task_folder_seen_by_agent,
-    name_builder_sandbox, name_run_sandbox, open_sandbox, opens_only,
-    place_in_sandbox, remove_leftover_machines, renew_account, start_engine,
-    start_in_place, stop_engine, works_in_folder,
+    forget_logins, has_opened, holds_template, is_agent_removed,
+    is_builder_sandbox, is_prepared, is_public_address, is_run_sandbox,
+    keep_account, keep_secret, keeps_network_closed, lend_account,
+    lends_nothing, list_kept_logins, list_sites, list_strict_settings,
+    locate_engine_folder, locate_removal_mark, locate_subscription_folder,
+    locate_task_folder_seen_by_agent, name_builder_sandbox, name_run_sandbox,
+    open_sandbox, opens_only, place_in_sandbox, read_account_state,
+    remove_leftover_machines, start_engine, start_in_place, stop_engine,
+    works_in_folder,
 };
 #[cfg(all(feature = "device", feature = "runner"))]
 pub use runner::{

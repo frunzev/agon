@@ -10,6 +10,7 @@ import 'package:agent_orchestration/features/agents/talk_with_agon/agon_shown_pa
 import 'package:agent_orchestration/features/agents/talk_with_agon/agon_task_answer.dart';
 import 'package:agent_orchestration/features/agents/talk_with_agon/agon_worker.dart';
 import 'package:agent_orchestration/features/agents/talk_with_agon/listenable_waiting.dart';
+import 'package:agent_orchestration/features/agents/talk_with_agon/sandboxed_agon.dart';
 import 'package:agent_orchestration/shared/agon/agon_stage.dart';
 import 'package:agent_orchestration/shared/data/app_dependencies.dart';
 import 'package:agent_orchestration/shared/data/models/agent_choice.dart';
@@ -189,7 +190,9 @@ final class AgonSession {
     }
 
     final String note = writeAgonResults(
-      results: results,
+      results: isAgonKeptAway(_dependencies)
+          ? results.map(hideResultFacts).toList()
+          : results,
       askedAt: question.at,
       desktopControl: _desktopControl,
       writtenOn: _thisDevice,
@@ -276,7 +279,10 @@ final class AgonSession {
       answer: answer,
     );
     final ChatMessage? sent = await _agon.sendMessage(
-      writeAgonNote(note, writtenOn: _thisDevice),
+      writeAgonNote(
+        isAgonKeptAway(_dependencies) ? hideAnswerFacts(note) : note,
+        writtenOn: _thisDevice,
+      ),
     );
     _permission = AgonPermission.onlyLooking;
     _followInBackground(sent, navigation, _carryOut);

@@ -1,10 +1,17 @@
 mod change_applying;
+mod change_judging;
+mod commit_following;
 mod copy_staging;
+mod file_writing;
 mod plain_git;
 mod project_packing;
+mod received_objects;
 mod repository_copy;
 mod rules;
+mod sandbox_knowledge;
 mod sandbox_project;
+mod tree_comparing;
+mod version_merging;
 
 use std::io;
 
@@ -14,8 +21,9 @@ use tokio::task::JoinError;
 
 pub use repository_copy::{LeftOutChange, describe_left_out_change};
 pub use rules::{
-    ChangedEntry, EntryFacts, EntryRefusal, TreeEntry, find_refusal,
-    is_object_name, read_changed_entries, read_tree_entries, stays_in_project,
+    ChangedEntry, EntryFacts, EntryRefusal, FolderChanges, FolderPair,
+    TreeEntry, find_refusal, is_object_name, read_folder_changes,
+    read_tree_entries, stays_in_project,
 };
 pub use sandbox_project::SandboxProject;
 
@@ -29,8 +37,8 @@ pub enum SandboxCopyError {
     NotReturned(#[source] io::Error),
     #[error("the changes that came back from the sandbox are damaged")]
     Damaged,
-    #[error("a changed file has a name that cannot be read")]
-    UnreadableName,
+    #[error("more came back from the sandbox than this computer takes")]
+    TooMuch,
     #[error("the copy of the project could not be handled: {0}")]
     File(#[from] io::Error),
     #[error(transparent)]

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:agent_orchestration/features/agents/talk_with_agon/agon_item_lookup.dart';
 import 'package:agent_orchestration/features/agents/talk_with_agon/agon_note.dart';
 import 'package:agent_orchestration/features/agents/talk_with_agon/agon_writing_device.dart';
+import 'package:agent_orchestration/features/agents/talk_with_agon/sandboxed_agon.dart';
 import 'package:agent_orchestration/features/projects/api.dart';
 import 'package:agent_orchestration/shared/agon/agon_item.dart';
 import 'package:agent_orchestration/shared/bridge/codecs/json_values.dart';
@@ -23,7 +24,10 @@ String addShownPage({
   required AppRoute route,
   required AppDependencies dependencies,
 }) {
-  final JsonObject shownPage = _describeShownPage(route, dependencies);
+  final JsonObject openPage = _describeShownPage(route, dependencies);
+  final Object? shownPage = isAgonKeptAway(dependencies)
+      ? hideComputerFacts(openPage)
+      : openPage;
   return '$message$_shownPageOpening${jsonEncode(shownPage)}';
 }
 

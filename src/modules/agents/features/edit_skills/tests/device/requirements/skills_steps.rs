@@ -6,6 +6,7 @@ use orchestration_requirements::scenario_running::{
 use orchestration_requirements::step_pattern::StepCaptures;
 use serde_json::json;
 
+use super::skill_confirmation_steps::SKILL_CONFIRMATION_STEPS;
 use super::skill_improvement_steps::SKILL_IMPROVEMENT_STEPS;
 use super::skill_without_project_steps::{
     check_still_listed, delete_project, limit_skill, limit_to,
@@ -223,6 +224,7 @@ const SKILL_CREATION_STEPS: &[StepDefinition<SkillsWorld>] = &[
 pub fn list_skill_steps() -> Vec<StepDefinition<SkillsWorld>> {
     join_step_tables(&[
         SKILL_CREATION_STEPS,
+        SKILL_CONFIRMATION_STEPS,
         SKILL_IMPROVEMENT_STEPS,
         SKILL_WORKSPACE_STEPS,
     ])

@@ -5,7 +5,7 @@ use serde::Deserialize;
 use serde_json::Value;
 
 use super::sealed_skill::{open_skill, seal_skill};
-use super::skill_proofs::{prove_undo, sign_skill};
+use super::skill_proofs::{prove_undo, sign_edited_skill, sign_skill};
 use crate::agents::features::edit_skills::{
     SaveSkillRequest, Skill, SkillImprovement, SkillSource, SkillUsage,
     UndoSkillChangeRequest,
@@ -178,18 +178,16 @@ async fn replace_skill(
         &skill.instructions,
     );
     let instructions = if is_unchanged {
-        stored_skill.instructions
+        stored_skill.instructions.clone()
     } else {
         sealed_skill.instructions.clone()
     };
-    let changed = Skill {
+    let edited = Skill {
         instructions,
-        proof: stored_skill.proof,
-        instructions_proof: stored_skill.instructions_proof,
         ..sealed_skill
     };
     let request = SaveSkillRequest {
-        skill: sign_skill(session, changed)?,
+        skill: sign_edited_skill(session, &stored_skill, edited).await?,
     };
     let stored = client.update_skill(skill.id, &request).await?;
     Ok(open_skill(&session.keyring, &stored)?)

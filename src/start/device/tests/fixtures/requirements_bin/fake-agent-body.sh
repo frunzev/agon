@@ -40,6 +40,12 @@ link_files() {
   done < "$work/$1"
 }
 
+run_script() {
+  for repository in */; do
+    (cd "$repository" && sh "$work/$1") > "$work/$1.output" 2>&1
+  done
+}
+
 commit_files() {
   for repository in */; do
     git -C "$repository" add --all
@@ -126,6 +132,10 @@ while [ ! -f "$work/release" ]; do
   if [ -f "$work/link-request" ]; then
     link_files link-request
     rm -f "$work/link-request"
+  fi
+  if [ -f "$work/script-request" ]; then
+    run_script script-request
+    rm -f "$work/script-request"
   fi
   if [ -f "$work/change-request" ]; then
     change_files change-request

@@ -7,32 +7,26 @@ use orchestration_requirements::step_pattern::StepCaptures;
 use crate::choose_agent::device::requirements::agent_subscription_names::{
     NamedSubscription, read_name,
 };
-use crate::device::requirements::agent_choice_world::{
-    AgentChoiceWorld, OWN_RUNNER_NAME,
-};
+use crate::device::requirements::agent_choice_world::AgentChoiceWorld;
 use crate::support::error_description::describe;
 use crate::support::requirements::agent_starts::{
     AgentStart, read_agent_starts,
 };
 use crate::support::requirements::fleet_work::{
-    CLAIM_LIMIT, release_agent, show_run, wait_for_listening_agent,
-    write_agent_request,
+    CLAIM_LIMIT, release_agent, show_run, write_agent_request,
 };
 use crate::support::requirements::runners_steps::captured;
 use crate::support::waiting::wait_for;
 
-const RENEW_REQUEST: &str = "renew-request";
 const SWAP_REQUEST: &str = "swap-request";
 const PLANT_REQUEST: &str = "plant-request";
-const RENEWED: &str = "renewed-by-codex";
 const STRANGER: &str = "stranger-account-1";
 const PLANTED: &str = "planted-by-an-agent";
-const CODEX: &str = "Codex";
-const RENEWAL_RECORD: &str = "renewal";
+pub const CODEX: &str = "Codex";
 const SEEN_RECORD: &str = "seen";
-const FINISHED_RUN: &str = "done";
+pub const FINISHED_RUN: &str = "done";
 
-fn run_task(
+pub fn run_task(
     world: &mut AgentChoiceWorld,
     named: &NamedSubscription,
     request: Option<(&str, &str)>,
@@ -61,7 +55,7 @@ fn run_task(
         .ok_or_else(|| "no agent was started".to_owned())
 }
 
-fn read_record(
+pub fn read_record(
     world: &mut AgentChoiceWorld,
     start: &AgentStart,
     record_name: &str,
@@ -76,7 +70,7 @@ fn read_record(
     Ok(String::from_utf8_lossy(&record).into_owned())
 }
 
-fn require_account(
+pub fn require_account(
     start: &AgentStart,
     named: &NamedSubscription,
 ) -> Result<(), String> {
@@ -92,8 +86,14 @@ fn start_named_task(
     _table: &DataTable,
 ) -> Result<(), String> {
     let named = read_name(&captured(captures, 0)?)?;
-    world.used_account = Some(run_task(world, &named, None)?.account);
+    let start = run_task(world, &named, None)?;
+    world.last_start = Some(start);
     Ok(())
+}
+
+pub fn last_start(world: &AgentChoiceWorld) -> Result<AgentStart, String> {
+    let start = world.last_start.clone();
+    start.ok_or_else(|| "no task ran in the sandbox".to_owned())
 }
 
 fn check_only_account(
@@ -102,76 +102,11 @@ fn check_only_account(
     _table: &DataTable,
 ) -> Result<(), String> {
     let expected = read_name(&captured(captures, 0)?)?.account();
-    if world.used_account.as_ref() == Some(&expected) {
+    let used_account = last_start(world)?.account;
+    if used_account == expected {
         return Ok(());
     }
-    Err(format!("the task used {:?}", world.used_account))
-}
-
-fn renew_during_task(
-    world: &mut AgentChoiceWorld,
-    captures: &StepCaptures,
-    _table: &DataTable,
-) -> Result<(), String> {
-    let named = read_name(&captured(captures, 0)?)?;
-    let renewal = Some((RENEW_REQUEST, RENEWED));
-    run_task(world, &named, renewal).map(|_start| ())
-}
-
-fn renew_in_unfinished_task(
-    world: &mut AgentChoiceWorld,
-    captures: &StepCaptures,
-    _table: &DataTable,
-) -> Result<(), String> {
-    let named = read_name(&captured(captures, 0)?)?;
-    world.doer = Some(named.describe_doer());
-    let agent_key = world.plan_agent_key();
-    let fleet = world.fleet()?;
-    write_agent_request(fleet, &agent_key, RENEW_REQUEST, RENEWED)?;
-    world.start_task_on_paired_runner()?;
-    wait_for_listening_agent(world.fleet()?, &agent_key)
-}
-
-fn open_again(world: &mut AgentChoiceWorld) -> Result<(), String> {
-    let agent_key = world.agent_key.clone().ok_or("no task was started")?;
-    let fleet = world.fleet()?;
-    let agent_folder = fleet.records_folder().join(&agent_key);
-    fs::remove_file(agent_folder.join(RENEW_REQUEST)).map_err(describe)?;
-    release_agent(fleet, &agent_key)?;
-    fleet.restart_machine(OWN_RUNNER_NAME)
-}
-
-fn close_and_open_again(
-    world: &mut AgentChoiceWorld,
-    _captures: &StepCaptures,
-    _table: &DataTable,
-) -> Result<(), String> {
-    world.fleet()?.runner_mut(OWN_RUNNER_NAME)?.quit()?;
-    open_again(world)
-}
-
-fn crash_and_open_again(
-    world: &mut AgentChoiceWorld,
-    _captures: &StepCaptures,
-    _table: &DataTable,
-) -> Result<(), String> {
-    world.fleet()?.runner_mut(OWN_RUNNER_NAME)?.kill();
-    open_again(world)
-}
-
-fn check_renewed_login(
-    world: &mut AgentChoiceWorld,
-    _captures: &StepCaptures,
-    _table: &DataTable,
-) -> Result<(), String> {
-    let named = read_name(CODEX)?;
-    let start = run_task(world, &named, None)?;
-    require_account(&start, &named)?;
-    let renewal = read_record(world, &start, RENEWAL_RECORD)?;
-    if renewal.trim() == RENEWED {
-        return Ok(());
-    }
-    Err(format!("the next task used the login {renewal:?}"))
+    Err(format!("the task used {used_account:?}"))
 }
 
 fn swap_login(
@@ -225,26 +160,6 @@ pub const SANDBOX_TASK_STEPS: &[StepDefinition<AgentChoiceWorld>] = &[
     StepDefinition {
         pattern: "the task uses only the account of {string}",
         handler: check_only_account,
-    },
-    StepDefinition {
-        pattern: "{string} renews its login during a task",
-        handler: renew_during_task,
-    },
-    StepDefinition {
-        pattern: "{string} has just renewed its login during a task",
-        handler: renew_in_unfinished_task,
-    },
-    StepDefinition {
-        pattern: "the app is closed and is opened again",
-        handler: close_and_open_again,
-    },
-    StepDefinition {
-        pattern: "the app crashes and is opened again",
-        handler: crash_and_open_again,
-    },
-    StepDefinition {
-        pattern: "the next task uses the renewed login",
-        handler: check_renewed_login,
     },
     StepDefinition {
         pattern: "an agent puts the login of a stranger in its sandbox",

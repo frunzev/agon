@@ -5,8 +5,7 @@ use reqwest::Method;
 
 use super::account_conversions::describe_device;
 use crate::agents::{
-    Skill, SkillInstructions, has_confirmed_instructions, open_skill,
-    share_skill,
+    Skill, SkillInstructions, open_skill, prove_again, share_skill,
 };
 use crate::devices::shared::{Device, DeviceSession, NodeError};
 use crate::workspaces::{
@@ -103,14 +102,11 @@ impl DeviceSession {
         devices: &[Device],
     ) -> Result<Option<ItemProof>, NodeError> {
         let earlier = SkillInstructions::from(stored);
-        if !has_confirmed_instructions(self, stored, &earlier, devices) {
-            return Ok(None);
-        }
         let widened = SkillInstructions {
-            proof: earlier.proof,
+            proof: earlier.proof.clone(),
             ..SkillInstructions::from(shared)
         };
-        Ok(Some(self.prove(&widened)?))
+        prove_again(self, stored, &earlier, &widened, devices)
     }
 }
 

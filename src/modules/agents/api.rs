@@ -51,20 +51,21 @@ pub use crate::agents::features::edit_rules::{
 #[cfg(feature = "runner")]
 pub use crate::agents::features::edit_skills::select_step_skills;
 pub use crate::agents::features::edit_skills::{
-    ImproveSkillRequest, KEPT_SKILL_CHANGES, SKILL, SKILL_IMPROVEMENT_END,
-    SKILL_IMPROVEMENT_START, SKILL_IMPROVEMENTS, SKILL_UNDO, SKILLS,
-    SaveSkillRequest, Skill, SkillChange, SkillChangeOrigin, SkillImprovement,
-    SkillImprovementProposal, SkillInstructions, SkillSource,
-    SkillUndoProblem, SkillUsage, UndoSkillChangeRequest,
-    describe_instruction_change, parse_skill_improvements,
-    record_skill_change, undo_latest_agent_change,
+    AgentInstructions, ImproveSkillRequest, KEPT_SKILL_CHANGES, SKILL,
+    SKILL_IMPROVEMENT_END, SKILL_IMPROVEMENT_START, SKILL_IMPROVEMENTS,
+    SKILL_UNDO, SKILLS, SaveSkillRequest, Skill, SkillChange,
+    SkillChangeOrigin, SkillImprovement, SkillImprovementProposal,
+    SkillInstructions, SkillSource, SkillUndoProblem, SkillUsage,
+    UndoSkillChangeRequest, describe_instruction_change,
+    parse_skill_improvements, record_skill_change, undo_latest_agent_change,
 };
 #[cfg(feature = "device")]
 pub use crate::agents::features::edit_skills::{
-    SKILL_COMMAND_NAMES, SkillChangeView, describe_skill_change,
+    INSTRUCTIONS_KIND, SKILL_COMMAND_NAMES, SkillChangeView,
+    describe_skill_change, find_instructions_proof,
     fingerprint_shown_approval, handle_skill_command,
-    has_confirmed_instructions, open_skill, seal_skill, share_skill,
-    sign_skill,
+    has_confirmed_instructions, open_skill, prove_again, seal_skill,
+    share_skill, sign_skill,
 };
 #[cfg(feature = "server")]
 pub use crate::agents::features::edit_skills::{
@@ -111,22 +112,23 @@ pub use crate::agents::shared::{
 };
 #[cfg(feature = "runner")]
 pub use crate::agents::shared::{
-    AccountProblem, AgentInput, AgentSandbox, CLAUDE_PROGRAM, CODEX_PROGRAM,
-    CallLimits, ENGINE_PROGRAM, GEMINI_PROGRAM, KeptLogin, LoginForm,
-    LoginOwner, MachineRemovals, PRIVATE_PLACES, PlaceholderMount, PublicGate,
-    SANDBOX_HOME_DIRECTORY, SANDBOX_WORKSPACE_DIRECTORY,
+    AccountProblem, AccountState, AgentInput, AgentSandbox, CLAUDE_PROGRAM,
+    CODEX_PROGRAM, CallLimits, ENGINE_PROGRAM, GEMINI_PROGRAM, KeptLogin,
+    LoginForm, LoginOwner, MachineRemovals, PRIVATE_PLACES, PlaceholderMount,
+    PublicGate, SANDBOX_HOME_DIRECTORY, SANDBOX_WORKSPACE_DIRECTORY,
     SUBSCRIPTIONS_FOLDER_NAME, SandboxEngine, SandboxError, SandboxMachine,
     WorkspaceMounts, build_subscription_environment, call_engine,
     call_engine_with_input, check_account, describe_exports,
     describe_proxy_variables, draw_from_engine, ensure_nothing_is_lent,
-    ensure_valid_image, feed_engine, forget_logins, holds_template,
-    is_builder_sandbox, is_public_address, is_run_sandbox, keep_account,
-    keep_secret, keeps_network_closed, lends_nothing, list_kept_logins,
-    list_sites, list_strict_settings, locate_engine_folder,
-    locate_removal_mark, locate_subscription_folder,
+    ensure_valid_image, feed_engine, forget_logins, has_opened,
+    holds_template, is_builder_sandbox, is_public_address, is_run_sandbox,
+    keep_account, keep_secret, keeps_network_closed, lend_account,
+    lends_nothing, list_kept_logins, list_sites, list_strict_settings,
+    locate_engine_folder, locate_removal_mark, locate_subscription_folder,
     locate_task_folder_seen_by_agent, name_builder_sandbox, name_run_sandbox,
-    open_sandbox, opens_only, place_in_sandbox, remove_leftover_machines,
-    renew_account, start_engine, start_in_place, stop_engine, works_in_folder,
+    open_sandbox, opens_only, place_in_sandbox, read_account_state,
+    remove_leftover_machines, start_engine, start_in_place, stop_engine,
+    works_in_folder,
 };
 #[cfg(all(feature = "device", feature = "runner"))]
 pub use crate::agents::shared::{

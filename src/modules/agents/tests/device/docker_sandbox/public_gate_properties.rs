@@ -10,13 +10,19 @@ use crate::support::property_failure::fail;
 const GATE_CASES: u32 = 24;
 const ANSWER_LIMIT: Duration = Duration::from_secs(10);
 const QUIET_LIMIT: Duration = Duration::from_millis(50);
+const CROWD_PAUSE: Duration = Duration::from_millis(300);
+const MOST_TUNNELS: usize = 64;
+const CROWD_CASES: u32 = 4;
 const REFUSAL_START: &str = "HTTP/1.1 403 ";
 const WEB_ADDRESS_START: &str = "http://";
 
-fn ask_gate(gate: &PublicGate, request: &str) -> Result<String, Error> {
+fn call_gate(gate: &PublicGate) -> Result<TcpStream, Error> {
     let address = gate.address();
-    let place = address.trim_start_matches(WEB_ADDRESS_START);
-    let mut connection = TcpStream::connect(place)?;
+    TcpStream::connect(address.trim_start_matches(WEB_ADDRESS_START))
+}
+
+fn ask_gate(gate: &PublicGate, request: &str) -> Result<String, Error> {
+    let mut connection = call_gate(gate)?;
     connection.set_read_timeout(Some(ANSWER_LIMIT))?;
     connection.write_all(request.as_bytes())?;
     let mut answer = String::new();
@@ -132,6 +138,32 @@ proptest! {
                 .map_err(fail)?;
 
         prop_assert!(answer.starts_with(REFUSAL_START), "{}", answer);
+    }
+}
+
+proptest! {
+    #![proptest_config(ProptestConfig::with_cases(CROWD_CASES))]
+
+    #[test]
+    fn test_gate_property_serves_only_so_many_at_once(
+        crowd in MOST_TUNNELS..MOST_TUNNELS + 20,
+    ) {
+        let gate = PublicGate::open().map_err(fail)?;
+        let mut silent_callers = Vec::new();
+        for _caller in 0..crowd {
+            silent_callers.push(call_gate(&gate).map_err(fail)?);
+        }
+        let mut waiting = call_gate(&gate).map_err(fail)?;
+        waiting.write_all(b"GET / HTTP/1.1\r\n\r\n").map_err(fail)?;
+        waiting.set_read_timeout(Some(CROWD_PAUSE)).map_err(fail)?;
+        let mut answer = [0; REFUSAL_START.len()];
+        prop_assert!(waiting.read_exact(&mut answer).is_err());
+
+        drop(silent_callers);
+
+        waiting.set_read_timeout(Some(ANSWER_LIMIT)).map_err(fail)?;
+        waiting.read_exact(&mut answer).map_err(fail)?;
+        prop_assert_eq!(&answer, REFUSAL_START.as_bytes());
     }
 }
 

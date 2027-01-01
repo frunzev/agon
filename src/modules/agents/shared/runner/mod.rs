@@ -7,14 +7,14 @@ mod subscription_folders;
 mod workspace_mounts;
 
 pub use docker_sandbox::{
-    AccountProblem, AgentInput, AgentSandbox, ENGINE_PROGRAM, KeptLogin,
-    LoginForm, LoginOwner, PRIVATE_PLACES, SANDBOX_HOME_DIRECTORY,
+    AccountProblem, AccountState, AgentInput, AgentSandbox, ENGINE_PROGRAM,
+    KeptLogin, LoginForm, LoginOwner, PRIVATE_PLACES, SANDBOX_HOME_DIRECTORY,
     SANDBOX_WORKSPACE_DIRECTORY, SandboxEngine, SandboxError, check_account,
-    describe_exports, ensure_valid_image, holds_template, is_builder_sandbox,
-    is_run_sandbox, keeps_network_closed, lends_nothing, list_sites,
-    list_strict_settings, locate_engine_folder, name_builder_sandbox,
-    name_run_sandbox, opens_only, renew_account, start_in_place,
-    works_in_folder,
+    describe_exports, ensure_valid_image, has_opened, holds_template,
+    is_builder_sandbox, is_run_sandbox, keeps_network_closed, lend_account,
+    lends_nothing, list_sites, list_strict_settings, locate_engine_folder,
+    name_builder_sandbox, name_run_sandbox, opens_only, read_account_state,
+    start_in_place, works_in_folder,
 };
 pub use docker_sandbox_run::{
     CallLimits, MachineRemovals, PublicGate, SandboxMachine, call_engine,

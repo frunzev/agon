@@ -82,6 +82,20 @@ Feature: Skills
       Then the change no longer waits for approval
       And "release-ios-app" keeps its old instructions
 
+    @runner
+    Scenario: The app server cannot approve an improvement for the user
+      Given an agent proposed new instructions for "release-ios-app"
+      And the change waits for approval
+      When the app server saves the change without asking the user
+      Then no agent works until the user confirmed "release-ios-app"
+
+    @runner
+    Scenario: What an agent wrote waits for the user once asking is on
+      Given the skill "release-ios-app" may be improved without asking
+      And an agent changed the instructions of "release-ios-app"
+      When the user lets agents improve "release-ios-app" only after asking
+      Then no agent works until the user confirmed "release-ios-app"
+
     @server @runner
     Scenario: An improvement to a skill that forbids it is refused
       Given the skill "release-ios-app" may never be improved

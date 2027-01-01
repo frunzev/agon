@@ -6,15 +6,47 @@ codex_home="${CODEX_HOME:-$HOME/.codex}"
 login_mark="$codex_home/codex-logged-in"
 account_file="$codex_home/auth.json"
 
+read_lifetime() {
+  cat "$AGENT_RECORDS/login-lifetime" 2> /dev/null || echo 864000
+}
+
 write_account() {
   owner="{\"chatgpt_account_id\":\"$1\",\"chatgpt_user_id\":\"$1\"}"
-  claims="{\"https://api.openai.com/auth\":$owner,\"sub\":\"$1\"}"
+  ending=$(($(date +%s) + $(read_lifetime)))
+  claims="{\"https://api.openai.com/auth\":$owner,\"exp\":$ending}"
   token="e30.$(printf '%s' "$claims" | base64 | tr -d '\n=' | tr '+/' '-_')"
-  tokens="{\"id_token\":\"$token.s\",\"access_token\":\"$token.s\""
+  tokens="{\"id_token\":\"$token.$2\",\"access_token\":\"$token.$2\""
   tokens="$tokens,\"refresh_token\":\"$2\",\"account_id\":\"$1\"}"
   mkdir -p "$codex_home"
   printf '{"tokens":%s,"last_refresh":"%s"}\n' "$tokens" "$3" \
     > "$account_file"
+}
+
+renew_account() {
+  provider="$AGENT_RECORDS/login-provider"
+  mkdir -p "$provider"
+  [ ! -f "$provider/refuses" ] || return 0
+  given=$(read_account refresh_token)
+  if [ -f "$provider/taken-$given" ]; then
+    : > "$provider/taken-twice"
+    return 0
+  fi
+  : > "$provider/taken-$given"
+  renewals=$(ls "$provider" | grep -c '^taken-')
+  write_account "$(read_account account_id)" "renewed-$renewals" \
+    "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+}
+
+serve_questions() {
+  while IFS= read -r question; do
+    case "$question" in
+      *'"method":"initialize"'*) printf '{"id":0,"result":{}}\n' ;;
+      *'"refreshToken":true'*)
+        renew_account
+        printf '{"id":1,"result":{}}\n'
+        ;;
+    esac
+  done
 }
 
 read_account() {
@@ -44,6 +76,10 @@ case "$1 $2" in
     printf '%s\n' "$code" > "$login_mark"
     exit 0
     ;;
+  "app-server ")
+    serve_questions
+    exit 0
+    ;;
   "logout ")
     rm -f "$login_mark"
     exit 0
@@ -53,7 +89,9 @@ esac
 tell_account() {
   if [ -f "$account_file" ]; then
     read_account account_id
-    read_account refresh_token > "$start.renewal"
+    read_account refresh_token > "$start.refresh-token"
+    access_token=$(read_account access_token)
+    printf '%s\n' "${access_token##*.}" > "$start.renewal"
     return
   fi
   cat "$login_mark"
@@ -61,10 +99,6 @@ tell_account() {
 
 change_login() {
   now=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-  if [ -f "$work/renew-request" ]; then
-    write_account "$(read_account account_id)" \
-      "$(cat "$work/renew-request")" "$now"
-  fi
   if [ -f "$work/swap-request" ]; then
     write_account "$(cat "$work/swap-request")" stolen "$now"
   fi

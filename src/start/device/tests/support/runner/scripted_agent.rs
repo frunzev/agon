@@ -96,12 +96,21 @@ impl ScriptedAgent {
             steps,
             _sandbox_engine: sandbox_engine,
         };
-        agent.print_line(&json!({
+        agent.announce_session();
+        agent
+    }
+
+    fn announce_session(&mut self) {
+        self.print_line(&json!({
             "type": "system",
             "subtype": "init",
             "session_id": "session-scripted",
         }));
-        agent
+    }
+
+    pub fn start_over(&mut self) {
+        self.steps.clear();
+        self.announce_session();
     }
 
     pub fn read_prompt(&mut self) {

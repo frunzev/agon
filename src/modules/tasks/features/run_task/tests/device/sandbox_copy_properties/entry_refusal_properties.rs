@@ -34,19 +34,21 @@ proptest! {
     #[test]
     fn test_find_refusal_property_a_hidden_file_here_stays_as_it_is(
         new_mode in mode_strategy(),
-        exists_on_computer in any::<bool>(),
+        belongs_to_the_person in any::<bool>(),
+        has_known_contents in any::<bool>(),
         target in prop::option::of("[a-z./]{0,12}"),
     ) {
         let entry = change_to(&new_mode);
         let facts = EntryFacts {
             is_hidden: true,
-            exists_on_computer,
+            belongs_to_the_person,
+            has_known_contents,
             link_target: target.as_deref(),
         };
 
         let refusal = find_refusal(&entry, facts);
 
-        if exists_on_computer || entry.is_deletion() {
+        if belongs_to_the_person || entry.is_deletion() {
             prop_assert_eq!(refusal, Some(EntryRefusal::HiddenFile));
         }
     }
@@ -54,22 +56,24 @@ proptest! {
     #[test]
     fn test_find_refusal_property_only_files_and_inner_links_get_out(
         new_mode in mode_strategy(),
-        exists_on_computer in any::<bool>(),
+        belongs_to_the_person in any::<bool>(),
+        has_known_contents in any::<bool>(),
         target in prop::option::of("[a-z./]{0,12}"),
     ) {
         let entry = change_to(&new_mode);
         let facts = EntryFacts {
             is_hidden: false,
-            exists_on_computer,
+            belongs_to_the_person,
+            has_known_contents,
             link_target: target.as_deref(),
         };
         let is_inner_link = new_mode == LINK_MODE
             && target
                 .as_deref()
                 .is_some_and(|target| stays_in_project(LINK_PATH, target));
-        let may_get_out = is_inner_link
-            || new_mode == NOTHING_MODE
-            || FILE_MODES.contains(&new_mode.as_str());
+        let is_file = FILE_MODES.contains(&new_mode.as_str());
+        let may_get_out = new_mode == NOTHING_MODE
+            || (has_known_contents && (is_inner_link || is_file));
 
         let refusal = find_refusal(&entry, facts);
 

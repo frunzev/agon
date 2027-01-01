@@ -55,7 +55,7 @@ pub fn log_sandbox_copy_failure(problem: &dyn std::error::Error) {
 }
 
 pub fn log_login_not_renewed(problem: &std::io::Error) {
-    warn!(%problem, "a login that changed during a run was not kept");
+    warn!(%problem, "a login that runs out soon was not renewed");
 }
 
 pub fn log_machine_claim_removal_failure(problem: &std::io::Error) {

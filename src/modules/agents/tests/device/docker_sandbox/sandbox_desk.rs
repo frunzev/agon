@@ -1,5 +1,7 @@
 use std::collections::BTreeMap;
+use std::fs::Permissions;
 use std::io::Error;
+use std::os::unix::fs::PermissionsExt;
 
 use agon_modules::agents::{
     AgentSandbox, KeptLogin, SandboxEngine, SandboxKind, list_kept_logins,
@@ -15,17 +17,19 @@ pub const ENGINE_CASES: u32 = 5;
 pub const TASK_FOLDER: &str = "/runner/worktrees/fix-the-build";
 const SECRET_VARIABLE: &str = "MADE_UP_SECRET";
 const LOGIN_NOTE: &str = ".agon/login";
+const PROGRAMS_FOLDER: &str = "programs";
+const RUNNABLE: u32 = 0o755;
 
 pub struct Desk {
     pub simulated: SimulatedEngine,
     pub engine: SandboxEngine,
     pub runtime: Runtime,
-    _folders: TempDir,
+    folders: TempDir,
 }
 
 pub fn prepare_desk() -> Result<Desk, Error> {
     let folders = TempDir::new()?;
-    let programs = folders.path().join("programs");
+    let programs = folders.path().join(PROGRAMS_FOLDER);
     std::fs::create_dir(&programs)?;
     let simulated = SimulatedEngine::new()?;
     simulated.install(&programs, None)?;
@@ -39,11 +43,18 @@ pub fn prepare_desk() -> Result<Desk, Error> {
         simulated,
         engine,
         runtime: Runtime::new()?,
-        _folders: folders,
+        folders,
     })
 }
 
 impl Desk {
+    pub fn plant_program(&self, name: &str, text: &str) -> Result<(), Error> {
+        let program = self.folders.path().join(PROGRAMS_FOLDER).join(name);
+        std::fs::write(&program, text)?;
+        let runnable = Permissions::from_mode(RUNNABLE);
+        std::fs::set_permissions(program, runnable)
+    }
+
     pub fn sandbox(&self, hosts: &[String], secret: &str) -> AgentSandbox {
         AgentSandbox {
             kind: SandboxKind::Container,

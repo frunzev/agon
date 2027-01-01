@@ -20,7 +20,6 @@ import 'package:agent_orchestration/shared/data/models/identifiers.dart';
 import 'package:agent_orchestration/shared/data/models/run.dart';
 import 'package:agent_orchestration/shared/data/models/task.dart';
 import 'package:agent_orchestration/shared/data/rules/agon_messages.dart';
-import 'package:agent_orchestration/shared/data/rules/sandbox_rules.dart';
 import 'package:agent_orchestration/shared/desktop/desktop_gate.dart';
 import 'package:agent_orchestration/shared/desktop/desktop_refusal.dart';
 import 'package:agent_orchestration/shared/desktop/desktop_step.dart';
@@ -93,18 +92,19 @@ final class AgonWorker {
   }
 
   Future<AgonResult> _carryOut(AgonAction action, AgonCommand command) async {
-    final bool isKeptAway = !isSandboxOff(
-      dependencies.runnerRepository.findThisDeviceOffers(),
-    );
+    final bool isKeptAway = isAgonKeptAway(dependencies);
     if (isKeptAway && reachesComputer(command, action.arguments)) {
       throw DesktopRefusal(sandboxOnProblem);
+    }
+    if (!command.onlyLooks && namesHiddenFolder(action.arguments)) {
+      throw DesktopRefusal(hiddenFolderProblem);
     }
 
     switch (command) {
       case LookUpCommand():
         final Object? reply = await dependencies.agonRepository.lookUp(action);
         final Object? localReply = showTimesInLocalTime(
-          isKeptAway ? hideComputerFacts(reply) : reply,
+          reply,
           utcOffset: dependencies.clock.now().timeZoneOffset,
         );
         return _report(action, reply: localReply);

@@ -1,4 +1,6 @@
-use agon_modules::agents::{Skill, SkillImprovement, SkillInstructions};
+use agon_modules::agents::{
+    AgentInstructions, Skill, SkillImprovement, SkillInstructions,
+};
 use agon_modules::devices::{DeviceFiles, DeviceRole};
 use agon_modules::projects::Project;
 use agon_modules::tasks::{RunAssignment, TaskDoer, check_signed_work};
@@ -227,24 +229,40 @@ proptest! {
             SkillImprovement::AskMe,
             SkillImprovement::Auto,
         ]),
+        role in select(vec![
+            DeviceRole::Client,
+            DeviceRole::ClientAndRunner,
+            DeviceRole::Runner,
+        ]),
+        signs_as_agent in any::<bool>(),
     ) {
         let client = DeviceIdentity::generate().map_err(fail)?;
-        let runner = DeviceIdentity::generate().map_err(fail)?;
+        let signer = DeviceIdentity::generate().map_err(fail)?;
         let mut work = plain_work("Fix the login")?;
         work.skills[0].improvement = improvement;
         sign_all(&mut work, &client)?;
         work.skills[0].instructions = text;
-        sign_part(&mut work, 5, &runner)?;
+        sign_part(&mut work, 5, &signer)?;
+        if signs_as_agent {
+            let skill = &mut work.skills[0];
+            let words = SkillInstructions::from(&*skill);
+            skill.instructions_proof =
+                prove(&signer, &AgentInstructions(&words))?;
+        }
         let workspace_id = work.workspace_id;
         let devices = [
             describe_member(&client, DeviceRole::Client, workspace_id),
-            describe_member(&runner, DeviceRole::Runner, workspace_id),
+            describe_member(&signer, role, workspace_id),
         ];
 
         let checked = check_signed_work(&work, &devices);
 
-        let may_improve = improvement == SkillImprovement::Auto;
-        prop_assert_eq!(checked.is_ok(), may_improve);
+        let is_followed = if signs_as_agent {
+            improvement == SkillImprovement::Auto
+        } else {
+            role != DeviceRole::Runner
+        };
+        prop_assert_eq!(checked.is_ok(), is_followed);
     }
 
     #[test]

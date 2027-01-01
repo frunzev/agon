@@ -8,7 +8,7 @@ use tokio::process::{ChildStdout, Command};
 use tokio::time::timeout;
 
 const SMALL_ANSWER: u64 = 4 * 1024 * 1024;
-const LARGEST_COMPLAINT: u64 = 64 * 1024;
+const LONGEST_COMPLAINT: usize = 64 * 1024;
 const ENGINE_LIMIT: Duration = Duration::from_secs(90);
 const ANSWER_TOO_LARGE: &str = "the sandbox sent too much";
 const SILENT_REFUSAL: &str = "the sandbox gave no reason";
@@ -105,7 +105,7 @@ async fn talk_with_engine<Answer>(
     let (written, answer, complaint) = tokio::join!(
         writing,
         take(BufReader::new(output)),
-        read_at_most(complaints, LARGEST_COMPLAINT),
+        read_last_words(complaints),
     );
     let ending = running.wait().await?;
     if !ending.success() {
@@ -129,6 +129,20 @@ async fn read_at_most(
         return Err(Error::new(ErrorKind::FileTooLarge, ANSWER_TOO_LARGE));
     }
     Ok(read_bytes)
+}
+
+async fn read_last_words(
+    mut source: impl AsyncRead + Unpin,
+) -> Result<Vec<u8>, Error> {
+    let mut last_words = Vec::new();
+    loop {
+        last_words.reserve(LONGEST_COMPLAINT);
+        if source.read_buf(&mut last_words).await? == 0 {
+            return Ok(last_words);
+        }
+        let too_many = last_words.len().saturating_sub(LONGEST_COMPLAINT);
+        last_words.drain(..too_many);
+    }
 }
 
 fn describe_refusal(ending: ExitStatus, complaint: &[u8]) -> Error {

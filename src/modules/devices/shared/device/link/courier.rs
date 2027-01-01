@@ -156,7 +156,7 @@ impl Courier {
             && let Service::Running(desk) =
                 std::mem::replace(&mut *service, Service::Paused)
         {
-            self.runtime.spawn(desk.close());
+            drop(desk);
         }
     }
 

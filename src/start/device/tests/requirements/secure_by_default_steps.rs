@@ -19,6 +19,7 @@ use crate::support::requirements::revoking_right_steps::REVOKING_RIGHT_STEPS;
 use crate::support::requirements::run_token_steps::RUN_TOKEN_STEPS;
 use crate::support::requirements::sandbox_escape_steps::SANDBOX_ESCAPE_STEPS;
 use crate::support::requirements::sandbox_limit_steps::SANDBOX_LIMIT_STEPS;
+use crate::support::requirements::sandbox_return_steps::SANDBOX_RETURN_STEPS;
 use crate::support::requirements::sandbox_secret_steps::SANDBOX_SECRET_STEPS;
 use crate::support::requirements::sandbox_view_steps::SANDBOX_VIEW_STEPS;
 use crate::support::requirements::secure_world::SecureWorld;
@@ -30,6 +31,7 @@ pub fn list_secure_steps() -> Vec<StepDefinition<SecureWorld>> {
         SANDBOX_LIMIT_STEPS,
         SANDBOX_VIEW_STEPS,
         SANDBOX_ESCAPE_STEPS,
+        SANDBOX_RETURN_STEPS,
         SANDBOX_SECRET_STEPS,
         KEY_CHANGE_STEPS,
         REVOKING_RIGHT_STEPS,

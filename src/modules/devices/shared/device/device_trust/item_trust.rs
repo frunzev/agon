@@ -112,7 +112,12 @@ impl DeviceSession {
         Err(self.refuse_unconfirmed(kind, name))
     }
 
-    fn refuse_unconfirmed(&self, kind: &'static str, name: &str) -> NodeError {
+    #[must_use]
+    pub fn refuse_unconfirmed(
+        &self,
+        kind: &'static str,
+        name: &str,
+    ) -> NodeError {
         NodeError::SignedWork(SignedWorkProblem::Unconfirmed {
             kind,
             name: self.keyring.open_names_within(name),

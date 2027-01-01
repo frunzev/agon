@@ -1,3 +1,4 @@
+pub mod agent_words_properties;
 pub mod catalog_change_flow_tests;
 pub mod catalog_command_tests;
 pub mod library_edit_flow_tests;

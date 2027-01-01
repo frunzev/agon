@@ -50,7 +50,9 @@ pub fn create_bare_origin(
     run_git(&seed, &["init", "--quiet", "--initial-branch=main"])?;
     fs::write(seed.join("README.md"), "hello")?;
     for (file_name, content) in files {
-        fs::write(seed.join(file_name), content)?;
+        let file = seed.join(file_name);
+        fs::create_dir_all(file.parent().unwrap_or(&seed))?;
+        fs::write(file, content)?;
     }
     run_git(&seed, &["add", "--all"])?;
     run_git(&seed, &["commit", "--quiet", "--message", "Start"])?;

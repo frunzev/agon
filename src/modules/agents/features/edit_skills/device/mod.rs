@@ -20,6 +20,9 @@ pub use skill_change_view::{
 #[cfg(feature = "device")]
 pub use skill_commands::{SKILL_COMMAND_NAMES, handle_skill_command};
 #[cfg(feature = "device")]
-pub use skill_proofs::{has_confirmed_instructions, sign_skill};
+pub use skill_proofs::{
+    INSTRUCTIONS_KIND, find_instructions_proof, has_confirmed_instructions,
+    prove_again, sign_skill,
+};
 #[cfg(feature = "runner")]
 pub use skill_selection::select_step_skills;

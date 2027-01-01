@@ -11,6 +11,7 @@ use crate::connect_agent::device::requirements::agent_removal_steps::REMOVAL_STE
 use crate::connect_agent::device::requirements::agent_subscription_steps::SUBSCRIPTION_STEPS;
 use crate::connect_agent::device::requirements::sandbox_keeping_steps::SANDBOX_KEEPING_STEPS;
 use crate::connect_agent::device::requirements::sandbox_login_steps::SANDBOX_LOGIN_STEPS;
+use crate::connect_agent::device::requirements::sandbox_renewal_steps::SANDBOX_RENEWAL_STEPS;
 use crate::connect_agent::device::requirements::sandbox_task_steps::SANDBOX_TASK_STEPS;
 use crate::device::requirements::agent_choice_world::AgentChoiceWorld;
 use crate::run_agent::device::requirements::agent_choice_run_steps::CHOSEN_RUN_STEPS;
@@ -32,6 +33,7 @@ pub fn list_agent_choice_steps() -> Vec<StepDefinition<AgentChoiceWorld>> {
         SANDBOX_PLACE_STEPS,
         SANDBOX_LOGIN_STEPS,
         SANDBOX_KEEPING_STEPS,
+        SANDBOX_RENEWAL_STEPS,
         SANDBOX_TASK_STEPS,
     ])
 }

@@ -86,6 +86,27 @@ pub fn keeps_network_closed(printed_rules: &str) -> bool {
 }
 
 #[must_use]
+pub fn has_opened(
+    printed_rules: &str,
+    machine: &str,
+    sites: &[String],
+) -> bool {
+    let Ok(engine_rules) = serde_json::from_str::<EngineRules>(printed_rules)
+    else {
+        return false;
+    };
+    let machine_scope = format!("{MACHINE_SCOPE_START}{machine}");
+    sites.iter().all(|site| {
+        engine_rules.rules.iter().any(|rule| {
+            rule.scope == machine_scope
+                && rule.resource_type == NETWORK_RESOURCE
+                && rule.decision == ALLOWED
+                && rule.resources.contains(site)
+        })
+    })
+}
+
+#[must_use]
 pub fn opens_only(
     printed_rules: &str,
     machine: &str,

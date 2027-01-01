@@ -2,12 +2,14 @@ mod engine_calls;
 mod engine_start;
 mod kept_logins;
 mod leftover_machines;
+mod lent_logins;
 mod machine_claim;
 mod machine_creation;
 mod machine_notes;
 mod machine_removals;
 mod public_gate;
 mod sandbox_machine;
+mod site_opening;
 
 pub use engine_calls::{
     CallLimits, call_engine, call_engine_with_input, draw_from_engine,

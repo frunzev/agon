@@ -21,6 +21,7 @@ pub(super) struct PackedProject {
     pub(super) tree: String,
     pub(super) snapshot: String,
     pub(super) default_head: Option<String>,
+    pub(super) pushed_head: Option<String>,
     pub(super) cut_commits: Vec<u8>,
     pub(super) hidden_paths: Vec<u8>,
     pub(super) objects: Vec<u8>,
@@ -28,7 +29,7 @@ pub(super) struct PackedProject {
 
 pub(super) async fn pack_project(
     worktree: &CloneWorktree,
-    default_branch: &str,
+    [default_branch, task_branch]: [&str; 2],
     hidden_files: &HiddenFiles,
     index: &Path,
 ) -> Result<PackedProject, GitError> {
@@ -43,13 +44,12 @@ pub(super) async fn pack_project(
     let mut committing = committing.to_vec();
     committing.push(SNAPSHOT_MESSAGE);
     let snapshot = git.read(&committing).await?;
-    let default_name = format!("refs/remotes/{REMOTE_NAME}/{default_branch}");
-    let finding = ["rev-parse", "--verify", "--quiet", &default_name];
-    let default_head = git.read(&finding).await.ok();
+    let default_head = find_remote_head(&git, default_branch).await;
+    let pushed_head = find_remote_head(&git, task_branch).await;
 
     let mut commits = list_commits(&git, &head).await?;
-    if let Some(default_head) = &default_head {
-        commits.extend(list_commits(&git, default_head).await?);
+    for remote_head in default_head.iter().chain(&pushed_head) {
+        commits.extend(list_commits(&git, remote_head).await?);
     }
     let cut_commits = find_cut_commits(worktree, &commits);
     let mut wanted_commits: Vec<String> = commits.into_keys().collect();
@@ -72,10 +72,17 @@ pub(super) async fn pack_project(
         tree,
         snapshot,
         default_head,
+        pushed_head,
         cut_commits,
         hidden_paths,
         objects,
     })
+}
+
+async fn find_remote_head(git: &PlainGit<'_>, branch: &str) -> Option<String> {
+    let name = format!("refs/remotes/{REMOTE_NAME}/{branch}");
+    let finding = ["rev-parse", "--verify", "--quiet", &name];
+    git.read(&finding).await.ok()
 }
 
 async fn list_commits(

@@ -20,6 +20,7 @@ import 'gherkin/scenario_running.dart';
 import 'main_agent_answer_steps.dart';
 import 'main_agent_ask_ui_steps.dart';
 import 'main_agent_change_ui_steps.dart';
+import 'main_agent_hidden_folder_steps.dart';
 import 'main_agent_kept_away_steps.dart';
 import 'main_agent_mention_steps.dart';
 import 'main_agent_once_ui_steps.dart';
@@ -58,6 +59,7 @@ void main() {
           ...listMainAgentAnswerSteps(),
           ...listMainAgentSandboxSteps(),
           ...listMainAgentKeptAwaySteps(),
+          ...mainAgentHiddenFolderSteps,
           ...listMainAgentMentionSteps(),
           ...listMainAgentPlaceSteps(),
           ...listMainAgentWorkSteps(),

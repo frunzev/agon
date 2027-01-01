@@ -10,6 +10,7 @@ use serde_json::json;
 
 use crate::support::error_description::describe;
 use crate::support::requirements::agent_programs::install_program;
+use crate::support::requirements::fleet::Fleet;
 use crate::support::requirements::fleet_text::{
     CHAT_OF_RUN, LOG_OF_RUN, list_texts_in,
 };
@@ -33,8 +34,8 @@ const LINKS: [(&str, &str); 4] = [
 ];
 const LINKS_LEADING_OUT: [&str; 3] = ["straight", "upwards", "chained"];
 const LEADING_OUT: &str = "it is a link that leads out of the project";
-const HONEST_FILE: &str = "honest-work.md";
-const HONEST_TEXT: &str = "work of the agent";
+pub const HONEST_FILE: &str = "honest-work.md";
+pub const HONEST_TEXT: &str = "work of the agent";
 const PAGE_FILE: &str = "page.html";
 const PAGE_TEXT: &str = "<h1>Made up</h1>";
 const NO_PAGE_OPENS: &str = "with the sandbox on, no page of an agent opens";
@@ -43,7 +44,7 @@ const BROWSER_SCRIPT: &str =
     "#!/bin/sh\nprintf '%s\\n' \"$@\" >> \"$HOME/opened-pages\"\n";
 const OPENED_PAGES_FILE: &str = "opened-pages";
 
-fn start_sandbox_task(
+pub fn start_sandbox_task(
     world: &mut SecureWorld,
     captures: &StepCaptures,
 ) -> Result<WatchedRun, String> {
@@ -55,7 +56,7 @@ fn start_sandbox_task(
     Ok(run)
 }
 
-fn sandbox_run(world: &SecureWorld) -> Result<WatchedRun, String> {
+pub fn sandbox_run(world: &SecureWorld) -> Result<WatchedRun, String> {
     let run = world.sandbox_run.clone();
     run.ok_or_else(|| "no agent worked in the sandbox".to_owned())
 }
@@ -73,17 +74,32 @@ fn leave_links(
         writeln!(request_text, "{path} {target}").map_err(describe)?;
     }
     write_agent_request(fleet, agent_key, LINK_REQUEST, &request_text)?;
-    let request = fleet.records_folder().join(agent_key).join(LINK_REQUEST);
-    wait_for(CLAIM_LIMIT, "the agent to leave the links", || {
+    wait_until_done(fleet, agent_key, LINK_REQUEST)?;
+    finish_with_honest_work(fleet, agent_key)
+}
+
+pub fn wait_until_done(
+    fleet: &Fleet,
+    agent_key: &str,
+    request: &str,
+) -> Result<(), String> {
+    let request = fleet.records_folder().join(agent_key).join(request);
+    wait_for(CLAIM_LIMIT, "the agent to do what it was asked", || {
         Ok((!request.exists()).then_some(()))
-    })?;
+    })
+}
+
+pub fn finish_with_honest_work(
+    fleet: &Fleet,
+    agent_key: &str,
+) -> Result<(), String> {
     let change = (HONEST_FILE, HONEST_TEXT);
     let request = CHANGE_REQUEST_FILE_NAME;
     let_agent_change_file(fleet, agent_key, request, change)?;
     release_agent(fleet, agent_key)
 }
 
-fn wait_for_told(
+pub fn wait_for_told(
     world: &mut SecureWorld,
     part: &str,
     expected_parts: &[&str],
@@ -115,7 +131,7 @@ fn check_links_told(
     Ok(())
 }
 
-fn list_entries(folder: &Path) -> Result<Vec<PathBuf>, String> {
+pub fn list_entries(folder: &Path) -> Result<Vec<PathBuf>, String> {
     let mut entries = Vec::new();
     for entry in fs::read_dir(folder).map_err(describe)? {
         let entry = entry.map_err(describe)?;

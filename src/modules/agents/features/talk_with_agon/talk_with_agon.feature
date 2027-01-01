@@ -685,6 +685,26 @@ Feature: Agon, the main agent
         | create a folder           |
 
     @ui
+    Scenario Outline: Agon reads nothing about the folders of a computer
+      Given agents on this computer work only in the sandbox
+      And the project "shop" stands in a folder of this computer
+      When <somebody brings up the folder>
+      Then nothing that Agon reads names the folder
+
+      Examples:
+        | somebody brings up the folder      |
+        | Agon looks up the projects         |
+        | Agon looks up a task that failed   |
+        | Agon is told why a change failed   |
+        | the user asks Agon about "shop"    |
+
+    @ui
+    Scenario: Agon saves no text with a folder that was hidden from it
+      Given agents on this computer work only in the sandbox
+      When Agon saves a task with a folder that was hidden from it
+      Then the app says that only the user can change this text
+
+    @ui
     Scenario: Agon cannot turn the sandbox off
       Given agents on this computer work only in the sandbox
       When Agon asks to turn the sandbox off

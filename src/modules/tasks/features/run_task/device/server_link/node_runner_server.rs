@@ -12,8 +12,8 @@ use super::transient_retry::retry_in_new_sessions;
 use super::unreadable_steps::open_or_report;
 use super::watched_events::keep_watched_events;
 use crate::agents::{
-    ImproveSkillRequest, SkillInstructions, log_unread_logins,
-    refresh_known_logins,
+    AgentInstructions, ImproveSkillRequest, SkillInstructions,
+    log_unread_logins, refresh_known_logins,
 };
 use crate::devices::{Node, NodeError, find_devices_with_peer_key};
 use crate::projects::is_trusted_client;
@@ -197,7 +197,7 @@ impl NodeRunnerServer {
                 proof: proposal.proof.clone(),
             };
             let sealed_proposal = ImproveSkillRequest {
-                proof: Some(session.prove(&improved)?),
+                proof: Some(session.prove(&AgentInstructions(&improved))?),
                 instructions: improved.text,
                 summary: seal_name(&[workspace_key], &proposal.summary)?,
                 ..proposal.clone()

@@ -32,6 +32,7 @@ pub mod port_properties;
 pub mod privacy_steps;
 pub mod reach_choice_properties;
 pub mod recorded_road;
+pub mod relay_goodbye_properties;
 pub mod relay_post;
 pub mod relay_steps;
 pub mod relay_talks;

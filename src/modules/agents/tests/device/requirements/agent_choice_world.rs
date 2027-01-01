@@ -27,7 +27,8 @@ pub struct AgentChoiceWorld {
     pub left_login: Value,
     pub sandbox_engine: Option<SimulatedEngine>,
     pub agent_key: Option<String>,
-    pub used_account: Option<String>,
+    pub last_start: Option<AgentStart>,
+    pub earlier_renewal: Option<String>,
     started_agents: u32,
 }
 

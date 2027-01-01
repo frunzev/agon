@@ -14,7 +14,7 @@ const PROMPT_RECORD_EXTENSION: &str = "prompt";
 const ARGUMENTS_RECORD_EXTENSION: &str = "arguments";
 const ACCOUNT_RECORD_EXTENSION: &str = "account";
 
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct AgentStart {
     pub process_id: String,
     pub folder: PathBuf,

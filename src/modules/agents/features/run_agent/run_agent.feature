@@ -165,6 +165,14 @@ Feature: Run agent
       But it finds nothing that ".env" ever held
 
     @runner
+    Scenario: A hidden file gets no other name in the sandbox
+      Given the runner "office-pc" runs agents only "In the sandbox"
+      And the project holds the hidden file ".env" now and in its history
+      When the agent of "Fix login" saves the hidden file ".env" as "notes.txt"
+      Then the task says that the contents of "notes.txt" never were in the sandbox
+      And "office-pc" gets the other work of the agent but not "notes.txt"
+
+    @runner
     Scenario: A link that leads out of the project stays in the sandbox
       Given the runner "office-pc" runs agents only "In the sandbox"
       When the agent of "Fix login" leaves a link that leads out of the project
@@ -178,6 +186,23 @@ Feature: Run agent
       When the agent of "Fix login" opens a page of its project
       Then the task says that no page opens with the sandbox on
       And the browser of "office-pc" stays closed
+
+  Rule: Work from the sandbox never costs a person a file
+
+    @runner
+    Scenario: What a person wrote into a hidden file stays
+      Given the runner "office-pc" runs agents only "In the sandbox"
+      And the project holds the hidden file ".env" now and in its history
+      When the agent of "Fix login" works while a person changes ".env" on "office-pc"
+      Then "office-pc" gets the other work of the agent
+      And ".env" on "office-pc" still holds what the person wrote
+
+    @runner
+    Scenario: Work that has to stay in the sandbox is named
+      Given the runner "office-pc" runs agents only "In the sandbox"
+      When the agent of "Fix login" starts a repository of its own in "web"
+      Then the task says that "web" is a repository of its own
+      And "office-pc" gets the other work of the agent
 
   Rule: The programs of an agent never reach the screen or the keyboard
 

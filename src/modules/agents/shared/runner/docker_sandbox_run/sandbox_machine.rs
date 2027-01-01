@@ -3,20 +3,17 @@ use std::path::Path;
 
 use super::engine_calls::call_engine;
 use super::engine_start::{ensure_nothing_is_lent, start_engine};
-use super::kept_logins::{keep_renewed_account, read_login};
+use super::lent_logins::lend_login;
 use super::machine_claim::MachineClaim;
 use super::machine_creation::create_machine;
 use super::machine_notes::{ACCOUNT_NOTE, ENVIRONMENT_NOTE, write_note};
 use super::machine_removals::MachineRemovals;
+use super::site_opening::open_sites;
 use crate::agents::shared::{
     API_KEY_VARIABLE, AgentSandbox, LONG_LIVED_TOKEN_VARIABLE, LoginForm,
-    SandboxEngine, SandboxKind, describe_exports, list_sites,
-    name_run_sandbox, opens_only,
+    SandboxEngine, SandboxKind, describe_exports, name_run_sandbox,
 };
-use crate::tasks::{log_login_not_renewed, log_machine_removal_failure};
-
-const SITES_NOT_LIMITED: &str =
-    "the reachable sites cannot be limited, so no agent starts";
+use crate::tasks::log_machine_removal_failure;
 
 #[derive(Debug)]
 pub struct SandboxMachine {
@@ -53,14 +50,7 @@ impl SandboxMachine {
     async fn open_with(&self, hosts: &[String]) -> Result<(), Error> {
         let Self { engine, name, .. } = self;
         create_machine(engine, name).await?;
-        if !hosts.is_empty() {
-            call_engine(&engine.describe_opening(name, hosts)).await?;
-        }
-        let rules = call_engine(&engine.describe_machine_rules(name)).await?;
-        if !opens_only(&rules, name, &list_sites(hosts)) {
-            return Err(Error::other(SITES_NOT_LIMITED));
-        }
-        Ok(())
+        open_sites(engine, name, hosts).await
     }
 }
 
@@ -70,10 +60,6 @@ impl Drop for SandboxMachine {
         let name = self.name.clone();
         let claim = self.claim.take();
         self.removals.begin(async move {
-            let keeping = keep_renewed_account(&engine, &name).await;
-            if let Err(problem) = keeping {
-                log_login_not_renewed(&problem);
-            }
             let removal = engine.describe_removal(&name);
             if let Err(problem) = call_engine(&removal).await {
                 log_machine_removal_failure(&problem);
@@ -102,7 +88,7 @@ pub async fn open_sandbox(
     let name = machine.name().to_owned();
     let mut environment = sandbox.environment.clone();
     if let Some(login) = &engine.login {
-        let secret = read_login(engine, login).await?;
+        let secret = lend_login(engine, login).await?;
         match login.form {
             LoginForm::Account => {
                 write_note(engine, &name, ACCOUNT_NOTE, &secret).await?;

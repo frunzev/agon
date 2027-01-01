@@ -1,5 +1,5 @@
 use std::io;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use agon_shared::git::CloneWorktree;
@@ -7,10 +7,13 @@ use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
 use tokio::process::ChildStdout;
 
 use super::SandboxCopyError;
-use super::change_applying::{apply_changes, follow_commits};
+use super::change_applying::apply_changes;
+use super::commit_following::{CommitPath, follow_commits};
 use super::plain_git::PlainGit;
 use super::project_packing::PackedProject;
+use super::received_objects::WaitingRoom;
 use super::rules::{EntryRefusal, is_object_name};
+use super::sandbox_knowledge::SandboxKnowledge;
 use crate::agents::{SandboxEngine, draw_from_engine, feed_engine};
 use crate::projects::HiddenFiles;
 use crate::tasks::features::run_task::{COMMITTER_EMAIL, COMMITTER_NAME};
@@ -19,7 +22,6 @@ const UNPACKING_SCRIPT: &str = include_str!("unpack_project.sh");
 const PACKING_SCRIPT: &str = include_str!("pack_changes.sh");
 const COPY_LIMIT: Duration = Duration::from_mins(15);
 const LONGEST_HEADER: u64 = 256;
-const LARGEST_RETURN: &str = "--max-input-size=2147483648";
 const LINE_END: &str = "\n";
 
 #[derive(Debug)]
@@ -30,6 +32,8 @@ pub(super) struct RepositoryCopy {
     pub(super) index: PathBuf,
     pub(super) hidden_files: HiddenFiles,
     pub(super) known_state: ReturnedState,
+    pub(super) knowledge: SandboxKnowledge,
+    pub(super) remote_heads: Vec<String>,
     pub(super) follows_commits: bool,
     pub(super) named_paths: Vec<String>,
 }
@@ -57,7 +61,14 @@ pub fn describe_left_out_change(change: &LeftOutChange) -> String {
             "it is a link that leads out of the project"
         }
         EntryRefusal::NestedRepository => "it is a repository of its own",
+        EntryRefusal::SomethingInTheWay => {
+            "something else of yours stands in its place"
+        }
+        EntryRefusal::UnknownContents => {
+            "its contents never were in the sandbox"
+        }
         EntryRefusal::UnknownKind => "it is neither a file nor a link",
+        EntryRefusal::UnreadableName => "its name cannot be read",
     };
     format!("Left {} in the sandbox: {reason}", change.path)
 }
@@ -87,6 +98,7 @@ impl RepositoryCopy {
         let cuts_length = packed.cut_commits.len().to_string();
         let hidden_length = packed.hidden_paths.len().to_string();
         let default_head = packed.default_head.as_deref().unwrap_or_default();
+        let pushed_head = packed.pushed_head.as_deref().unwrap_or_default();
         let words = [
             self.folder_name.as_str(),
             &self.branch,
@@ -98,6 +110,7 @@ impl RepositoryCopy {
             &hidden_length,
             COMMITTER_NAME,
             COMMITTER_EMAIL,
+            pushed_head,
         ];
         let command =
             engine.describe_script(machine, UNPACKING_SCRIPT, &words);
@@ -127,16 +140,22 @@ impl RepositoryCopy {
             &self.worktree,
             &self.index,
             &self.hidden_files,
-            &self.known_state.tree,
-            &returned.tree,
+            &mut self.knowledge,
+            [&self.known_state.tree, &returned.tree],
         )
         .await?;
         if self.follows_commits && returned.head != self.known_state.head {
+            let commits = CommitPath {
+                branch: &self.branch,
+                known_head: &self.known_state.head,
+                remote_heads: &self.remote_heads,
+                new_head: &returned.head,
+            };
             self.follows_commits = follow_commits(
                 &self.worktree,
-                &self.branch,
-                &self.known_state.head,
-                &returned.head,
+                &commits,
+                &self.hidden_files,
+                &self.knowledge,
             )
             .await?;
         }
@@ -150,7 +169,7 @@ impl RepositoryCopy {
     }
 
     pub(super) async fn fetch(
-        &self,
+        &mut self,
         engine: &SandboxEngine,
         machine: &str,
     ) -> Result<ReturnedState, SandboxCopyError> {
@@ -166,10 +185,21 @@ impl RepositoryCopy {
             named_paths.push_str(LINE_END);
         }
         let input = named_paths.as_bytes();
-        let taking = |answer| self.take_answer(answer);
-        let returned = draw_from_engine(&command, input, COPY_LIMIT, taking)
-            .await
-            .map_err(SandboxCopyError::NotReturned)?;
+        let waiting_room = name_beside(&self.index, "waiting");
+        let waiting_room = WaitingRoom::open(waiting_room)?;
+        let taking = |answer| self.take_answer(answer, &waiting_room);
+        let drawing = draw_from_engine(&command, input, COPY_LIMIT, taking);
+        let (returned, pack) =
+            drawing.await.map_err(SandboxCopyError::NotReturned)?;
+        if let Some(pack) = pack {
+            let git = PlainGit {
+                worktree: &self.worktree,
+                index: None,
+            };
+            waiting_room
+                .let_in(&git, &pack, &mut self.knowledge)
+                .await?;
+        }
         self.check(&returned).await?;
         Ok(returned)
     }
@@ -177,7 +207,8 @@ impl RepositoryCopy {
     async fn take_answer(
         &self,
         mut answer: BufReader<ChildStdout>,
-    ) -> Result<ReturnedState, io::Error> {
+        waiting_room: &WaitingRoom,
+    ) -> Result<(ReturnedState, Option<PathBuf>), io::Error> {
         let mut header = String::new();
         let mut limited = (&mut answer).take(LONGEST_HEADER);
         limited.read_line(&mut header).await?;
@@ -185,32 +216,14 @@ impl RepositoryCopy {
             .ok_or_else(|| io::Error::other("the answer has no beginning"))?;
         let is_unchanged = returned.snapshot == self.known_state.snapshot;
         if is_unchanged {
-            return Ok(returned);
+            return Ok((returned, None));
         }
-
         let git = PlainGit {
             worktree: &self.worktree,
             index: None,
         };
-        let storing = ["unpack-objects", "-q", "--strict", LARGEST_RETURN];
-        let mut store_program =
-            git.prepare(&storing).map_err(io::Error::other)?.spawn()?;
-        let mut objects =
-            store_program.stdin.take().ok_or_else(broken_pipe)?;
-        let copying = async move {
-            let copied = tokio::io::copy(&mut answer, &mut objects).await;
-            drop(objects);
-            copied
-        };
-        let (copied, ending) =
-            tokio::join!(copying, store_program.wait_with_output());
-        let ending = ending?;
-        if !ending.status.success() {
-            let reason = String::from_utf8_lossy(&ending.stderr);
-            return Err(io::Error::other(reason.trim().to_owned()));
-        }
-        copied?;
-        Ok(returned)
+        let pack = waiting_room.take_in(&git, answer).await?;
+        Ok((returned, Some(pack)))
     }
 
     async fn check(
@@ -229,11 +242,20 @@ impl RepositoryCopy {
         let tree_of_snapshot = format!("{snapshot}^{{tree}}");
         let found_tree = git.read(&["rev-parse", &tree_of_snapshot]).await?;
         let head_kind = git.read(&["cat-file", "-t", head]).await?;
-        if found_tree != *tree || head_kind != "commit" {
+        let is_known = self.knowledge.has_object(head)
+            && self.knowledge.has_object(snapshot);
+        if !is_known || found_tree != *tree || head_kind != "commit" {
             return Err(SandboxCopyError::Damaged);
         }
         Ok(())
     }
+}
+
+pub(super) fn name_beside(index: &Path, purpose: &str) -> PathBuf {
+    let mut name = index.as_os_str().to_owned();
+    name.push("-");
+    name.push(purpose);
+    PathBuf::from(name)
 }
 
 fn read_header(header: &str) -> Option<ReturnedState> {

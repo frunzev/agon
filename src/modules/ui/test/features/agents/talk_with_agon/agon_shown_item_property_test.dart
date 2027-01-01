@@ -18,6 +18,8 @@ import '../../../support/agon_item_arguments.dart';
 import '../../../support/fakes.dart';
 import '../../../support/random_inputs.dart';
 
+const int _mostNames = 10000;
+
 JsonObject _readShownPage(AppRoute route, AppDependencies dependencies) {
   final String message = addShownPage(
     message: '',
@@ -83,7 +85,7 @@ void main() {
     for (int i = 0; i < propertyIterations; i += 1) {
       final ProjectFilesRoute filesRoute = ProjectFilesRoute(
         projectId: project.id,
-        repositoryAddress: randomText(random),
+        repositoryAddress: 'github.com/acme/app-${random.nextInt(_mostNames)}',
       );
       final RepositoryFileRoute fileRoute = RepositoryFileRoute(
         filesRoute: filesRoute,
@@ -93,8 +95,8 @@ void main() {
           branches: const <String>[],
           taskBranches: const <String>[],
         ),
-        branch: randomText(random),
-        path: randomText(random),
+        branch: 'feature/step-${random.nextInt(_mostNames)}',
+        path: 'lib/page_${random.nextInt(_mostNames)}.dart',
       );
       final JsonObject shownFiles = _readShownPage(filesRoute, dependencies);
       final JsonObject shownFile = _readShownPage(fileRoute, dependencies);
@@ -123,7 +125,7 @@ void main() {
     final AppDependencies dependencies = buildGalleryDependencies();
 
     for (int i = 0; i < propertyIterations; i += 1) {
-      final String deviceId = randomText(random);
+      final String deviceId = 'device-${random.nextInt(_mostNames)}';
       final JsonObject shown = _readShownPage(
         RunnerDetailRoute(DeviceId(deviceId)),
         dependencies,

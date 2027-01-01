@@ -9,9 +9,9 @@ use agon_shared::policies::ProtectedFiles;
 use tokio::sync::Mutex;
 
 use super::SandboxCopyError;
-use super::change_applying::remove_if_present;
 use super::project_packing::pack_project;
 use super::repository_copy::{LeftOutChange, RepositoryCopy, ReturnedState};
+use super::sandbox_knowledge::SandboxKnowledge;
 use crate::agents::{AgentSandbox, SandboxEngine, place_in_sandbox};
 use crate::projects::HiddenFiles;
 use crate::tasks::features::run_task::{
@@ -51,11 +51,15 @@ impl SandboxProject {
             let worktree = checkout.worktree.clone();
             let index_name = format!("agon-sandbox-{machine}");
             let index = name_file_beside_clone(&worktree, &index_name)?;
-            fs::copy(locate_live_index(&worktree)?, &index)?;
+            copy_with_its_time(&locate_live_index(&worktree)?, &index)?;
             let default_branch = &checkout.repository.default_branch;
+            let branches = [default_branch.as_str(), &workspace.branch];
             let packing =
-                pack_project(&worktree, default_branch, &hidden_files, &index);
+                pack_project(&worktree, branches, &hidden_files, &index);
             let packed = packing.await?;
+            let remote_heads = [&packed.default_head, &packed.pushed_head];
+            let remote_heads =
+                remote_heads.into_iter().flatten().cloned().collect();
             let copy = RepositoryCopy {
                 worktree,
                 folder_name,
@@ -67,6 +71,8 @@ impl SandboxProject {
                     tree: packed.tree.clone(),
                     snapshot: packed.snapshot.clone(),
                 },
+                knowledge: SandboxKnowledge::of_listing(&packed.objects),
+                remote_heads,
                 follows_commits: true,
                 named_paths: Vec::new(),
             };
@@ -144,6 +150,24 @@ impl ProjectCopies {
             self.left_out.extend(copy.take_over(returned).await?);
         }
         Ok(())
+    }
+}
+
+fn copy_with_its_time(source: &Path, copy: &Path) -> Result<(), io::Error> {
+    fs::copy(source, copy)?;
+    let changed_at = source.metadata()?.modified()?;
+    fs::File::options()
+        .write(true)
+        .open(copy)?
+        .set_modified(changed_at)
+}
+
+fn remove_if_present(file: &Path) -> Result<(), io::Error> {
+    match fs::remove_file(file) {
+        Err(problem) if problem.kind() != io::ErrorKind::NotFound => {
+            Err(problem)
+        }
+        _ => Ok(()),
     }
 }
 

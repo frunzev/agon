@@ -111,7 +111,8 @@ void main() {
     WidgetTester tester,
   ) async {
     for (final MapEntry<String, AgonCommand> command in agonCommands.entries) {
-      if (command.value is! ChangeCommand) {
+      final AgonCommand change = command.value;
+      if (change is! ChangeCommand) {
         continue;
       }
       final AgonWorkerRig rig = AgonWorkerRig();
@@ -119,8 +120,8 @@ void main() {
       await rig.carryOut(tester, command.key, _noArguments);
 
       expect(
-        rig.navigation.currentRoute,
-        isNot(agonRigStart),
+        rig.navigation.currentRoute == agonRigStart,
+        change.touchesComputer,
         reason: command.key,
       );
     }

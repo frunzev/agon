@@ -9,6 +9,7 @@ shallow_length=$7
 hidden_length=$8
 name=$9
 email=${10}
+pushed_head=${11}
 project=$HOME/workspace/$folder
 mkdir -p "$project"
 cd "$project"
@@ -28,6 +29,9 @@ git index-pack --stdin --promisor >/dev/null
 git update-ref "refs/heads/$branch" "$head"
 if [ -n "$default_head" ]; then
   git update-ref "refs/remotes/origin/$default_branch" "$default_head"
+fi
+if [ -n "$pushed_head" ]; then
+  git update-ref "refs/remotes/origin/$branch" "$pushed_head"
 fi
 hide_files() {
   if [ -s .git/agon-hidden ]; then

@@ -250,17 +250,33 @@ Feature: Connect agent
         | Codex 2 |
 
     @runner
-    Scenario: A login that Codex renewed is kept for the next task
+    Scenario: A task gets only the part of a login that runs out by itself
       Given "Codex" is logged in inside the sandbox
-      When "Codex" renews its login during a task
-      Then the next task uses the renewed login
+      When a task for "Codex" runs in the sandbox
+      Then the task finds nothing that could renew the login of "Codex"
 
     @runner
-    Scenario Outline: A login that Codex renewed survives the end of the app
-      Given "Codex" is logged in inside the sandbox
-      And "Codex" has just renewed its login during a task
+    Scenario: A login that runs out soon is renewed before a task starts
+      Given a login of "Codex" lasts only an hour
+      And "Codex" is logged in inside the sandbox
+      When a task for "Codex" runs in the sandbox
+      Then the task uses a renewed login
+      And the task finds nothing that could renew the login of "Codex"
+
+    @runner
+    Scenario: A login that ran out and cannot be renewed stops the task
+      Given a login of "Codex" lasts only a minute and cannot be renewed
+      And "Codex" is logged in inside the sandbox
+      When a task for "Codex" starts in the sandbox
+      Then the task says that the user has to log in to "Codex" again
+
+    @runner
+    Scenario Outline: A renewed login survives the end of the app
+      Given a login of "Codex" lasts only an hour
+      And "Codex" is logged in inside the sandbox
+      And a task for "Codex" works with a renewed login
       When the app <ending> and is opened again
-      Then the next task uses the renewed login
+      Then the next task uses a newly renewed login
 
       Examples:
         | ending    |

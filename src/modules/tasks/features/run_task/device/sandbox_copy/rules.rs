@@ -4,7 +4,10 @@ const PARENT_FOLDER: &str = "..";
 const GIT_FOLDERS: [&str; 2] = [".git", "git~1"];
 const IGNORED_NAME_ENDS: [char; 2] = ['.', ' '];
 const WINDOWS_SEPARATOR: char = '\\';
-const LINK_MODE: &str = "120000";
+pub(super) const LINK_MODE: &str = "120000";
+const NAME_END: char = '\0';
+const LINE_END: char = '\n';
+const FOLDER_MODE: &str = "040000";
 const REPOSITORY_MODE: &str = "160000";
 const FILE_MODES: [&str; 2] = ["100644", "100755"];
 const NOTHING_MODE: &str = "000000";
@@ -19,6 +22,19 @@ pub struct ChangedEntry {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
+pub struct FolderPair {
+    pub path: String,
+    pub old_tree: String,
+    pub new_tree: String,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct FolderChanges {
+    pub entries: Vec<ChangedEntry>,
+    pub folders: Vec<FolderPair>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TreeEntry {
     pub path: String,
     pub mode: String,
@@ -30,13 +46,17 @@ pub enum EntryRefusal {
     HiddenFile,
     LinkOutside,
     NestedRepository,
+    SomethingInTheWay,
+    UnknownContents,
     UnknownKind,
+    UnreadableName,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct EntryFacts<'link> {
     pub is_hidden: bool,
-    pub exists_on_computer: bool,
+    pub belongs_to_the_person: bool,
+    pub has_known_contents: bool,
     pub link_target: Option<&'link str>,
 }
 
@@ -63,7 +83,8 @@ pub fn find_refusal(
     entry: &ChangedEntry,
     facts: EntryFacts<'_>,
 ) -> Option<EntryRefusal> {
-    if facts.is_hidden && (facts.exists_on_computer || entry.is_deletion()) {
+    let is_kept_away = facts.belongs_to_the_person || entry.is_deletion();
+    if facts.is_hidden && is_kept_away {
         return Some(EntryRefusal::HiddenFile);
     }
     if entry.is_deletion() {
@@ -71,6 +92,9 @@ pub fn find_refusal(
     }
     if entry.new_mode == REPOSITORY_MODE {
         return Some(EntryRefusal::NestedRepository);
+    }
+    if !facts.has_known_contents {
+        return Some(EntryRefusal::UnknownContents);
     }
     if entry.is_link() {
         let stays_inside = facts
@@ -129,26 +153,81 @@ pub fn is_object_name(text: &str) -> bool {
 }
 
 #[must_use]
-pub fn read_changed_entries(listing: &str) -> Vec<ChangedEntry> {
-    let mut entries = Vec::new();
-    let mut fields = listing.split('\0');
-    while let (Some(facts), Some(path)) = (fields.next(), fields.next()) {
-        let words: Vec<&str> =
-            facts.trim_start_matches(':').split(' ').collect();
+pub fn read_folder_changes(
+    listing: &str,
+    folders: &[FolderPair],
+    empty_tree: &str,
+) -> Option<FolderChanges> {
+    let mut changes = FolderChanges::default();
+    let mut folders = folders.iter();
+    let mut folder = None;
+    let mut rest = listing;
+    while !rest.is_empty() {
+        let Some(facts) = rest.strip_prefix(':') else {
+            let (_trees, entries) = rest.split_once(LINE_END)?;
+            folder = Some(folders.next()?);
+            rest = entries;
+            continue;
+        };
+        let (facts, named) = facts.split_once(NAME_END)?;
+        let (name, entries) = named.split_once(NAME_END)?;
+        let words: Vec<&str> = facts.split(' ').collect();
         let [old_mode, new_mode, old_object, new_object, _status] =
             words.as_slice()
         else {
-            continue;
+            return None;
         };
-        entries.push(ChangedEntry {
-            path: path.to_owned(),
-            old_mode: (*old_mode).to_owned(),
-            old_object: (*old_object).to_owned(),
-            new_mode: (*new_mode).to_owned(),
-            new_object: (*new_object).to_owned(),
-        });
+        changes.add(
+            format!("{}{name}", folder?.path),
+            [old_mode, old_object],
+            [new_mode, new_object],
+            empty_tree,
+        );
+        rest = entries;
     }
-    entries
+    folders.next().is_none().then_some(changes)
+}
+
+impl FolderChanges {
+    fn add(
+        &mut self,
+        path: String,
+        [old_mode, old_object]: [&str; 2],
+        [new_mode, new_object]: [&str; 2],
+        empty_tree: &str,
+    ) {
+        let nothing = "0".repeat(empty_tree.len());
+        let was_folder = old_mode == FOLDER_MODE;
+        let is_folder = new_mode == FOLDER_MODE;
+        if was_folder || is_folder {
+            let old_tree = if was_folder { old_object } else { empty_tree };
+            let new_tree = if is_folder { new_object } else { empty_tree };
+            self.folders.push(FolderPair {
+                path: format!("{path}{FOLDER_SEPARATOR}"),
+                old_tree: old_tree.to_owned(),
+                new_tree: new_tree.to_owned(),
+            });
+        }
+        let old_file = if was_folder {
+            [NOTHING_MODE, &nothing]
+        } else {
+            [old_mode, old_object]
+        };
+        let new_file = if is_folder {
+            [NOTHING_MODE, &nothing]
+        } else {
+            [new_mode, new_object]
+        };
+        if old_file != new_file {
+            self.entries.push(ChangedEntry {
+                path,
+                old_mode: old_file[0].to_owned(),
+                old_object: old_file[1].to_owned(),
+                new_mode: new_file[0].to_owned(),
+                new_object: new_file[1].to_owned(),
+            });
+        }
+    }
 }
 
 #[must_use]

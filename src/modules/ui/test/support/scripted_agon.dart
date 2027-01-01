@@ -23,6 +23,7 @@ final class ScriptedAgon {
 
   Object? lookedUp;
   String? sendingProblem;
+  PeopleFacingRefusal? lookUpProblem;
   final List<String> _receivedMessages = <String>[];
   final List<String?> _nextAnswers = <String?>[];
   final List<AgonAction> _lookUps = <AgonAction>[];
@@ -66,6 +67,10 @@ final class ScriptedAgon {
 
   Future<Object?> _lookUp(AgonAction action) async {
     _lookUps.add(action);
+    final PeopleFacingRefusal? problem = lookUpProblem;
+    if (problem != null) {
+      throw problem;
+    }
     return lookedUp;
   }
 }

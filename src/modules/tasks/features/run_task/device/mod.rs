@@ -62,9 +62,10 @@ pub use runner::{
 };
 #[cfg(feature = "runner")]
 pub use sandbox_copy::{
-    ChangedEntry, EntryFacts, EntryRefusal, LeftOutChange, SandboxCopyError,
-    SandboxProject, TreeEntry, describe_left_out_change, find_refusal,
-    is_object_name, read_changed_entries, read_tree_entries, stays_in_project,
+    ChangedEntry, EntryFacts, EntryRefusal, FolderChanges, FolderPair,
+    LeftOutChange, SandboxCopyError, SandboxProject, TreeEntry,
+    describe_left_out_change, find_refusal, is_object_name,
+    read_folder_changes, read_tree_entries, stays_in_project,
 };
 #[cfg(all(feature = "device", feature = "runner"))]
 pub use server_link::{

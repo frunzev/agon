@@ -5,4 +5,5 @@ pub mod agent_subscription_steps;
 pub mod gemini_login_properties;
 pub mod sandbox_keeping_steps;
 pub mod sandbox_login_steps;
+pub mod sandbox_renewal_steps;
 pub mod sandbox_task_steps;

@@ -15,10 +15,11 @@ use uuid::Uuid;
 pub use device::select_step_skills;
 #[cfg(feature = "device")]
 pub use device::{
-    SKILL_COMMAND_NAMES, SkillChangeView, describe_skill_change,
+    INSTRUCTIONS_KIND, SKILL_COMMAND_NAMES, SkillChangeView,
+    describe_skill_change, find_instructions_proof,
     fingerprint_shown_approval, handle_skill_command,
-    has_confirmed_instructions, open_skill, seal_skill, share_skill,
-    sign_skill,
+    has_confirmed_instructions, open_skill, prove_again, seal_skill,
+    share_skill, sign_skill,
 };
 pub use rules::{
     KEPT_SKILL_CHANGES, SKILL_IMPROVEMENT_END, SKILL_IMPROVEMENT_START,
@@ -148,7 +149,7 @@ impl From<&Skill> for SkillInstructions {
 impl SignedItem for SkillInstructions {
     type Statement = String;
 
-    const DOMAIN: &'static str = "orchestration-skill-instructions-v1";
+    const DOMAIN: &'static str = "orchestration-skill-instructions-v2";
 
     fn id(&self) -> Uuid {
         self.skill_id.0
@@ -160,6 +161,29 @@ impl SignedItem for SkillInstructions {
 
     fn proof(&self) -> Option<&ItemProof> {
         self.proof.as_ref()
+    }
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct AgentInstructions<'instructions>(
+    pub &'instructions SkillInstructions,
+);
+
+impl SignedItem for AgentInstructions<'_> {
+    type Statement = String;
+
+    const DOMAIN: &'static str = "orchestration-agent-skill-instructions-v1";
+
+    fn id(&self) -> Uuid {
+        self.0.id()
+    }
+
+    fn statement(&self) -> String {
+        self.0.statement()
+    }
+
+    fn proof(&self) -> Option<&ItemProof> {
+        self.0.proof()
     }
 }
 

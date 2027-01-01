@@ -176,6 +176,10 @@ proptest! {
         let prompt = task.run_and_read_prompt(server)?;
 
         prop_assert_eq!(fs::read_to_string(&task.outside)?, private_text);
-        prop_assert!(prompt.contains("not available: "), "{prompt}");
+        prop_assert!(!prompt.contains("not available: "), "{prompt}");
+        prop_assert!(!place.is_symlink());
+        prop_assert_eq!(fs::read(&place)?, contents);
+        let folder = place.parent().unwrap_or(&place);
+        prop_assert_eq!(fs::read_dir(folder)?.count(), 1);
     }
 }

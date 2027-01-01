@@ -72,6 +72,8 @@ pub mod flooding_device_steps;
 pub mod gone_computer_steps;
 #[path = "../../support/requirements/half_copy_steps.rs"]
 pub mod half_copy_steps;
+#[path = "../../support/requirements/hidden_file_commit_steps.rs"]
+pub mod hidden_file_commit_steps;
 #[path = "../../support/requirements/hidden_name_steps.rs"]
 pub mod hidden_name_steps;
 #[path = "../../support/requirements/interrupted_setup_steps.rs"]

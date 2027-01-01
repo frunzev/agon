@@ -27,12 +27,25 @@ impl SavedGrowth {
         }
     }
 
-    pub fn note_size(&mut self, saved_bytes: usize) {
+    pub fn note_saved(
+        &mut self,
+        saved_bytes: usize,
+        acting: Option<(&DeviceId, DateTime<Utc>)>,
+    ) {
+        let added = saved_bytes.saturating_sub(self.saved_bytes);
+        if let Some((device_id, now)) = acting
+            && added > 0
+        {
+            let hour = count_hours(now);
+            let by_hour = self.added.entry(device_id.clone()).or_default();
+            by_hour.retain(|counted, _| *counted > hour - HOURS_PER_DAY);
+            *by_hour.entry(hour).or_default() += added;
+        }
         self.saved_bytes = saved_bytes;
     }
 
-    pub fn count(
-        &mut self,
+    pub fn allow(
+        &self,
         device_id: &DeviceId,
         next_bytes: usize,
         now: DateTime<Utc>,
@@ -41,14 +54,20 @@ impl SavedGrowth {
         if added == 0 {
             return Ok(());
         }
-        let hour = now.timestamp().div_euclid(SECONDS_PER_HOUR);
-        let by_hour = self.added.entry(device_id.clone()).or_default();
-        by_hour.retain(|counted, _| *counted > hour - HOURS_PER_DAY);
-        let added_today: usize = by_hour.values().sum();
+        let first_hour = count_hours(now) - HOURS_PER_DAY + 1;
+        let by_hour = self.added.get(device_id);
+        let added_today: usize = by_hour
+            .into_iter()
+            .flat_map(|by_hour| by_hour.range(first_hour..))
+            .map(|(_, bytes)| *bytes)
+            .sum();
         if added_today.saturating_add(added) > MOST_ADDED_BYTES_A_DAY {
             return Err(ServerError::Conflict(TOO_MUCH_ADDED.to_owned()));
         }
-        *by_hour.entry(hour).or_default() += added;
         Ok(())
     }
+}
+
+fn count_hours(now: DateTime<Utc>) -> i64 {
+    now.timestamp().div_euclid(SECONDS_PER_HOUR)
 }

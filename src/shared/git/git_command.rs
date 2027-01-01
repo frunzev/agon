@@ -57,9 +57,23 @@ pub async fn run_git_with_input(
     input: &str,
 ) -> Result<String, GitError> {
     let git = prepare_git(worktree, guard_git(), arguments)?;
-    let output = feed_git(git, input).await.map_err(GitError::Start)?;
+    let output = feed_git(git, input.as_bytes())
+        .await
+        .map_err(GitError::Start)?;
     let written_bytes = take_written_bytes(output, arguments)?;
     Ok(String::from_utf8_lossy(&written_bytes).into_owned())
+}
+
+pub async fn feed_git_with_index(
+    worktree: &CloneWorktree,
+    index_file: &Path,
+    arguments: &[&str],
+    input: &[u8],
+) -> Result<Vec<u8>, GitError> {
+    let mut git = prepare_git(worktree, guard_git(), arguments)?;
+    git.env(INDEX_FILE_VARIABLE, index_file);
+    let output = feed_git(git, input).await.map_err(GitError::Start)?;
+    take_written_bytes(output, arguments)
 }
 
 pub async fn run_git_with_index(
@@ -135,7 +149,7 @@ pub async fn finish_git(
     take_written_bytes(output, arguments)
 }
 
-async fn feed_git(mut git: Command, input: &str) -> io::Result<Output> {
+async fn feed_git(mut git: Command, input: &[u8]) -> io::Result<Output> {
     let mut running = git
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -143,7 +157,7 @@ async fn feed_git(mut git: Command, input: &str) -> io::Result<Output> {
         .spawn()?;
     let mut git_input =
         running.stdin.take().ok_or(io::ErrorKind::BrokenPipe)?;
-    let feeding = git_input.write_all(input.as_bytes()).await;
+    let feeding = git_input.write_all(input).await;
     drop(git_input);
 
     let output = running.wait_with_output().await?;

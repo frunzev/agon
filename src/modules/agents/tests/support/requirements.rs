@@ -64,6 +64,8 @@ pub mod flooding_device_steps;
 pub mod gone_computer_steps;
 #[path = "../../../../start/device/tests/support/requirements/half_copy_steps.rs"]
 pub mod half_copy_steps;
+#[path = "../../../../start/device/tests/support/requirements/hidden_file_commit_steps.rs"]
+pub mod hidden_file_commit_steps;
 #[path = "../../../../start/device/tests/support/requirements/jobs_world.rs"]
 pub mod jobs_world;
 #[path = "../../../../start/device/tests/support/requirements/key_change_steps.rs"]

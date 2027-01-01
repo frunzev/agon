@@ -6,7 +6,8 @@ use super::account_commands::{
 };
 use crate::devices::keep_server_group;
 use crate::devices::shared::{
-    DeviceRole, Node, NodeError, encode_reply, host_app_server,
+    DeviceRole, Node, NodeError, encode_reply, forget_hosted_app_server,
+    host_app_server,
 };
 
 #[derive(Debug, Deserialize)]
@@ -43,7 +44,11 @@ pub async fn create_hosted_account(
         role,
         workspace_name,
     };
-    let summary = create_account(node, account_setup).await?;
+    let created = create_account(node, account_setup).await;
+    if created.is_err() && node.device_files().load_account()?.is_none() {
+        forget_hosted_app_server(node).await?;
+    }
+    let summary = created?;
     keep_server_group(node)?;
     encode_reply(&summary)
 }

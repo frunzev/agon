@@ -1,14 +1,16 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use agon_modules::tasks::{UnfinishedWorkError, commit_uncommitted_changes};
+use agon_modules::tasks::UnfinishedWorkError;
 use agon_shared::git::{CloneWorktree, GitError};
 use proptest::prelude::*;
 use proptest::sample::select;
 use tokio::runtime::Runtime;
 
 use crate::support::planted_programs::{plant_link, plant_program};
-use crate::support::runner::git_support::{read_work_patch, run_git};
+use crate::support::runner::git_support::{
+    commit_changes, read_work_patch, run_git,
+};
 use crate::support::runner::leftover_changes::{
     CREATED_CONTENT, CREATED_FILE_NAMES, CheckedOutRepository,
     ProjectAgentsFile, check_out_repository, files_in_last_commit,
@@ -110,7 +112,7 @@ impl PlantedCheckout {
         let runtime = Runtime::new()?;
 
         let patch = runtime.block_on(read_work_patch(clone_worktree));
-        let committing = commit_uncommitted_changes(clone_worktree, SUBJECT);
+        let committing = commit_changes(clone_worktree, SUBJECT);
         let committed = runtime.block_on(committing);
 
         let is_patch_refused = matches!(
@@ -148,7 +150,7 @@ proptest! {
         let runtime = Runtime::new()?;
 
         runtime
-            .block_on(commit_uncommitted_changes(clone_worktree, SUBJECT))
+            .block_on(commit_changes(clone_worktree, SUBJECT))
             .map_err(to_case_error)?;
 
         prop_assert!(!planted.marker.exists());

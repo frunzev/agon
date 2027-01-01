@@ -13,7 +13,7 @@ pub use device::{
     SETTINGS_OPTION, ShownPicture, StepCommand, StepCommandError,
     SubscriptionProblem, ToolAnswer, ToolPermissionRequest, ToolUse,
     add_project_folders, add_protected_files_settings, build_agent_command,
-    build_claude_control_command, build_step_command,
+    build_claude_control_command, build_step_command, carry_until_quiet,
     choose_permission_answerer, choose_sandbox,
     describe_agent_event_log_lines, describe_agent_log_lines,
     describe_protected_paths, describe_requested_action, enter_subscription,

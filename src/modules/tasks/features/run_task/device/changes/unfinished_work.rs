@@ -9,7 +9,7 @@ use agon_shared::git::{
 use base64::DecodeError;
 use thiserror::Error;
 
-use super::change_staging::stage_changes;
+use super::change_staging::{copy_with_its_time, stage_changes};
 use super::patch_text::{read_patch_text, write_patch_text};
 use crate::tasks::features::run_task::find_fresh_start;
 
@@ -58,7 +58,7 @@ pub async fn read_repository_patch(
     let fresh_start =
         find_fresh_start(worktree, task_branch, default_branch).await?;
     let scratch_index = name_file_beside_clone(worktree, SCRATCH_INDEX_NAME)?;
-    fs::copy(&live_index, &scratch_index)?;
+    copy_with_its_time(&live_index, &scratch_index)?;
 
     let patch =
         read_staged_patch(worktree, &scratch_index, &fresh_start).await;

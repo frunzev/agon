@@ -1,3 +1,4 @@
+use std::collections::BTreeSet;
 use std::fs;
 
 use agon_modules::agents::describe_agent_kind;
@@ -6,20 +7,25 @@ use agon_modules::tasks::{
     commit_uncommitted_changes, compose_change_commit_subject,
 };
 use agon_shared::git::{CloneWorktree, GitError};
-use proptest::collection::vec;
+use agon_shared::policies::ProtectedFiles;
+use proptest::collection::{btree_set, vec};
 use proptest::prelude::*;
 use tokio::runtime::Runtime;
 
 use crate::support::runner::assignments::any_agent_kind;
-use crate::support::runner::git_support::describe_own_clone;
+use crate::support::runner::git_support::{
+    commit_changes, describe_own_clone,
+};
 use crate::support::runner::leftover_changes::{
-    CREATED_CONTENT, CheckedOutRepository, LeftoverChanges,
-    PROJECT_AGENTS_NOTES, ProjectAgentsFile, check_out_repository,
-    committed_agents_file, leave_changes, leftover_changes,
+    CREATED_CONTENT, CREATED_FILE_NAMES, CheckedOutRepository,
+    LeftoverChanges, PROJECT_AGENTS_NOTES, ProjectAgentsFile,
+    check_out_repository, committed_agents_file, files_in_last_commit,
+    leave_changes, leftover_changes,
 };
 use crate::support::runner::support::{TestResult, to_case_error};
 
 const SUBJECT: &str = "build: changes from Codex";
+const SECRET_FILES: &str = "([a-z]{1,5}/)?\\.env(\\.[a-z]{1,5})?";
 const STEP_SUBJECT_SEPARATOR: &str = "; ";
 
 fn commit_with_runtime(
@@ -27,7 +33,7 @@ fn commit_with_runtime(
     subject: &str,
 ) -> TestResult<Result<(), GitError>> {
     let runtime = Runtime::new()?;
-    Ok(runtime.block_on(commit_uncommitted_changes(worktree, subject)))
+    Ok(runtime.block_on(commit_changes(worktree, subject)))
 }
 
 fn commit_left_changes(
@@ -50,7 +56,7 @@ async fn reports_a_folder_that_is_not_a_repository() -> TestResult<()> {
     fs::write(folder.path().join("notes.txt"), CREATED_CONTENT)?;
 
     let worktree = describe_own_clone(folder.path());
-    let committed = commit_uncommitted_changes(&worktree, SUBJECT).await;
+    let committed = commit_changes(&worktree, SUBJECT).await;
 
     assert!(matches!(committed, Err(GitError::NoOwnRepository(_))));
     Ok(())
@@ -110,5 +116,33 @@ proptest! {
         };
         let expected = changes.written_agents_notes.or(notes_before);
         prop_assert_eq!(committed, expected);
+    }
+
+    #[test]
+    fn test_commit_uncommitted_changes_property_new_secrets_stay_out(
+        secrets in btree_set(SECRET_FILES, 1..3),
+        file_name in CREATED_FILE_NAMES,
+    ) {
+        let repository = check_out_repository(ProjectAgentsFile::Absent)
+            .map_err(to_case_error)?;
+        for name in secrets.iter().chain([&file_name]) {
+            let file = repository.worktree.join(name);
+            fs::create_dir_all(file.parent().unwrap_or(&file))?;
+            fs::write(file, CREATED_CONTENT)?;
+        }
+
+        let protected_files = ProtectedFiles::default();
+        let committing = commit_uncommitted_changes(
+            &repository.clone_worktree,
+            SUBJECT,
+            &protected_files,
+        );
+        let left_out =
+            Runtime::new()?.block_on(committing).map_err(to_case_error)?;
+
+        let committed = files_in_last_commit(&repository.worktree)
+            .map_err(to_case_error)?;
+        prop_assert_eq!(Vec::from_iter(committed), [file_name]);
+        prop_assert_eq!(BTreeSet::from_iter(left_out), secrets);
     }
 }

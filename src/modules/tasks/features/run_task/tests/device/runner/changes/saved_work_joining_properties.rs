@@ -25,6 +25,7 @@ const ELSEWHERE: usize = 1;
 const TASK_TITLE: &str = "shared-work";
 const START_FILES: [(&str, &str); 2] =
     [("first.txt", "start\n"), ("second.txt", "start\n")];
+const ADDED_ELSEWHERE: &str = "added.txt";
 const WORKED_FILES: [&str; 3] = ["first.txt", "second.txt", "new.txt"];
 const TEXTS: [&[u8]; 3] = [b"one\n", b"two\n", b"caf\xe9\n"];
 
@@ -51,14 +52,21 @@ impl TwoCopies {
         &self,
         steps_in_folder: &WorkingSteps,
     ) -> TestResult<Result<(), UnfinishedWorkError>> {
-        let saved_folder = &self.elsewhere.worktree.folder;
-        let patch_file = saved_folder.with_extension("saved");
-        let patch_text = self.elsewhere.read_open_work()?;
-        fs::write(&patch_file, read_patch_text(&patch_text)?)?;
-        let worktree = &self.here.worktree;
-        let joining = join_saved_patch(worktree, &patch_file, steps_in_folder);
-        Ok(Runtime::new()?.block_on(joining))
+        join_work(&self.elsewhere, &self.here, steps_in_folder)
     }
+}
+
+fn join_work(
+    source: &TaskCopy,
+    target: &TaskCopy,
+    steps_in_folder: &WorkingSteps,
+) -> TestResult<Result<(), UnfinishedWorkError>> {
+    let patch_file = source.worktree.folder.with_extension("saved");
+    let patch_text = source.read_open_work()?;
+    fs::write(&patch_file, read_patch_text(&patch_text)?)?;
+    let worktree = &target.worktree;
+    let joining = join_saved_patch(worktree, &patch_file, steps_in_folder);
+    Ok(Runtime::new()?.block_on(joining))
 }
 
 fn any_changes() -> impl Strategy<Value = Changes> {
@@ -127,10 +135,37 @@ proptest! {
             let is_changed_twice = (0..WORKED_FILES.len()).any(|position| {
                 own[position] != start[position]
                     && saved[position] != start[position]
+                    && saved[position] != own[position]
             });
             prop_assert!(is_changed_twice, "{joining:?}");
             prop_assert_eq!(&joined, &own);
         }
+    }
+
+    #[test]
+    fn test_join_saved_patch_property_work_that_went_away_comes_back(
+        changes in any_changes(),
+        added_text in select(TEXTS.to_vec()),
+    ) {
+        let copies = TwoCopies::prepare().map_err(to_case_error)?;
+        let start = read_texts(&copies.here);
+        change_files(&copies.here.worktree.folder, &changes)
+            .map_err(to_case_error)?;
+        prop_assume!(read_texts(&copies.here) != start);
+        let nobody = WorkingSteps::default();
+        let left = join_work(&copies.here, &copies.elsewhere, &nobody)
+            .map_err(to_case_error)?;
+        prop_assert!(left.is_ok(), "{left:?}");
+        let other_folder = &copies.elsewhere.worktree.folder;
+        fs::write(other_folder.join(ADDED_ELSEWHERE), added_text)?;
+
+        let came_back = copies.join_here(&nobody).map_err(to_case_error)?;
+
+        prop_assert!(came_back.is_ok(), "{came_back:?}");
+        let expected = read_texts(&copies.elsewhere);
+        prop_assert_eq!(read_texts(&copies.here), expected);
+        let added_file = copies.here.worktree.folder.join(ADDED_ELSEWHERE);
+        prop_assert_eq!(fs::read(added_file)?, added_text);
     }
 }
 

@@ -8,6 +8,7 @@ use serde_json::json;
 
 use super::skill_confirmation_steps::SKILL_CONFIRMATION_STEPS;
 use super::skill_improvement_steps::SKILL_IMPROVEMENT_STEPS;
+use super::skill_meantime_steps::SKILL_MEANTIME_STEPS;
 use super::skill_without_project_steps::{
     check_still_listed, delete_project, limit_skill, limit_to,
 };
@@ -226,6 +227,7 @@ pub fn list_skill_steps() -> Vec<StepDefinition<SkillsWorld>> {
         SKILL_CREATION_STEPS,
         SKILL_CONFIRMATION_STEPS,
         SKILL_IMPROVEMENT_STEPS,
+        SKILL_MEANTIME_STEPS,
         SKILL_WORKSPACE_STEPS,
     ])
 }

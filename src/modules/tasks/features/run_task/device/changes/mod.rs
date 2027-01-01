@@ -11,7 +11,10 @@ mod unfinished_work;
 mod unfinished_work_saving;
 mod unfinished_work_taking;
 
-pub use change_staging::{exclude_path, list_nested_repositories};
+pub(crate) use change_staging::copy_with_its_time;
+pub use change_staging::{
+    FileNames, list_nested_repositories, name_everything_except,
+};
 pub use checkout_settling::settle_new_checkouts;
 pub use file_change_recording::{FilesOfCalls, attach_file_diffs};
 pub use file_opening::{
@@ -24,7 +27,7 @@ pub use task_files::TaskFiles;
 pub use uncommitted_changes::{
     COMMITTER_EMAIL, COMMITTER_NAME, combine_change_commit_subjects,
     commit_uncommitted_changes, compose_change_commit_subject,
-    run_git_as_committer,
+    describe_uncommitted_file, run_git_as_committer,
 };
 pub use unfinished_work::{
     UnfinishedWorkError, apply_repository_patch, name_file_beside_clone,

@@ -22,8 +22,9 @@ pub use configuration_building::{
 };
 pub use guard::{
     EgressProxy, GUARDS_LOCAL_PROCESSES, HiddenFolders, LocalProcessGuard,
-    RunGuard, find_allowed_host, guard_local_process, guard_with_seatbelt,
-    hides_from_local_processes, is_guarded, start_run_guard,
+    RunGuard, carry_until_quiet, find_allowed_host, guard_local_process,
+    guard_with_seatbelt, hides_from_local_processes, is_guarded,
+    start_run_guard,
 };
 #[cfg(target_os = "linux")]
 pub use hiding::find_covers_in_place;

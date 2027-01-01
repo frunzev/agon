@@ -19,6 +19,8 @@ const List<({String markdown, String shown})> _inlinePieces =
       (markdown: '[label](https://example.com/secret)', shown: 'label'),
       (markdown: '<b>html</b>', shown: '<b>html</b>'),
       (markdown: '&amp;', shown: '&'),
+      (markdown: '&#xD800;', shown: '\uFFFD'),
+      (markdown: '&#xDFFF;', shown: '\uFFFD'),
       (markdown: r'\*', shown: '*'),
       (markdown: '![alt words](image.png)', shown: 'alt words'),
     ];

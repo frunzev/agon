@@ -29,17 +29,20 @@ mod watching;
 mod worktrees;
 
 #[cfg(feature = "runner")]
+pub(crate) use changes::copy_with_its_time;
 pub use changes::{
-    COMMITTER_EMAIL, COMMITTER_NAME, FilesOfCalls, KeptPatch, OPEN_FILE_TOOL,
-    OPEN_PAGE_TOOL, OpenRequest, TaskFiles, UnfinishedWorkError,
-    apply_repository_patch, attach_file_diffs, combine_change_commit_subjects,
-    commit_uncommitted_changes, compose_change_commit_subject,
-    compose_open_request, compose_saved_work_section, describe_kept_patch,
-    exclude_path, find_assigned_runner, join_saved_patch,
+    COMMITTER_EMAIL, COMMITTER_NAME, FileNames, FilesOfCalls, KeptPatch,
+    OPEN_FILE_TOOL, OPEN_PAGE_TOOL, OpenRequest, TaskFiles,
+    UnfinishedWorkError, apply_repository_patch, attach_file_diffs,
+    combine_change_commit_subjects, commit_uncommitted_changes,
+    compose_change_commit_subject, compose_open_request,
+    compose_saved_work_section, describe_kept_patch,
+    describe_uncommitted_file, find_assigned_runner, join_saved_patch,
     keep_saving_unfinished_work, list_nested_repositories,
-    name_file_beside_clone, open_requested_files, read_patch_text,
-    read_repository_patch, run_git_as_committer, settle_new_checkouts,
-    split_open_requests, take_unfinished_work, write_patch_text,
+    name_everything_except, name_file_beside_clone, open_requested_files,
+    read_patch_text, read_repository_patch, run_git_as_committer,
+    settle_new_checkouts, split_open_requests, take_unfinished_work,
+    write_patch_text,
 };
 #[cfg(feature = "runner")]
 pub use runner::{

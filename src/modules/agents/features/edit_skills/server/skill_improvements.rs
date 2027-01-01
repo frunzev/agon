@@ -22,7 +22,7 @@ use crate::agents::features::edit_skills::{
 use crate::devices::{SharedServer, StoredState, append_notification};
 use crate::tasks::{
     ApprovalAction, ApprovalRequest, CreateApprovalRequest, find_run_project,
-    require_step_holder, store_new_approval,
+    find_work_start, require_step_holder, store_new_approval,
 };
 
 const UNKNOWN_SKILL: &str = "the skill";
@@ -113,9 +113,11 @@ fn take_improvement(
 
     let may_change_skill =
         require_skill_change(state, runner_id, skill_id).is_ok();
+    let is_outdated =
+        is_changed_since_reading(state, runner_id, improvement.run_id, &skill);
     match skill.improvement {
         SkillImprovement::Never => Err(ServerError::Forbidden(NEVER_IMPROVED)),
-        SkillImprovement::Auto if may_change_skill => {
+        SkillImprovement::Auto if may_change_skill && !is_outdated => {
             let origin = SkillChangeOrigin::AutomaticAgentRun {
                 run_id: improvement.run_id,
             };
@@ -130,6 +132,24 @@ fn take_improvement(
             ask_to_improve(state, runner_id, skill_id, improvement, now)
         }
     }
+}
+
+fn is_changed_since_reading(
+    state: &StoredState,
+    runner_id: &DeviceId,
+    run_id: RunId,
+    skill: &Skill,
+) -> bool {
+    let record = state.runs.get(&run_id);
+    let work_start =
+        record.and_then(|record| find_work_start(record, runner_id));
+    let Some(read_at) = work_start else {
+        return false;
+    };
+    let own_change = SkillChangeOrigin::AutomaticAgentRun { run_id };
+    skill.history.iter().any(|change| {
+        change.origin != own_change && change.saved_at >= read_at
+    })
 }
 
 fn require_run_skill(

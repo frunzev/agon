@@ -150,6 +150,11 @@ pub const BOUND_RULES: &[(&str, &str, &str)] = &[
     (
         RUN_AGENT_FEATURE,
         TASK_WINDOW_FEATURE,
+        "A new file that is hidden from agents stays out of the commits",
+    ),
+    (
+        RUN_AGENT_FEATURE,
+        TASK_WINDOW_FEATURE,
         "A user decides which work a runner takes",
     ),
     (

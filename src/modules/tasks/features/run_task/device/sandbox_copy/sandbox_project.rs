@@ -17,8 +17,8 @@ use super::sandbox_knowledge::SandboxKnowledge;
 use crate::agents::{AgentSandbox, SandboxEngine, place_in_sandbox};
 use crate::projects::HiddenFiles;
 use crate::tasks::features::run_task::{
-    RunWorkspace, SharedWorkingSteps, log_sandbox_copy_failure,
-    name_file_beside_clone,
+    RunWorkspace, SharedWorkingSteps, device::copy_with_its_time,
+    log_sandbox_copy_failure, name_file_beside_clone,
 };
 
 const RESCUE_LIMIT: Duration = Duration::from_secs(30);
@@ -170,15 +170,6 @@ impl ProjectCopies {
         }
         Ok(())
     }
-}
-
-fn copy_with_its_time(source: &Path, copy: &Path) -> Result<(), io::Error> {
-    fs::copy(source, copy)?;
-    let changed_at = source.metadata()?.modified()?;
-    fs::File::options()
-        .write(true)
-        .open(copy)?
-        .set_modified(changed_at)
 }
 
 fn remove_if_present(file: &Path) -> Result<(), io::Error> {

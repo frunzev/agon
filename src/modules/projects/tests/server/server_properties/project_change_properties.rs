@@ -1,6 +1,8 @@
 use agon_modules::projects::{AgentAccess, Project, Repository};
+use agon_shared::encryption::ItemProof;
 use agon_shared::policies::ApprovalPolicy;
 use axum::http::StatusCode;
+use chrono::Utc;
 use proptest::prelude::*;
 
 use crate::support::server_properties::device_place_fixtures::{
@@ -100,13 +102,19 @@ proptest! {
         folder in FOLDER_PATTERN,
         other_branch in OTHER_BRANCH_PATTERN,
         name in NAME_PATTERN,
+        is_signed in any::<bool>(),
     ) {
         let test = TestServer::start();
         let place = DevicePlace { is_in_shared, is_in_other: true };
         let (neighbours, project) =
             block_on(share_project_with_folder(&test, place, &folder));
         let guest = &neighbours.outsider;
-        let renamed = Project { name, ..project };
+        let proof = is_signed.then(|| ItemProof {
+            signed_by: guest.owner.device_id(),
+            signed_at: Utc::now(),
+            signature: vec![1],
+        });
+        let renamed = Project { name, proof, ..project };
         let changes = list_small_changes(&renamed, &other_branch);
         let before = read_state(&test);
 
@@ -125,6 +133,7 @@ proptest! {
         prop_assert_eq!(&later_attempts, &refused);
         let expected = Project {
             name: renamed.name.clone(),
+            proof: renamed.proof.clone(),
             ..before.projects[&renamed.id].clone()
         };
         prop_assert_eq!(&after_renaming.projects[&renamed.id], &expected);

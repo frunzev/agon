@@ -80,7 +80,7 @@ fn write_text(
 
 proptest! {
     #[test]
-    fn test_count_property_each_device_adds_a_limited_amount_a_day(
+    fn test_allow_property_each_device_adds_a_limited_amount_a_day(
         additions in vec(any_addition(), 1..MOST_CHANGES),
     ) {
         let mut growth = SavedGrowth::starting_at(0);
@@ -93,18 +93,20 @@ proptest! {
             let device_id = device_number(number).device_id();
 
             let next_bytes = saved_bytes + addition.bytes;
-            let counted = growth.count(&device_id, next_bytes, now);
+            let allowed = growth.allow(&device_id, next_bytes, now);
+            let allowed_again = growth.allow(&device_id, next_bytes, now);
+            prop_assert_eq!(allowed.is_ok(), allowed_again.is_ok());
 
             let a_day_ago = now - TimeDelta::days(1);
             let almost_a_day_ago = a_day_ago + TimeDelta::hours(1);
             let surely_counted =
                 sum_since(&accepted, number, almost_a_day_ago);
             let possibly_counted = sum_since(&accepted, number, a_day_ago);
-            if counted.is_ok() {
+            if allowed.is_ok() {
                 let added = surely_counted + addition.bytes;
                 prop_assert!(added <= MOST_ADDED_BYTES_A_DAY);
                 saved_bytes = next_bytes;
-                growth.note_size(saved_bytes);
+                growth.note_saved(saved_bytes, Some((&device_id, now)));
                 accepted.push(Accepted { addition, at: now });
             } else {
                 let added = possibly_counted + addition.bytes;
@@ -114,18 +116,18 @@ proptest! {
     }
 
     #[test]
-    fn test_count_property_a_change_that_adds_nothing_always_passes(
+    fn test_allow_property_a_change_that_adds_nothing_always_passes(
         saved_bytes in 0..usize::MAX,
         smaller_by in 0..usize::MAX,
     ) {
-        let mut growth = SavedGrowth::starting_at(saved_bytes);
+        let growth = SavedGrowth::starting_at(saved_bytes);
         let device_id = device_number(0).device_id();
         let next_bytes = saved_bytes.saturating_sub(smaller_by);
 
-        let counted =
-            growth.count(&device_id, next_bytes, DateTime::UNIX_EPOCH);
+        let allowed =
+            growth.allow(&device_id, next_bytes, DateTime::UNIX_EPOCH);
 
-        prop_assert!(counted.is_ok());
+        prop_assert!(allowed.is_ok());
     }
 }
 

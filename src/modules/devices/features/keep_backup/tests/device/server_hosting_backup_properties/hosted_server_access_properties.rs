@@ -20,6 +20,8 @@ const ACCESS_CASES: u32 = 2;
 const SETUP_CODE_FILE_NAME: &str = "setup-code";
 const SERVER_HAS_ACCOUNT: &str =
     "the app server on this device already has an account";
+const SAVED_WHILE_SETTING_UP: [&str; 2] =
+    ["trusted-devices.json", "account.json"];
 const FORGOTTEN_ACCOUNT_FILES: [&str; 4] = [
     "account.json",
     "device-identity.key",
@@ -76,6 +78,30 @@ proptest! {
         prop_assert!(!created.to_string().contains(&setup_code));
         prop_assert!(!status.to_string().contains(&setup_code));
         prop_assert!(!code_path.exists());
+    }
+}
+
+#[test]
+fn test_create_hosted_account_property_a_failed_save_can_be_tried_again() {
+    for file_name in SAVED_WHILE_SETTING_UP {
+        let Ok(port) = pick_free_port() else {
+            panic!("a port is free");
+        };
+        let Ok(device) = TestDevice::start_hosting_on(port) else {
+            panic!("the device starts");
+        };
+        let blocked_file = device.data_directory.path().join(file_name);
+        let is_blocked =
+            fs::create_dir_all(blocked_file.join("no-room-for-the-file"));
+        assert!(is_blocked.is_ok(), "{file_name}: {is_blocked:?}");
+
+        let failed = create_hosted_account(&device);
+        let has_room_again = fs::remove_dir_all(&blocked_file);
+        let created = create_hosted_account(&device);
+
+        assert!(failed.is_err(), "{file_name}: {failed:?}");
+        assert!(has_room_again.is_ok(), "{file_name}: {has_room_again:?}");
+        assert!(created.is_ok(), "{file_name}: {created:?}");
     }
 }
 

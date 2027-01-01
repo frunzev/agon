@@ -31,7 +31,9 @@ pub use run_starts::{
     describe_run, describe_run_detail, find_run_workflow, start_run,
     sync_task_status,
 };
-pub use run_tokens::{issue_run_token, withdraw_ended_tokens};
+pub use run_tokens::{
+    find_work_start, issue_run_token, withdraw_ended_tokens,
+};
 pub use run_workspaces::{find_run_workspace, is_run_runner, works_on_run};
 pub use runs::{find_run, holds_step, store_changed_run};
 pub use signing_requests::{

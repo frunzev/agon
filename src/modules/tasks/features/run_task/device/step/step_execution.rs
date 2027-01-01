@@ -12,9 +12,9 @@ use crate::projects::{
 };
 use crate::tasks::features::run_task::{
     AgentEnding, AgentTranscript, Departure, RunError, RunnerServer,
-    describe_left_out_change, hand_over_skill_improvements,
-    keep_saving_unfinished_work, leave_worktree, leave_worktree_with_changes,
-    send_run_events, step_status_changed,
+    describe_left_out_change, describe_uncommitted_file,
+    hand_over_skill_improvements, keep_saving_unfinished_work, leave_worktree,
+    leave_worktree_with_changes, send_run_events, step_status_changed,
 };
 use crate::tasks::shared::{RunEvent, StepStatus};
 
@@ -136,8 +136,12 @@ async fn finish_step<S: RunnerServer, P: BranchPusher>(
     skills: &[&Skill],
     finished_work: FinishedWork,
 ) -> Result<AgentEnding, RunError> {
-    let departure =
-        leave_worktree_with_changes(&context.workspace, step).await?;
+    let leaving = leave_worktree_with_changes(
+        &context.workspace,
+        step,
+        &context.protected_files,
+    );
+    let (departure, left_out) = leaving.await?;
     let is_cancelled = departure == Departure::LastOut
         && publish_commits(context, step).await? == Publishing::Cancelled;
     if is_cancelled {
@@ -153,6 +157,10 @@ async fn finish_step<S: RunnerServer, P: BranchPusher>(
         step_name: step.name.clone(),
         changes: Vec::new(),
     }];
+    for path in left_out {
+        let note = describe_uncommitted_file(&path);
+        finishing_events.push(note_in_log(&step.name, &note, Utc::now()));
+    }
     if let Some(final_message) = &transcript.final_message {
         finishing_events.push(RunEvent::StepResultRecorded {
             step_name: step.name.clone(),

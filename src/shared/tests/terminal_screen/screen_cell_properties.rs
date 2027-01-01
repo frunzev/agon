@@ -8,6 +8,9 @@ use crate::terminal_screen::screen_operations::{
 };
 
 const SAVED_LINES_SCOPE: usize = 3;
+const MOST_MARKS: usize = 400;
+const KEPT_MARKS: usize = 30;
+const MOST_SHOWN_BYTES: usize = 132;
 const LEFT_HALF_SCOPE: usize = 1;
 
 fn any_wide() -> impl Strategy<Value = char> {
@@ -39,6 +42,22 @@ proptest! {
         let shown = show_on_screen(size, &operations);
 
         prop_assert_eq!(shown, vec![format!("{base}{mark}x")]);
+    }
+
+    #[test]
+    fn test_attach_mark_property_one_character_keeps_a_few_marks(
+        size in any_size(),
+        mark in any_mark(),
+        mark_count in 0..MOST_MARKS,
+    ) {
+        let mut operations = vec![ScreenOperation::Print('x')];
+        operations.extend(vec![ScreenOperation::Print(mark); mark_count]);
+
+        let shown = show_on_screen(size, &operations).concat();
+
+        prop_assert!(shown.len() <= MOST_SHOWN_BYTES);
+        let kept_marks = shown.chars().count() - 1;
+        prop_assert!(kept_marks >= mark_count.min(KEPT_MARKS));
     }
 
     #[test]

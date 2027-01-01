@@ -6,6 +6,7 @@ use super::terminal_shifts::ScrollRegion;
 
 pub const MAXIMUM_KEPT_LINES: usize = 2000;
 const TAB_WIDTH: usize = 8;
+const MOST_CELL_BYTES: usize = 128;
 pub(super) const BLANK: &str = " ";
 const UNKNOWN_CHARACTER_WIDTH: usize = 1;
 
@@ -178,7 +179,9 @@ impl TerminalScreen {
         }
         let base_cell =
             line[..end].iter_mut().rev().find(|cell| !cell.is_empty());
-        if let Some(cell) = base_cell {
+        if let Some(cell) = base_cell
+            && cell.len() < MOST_CELL_BYTES
+        {
             cell.push(mark);
         }
     }

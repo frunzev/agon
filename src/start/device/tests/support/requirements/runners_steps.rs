@@ -4,6 +4,7 @@ use orchestration_requirements::step_pattern::StepCaptures;
 use crate::support::requirements::concurrent_task_steps::TASK_STEPS;
 use crate::support::requirements::gone_computer_steps::GONE_COMPUTER_STEPS;
 use crate::support::requirements::half_copy_steps::COPY_STEPS;
+use crate::support::requirements::hidden_file_commit_steps::HIDDEN_FILE_COMMIT_STEPS;
 use crate::support::requirements::long_log_steps::LONG_LOG_STEPS;
 use crate::support::requirements::open_app_steps::OPEN_APP_STEPS;
 use crate::support::requirements::place_change_steps::PLACE_CHANGE_STEPS;
@@ -61,6 +62,7 @@ pub fn list_runner_steps() -> Vec<StepDefinition<RunnersWorld>> {
         DEATH_STEPS,
         OPEN_APP_STEPS,
         UNFINISHED_WORK_STEPS,
+        HIDDEN_FILE_COMMIT_STEPS,
         RESTART_STEPS,
         OUTAGE_STEPS,
         PLACE_STEPS,

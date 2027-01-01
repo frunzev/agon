@@ -156,6 +156,7 @@ fn store_project(
 fn is_rename(earlier: &Project, saved: &Project) -> bool {
     let renamed = Project {
         name: saved.name.clone(),
+        proof: saved.proof.clone(),
         ..earlier.clone()
     };
     renamed == *saved

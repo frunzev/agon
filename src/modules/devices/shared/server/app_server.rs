@@ -1,6 +1,6 @@
 mod server_standing;
+mod setup_code_use;
 
-use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
 
@@ -14,7 +14,7 @@ use agon_shared::ids::DeviceId;
 use chrono::{DateTime, Utc};
 use tokio::sync::watch;
 
-use super::account_setup::{SetupCodeClaim, prepare_setup_code};
+use super::account_setup::prepare_setup_code;
 use super::audit_log::{AuditEvent, append_audit_event, list_left_out};
 use super::devices::keep_last_seen;
 use super::events::append_notification;
@@ -30,7 +30,6 @@ pub type SharedServer = Arc<Server>;
 
 const POISONED_STATE: &str = "the server state lock is poisoned";
 const POISONED_LEDGER: &str = "the request ledger lock is poisoned";
-const POISONED_SETUP_CODE: &str = "the setup code lock is poisoned";
 
 #[derive(Debug)]
 pub struct Server {
@@ -94,32 +93,8 @@ impl Server {
         self.newly_issued_setup_code.as_deref()
     }
 
-    #[must_use]
-    pub fn setup_code_path(&self) -> PathBuf {
-        self.storage.setup_code_path()
-    }
-
     pub(crate) fn request_bodies(&self) -> &RequestBodies {
         &self.request_bodies
-    }
-
-    pub fn claim_setup_code(
-        &self,
-        offered_text: &str,
-    ) -> Result<SetupCodeClaim<'_>, ServerError> {
-        let setup_code = self
-            .setup_code
-            .lock()
-            .map_err(|_| ServerError::Internal(POISONED_SETUP_CODE))?;
-        SetupCodeClaim::verify(setup_code, &self.storage, offered_text)
-    }
-
-    pub fn read_setup_code(&self) -> Result<Option<String>, ServerError> {
-        let setup_code = self
-            .setup_code
-            .lock()
-            .map_err(|_| ServerError::Internal(POISONED_SETUP_CODE))?;
-        Ok(setup_code.as_ref().map(SetupCode::display))
     }
 
     #[must_use]
@@ -211,9 +186,10 @@ impl Server {
         draft.counted_requests = self.lock_ledger()?.counted_requests();
         keep_last_seen(&mut draft, &self.presence_snapshot()?);
         let state_bytes = encode_state(&draft)?;
-        self.lock_growth()?
-            .count(acting_device, state_bytes.len(), now)?;
-        self.replace_state(state, draft, &state_bytes)?;
+        let size = state_bytes.len();
+        self.lock_growth()?.allow(acting_device, size, now)?;
+        let acting = Some((acting_device, now));
+        self.replace_state(state, draft, &state_bytes, acting)?;
         Ok(applied.outcome)
     }
 
@@ -222,9 +198,10 @@ impl Server {
         mut state: MutexGuard<'_, StoredState>,
         replacement: StoredState,
         state_bytes: &[u8],
+        acting: Option<(&DeviceId, DateTime<Utc>)>,
     ) -> Result<(), ServerError> {
         self.storage.save_encoded_state(state_bytes)?;
-        self.lock_growth()?.note_size(state_bytes.len());
+        self.lock_growth()?.note_saved(state_bytes.len(), acting);
         let latest_sequence = replacement.latest_sequence;
         let latest_revision = replacement.revision;
         *state = replacement;

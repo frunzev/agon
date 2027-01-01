@@ -3,8 +3,11 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use agon_modules::projects::{AgentAccess, Repository};
-use agon_modules::tasks::{UnfinishedWorkError, read_repository_patch};
-use agon_shared::git::CloneWorktree;
+use agon_modules::tasks::{
+    UnfinishedWorkError, commit_uncommitted_changes, read_repository_patch,
+};
+use agon_shared::git::{CloneWorktree, GitError};
+use agon_shared::policies::ProtectedFiles;
 
 use crate::support::runner::support::TestResult;
 
@@ -183,4 +186,13 @@ pub fn branch_subjects(
     let subjects =
         run_git(origin, &["log", "--reverse", "--format=%s", &reference])?;
     Ok(subjects.lines().map(ToString::to_string).collect())
+}
+
+pub async fn commit_changes(
+    worktree: &CloneWorktree,
+    subject: &str,
+) -> Result<(), GitError> {
+    let protected_files = ProtectedFiles::default();
+    commit_uncommitted_changes(worktree, subject, &protected_files).await?;
+    Ok(())
 }

@@ -62,7 +62,7 @@ impl Server {
         self.lock_ledger()?
             .remember(&accepted.state.counted_requests);
         let state_bytes = encode_state(&accepted.state)?;
-        self.replace_state(state, accepted.state, &state_bytes)?;
+        self.replace_state(state, accepted.state, &state_bytes, None)?;
         Ok(accepted.trust)
     }
 

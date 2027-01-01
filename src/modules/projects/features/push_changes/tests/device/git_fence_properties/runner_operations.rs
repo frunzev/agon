@@ -4,6 +4,7 @@ use agon_modules::projects;
 use agon_modules::projects::{BranchPusher, GitBranchPusher};
 use agon_modules::tasks::commit_uncommitted_changes;
 use agon_shared::git::{CloneWorktree, GitError};
+use agon_shared::policies::ProtectedFiles;
 use proptest::prelude::*;
 use proptest::test_runner::TestCaseError;
 use tokio::runtime::Runtime;
@@ -42,8 +43,13 @@ fn describe_checkout(folder: &Path) -> CloneWorktree {
 pub fn commit_changes(folder: &Path) -> Result<GitOutcome<()>, TestCaseError> {
     let runtime = Runtime::new().map_err(fail)?;
     let checkout = describe_checkout(folder);
-    let committing = commit_uncommitted_changes(&checkout, CHANGE_SUBJECT);
-    Ok(runtime.block_on(committing))
+    let protected_files = ProtectedFiles::default();
+    let committing = commit_uncommitted_changes(
+        &checkout,
+        CHANGE_SUBJECT,
+        &protected_files,
+    );
+    Ok(runtime.block_on(committing).map(|_left_out| ()))
 }
 
 pub fn list_unpushed_commits(

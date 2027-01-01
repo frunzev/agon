@@ -37,7 +37,7 @@ proptest! {
             let job = one_agent_task(
                 project.id,
                 RunnerTarget::AnyFreeRunner,
-                Some(schedule),
+                Some(schedule.clone()),
             );
             save_task(&test, &helper, job.clone(), TaskStart::Later).await;
             if is_changed_by_owner {
@@ -74,7 +74,7 @@ proptest! {
             let job = one_agent_task(
                 project.id,
                 RunnerTarget::AnyFreeRunner,
-                Some(schedule),
+                Some(schedule.clone()),
             );
             save_task(&test, &helper, job.clone(), TaskStart::Later).await;
             revoke(&test, &account, HELPER_SEED).await;

@@ -2,13 +2,13 @@ use std::fs::{self, File};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use agon_modules::tasks::commit_uncommitted_changes;
-use agon_shared::git::GitError;
 use proptest::prelude::*;
 use tokio::runtime::Runtime;
 
 use crate::support::planted_programs::plant_program;
-use crate::support::runner::git_support::{read_work_patch, run_git};
+use crate::support::runner::git_support::{
+    commit_changes, read_work_patch, run_git,
+};
 use crate::support::runner::leftover_changes::{
     CREATED_CONTENT, CREATED_FILE_NAMES, CheckedOutRepository,
     ProjectAgentsFile, check_out_repository, files_in_last_commit,
@@ -21,7 +21,6 @@ const NESTED_FILE: &str = "inner.txt";
 const AGENT_NOTES: &str = "# Rules for this step only\n";
 const LINKED_COMMIT: &str = "1111111111111111111111111111111111111111";
 const LINK_RECORD_NAME: &str = "link-record";
-const LATEST_COMMIT: [&str; 2] = ["rev-parse", "HEAD"];
 
 #[derive(Clone, Copy, Debug)]
 enum NestedState {
@@ -127,7 +126,7 @@ proptest! {
         let checkout =
             NestingCheckout::prepare(&nesting).map_err(to_case_error)?;
         let clone_worktree = &checkout.repository.clone_worktree;
-        let committing = commit_uncommitted_changes(clone_worktree, SUBJECT);
+        let committing = commit_changes(clone_worktree, SUBJECT);
 
         Runtime::new()?.block_on(committing).map_err(to_case_error)?;
 
@@ -156,10 +155,11 @@ proptest! {
     }
 
     #[test]
-    fn test_list_nested_repositories_property_an_unreadable_name_is_refused(
-        name_start in "[a-z]{0,6}",
+    fn test_stage_changes_property_an_odd_folder_name_stops_no_work(
+        name_start in "[a-z]{1,6}",
         unreadable_byte in 0x80..=u8::MAX,
         name_end in "[a-z]{0,6}",
+        file_name in CREATED_FILE_NAMES,
     ) {
         let checkout = check_out_repository(ProjectAgentsFile::Absent)
             .map_err(to_case_error)?;
@@ -168,23 +168,20 @@ proptest! {
         nested_name.push(unreadable_byte);
         nested_name.extend_from_slice(name_end.as_bytes());
         link_repository(worktree, &nested_name).map_err(to_case_error)?;
-        let commit_before =
-            run_git(worktree, &LATEST_COMMIT).map_err(to_case_error)?;
+        fs::write(worktree.join(&file_name), CREATED_CONTENT)?;
         let clone_worktree = &checkout.clone_worktree;
         let runtime = Runtime::new()?;
 
-        let committing = commit_uncommitted_changes(clone_worktree, SUBJECT);
-        let committed = runtime.block_on(committing);
-        let patch = runtime.block_on(read_work_patch(clone_worktree));
+        let patch = runtime
+            .block_on(read_work_patch(clone_worktree))
+            .map_err(to_case_error)?;
+        runtime
+            .block_on(commit_changes(clone_worktree, SUBJECT))
+            .map_err(to_case_error)?;
 
-        let folder = worktree.display().to_string();
-        let refusal = GitError::UnreadableName(folder).to_string();
-        let commit_refusal = committed.map_err(|error| error.to_string());
-        let patch_refusal = patch.map_err(|error| error.to_string());
-        prop_assert_eq!(commit_refusal, Err(refusal.clone()));
-        prop_assert_eq!(patch_refusal, Err(refusal));
-        let commit_after =
-            run_git(worktree, &LATEST_COMMIT).map_err(to_case_error)?;
-        prop_assert_eq!(commit_after, commit_before);
+        prop_assert!(patch.contains(&file_name));
+        let committed =
+            files_in_last_commit(worktree).map_err(to_case_error)?;
+        prop_assert!(committed.contains(&file_name));
     }
 }

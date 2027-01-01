@@ -5,6 +5,9 @@ import 'package:markdown/markdown.dart' as markdown;
 
 const String _softLineBreak = '\n';
 const String _space = ' ';
+const int _firstHalfCharacter = 0xD800;
+const int _lastHalfCharacter = 0xDFFF;
+const int _unknownCharacter = 0xFFFD;
 const String _inlineCodeTag = 'code';
 const String _emphasisTag = 'em';
 const String _strongTag = 'strong';
@@ -21,6 +24,16 @@ const TextStyle _strikethroughStyle = TextStyle(
 );
 const TextStyle _linkStyle = TextStyle(decoration: TextDecoration.underline);
 
+String mendHalfCharacters(String text) {
+  return String.fromCharCodes(
+    text.runes.map(
+      (int rune) => rune >= _firstHalfCharacter && rune <= _lastHalfCharacter
+          ? _unknownCharacter
+          : rune,
+    ),
+  );
+}
+
 Text buildMarkdownRichText(List<markdown.Node> nodes, TextStyle style) {
   return Text.rich(
     TextSpan(
@@ -34,7 +47,8 @@ Text buildMarkdownRichText(List<markdown.Node> nodes, TextStyle style) {
 
 InlineSpan _buildSpan(markdown.Node node) {
   if (node is! markdown.Element) {
-    return TextSpan(text: node.textContent.replaceAll(_softLineBreak, _space));
+    final String text = node.textContent.replaceAll(_softLineBreak, _space);
+    return TextSpan(text: mendHalfCharacters(text));
   }
 
   final List<InlineSpan> children = <InlineSpan>[
@@ -47,7 +61,7 @@ InlineSpan _buildSpan(markdown.Node node) {
         alignment: PlaceholderAlignment.baseline,
         baseline: TextBaseline.alphabetic,
         style: _inlineCodeScale,
-        child: InlineCode(node.textContent),
+        child: InlineCode(mendHalfCharacters(node.textContent)),
       );
     case _emphasisTag:
       return TextSpan(children: children, style: _emphasisStyle);
@@ -60,7 +74,8 @@ InlineSpan _buildSpan(markdown.Node node) {
     case _lineBreakTag:
       return const TextSpan(text: _softLineBreak);
     case _imageTag:
-      return TextSpan(text: node.attributes[_imageAltAttribute]);
+      final String description = node.attributes[_imageAltAttribute] ?? '';
+      return TextSpan(text: mendHalfCharacters(description));
     default:
       return TextSpan(children: children);
   }

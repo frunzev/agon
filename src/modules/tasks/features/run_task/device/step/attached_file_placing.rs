@@ -3,6 +3,7 @@ use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 
 use thiserror::Error;
+use uuid::Uuid;
 
 use super::run_context::RunContext;
 use super::user_message_watch::NewUserMessages;
@@ -99,6 +100,12 @@ fn store_file(
     if !folder.canonicalize()?.starts_with(real_task_folder) {
         return Err(PlacingProblem::FolderOutsideTask);
     }
-    File::create_new(stored_file)?.write_all(contents)?;
-    Ok(())
+    let arriving_file = folder.join(Uuid::new_v4().to_string());
+    let arrived = File::create_new(&arriving_file)
+        .and_then(|mut file| file.write_all(contents))
+        .and_then(|()| fs::rename(&arriving_file, stored_file));
+    if arrived.is_err() {
+        fs::remove_file(&arriving_file)?;
+    }
+    Ok(arrived?)
 }

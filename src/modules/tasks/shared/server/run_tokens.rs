@@ -53,6 +53,22 @@ pub fn issue_run_token(
     Ok(run_token)
 }
 
+#[must_use]
+pub fn find_work_start(
+    record: &RunRecord,
+    runner_id: &DeviceId,
+) -> Option<DateTime<Utc>> {
+    let held_steps = record.run.steps.iter().filter(|step| {
+        step.runner.as_ref() == Some(runner_id)
+            && !is_step_finished(step.status)
+    });
+    let beginnings = held_steps.flat_map(|step| {
+        let token = record.run_tokens.get(&step.name);
+        [token.map(|token| token.claimed_at), step.started_at]
+    });
+    beginnings.flatten().min()
+}
+
 pub fn withdraw_ended_tokens(record: &mut RunRecord) {
     let run = &record.run;
     record

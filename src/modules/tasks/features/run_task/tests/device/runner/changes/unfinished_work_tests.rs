@@ -1,7 +1,11 @@
 use std::collections::BTreeSet;
+use std::fs::{self, File};
+use std::io;
+use std::path::Path;
+use std::time::{Duration, SystemTime};
 
 use agon_modules::tasks::{UnfinishedWorkError, apply_repository_patch};
-use agon_shared::git::CloneWorktree;
+use agon_shared::git::{CloneWorktree, locate_live_index};
 use proptest::prelude::*;
 use tokio::runtime::Runtime;
 
@@ -15,8 +19,13 @@ use crate::support::runner::leftover_changes::{
 use crate::support::runner::support::{TestResult, to_case_error};
 
 const UNFINISHED_WORK_CASES: u32 = 6;
+const EDITED_FILE: &str = "first.txt";
 const PATCH_FILE_HEADER: &str = "diff --git a/";
 const BROKEN_PATCH: &str = "diff --git a/none b/none\nnot a patch\n";
+
+fn date_file(file: &Path, at: SystemTime) -> io::Result<()> {
+    File::options().write(true).open(file)?.set_modified(at)
+}
 
 fn read_patch(
     worktree: &CloneWorktree,
@@ -85,5 +94,30 @@ proptest! {
             "{}",
             patch
         );
+    }
+
+    #[test]
+    fn test_read_repository_patch_property_an_edit_in_the_same_second_counts(
+        text in "[a-z]{8}",
+    ) {
+        prop_assume!(text != "original");
+        let checkout = check_out_repository(ProjectAgentsFile::Absent)
+            .map_err(to_case_error)?;
+        let worktree = &checkout.clone_worktree;
+        let file = worktree.folder.join(EDITED_FILE);
+        let earlier = SystemTime::now() - Duration::from_mins(1);
+        date_file(&file, earlier)?;
+        run_git(&worktree.folder, &["add", EDITED_FILE])
+            .map_err(to_case_error)?;
+        let index = locate_live_index(worktree).map_err(to_case_error)?;
+        date_file(&index, earlier)?;
+        fs::write(&file, format!("{text}\n"))?;
+        date_file(&file, earlier)?;
+
+        let patch = read_patch(worktree)
+            .map_err(to_case_error)?
+            .map_err(to_case_error)?;
+
+        prop_assert!(patch.contains(&text), "{patch}");
     }
 }

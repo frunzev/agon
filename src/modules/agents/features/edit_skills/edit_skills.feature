@@ -62,6 +62,15 @@ Feature: Skills
       And "release-ios-app" keeps its old instructions until approved
 
     @server @runner
+    Scenario: An improvement never replaces what the user wrote in the meantime
+      Given the skill "release-ios-app" may be improved without asking
+      And an agent works on a task
+      When the user changes the instructions of "release-ios-app"
+      And that agent proposes new instructions for "release-ios-app"
+      Then the user is asked to approve the change
+      And "release-ios-app" keeps the instructions of the user
+
+    @server @runner
     Scenario: An improvement to an ask-first skill waits for approval
       Given the skill "release-ios-app" may be improved after asking
       When an agent proposes new instructions for "release-ios-app"

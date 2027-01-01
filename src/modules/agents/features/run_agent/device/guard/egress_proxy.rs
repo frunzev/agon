@@ -10,7 +10,7 @@ use std::{env, fs};
 
 use tokio::io::{
     AsyncBufReadExt, AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt,
-    BufReader, copy_bidirectional,
+    BufReader,
 };
 #[cfg(target_os = "linux")]
 use tokio::net::UnixListener;
@@ -20,7 +20,10 @@ use tokio::time::{sleep, timeout};
 #[cfg(target_os = "linux")]
 use uuid::Uuid;
 
+use super::tunnel_carrying::carry_until_quiet;
+
 const CONNECT_LIMIT: Duration = Duration::from_secs(10);
+const QUIET_TUNNEL_LIMIT: Duration = Duration::from_mins(30);
 const ACCEPT_RETRY_PAUSE: Duration = Duration::from_millis(50);
 const ANY_FREE_PORT: u16 = 0;
 #[cfg(target_os = "linux")]
@@ -164,8 +167,7 @@ async fn serve_client(
         return client.write_all(HOST_UNREACHABLE.as_bytes()).await;
     };
     client.write_all(TUNNEL_OPENED.as_bytes()).await?;
-    copy_bidirectional(&mut client, &mut site).await?;
-    Ok(())
+    carry_until_quiet(&mut client, &mut site, QUIET_TUNNEL_LIMIT).await
 }
 
 async fn read_request_line(

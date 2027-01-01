@@ -1,5 +1,3 @@
-use std::collections::BTreeSet;
-
 use agon_shared::git::GitError;
 
 use super::plain_git::{PlainGit, describe_ignored_files};
@@ -7,10 +5,8 @@ use super::project_packing::list_tree;
 use super::rules::TreeEntry;
 use crate::projects::HiddenFiles;
 use crate::tasks::features::run_task::{
-    exclude_path, list_nested_repositories,
+    FileNames, list_nested_repositories, name_everything_except,
 };
-
-const EVERYTHING: &str = ".\0";
 
 #[derive(Debug)]
 pub(super) struct StagedFiles {
@@ -53,19 +49,16 @@ pub(super) async fn stage_files(
     listing.extend(["--cached", "--others", "--exclude-standard"]);
     let listed = git.run(&listing, &[]).await?;
     let hidden = keep_hidden(read_names(&listed), hidden_files)?;
-    let mut left_out = BTreeSet::from_iter(hidden);
+    let mut left_out =
+        FileNames::from_iter(hidden.into_iter().map(String::into_bytes));
     if let Some(index) = git.index {
         let nested = list_nested_repositories(git.worktree, index).await?;
         left_out.extend(nested);
     }
-    let mut wanted_paths = EVERYTHING.to_owned();
-    for path in left_out {
-        wanted_paths.push_str(&exclude_path(&path));
-        wanted_paths.push('\0');
-    }
+    let wanted_paths = name_everything_except(&left_out);
     let mut staging = vec!["-c", ignored_files.as_str(), "add", "--all"];
     staging.extend(["--pathspec-from-file=-", "--pathspec-file-nul"]);
-    git.run(&staging, wanted_paths.as_bytes()).await?;
+    git.run(&staging, &wanted_paths).await?;
     Ok(())
 }
 

@@ -5,11 +5,13 @@ use super::run_workspace::RunWorkspace;
 use super::step_execution::execute_step;
 use super::step_opening::{choose_step_opening, count_answered_messages};
 use super::step_plan::StepPlan;
-use crate::agents::{Skill, select_step_skills};
+use crate::agents::{
+    Skill, locate_task_folder_seen_by_agent, select_step_skills,
+};
 use crate::projects::{BranchPusher, compose_newer_commits_section};
 use crate::tasks::features::run_task::{
-    AgentEnding, RunOutcome, RunnerServer, compose_saved_work_section,
-    report_step_failure,
+    AgentEnding, KeptPatch, RunOutcome, RunnerServer, UnfinishedWorkError,
+    compose_saved_work_section, log_unjoined_work, report_step_failure,
 };
 use crate::tasks::shared::RunAssignment;
 
@@ -20,7 +22,8 @@ pub(crate) async fn run_assigned_step<S: RunnerServer, P: BranchPusher>(
 ) -> RunOutcome {
     let workspace = &context.workspace;
     let repository_folders = name_repository_folders(workspace);
-    let folder_sections = compose_folder_sections(workspace);
+    let mut folder_sections = compose_missed_commits(workspace);
+    folder_sections.extend(hand_over_kept_patches(context).await);
     let skills = select_assigned_skills(step, assignment);
     let folders = StepFolders {
         names: &repository_folders,
@@ -56,7 +59,7 @@ fn name_repository_folders(workspace: &RunWorkspace) -> Vec<String> {
     folders
 }
 
-fn compose_folder_sections(workspace: &RunWorkspace) -> Vec<String> {
+fn compose_missed_commits(workspace: &RunWorkspace) -> Vec<String> {
     let mut sections = Vec::new();
     for checkout in &workspace.checkouts {
         if let Err(problem) = &checkout.newer_commits {
@@ -67,10 +70,38 @@ fn compose_folder_sections(workspace: &RunWorkspace) -> Vec<String> {
             ));
         }
     }
-    for kept in &workspace.kept_patches {
-        sections.push(compose_saved_work_section(kept));
+    sections
+}
+
+async fn hand_over_kept_patches<S: RunnerServer, P: BranchPusher>(
+    context: &RunContext<S, P>,
+) -> Vec<String> {
+    let mut sections = Vec::new();
+    let kept_patches = context.workspace.kept_patches.iter();
+    for kept in kept_patches.filter(|kept| kept.may_be_read_by_agents()) {
+        match place_kept_patch(context, kept).await {
+            Ok(()) => sections.push(compose_saved_work_section(kept)),
+            Err(problem) => log_unjoined_work(context.run_id, &problem),
+        }
     }
     sections
+}
+
+async fn place_kept_patch<S: RunnerServer, P: BranchPusher>(
+    context: &RunContext<S, P>,
+    kept: &KeptPatch,
+) -> Result<(), UnfinishedWorkError> {
+    let Some(project) = &context.sandbox_project else {
+        return Ok(());
+    };
+    let mounts = &context.workspace.mounts;
+    let seen_folder =
+        locate_task_folder_seen_by_agent(context.sandbox.kind, mounts);
+    let seen_file = seen_folder.join(kept.file_name());
+    project
+        .place_file(&seen_file, &kept.read_contents()?)
+        .await?;
+    Ok(())
 }
 
 fn select_assigned_skills<'assignment>(

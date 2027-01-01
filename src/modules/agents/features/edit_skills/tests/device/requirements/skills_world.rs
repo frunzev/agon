@@ -5,6 +5,7 @@ use serde_json::{Value, json};
 
 use crate::support::error_description::describe;
 use crate::support::json_text::read_text;
+use crate::support::requirements::agon_edits::plan_edit;
 use crate::support::requirements::agon_items::{
     SKILL_KIND, create_command, find_item,
 };
@@ -16,7 +17,8 @@ use crate::support::requirements::task_agents::{ASKING_POLICY, TaskAgents};
 use crate::support::waiting::wait_for;
 
 const OLD_INSTRUCTIONS: &str = "Build the app and upload it.";
-const NEW_INSTRUCTIONS: &str = "Test the app, build it and upload it.";
+pub const NEW_INSTRUCTIONS: &str = "Test the app, build it and upload it.";
+const USER_INSTRUCTIONS: &str = "Ask me, then build the app.";
 const TASK_TITLE: &str = "Release the app";
 const IMPROVEMENT_ACTION: &str = "improve_skill";
 
@@ -106,6 +108,26 @@ impl SkillsWorld {
         Ok(())
     }
 
+    pub fn change_instructions(&mut self, name: &str) -> Result<(), String> {
+        let skill = self.find_skill(name)?;
+        let fleet = self.fleet()?;
+        let mut update = plan_edit(fleet, SKILL_KIND, &skill)?.command;
+        update["instructions"] = json!(USER_INSTRUCTIONS);
+        fleet.run(&update)?;
+        Ok(())
+    }
+
+    pub fn check_user_instructions(
+        &mut self,
+        name: &str,
+    ) -> Result<(), String> {
+        let skill = self.find_skill(name)?;
+        if skill["instructions"] != USER_INSTRUCTIONS {
+            return Err(format!("the skill is saved as {skill}"));
+        }
+        Ok(())
+    }
+
     pub fn wait_for_new_instructions(
         &mut self,
         name: &str,
@@ -179,6 +201,14 @@ impl SkillsWorld {
         instructions: &str,
     ) -> Result<(), String> {
         self.start_agent()?;
+        self.propose_while_working(skill_name, instructions)
+    }
+
+    pub fn propose_while_working(
+        &mut self,
+        skill_name: &str,
+        instructions: &str,
+    ) -> Result<(), String> {
         let text = compose_improvement(skill_name, instructions);
         let say = json!({ "order": "say", "text": text });
         self.agents.order(TASK_TITLE, &say)?;

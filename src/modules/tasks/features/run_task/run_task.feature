@@ -823,6 +823,16 @@ Feature: Task window
       When nobody can read a file of "Fix login" on "office-pc"
       Then the log of "Fix login" says "could not be saved"
 
+  Rule: A new file that is hidden from agents stays out of the commits
+
+    @server @runner
+    Scenario: An agent leaves passwords in a new file
+      Given the runners "office-pc" and "home-pc" are paired
+      And the agent on "office-pc" changed ".env" in "Fix login"
+      When the agent of "Fix login" ends its work on "office-pc"
+      Then the log of "Fix login" says "out of the commit"
+      And ".env" of "Fix login" on "office-pc" is kept but not committed
+
   Rule: A user decides which work a runner takes
 
     @ui

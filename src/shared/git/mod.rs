@@ -13,8 +13,9 @@ pub use clone_worktrees::{CloneWorktree, WORKTREE_RECORDS_FOLDER};
 pub use folder_entries::list_folder_entries;
 pub use git_command::{
     ARGUMENT_SEPARATOR, CHECKED_OUT_COMMIT, GitError, REMOTE_NAME,
-    describe_git, find_own_git_folder, finish_git, locate_live_index,
-    prepare_git, run_git, run_git_with_index, run_git_with_input,
+    describe_git, feed_git_with_index, find_own_git_folder, finish_git,
+    locate_live_index, prepare_git, run_git, run_git_with_index,
+    run_git_with_input,
 };
 pub use git_data::{GIT_DIRECTORY_NAME, is_git_data};
 pub use git_folder_escapes::{GitFolderProblem, refuse_git_folder_escapes};

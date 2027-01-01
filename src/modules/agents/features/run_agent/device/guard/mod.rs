@@ -8,6 +8,7 @@ mod guard_profile;
 mod local_process_guard;
 mod run_guard;
 mod seatbelt_profile;
+mod tunnel_carrying;
 
 pub use egress_proxy::{EgressProxy, find_allowed_host};
 pub use local_process_guard::{
@@ -15,3 +16,4 @@ pub use local_process_guard::{
     guard_with_seatbelt, hides_from_local_processes,
 };
 pub use run_guard::{HiddenFolders, RunGuard, is_guarded, start_run_guard};
+pub use tunnel_carrying::carry_until_quiet;

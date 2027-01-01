@@ -3,6 +3,8 @@ use agon_modules::agents::{
 };
 use agon_modules::tasks::{ApprovalAction, ApprovalDecision};
 use axum::http::StatusCode;
+use chrono::TimeDelta;
+use proptest::collection::vec;
 use proptest::prelude::*;
 
 use crate::support::server_properties::library_fixtures::{
@@ -20,6 +22,24 @@ fn improvement() -> impl Strategy<Value = SkillImprovement> {
         Just(SkillImprovement::AskMe),
         Just(SkillImprovement::Auto),
     ]
+}
+
+async fn edit_instructions(
+    test: &TestServer,
+    improvable: &ImprovableSkill,
+    instructions: &str,
+) {
+    let stored = stored_skill(test, improvable).await;
+    let path = skill_path(stored.id);
+    let request = SaveSkillRequest {
+        skill: Skill {
+            instructions: instructions.to_owned(),
+            ..stored
+        },
+    };
+    let owner = &improvable.claimed.account.owner;
+    let response = test.put(owner, &path, &request).await;
+    assert_eq!(response.status, StatusCode::OK);
 }
 
 async fn decide_on_proposal(
@@ -205,5 +225,31 @@ proptest! {
         if !is_saved {
             prop_assert_eq!(stored, original);
         }
+    }
+
+    #[test]
+    fn test_improve_skill_property_never_replaces_a_later_edit_unasked(
+        edits in vec("[a-z]{3,12}", 0..3),
+    ) {
+        let test = TestServer::start();
+        let mut expected = edits.last().cloned();
+        let (stored, approvals) = block_on(async {
+            let improvable =
+                start_with_skill(&test, SkillImprovement::Auto).await;
+            test.clock.advance(TimeDelta::minutes(1));
+            for instructions in &edits {
+                edit_instructions(&test, &improvable, instructions).await;
+            }
+            propose(&test, &improvable.claimed.holder, &improvable).await;
+            (
+                stored_skill(&test, &improvable).await,
+                list_approvals(&test, &improvable).await,
+            )
+        });
+
+        prop_assert_eq!(approvals.len(), usize::from(expected.is_some()));
+        let expected =
+            expected.get_or_insert(PROPOSED_INSTRUCTIONS.to_owned());
+        prop_assert_eq!(&stored.instructions, expected);
     }
 }

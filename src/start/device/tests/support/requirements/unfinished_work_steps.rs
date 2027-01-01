@@ -126,11 +126,11 @@ fn describe_own_version(runner_name: &str) -> String {
     format!("{OWN_VERSION_PREFIX}{runner_name}\n")
 }
 
-fn locate_repository(task_folder: &Path) -> Result<PathBuf, String> {
+pub fn locate_repository(task_folder: &Path) -> Result<PathBuf, String> {
     Ok(task_folder.join(find_repository_folder(task_folder)?))
 }
 
-fn find_first_start(
+pub fn find_first_start(
     world: &mut RunnersWorld,
     title: &str,
     runner_name: &str,

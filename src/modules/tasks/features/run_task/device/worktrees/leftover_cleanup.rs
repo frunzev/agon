@@ -27,7 +27,7 @@ pub async fn send_heartbeat_removing_leftovers<S: RunnerServer>(
     server: &S,
     configuration: &RunnerConfiguration,
     slots: SlotCounter,
-) {
+) -> bool {
     let roots = configuration.worktree_roots.clone();
     let held_work = match list_held_work_in_background(roots.clone()).await {
         Ok(held_work) => held_work,
@@ -46,7 +46,7 @@ pub async fn send_heartbeat_removing_leftovers<S: RunnerServer>(
             Ok(forgotten_work) => forgotten_work,
             Err(problem) => {
                 log_heartbeat_failure(&problem);
-                return;
+                return false;
             }
         };
 
@@ -55,6 +55,7 @@ pub async fn send_heartbeat_removing_leftovers<S: RunnerServer>(
     for problem in removal.await {
         log_leftover_removal_failure(&problem);
     }
+    true
 }
 
 async fn list_held_work_in_background(

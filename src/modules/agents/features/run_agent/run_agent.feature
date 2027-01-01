@@ -100,6 +100,14 @@ Feature: Run agent
       Then "office-pc" continues the step "Test" of the task "Fix login"
       And only one agent works on "office-pc"
 
+    @server @runner
+    Scenario: What an agent just wrote in the sandbox outlives the quit
+      Given an agent on "office-pc" works on "Fix login" in the sandbox
+      And the agent just changed "src/login.rs"
+      When the user quits the app on "office-pc"
+      And the user opens the app on "office-pc" again
+      Then the next agent starts with the change to "src/login.rs"
+
   Rule: An agent in the sandbox reaches only the allowed hosts
 
     @runner

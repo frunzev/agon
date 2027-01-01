@@ -20,7 +20,7 @@ use crate::tasks::features::run_task::{RunnerChoice, RunnerState};
 
 const IMAGE_RECHECK_INTERVAL: Duration = Duration::from_secs(10);
 const SANDBOX_CLOSING_LIMIT: Duration = Duration::from_secs(10);
-const RUNNER_END_LIMIT: Duration = Duration::from_secs(3);
+const RUNNER_END_LIMIT: Duration = Duration::from_secs(6);
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct RunnerPlan {

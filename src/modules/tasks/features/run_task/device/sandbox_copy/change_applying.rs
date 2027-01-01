@@ -16,6 +16,7 @@ use crate::projects::HiddenFiles;
 
 #[derive(Debug, Default, PartialEq, Eq)]
 pub(super) struct AppliedChanges {
+    pub(super) judged: Vec<String>,
     pub(super) refused: Vec<(String, EntryRefusal)>,
 }
 
@@ -46,6 +47,7 @@ pub(super) async fn apply_changes(
     let mut applied = AppliedChanges::default();
     let mut wanted = WantedFiles::default();
     for entry in sandbox_changes {
+        applied.judged.push(entry.path.clone());
         let judging = EntryJudge {
             git: &git,
             hidden_files,

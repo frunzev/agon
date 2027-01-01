@@ -12,6 +12,7 @@ use crate::support::requirements::runner_pairing_steps::PAIRING_STEPS;
 use crate::support::requirements::runner_quit_steps::QUIT_STEPS;
 use crate::support::requirements::runner_restart_steps::RESTART_STEPS;
 use crate::support::requirements::runners_world::RunnersWorld;
+use crate::support::requirements::sandbox_rescue_steps::SANDBOX_RESCUE_STEPS;
 use crate::support::requirements::saved_data_steps::SAVED_DATA_STEPS;
 use crate::support::requirements::server_outage_steps::OUTAGE_STEPS;
 use crate::support::requirements::task_place_steps::PLACE_STEPS;
@@ -55,6 +56,7 @@ pub fn list_runner_steps() -> Vec<StepDefinition<RunnersWorld>> {
         SAVED_DATA_STEPS,
         LONG_LOG_STEPS,
         QUIT_STEPS,
+        SANDBOX_RESCUE_STEPS,
         COPY_STEPS,
         DEATH_STEPS,
         OPEN_APP_STEPS,

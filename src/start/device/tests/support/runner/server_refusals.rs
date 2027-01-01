@@ -21,6 +21,7 @@ pub enum ServerCall {
 #[derive(Debug)]
 pub struct ServerRefusals {
     remaining_refusals: Mutex<BTreeMap<ServerCall, usize>>,
+    accepted_calls: Mutex<Vec<ServerCall>>,
     is_refused_event: EventRule,
 }
 
@@ -40,6 +41,7 @@ impl ServerRefusals {
     pub fn of_events(is_refused_event: EventRule) -> Self {
         Self {
             remaining_refusals: Mutex::new(BTreeMap::new()),
+            accepted_calls: Mutex::new(Vec::new()),
             is_refused_event,
         }
     }
@@ -48,10 +50,15 @@ impl ServerRefusals {
         let mut remaining_refusals = hold(&self.remaining_refusals);
         let remaining = remaining_refusals.entry(call).or_default();
         if *remaining == 0 {
+            hold(&self.accepted_calls).push(call);
             return Ok(());
         }
         *remaining -= 1;
         Err(refuse())
+    }
+
+    pub fn first_accepted_call(&self) -> Option<ServerCall> {
+        hold(&self.accepted_calls).first().copied()
     }
 
     pub fn check_events(

@@ -1,7 +1,4 @@
-use std::time::Duration;
-
 use chrono::Utc;
-use tokio::time::timeout;
 
 use super::conversation::answer_user_messages;
 use super::run_context::RunContext;
@@ -17,11 +14,9 @@ use crate::tasks::features::run_task::{
     AgentEnding, AgentTranscript, Departure, RunError, RunnerServer,
     describe_left_out_change, hand_over_skill_improvements,
     keep_saving_unfinished_work, leave_worktree, leave_worktree_with_changes,
-    log_sandbox_copy_failure, send_run_events, step_status_changed,
+    send_run_events, step_status_changed,
 };
 use crate::tasks::shared::{RunEvent, StepStatus};
-
-const RESCUE_LIMIT: Duration = Duration::from_secs(30);
 
 enum AgentWork {
     Finished(FinishedWork),
@@ -51,7 +46,9 @@ pub(crate) async fn execute_step<S: RunnerServer, P: BranchPusher>(
     let finished_work = match agent_work {
         AgentWork::Finished(finished_work) => finished_work,
         AgentWork::Stopped(ending) => {
-            rescue_changes(context).await;
+            if let Some(project) = &context.sandbox_project {
+                project.rescue().await;
+            }
             leave_worktree(&context.workspace).await;
             return ending;
         }
@@ -89,20 +86,6 @@ async fn bring_changes_back<S: RunnerServer, P: BranchPusher>(
     let server = context.server.as_ref();
     send_run_events(server, context.run_id, notes).await?;
     Ok(())
-}
-
-async fn rescue_changes<S: RunnerServer, P: BranchPusher>(
-    context: &RunContext<S, P>,
-) {
-    let Some(project) = &context.sandbox_project else {
-        return;
-    };
-    match timeout(RESCUE_LIMIT, project.bring_back()).await {
-        Ok(Ok(())) => {}
-        Ok(Err(problem)) => log_sandbox_copy_failure(&problem),
-        Err(problem) => log_sandbox_copy_failure(&problem),
-    }
-    project.leave().await;
 }
 
 async fn work_with_agent<S: RunnerServer, P: BranchPusher>(

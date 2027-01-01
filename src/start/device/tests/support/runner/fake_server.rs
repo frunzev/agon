@@ -31,7 +31,7 @@ pub struct FakeServer {
     pub pages: PageDesk,
     pub login_checks: Notify,
     is_refusing_skill_proposals: bool,
-    refusals: ServerRefusals,
+    pub refusals: ServerRefusals,
     state: Mutex<RecordedState>,
 }
 

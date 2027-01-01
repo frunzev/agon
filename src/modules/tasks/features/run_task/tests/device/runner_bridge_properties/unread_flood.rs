@@ -11,6 +11,7 @@ use crate::support::requirements::task_window_world::UnreadFlood;
 
 const HEAVY_TEXT_LENGTH: usize = 1024 * 1024;
 const SHORTEST_FILLING_PAUSE: Duration = Duration::from_secs(3);
+const LONGEST_FILLING_PAUSE: Duration = Duration::from_secs(20);
 const ARRIVALS_AWAITED: u32 = 8;
 
 fn send_one_by_one(desk: &ScriptedDesk, events: &[RunEvent]) {
@@ -42,7 +43,9 @@ pub fn flood_unread_watch(event_count: usize) -> Result<UnreadFlood, String> {
 
     let (taken_in_unread, taken_in_later) = thread::scope(|scope| {
         scope.spawn(|| send_one_by_one(&desk, &sent));
-        thread::sleep(filling_time.max(SHORTEST_FILLING_PAUSE));
+        thread::sleep(
+            filling_time.clamp(SHORTEST_FILLING_PAUSE, LONGEST_FILLING_PAUSE),
+        );
         let unread = read_events(&desk.watch()?)?;
         let missing_count = event_count.saturating_sub(unread.len());
         let later = desk.collect_events(missing_count)?;

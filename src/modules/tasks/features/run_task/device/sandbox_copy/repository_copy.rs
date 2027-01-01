@@ -1,4 +1,6 @@
+use std::collections::BTreeMap;
 use std::io;
+use std::mem::take;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
@@ -36,6 +38,7 @@ pub(super) struct RepositoryCopy {
     pub(super) remote_heads: Vec<String>,
     pub(super) follows_commits: bool,
     pub(super) named_paths: Vec<String>,
+    pub(super) left_out: BTreeMap<String, EntryRefusal>,
 }
 
 #[derive(Debug)]
@@ -135,7 +138,7 @@ impl RepositoryCopy {
     pub(super) async fn take_over(
         &mut self,
         returned: ReturnedState,
-    ) -> Result<Vec<LeftOutChange>, SandboxCopyError> {
+    ) -> Result<(), SandboxCopyError> {
         let applied = apply_changes(
             &self.worktree,
             &self.index,
@@ -144,6 +147,10 @@ impl RepositoryCopy {
             [&self.known_state.tree, &returned.tree],
         )
         .await?;
+        for path in &applied.judged {
+            self.left_out.remove(path);
+        }
+        self.left_out.extend(applied.refused);
         if self.follows_commits && returned.head != self.known_state.head {
             let commits = CommitPath {
                 branch: &self.branch,
@@ -160,12 +167,16 @@ impl RepositoryCopy {
             .await?;
         }
         self.known_state = returned;
-        let mut left_out = Vec::new();
-        for (path, reason) in applied.refused {
+        Ok(())
+    }
+
+    pub(super) fn tell_left_out(&mut self) -> Vec<LeftOutChange> {
+        let mut told = Vec::new();
+        for (path, reason) in take(&mut self.left_out) {
             let path = format!("{}/{path}", self.folder_name);
-            left_out.push(LeftOutChange { path, reason });
+            told.push(LeftOutChange { path, reason });
         }
-        Ok(left_out)
+        told
     }
 
     pub(super) async fn fetch(

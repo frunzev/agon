@@ -2,7 +2,7 @@ use std::time::{Duration, Instant};
 
 use proptest::collection::vec;
 use proptest::prelude::*;
-use proptest::sample::{select, subsequence};
+use proptest::sample::subsequence;
 use serde_json::json;
 
 use crate::support::requirements::agent_starts::find_only_living_agent;
@@ -17,6 +17,7 @@ use crate::support::requirements::runner_quit_steps::{
 };
 use crate::support::requirements::runner_restart_steps::wait_for_more_agent_starts;
 use crate::support::requirements::runners_world::RunnersWorld;
+use crate::support::requirements::sandbox_rescue_steps::find_working_agent;
 use crate::support::requirements::unfinished_work_checks::check_agent_started_with_change;
 use crate::support::waiting::wait_for;
 
@@ -74,10 +75,7 @@ impl WorkingAgent {
     }
 
     fn check_goes_on_with_its_change(&mut self) -> Result<(), String> {
-        let records = self.world.fleet()?.records_folder();
-        let start = wait_for(CLAIM_LIMIT, "the agent to go on", || {
-            find_only_living_agent(records, &self.agent_key)
-        })?;
+        let start = find_working_agent(&mut self.world, &self.agent_key)?;
         check_agent_started_with_change(&start, WRITTEN_CHANGE)
     }
 }
@@ -123,14 +121,16 @@ proptest! {
 
     #[test]
     fn test_run_plan_property_one_agent_at_a_time_while_places_change(
-        agent_place in select(PLACES.to_vec()),
         earlier_choices in vec(
             subsequence(PLACES.to_vec(), 1..=PLACES.len()),
             0..=MOST_EARLIER_CHOICES,
         ),
     ) {
-        let outcome =
-            change_places_while_an_agent_works(agent_place, &earlier_choices);
-        prop_assert_eq!(outcome, Ok(()));
+        for agent_place in PLACES {
+            let outcome = change_places_while_an_agent_works(
+                agent_place, &earlier_choices,
+            );
+            prop_assert_eq!(outcome, Ok(()), "{}", agent_place);
+        }
     }
 }

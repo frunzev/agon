@@ -63,8 +63,8 @@ pub use runner::{
 #[cfg(feature = "runner")]
 pub use sandbox_copy::{
     ChangedEntry, EntryFacts, EntryRefusal, FolderChanges, FolderPair,
-    LeftOutChange, SandboxCopyError, SandboxProject, TreeEntry,
-    describe_left_out_change, find_refusal, is_object_name,
+    LeftOutChange, RescuedMachine, SandboxCopyError, SandboxProject,
+    TreeEntry, describe_left_out_change, find_refusal, is_object_name,
     read_folder_changes, read_tree_entries, stays_in_project,
 };
 #[cfg(all(feature = "device", feature = "runner"))]

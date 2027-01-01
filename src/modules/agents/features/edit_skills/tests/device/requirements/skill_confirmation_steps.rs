@@ -14,14 +14,13 @@ use crate::support::requirements::confirming_work::{
 };
 use crate::support::requirements::fleet_work::{CLAIM_LIMIT, show_run};
 use crate::support::requirements::runners_steps::captured;
-use crate::support::requirements::task_agents::{ASKING_POLICY, RUNNER_ROLE};
+use crate::support::requirements::task_agents::ASKING_POLICY;
 use crate::support::waiting::wait_for;
 
 const IMPROVED_AFTER_ASKING: &str = "ask_me";
 const FAILED: &str = "failed";
 const UNCONFIRMED: &str = "is not confirmed by one of your devices";
 const NEXT_TASK: &str = "Release the next version";
-const NEXT_RUNNER: &str = "next-runner";
 
 fn save_waiting_change(state: &mut StoredState) -> Result<(), String> {
     for approval in state.approvals.values() {
@@ -83,9 +82,9 @@ fn check_confirmed_first(
     _table: &DataTable,
 ) -> Result<(), String> {
     let name = captured(captures, 0)?;
+    let runner_name = world.read_runner_name()?;
     let agents = &mut world.agents;
     agents.save_task(NEXT_TASK, &json!(ASKING_POLICY))?;
-    agents.pair_ready_runner(NEXT_RUNNER, RUNNER_ROLE)?;
     agents.queue_run(NEXT_TASK)?;
     let run_id = agents.run_id(NEXT_TASK)?;
     let fleet = agents.fleet()?;
@@ -102,7 +101,7 @@ fn check_confirmed_first(
     let shown = find_unconfirmed(fleet, &name)?;
     confirm_shown(fleet, &shown)?;
     agents.queue_run(NEXT_TASK)?;
-    agents.start_agent_on(NEXT_TASK, NEXT_RUNNER)
+    agents.start_agent_on(NEXT_TASK, &runner_name)
 }
 
 pub const SKILL_CONFIRMATION_STEPS: &[StepDefinition<SkillsWorld>] = &[

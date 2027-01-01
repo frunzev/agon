@@ -1,12 +1,14 @@
+use std::collections::BTreeMap;
 use std::fs;
 use std::io;
-use std::mem::take;
 use std::path::Path;
 use std::sync::Arc;
+use std::time::Duration;
 
 use agon_shared::git::{CloneWorktree, locate_live_index};
 use agon_shared::policies::ProtectedFiles;
 use tokio::sync::Mutex;
+use tokio::time::timeout;
 
 use super::SandboxCopyError;
 use super::project_packing::pack_project;
@@ -15,8 +17,11 @@ use super::sandbox_knowledge::SandboxKnowledge;
 use crate::agents::{AgentSandbox, SandboxEngine, place_in_sandbox};
 use crate::projects::HiddenFiles;
 use crate::tasks::features::run_task::{
-    RunWorkspace, SharedWorkingSteps, name_file_beside_clone,
+    RunWorkspace, SharedWorkingSteps, log_sandbox_copy_failure,
+    name_file_beside_clone,
 };
+
+const RESCUE_LIMIT: Duration = Duration::from_secs(30);
 
 #[derive(Debug)]
 pub struct SandboxProject {
@@ -29,7 +34,6 @@ pub struct SandboxProject {
 #[derive(Debug)]
 struct ProjectCopies {
     repositories: Vec<RepositoryCopy>,
-    left_out: Vec<LeftOutChange>,
     is_left: bool,
 }
 
@@ -75,6 +79,7 @@ impl SandboxProject {
                 remote_heads,
                 follows_commits: true,
                 named_paths: Vec::new(),
+                left_out: BTreeMap::new(),
             };
             copy.unpack(&sandbox.engine, machine, default_branch, &packed)
                 .await?;
@@ -86,7 +91,6 @@ impl SandboxProject {
             working_steps: SharedWorkingSteps::clone(&workspace.working_steps),
             copies: Arc::new(Mutex::new(ProjectCopies {
                 repositories,
-                left_out: Vec::new(),
                 is_left: false,
             })),
         }))
@@ -104,10 +108,25 @@ impl SandboxProject {
         bringing.await?
     }
 
+    pub(crate) async fn rescue(&self) {
+        match timeout(RESCUE_LIMIT, self.bring_back()).await {
+            Ok(brought_back) => {
+                if let Err(problem) = brought_back {
+                    log_sandbox_copy_failure(&problem);
+                }
+                self.leave().await;
+            }
+            Err(problem) => log_sandbox_copy_failure(&problem),
+        }
+    }
+
     pub(crate) async fn leave(&self) -> Vec<LeftOutChange> {
         let mut copies = self.copies.lock().await;
         copies.is_left = true;
-        take(&mut copies.left_out)
+        let repositories = copies.repositories.iter_mut();
+        repositories
+            .flat_map(RepositoryCopy::tell_left_out)
+            .collect()
     }
 
     pub(crate) async fn name_wanted_file(
@@ -147,7 +166,7 @@ impl ProjectCopies {
         for copy in &mut self.repositories {
             let returned = copy.fetch(engine, machine).await?;
             let _undisturbed = working_steps.lock().await;
-            self.left_out.extend(copy.take_over(returned).await?);
+            copy.take_over(returned).await?;
         }
         Ok(())
     }

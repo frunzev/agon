@@ -51,6 +51,32 @@ proptest! {
     }
 
     #[test]
+    fn test_run_runner_loop_property_no_work_before_the_server_heard_of_it(
+        refused_count in 0..=MOST_REFUSED_CALLS,
+        slot_capacity in 1..=MOST_SLOTS,
+        queued_count in 1..=MOST_RUNS,
+    ) {
+        let queued = prepare_queued_runs(slot_capacity, queued_count)
+            .map_err(to_case_error)?;
+        let call = ServerCall::Heartbeat;
+        let refusals = ServerRefusals::of_first_calls(call, refused_count);
+        let server =
+            FakeServer::with_queue(queued.assignments).refusing(refusals);
+
+        let result = run_loop_with(
+            &queued.configuration,
+            server,
+            CountingExecutor::default(),
+            StopCondition::ExecutedRunCount(queued_count),
+        )
+        .map_err(to_case_error)?;
+
+        let first_call = result.server.refusals.first_accepted_call();
+        prop_assert_eq!(first_call, Some(call));
+        prop_assert_eq!(result.executed_run_ids, queued.run_ids);
+    }
+
+    #[test]
     fn test_run_runner_loop_property_a_crashed_run_frees_its_slot(
         crashes in vec(any::<bool>(), 1..=MOST_RUNS),
         slot_capacity in 1..=MOST_SLOTS,

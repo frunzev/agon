@@ -180,8 +180,12 @@ impl SkillsWorld {
         Ok(())
     }
 
+    pub fn read_runner_name(&self) -> Result<String, String> {
+        Ok(self.agents.agent(TASK_TITLE)?.runner_name)
+    }
+
     pub fn revoke_runner(&mut self) -> Result<(), String> {
-        let runner_name = self.agents.agent(TASK_TITLE)?.runner_name;
+        let runner_name = self.read_runner_name()?;
         let fleet = self.fleet()?;
         let show_status = json!({ "command": "status" });
         let status = fleet.run_on_machine(&runner_name, &show_status)?;

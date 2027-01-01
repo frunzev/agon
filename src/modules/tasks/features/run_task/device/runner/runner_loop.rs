@@ -85,6 +85,7 @@ async fn work_until_shutdown<S: RunnerServer, E: RunExecutor>(
     let mut heartbeat_timer = steady_interval(intervals.heartbeat);
     let mut claim_timer = steady_interval(intervals.claim);
     let mut activity = RunActivity::new(configuration.slot_capacity);
+    let mut is_known_to_server = false;
     let mut shutdown = pin!(shutdown);
 
     loop {
@@ -99,22 +100,7 @@ async fn work_until_shutdown<S: RunnerServer, E: RunExecutor>(
             };
 
             match wake {
-                LoopWake::HeartbeatDue => {
-                    let slots = activity.slots();
-                    if active_runs.outcomes.is_empty() {
-                        send_heartbeat_removing_leftovers(
-                            server,
-                            configuration,
-                            slots,
-                        )
-                        .await;
-                    } else {
-                        send_busy_heartbeat(server, configuration, slots)
-                            .await;
-                    }
-                    Ok(())
-                }
-                LoopWake::ClaimDue => {
+                LoopWake::ClaimDue if is_known_to_server => {
                     claim_waiting_runs(
                         server,
                         executor,
@@ -122,6 +108,22 @@ async fn work_until_shutdown<S: RunnerServer, E: RunExecutor>(
                         active_runs,
                     )
                     .await
+                }
+                LoopWake::HeartbeatDue | LoopWake::ClaimDue => {
+                    let slots = activity.slots();
+                    let was_heard = if active_runs.outcomes.is_empty() {
+                        send_heartbeat_removing_leftovers(
+                            server,
+                            configuration,
+                            slots,
+                        )
+                        .await
+                    } else {
+                        send_busy_heartbeat(server, configuration, slots).await
+                    };
+                    is_known_to_server |= was_heard;
+                    heartbeat_timer.reset();
+                    Ok(())
                 }
                 LoopWake::RunEnded(ended) => {
                     release_slot(&mut activity, &ended)
@@ -141,10 +143,14 @@ async fn send_busy_heartbeat<S: RunnerServer>(
     server: &S,
     configuration: &RunnerConfiguration,
     slots: SlotCounter,
-) {
+) -> bool {
     let sending = send_heartbeat(server, configuration, slots, Vec::new());
-    if let Err(problem) = sending.await {
-        log_heartbeat_failure(&problem);
+    match sending.await {
+        Ok(_forgotten_work) => true,
+        Err(problem) => {
+            log_heartbeat_failure(&problem);
+            false
+        }
     }
 }
 

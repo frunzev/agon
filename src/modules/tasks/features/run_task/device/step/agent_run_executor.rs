@@ -17,8 +17,8 @@ use crate::agents::{
 };
 use crate::projects::{BranchPusher, describe_missed_commits, note_in_log};
 use crate::tasks::features::run_task::{
-    CloneSource, ConfigurationProblem, RunError, RunExecutor, RunOutcome,
-    RunnerConfiguration, RunnerServer, SandboxProject, TaskFiles,
+    CloneSource, ConfigurationProblem, RescuedMachine, RunError, RunExecutor,
+    RunOutcome, RunnerConfiguration, RunnerServer, SandboxProject, TaskFiles,
     WorktreeLocks, describe_kept_patch, leave_worktree, report_step_failure,
     send_run_events, settle_new_checkouts, validate_configuration,
     wait_until_cancelled,
@@ -159,7 +159,11 @@ impl<S: RunnerServer, P: BranchPusher> AgentRunExecutor<S, P> {
             sandbox,
             time_limit: start_time_limit(&step.limits),
             guard,
-            _machine: machine,
+            _machine: RescuedMachine {
+                machine,
+                project: sandbox_project.clone(),
+                removals: self.machine_removals(),
+            },
             sandbox_project,
             workspace,
             task_files: Arc::new(task_files),

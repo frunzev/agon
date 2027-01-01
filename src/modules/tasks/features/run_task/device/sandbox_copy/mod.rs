@@ -7,6 +7,7 @@ mod plain_git;
 mod project_packing;
 mod received_objects;
 mod repository_copy;
+mod rescued_machine;
 mod rules;
 mod sandbox_knowledge;
 mod sandbox_project;
@@ -20,6 +21,7 @@ use thiserror::Error;
 use tokio::task::JoinError;
 
 pub use repository_copy::{LeftOutChange, describe_left_out_change};
+pub use rescued_machine::RescuedMachine;
 pub use rules::{
     ChangedEntry, EntryFacts, EntryRefusal, FolderChanges, FolderPair,
     TreeEntry, find_refusal, is_object_name, read_folder_changes,

@@ -188,6 +188,8 @@ pub mod runners_world;
 pub mod sandbox_escape_steps;
 #[path = "../../support/requirements/sandbox_limit_steps.rs"]
 pub mod sandbox_limit_steps;
+#[path = "../../support/requirements/sandbox_rescue_steps.rs"]
+pub mod sandbox_rescue_steps;
 #[path = "../../support/requirements/sandbox_return_steps.rs"]
 pub mod sandbox_return_steps;
 #[path = "../../support/requirements/sandbox_secret_steps.rs"]

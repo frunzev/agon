@@ -31,6 +31,7 @@ const HOME_FOLDER: &str = "home";
 const OPTIONS_ENDING: &str = "options";
 const SITES_ENDING: &str = "sites";
 const LOGIN_NAME_START: &str = "login.";
+const HOME_INSIDE: &str = "/home/agent";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum EngineState {
@@ -204,6 +205,19 @@ impl SimulatedEngine {
         let mut machines = self.list_machines()?;
         machines.retain(|machine| !machine.keeps_login());
         Ok(machines)
+    }
+
+    pub fn find_on_computer(&self, folder: &Path) -> io::Result<PathBuf> {
+        let Ok(place) = folder.strip_prefix(HOME_INSIDE) else {
+            return Ok(folder.to_owned());
+        };
+        for machine in self.list_working_machines()? {
+            let found = machine.home.join(place);
+            if found.is_dir() {
+                return Ok(found);
+            }
+        }
+        Err(io::ErrorKind::NotFound.into())
     }
 
     pub fn read_creations(&self) -> io::Result<Vec<RecordedCreation>> {

@@ -5,6 +5,7 @@ use crate::support::requirements::fleet_work::{CLAIM_LIMIT, show_run};
 use crate::support::requirements::task_agents::TaskAgents;
 use crate::support::waiting::wait_for;
 
+const SERVER_IS_AWAY: &str = "could not reach the app server";
 const AGENT_AUTHOR: &str = "agent";
 const WORK_SIGN: &str = "still at work";
 pub const STOP_COMMAND: &str = "cancel_run";
@@ -94,7 +95,12 @@ impl TaskAgents {
     ) -> Result<Value, String> {
         let description = format!("the run of {title} to be {status}");
         wait_for(CLAIM_LIMIT, &description, || {
-            let run = self.read_run(title)?;
+            let run = match self.read_run(title) {
+                Err(problem) if problem.starts_with(SERVER_IS_AWAY) => {
+                    return Ok(None);
+                }
+                read => read?,
+            };
             Ok((run["status"] == status).then_some(run))
         })
     }

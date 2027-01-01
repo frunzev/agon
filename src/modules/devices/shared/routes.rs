@@ -22,6 +22,7 @@ pub const SERVER_GROUP_MEMBERS: &str = "/server-group/members";
 pub const SERVER_GROUP_MEMBER: &str = "/server-group/members/{device_id}";
 pub const SERVER_GROUP_BACKUP: &str = "/server-group/backups/{device_id}";
 pub const SERVER_GROUP_REPLICA: &str = "/server-group/replica";
+pub const SERVER_GROUP_RETURNED_WORK: &str = "/server-group/returned-work";
 pub const SERVER_GROUP_FILES: &str = "/server-group/files";
 pub const SERVER_GROUP_FILE: &str =
     "/server-group/files/{workspace_id}/{file_id}";

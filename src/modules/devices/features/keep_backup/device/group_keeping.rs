@@ -7,6 +7,7 @@ mod own_address;
 mod own_turn;
 mod removed_leaders;
 mod takeover_asking;
+mod work_returning;
 
 use std::sync::Arc;
 

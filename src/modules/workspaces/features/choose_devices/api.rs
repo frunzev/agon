@@ -19,8 +19,10 @@ pub use device::{
 };
 #[cfg(feature = "server")]
 pub use rules::{
-    MOST_KEY_CHANGES_A_DAY, ask_for_new_keys, grant_to_joined_device,
-    refuse_last_client,
+    AccessMarks, HandedKey, MOST_KEY_CHANGES_A_DAY, ReturnedAccess,
+    ask_for_new_keys, collect_returned_access, grant_to_joined_device,
+    has_two_new_keys, refuse_last_client, take_returned_access,
+    take_returned_workspace,
 };
 #[cfg(feature = "server")]
 pub use server::{answer_requests, refuse_unread_keys, require_read_keys};

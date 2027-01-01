@@ -21,6 +21,23 @@ pub async fn copy_missing_files(
     Ok(())
 }
 
+pub async fn send_missing_files(
+    leader: &SignedServerClient<'_>,
+    storage: &AttachedFileStorage,
+) -> Result<(), NodeError> {
+    let leader_files = leader.list_stored_files().await?;
+    let mut first_problem = None;
+    for file in storage.list()?.difference(&leader_files) {
+        let (workspace_id, file_id) = (file.workspace_id, file.file_id);
+        let sealed_contents = storage.read(workspace_id, file_id)?;
+        let sending = leader
+            .save_attached_file(workspace_id, file_id, sealed_contents)
+            .await;
+        first_problem = first_problem.or(sending.err());
+    }
+    first_problem.map_or(Ok(()), Err)
+}
+
 fn accept_not_found<Answer>(
     answer: Result<Answer, NodeError>,
 ) -> Result<Option<Answer>, NodeError> {

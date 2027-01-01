@@ -4,6 +4,8 @@ mod server;
 
 #[cfg(all(feature = "device", feature = "server"))]
 pub(crate) use device::PROBE_LIMIT;
+#[cfg(all(feature = "device", feature = "server"))]
+pub(crate) use device::send_missing_files;
 #[cfg(feature = "device")]
 pub use device::{
     AppServersView, BACKUP_REQUEST_COMMAND_NAMES, CopyView,
@@ -23,9 +25,11 @@ pub use device::{
     keep_callers_known, keep_server_group, wait_for_own_turn,
 };
 #[cfg(all(feature = "device", feature = "server"))]
-pub use server::REPLICA_WAIT;
+pub use server::{REPLICA_WAIT, split_into_batches};
 #[cfg(feature = "server")]
 pub use server::{
-    ReplicaCopyLedger, accept_copy, answer_requests, list_returning_devices,
-    refuse_on_backup, remember_revocations,
+    ReplicaCopyLedger, ReturnWorkAnswer, ReturnWorkRequest, ReturnedEntry,
+    SeparateWork, accept_copy, accept_returned_work, answer_requests,
+    collect_separate_work, list_returning_devices, refuse_on_backup,
+    remember_revocations,
 };

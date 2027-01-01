@@ -179,8 +179,7 @@ impl BackupsWorld {
         machine_name: &str,
         title: &str,
     ) -> Result<String, String> {
-        let task =
-            self.describe_task(title, TASK_DETAILS, NEVER_ASKING_POLICY)?;
+        let task = self.describe_titled_task(title)?;
         read_text(&self.machine(machine_name)?.run(&task)?, "/id")
     }
 
@@ -192,6 +191,10 @@ impl BackupsWorld {
     ) -> Result<String, String> {
         let task = self.describe_task(title, details, approval_policy)?;
         read_text(&self.host()?.run(&task)?, "/id")
+    }
+
+    pub fn describe_titled_task(&self, title: &str) -> Result<Value, String> {
+        self.describe_task(title, TASK_DETAILS, NEVER_ASKING_POLICY)
     }
 
     fn describe_task(

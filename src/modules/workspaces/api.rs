@@ -7,6 +7,13 @@ use std::sync::Arc;
 #[cfg(feature = "server")]
 use axum::Router;
 
+#[cfg(feature = "server")]
+pub use crate::workspaces::features::choose_devices::{
+    AccessMarks, HandedKey, MOST_KEY_CHANGES_A_DAY, ReturnedAccess,
+    ask_for_new_keys, collect_returned_access, grant_to_joined_device,
+    has_two_new_keys, refuse_last_client, refuse_unread_keys,
+    require_read_keys, take_returned_access, take_returned_workspace,
+};
 pub use crate::workspaces::features::choose_devices::{
     AddWorkspaceDeviceRequest, ChangeWorkspaceKeyRequest, WORKSPACE_DEVICE,
 };
@@ -16,11 +23,6 @@ pub use crate::workspaces::features::choose_devices::{
     accept_workspaces_of_proven_device, answer_choose_devices_command,
     answer_key_requests, ask_with_current_keys, catch_up_server,
     renew_own_workspace_keys, replace_every_key_without,
-};
-#[cfg(feature = "server")]
-pub use crate::workspaces::features::choose_devices::{
-    MOST_KEY_CHANGES_A_DAY, ask_for_new_keys, grant_to_joined_device,
-    refuse_last_client, refuse_unread_keys, require_read_keys,
 };
 #[cfg(feature = "server")]
 pub use crate::workspaces::features::create_workspace::open_first_workspace;

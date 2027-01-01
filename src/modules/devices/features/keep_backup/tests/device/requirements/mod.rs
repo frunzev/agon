@@ -9,6 +9,7 @@ pub mod helper_device_steps;
 pub mod left_out_backup_steps;
 pub mod old_copy_steps;
 pub mod removed_server_steps;
+pub mod returned_work_steps;
 pub mod returning_device_steps;
 pub mod rewritten_log_steps;
 pub mod running_server_steps;

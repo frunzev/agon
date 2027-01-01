@@ -11,6 +11,7 @@ use uuid::Uuid;
 
 use super::earlier_records::read_records_with_codes;
 use super::request_ledger::CountedRequests;
+use super::takeover_points::TakeoverPoint;
 use crate::agents::{Rule, Skill};
 use crate::devices::shared::{
     AuditEntry, ChangeNotification, Device, DeviceRegistration,
@@ -66,6 +67,8 @@ pub struct StoredState {
     pub deleted_tasks: BTreeSet<TaskId>,
     #[serde(default)]
     pub deleted_repositories: BTreeSet<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub takeover_points: Vec<TakeoverPoint>,
     #[serde(default = "count_every_entry")]
     pub plain_log_entries: usize,
 }

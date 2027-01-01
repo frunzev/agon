@@ -30,6 +30,7 @@ mod saved_growth;
 mod server_group_changes;
 mod server_group_trust;
 mod taken_link_keys;
+mod takeover_points;
 
 pub use backup_requests::{request_backup, withdraw_backup};
 pub use device_approvals::let_in_by;
@@ -55,6 +56,10 @@ pub use server_group_changes::{
 };
 pub use server_group_trust::check_group;
 pub use taken_link_keys::refuse_taken_device_keys;
+pub use takeover_points::{
+    BookMarks, EntryMarks, MOST_TAKEOVER_POINTS, TakeoverPoint,
+    list_runs_without_tokens, list_workspaces, mark_entry, without_tokens,
+};
 
 pub use app_server::{Server, SharedServer};
 pub use app_serving::{serve_app_server, serve_stream};

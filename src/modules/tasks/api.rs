@@ -156,7 +156,7 @@ pub use crate::tasks::shared::{
     find_steps_held_by, find_task_workspace, has_running_task_in,
     has_unfinished_run, list_project_tasks, refresh_signing_request,
     remove_projects_with_work, remove_work_of_deleted_workspace, stop_work_of,
-    withdraw_earlier_requests,
+    withdraw_earlier_requests, withdraw_ended_tokens,
 };
 
 #[cfg(feature = "server")]

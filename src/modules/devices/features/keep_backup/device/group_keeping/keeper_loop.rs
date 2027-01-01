@@ -18,6 +18,7 @@ use super::removed_leaders::{
     describe_group, describe_trusted_group, has_changed_since,
 };
 use super::takeover_asking::TakeoverAsking;
+use super::work_returning::{OwnWork, ReturnedTerm, return_own_work};
 use crate::devices::features::keep_backup::{KeeperObservation, LeaderWatch};
 use crate::devices::shared::{
     HostedEndpoint, NodeError, PeerDialer, ServerClient, ServerGroupView,
@@ -48,7 +49,8 @@ pub(super) struct KeeperMemory {
     pub(super) followed: Option<DeviceId>,
     pub(super) known_term: Option<ServerTerm>,
     pub(super) watch: LeaderWatch,
-    links: MemberLinks,
+    pub(super) links: MemberLinks,
+    pub(super) returned: Option<ReturnedTerm>,
     reached_leaders: Sender<ServerClient>,
 }
 
@@ -74,6 +76,7 @@ async fn run_rounds(
         known_term: None,
         watch: context.leader_watch.clone(),
         links,
+        returned: None,
         reached_leaders,
     };
     loop {
@@ -168,6 +171,11 @@ async fn take_copy(
     replica_bytes: &[u8],
     leader: &DeviceId,
 ) -> Result<(), NodeError> {
+    let own_work =
+        return_own_work(context, memory, replica_bytes, leader).await?;
+    if own_work == OwnWork::JustReturned {
+        return Ok(());
+    }
     let Err(refusal) = install_copy(context, replica_bytes, leader) else {
         return Ok(());
     };

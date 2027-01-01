@@ -238,6 +238,29 @@ Feature: Backups
       Then the work of "Add search" goes from the runner
       And the work of "Fix login" stays on the runner
 
+  Rule: Work saved on a former app server is not lost
+
+    @server
+    Scenario: Work saved while the new app server was off comes along
+      Given "laptop" hosts the app server
+      And "desktop" keeps a backup of it
+      And "desktop" took over from "laptop" and is off since then
+      When the user saves the task "Fix login" on "laptop" once it is on again
+      And "desktop" starts again
+      Then the app server on "desktop" holds "Fix login"
+      And the app server on "laptop" holds "Fix login"
+      And the log says that "laptop" brought its changes
+
+    @server
+    Scenario: A task changed on both app servers keeps the newer version
+      Given "laptop" hosts the app server holding the task "Fix login"
+      And "desktop" keeps a backup of it
+      And "desktop" took over from "laptop", renamed "Fix login" to "Fix logout" and is off since then
+      When the user renames "Fix login" to "Fix signup" on "laptop" once it is on again
+      And "desktop" starts again
+      Then the app server on "laptop" holds "Fix logout"
+      And "laptop" keeps its own version in a file
+
   Rule: The machine that runs the app server can be revoked while it runs
 
     @server

@@ -1,4 +1,5 @@
 mod key_numbers;
+mod returned_access;
 
 use std::collections::BTreeSet;
 
@@ -19,6 +20,10 @@ use crate::workspaces::shared::{
 };
 
 pub use self::key_numbers::MOST_KEY_CHANGES_A_DAY;
+pub use self::returned_access::{
+    AccessMarks, HandedKey, ReturnedAccess, collect_returned_access,
+    has_two_new_keys, take_returned_access, take_returned_workspace,
+};
 
 const FOREIGN_KEY: &str =
     "a new key belongs to another workspace or change of its key";

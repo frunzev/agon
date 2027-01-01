@@ -14,6 +14,7 @@ use super::helper_device_steps::HELPER_DEVICE_STEPS;
 use super::left_out_backup_steps::LEFT_OUT_BACKUP_STEPS;
 use super::old_copy_steps::OLD_COPY_STEPS;
 use super::removed_server_steps::REMOVED_SERVER_STEPS;
+use super::returned_work_steps::RETURNED_WORK_STEPS;
 use super::returning_device_steps::RETURNING_DEVICE_STEPS;
 use super::rewritten_log_steps::REWRITTEN_LOG_STEPS;
 use super::running_server_steps::RUNNING_SERVER_STEPS;
@@ -191,6 +192,7 @@ pub fn list_backup_steps() -> Vec<StepDefinition<BackupsWorld>> {
         HIDDEN_NAME_STEPS,
         OLD_COPY_STEPS,
         REMOVED_SERVER_STEPS,
+        RETURNED_WORK_STEPS,
         RETURNING_DEVICE_STEPS,
         REWRITTEN_LOG_STEPS,
         HACKED_SERVER_STEPS,

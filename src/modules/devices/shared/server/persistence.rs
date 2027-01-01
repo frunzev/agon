@@ -1,7 +1,7 @@
 use std::fmt::Display;
 use std::fs;
 use std::io;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use agon_shared::answering::ServerError;
 use agon_shared::encryption::DeviceIdentity;
@@ -14,6 +14,8 @@ use crate::devices::SetupCode;
 
 const STATE_FILE_NAME: &str = "state.json";
 const IDENTITY_FILE_NAME: &str = "server-identity.key";
+const KEPT_ASIDE_DIRECTORY_NAME: &str = "kept-aside";
+const MOST_STATES_KEPT_ASIDE: usize = 3;
 const SETUP_CODE_FILE_NAME: &str = "setup-code";
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -45,6 +47,21 @@ impl StateStorage {
         state_bytes: &[u8],
     ) -> Result<(), ServerError> {
         self.write_atomically(STATE_FILE_NAME, state_bytes)
+    }
+
+    pub fn keep_state_aside(
+        &self,
+        state: &StoredState,
+    ) -> Result<(), ServerError> {
+        let directory = self.data_directory.join(KEPT_ASIDE_DIRECTORY_NAME);
+        fs::create_dir_all(&directory).map_err(storage_error)?;
+        let term_number = state.server_group.term_number();
+        let revision = state.revision;
+        let file_name = format!("state-{term_number:020}-{revision:020}.json");
+        let state_bytes = encode_state(state)?;
+        replace_private_file(&directory.join(file_name), &state_bytes)
+            .map_err(storage_error)?;
+        drop_oldest_states(&directory)
     }
 
     pub fn read_saved_at(&self) -> Result<DateTime<Utc>, ServerError> {
@@ -125,6 +142,19 @@ impl StateStorage {
 
 pub fn encode_state(state: &StoredState) -> Result<Vec<u8>, ServerError> {
     serde_json::to_vec(state).map_err(storage_error)
+}
+
+fn drop_oldest_states(directory: &Path) -> Result<(), ServerError> {
+    let mut kept_paths = Vec::new();
+    for entry in fs::read_dir(directory).map_err(storage_error)? {
+        kept_paths.push(entry.map_err(storage_error)?.path());
+    }
+    kept_paths.sort();
+    let excess = kept_paths.len().saturating_sub(MOST_STATES_KEPT_ASIDE);
+    for outdated_path in kept_paths.iter().take(excess) {
+        fs::remove_file(outdated_path).map_err(storage_error)?;
+    }
+    Ok(())
 }
 
 fn damaged_data_error(problem: impl Display) -> ServerError {

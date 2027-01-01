@@ -32,6 +32,7 @@ const SERVER_KEY_FILE_NAME: &str = "server-identity.key";
 const SERVER_FOLDER_NAME: &str = "hosted-app-server";
 const TRUSTED_DEVICES_FILE_NAME: &str = "trusted-devices.json";
 const STATE_FILE_NAME: &str = "state.json";
+const KEPT_ASIDE_FOLDER_NAME: &str = "kept-aside";
 const UNSAVED_STATE_FILE_NAME: &str = "state.tmp";
 const LATEST_COPY_REQUEST: &str = "/app_servers/servers/1/copy/verified_at";
 const CLIENT_ROLE: &str = "client";
@@ -211,6 +212,10 @@ impl BackupMachine {
         let workspace_key =
             session.keyring.key_for(workspace_id).map_err(describe)?;
         workspace_key.decrypt(&sealed_contents).map_err(describe)
+    }
+
+    pub fn kept_aside_folder(&self) -> PathBuf {
+        self.server_folder().join(KEPT_ASIDE_FOLDER_NAME)
     }
 
     pub fn holds_server_data(&self) -> bool {

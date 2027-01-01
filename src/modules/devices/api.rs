@@ -37,8 +37,9 @@ pub use crate::devices::features::keep_backup::{
 };
 #[cfg(feature = "server")]
 pub use crate::devices::features::keep_backup::{
-    ReplicaCopyLedger, accept_copy, list_returning_devices, refuse_on_backup,
-    remember_revocations,
+    ReplicaCopyLedger, ReturnWorkAnswer, ReturnWorkRequest, ReturnedEntry,
+    SeparateWork, accept_copy, accept_returned_work, collect_separate_work,
+    list_returning_devices, refuse_on_backup, remember_revocations,
 };
 #[cfg(all(feature = "device", feature = "server"))]
 pub use crate::devices::features::keep_backup::{
@@ -64,13 +65,14 @@ pub use crate::devices::shared::can_decide_approvals;
 #[cfg(feature = "server")]
 pub use crate::devices::shared::{
     ABANDONED_STEP_TIMEOUT, EVENTS_LONG_POLL_TIMEOUT, FIRST_IMPOSSIBLE_NUMBER,
-    KnownCallers, MOST_ADDED_BYTES_A_DAY, MOST_COUNTED_REQUESTS, Presence,
-    RUNNER_PRESENCE_TIMEOUT, RunRecord, SCHEDULER_INTERVAL,
-    STANDARD_SERVER_TIMINGS, SavedGrowth, Server, ServerSettings,
-    ServerTimings, SharedServer, StateStorage, StepSession, StoredRunToken,
-    StoredState, WorkflowRecord, append_notification, build_router,
-    choose_term_after, list_known_callers, name_device,
-    restart_impossible_number, serve_app_server, serve_stream, signing_key_of,
+    KnownCallers, MOST_ADDED_BYTES_A_DAY, MOST_COUNTED_REQUESTS,
+    MOST_TAKEOVER_POINTS, Presence, RUNNER_PRESENCE_TIMEOUT, RunRecord,
+    SCHEDULER_INTERVAL, STANDARD_SERVER_TIMINGS, SavedGrowth, Server,
+    ServerSettings, ServerTimings, SharedServer, StateStorage, StepSession,
+    StoredRunToken, StoredState, TakeoverPoint, WorkflowRecord,
+    append_notification, build_router, choose_term_after, list_known_callers,
+    name_device, restart_impossible_number, serve_app_server, serve_stream,
+    signing_key_of,
 };
 pub use crate::devices::shared::{
     ACCOUNTS, AUDIT, AccountView, ApprovePairingRequest, AuditEntry,
@@ -92,15 +94,15 @@ pub use crate::devices::shared::{
     ReplicaQuery, RevokeDeviceRequest, RunnerLink, SERVER_GROUP,
     SERVER_GROUP_BACKUP, SERVER_GROUP_FILE, SERVER_GROUP_FILES,
     SERVER_GROUP_MEMBER, SERVER_GROUP_MEMBERS, SERVER_GROUP_REPLICA,
-    SealEarlierNamesRequest, SealedNames, ServerGroup, ServerGroupView,
-    ServerKeys, ServerMember, ServerMembership, ServerStanding, ServerTerm,
-    SignedPeerAddress, SignedRevocation, SignerKeys, StoredFile, TrustRecord,
-    append_entry, check_peer_address, fingerprint_machine,
-    generate_peer_secret, generate_server_tag, is_machine_fingerprint,
-    is_server_tag_of, revocation_statement, sign_device_grant,
-    sign_peer_address, sign_server_membership, sign_server_term, verify_chain,
-    verify_chain_suffix, verify_device_grant, verify_peer_address,
-    verify_server_membership, verify_server_term,
+    SERVER_GROUP_RETURNED_WORK, SealEarlierNamesRequest, SealedNames,
+    ServerGroup, ServerGroupView, ServerKeys, ServerMember, ServerMembership,
+    ServerStanding, ServerTerm, SignedPeerAddress, SignedRevocation,
+    SignerKeys, StoredFile, TrustRecord, append_entry, check_peer_address,
+    fingerprint_machine, generate_peer_secret, generate_server_tag,
+    is_machine_fingerprint, is_server_tag_of, revocation_statement,
+    sign_device_grant, sign_peer_address, sign_server_membership,
+    sign_server_term, verify_chain, verify_chain_suffix, verify_device_grant,
+    verify_peer_address, verify_server_membership, verify_server_term,
 };
 #[cfg(feature = "device")]
 pub use crate::devices::shared::{

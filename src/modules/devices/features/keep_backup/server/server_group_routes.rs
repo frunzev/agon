@@ -14,6 +14,9 @@ use axum::response::{IntoResponse, Response};
 use tokio::time::timeout;
 use uuid::Uuid;
 
+use super::returned_work::{
+    ReturnWorkAnswer, ReturnWorkRequest, accept_returned_work,
+};
 use crate::devices::shared::{
     JoinServerGroupRequest, ReplicaQuery, ServerGroup, ServerGroupView,
     SharedServer, StoredFile, StoredState, remove_member, request_backup,
@@ -115,6 +118,20 @@ pub async fn fetch_replica(
     })?;
     let content_type = [(header::CONTENT_TYPE, JSON_CONTENT_TYPE)];
     Ok((content_type, replica_bytes).into_response())
+}
+
+pub async fn return_work(
+    State(server): State<SharedServer>,
+    request: SignedRequest,
+) -> Result<Json<ReturnWorkAnswer>, ServerError> {
+    request.caller.require_client()?;
+    require_server_member(&server, &request)?;
+    let returned: ReturnWorkRequest = parse_json_body(&request.body)?;
+    let caller_id = &request.caller.device_id;
+    let answer = server.apply(caller_id, |state, _now| {
+        accept_returned_work(state, caller_id, returned)
+    })?;
+    Ok(Json(answer))
 }
 
 pub async fn list_stored_files(

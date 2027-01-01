@@ -9,6 +9,7 @@ use super::restarted_numbers::restart_impossible_number;
 use super::server_group_trust::{check_member, check_term_claim};
 use super::stored_state::StoredState;
 use super::taken_link_keys::refuse_taken_server_keys;
+use super::takeover_points::note_takeover_point;
 use crate::devices::shared::{
     Device, DeviceRole, ServerGroup, ServerMember, ServerTerm,
 };
@@ -219,6 +220,12 @@ pub fn record_takeover(
         .ok_or(ServerError::NotFound("the app server's membership"))?;
     check_term_claim(state, term, hosting_member)?;
 
+    let left_term = state.server_group.term.clone().filter(|left_term| {
+        &left_term.server_id != server_id && removed_leader.is_none()
+    });
+    if let Some(left_term) = left_term {
+        note_takeover_point(state, &left_term)?;
+    }
     state.server_group.term = Some(term.clone());
     state.revision = restart_impossible_number(state.revision, now);
     state.latest_sequence =

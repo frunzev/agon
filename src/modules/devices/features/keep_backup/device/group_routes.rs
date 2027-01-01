@@ -4,6 +4,12 @@ use agon_shared::ids::DeviceId;
 use reqwest::Method;
 use tokio::time::{sleep, timeout};
 
+#[cfg(feature = "server")]
+use crate::devices::features::keep_backup::{
+    ReturnWorkAnswer, ReturnWorkRequest,
+};
+#[cfg(feature = "server")]
+use crate::devices::shared::SERVER_GROUP_RETURNED_WORK;
 use crate::devices::shared::{
     JoinServerGroupRequest, NodeError, OutgoingRequest, SERVER_GROUP,
     SERVER_GROUP_BACKUP, SERVER_GROUP_MEMBER, SERVER_GROUP_MEMBERS,
@@ -70,6 +76,15 @@ impl SignedServerClient<'_> {
         device_id: &DeviceId,
     ) -> Result<ServerGroupView, NodeError> {
         self.change_server_backup(Method::DELETE, device_id).await
+    }
+
+    #[cfg(feature = "server")]
+    pub async fn return_work(
+        &self,
+        request: &ReturnWorkRequest,
+    ) -> Result<ReturnWorkAnswer, NodeError> {
+        self.exchange(Method::POST, SERVER_GROUP_RETURNED_WORK, request)
+            .await
     }
 
     async fn change_server_backup(

@@ -30,7 +30,7 @@ pub use app_servers::{
     describe_app_servers, describe_fresh_app_servers,
 };
 #[cfg(all(feature = "device", feature = "server"))]
-pub use attached_file_copying::copy_missing_files;
+pub use attached_file_copying::{copy_missing_files, send_missing_files};
 #[cfg(all(feature = "device", feature = "server"))]
 pub use backup_choice::follow_backup_choice;
 #[cfg(feature = "device")]

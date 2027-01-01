@@ -12,8 +12,8 @@ use crate::devices::shared::{
     decode_stored_state, encode_state, found_group, record_takeover,
 };
 use crate::devices::{
-    ReplicaCopyLedger, accept_copy, list_returning_devices,
-    remember_revocations,
+    ReplicaCopyLedger, SeparateWork, accept_copy, collect_separate_work,
+    list_returning_devices, remember_revocations,
 };
 
 const POISONED_REPLICA_COPIES: &str = "the replica copy lock is poisoned";
@@ -64,6 +64,29 @@ impl Server {
         let state_bytes = encode_state(&accepted.state)?;
         self.replace_state(state, accepted.state, &state_bytes)?;
         Ok(accepted.trust)
+    }
+
+    pub fn find_separate_work(
+        &self,
+        replica_bytes: &[u8],
+    ) -> Result<Option<SeparateWork>, ServerError> {
+        let offered = parse_replica(replica_bytes)?;
+        let state = self.lock_state()?;
+        let own_server_id = self.device_id();
+        let own_term = state.server_group.term.as_ref();
+        let offered_term = offered.server_group.term.as_ref();
+        let has_led_until_now =
+            own_term.is_some_and(|term| term.server_id == own_server_id);
+        let is_led_by_another =
+            offered_term.is_some_and(|term| term.server_id != own_server_id);
+        if !has_led_until_now || !is_led_by_another {
+            return Ok(None);
+        }
+        collect_separate_work(&state, &offered).map(Some)
+    }
+
+    pub fn keep_state_aside(&self) -> Result<(), ServerError> {
+        self.read(|state| self.storage.keep_state_aside(state))
     }
 
     pub fn find_returning_devices(

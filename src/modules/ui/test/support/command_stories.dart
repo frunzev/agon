@@ -13,6 +13,7 @@ import 'gallery/gallery_moments.dart';
 import 'random_inputs.dart';
 
 const int _largestCallCount = 8;
+const Duration _questionDelay = Duration(seconds: 20);
 const RunId _otherRunId = RunId('run-of-another-task');
 const String _answerOpening = 'answer of ';
 const String _deniedOpening = 'You denied ';
@@ -138,7 +139,7 @@ ApprovalRequest _askFor(RunId runId, _Call call, _CommandFate fate) {
       command: call.use.asked,
     ),
     requestedBy: GalleryDeviceIds.officeServer,
-    requestedAt: call.at,
+    requestedAt: call.at.add(_questionDelay),
     decision: _decide(fate),
     isWithdrawn: fate == _CommandFate.neverAllowed,
   );
@@ -191,7 +192,7 @@ _ToldCall _randomCall(Random random, Set<ToolUse> freeUses) {
   final ToolUse use = pickOne(random, _uses);
   final _CommandFate fate = freeUses.contains(use)
       ? _CommandFate.neverAsked
-      : pickOne(random, _askedFates);
+      : pickOne(random, _CommandFate.values);
   return (use: use, fate: fate);
 }
 

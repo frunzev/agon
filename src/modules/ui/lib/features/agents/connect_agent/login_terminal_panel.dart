@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:agent_orchestration/features/agents/connect_agent/agent_login_text.dart';
 import 'package:agent_orchestration/shared/data/models/agent_login.dart';
 import 'package:agent_orchestration/shared/icons/app_icon_kind.dart';
+import 'package:agent_orchestration/shared/parts/action_refusal.dart';
 import 'package:agent_orchestration/shared/theme/app_spacing.dart';
 import 'package:agent_orchestration/shared/theme/app_typography.dart';
 import 'package:agent_orchestration/shared/theme/layout_density.dart';
@@ -24,7 +25,7 @@ class LoginTerminalPanel extends StatefulWidget {
   });
 
   final LoginTerminal terminal;
-  final Future<void> Function(String keys) onType;
+  final Future<ActionOutcome> Function(String keys) onType;
   final VoidCallback onClose;
 
   @override
@@ -140,9 +141,13 @@ class _LoginTerminalPanelState extends State<LoginTerminalPanel> {
   }
 
   Future<void> _sendKeys() async {
-    final String keys = '${_keysController.text}$_enterKey';
+    final String typed = _keysController.text;
     _keysController.clear();
-    await widget.onType(keys);
+    final ActionOutcome outcome = await widget.onType('$typed$_enterKey');
+    final bool isFieldFree = mounted && _keysController.text.isEmpty;
+    if (outcome == ActionOutcome.refused && isFieldFree) {
+      _keysController.text = typed;
+    }
   }
 }
 

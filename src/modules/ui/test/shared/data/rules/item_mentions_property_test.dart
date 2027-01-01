@@ -71,9 +71,16 @@ void main() {
     for (int i = 0; i < propertyIterations; i += 1) {
       final String before = '${randomText(random)} ';
       final String name = randomText(random);
+      final String typed = pickOne(random, <String>[
+        '',
+        'typed',
+        '@',
+        'ana@',
+        '@types/no',
+      ]);
 
       expect(
-        writeMention(typedText: '$before@typed', name: name),
+        writeMention(typedText: '$before@$typed', name: name),
         '$before@$name ',
       );
     }

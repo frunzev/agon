@@ -169,6 +169,12 @@ Feature: Notifications
       Then the user is notified "Fix login needs your approval"
 
     @ui
+    Scenario: Every wait of one task is notified
+      Given the user was notified "Release waits for your answer"
+      When another step of "Release" asks for an approval
+      Then the user is also notified "Release needs your approval"
+
+    @ui
     Scenario: Opening the notification shows the approval
       Given the user was notified "Fix login needs your approval"
       When the user opens the notification

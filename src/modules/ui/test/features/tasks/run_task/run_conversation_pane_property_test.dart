@@ -9,6 +9,7 @@ import 'package:agent_orchestration/shared/data/app_dependencies.dart';
 import 'package:agent_orchestration/shared/data/models/approval.dart';
 import 'package:agent_orchestration/shared/data/models/conversation.dart';
 import 'package:agent_orchestration/shared/data/models/identifiers.dart';
+import 'package:agent_orchestration/shared/data/models/person_step.dart';
 import 'package:agent_orchestration/shared/data/models/run.dart';
 import 'package:agent_orchestration/shared/data/models/runner.dart';
 import 'package:agent_orchestration/shared/data/models/task.dart';
@@ -119,8 +120,8 @@ Future<void> _pumpPane(
       listed: ListedTask(
         task: scene.task,
         latestRun: scene.run,
-        approval: null,
-        question: null,
+        approvals: const <ApprovalRequest>[],
+        questions: const <OpenPersonStep>[],
         keptBranches: scene.keptBranches,
       ),
       shownStep: scene.run.steps.single,

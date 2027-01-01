@@ -25,6 +25,7 @@ const List<String> _commonRoots = <String>[
   '/private/var/folders/',
   '/Volumes/Disk/',
   '/tmp/',
+  '//home/',
   '~/',
   r'C:\Users\',
   'D:/work/',
@@ -34,7 +35,7 @@ const List<String> _commonRoots = <String>[
   r'local:made-up-device:C:\',
   'file:///home/',
 ];
-const List<String> _rareRoots = <String>['/data/', '/work/', '/x/'];
+const List<String> _rareRoots = <String>['/data/', '/work/', '/x/', '//data/'];
 const List<String> _harmlessTexts = <String>[
   'https://github.com/acme/app/pull/3',
   'github.com/acme/app',
@@ -80,6 +81,8 @@ String _describeFailure(Random random, String folder, String other) {
     'git clone -- $folder $other failed: not found',
     'could not open $folder: No such file or directory (os error 2)',
     'HOME=$folder',
+    'cc -I$folder -c main.c',
+    'curl -d @$folder failed',
     'error in ($folder)',
     'first line\n$folder\nlast line of `$other`',
     '$folder: $other',
@@ -114,6 +117,8 @@ void main() {
         'move "$folder" away',
         '$folder\nis too big',
         'see ($folder',
+        'run cc -I$folder for me',
+        'send @$folder along',
       ]);
 
       final String told = hideFolders(words, TextOrigin.person);

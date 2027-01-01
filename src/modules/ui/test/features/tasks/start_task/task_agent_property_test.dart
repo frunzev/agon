@@ -5,6 +5,7 @@ import 'package:agent_orchestration/features/tasks/start_task/task_state_icon.da
 import 'package:agent_orchestration/shared/data/models/agent_choice.dart';
 import 'package:agent_orchestration/shared/data/models/approval.dart';
 import 'package:agent_orchestration/shared/data/models/identifiers.dart';
+import 'package:agent_orchestration/shared/data/models/person_step.dart';
 import 'package:agent_orchestration/shared/data/models/runner.dart';
 import 'package:agent_orchestration/shared/data/models/task.dart';
 import 'package:agent_orchestration/shared/data/models/workflow.dart';
@@ -45,8 +46,8 @@ void main() {
         listed: ListedTask(
           task: task,
           latestRun: null,
-          approval: null,
-          question: null,
+          approvals: const <ApprovalRequest>[],
+          questions: const <OpenPersonStep>[],
           keptBranches: const <KeptBranch>[],
         ),
         workflows: const <Workflow>[],
@@ -104,8 +105,8 @@ void main() {
       final ListedTask listed = ListedTask(
         task: buildLiveTask(title: 'Asked', status: status),
         latestRun: null,
-        approval: isAsked ? buildLiveApproval('Asked') : null,
-        question: null,
+        approvals: <ApprovalRequest>[if (isAsked) buildLiveApproval('Asked')],
+        questions: const <OpenPersonStep>[],
         keptBranches: const <KeptBranch>[],
       );
 

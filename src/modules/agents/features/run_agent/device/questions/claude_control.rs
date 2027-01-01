@@ -1,3 +1,4 @@
+use agon_shared::texts::mend_cut_json_characters;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
@@ -58,7 +59,8 @@ enum ClaudeControlRequest {
 
 #[must_use]
 pub fn read_control_line(line: &str) -> ClaudeControlLine {
-    let Ok(output_line) = serde_json::from_str::<ClaudeOutputLine>(line)
+    let line = mend_cut_json_characters(line);
+    let Ok(output_line) = serde_json::from_str::<ClaudeOutputLine>(&line)
     else {
         return ClaudeControlLine::Other;
     };

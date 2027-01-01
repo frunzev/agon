@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:agent_orchestration/features/agents/connect_agent/agent_login_text.dart';
 import 'package:agent_orchestration/shared/data/models/agent_login.dart';
+import 'package:agent_orchestration/shared/parts/action_refusal.dart';
 import 'package:agent_orchestration/shared/theme/app_spacing.dart';
 import 'package:agent_orchestration/shared/widgets/app_button.dart';
 import 'package:flutter/material.dart';
@@ -127,6 +128,27 @@ void main() {
 
       expect(actions.typedKeys, <String>['$typed$enterKey']);
       expect(_readField(tester), isEmpty);
+    }
+  });
+
+  testWidgets('test_send_keys_property_refused_keys_stay_in_the_field', (
+    WidgetTester tester,
+  ) async {
+    final Random random = seededRandom(108707);
+
+    for (int i = 0; i < widgetPropertyIterations; i += 1) {
+      final RecordedTerminalActions actions = await _pumpRunningPanel(
+        tester,
+        random,
+      );
+      actions.answer = ActionOutcome.refused;
+      final String typed = randomText(random);
+      await tester.enterText(find.byType(TextField), typed);
+
+      await _tapSend(tester);
+
+      expect(actions.typedKeys, <String>['$typed$enterKey']);
+      expect(_readField(tester), typed);
     }
   });
 

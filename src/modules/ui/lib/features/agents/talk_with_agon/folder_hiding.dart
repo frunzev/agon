@@ -2,18 +2,23 @@ const String hiddenFolderText = '[a folder on a computer]';
 const String _knownFolders =
     'Applications|Library|System|Users|Volumes|etc|home|media|mnt|opt|'
     'private|root|run|srv|tmp|usr|var';
+const String _afterOption = r'(?<=(?<![\w-])-[A-Za-z])';
 const String _namedFolderStart =
-    r'(?<!\w)local:\S'
-    r'|(?<!\w)file:/'
-    r'|(?<![\w~])~[\\/]'
-    r'|(?<![A-Za-z0-9])[A-Za-z]:[\\/](?![\\/])'
-    r'|(?<![\w\\])\\\\[^\s\\]';
-const String _notInsidePath = r'(?<![\w.~/\\%+@-])';
+    '(?:(?<!\\w)|$_afterOption)local:\\S'
+    '|(?:(?<!\\w)|$_afterOption)file:/'
+    '|(?:(?<![\\w~])|$_afterOption)~[\\\\/]'
+    '|(?:(?<![A-Za-z0-9])|$_afterOption)[A-Za-z]:[\\\\/](?![\\\\/])'
+    '|(?:(?<![\\w\\\\])|$_afterOption)\\\\\\\\[^\\s\\\\]';
+const String _notInsidePath =
+    r'(?:(?<![\w.~/\\%+@-])|(?<=(?<![\w.~/\\%+@-])@)|'
+    '$_afterOption)';
 final RegExp _likelyFolderStart = RegExp(
-  '$_namedFolderStart|$_notInsidePath/(?:$_knownFolders)/[^\\s/]',
+  '$_namedFolderStart|$_notInsidePath/(?:$_knownFolders)/[^\\s/]'
+  '|$_notInsidePath(?<!:)//(?:$_knownFolders)/[^\\s/]',
 );
 final RegExp _anyFolderStart = RegExp(
-  '$_namedFolderStart|$_notInsidePath/(?=[^\\s/])',
+  '$_namedFolderStart|$_notInsidePath/(?=[^\\s/])'
+  '|$_notInsidePath(?<!:)//(?=[^\\s/]+/)',
 );
 final RegExp _wordEnd = RegExp(r'''[\s"'`<>|]''');
 final RegExp _nextWordOfFolder = RegExp(

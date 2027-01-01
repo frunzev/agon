@@ -1,4 +1,5 @@
 mod answering;
+mod cut_characters;
 mod document_diff;
 mod encryption;
 mod ended_process;

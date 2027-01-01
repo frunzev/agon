@@ -50,8 +50,8 @@ ListedTask _listTask({
   return ListedTask(
     task: task,
     latestRun: run,
-    approval: approval,
-    question: question,
+    approvals: <ApprovalRequest>[?approval],
+    questions: <OpenPersonStep>[?question],
     keptBranches: const <KeptBranch>[],
   );
 }

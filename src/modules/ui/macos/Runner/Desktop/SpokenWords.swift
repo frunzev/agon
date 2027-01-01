@@ -4,6 +4,7 @@ import Speech
 private let bufferSize: AVAudioFrameCount = 1024
 private let notOnThisMacProblem =
   "This Mac cannot turn your language into text by itself"
+private let noMicrophoneProblem = "This Mac has no microphone"
 private let refusedProblem =
   "Allow Agon in System Settings, Privacy & Security, "
   + "Microphone and Speech Recognition"
@@ -39,7 +40,7 @@ final class SpokenWords {
     let request = SFSpeechAudioBufferRecognitionRequest()
     request.requiresOnDeviceRecognition = true
     request.shouldReportPartialResults = true
-    listen(into: request)
+    try listen(into: request)
     try engine.start()
 
     recognition = recognizer.recognitionTask(with: request) {
@@ -64,12 +65,19 @@ final class SpokenWords {
     engine.inputNode.removeTap(onBus: 0)
   }
 
-  private func listen(into request: SFSpeechAudioBufferRecognitionRequest) {
+  private func listen(
+    into request: SFSpeechAudioBufferRecognitionRequest
+  ) throws {
     let microphone = engine.inputNode
+    let format = microphone.outputFormat(forBus: 0)
+    guard format.sampleRate > 0, format.channelCount > 0 else {
+      throw DesktopProblem(noMicrophoneProblem)
+    }
+
     microphone.installTap(
       onBus: 0,
       bufferSize: bufferSize,
-      format: microphone.outputFormat(forBus: 0)
+      format: format
     ) { buffer, _ in
       request.append(buffer)
     }

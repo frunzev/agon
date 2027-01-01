@@ -1,9 +1,11 @@
+use agon_shared::texts::mend_cut_json_characters;
 use serde_json::Value;
 
 use crate::agents::features::run_agent::AgentEvent;
 
 pub(crate) fn reads_as_json(text: &str) -> bool {
-    let parsed = serde_json::from_str::<Value>(text);
+    let parsed =
+        serde_json::from_str::<Value>(&mend_cut_json_characters(text));
     parsed.is_ok_and(|value| value.is_object() || value.is_array())
 }
 

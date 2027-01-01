@@ -4,6 +4,7 @@ import 'package:agent_orchestration/features/agents/talk_with_agon/agon_answer_w
 import 'package:agent_orchestration/features/agents/talk_with_agon/agon_desktop_text.dart';
 import 'package:agent_orchestration/features/agents/talk_with_agon/agon_message_settings.dart';
 import 'package:agent_orchestration/features/agents/talk_with_agon/agon_note.dart';
+import 'package:agent_orchestration/features/agents/talk_with_agon/agon_note_sending.dart';
 import 'package:agent_orchestration/features/agents/talk_with_agon/agon_restart_report.dart';
 import 'package:agent_orchestration/features/agents/talk_with_agon/agon_results_message.dart';
 import 'package:agent_orchestration/features/agents/talk_with_agon/agon_shown_page.dart';
@@ -178,33 +179,23 @@ final class AgonSession {
       return;
     }
 
-    final ChatMessage? sent = await askUntilServerAnswers<ChatMessage?>(
-      () => _sendResultsOnce(question.message, results),
+    final ChatMessage? sent = await sendNoteOnce(
+      _agon,
+      writeNote: () => writeAgonResults(
+        results: isAgonKeptAway(_dependencies)
+            ? results.map(hideResultFacts).toList()
+            : results,
+        askedAt: question.message.at,
+        desktopControl: _desktopControl,
+        writtenOn: _thisDevice,
+      ),
+      after: question.message,
       isUnwanted: () => _isLeft(question.message),
     );
     _followInBackground(sent, question.navigation, _carryOut);
   }
 
-  Future<ChatMessage?> _sendResultsOnce(
-    ChatMessage question,
-    List<AgonResult> results,
-  ) async {
-    await _agon.refreshChat();
-    if (_isLeft(question)) {
-      return null;
-    }
-
-    final String note = writeAgonResults(
-      results: isAgonKeptAway(_dependencies)
-          ? results.map(hideResultFacts).toList()
-          : results,
-      askedAt: question.at,
-      desktopControl: _desktopControl,
-      writtenOn: _thisDevice,
-    );
-    return _agon.chat?.findLaterMessage(note, after: question) ??
-        await _agon.sendMessage(note);
-  }
+  bool get _hasNoChat => _isDisposed || _agon.chat == null;
 
   bool _isLeft(ChatMessage question) {
     return _isDisposed || _findExchange(question) == null;
@@ -218,7 +209,7 @@ final class AgonSession {
       );
       await askUntilServerAnswers(
         _agon.refreshChat,
-        isUnwanted: () => _isDisposed || _agon.chat == null,
+        isUnwanted: () => _hasNoChat,
       );
 
       final AgonExchange? exchange = _findExchange(question);
@@ -275,7 +266,7 @@ final class AgonSession {
       isUnwanted: () => _isDisposed,
     );
     await _answerWork.waitUntilIdle();
-    if (_isDisposed || _agon.chat == null || answer == null) {
+    if (_hasNoChat || answer == null) {
       return;
     }
 
@@ -283,12 +274,18 @@ final class AgonSession {
       taskTitle: task.title,
       answer: answer,
     );
-    final ChatMessage? sent = await _agon.sendMessage(
-      writeAgonNote(
+    final ChatMessage? sent = await sendNoteOnce(
+      _agon,
+      writeNote: () => writeAgonNote(
         isAgonKeptAway(_dependencies) ? hideAnswerFacts(note) : note,
         writtenOn: _thisDevice,
       ),
+      after: _agon.chat?.messages.lastOrNull,
+      isUnwanted: () => _hasNoChat,
     );
+    if (sent == null) {
+      return;
+    }
     _permission = AgonPermission.onlyLooking;
     _followInBackground(sent, navigation, _carryOut);
   }

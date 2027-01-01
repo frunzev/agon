@@ -14,6 +14,7 @@ use crate::run_agent::device::claude_tool_results::{
 use crate::support::claude_lines::{any_detail, assistant_line};
 use crate::support::json_texts::reads_as_json;
 
+const HALF_PLACE: &str = "HALF";
 const SAID_PREFIX: &str = "Said: ";
 const FAILED_PREFIX: &str = "Failed: ";
 const SESSION_PREFIX: &str = "Agent started, session ";
@@ -86,7 +87,7 @@ proptest! {
     fn test_describe_agent_log_lines_property_said_keeps_the_speech(
         text in "(\\PC|\n|\t){1,60}",
     ) {
-        prop_assume!(has_content(&text) && !reads_as_json(&text));
+        prop_assume!(has_content(&text));
 
         let log_lines = describe_claude_log(&said_line(&text));
 
@@ -97,13 +98,30 @@ proptest! {
     }
 
     #[test]
-    fn test_describe_agent_log_lines_property_json_speech_stays_out(
+    fn test_describe_agent_log_lines_property_json_speech_is_told(
         key in "[a-z]{1,10}",
-        text in any::<String>(),
+        value in "[a-z]{0,20}",
     ) {
-        let drafted = json!({key: text}).to_string();
+        let answer = json!({key: value}).to_string();
 
-        prop_assert_eq!(describe_claude_log(&said_line(&drafted)), Vec::new());
+        let log_lines = describe_claude_log(&said_line(&answer));
+
+        let told = normal_line(&format!("{SAID_PREFIX}{answer}"));
+        prop_assert_eq!(log_lines, vec![told]);
+    }
+
+    #[test]
+    fn test_describe_agent_log_lines_property_half_a_character_is_told(
+        text in "[a-z]{1,20}",
+        half in 0xd800..=0xdfff_u32,
+    ) {
+        let whole = said_line(&format!("{text}{HALF_PLACE}"));
+        let cut = whole.replace(HALF_PLACE, &format!("\\u{half:04x}"));
+
+        let log_lines = describe_claude_log(&cut);
+
+        let told = normal_line(&format!("{SAID_PREFIX}{text}\u{fffd}"));
+        prop_assert_eq!(log_lines, vec![told]);
     }
 
     #[test]

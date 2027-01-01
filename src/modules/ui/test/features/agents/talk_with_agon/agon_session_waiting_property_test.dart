@@ -16,6 +16,7 @@ import 'support/agon_session_rig.dart';
 import 'support/shared_agon_chat.dart';
 
 const int _sessionIterations = 8;
+const int _outageSeconds = 10;
 
 Future<void> _switchToNewWorkspace(AgonSessionRig rig, String name) async {
   final WorkspaceRepository workspaces = rig.dependencies.workspaceRepository;
@@ -60,6 +61,36 @@ void main() {
       final AgonNote? note = rig.readLastNote();
       expect(note, isA<TaskAnswerNote>());
       expect((note! as TaskAnswerNote).answer, answer);
+    }
+  });
+
+  testWidgets('test_bring_back_answer_property_an_outage_loses_nothing', (
+    WidgetTester tester,
+  ) async {
+    final Random random = seededRandom(10083);
+    for (int i = 0; i < _sessionIterations; i += 1) {
+      final AgonSessionRig rig = AgonSessionRig();
+      final FakeAgonRepository agon =
+          rig.dependencies.agonRepository as FakeAgonRepository;
+      final String answer = 'left: ${random.nextInt(1000)}';
+      final RunId runId = await rig.askTaskAgent(tester);
+
+      agon.reads.lossesLeft = random.nextInt(3);
+      agon.sends.lossesLeft = random.nextInt(3);
+      agon.sendReplies.lossesLeft = random.nextInt(2);
+      rig.endTaskRun(runId, RunStatus.done, answer);
+      for (int second = 0; second < _outageSeconds; second += 1) {
+        await tester.pump(const Duration(seconds: 1));
+      }
+
+      expect(
+        <String>[
+          for (final String message in rig.agon.receivedMessages)
+            if (readAgonNote(message) case final TaskAnswerNote note)
+              note.answer,
+        ],
+        <String>[answer],
+      );
     }
   });
 

@@ -125,9 +125,9 @@ OpenPersonStep buildLiveQuestion(
   );
 }
 
-ApprovalRequest buildLiveApproval(String title) {
+ApprovalRequest buildLiveApproval(String title, {int number = 1}) {
   return ApprovalRequest(
-    id: ApprovalId('approval-$title'),
+    id: ApprovalId('approval-$title-$number'),
     runId: identifyLiveRun(title),
     action: PushCommitsAction(
       repository: 'github.com/acme/app',

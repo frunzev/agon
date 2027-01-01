@@ -1,24 +1,19 @@
 import 'dart:convert';
 
 import 'package:agent_orchestration/features/agents/talk_with_agon/agon_answers.dart';
+import 'package:agent_orchestration/features/agents/talk_with_agon/agon_command_blocks.dart';
 import 'package:agent_orchestration/shared/bridge/codecs/json_values.dart';
 import 'package:agent_orchestration/shared/bridge/commands/node_command.dart';
 import 'package:agent_orchestration/shared/data/models/agon_action.dart';
 
-final RegExp _actionBlock = RegExp(
-  r'```agon[ \t]*\n(.*?)\n?```',
-  dotAll: true,
-);
-
 String readAgonSpeech(String reply) {
-  final String withoutActions = reply.replaceAll(_actionBlock, '');
-  return withoutActions.replaceAll(answersBlock, '').trim();
+  return leaveOutCommandBlocks(reply).replaceAll(answersBlock, '').trim();
 }
 
 List<AgonAction> readAgonActions(String reply) {
   final List<AgonAction> actions = <AgonAction>[];
-  for (final RegExpMatch block in _actionBlock.allMatches(reply)) {
-    final Object? listed = jsonDecode(block.group(1)!);
+  for (final AgonCommandBlock block in findCommandBlocks(reply)) {
+    final Object? listed = jsonDecode(block.commands);
     if (listed is! List<Object?>) {
       throw const FormatException('the block must hold a JSON list');
     }

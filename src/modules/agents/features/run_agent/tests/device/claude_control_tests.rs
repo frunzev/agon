@@ -7,6 +7,8 @@ use proptest::prelude::*;
 use serde_json::{Value, json};
 
 const DENIED_MESSAGE: &str = "The person denied this command.";
+const HALF_PLACE: &str = "HALF";
+
 fn any_request_id() -> impl Strategy<Value = String> {
     "[A-Za-z0-9_-]{1,40}"
 }
@@ -125,6 +127,26 @@ proptest! {
         let line = read_control_line(&render_request(&request));
 
         prop_assert_eq!(line, ClaudeControlLine::PermissionRequest(request));
+    }
+
+    #[test]
+    fn test_read_control_line_property_half_a_character_hides_no_request(
+        request in any_request(),
+        half in 0xd800..=0xdfff_u32,
+    ) {
+        let name = format!("{}{HALF_PLACE}", request.tool_name);
+        let asked = ToolPermissionRequest {
+            tool_name: name.clone(),
+            ..request
+        };
+        let line = render_request(&asked)
+            .replace(HALF_PLACE, &format!("\\u{half:04x}"));
+
+        let read = read_control_line(&line);
+
+        let tool_name = name.replace(HALF_PLACE, "\u{fffd}");
+        let told = ToolPermissionRequest { tool_name, ..asked };
+        prop_assert_eq!(read, ClaudeControlLine::PermissionRequest(told));
     }
 
     #[test]

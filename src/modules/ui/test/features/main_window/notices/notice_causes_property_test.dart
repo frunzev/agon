@@ -121,49 +121,48 @@ void main() {
     }
   });
 
-  test(
-    'test_find_waiting_task_notices_property_one_for_each_waiting_task',
-    () {
-      final Random random = seededRandom(210042);
+  test('test_find_waiting_task_notices_property_one_for_each_wait', () {
+    final Random random = seededRandom(210042);
 
-      for (int i = 0; i < propertyIterations; i += 1) {
-        final int count = random.nextInt(5);
-        final List<ListedTask> tasks = <ListedTask>[];
-        int waitingCount = 0;
-        for (int index = 0; index < count; index += 1) {
-          final Task task = buildLiveTask(
-            title: 'Task $index',
-            status: TaskStatus.running,
-          );
-          final bool waits = random.nextBool();
-          waitingCount += waits ? 1 : 0;
-          tasks.add(
-            describeListedTask(
-              task: task,
-              latestRun: buildLiveRun(task, StepStatus.running),
-              approvals: const <ApprovalRequest>[],
-              openSteps: <OpenPersonStep>[
-                if (waits) buildLiveQuestion(task.title),
-              ],
-            ),
-          );
-        }
-
-        final List<AppNotice> notices = findWaitingTaskNotices(tasks);
-
-        expect(notices, hasLength(waitingCount));
-        for (final AppNotice notice in notices) {
-          expect(notice.isShownOn(notice.page), isTrue);
-          expect(
-            notice.isShownOn(const SectionRoute(AppSection.tasks)),
-            isTrue,
-          );
-          expect(
-            notice.isShownOn(const SectionRoute(AppSection.jobs)),
-            isFalse,
-          );
-        }
+    for (int i = 0; i < propertyIterations; i += 1) {
+      final int count = random.nextInt(5);
+      final List<ListedTask> tasks = <ListedTask>[];
+      int waitCount = 0;
+      for (int index = 0; index < count; index += 1) {
+        final Task task = buildLiveTask(
+          title: 'Task $index',
+          status: TaskStatus.running,
+        );
+        final int questionCount = random.nextInt(3);
+        final int approvalCount = random.nextInt(3);
+        waitCount += questionCount + approvalCount;
+        tasks.add(
+          describeListedTask(
+            task: task,
+            latestRun: buildLiveRun(task, StepStatus.running),
+            approvals: <ApprovalRequest>[
+              for (int number = 0; number < approvalCount; number += 1)
+                buildLiveApproval(task.title, number: number),
+            ],
+            openSteps: <OpenPersonStep>[
+              for (int number = 0; number < questionCount; number += 1)
+                buildLiveQuestion(task.title, stepName: 'ask $number'),
+            ],
+          ),
+        );
       }
-    },
-  );
+
+      final List<AppNotice> notices = findWaitingTaskNotices(tasks);
+
+      expect(notices, hasLength(waitCount));
+      expect(<String>{
+        for (final AppNotice notice in notices) notice.cause,
+      }, hasLength(waitCount));
+      for (final AppNotice notice in notices) {
+        expect(notice.isShownOn(notice.page), isTrue);
+        expect(notice.isShownOn(const SectionRoute(AppSection.tasks)), isTrue);
+        expect(notice.isShownOn(const SectionRoute(AppSection.jobs)), isFalse);
+      }
+    }
+  });
 }

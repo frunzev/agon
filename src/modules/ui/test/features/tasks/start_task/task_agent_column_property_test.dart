@@ -5,6 +5,8 @@ import 'package:agent_orchestration/features/tasks/start_task/task_row.dart';
 import 'package:agent_orchestration/shared/data/models/agent_catalog.dart';
 import 'package:agent_orchestration/shared/data/models/agent_choice.dart';
 import 'package:agent_orchestration/shared/data/models/agent_kind.dart';
+import 'package:agent_orchestration/shared/data/models/approval.dart';
+import 'package:agent_orchestration/shared/data/models/person_step.dart';
 import 'package:agent_orchestration/shared/data/rules/kept_branches.dart';
 import 'package:agent_orchestration/shared/data/rules/task_groups.dart';
 import 'package:agent_orchestration/shared/theme/layout_size.dart';
@@ -30,8 +32,8 @@ TaskRow _buildRow(Random random, AgentChoice choice) {
     listed: ListedTask(
       task: randomListedTask(random, 0),
       latestRun: null,
-      approval: null,
-      question: null,
+      approvals: const <ApprovalRequest>[],
+      questions: const <OpenPersonStep>[],
       keptBranches: const <KeptBranch>[],
     ),
     line: randomWordPhrase(random),

@@ -21,16 +21,20 @@ final class ListedTask {
   const ListedTask({
     required this.task,
     required this.latestRun,
-    required this.approval,
-    required this.question,
+    required this.approvals,
+    required this.questions,
     required this.keptBranches,
   });
 
   final Task task;
   final Run? latestRun;
-  final ApprovalRequest? approval;
-  final OpenPersonStep? question;
+  final List<ApprovalRequest> approvals;
+  final List<OpenPersonStep> questions;
   final List<KeptBranch> keptBranches;
+
+  ApprovalRequest? get approval => approvals.firstOrNull;
+
+  OpenPersonStep? get question => questions.firstOrNull;
 
   TaskGroup get group {
     if (question != null || approval != null) {
@@ -78,8 +82,8 @@ ListedTask describeListedTask({
     return ListedTask(
       task: task,
       latestRun: null,
-      approval: null,
-      question: null,
+      approvals: const <ApprovalRequest>[],
+      questions: const <OpenPersonStep>[],
       keptBranches: const <KeptBranch>[],
     );
   }
@@ -87,8 +91,8 @@ ListedTask describeListedTask({
   return ListedTask(
     task: task,
     latestRun: correctCommandLines(run: latestRun, approvals: approvals),
-    approval: listPendingApprovals(latestRun, approvals).firstOrNull,
-    question: listQuestions(latestRun, openSteps).firstOrNull,
+    approvals: listPendingApprovals(latestRun, approvals),
+    questions: listQuestions(latestRun, openSteps),
     keptBranches: findKeptBranches(run: latestRun, approvals: approvals),
   );
 }

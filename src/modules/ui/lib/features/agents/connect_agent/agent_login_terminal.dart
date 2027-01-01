@@ -52,7 +52,7 @@ class AgentLoginTerminal extends StatelessWidget {
     );
   }
 
-  Future<void> _runTerminalAction(
+  Future<ActionOutcome> _runTerminalAction(
     BuildContext context, {
     required String actionLabel,
     required PersonAction action,

@@ -4,6 +4,7 @@ import 'package:agent_orchestration/features/agents/connect_agent/agent_login_te
 import 'package:agent_orchestration/features/agents/connect_agent/login_terminal_panel.dart';
 import 'package:agent_orchestration/shared/data/models/agent_login.dart';
 import 'package:agent_orchestration/shared/data/models/runner.dart';
+import 'package:agent_orchestration/shared/parts/action_refusal.dart';
 import 'package:agent_orchestration/shared/widgets/code_block.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -22,10 +23,12 @@ const List<String> _loginCommands = <String>[
 
 final class RecordedTerminalActions {
   final List<String> typedKeys = <String>[];
+  ActionOutcome answer = ActionOutcome.done;
   int closeCount = 0;
 
-  Future<void> type(String keys) async {
+  Future<ActionOutcome> type(String keys) async {
     typedKeys.add(keys);
+    return answer;
   }
 
   void close() {

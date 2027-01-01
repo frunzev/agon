@@ -5,7 +5,9 @@ use super::codex_events::parse_codex_line;
 use super::gemini_stream::{GeminiLine, parse_gemini_line};
 use super::showable_lines::make_line_showable;
 use agon_shared::content::hide_secrets;
-use agon_shared::texts::strip_terminal_control_sequences;
+use agon_shared::texts::{
+    mend_cut_json_characters, strip_terminal_control_sequences,
+};
 
 use crate::agents::features::run_agent::AgentEvent;
 use crate::agents::shared::AgentKind;
@@ -35,7 +37,8 @@ impl AgentOutputReader {
             return (self, Vec::new());
         }
 
-        let readable_line = make_line_showable(text);
+        let text = mend_cut_json_characters(text);
+        let readable_line = make_line_showable(&text);
         match self.agent {
             AgentKind::ClaudeCode => {
                 let agent_events =
@@ -47,7 +50,7 @@ impl AgentOutputReader {
                     parse_codex_line(&readable_line, &self.task_folder);
                 (self, agent_events)
             }
-            AgentKind::GeminiCli => self.read_gemini_line(text),
+            AgentKind::GeminiCli => self.read_gemini_line(&text),
         }
     }
 

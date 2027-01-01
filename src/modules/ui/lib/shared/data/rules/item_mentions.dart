@@ -24,6 +24,11 @@ List<MessageSuggestion> findMentions({
 }
 
 String writeMention({required String typedText, required String name}) {
-  final int start = typedText.lastIndexOf(mentionStart);
-  return '${typedText.substring(0, start)}$mentionStart$name ';
+  final int nameLength =
+      _openMention.firstMatch(typedText)?.group(1)?.length ?? 0;
+  final String earlierText = typedText.substring(
+    0,
+    typedText.length - nameLength - mentionStart.length,
+  );
+  return '$earlierText$mentionStart$name ';
 }

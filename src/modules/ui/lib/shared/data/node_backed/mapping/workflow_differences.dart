@@ -5,6 +5,7 @@ import 'package:agent_orchestration/shared/data/node_backed/mapping/workflow_lim
 
 const String _addedSubject = 'Added';
 const String _removedSubject = 'Removed';
+const String _movedSubject = 'Moved';
 const String _nameSetting = 'name';
 const String _timeLimitSetting = 'timeout';
 const String _sitesSetting = 'egress';
@@ -36,7 +37,9 @@ typedef _SettingValues = ({String? before, String? after});
 List<WorkflowDifference> listDocumentDifferences(List<node.DiffLine> lines) {
   final Map<_Setting, _SettingValues> settings = <_Setting, _SettingValues>{};
   final List<WorkflowDifference> otherLines = <WorkflowDifference>[];
-  String? step;
+  final Set<_Setting> changedNames = <_Setting>{};
+  String? stepBefore;
+  String? stepAfter;
 
   for (final node.DiffLine line in lines) {
     final RegExpMatch? match = _settingPattern.firstMatch(line.text);
@@ -48,24 +51,30 @@ List<WorkflowDifference> listDocumentDifferences(List<node.DiffLine> lines) {
 
     final String value = match[3]!;
     final bool isInStep = match[1]!.isNotEmpty;
-    if (isInStep && name == _nameSetting) {
-      step = value;
+    final bool namesStep = isInStep && name == _nameSetting;
+    if (namesStep && line.change != node.DiffLineChange.unchanged) {
+      changedNames.add((step: value, name: name));
     }
-    final _Setting setting = (step: isInStep ? step : null, name: name);
-    final _SettingValues? known = settings[setting];
-    switch (line.change) {
-      case node.DiffLineChange.unchanged:
-        continue;
-      case node.DiffLineChange.added:
-        settings[setting] = (before: known?.before, after: value);
-      case node.DiffLineChange.removed:
-        settings[setting] = (before: value, after: known?.after);
+    if (line.change != node.DiffLineChange.added) {
+      stepBefore = namesStep ? value : stepBefore;
+      final _Setting setting = (
+        step: isInStep ? stepBefore : null,
+        name: name,
+      );
+      settings[setting] = (before: value, after: settings[setting]?.after);
+    }
+    if (line.change != node.DiffLineChange.removed) {
+      stepAfter = namesStep ? value : stepAfter;
+      final _Setting setting = (step: isInStep ? stepAfter : null, name: name);
+      settings[setting] = (before: settings[setting]?.before, after: value);
     }
   }
 
   return List<WorkflowDifference>.unmodifiable(<WorkflowDifference>[
     for (final MapEntry<_Setting, _SettingValues> entry in settings.entries)
-      _describeSetting(entry.key, entry.value),
+      if (entry.value.before != entry.value.after ||
+          changedNames.contains(entry.key))
+        _describeSetting(entry.key, entry.value),
     ...otherLines,
   ]);
 }
@@ -88,7 +97,11 @@ WorkflowDifference _describeSetting(_Setting setting, _SettingValues values) {
   if (step != null && setting.name == _nameSetting) {
     return WorkflowDifference(
       subject: 'Step $step',
-      change: after == null ? _removedSubject : _addedSubject,
+      change: switch (values) {
+        (before: _, after: null) => _removedSubject,
+        (before: null, after: _) => _addedSubject,
+        _ => _movedSubject,
+      },
     );
   }
 

@@ -1,8 +1,10 @@
 import 'package:agent_orchestration/features/main_window/notices/app_notice.dart';
 import 'package:agent_orchestration/features/main_window/notices/machine_outages.dart';
 import 'package:agent_orchestration/features/main_window/notices/runner_takeover.dart';
+import 'package:agent_orchestration/shared/data/models/approval.dart';
 import 'package:agent_orchestration/shared/data/models/device.dart';
 import 'package:agent_orchestration/shared/data/models/identifiers.dart';
+import 'package:agent_orchestration/shared/data/models/person_step.dart';
 import 'package:agent_orchestration/shared/data/models/project.dart';
 import 'package:agent_orchestration/shared/data/models/run.dart';
 import 'package:agent_orchestration/shared/data/models/runner.dart';
@@ -16,9 +18,18 @@ List<AppNotice> findWaitingTaskNotices(List<ListedTask> tasks) {
   final List<AppNotice> notices = <AppNotice>[];
   for (final ListedTask listed in tasks) {
     final Run? run = listed.latestRun;
-    final bool isWaiting = listed.question != null || listed.approval != null;
-    if (run != null && isWaiting) {
-      notices.add(WaitingTaskNotice(listed: listed, run: run));
+    if (run == null) {
+      continue;
+    }
+    for (final OpenPersonStep question in listed.questions) {
+      notices.add(
+        QuestionNotice(task: listed.task, run: run, question: question),
+      );
+    }
+    for (final ApprovalRequest approval in listed.approvals) {
+      notices.add(
+        ApprovalNotice(task: listed.task, run: run, approval: approval),
+      );
     }
   }
   return notices;

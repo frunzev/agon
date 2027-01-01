@@ -55,10 +55,12 @@ final class AgonChat {
     return found.lastOrNull;
   }
 
-  ChatMessage? findLaterMessage(String text, {required ChatMessage after}) {
-    final int position = messages.lastIndexWhere(
-      (ChatMessage message) => _isSame(message, after),
-    );
+  ChatMessage? findLaterMessage(String text, {required ChatMessage? after}) {
+    final int position = after == null
+        ? -1
+        : messages.indexWhere(
+            (ChatMessage message) => _isSame(message, after),
+          );
     final Iterable<ChatMessage> laterMessages = messages.skip(position + 1);
     return laterMessages
         .where((ChatMessage message) => message.text == text)

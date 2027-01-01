@@ -106,7 +106,7 @@ fn describe_agent_event(agent_event: &AgentEvent) -> Option<AgentLogLine> {
 fn keep_readable_speech(text: &str) -> Option<String> {
     let visible_text = strip_terminal_control_sequences(text);
     let speech = visible_text.trim();
-    if speech.is_empty() || reads_as_json(speech) {
+    if speech.is_empty() {
         return None;
     }
     Some(shorten_within_characters(speech, MAXIMUM_SAID_CHARACTERS))

@@ -130,6 +130,24 @@ Future<void> _notifyInBackground(
   expect(world.notifications.shownTexts, <String>[notification]);
 }
 
+Future<void> _askForApprovalToo(
+  NotificationsUiWorld world,
+  StepCaptures captures,
+  DataTable table,
+) async {
+  await world.askForApproval(captures.texts.single);
+}
+
+Future<void> _checkAlsoNotified(
+  NotificationsUiWorld world,
+  StepCaptures captures,
+  DataTable table,
+) async {
+  final List<String> shownTexts = world.notifications.shownTexts;
+  expect(shownTexts, hasLength(2));
+  expect(shownTexts.last, captures.texts.single);
+}
+
 Future<void> _openNotification(
   NotificationsUiWorld world,
   StepCaptures captures,
@@ -249,6 +267,14 @@ systemNotificationsSteps = <NotificationsUiStep>[
   NotificationsUiStep(
     pattern: 'the user was notified {string}',
     handler: _notifyInBackground,
+  ),
+  NotificationsUiStep(
+    pattern: 'another step of {string} asks for an approval',
+    handler: _askForApprovalToo,
+  ),
+  NotificationsUiStep(
+    pattern: 'the user is also notified {string}',
+    handler: _checkAlsoNotified,
   ),
   NotificationsUiStep(
     pattern: 'the user opens the notification',

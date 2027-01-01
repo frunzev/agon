@@ -171,12 +171,14 @@ void main() {
         listed: ListedTask(
           task: task,
           latestRun: randomListedRun(random, task, 0),
-          approval: buildPendingApproval(
-            action: action,
-            requestedBy: pickOne(random, galleryDevices).id,
-            requestedAt: galleryNow,
-          ),
-          question: null,
+          approvals: <ApprovalRequest>[
+            buildPendingApproval(
+              action: action,
+              requestedBy: pickOne(random, galleryDevices).id,
+              requestedAt: galleryNow,
+            ),
+          ],
+          questions: const <OpenPersonStep>[],
           keptBranches: const <KeptBranch>[],
         ),
         workflows: galleryWorkflows,

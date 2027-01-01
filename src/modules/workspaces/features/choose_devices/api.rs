@@ -1,6 +1,8 @@
 #[cfg(feature = "device")]
 mod device;
 #[cfg(feature = "server")]
+mod returned_values;
+#[cfg(feature = "server")]
 mod rules;
 #[cfg(feature = "server")]
 mod server;
@@ -18,11 +20,12 @@ pub use device::{
     renew_own_workspace_keys, replace_every_key_without,
 };
 #[cfg(feature = "server")]
+pub use returned_values::{AccessMarks, HandedKey, ReturnedAccess};
+#[cfg(feature = "server")]
 pub use rules::{
-    AccessMarks, HandedKey, MOST_KEY_CHANGES_A_DAY, ReturnedAccess,
-    ask_for_new_keys, collect_returned_access, grant_to_joined_device,
-    has_two_new_keys, refuse_last_client, take_returned_access,
-    take_returned_workspace,
+    MOST_KEY_CHANGES_A_DAY, ask_for_new_keys, collect_returned_access,
+    grant_to_joined_device, has_two_new_keys, refuse_last_client,
+    take_returned_access, take_returned_workspace,
 };
 #[cfg(feature = "server")]
 pub use server::{answer_requests, refuse_unread_keys, require_read_keys};

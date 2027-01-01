@@ -1,33 +1,15 @@
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 
 use agon_shared::ids::{DeviceId, WorkspaceId};
-use serde::{Deserialize, Serialize};
 
 use super::key_numbers::{find_highest_key_number, is_possible_key_number};
 use super::{grant_workspace, remove_device};
-use crate::workspaces::shared::{
-    SealedWorkspaceKey, Workspace, WorkspaceState, is_workspace_member,
+use crate::workspaces::features::choose_devices::{
+    AccessMarks, HandedKey, ReturnedAccess,
 };
-
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub struct AccessMarks {
-    members: BTreeMap<WorkspaceId, BTreeSet<DeviceId>>,
-    key_numbers: BTreeMap<WorkspaceId, u64>,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct HandedKey {
-    pub holder_id: DeviceId,
-    pub giver_id: DeviceId,
-    pub sealed_key: SealedWorkspaceKey,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct ReturnedAccess {
-    pub workspace_id: WorkspaceId,
-    pub keys: Vec<HandedKey>,
-    pub left_devices: BTreeSet<DeviceId>,
-}
+use crate::workspaces::shared::{
+    Workspace, WorkspaceState, is_workspace_member,
+};
 
 impl AccessMarks {
     pub fn of(state: &impl WorkspaceState) -> Self {

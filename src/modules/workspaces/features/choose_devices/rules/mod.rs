@@ -21,8 +21,8 @@ use crate::workspaces::shared::{
 
 pub use self::key_numbers::MOST_KEY_CHANGES_A_DAY;
 pub use self::returned_access::{
-    AccessMarks, HandedKey, ReturnedAccess, collect_returned_access,
-    has_two_new_keys, take_returned_access, take_returned_workspace,
+    collect_returned_access, has_two_new_keys, take_returned_access,
+    take_returned_workspace,
 };
 
 const FOREIGN_KEY: &str =
